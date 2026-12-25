@@ -7,6 +7,7 @@
 import { exampleOf, type Step } from '@/data/industries/example';
 import { templates } from '@/data/industries/templates';
 import { isLate, isOpen } from '@/modules/payments/lib/words';
+import { asWritten } from '@/power/remember';
 import { given } from '@/store/ai';
 import { dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
@@ -68,7 +69,7 @@ export function outcome([name, args]: Order): string {
 /** He pressed the next paper already: what of this talk doesn't stand there yet goes in at once, so nothing he threw up is lost. `from`: how many messages there were before it. */
 export function finishTalk(args: Record<string, string>, from: number): void {
   const s = S(), c = s.contacts.find((x) => full(x) === args.who); if (!c) return; const channel = /text|sms/i.test(args.channel ?? '') ? 'sms' as const : 'whatsapp' as const, agent = s.chatAgents[0]?.name ?? 'Front desk'; given.add(c.id);
-  for (const l of args.lines.split('|').map((x) => x.trim()).filter(Boolean)) { const his = l.startsWith('>'), w = l.replace(/^>\s*/, '').replace(/\s*\[[^\]]+\]$/, ''); if (S().messages.slice(from).some((m) => m.body === w)) continue; if (his) S().hear(c.id, w, { channel }); else S().write(c.id, w, { channel, auto: agent }); }
+  for (const l of args.lines.split('|').map((x) => x.trim()).filter(Boolean)) { const his = l.startsWith('>'), w = asWritten(c.id, l.replace(/^>\s*/, '').replace(/\s*\[[^\]]+\]$/, '')); if (S().messages.slice(from).some((m) => m.body === w)) continue; if (his) S().hear(c.id, w, { channel }); else S().write(c.id, w, { channel, auto: agent }); }
   setTimeout(() => given.delete(c.id), 400);
 }
 /** The first thing the customer writes, the way it lies on the desk. */

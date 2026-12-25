@@ -36,6 +36,7 @@ export const listLine = (many: string, n: number): string => (ODD.test(many) || 
 const IS = /(?:er|or|ist|ant|ian|ic|man|lady|super|secretary|nurse|coach|agent|boss|driver|helper)$/i;
 /** Where it stands in his Kleegr, the best one. */
 export function finds(words: string): Found | undefined {
+  if (/^\W*(?:good|have a) (?:good |nice |great )?(?:night|morning|day|evening|afternoon|week)\b/i.test(words)) return undefined;
   const s = S(), k = nowIndustry()?.key ?? s.plan.kit ?? '', mine = [...new Set(bag(words))].filter((w) => !COMMON.has(w)); if (!k || !mine.length || mine.length > 6) return undefined;
   const l: { n: number; f: () => Omit<Found, 'n'> }[] = [], add = (n: number, f: () => Omit<Found, 'n'>, name: string) => { const x = fits(mine, name); if (x > 0) l.push({ n: x + n, f }); };
   const o = OWN[k]; if (o) add(0.25, () => ({ path: '', does: { place: 'own' }, line: '', list: true }), `${o.name} ${o.rule}`);
