@@ -165,6 +165,8 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       else if (note.payment) get().tell({ type: 'payment', title: 'Payment came in', body: `${who(v.contactId)} paid ${usd(got)}${all ? '' : ` of ${usd(v.total)}`}.`, link: '/payments' });
       if (receipt) sendReceipt({ ...v, payments }, payments[payments.length - 1]);
       if (all) get().emit('invoice.paid', { contactId: v.contactId, ref, vars: { amount: usd(got) } });
+      // somebody sent this customer: his part is counted from the bill, and he hears of it over an automation
+      const from = all ? get().partners.find((p) => !p.off && p.brought.some((b) => b.contactId === v.contactId)) : undefined; if (from) get().emit('partner.sale', { contactId: from.contactId ?? v.contactId, ref, vars: { amount: usd(got), partner: from.name } }); if (from?.contactId && get().prefs.find((p) => p.id === 'partner.tell')?.value === true) get().write(from.contactId, `Good news, ${from.name.split(' ')[0]}: ${who(v.contactId)}, who you sent us, just paid. Your part is on its way.`, { auto: 'Affiliate Manager' });
     },
     refundInvoice: (id, o) => {
       const v = get().invoices.find((x) => x.id === id); if (!v) return 0; const l = paymentsOf(v).map((p) => ({ ...p })), can = cents(l.reduce((t, p) => t + p.amount - (p.back?.amount ?? 0), 0)); let left = Math.min(can, o?.amount ?? can); const all = left; if (all <= 0) return 0;

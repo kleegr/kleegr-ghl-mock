@@ -5,6 +5,7 @@ import { Conversations } from '@/modules/conversations/more/Parts';
 import { Contacts } from '@/modules/contacts/Contacts';
 import { Opportunities } from '@/modules/opportunities/Opportunities';
 import { Calendars } from '@/modules/calendars/Calendars';
+import { Affiliates } from '@/modules/marketing/partners/Affiliates';
 import { Marketing } from '@/modules/marketing/Marketing';
 import { Automations } from '@/modules/automations/Automations';
 import { Watch } from '@/modules/watch';
@@ -67,6 +68,7 @@ export const PAGES = (
 <Route path="/opportunities" element={<Opportunities />} />
 <Route path="/calendars" element={<Calendars />} />
 <Route path="/marketing/email" element={<Marketing type="email" />} />
+<Route path="/marketing/affiliates" element={<Affiliates />} />
 <Route path="/marketing/sms" element={<Marketing key="sms" type="sms" />} />
 <Route path="/automations" element={<Automations />} />
 <Route path="/automations/workflow/:workflowId" element={<Automations />} />
