@@ -6,8 +6,16 @@ import type { OfficeWords } from './industries/office-words';
 import { at, DAY, MIN, startOfDay, weekday, workday } from './hours';
 import { chance, int, pick } from './rand';
 import { officeMore, type OfficeMore } from './office-more';
+import { aiMore, type AiMore } from './more/ai';
+import { bookMore, type BookMore } from './more/book';
+import { moneyMore, type MoneyMore } from './more/money';
+import { peopleMore, type PeopleMore } from './more/people';
 
 export * from './office-more';
+export * from './more/ai';
+export * from './more/book';
+export * from './more/money';
+export * from './more/people';
 
 export interface Doc { id: ID; kind: 'doc' | 'sop'; title: string; body: string; steps?: string[]; by: ID; updatedAt: string; status?: 'draft' | 'review' | 'approved' | 'archived' }
 export interface Goal { id: ID; name: string; dueAt: string; projectIds: ID[]; target: number; now: number; unit: string }
@@ -35,7 +43,7 @@ export interface Certificate { id: ID; name: string; courseId: ID; words: string
 export interface Timer { id: ID; name: string; ends: string; color: string }
 
 
-export interface OfficeData extends OfficeMore {
+export interface OfficeData extends OfficeMore, MoneyMore, BookMore, AiMore, PeopleMore {
   docs: Doc[]; goals: Goal[]; posts: SocialPost[]; links: TriggerLink[]; files: MediaFile[]; courses: Course[]; groups: Group[]; events: OfficeEvent[];
   portal: PortalLogin[]; reports: SavedReport[]; qrCodes: QrCode[]; blog: BlogPost[]; ads: Ad[]; timers: Timer[]; clips: Clip[]; listings: Listing[]; google: GoogleStep[]; redirects: Redirect[]; domains: Domain[]; certificates: Certificate[]; surveys: FormDef[]; quizzes: FormDef[];
   /** What the shop shows on the website, and the box to write in. */
@@ -114,5 +122,5 @@ export function officeData(p: BusinessPlan, x: { contacts: Contact[]; users: Use
   const times: string[] = own?.quiz.times ?? ['Today', 'This week', 'A while ago', 'I just want to know'], most = own?.quiz.most ?? S.slice(0, 4).map((q) => q.name);
   const quizzes: FormDef[] = [{ id: 'quiz_1', name: 'What do you need?', createdAt: past('qz1', 40, 120), button: 'Show me', thanks: own?.quiz.thanks ?? 'Thank you! We call you with two times.', fields: [{ id: 'qz_1', name: 'Your name', type: 'text', must: true }, { id: 'qz_2', name: own?.quiz.when ?? 'When did it start?', type: 'choice', options: times, must: true }, { id: 'qz_3', name: own?.quiz.yes ?? 'Did somebody look at it already?', type: 'yesno' }, { id: 'qz_4', name: 'What sounds most like you?', type: 'choice', options: most }], rows: Array.from({ length: 7 }, (_, i) => { const c = C(i * 5 + 3); return { id: `qr_r${i + 1}`, at: past(`qzr${i}`, i, i * 4 + 2), contactId: c.id, values: { qz_1: `${c.firstName} ${c.lastName}`, qz_2: pick(`qza${i}`, times.slice(0, 3)), qz_3: chance(`qzb${i}`, 0.4) ? 'Yes' : 'No', qz_4: most[i % most.length] } }; }) }];
   const cart = own && [...own.shop.only, ...(own.shop.add ?? []).map(([name]) => name)], shop = { open: true, hidden: [], note: own?.shop.note ?? 'Pick it up here, or we bring it along.', show: cart && x.products.filter((q) => cart.includes(q.name)).map((q) => q.id) }, chatBox = { on: true, greeting: `Hi! What can we do for you?`, color: p.color, side: 'right' as const, asks: ['What does it cost?', 'When can you come?', 'Where are you?'] };
-  return { docs, goals, posts, links, files, courses, groups, events, portal, reports, qrCodes, blog, ads, timers, clips, listings, google, redirects, domains, certificates, surveys, quizzes, shop, chatBox, ...officeMore(p, x, { courses, blog, links }) };
+  return { docs, goals, posts, links, files, courses, groups, events, portal, reports, qrCodes, blog, ads, timers, clips, listings, google, redirects, domains, certificates, surveys, quizzes, shop, chatBox, ...officeMore(p, x, { courses, blog, links }), ...moneyMore(p, x), ...bookMore(p, x), ...aiMore(p, x), ...peopleMore(p, x) };
 }
