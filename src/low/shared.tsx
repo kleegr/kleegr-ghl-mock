@@ -65,7 +65,13 @@ export const useTrade = (): string | undefined => useStore((s) => (s.plan === HO
 export const page = (path: string) => void canvas.system(path);
 export const demo = () => void closing.open();
 /** His business isn't one of the sixteen: he writes what he does on a big note, and all of Kleegr is made for that. The keys come by themselves under his finger (booth/Typing.tsx). */
-export const fits = async (does: string): Promise<boolean> => { const x = does.trim(); if (!x) return false; const ok = (await order('business.fit', { does: x })).ok; if (ok) talk()?.memory.turns.push({ who: 'he', text: `${x} (written on the screen: that's his business)` }); return ok; };
+const whose = () => { const p = useStore.getState().plan; return `${p.kit ?? ''}|${p.name}`; };
+const wrote: { of?: string; word: string; at: () => void } = { word: '', at: () => undefined };
+/** "I print invitations" = "Print invitations", "we have a bakery" = "Bakery": short enough for a button, or nothing. */
+export const short = (does: string): string => { const w = does.replace(/[’`]/g, '\'').replace(/[.!?,].*$/, '').trim().replace(/^(?:(?:i|we)(?:'m|'re| am| are| have| do| run| own| got)?|it's|my|our)\s+/i, '').replace(/^(?:a|an|the)\s+/i, '').replace(/\s+(?:business|company|store|shop)$/i, (m) => (does.length < 22 ? m : '')).trim(); return w.length > 1 && w.length < 21 ? w[0].toUpperCase() + w.slice(1) : ''; };
+/** What he wrote himself, for the button that names his business: as long as that business stands there. '' when he picked one of the sixteen or nothing yet. */
+export function useHisWord(): string { const of = useStore((s) => `${s.plan.kit ?? ''}|${s.plan.name}`), [, again] = useState(0); useEffect(() => { wrote.at = () => again((n) => n + 1); return () => { wrote.at = () => undefined; }; }, []); return of === wrote.of ? wrote.word : ''; }
+export const fits = async (does: string): Promise<boolean> => { const x = does.trim(); if (!x) return false; const ok = (await order('business.fit', { does: x })).ok; if (ok) { wrote.of = whose(); wrote.word = short(x); wrote.at(); } if (ok) talk()?.memory.turns.push({ who: 'he', text: `${x} (written on the screen: that's his business)` }); return ok; };
 export function Note({ hint, press, done }: { hint: string; press: string; done: (words: string) => void }) {
   const box = useRef<HTMLInputElement>(null), over = useRef(false), end = () => { if (over.current) return; over.current = true; done(box.current?.value ?? ''); };
   useEffect(() => { box.current?.focus(); }, []);

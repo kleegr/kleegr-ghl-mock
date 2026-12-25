@@ -10,12 +10,13 @@ import { Fields } from './Fields';
 import { Objects } from './Objects';
 import { Phones } from './Phones';
 import { Preferences } from './Preferences';
+import { Billing, Labs, Marketplace, PrivateIntegrations, Providers } from './Tech';
 import { UserPage } from './UserPage';
 import { Users } from './Users';
 import { Values } from './Values';
 import { WhatsApp } from './WhatsApp';
 
-const PAGES: Record<string, ComponentType> = { business: BusinessProfile, staff: Users, phones: Phones, email: Email, whatsapp: WhatsApp, integrations: Apps, preferences: Preferences, log: AuditLogs, fields: Fields, values: Values, objects: Objects };
+const PAGES: Record<string, ComponentType> = { business: BusinessProfile, staff: Users, phones: Phones, email: Email, whatsapp: WhatsApp, integrations: Apps, preferences: Preferences, log: AuditLogs, fields: Fields, values: Values, objects: Objects, billing: Billing, private: PrivateIntegrations, apps: Marketplace, providers: Providers, labs: Labs };
 const MOVED: Record<string, string> = { 'my-staff': '/settings/staff', 'custom-fields': '/settings/fields', 'custom-values': '/settings/values', tags: '/contacts?tab=tags', pipelines: '/opportunities?tab=pipelines', calendars: '/calendars?tab=settings' };
 
 export function Settings() {
