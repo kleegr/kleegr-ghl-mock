@@ -30,10 +30,11 @@ function useTalk(): Talk | undefined {
   useEffect(() => { if (t) return; const i = setInterval(() => { const x = talk(); if (x) { clearInterval(i); setT(x); } }, 200); return () => clearInterval(i); }, [t]);
   useEffect(() => t?.subscribe(() => again((n) => n + 1)), [t]); return t;
 }
-const Soft = ({ x, go, name }: { x: string; go: () => void; name?: string }) => <button type="button" data-tour={name} onClick={go} className="fr-soft fr-in">{x}</button>;
-const Quiet = ({ Icon, x, go, name }: { Icon: LucideIcon; x: string; go: () => void; name?: string }) => <button type="button" data-tour={name} onClick={go} className="fr-act fr-in"><i><Icon size={34} strokeWidth={1.7} /></i>{x}</button>;
+/** Her question, written only while nobody talks: up to 28 letters on one line, else on two, so it stays big enough for a phone and for three steps away. */
+const askSize = (x: string) => (x.length <= 28 ? 70 : Math.min(66, Math.round(1940 / (Math.ceil(x.length / 2) + 4))));
+const Quiet = ({ Icon, x, go, name }: { Icon: LucideIcon; x: string; go: () => void; name?: string }) => <button type="button" data-tour={name} onClick={go} className="fr-act fr-in"><i><Icon size={46} strokeWidth={1.8} /></i>{x}</button>;
 /** What he can press: answers that just came can't be pressed for half a second. */
-function Row({ is, children }: { is: string; children: ReactNode }) { const fresh = useFresh(is); return <div className="fr-row" data-fresh={fresh || undefined}>{children}</div>; }
+function Row({ is, n, demo, children }: { is: string; n: number; demo?: boolean; children: ReactNode }) { const fresh = useFresh(is); return <div className="fr-picks" data-n={n} data-demo={demo || undefined} data-fresh={fresh || undefined}>{children}</div>; }
 
 const FREE = /^free demo$/i, NONE: string[] = [];
 export function Low() {
@@ -48,20 +49,21 @@ export function Low() {
   useEffect(() => { if (!there || touched) return; const f = (e: PointerEvent) => { if ((e.target as Element | null)?.closest?.('[data-shell]')) canvas.finger('whole', ''); }; addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true); }, [there, touched]);
   const lit = !signs && !rest && there; useEffect(() => { root.toggle('fr-lit', lit); return () => root.remove('fr-lit'); }, [lit, root]); useEffect(() => { root.toggle('fr-signs', signs); if (signs) Hand.rest(); /* no ring of the AI's stays over the form */ return () => root.remove('fr-signs'); }, [signs, root]);
   useEffect(() => { root.toggle('fr-more', more); return () => root.remove('fr-more'); }, [more, root]);
-  if (signs) return null; // the card has its own way back, and only the ball stays
-
   /** The only line that may stand here: something doesn't work, and he couldn't know it. */
   const note = v?.away ? '' /* Away.tsx says it, always at the same place */ : v?.note || (v?.loud && v.state === 'listening' ? 'Hold me while you talk.' : '');
   const taps = rest || more || picks.length > 0 /* one place for answers: while the visit has its own, only those (CHECK.md, 189) */ ? [] : answers(v.line, bothers()).filter((x) => x.length < 36).slice(0, 2), close = (f: () => void) => () => { setMore(false); f(); }, type = () => document.querySelector<HTMLInputElement>('#kl-ai form input')?.focus();
+  const says = taps.join('|'); useEffect(() => { if (!says || !held) return; const x = setTimeout(() => useCanvas.setState({ invite: false }), 2600); return () => clearTimeout(x); }, [says, held]); // "it's real. touch it." had its moment
+  if (signs) return null; // the card has its own way back, and only the ball stays
+
   // "Free demo" is always the one at the right, however many stand beside it
   const demo = picks.some((x) => FREE.test(x));
   const pick = (x: string) => { if (FREE.test(x)) closing.open(); else picked.on(x); };
   return (
     <Place part="talk" className="fr-low">
-      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" style={{ fontSize: Math.min(70, Math.round(1980 / asks.length)) }}>{asks}</p>}
+      {at !== 'empty' && picks.length > 0 && !more && asks && <p className="fr-asks" key={asks} style={{ fontSize: askSize(asks) }}><span>{asks}</span></p>}
       {at !== 'empty' && picks.length > 0 && !more && <div className="fr-picks" data-n={picks.length} data-demo={demo || undefined}>{(demo ? [...picks.filter((x) => !FREE.test(x)), ...picks.filter((x) => FREE.test(x))] : picks).map((x) => <Pick key={x} say={x} go={pick} free={FREE.test(x)} />)}</div>}
       {there && !full && !touched && !more && <p className="fr-play"><b>it&rsquo;s all real.</b> <Pen x="play." at={0.5} /></p>}
-      {taps.length > 0 ? <Row is={taps.join('|')}>{taps.map((x) => <Soft key={x} x={x} go={() => void t?.type(x)} />)}</Row> : note ? <p className="fr-note fr-in">{note === 'Just listen' ? <Pen x="just listen" /> : note}</p> : null}
+      {taps.length > 0 && !held ? <Row is={taps.join('|')} n={taps.length}>{taps.map((x) => <Pick key={x} say={x} go={(say) => void t?.type(say)} />)}</Row> : note && !held ? <p className="fr-note fr-in">{note === 'Just listen' ? <Pen x="just listen" /> : note}</p> : null}
       {more && <div className="fr-acts" data-two={steers || undefined}>
         {steers && <><Quiet Icon={Undo2} x="Back" go={close(back)} /><Quiet Icon={Plus} x="More" go={close(() => void visit.more())} />{quick ? <Quiet Icon={Pause} x="Slower" go={close(() => void visit.speed('normal'))} /> : <Quiet Icon={FastForward} x="Faster" go={close(() => void visit.speed('faster'))} />}</>}
         <Quiet Icon={PenLine} x="Sign up" name="frame.sign_up" go={close(() => closing.open({ way: 'type' }))} /><Quiet Icon={Keyboard} x="Type" go={close(type)} />{!steers && steps.back && <Quiet Icon={Undo2} x="Step back" go={close(stepBack)} />}{!steers && steps.again && <Quiet Icon={Eye} x="Show again" go={close(showAgain)} />}<Quiet Icon={RotateCcw} x="Start over" go={close(() => startOver(() => { Alone.next(); }))} /></div>}

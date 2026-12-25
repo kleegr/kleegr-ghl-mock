@@ -14,8 +14,8 @@ export const EDGE = 40, STRIP = 88, BEHIND = 2;
 export function places(W: number, H: number, _n: number, edges: number, voice = true): Box[] {
   const top = (H > 1000 ? 130 : 20) + edges * STRIP; return [{ x: EDGE, y: top, w: W - 2 * EDGE, h: H - top - (voice ? 136 : 136 + MUTE) }];
 }
-/** So much more stays free below while nobody talks: there her question is written (Low.tsx). */
-export const MUTE = 96;
+/** So much more stays free below while nobody talks: there her question is written, on two lines when it's long (Low.tsx). The first piece has it with a voice too: "it's real. touch it." stands there. */
+export const MUTE = 172;
 /** The biggest a piece gets: a small card doesn't fill the whole wall. */
 export const MOST = 4;
 

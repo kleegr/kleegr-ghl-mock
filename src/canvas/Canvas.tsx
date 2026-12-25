@@ -28,7 +28,7 @@ export function Canvas() {
   useEffect(() => { const t = setTimeout(() => { if (before.current.was !== undefined) { before.current.was = undefined; again((n) => n + 1); } }, 700); return () => clearTimeout(t); }, [front?.id]);
   const label = (s: Stands) => { const g = s.path ? findPlace(s.path.split('?')[0], null, [...all, settings]) : null; return { id: s.id, label: (pieces().get(s.name)?.label ?? (g?.group.id === 'automations' ? g.group.label : g?.page?.label) ?? g?.group.label ?? s.name).split(' & ')[0], Icon: g?.page?.icon ?? g?.group.icon ?? LayoutGrid }; };
   const empty = !stands.length, his = front && label(front).label, edges = stands.filter((x) => x !== front).map(label).filter((x, i, l) => x.label !== his && !l.slice(i + 1).some((y) => y.label === x.label)).slice(-BEHIND);
-  const [one] = at ? places(at.W, at.H, 1, edges.length, voice) : [], shown = stands.filter((x) => x === front || x.id === before.current.was);
+  const [one] = at ? places(at.W, at.H, 1, edges.length, voice && stands.length > 1) : [], shown = stands.filter((x) => x === front || x.id === before.current.was);
   return (
     <div ref={box} className="cv" data-whole={whole || undefined}>
       {!whole && <Edges list={edges} go={(id) => void canvas.focus(id)} />}
