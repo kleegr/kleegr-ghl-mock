@@ -66,7 +66,7 @@ export function Low() {
     waits.current++; setFlying((n) => n + 1); hurry.current();
     const work = line_.current.then(async () => {
       waits.current--; if (!still()) return; dropCall(); useLive.getState().hide(); Hand.rest(); let c = (ctl.current = new AbortController()), talks_ = false, rush = quick || waits.current > 0, no = ''; hurry.current = () => { rush = true; if (talks_) c.abort(); };
-      setSays(''); if (!itself || alone()) setTitle(/^(chat|call)$/.test(p.look) ? `Kleegr answers ${name}.` : p.look === 'bill' ? `Kleegr writes to ${name}.` : p.words);
+      setSays(''); if (!itself || alone()) setTitle(p.look === 'chat' ? `Kleegr answers ${name}.` : /^(call|bill)$/.test(p.look) ? `Kleegr writes to ${name}.` : p.words);
       // the moment our answer stands there above, it stands here big: that's where he sees that it understood
       const hears = p.knows ? useStore.subscribe((s, was) => { if (s.messages !== was.messages && still() && s.messages.slice(-3).some((m) => m.direction === 'outbound' && m.body.includes(p.knows!))) { hears(); tells(`\u201c${p.knows}\u201d`); } }) : () => undefined;
       const ok = await play(p, async ([name, args], i) => {
@@ -75,7 +75,7 @@ export function Low() {
         if (cut) { for (let n = 0; w.busy && n < 60; n++) await wait(50); finishTalk(args, from); c = ctl.current = new AbortController(); }
         const well = did.ok || cut; if (!well && did.say && did.say.length < 60) no = did.say; if (well) { talk()?.memory.turns.push({ who: 'screen', text: `he threw a paper from his desk into it: done: ${did.did || `${args.who} wrote, and has an answer`}` }); if (i && !looks && !rush) tells(outcome([name, args])); } return well;
       });
-      hears(); hurry.current = () => undefined; if (!ok && no && still() && !waits.current) tells(no); if (ok && still() && !waits.current) { tells(p.then()); if (p.look === 'bill') pays(p, still); }
+      hears(); hurry.current = () => undefined; if (!ok && no && still() && !waits.current) tells(no); if (ok && still() && !waits.current) { tells(p.then()); if (p.look === 'bill') pays(p, still); if (p.look === 'chat') { const l = p.orders[p.orders.length - 2]; if (Array.isArray(l) && !rush) void beside(p, l[0], still); } }
     }).finally(there);
     line_.current = work.catch(() => undefined); await flies(e, first).catch(() => undefined); setOff((o) => [...o, p.id]); await work.catch(() => undefined); setFlying((n) => n - 1);
   }, []);
@@ -85,6 +85,9 @@ export function Low() {
   const all = useCallback(async (list: Paper[]) => { const my = life.current; let last: Promise<void> = Promise.resolve(); for (const l of ['chat', ...REST] as Look[]) { const p = list.find((x) => x.look === l); if (!p || my !== life.current) continue; last = up(p, true); await wait(3400); } await last; if (my === life.current) { await wait(1800); if (my === life.current && !waits.current) setSays(''); } }, [up]);
   /** His own words: a question about somebody, an order, or something for his office. The note lies there a moment, then it flies like the others. */
   const mine = async (words: string) => { setWrites(''); const x = words.trim(); if (!x) return; const p = hisOwn(x, talk()?.work.order(x)?.map((o) => [o.name, o.args as Record<string, string>]), Date.now()); setOwn((o) => [...o, p]); await wait(900); if (!p.tell) { void up(p); return; } const e = desk.current?.querySelector<HTMLElement>(`[data-paper="${CSS.escape(p.id)}"]`); setSays(''); if (e) { e.dataset.off = 'yes'; await flies(e, Promise.resolve()).catch(() => undefined); } setOff((o) => [...o, p.id]); say(x); };
+
+  /** That customer's page: beside the talk stands what came of it, not an empty "No opportunities found". A job in the field stands in the talk itself, so there the talk gets the room. */
+  const beside = async (p: Paper, last: string, still: () => boolean) => { const label = last === 'task.add' ? 'Tasks' : last === 'calendar.book' ? 'Appointments' : /^(order|invoice)\.make$/.test(last) ? 'Payments' : '', find = (x: string) => document.querySelector<HTMLElement>(`[data-shell] nav[aria-label="About this contact"] button[aria-label="${x}"]`); await wait(900); if (!still() || above.current > performance.now() - 4000) return; const s = useStore.getState(), c = s.contacts.find((x) => `${x.firstName} ${x.lastName}`.trim() === p.who), deal = s.opportunities.some((o) => o.contactId === c?.id && o.status === 'open'), b = label ? find(label) : deal ? null : find('Opportunities'); if (b && (label ? b.ariaPressed !== 'true' : b.ariaPressed === 'true')) b.click(); };
 
   // by voice: the paper he means, and it's as if he had touched it
   const now = useRef({ left, papers, off, up, all, refill }); now.current = { left, papers, off, up, all, refill };
