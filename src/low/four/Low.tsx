@@ -10,7 +10,7 @@ import { useAlone } from '@/frame/alone';
 import { useStore } from '@/store/useStore';
 import { begin, business, byPress, demo, Space, talks, templates, useBall, useFresh, useTrade } from '../shared';
 import { useRoom } from './room';
-import { alone, big, useBig, WORKS } from './run';
+import { alone, big, useBig } from './run';
 import './four.css';
 
 /** In two lines that are about as long, and as big as the button allows. */
@@ -19,36 +19,36 @@ function fits(words: string, d: number): { lines: string[]; size: number } {
   return { lines: best, size: Math.min(d * 0.22, (d * 0.8) / (Math.max(...best.map((x) => x.length)) * 0.52)) };
 }
 const lineSize = (l: string[], phone: boolean) => { const c = Math.max(...l.map((x) => x.length)); return phone ? Math.min(132, 1010 / ((c > 16 ? c / 2 + 3 : c) * 0.5)) : Math.min(92, 1000 / (c * 0.5)); };
-/** Up to the number, while it happens. */
+/** Runs after the number, while it happens above. */
 function Count({ to }: { to: number }) {
-  const [n, set] = useState(0); useEffect(() => { let on = true; const from = performance.now(), f = () => { if (!on) return; const t = Math.min(1, (performance.now() - from) / (WORKS * 0.8)); set(Math.round(to * (1 - (1 - t) ** 2))); if (t < 1) requestAnimationFrame(f); }; f(); return () => { on = false; }; }, [to]);
+  const [n, set] = useState(0); useEffect(() => { if (n === to) return; const t = setTimeout(() => set((x) => x + Math.sign(to - x) * Math.ceil(Math.abs(to - x) / 5)), 36); return () => clearTimeout(t); }, [n, to]);
   return <>{n}</>;
 }
 export function Low() {
-  const { H, phone, wide, last } = useRoom(), { phase, line, pile, hit, down } = useBig(), trade = useTrade(), plan = useStore((s) => s.plan), mode = useAlone((s) => s.mode), [open, setOpen] = useState(false);
+  const { H, phone, wide, last } = useRoom(), { phase, line, pile, gone, hit, down } = useBig(), trade = useTrade(), plan = useStore((s) => s.plan), mode = useAlone((s) => s.mode), [open, setOpen] = useState(false);
   const at = useRef(plan); useEffect(() => { if (at.current === plan && phase !== 'first') return; if (at.current === plan) return; at.current = plan; const t = setTimeout(big.fresh, 60); return () => clearTimeout(t); }, [plan, phase]);
   const empty = mode === 'empty'; useEffect(() => { if (empty && !open) return alone(); }, [empty, open]); useEffect(() => { if (empty) setOpen(false); }, [empty]);
   // where everything stands: the line on top, the button in the middle of what's left, the light ones at the bottom
-  const row = phone ? 150 : 112, foot = (phone ? Math.min(last, H - 60) : last) - row, d = wide ? 0 : phone ? Math.min(740, H * 0.4) : 440, top = phone ? 640 : 212, mid = wide ? 0 : phone ? Math.min(top + d * 0.62, foot - 330) : (top + foot - 34) / 2, side = phone ? foot - 206 : mid - 56;
-  useBall(wide || open ? null : { x: 540, y: phone ? side + 75 : foot + row / 2, z: phone ? 0.6 : 0.46 });
+  const row = phone ? 150 : 112, foot = (phone ? Math.min(last, H - 60) : last) - row, d = wide ? 0 : phone ? Math.min(700, H * 0.38) : 416, top = phone ? 640 : 212, mid = wide ? 0 : phone ? Math.min(top + d * 0.6, foot - 330) : (top + foot - 26) / 2, side = phone ? foot - 200 : mid - 56;
+  useBall(wide || open ? null : { x: 540, y: phone ? side + 75 : foot + row / 2, z: phone ? 0.56 : 0.46 });
   const words = phase === 'first' ? 'press me' : phase === 'done' ? 'what else?' : phase === 'end' ? 'I want this' : pile?.press ?? '', { lines, size } = fits(words, d || 300), fresh = useFresh(`${phase}${words}`), all = templates(), mine = all.find((x) => x.key === trade || x.also?.some((a) => a.key === trade));
   return (
     <Space className="l4" style={{ '--d': `${d}px`, '--row': `${row}px` } as CSSProperties}>
       {!open && <>
-        <h1 key={line.join()} className="l4-line" data-wide={wide || undefined} style={{ top: wide ? 0 : phone ? 70 : 34, height: wide ? H : phone ? 540 : 180, fontSize: wide ? 40 : lineSize(line, phone) }}><span>{line[0]}</span> <b>{line[1]}</b></h1>
+        <h1 key={line.join()} className="l4-line" data-wide={wide || undefined} style={{ top: wide ? 0 : phone ? 70 : 22, height: wide ? H : phone ? 540 : 176, fontSize: wide ? 40 : lineSize(line, phone) }}><span>{line[0]}</span> <b>{line[1]}</b></h1>
         <button type="button" className="l4-big" data-tour="big" data-phase={phase} data-down={down || undefined} data-fresh={fresh || undefined} data-wide={wide || undefined} aria-label={words} style={wide ? undefined : { top: mid - d / 2 }} {...byPress(() => { if (!fresh) big.press(); })}>
           <i className="l4-glow" /><i className="l4-plate" />{!!hit && <><i key={`a${hit}`} className="l4-ring" /><i key={`b${hit}`} className="l4-ring l4-late" /></>}
-          <span className="l4-dome"><em key={phase === 'works' ? 'n' : words} style={{ fontSize: wide ? 34 : phase === 'works' && pile?.n ? d * 0.42 : size }}>{phase === 'works' && pile?.n ? <Count to={pile.n} /> : lines.map((x) => <span key={x}>{x}</span>)}</em></span>
+          <span className="l4-dome"><em key={phase === 'works' ? 'n' : words} style={{ fontSize: wide ? 34 : phase === 'works' ? d * 0.42 : size }}>{phase === 'works' ? <Count to={gone} /> : lines.map((x) => <span key={x}>{x}</span>)}</em></span>
         </button>
-        {!wide && phase === 'wait' && <button type="button" className="l4-btn l4-in" data-tour="big.other" style={{ top: side, right: phone ? 50 : 34 }} {...byPress(big.other)}>{phone ? 'another one' : 'another'}<ChevronRight /></button>}
-        {!wide && phase === 'done' && <button type="button" className="l4-btn l4-in" data-tour="big.back" style={{ top: side, left: phone ? 50 : 34 }} {...byPress(big.back)}><Undo2 />undo</button>}
+        {!wide && phase === 'wait' && <button type="button" className="l4-btn l4-in" data-tour="big.other" style={{ top: side, right: phone ? 50 : 70 }} {...byPress(big.other)}>skip<ChevronRight /></button>}
+        {!wide && phase === 'done' && <button type="button" className="l4-btn l4-in" data-tour="big.back" style={{ top: side, left: phone ? 50 : 56 }} {...byPress(big.back)}><Undo2 />undo</button>}
         <button type="button" className="l4-btn" data-tour="frame.trade" style={{ top: wide ? (H - row) / 2 : foot, left: phone ? 50 : 70 }} {...byPress(() => setOpen(true))}>{mine?.short ?? 'my business'}<ChevronDown /></button>
         <button type="button" className="l4-btn l4-demo" data-tour="frame.demo" style={{ top: wide ? (H - row) / 2 : foot, right: phone ? 50 : 70 }} {...byPress(demo)}>{phone ? 'get a demo' : 'schedule a demo'}</button>
         {!wide && !talks() && <button type="button" className="l4-talk" aria-label="talk to me" style={{ top: (phone ? side + 75 : foot + row / 2) - 75 }} {...byPress(begin)} />}
       </>}
       {open && <div className="l4-pop" role="dialog" aria-label="my business" style={{ height: phone ? H - 60 : last }}>
         <h2>my business</h2><button type="button" aria-label="close" className="l4-shut" {...byPress(() => setOpen(false))}><X /></button>
-        <div style={{ gridTemplateColumns: `repeat(${phone ? 2 : 3},minmax(0,1fr))` }}>{all.map((x) => <button key={x.key} type="button" className="l4-btn" aria-pressed={x === mine} {...byPress(() => { setOpen(false); if (x.key === trade) big.fresh(); else business(x.key); })}>{x.short}</button>)}</div>
+        <div style={{ gridTemplateColumns: `repeat(${phone ? 2 : 3},minmax(0,1fr))` }}>{all.map((x) => <button key={x.key} type="button" className="l4-btn" data-long={x.short.length > 15 || undefined} aria-pressed={x === mine} {...byPress(() => { setOpen(false); if (x.key === trade) big.fresh(); else business(x.key); })}>{x.short}</button>)}</div>
       </div>}
     </Space>);
 }
