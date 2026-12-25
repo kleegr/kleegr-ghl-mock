@@ -19,6 +19,7 @@ import { Canvas } from '@/canvas/Canvas';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
 import { hisOwn, nav, useCanvas } from '@/canvas/state';
 import { Home, OPEN } from '@/canvas/home';
+import { BuiltLine } from '@/canvas/Foot';
 import { useSystem } from '@/canvas/system';
 import { AllPages, SysMenu, SysTabs, SysTop, SysPage, pressed } from '@/canvas/SysShell';
 import { SYS } from '@/frame/parts';
@@ -71,6 +72,7 @@ export function AppShell() {
           <Quiet path={pathname} />
           {!waits && (sys ? layer && <SysPage path={pathname}><Outlet /></SysPage> : ownPage ?? <Outlet />)}
         </main>
+        {sys && !full && <Safe small name="what was built"><BuiltLine /></Safe>}
         {sys && SYS.phone && !full && <Safe small name="his pages"><SysTabs /></Safe>}
         <HomeFoot />
       </div>

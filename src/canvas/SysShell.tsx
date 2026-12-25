@@ -9,6 +9,7 @@ import { SYS } from '@/frame/parts';
 import { useHis } from '@/parts/his';
 import { cx } from '@/utils';
 import { Safe } from '@/utils/Safe';
+import { BuiltList, over } from './Foot';
 import { css } from './css';
 import { kit, told } from './list';
 import { canvas, useCanvas } from './state';
@@ -67,12 +68,12 @@ export function SysTop() {
 export function SysPage({ path, children }: { path: string; children: ReactNode }) {
   const stands = useCanvas((s) => s.stands), pages = useSy((s) => s.pages), all = useSy((s) => s.all), here = onPage(path, stands, pages), p = here?.p;
   const away = p?.draw && told(p.hide, here!.args, kit());
-  return <>{away && <style>{`[data-shell] main .sy-own :is(${away}){display:none!important}`}</style>}{p?.look && !p.draw && <style>{css('[data-shell] main', p.look)}</style>}{p?.draw ? <div key={p.name} className="sy-own"><Safe name={`page ${p.name}`} small>{p.draw(here!.args, kit())}</Safe></div> : children}{all && <AllPages />}</>;
+  return <>{away && <style>{`[data-shell] main .sy-own :is(${away}){display:none!important}`}</style>}{p?.look && !p.draw && <style>{css('[data-shell] main', p.look)}</style>}{p?.draw ? <div key={p.name} className="sy-own"><Safe name={`page ${p.name}`} small>{p.draw(here!.args, kit())}</Safe></div> : children}{all && <AllPages />}<BuiltList /></>;
 }
 /** Every page of Kleegr, big enough for a finger: he sees how much there is, and one press opens it. */
 export function AllPages() {
   const { all } = useMenu();
-  return <div className="sy-all"><button type="button" aria-label="Close" className="sy-shut" onClick={() => system.all(false)}><X /></button>{all.filter((g) => !g.path && g.pages.length).map((g) => <section key={g.id}><p><g.icon strokeWidth={1.7} />{g.label}</p><div>{g.pages.filter((p) => !p.alias).map((p) => <button key={p.path} type="button" onClick={goes(p.path)}>{p.label}</button>)}</div></section>)}</div>;
+  return <div ref={over} className="sy-all"><button type="button" aria-label="Close" className="sy-shut" onClick={() => system.all(false)}><X /></button>{all.filter((g) => !g.path && g.pages.length).map((g) => <section key={g.id}><p><g.icon strokeWidth={1.7} />{g.label}</p><div>{g.pages.filter((p) => !p.alias).map((p) => <button key={p.path} type="button" onClick={goes(p.path)}>{p.label}</button>)}</div></section>)}</div>;
 }
 /** His finger is on it: "it's real, touch it" has done its work. */
 export const pressed = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80), at = useCanvas.getState().stands.find((x) => x.where === 'big')?.name ?? 'whole'; canvas.finger(at, what); };
