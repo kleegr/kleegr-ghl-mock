@@ -10,8 +10,6 @@ import { useCanvas } from '@/canvas/state';
 import { useShell } from './useShell';
 import { useGo } from './useGo';
 import { EditMenu } from './EditMenu';
-import { HisMenu } from './HisMenu';
-import { useCanvas } from '@/canvas/state';
 import { useAccount, useComesIn, useMenu } from './useMenu';
 
 const ROW = 'group relative flex h-[34px] w-full items-center gap-2 rounded-[7px] border border-transparent px-2 text-left text-sm text-ink-strong transition-colors hover:border-line hover:bg-surface';
@@ -39,7 +37,7 @@ function useStir<T extends { label: string }>(now: T[], key: (x: T) => string, s
   }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!stir) return now.map((x) => [x, undefined]); return shown.map((x) => [by.get(key(x)) ?? x, ways[key(x)]]);
 }
-const Stirs = ({ way, children }: { way: Way; children: ReactNode }) => (way ? <div className={way === 'goes' ? 'animate-row-out' : 'animate-row-in'}>{children}</div> : <>{children}</>);
+const Stirs = ({ way, his, children }: { way: Way; /** his own small Kleegr: a line walks in the moment it's his */ his?: boolean; children: ReactNode }) => (his ? <div className="animate-row-in">{children}</div> : way ? <div className={way === 'goes' ? 'animate-row-out' : 'animate-row-in'}>{children}</div> : <>{children}</>);
 
 /** The name of an icon, in black, when the mouse stands on it. */
 function Hint({ children }: { children: string }) {
@@ -55,10 +53,6 @@ function Hint({ children }: { children: string }) {
  * folded 64. A press on a group slides a second column over the page.
  */
 export function Sidebar() {
-  const his = useCanvas((s) => !!s.mine && (!s.on || !!s.whole)), whole = useStore((s) => s.menuWhole);
-  return his && !whole ? <HisMenu /> : <FullMenu />;
-}
-function FullMenu() {
   const { pathname } = useLocation();
   const page = useShell((s) => s.page);
   const { narrow, tiny, menuOver, column, setColumn, setMenuOver, stir } = useShell();
@@ -68,7 +62,7 @@ function FullMenu() {
   const { name } = useAccount();
   const { groups, settings, pinned, all } = useMenu();
   const [editing, setEditing] = useState(false);
-  const go = useGo(), his = useCanvas((x) => !!x.mine);
+  const go = useGo(), allOfIt = useStore((x) => x.menuWhole), built = useCanvas((x) => !!x.mine), his = built && !allOfIt;
 
   const shut = narrow ? !menuOver : collapsed, peek = stir > 0 && shut && !editing;      // comes out by itself while the assistant changes it
   const folded = !his && !editing && !peek && shut;
@@ -109,7 +103,7 @@ function FullMenu() {
         {tops.map(([p, way]) => {
           const PageIcon = p.icon ?? LayoutGrid;
           return (
-            <Stirs key={p.path} way={way}><button onClick={() => go(p.path)} data-tour={p.tour} aria-current={pinnedOn(p) ? 'page' : undefined} className={cx(ROW, pinnedOn(p) && ROW_ON)}>
+            <Stirs key={p.path} way={way} his={his}><button onClick={() => go(p.path)} data-tour={p.tour} aria-current={pinnedOn(p) ? 'page' : undefined} className={cx(ROW, pinnedOn(p) && ROW_ON)}>
               <PageIcon size={16} strokeWidth={1.6} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{p.label}</span>
               <Pin size={12} className="shrink-0 fill-current text-ink-subtle" />
             </button></Stirs>
@@ -193,6 +187,7 @@ function FullMenu() {
               </div></>}
               {settings.pages.length > 0 && <><div className="my-2 h-px bg-line" /><GroupRow group={settings} on={groupOn(settings)} open={column === 'settings'} onPress={() => press(settings)} /></>}
             </nav>
+            {his && <button onClick={() => setColumn(column === 'all' ? null : 'all')} aria-expanded={column === 'all'} data-more className="mx-2.5 mb-3 flex min-h-[44px] shrink-0 items-center gap-[9px] rounded-[7px] px-2 text-left text-[15px] text-ink-gray"><LayoutGrid size={16} strokeWidth={1.6} className="shrink-0" />More</button>}
             <button onClick={edit} aria-label="Edit the menu" className="mb-3 ml-auto mr-3 flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink-strong hover:bg-surface-sunken"><SquarePen size={12} strokeWidth={1.8} />Edit</button>
             </>}
           </>
@@ -239,7 +234,7 @@ function GroupRow({ group, on, open, onPress }: { group: NavGroup; on: boolean; 
 }
 
 /** The column that slides over the page: one group's pages, or all of them. */
-export function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
+function SecondColumn({ title, groups, all, onGo, onClose, isOn }: {
   title: string; groups: NavGroup[]; all: boolean; onGo: (path: string) => void; onClose: () => void; isOn: (page: NavPage) => boolean;
 }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(

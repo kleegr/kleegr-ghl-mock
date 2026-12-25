@@ -32,10 +32,14 @@ useStore.subscribe((s) => {
 
 interface Now { lines: NavPage[]; more: NavPage[]; ids: (p: NavPage) => string[] }
 /** What stands in his menu now, and what he could have besides: what fits his business first. */
-function count(stands: string[], his: { in: string[]; out: string[] }, lists: StoreState['lists'], groups: NavGroup[], all: NavGroup[]): Now {
-  const pages = all.flatMap((g) => (g.path ? [{ label: g.label, path: g.path, icon: g.icon }] : g.pages.flatMap((p) => [p, ...(p.children ?? [])]))), one = (path: string) => pages.find((p) => p.path === path) ?? pages.find((p) => bare(p.path) === bare(path));
+const pagesOf = (all: NavGroup[]): NavPage[] => all.flatMap((g) => (g.path ? [{ label: g.label, path: g.path, icon: g.icon }] : g.pages.flatMap((p) => [p, ...(p.children ?? [])])));
+export function linesOf(stands: string[], his: { in: string[]; out: string[] }, lists: StoreState['lists'], all: NavGroup[]): NavPage[] {
+  const pages = pagesOf(all), one = (path: string) => pages.find((p) => p.path === path) ?? pages.find((p) => bare(p.path) === bare(path));
   const want = [...stands.map((p) => homeOf(p, all)), ...lists.filter((l) => isMade(l.id)).map((l) => `/lists/${l.id}`), ...his.in].filter((p) => p !== '/' && !p.startsWith('/settings')), seen = new Set<string>();
-  const lines = want.flatMap((p): NavPage[] => { const x = one(p); if (!x || seen.has(x.label) || his.out.includes(x.path)) return []; seen.add(x.label); return [x]; });
+  return want.flatMap((p): NavPage[] => { const x = one(p); if (!x || seen.has(x.label) || his.out.includes(x.path)) return []; seen.add(x.label); return [x]; });
+}
+function count(stands: string[], his: { in: string[]; out: string[] }, lists: StoreState['lists'], groups: NavGroup[], all: NavGroup[]): Now {
+  const pages = pagesOf(all), one = (path: string) => pages.find((p) => p.path === path) ?? pages.find((p) => bare(p.path) === bare(path)), lines = linesOf(stands, his, lists, all), seen = new Set(lines.map((p) => p.label));
   const usual = groups.flatMap((g) => (g.path ? (g.path === '/' ? [] : [{ label: g.label, path: g.path, icon: g.icon }]) : g.pages)), rest = [...usual, ...FIRST.flatMap((p) => one(p) ?? []), ...pages];
   const more: NavPage[] = []; for (const p of rest) if (p.path !== '/' && p.path !== '/launchpad' && !seen.has(p.label) && !more.some((x) => x.label === p.label)) more.push(p);
   return { lines, more, ids: (p) => all.filter((g) => g.path === p.path || g.pages.some((x) => x.path === p.path || x.children?.some((c) => c.path === p.path))).flatMap((g) => [`menu/${g.id}`, `menu.${g.id}/${p.path}`]) };

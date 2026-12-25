@@ -13,10 +13,13 @@ const small = (a: Args) => { const k = kindFrom(said(a.kind)); return k === 'fie
 const listAt = (a: Args, k: Kit) => `/lists/${listFor(k.s, a.list ?? a.name ?? a.what)?.id ?? listFor(k.s)?.id ?? ''}`;
 const fieldAt = (a: Args, k: Kit) => { const f = fieldFor(k.s, a.name ?? a.field); return source(k.s, f?.on ?? 'customers')?.path.split('?')[0] ?? '/contacts'; };
 
+/** In his small Kleegr at the end his list is only his list: no tabs, no filters, no boxes to tick. */
+const QUIET = { hide: '[data-tour="lists.page"]>div:nth-child(2),[data-tour="lists.page"]>div:nth-child(3),[data-tour="lists.page"] table input.tick,[data-tour="lists.page"] [aria-label="More"],[data-tour="lists.page"] table :is(td,th):first-child', look: { '[data-tour="lists.page"]>div:last-child': 'padding-top:16px', '[data-tour="lists.page"] table': 'font-size:15px' } };
+
 export const pieces: Piece[] = [
-  { name: 'own.list', shows: 'a list of his own, line by line, each with where it stands', needs: { 'list?': 'its name: Keys, Permits. Missing = the newest one' }, at: listAt, wide: 360, high: 322,
+  { name: 'own.list', shows: 'a list of his own, line by line, each with where it stands', needs: { 'list?': 'its name: Keys, Permits. Missing = the newest one' }, at: listAt, wide: 360, high: 322, end: QUIET,
     draw: (a) => <OwnListCard key={said(a.list ?? a.what)} name={a.list ?? a.what} />, try: 'press the colored word on a line and it goes one step on; press the line and it opens', for: ['list.*', 'part.change'], next: ['own.field', 'own.menu', 'talk'] },
-  { name: 'own.new', shows: 'what he just asked for, while it comes in: a list, or a field on a customer', needs: { name: 'what he calls it', 'kind?': 'list or field' }, at: (a, k) => (small(a) ? fieldAt(a, k) : listAt(a, k)), wide: 360,
+  { name: 'own.new', shows: 'what he just asked for, while it comes in: a list, or a field on a customer', needs: { name: 'what he calls it', 'kind?': 'list or field' }, at: (a, k) => (small(a) ? fieldAt(a, k) : listAt(a, k)), wide: 360, end: QUIET,
     draw: (a, k) => (small(a) ? <OwnFieldCard key={said(a.name)} name={a.name ?? a.fields} who={k.person(a.who)} deal={k.deal(a.who)} /> : <OwnListCard key={said(a.name)} name={a.name} />), try: 'press the colored word on a line, or fill his field in', for: ['part.make'], next: ['own.menu', 'talk'] },
   { name: 'own.field', shows: 'one customer or job with a field that only he has', needs: { 'field?': 'its name: Gate code', 'who?': 'on whom' }, at: fieldAt, wide: 360, high: 300,
     draw: (a, k) => <OwnFieldCard key={said(a.field)} name={a.field} who={k.person(a.who)} deal={k.deal(a.who)} />, try: 'press what fits, or write in it', next: ['own.list', 'own.menu'] },
@@ -30,4 +33,4 @@ export const pieces: Piece[] = [
 
 /** A list he asked for isn't there yet when its piece comes: as soon as it is, the piece belongs to its page, and at the end it stands in his menu. */
 let lists = useStore.getState().lists;
-useStore.subscribe((s) => { if (s.lists === lists) return; lists = s.lists; const c = useCanvas.getState(); if (!c.on) return; const at = c.stands.map((x) => (x.name === 'own.new' && !small(x.args) ? { ...x, path: `/lists/${listFor(s, x.args.name)?.id ?? ''}` } : x)); if (at.some((x, i) => x.path !== c.stands[i].path)) useCanvas.setState({ stands: at }); });
+useStore.subscribe((s) => { if (s.lists === lists) return; lists = s.lists; const c = useCanvas.getState(); if (!c.on) return; const at = c.stands.map((x) => (x.name === 'own.new' && !small(x.args) ? { ...x, path: `/lists/${listFor(s, x.args.name)?.id ?? ''}` } : x)); const now = at.find((x, i) => x.path !== c.stands[i].path); if (now) useCanvas.setState({ stands: at, kept: { ...c.kept, [now.path!]: { name: now.name, args: now.args } } }); });
