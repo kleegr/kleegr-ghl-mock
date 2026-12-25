@@ -71,6 +71,8 @@ function gives() { if (get().invite && get().picks.length) setTimeout(() => { if
 export const waits = (s: State) => s.on && !s.touch && s.stands.length === 1 && (s.invite || !s.stands[0].there);
 const named = (name: string): Piece => { const n = name.trim(), p = pieces().get(n) ?? (n.startsWith('/') ? pieceAt(n) : [...pieces().values()].find((x) => x.name.replace(/\W/g, '') === n.toLowerCase().replace(/\W/g, ''))); if (!p) throw new Problem(`There's no piece called ${n}.`); return p; };
 
+/** On the glass his Kleegr stands there all the time (system.ts says how it comes): then nothing leaves the canvas for it. */
+export const stay: { whole?: (home: string) => Promise<void> } = {};
 const empties = () => { if (get().on) return; document.documentElement.classList.add('kl-build'); set({ on: true, ...EMPTY }); build('build'); };
 export const canvas = {
   /** The name of every piece there is. */
@@ -85,14 +87,14 @@ export const canvas = {
   /** One that lies behind, or was there before, comes to the front again. */
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); const { picks, asks, line } = get(), r = await bring(pieceOf(s), s.args); if (picks.length && !get().picks.length) set({ picks, asks, line }); /* what stands open stays open, whichever card he looks at (CHECK 315) */ return r; },
   /** "More": all of Kleegr, as it is on his computer. */
-  more() { set({ full: true }); if (!get().on) build(''); },
+  more() { if (get().on && stay.whole) { void stay.whole(''); return; } set({ full: true }); if (!get().on) build(''); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
   /** `asks`: her question to these picks. It's only written while nobody talks. */
   ask(line: string, picks: string[] = [], asks = '') { set({ asks, line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, get().stands.length ? 3 : 4) }); gives(); },
   /** All of Kleegr grows out of his pieces; its menu holds only them. Is nothing there yet, all of it comes up at once, with its whole menu, on the page his trade lives on. */
   async whole() {
-    const s = get(); if (!s.on) return;
+    const s = get(); if (!s.on) return; if (stay.whole) return stay.whole(s.stands.length ? '/' : home());
     if (!s.stands.length) { quiet++; nav.go(home()); setTimeout(() => quiet--, 600); set({ picks: [], invite: false, whole: 'comes', mine: [], full: true }); for (let i = 0; i < 160 && get().on; i++) await wait(50); return; }
     const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50);
   },
