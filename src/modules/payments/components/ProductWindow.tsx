@@ -6,14 +6,14 @@ import { useStore } from '@/store/useStore';
 import type { ID, Product } from '@/types';
 import { readList } from '../lib/importList';
 import { cash } from '../lib/words';
-import { AREA, Choice, FIELD, Label } from './parts';
+import { AREA, Choice, FIELD, Label, Toggle } from './parts';
 
 export function ProductWindow({ id, onClose }: { id?: ID; onClose: () => void }) {
   const p = useStore((s) => s.products.find((x) => x.id === id)), products = useStore((s) => s.products), add = useStore((s) => s.addProduct), update = useStore((s) => s.updateProduct), toast = useStore((s) => s.pushToast);
-  const [kind, setKind] = useState<NonNullable<Product['kind']>>(p?.kind ?? 'service'), [name, setName] = useState(p?.name ?? ''), [price, setPrice] = useState(p ? String(p.price) : ''), [type, setType] = useState<Product['type']>(p?.type ?? 'one_time'), [minutes, setMinutes] = useState(String(p?.minutes ?? 60)), [about, setAbout] = useState(p?.about ?? ''), [category, setCategory] = useState(p?.category ?? '');
+  const [kind, setKind] = useState<NonNullable<Product['kind']>>(p?.kind ?? 'service'), [name, setName] = useState(p?.name ?? ''), [price, setPrice] = useState(p ? String(p.price) : ''), [type, setType] = useState<Product['type']>(p?.type ?? 'one_time'), [minutes, setMinutes] = useState(String(p?.minutes ?? 60)), [about, setAbout] = useState(p?.about ?? ''), [category, setCategory] = useState(p?.category ?? ''), [sku, setSku] = useState(p?.sku ?? ''), [stock, setStock] = useState(p?.stock === undefined ? '' : String(p.stock)), [on, setOn] = useState(!!p?.oversell);
   const groups = [...new Set(products.map((x) => x.category).filter((x): x is string => !!x))], good = name.trim() && price !== '' && Number(price) >= 0;
   const save = () => {
-    if (!good) return; const x = { name: name.trim(), price: Math.round(Number(price) * 100) / 100, kind, type, minutes: kind === 'service' ? Number(minutes) || 60 : undefined, about: about.trim() || undefined, category: category.trim() || (kind === 'service' ? 'Services' : 'Products') };
+    if (!good) return; const x = { name: name.trim(), price: Math.round(Number(price) * 100) / 100, kind, type, minutes: kind === 'service' ? Number(minutes) || 60 : undefined, about: about.trim() || undefined, category: category.trim() || (kind === 'service' ? 'Services' : 'Products'), sku: sku.trim() || undefined, stock: kind === 'product' && stock.trim() !== '' ? Math.max(0, Math.round(Number(stock) || 0)) : kind === 'product' || p?.kind === 'product' ? undefined : p?.stock, oversell: on || undefined };
     if (p) update(p.id, { ...x, updatedAt: new Date().toISOString() }); else add(x);
     toast({ title: p ? 'Saved' : 'Added to the price list', description: `${x.name}, ${cash(x.price)}`, variant: 'success' }); onClose();
   };
@@ -24,6 +24,7 @@ export function ProductWindow({ id, onClose }: { id?: ID; onClose: () => void })
         <Label text="Name" must><input value={name} onChange={(e) => setName(e.target.value)} className={FIELD} /></Label>
         <div className="grid grid-cols-2 gap-4"><Label text="Price" must><input type="number" min="0" step="0.01" value={price} placeholder="0.00" onChange={(e) => setPrice(e.target.value)} className={FIELD} /></Label><Label text="Billed"><select value={type} onChange={(e) => setType(e.target.value as Product['type'])} className={FIELD}><option value="one_time">One time</option><option value="recurring">Every month</option></select></Label></div>
         <div className="grid grid-cols-2 gap-4">{kind === 'service' && <Label text="How long, in minutes"><input type="number" min="5" step="5" value={minutes} onChange={(e) => setMinutes(e.target.value)} className={FIELD} /></Label>}<Label text="Group"><input list="payments-groups" value={category} placeholder={kind === 'service' ? 'Services' : 'Products'} onChange={(e) => setCategory(e.target.value)} className={FIELD} /><datalist id="payments-groups">{groups.map((g) => <option key={g} value={g} />)}</datalist></Label></div>
+        {kind === 'product' && <><div className="grid grid-cols-2 gap-4"><Label text="SKU"><input value={sku} onChange={(e) => setSku(e.target.value)} className={FIELD} /></Label><Label text="Available Quantity" hint="Empty: nobody counts them"><input type="number" min="0" step="1" value={stock} onChange={(e) => setStock(e.target.value)} className={FIELD} /></Label></div>{stock.trim() !== '' && <Toggle label="Continue Selling when Out of Stock" on={on} onChange={setOn} />}</>}
         <Label text="A line about it"><input value={about} onChange={(e) => setAbout(e.target.value)} className={FIELD} /></Label>
       </div>
     </Modal>

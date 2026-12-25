@@ -1,7 +1,7 @@
 /** What a checkout on the customer's phone has besides the things themselves: how it comes to him, and a field for a code. */
 import { useState } from 'react';
 import { Store, Truck } from 'lucide-react';
-import { pickupWords, readCode, shipPrice, type Way } from '@/store/commerce';
+import { isPickup, pickupWords, placeOf, readCode, shipPrice, type Way } from '@/store/commerce';
 import { useStore } from '@/store/useStore';
 import type { Coupon, GiftCard, ID, InvoiceLineItem } from '@/types';
 import { cx } from '@/utils';
@@ -12,9 +12,16 @@ export function WayField({ ways, value, sum, onChange }: { ways: Way[]; value?: 
   return (
     <div role="radiogroup" aria-label="How do you want to get it?" className="mt-5 space-y-2" data-tour="payments.phoneWay">
       {ways.map((w) => { const r = c.shipping.rates.find((x) => x.id === w), on = w === value, Icon = r ? Truck : Store, price = r ? shipPrice(r, sum) : 0; return (
-        <button key={w} type="button" role="radio" aria-checked={on} onClick={() => onChange(w)} className={cx('flex w-full items-start gap-3 rounded-xl border p-3.5 text-left', on ? 'border-brand bg-[#f5f8ff]' : 'border-line')}><Icon size={18} className="mt-0.5 shrink-0 text-ink-muted" /><span className="min-w-0 flex-1 text-sm"><span className="font-medium text-ink">{r ? r.name : 'I pick it up'}</span>{!r && on && <span className="mt-0.5 block text-xs text-ink-gray">{pickupWords(c, a)}</span>}</span><span className="text-sm text-ink">{price ? cash(price) : 'Free'}</span></button>); })}
+        <button key={w} type="button" role="radio" aria-checked={on} onClick={() => onChange(w)} className={cx('flex w-full items-start gap-3 rounded-xl border p-3.5 text-left', on ? 'border-brand bg-brand-soft' : 'border-line')}><Icon size={18} className="mt-0.5 shrink-0 text-ink-muted" /><span className="min-w-0 flex-1 text-sm"><span className="font-medium text-ink">{r ? r.name : placeOf(c, w) ? `I pick it up, ${placeOf(c, w)!.name}` : 'I pick it up'}</span>{isPickup(w) && on && <span className="mt-0.5 block text-xs text-ink-gray">{pickupWords(c, a, w)}</span>}</span><span className="text-sm text-ink">{price ? cash(price) : 'Free'}</span></button>); })}
     </div>
   );
+}
+
+export const PLACES = ['NY', 'NJ', 'CT', 'PA', 'MA', 'MD', 'OH', 'MI', 'FL', 'IL', 'TX', 'CA'];
+/** Where it goes, when the price depends on it. */
+export function StateField({ value, onChange, none }: { value: string; onChange: (v: string) => void; none: boolean }) {
+  const z = useStore((s) => s.commerce.shipping.zones), l = [...new Set([value, ...z.flatMap((x) => x.states), ...PLACES])].filter(Boolean);
+  return <label className="mt-5 block text-sm font-medium text-ink" data-tour="payments.phoneState">Ship to<select value={value} onChange={(e) => onChange(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base font-normal text-ink outline-none focus:border-brand">{l.map((x) => <option key={x}>{x}</option>)}</select>{none && <span className="mt-1 block text-xs font-normal text-ink-gray">We don't ship there.</span>}</label>;
 }
 
 /** One field for both: a coupon takes something off, a gift card pays. */
