@@ -30,7 +30,7 @@ export default {
         page: ['ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       // Between the usual steps. Old pages said text-[12px] and the like: scripts/new-look.mjs turns them into these.
-      fontSize: { 10: ['10px', '14px'], 11: ['11px', '16px'], 13: ['13px', '18px'] },
+      fontSize: { 10: ['10px', '14px'], 11: ['11px', '16px'], 13: ['13px', '18px'], 15: ['15px', '22px'] },
       boxShadow: {
         xs: '0 1px 2px 0 rgb(16 24 40 / 0.05)',
         card: '0 1px 2px 0 rgb(16 24 40 / 0.04)',

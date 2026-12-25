@@ -42,6 +42,9 @@ interface ShellState {
   /** A page with a head of its own in place of the top bar, like one job. The menu stays. */
   own: boolean;
   setOwn: (own: boolean) => void;
+  /** The pages opened last, the newest first: "Recently visited" under All products. */
+  seen: { path: string; label: string }[];
+  see: (path: string, label: string) => void;
 }
 
 export const useShell = create<ShellState>((set) => ({
@@ -66,9 +69,11 @@ export const useShell = create<ShellState>((set) => ({
   setFull: (full) => set({ full }),
   own: false,
   setOwn: (own) => set({ own }),
+  seen: [],
+  see: (path, label) => set((s) => (s.seen[0]?.path === path ? s : { seen: [{ path, label }, ...s.seen.filter((x) => x.path !== path)].slice(0, 12) })),
 }));
 /** The next visitor finds nothing open. */
-useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) useShell.setState({ column: null, menuOver: false, changing: false, stir: 0 }); });
+useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) useShell.setState({ column: null, menuOver: false, changing: false, stir: 0, seen: [] }); });
 
 const none = () => undefined;
 /**
