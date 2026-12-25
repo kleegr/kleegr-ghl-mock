@@ -18,7 +18,7 @@
     on: false, max: 900,
     async open(before, e) {
       ev = e; line.on = true; const m = talk()?.memory; if (m && !m.does) m.does = window.kleegrStore?.getState().account.name || 'his business';
-      clearTimeout(hello); hello = setTimeout(() => say(BOOTH), 120); return '';
+      clearTimeout(hello); hello = setTimeout(() => say((talk()?.memory?.turns || []).slice(-2).some((x) => x.who === 'screen' && /^the call: GUEST/.test(x.text)) ? 'That\'s what your customers hear. All of it is written down here.' : BOOTH), 120); return '';
     },
     tell(t) { say(brief(plain(t))); }, know() {}, hush() {}, mic() {}, level: () => 0, async close() { line.on = false; clearTimeout(hello); },
     rule(t) {

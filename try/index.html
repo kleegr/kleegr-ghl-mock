@@ -176,8 +176,8 @@ async function begin() {
   db = (await c.use('db').catch(() => null)) || false; clearTimeout(slow); if (!db) { pins(); word($('lword'), 'Notes can\'t be saved in this window. New ones stay on this device.', 'bad'); return; }
   db.collection('comments').onSnapshot((s) => { if (s.metadata?.fromCache && !s.docs.length) return; saved = new Map(s.docs.map((d) => [d.id, d.data()])); pins(); }, () => word($('lword'), 'The saved notes can\'t be read just now.', 'bad')); void again();
 }
-const start = (d) => { if (d?.design) design = d.design; if (d?.now) draft = d.now; show(design); size(); if (draft?.id && (draft.text || '').trim()) { now = draft; card(); pins(); } void begin(); };
-window.claude?.hot?.snapshot(() => ({ design, now: now && { ...now, text: $('etext').value } }));
+const start = (d) => { if (d?.design) design = d.design; if (d?.now) draft = d.now; for (const [id, v] of Object.entries(d?.waits || {})) if (!waits.has(id)) waits.set(id, v); keep(); show(design); size(); if (draft?.id && (draft.text || '').trim()) { now = draft; card(); pins(); } void begin(); };
+window.claude?.hot?.snapshot(() => ({ design, now: now && { ...now, text: $('etext').value }, waits: Object.fromEntries(waits) }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
 }
 </script>
