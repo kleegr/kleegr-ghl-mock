@@ -18,7 +18,7 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
 #app{height:100dvh;display:flex;flex-direction:column}
 #stage{position:relative;flex:1;overflow:hidden;touch-action:none}
 #pic{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;background:#fff}
-#pic iframe{position:absolute;inset:0;width:1080px;height:1920px;border:0;background:#fff}
+#pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 #bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px}
 .two{display:flex;background:var(--up);border-radius:12px}.two button{background:none;min-width:48px}
 .two button[aria-pressed=true]{background:var(--ink);color:#1c1a24}
@@ -52,7 +52,9 @@ button:active{background:var(--line)}button:disabled{opacity:.35}
 <script>
 {
 /* The booth's tall screen on a phone: the whole 1080 x 1920, made as small as it has to be. How it's framed and brought closer is lane 1's (tall-screen/try-it/page); here it really talks. */
-const $ = (id) => document.getElementById(id), W = 1080, H = 1920, phone = matchMedia('(pointer:coarse)').matches;
+const $ = (id) => document.getElementById(id), phone = matchMedia('(pointer:coarse)').matches;
+/* On a phone the demo gets the phone's own size, letters as big as in any app. Until Dec 25 it was the booth's picture made three times smaller, and Chaim said "I don't see the screen". On anything wider than a phone it's the booth's tall screen. */
+let W = 1080, H = 1920; const small = () => innerWidth < 480 && innerHeight > innerWidth;
 const box = { get(k) { try { return localStorage.getItem('kl.phone.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('kl.phone.' + k, v); } catch { /* only for now */ } } };
 
 let on = false, quiet = 0;
@@ -71,7 +73,7 @@ const send = (m) => frame?.contentWindow?.postMessage({ kleegr: 1, ...m }, locat
 for (const x of ['N', 'B', 'C']) $('to' + x).onclick = () => { if (design !== x) show(x); };
 
 /* ── is there a newer page? Whoever comes back to an old one gets the new one by itself, only never in the middle of a talk. And one sees it: the hour below, and a line on top the first time ── */
-const MADE = 'Dec 25, 1:23 PM';      // make.sh writes the hour in here and into made.json
+const MADE = 'Dec 25, 1:26 PM';      // make.sh writes the hour in here and into made.json
 const tellIt = (t, ms) => { $('tell').textContent = t; $('tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('tell').hidden = true; }, ms); };
 async function newer() {
   if (on || document.visibilityState !== 'visible') return; const r = await fetch('made.json?' + Date.now(), { cache: 'no-store' }).then((x) => ((x.headers.get('content-type') || '').includes('json') ? x.json() : null), () => null);
@@ -83,8 +85,8 @@ $('made').textContent = `This page: ${MADE}.`; document.addEventListener('visibi
 let z = 1, x = 0, y = 0, k0 = 1, sw = 0, sh = 0, from = null;
 function draw() { const k = k0 * z, w = W * k, h = H * k; x = w <= sw ? (sw - w) / 2 : Math.min(0, Math.max(sw - w, x)); y = h <= sh ? (sh - h) / 2 : Math.min(0, Math.max(sh - h, y)); $('pic').style.transform = `translate(${x}px,${y}px) scale(${k})`; $('less').disabled = z <= 1; $('plus').disabled = z >= 5; }
 const closer = () => send({ k: 'closer', on: z > 1.02 });
-function near(to, cx = sw / 2, cy = sh / 2) { const n = Math.min(5, Math.max(1, to)), px = (cx - x) / (k0 * z), py = (cy - y) / (k0 * z); z = n < 1.05 ? 1 : n; x = cx - px * k0 * z; y = cy - py * k0 * z; draw(); closer(); }
-function size() { const r = $('stage').getBoundingClientRect(), px = (sw / 2 - x) / (k0 * z), py = (sh / 2 - y) / (k0 * z), had = sw > 0; sw = r.width; sh = r.height; if (!sw || !sh) return; k0 = Math.min(sw / W, sh / H); if (had && z > 1) { x = sw / 2 - px * k0 * z; y = sh / 2 - py * k0 * z; } draw(); }
+function near(to, cx = sw / 2, cy = sh / 2) { if (small()) to = 1; const n = Math.min(5, Math.max(1, to)), px = (cx - x) / (k0 * z), py = (cy - y) / (k0 * z); z = n < 1.05 ? 1 : n; x = cx - px * k0 * z; y = cy - py * k0 * z; draw(); closer(); }
+function size() { const r = $('stage').getBoundingClientRect(), px = (sw / 2 - x) / (k0 * z), py = (sh / 2 - y) / (k0 * z), had = sw > 0; sw = r.width; sh = r.height; if (!sw || !sh) return; const own = small(); [W, H] = own ? [Math.round(sw), Math.round(sh)] : [1080, 1920]; $('pic').style.width = `${W}px`; $('pic').style.height = `${H}px`; $('plus').parentElement.hidden = own; if (own) z = 1; k0 = Math.min(sw / W, sh / H); if (had && z > 1) { x = sw / 2 - px * k0 * z; y = sh / 2 - py * k0 * z; } draw(); }
 new ResizeObserver(size).observe($('stage')); addEventListener('resize', size);
 $('plus').onclick = () => { if (z === 1) { const k = k0; near(2.2, x + W / 2 * k, y + 848 * k); y = sh / 2 - 848 * k0 * z; draw(); } else near(z * 1.5); };
 $('less').onclick = () => near(z / 1.5 < 1.3 ? 1 : z / 1.5);
