@@ -6,6 +6,7 @@ import { bare, findPerson, look, titled } from './people';
 import { findTime, offer } from './time';
 import { Problem, type Args, type Command, type Ctx, type Host, type Target } from './types';
 import { mailOf } from '@/data/addresses';
+import { realPath } from '@/data/real';
 import { about, each, meantBy } from '@/tools/many';
 import { orderOf, type Order } from '@/tools/order';
 import { forgetThem } from '@/tools/which';
@@ -29,7 +30,7 @@ export class Work {
   busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; /** The last order that changed nothing: "take that back" doesn't reach for the one before it without a word. */ private missed = false; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
 
-  async open(path: string) { if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
+  async open(path: string) { path = realPath(path); if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
 
   private now: Step | null = null;
   /** His finger is on the system: nothing moves any more. true = the step that ran stands there, false = it didn't happen. */
@@ -48,7 +49,7 @@ export class Work {
         return s().contacts.find((x) => x.id === c.id) || c;
       },
       when: (words, o = {}) => {
-        const r = findTime(words, s().appointments, o.minutes || 60, o.except, new Date(), o.was);
+        const r = findTime(words, o.anyway ? [] : o.of ? s().appointments.filter((x) => x.userId === o.of) : s().appointments, o.minutes || 60, o.except, new Date(), o.was);
         if (!r.start) throw new Problem(`${r.why || ''} ${offer(r.offers)}`.trim()); return { start: r.start, end: r.end!, picked: r.picked };
       },
     };
@@ -58,7 +59,7 @@ export class Work {
   /** One after the other, also when he cuts in while one is still at it. */
   run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> { const r = this.line.then(() => (still() ? this.one(name, args, signal) : { ok: false, name: 'dropped', did: '', say: '', looks: false })); this.line = r.catch(() => undefined); return r; }
   private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
-    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { if (this.missed && !given.sure && !(Number(given.steps) > 1)) { this.missed = false; const l = this.past[this.past.length - 1]; return bad(l ? `That one didn't happen, so nothing has to go back. Before it: ${l.did}. Should that go back?` : 'That one didn\'t happen, so nothing has to go back.', l && { name: 'take.back', args: { sure: 'yes' } }); } this.missed = false; let r = this.back(); const all = [r.did]; for (let i = 1; i < Math.min(8, Number(given.steps) || 1) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.join(', ') } : r; }
+    const bad = (say: string, yes?: Result['yes'], looks = false): Result => ({ ok: false, name, did: '', say, yes, looks }); if (name === 'take.back') { if (this.missed && !given.sure && !(Number(given.steps) > 1) && !/^(all|every)/i.test(String(given.steps ?? ''))) { this.missed = false; const l = this.past[this.past.length - 1]; return bad(l ? `That one didn't happen, so nothing has to go back. Before it: ${l.did}. Should that go back?` : 'That one didn\'t happen, so nothing has to go back.', l && { name: 'take.back', args: { sure: 'yes' } }); } this.missed = false; let r = this.back(); const all = [r.did]; for (let i = 1; i < (/^(all|every\w*)$/i.test(String(given.steps ?? '')) ? 40 : Math.min(12, Number(given.steps) || 1)) && r.ok; i++) { r = this.back(); if (r.ok) all.push(r.did); } return all[0] ? { ...r, ok: true, say: '', did: all.length > 3 ? `taken back, ${all.length} things. ${all[all.length - 1].replace(/^taken back\. /, '')}` : all.join(', ') } : r; }
     const c = this.commands.get(name); if (!c) return bad(''); if (c.off) return bad(c.off); const args = named(given, c.needs);
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; if (!c.looks) { this.step?.(); signs.hand = true; } const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there

@@ -1,5 +1,5 @@
 /** Every page and its address, once: the whole Kleegr shows them (App.tsx), and a piece on the empty canvas is cut out of the same ones (canvas/Win.tsx). */
-import { Navigate, Route } from 'react-router-dom';
+import { Navigate, Route, useLocation } from 'react-router-dom';
 import { Dashboard } from '@/modules/dashboard/Dashboard';
 import { Conversations } from '@/modules/conversations/more/Parts';
 import { Contacts } from '@/modules/contacts/Contacts';
@@ -26,6 +26,7 @@ import { Tickets } from '@/modules/tickets/Tickets';
 import { Productivity } from '@/modules/productivity/Productivity';
 import { NewTasks } from '@/modules/newtasks/Tasks';
 import { HelpDesk } from '@/modules/newdesk/HelpDesk';
+import { REAL, realPath } from '@/data/real';
 import { isFresh } from '@/data/which';
 import { AIStudio } from '@/modules/ai/AIStudio';
 import { AskAI } from '@/modules/ai/AskAI';
@@ -54,10 +55,13 @@ import { ServicesStaff } from '@/modules/field/ServicesStaff';
 import { FieldSettings } from '@/modules/field/FieldSettings';
 import { Special } from '@/modules/special/Special';
 
+/** A page the real Kleegr doesn't have leads to the real one of the same thing. */
+function Real() { const at = useLocation(); return <Navigate to={realPath(at.pathname + at.search)} replace />; }
+
 export const PAGES = (
   <>
       <Route path="/" element={<Dashboard />} />
-<Route path="/special" element={<Special />} />
+<Route path="/special" element={REAL ? <Real /> : <Special />} />
 <Route path="/conversations" element={<Conversations />} />
 <Route path="/contacts" element={<Contacts />} />
 <Route path="/opportunities" element={<Opportunities />} />
@@ -66,7 +70,7 @@ export const PAGES = (
 <Route path="/marketing/sms" element={<Marketing key="sms" type="sms" />} />
 <Route path="/automations" element={<Automations />} />
 <Route path="/automations/workflow/:workflowId" element={<Automations />} />
-<Route path="/watch" element={<Watch />} />
+<Route path="/watch" element={REAL ? <Real /> : <Watch />} />
 <Route path="/sites" element={<Sites />} />
 <Route path="/book" element={<BookPage />} />
 <Route path="/rent" element={<RentPage />} />
@@ -90,7 +94,7 @@ export const PAGES = (
 <Route path="/settings" element={<Settings />} />
 <Route path="/settings/:section" element={<Settings />} />
 <Route path="/settings/staff/:id" element={<Settings />} />
-<Route path="/guides" element={<Guides />} />
+<Route path="/guides" element={REAL ? <Real /> : <Guides />} />
 {/* Kleegr workspaces reproduced with fictional, demo-safe content. */}
 <Route path="/launchpad" element={<Launchpad />} />
 <Route path="/memberships" element={<Memberships />} />

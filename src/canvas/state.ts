@@ -5,7 +5,7 @@ import { useStore } from '@/store/useStore';
 import { build } from '@/frame/parts';
 import { nowIndustry } from '@/store/industry';
 import { Problem } from '@/assistant/types';
-import { kit, last, pieceAt, pieceFor, pieces, told } from './list';
+import { addr, kit, last, pieceAt, pieceFor, pieces, told } from './list';
 import type { Args, Piece, Stands, Where } from './types';
 
 export interface Touch { piece: string; what: string; at: number }
@@ -53,8 +53,8 @@ function about(who: unknown, k: ReturnType<typeof kit>): string | undefined { co
 export interface Shown { ok: boolean; sees: string; finger: string; next: string[] }
 async function bring(p: Piece, args: Args, by?: string): Promise<Shown> {
   // all of Kleegr stands there already: the page itself comes up in it, big. Only what no page of it shows (a text, the phone) comes onto the empty middle again
-  if (!get().on && get().mine) { const k = kit(), at = p.needs && args.who && Object.keys(p.needs).some((n) => /^who/.test(n)) ? (about(args.who, k), told(p.at, args, k)) : told(p.at, args, k); if (at) { nav.go(at); for (let i = 0; i < 30 && bare(nav.path()) !== bare(at); i++) await wait(50); return { ok: bare(nav.path()) === bare(at), sees: p.shows, finger: p.try, next: (p.next ?? []).filter((n) => pieces().has(n)) }; } const { mine, kept, knows } = get(); empties(); set({ mine, kept, knows }); }
-  const k = kit(), it = p.needs && args.who && Object.keys(p.needs).some((n) => /^who/.test(n)) ? about(args.who, k) : undefined, path = told(p.at, args, k), visitor = useStore.getState().visitor, l = get().stands;
+  if (!get().on && get().mine) { const k = kit(), at = p.needs && args.who && Object.keys(p.needs).some((n) => /^who/.test(n)) ? (about(args.who, k), addr(p.at, args, k)) : addr(p.at, args, k); if (at) { nav.go(at); for (let i = 0; i < 30 && bare(nav.path()) !== bare(at); i++) await wait(50); return { ok: bare(nav.path()) === bare(at), sees: p.shows, finger: p.try, next: (p.next ?? []).filter((n) => pieces().has(n)) }; } const { mine, kept, knows } = get(); empties(); set({ mine, kept, knows }); }
+  const k = kit(), it = p.needs && args.who && Object.keys(p.needs).some((n) => /^who/.test(n)) ? about(args.who, k) : undefined, path = addr(p.at, args, k), visitor = useStore.getState().visitor, l = get().stands;
   const more = p.ready?.(args, k, by) ?? {}; told(p.part, { ...args, ...more }, k);
   const full = { ...more, ...args, ...(p.needs && Object.keys(p.needs).some((n) => /^who/.test(n)) && last.who ? { who: it && /^deal/.test(p.name) ? it : last.who } : {}) };       // from now on it's this one, whoever comes next
   // the same page stands there already: the camera goes from one part of it to the other, the card stays and the board comes around it

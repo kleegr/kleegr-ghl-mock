@@ -1,4 +1,5 @@
 /** All the pieces, from every module's own pieces.tsx, and which of them belongs to a command or an address. */
+import { realPath } from '@/data/real';
 import { useStore } from '@/store/useStore';
 import { areaOf, many } from '@/assistant/areas';
 import { look } from '@/assistant/people';
@@ -26,6 +27,8 @@ export function kit(): Kit {
   return { s, person, deal };
 }
 export const told = <T,>(x: T | ((a: Args, k: Kit) => T) | undefined, a: Args, k = kit()): T | undefined => (typeof x === 'function' ? (x as (a: Args, k: Kit) => T)(a, k) : x);
+/** The page a piece belongs to, as it's called in the real Kleegr. */
+export const addr = (x: string | ((a: Args, k: Kit) => string) | undefined, a: Args, k = kit()): string | undefined => { const p = told(x, a, k); return p && realPath(p); };
 
 /** The piece one sees a command's work in: the one that names it, else the one for all of that area. 'invoice.make every' = only when he said that too. */
 export function pieceFor(command: string, args: Args = {}): Piece | undefined {

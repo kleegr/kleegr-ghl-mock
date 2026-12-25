@@ -178,7 +178,7 @@ export const stepLine = (s: Step): string => {
   if (s.kind === 'wait') return s.before ? `Wait until ${spell(s.minutes ?? 1440)} before the appointment` : `Wait ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'wait.reply') return `Wait for an answer, up to ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'if') return s.label;
-  if (s.kind === 'list') return s.add ? `New line in ${s.list}` : `${s.list}: ${Object.entries(s.set ?? {}).map(([k, v]) => (/^-\d/.test(v) ? `${k}, ${v.slice(1) === '1' ? 'one' : v.slice(1)} less` : /^\+\d/.test(v) ? `${k}, ${v.slice(1) === '1' ? 'one' : v.slice(1)} more` : /^-/.test(v) ? 'takes the name out' : /^\+/.test(v) ? 'puts the name in' : `${k} is ${v}`)).join(', ')}`;
+  if (s.kind === 'list') return s.add ? `New line in ${s.list}` : `${s.list}: ${Object.entries(s.set ?? {}).map(([k, v]) => (/^-\d/.test(v) ? `${k}, ${v.slice(1) === '1' ? 'one' : v.slice(1)} less` : /^\+\d/.test(v) ? `${k}, ${v.slice(1) === '1' ? 'one' : v.slice(1)} more` : /^-/.test(v) ? 'takes the name out' : /^\+/.test(v) ? 'puts the name in' : `${k} is now ${v.replace(/^=/, '')}`)).join(', ')}`;
   return s.text ? `${STEP_LABEL[s.kind]}: ${s.text}` : STEP_LABEL[s.kind];
 };
 

@@ -1,8 +1,7 @@
-/** What goes on with the real Kleegr on the glass (system.ts): the AI goes to a page the way a person does, and the camera comes closer to the part it means. Draws nothing. */
+/** What goes on with the real Kleegr on the glass (system.ts): the AI goes to a page the way a person does, and the close-up under it shows the part it means. Draws nothing. */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { real } from '@/frame/eyes';
-import { pace } from '@/frame/pace';
-import { camera } from './camera';
+import { near, reveal } from './near';
 import { kit, told } from './list';
 import { bare, canvas, nav, useCanvas } from './state';
 import { pieceOf, system } from './system';
@@ -17,23 +16,21 @@ function part(p: Piece, args: Args): Element | null | undefined {
   for (const id of [args.deal, args.invoice, args.id, args.who, args.contact]) if (typeof id === 'string' && id) { const e = [...s.querySelectorAll(`main [data-id="${CSS.escape(id)}"]`)].find(big); if (e) return e; }
   return undefined;
 }
-/** The page is really there: the right address, something on it, and the camera on its part. Only then it counts as shown. */
+/** The page is really there: the right address, something on it, and the part he should see stands in sight. Only then it counts as shown. The close-up under it goes to that part (near.ts). */
 function Brings({ s }: { s: Stands }) {
   useEffect(() => {
-    if (s.there) return; const p = pieceOf(s); let n = 0, over = false; const from = nav.path(), moves = bare(from) !== bare(s.path) || !camera.near();
-    void (moves ? camera.home(pace.ms(420)) : Promise.resolve()).then(() => { if (over) return; const t = setInterval(() => {
-      const main = shell()?.querySelector<HTMLElement>('main'); if (over || ++n > 46) { clearInterval(t); return; } if (!main || bare(nav.path()) !== bare(s.path) || (main.textContent ?? '').trim().length < 12) return;
-      const e = part(p, s.args); if (e === null && n < 22) return; /* that part may still be on its way */ clearInterval(t);
-      void (e ? camera.look(e) : camera.home()).then(() => { if (!over) canvas.here(s.id); });
-    }, 60); });
-    return () => { over = true; };
+    if (s.there) return; const p = pieceOf(s); let n = 0;
+    const t = setInterval(() => {
+      const main = shell()?.querySelector<HTMLElement>('main'); if (++n > 46) { clearInterval(t); return; } if (!main || bare(nav.path()) !== bare(s.path) || (main.textContent ?? '').trim().length < 12) return;
+      const e = part(p, s.args); if (e === null && n < 22) return; /* that part may still be on its way */ clearInterval(t); if (e) reveal(e); near.look(e ?? undefined); canvas.here(s.id);
+    }, 60);
+    return () => clearInterval(t);
   }, [s]);
   return null;
 }
 export function System({ s }: { /** The one he looks at. */ s?: Stands }) {
-  const came = useRef(false);
-  useLayoutEffect(() => { if (came.current) return; came.current = true; system.room(true); camera.reset(); }, []);
+  const came = useRef(false); useLayoutEffect(() => { if (came.current) return; came.current = true; system.room(true); }, []);
   return s ? <Brings key={s.id} s={s} /> : null;
 }
 /** His finger is on it. */
-export const pressed = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80), at = useCanvas.getState().stands.find((x) => x.where === 'big')?.name ?? 'whole'; canvas.finger(at, what); };
+export const pressed = (e: React.PointerEvent) => { if (!e.isTrusted) return; const b = (e.target as Element).closest('button,a,[role=button],[data-id],input,textarea'), what = (b?.getAttribute('aria-label') || (b as HTMLElement | null)?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 80), at = useCanvas.getState().stands.find((x) => x.where === 'big')?.name ?? 'whole'; canvas.finger(at, what); near.look(e.target as Element, true); };
