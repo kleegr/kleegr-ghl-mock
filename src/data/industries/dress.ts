@@ -27,6 +27,7 @@ export const wantsOf = (kit?: string) => industryOf(kit)?.kit(whenFrom(Date.now(
 
 export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoData {
   const trade = industryOf(plan.kit); if (!trade) return d;
+  if (plan.kit === 'solo-contractor') d = { ...d, users: d.users.map((u) => (u.isCurrentUser ? { ...u, field: true } : u)) }; // one man alone goes out himself, so his day stands on the schedule
   const now = Date.now(), today = startOfDay(now), when = whenFrom(now), k = trade.kit(when), me = d.account;
   const C = (first: string) => d.contacts[P(first)], id = (first: string) => C(first).id, whole = (first: string) => `${C(first).firstName} ${C(first).lastName}`;
   /** So many days back, at an hour people work, never in the future. */
