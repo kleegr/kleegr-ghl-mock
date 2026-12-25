@@ -19,3 +19,6 @@ html:is(.kl-build,.kl-his) :is(.cv-pick,.cv-edge,.fr-soft,.fr-act,.fr-dots,.ak b
 .cv-all-steps [data-tour="opportunities.card"]{border-color:rgb(44 22 86/.1);border-radius:8px;box-shadow:none}.cv-all-steps [data-tour="opportunities.card"]>div{padding:5px 2px}.cv-all-steps [data-tour="opportunities.card"] div:has(>[data-name]){height:auto}.cv-all-steps [data-name]{font-size:14px;line-height:22px;overflow:hidden;text-overflow:clip;letter-spacing:-.02em;text-align:center}
 .cv-all-steps [data-tour="opportunities.stageColumn"] [data-tour="opportunities.card"]:nth-child(n+10){display:none}
 .cv-all-steps[data-many] [data-name]{font-size:12.5px;letter-spacing:-.03em}
+/* where a finger came down (frame/felt.ts) */
+.kl-felt{position:fixed;z-index:2147483000;width:9vmin;height:9vmin;margin:-4.5vmin 0 0 -4.5vmin;border-radius:50%;background:rgb(124 58 237/.42);opacity:0;pointer-events:none}
+.cv-page :is(button,[role=button],[data-tour="opportunities.card"],[role=option]):active{filter:brightness(.94)}

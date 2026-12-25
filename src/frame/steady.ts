@@ -12,8 +12,11 @@ export function useFresh(answers: string): boolean {
   useEffect(() => { if (seen === answers) return; const x = setTimeout(() => setSeen(answers), HOLD); return () => clearTimeout(x); }, [answers, seen]);
   return seen !== answers;
 }
+let waits = false;
+/** First the button answers, then it does its work: a new piece can take a weak screen half a second, and until then nothing would be drawn, not even the press. A second finger in between counts as the same one. */
+function soon(go: () => void): void { if (waits) return; waits = true; const now = () => { if (!waits) return; waits = false; go(); }; requestAnimationFrame(() => setTimeout(now)); setTimeout(now, 90); /* no picture is drawn: it goes on anyway */ }
 /** Put on a button: <button {...usePress(go)}>. The AI's hand and a keyboard press it too. */
 export function usePress(go: () => void) {
   // the click of that same finger comes later, on a slow computer or when he holds it there much later: it did its work already. A key (detail 0) and the AI's hand only click
-  return { onPointerDown: (e: PointerEvent) => { if (e.isTrusted && !e.button) go(); }, onClick: (e: MouseEvent) => { if (!e.isTrusted || !e.detail) go(); } };
+  return { onPointerDown: (e: PointerEvent) => { if (e.isTrusted && !e.button) soon(go); }, onClick: (e: MouseEvent) => { if (!e.isTrusted || !e.detail) go(); } };
 }

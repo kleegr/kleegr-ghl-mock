@@ -2,6 +2,7 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { Check } from './Check';
 import { setBooth, useBooth } from './flag';
+import { feels } from '@/frame/felt';
 import { watchPace } from '@/frame/pace';
 import { listenForApp } from './device';
 import { staysFresh } from './fresh';
@@ -22,6 +23,6 @@ export function Door({ children }: { children: ReactNode }) { const at = useSync
 export const Booth = () => <><Typing /><WayOut /></>;
 /** Opened from the home screen of the Android screen (app.webmanifest) or by the file on the laptop (show-computer/Kleegr.cmd): it's the screen at the show, whatever was pressed before. The address is clean again right away. */
 export function byFile(at: Pick<Location, 'search' | 'pathname' | 'hash'> = location): boolean { if (!new URLSearchParams(at.search).has('booth')) return false; setBooth(true); history.replaceState(null, '', at.pathname + at.hash); return true; }
-export function boot(): void { if (!import.meta.env.VITE_PAGE) { byFile(); listenForApp(); staysFresh(); } lock(); keepFiles(); watchPace(); }
+export function boot(): void { if (!import.meta.env.VITE_PAGE) { byFile(); listenForApp(); staysFresh(); } lock(); keepFiles(); watchPace(); feels(); }
 // The page build is the one we look at and try: kleegrBooth(true) makes it the screen at the show, kleegrStart = '/check' opens the page for the morning.
 if (import.meta.env.VITE_PAGE && typeof window !== 'undefined') Object.assign(window, { kleegrBooth: setBooth, kleegrDoor: useBooth, kleegrLock: { lock, badKey, byFile } });
