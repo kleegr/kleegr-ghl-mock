@@ -85,7 +85,7 @@ export async function hears(pace = 700, most = 9000): Promise<boolean> {
   while (mine === turn && performance.now() < end) { const now = runOf(t); if (!now) return false; if (now.endedAt || !now.waitsForReply) { if (box) patch({ done: { ...usePlay.getState().trial!.done, [box]: 'Answered' } }); await goOn(++turn, pace); return true; } await rest(120); } return false;
 }
 /** Lets the time go by until it goes on. */
-export async function jump(pace = 700) { const t = usePlay.getState().trial, r = runOf(t); if (!t || !r || t.state !== 'waits') return; if (r.at > Date.now()) store().goAhead(r.at); await goOn(++turn, pace); }
+export async function jump(pace = 700) { const t = usePlay.getState().trial, r = runOf(t); if (!t || !r || t.state !== 'waits') return; if (r.at > Date.now()) store().goAhead(r.at, true); await goOn(++turn, pace); }
 /** The customer answers. */
 export async function answer(words: string, pace = 700) {
   const t = usePlay.getState().trial, r = runOf(t); if (!t || !r || !words.trim()) return; const waits = r.waitsForReply && r.left[0]?.id;
