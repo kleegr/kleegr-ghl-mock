@@ -26,10 +26,17 @@ export function brief(s: Store): string {
   return [`On the screen: ${s.account.name}, made up.`, `His people: ${s.users.slice(0, 5).map((u) => u.name).join(', ')}.`, soon.length ? `Next: ${soon.map((a) => `${who(a.contactId)}, ${a.title}, ${day(a.startTime)}`).join('; ')}.` : '', wait.length ? `Waiting for an answer: ${wait.map((c) => who(c.contactId)).join(', ')}.` : ''].filter(Boolean).join(' ').slice(0, 700);
 }
 const has = (n: Record<string, string>, may: boolean, as: Map<string, string>) => Object.entries(n).filter(([k]) => k.endsWith('?') === may).map(([k, v]) => k.replace('?', '') + (v ? ` (${as.get(v) ?? v})` : '')).join(', ');
+/** list, delete and copy are the same deed for fifty kinds of things: one line says it for all of them. */
+function sameDeeds(c: Command[]): string {
+  const by = new Map<string, { what: string; verbs: string[] }>(); for (const x of c) if (x.same) { const [a, v] = x.name.split('.'), y = by.get(a) ?? { what: x.same, verbs: [] }; y.verbs.push(v); by.set(a, y); } if (!by.size) return '';
+  const l = [...by], say = (y: [string, { what: string }][]) => y.map(([a, x]) => (x.what === `${a}s` ? a : `${a} (${x.what})`)).join(', '), three = l.filter(([, x]) => x.verbs.includes('copy')), two = l.filter(([, x]) => !x.verbs.includes('copy'));
+  return `For each of these, X.list reads them out (may have which), X.delete takes them away (needs which: one, some or all in his words), X.copy makes the same once more (needs which, may have name, times). X = ${say(three)}.${two.length ? ` Only X.list and X.delete: ${say(two)}.` : ''}`;
+}
 /** Every command with what it needs. The same long words behind many of them stand once, on top: it reads faster, and costs less. */
-export function listing(c: Command[]): string {
+export function listing(all: Command[]): string {
+  const c = all.filter((x) => !x.same), one = sameDeeds(all);
   const n = new Map<string, number>(); for (const x of c) for (const v of Object.values(x.needs || {})) if (v.length > 70) n.set(v, (n.get(v) ?? 0) + 1); const as = new Map([...n].filter(([, k]) => k > 2).map(([v], i) => [v, `*${i + 1}`]));
-  return [...[...as].map(([v, k]) => `${k} means: ${v}`), ...c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false, as) ? ' Needs ' + has(x.needs || {}, false, as) + '.' : ''}${has(x.needs || {}, true, as) ? ' May have ' + has(x.needs || {}, true, as) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`)].join('\n');
+  return [...[...as].map(([v, k]) => `${k} means: ${v}`), ...(one ? [one] : []), ...c.map((x) => `${x.name}: ${x.does}.${has(x.needs || {}, false, as) ? ' Needs ' + has(x.needs || {}, false, as) + '.' : ''}${has(x.needs || {}, true, as) ? ' May have ' + has(x.needs || {}, true, as) + '.' : ''}${x.off ? ` NOT OPEN YET, say: "${x.off}"` : ''}`)].join('\n');
 }
 
 export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string }

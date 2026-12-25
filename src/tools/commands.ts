@@ -16,6 +16,9 @@ import { fullName } from '@/utils';
 import { newAmount } from './amount';
 import { kindOf } from './of';
 import { boardNow, stepsNow } from './things/board';
+import { commands as office } from './rest/office';
+import { commands as people } from './rest/people';
+import { commands as time } from './rest/time';
 import { thing, things } from './things';
 import { put } from './things/put';
 import type { Field, Row, Thing } from './types';
@@ -102,6 +105,7 @@ export function listed(a: Args, c: Ctx): { t: Thing; rows: Row[]; by?: ReturnTyp
 }
 
 export const commands: Command[] = [
+  ...people, ...time, ...office,
   { name: 'record.show', does: `puts any list in front of him, only the ones he wants and in the order he wants: "sort them by who owes most", "cheapest first", "the worst reviews on top", "customers by a b c", "only the ones without a phone". What: ${list()}`, needs: { what: 'what kind of thing', 'which?': 'which ones, his words. None = all', 'by?': 'the order: who owes most, name, biggest, cheapest first, newest, oldest first, most urgent' }, screen: (a) => thing(kindOf(a.what) ?? '')?.page ?? '', looks: true,
     run(a, c) { const { t, rows, by } = listed(a, c); if (!rows.length) throw new Problem(`There are no ${called(t, 2, c)} here.`); return { did: `${rows.length} ${called(t, rows.length, c)}${by ? ` by ${by.by}` : ''}: ${rows.slice(0, 5).map((r) => `${t.title(r, c)}${by?.shows(r) ? ` (${by.shows(r)})` : ''}`).join('; ')}${rows.length > 5 ? ` and ${rows.length - 5} more` : ''}` }; } },
   { name: 'record.delete', does: `takes away any thing, one, some or all: "delete the two late tasks", "all the drafts", "everybody from Monsey". It can always come back with take.back. What: ${list()}`, needs: { what: 'what kind of thing', who: 'which: a name, words out of it, or "all", "the late ones", "all but Weiss"' }, screen: (a) => thing(kindOf(a.what) ?? '')?.page ?? '',

@@ -1,4 +1,5 @@
 import { hush } from '@/store/starts';
+import { small } from '@/utils/perVisitor';
 import type { Store } from './types';
 
 /* "No, take that back": only what the last command changed, record by record. What a person did with a finger in between stays. */
@@ -10,10 +11,11 @@ type Change = { key: string; added: string[]; was: Rec[]; gone: { rec: Rec; at: 
 const lists = (s: Store) => Object.entries(s).filter(([, v]) => Array.isArray(v) && (!v.length || (typeof v[0] === 'object' && v[0] && 'id' in v[0]))) as [string, Rec[]][];
 const SKIP = new Set(['toasts']);
 
-export const picture = (s: Store): Record<string, Rec[]> => Object.fromEntries([...lists(s).filter(([k]) => !SKIP.has(k)), ...ONE.filter((k) => k in s && !Array.isArray((s as unknown as Record<string, unknown>)[k])).map((k) => [k, (s as unknown as Record<string, Rec[]>)[k]] as [string, Rec[]])]);
+export const picture = (s: Store): Record<string, Rec[]> => Object.fromEntries([...lists(s).filter(([k]) => !SKIP.has(k)), ...ONE.filter((k) => k in s && !Array.isArray((s as unknown as Record<string, unknown>)[k])).map((k) => [k, (s as unknown as Record<string, Rec[]>)[k]] as [string, Rec[]]), ...[...small].map(([k, x]) => [`~${k}`, [x.getState()] as unknown as Rec[]] as [string, Rec[]])]);
 export function changes(before: Record<string, Rec[]>, s: Store): (Change | Whole)[] {
   const out: (Change | Whole)[] = [], after = picture(s);
   for (const [key, a] of Object.entries(after)) {
+    if (key[0] === '~') { const [was] = before[key] ?? [], [is] = a; if (was !== undefined && was !== is) out.push({ key, whole: was, to: is }); continue; }
     const b = before[key] || []; if (a === b) continue; if (!Array.isArray(a)) { out.push({ key, whole: b, to: a }); continue; }
     const B = new Map(b.map((x) => [x.id, x])), A = new Map(a.map((x) => [x.id, x])), c: Change = { key, added: [], was: [], gone: [], now: {} };
     for (const x of a) { const y = B.get(x.id); if (!y) c.added.push(x.id); else if (y !== x) { c.was.push(y); c.now[x.id] = x; } }
@@ -37,6 +39,7 @@ export function undo(list: (Change | Whole)[], s: Store): Partial<Store> {
   hush.on = true; queueMicrotask(() => { hush.on = false; }); /* taken back is nothing that happens: no automation starts from it */
   const p: Record<string, unknown> = {};
   for (const c of list) {
+    if ('whole' in c && c.key[0] === '~') { const x = small.get(c.key.slice(1)); if (x && x.getState() === c.to) x.setState(c.whole as object, true); continue; }
     if ('whole' in c) { if ((s as unknown as Record<string, unknown>)[c.key] === c.to) p[c.key] = c.whole; continue; }
     let a = [...((s as unknown as Record<string, Rec[]>)[c.key] || [])]; const add = new Set(c.added);
     a = a.filter((x) => !add.has(x.id)).map((x) => { const w = c.was.find((y) => y.id === x.id); if (!w) return x; const n = c.now[x.id] as Record<string, unknown>, now = x as Record<string, unknown>, back: Record<string, unknown> = { ...now };

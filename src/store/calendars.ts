@@ -76,7 +76,7 @@ function taken(d: D, team: User[], c: Calendar, from: number, days: number, exce
 }
 /** Every start that's really open on this calendar, the way its kind works. */
 export function openings(d: D, c: Calendar, o: Asking = {}): Opening[] {
-  const kind = kindOf(c), now = Date.now(), soon = now + (o.lead ?? 0) * MIN, from = startOfDay(o.from ?? now), days = o.days ?? 14, minutes = o.minutes ?? minutesOf(c), out: Opening[] = [];
+  const kind = kindOf(c), now = Date.now(), soon = now + Math.max(o.lead ?? 0, c.notice ?? 0) * MIN, gap = (c.gap ?? 0) * MIN, from = startOfDay(o.from ?? now), days = o.days ?? 14, minutes = o.minutes ?? minutesOf(c), out: Opening[] = [];
   if (kind === 'class') {
     const of = seatsOf(c), host = teamOf(d, c)[0]?.id;
     for (const start of classDates(d, c, from, days)) { const left = of - inClass(d, c, start).filter((a) => a.id !== o.except).length; if (start > soon && (left > 0 || o.full)) out.push({ start, end: start + minutesOf(c) * MIN, userId: host, left: Math.max(0, left), of }); }
@@ -85,10 +85,11 @@ export function openings(d: D, c: Calendar, o: Asking = {}): Opening[] {
   const team = teamOf(d, c, o.serviceId).filter((u) => kind === 'together' || !o.userId || u.id === o.userId); if (!team.length) return out;
   const busy = taken(d, team, c, from, days, o.except), order = kind === 'together' ? team : [...team].map((u, i) => ({ u, i, n: bookedFor(d, c.id, u.id, o.except) })).sort((a, b) => a.n - b.n || a.i - b.i).map((x) => x.u);
   for (let i = 0; i <= days; i++) {
-    const day = addDays(from, i), h = d.account.hours[new Date(day).getDay()], here = h ? order.filter((u) => !u.daysOff?.includes(dayKey(day))) : []; if (!h || !here.length || (kind === 'together' && here.length < team.length)) continue;
+    const day = addDays(from, i), wd = new Date(day).getDay(), h = d.account.hours[wd] && (c.hours ?? d.account.hours)[wd], here = h ? order.filter((u) => !u.daysOff?.includes(dayKey(day)) && (!u.hours || u.hours[wd])) : []; if (!h || !here.length || (kind === 'together' && here.length < team.length)) continue;
+    if (c.most && d.appointments.filter((a) => a.calendarId === c.id && a.id !== o.except && !a.blocked && a.status !== 'cancelled' && dayKey(a.startTime) === dayKey(day)).length >= c.most) continue;
     for (let m = h[0]; m + minutes <= h[1]; m += o.step ?? 30) {
       const s = at(day, m), e = s + minutes * MIN; if (s <= soon || rests(s, e)) continue;
-      const free = here.filter((u) => !busy.get(u.id)!.some(([a, b]) => a < e && b > s)); if (!free.length || (kind === 'together' && free.length < team.length)) continue;
+      const free = here.filter((u) => (!u.hours?.[wd] || (m >= u.hours[wd]![0] && m + minutes <= u.hours[wd]![1])) && !busy.get(u.id)!.some(([a, b]) => a < e + gap && b + gap > s)); if (!free.length || (kind === 'together' && free.length < team.length)) continue;
       out.push({ start: s, end: e, userId: free[0].id, ...(kind === 'together' && free.length > 1 ? { withIds: free.slice(1).map((u) => u.id) } : {}) });
     }
   }

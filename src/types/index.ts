@@ -30,6 +30,8 @@ export interface User {
   photo?: string;
   /** Off that day: "2026-12-31". */
   daysOff?: string[];
+  /** When this one works. None = like the business. */
+  hours?: Hours;
   /** What this person may open. None = everything. */
   sees?: 'all' | 'own' | 'no-money';
 }
@@ -273,6 +275,11 @@ export interface Calendar {
   off?: boolean;
   group?: string;
   about?: string;
+  /** When it can be booked: its own hours (none = the ones of the business), minutes kept free after each one, how many minutes before at the latest, the most in a day. */
+  hours?: Hours;
+  gap?: number;
+  notice?: number;
+  most?: number;
   updatedAt?: string;
 }
 export interface Appointment {
@@ -679,6 +686,8 @@ export interface Invoice {
   part?: { of: ID; no: number; all: number; label?: string };
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
+  /** It doesn't count any more (void). Its number stays. */
+  voidAt?: string;
   /** A repeating one that doesn't go on. */
   stoppedAt?: string;
   reminders?: string[];

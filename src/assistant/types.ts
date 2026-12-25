@@ -25,6 +25,7 @@ export class Problem extends Error {
 }
 
 export interface Command {
+  /** list, delete and copy of one more kind of thing, the same for all of them (rows.ts): the AI reads them together in one line. */ same?: string;
   /** area.verb, small letters: calendar.book */
   name: string;
   /** One plain sentence for the AI. */
