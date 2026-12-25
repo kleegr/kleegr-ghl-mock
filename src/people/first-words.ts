@@ -25,7 +25,7 @@ export const FIRST: Record<string, First[]> = {
   'event-venue': [['a hall for a wedding', 'Hi, they got engaged! Do you have a hall for 300 people?'], ['a hall for a dinner', 'Hi, we need a place for a company dinner, about 80 people.']],
   coaching: [['a first talk', 'Hi, I can\'t take one day off. When can we have a first talk?'], ['somebody for the numbers', 'Hi, I sell a lot and nothing is left. Can somebody look at it with me?']],
   'marketing-agency': [['a website', 'Hi, how much is a website for a small store?'], ['an ad for the paper', 'Hi, I need an ad for next week. Can you do that?']],
-  'travel-agency': [['a week somewhere warm', 'Hi, we\'re four. How much is a week in Miami in February?'], ['only a ticket', 'Hi, I need a ticket for next week. What does it cost?']],
+  'travel-agency': [['a week somewhere warm', 'Hi, we\'re four. When can we sit down about a trip in February?'], ['only a ticket', 'Hi, I need a ticket for next week. What does it cost?']],
   nonprofit: [['to help', 'Hi, I want to help. I have a car and an hour on Thursdays.'], ['something every month', 'Hi, I want to give something every month. How do I do that?']],
   restaurant: [['a table for six', 'Hi, do you have a table for six tonight?'], ['a party', 'Hi, we\'re making a party for forty people. Do you do that?']],
   'e-commerce': [['boxes with a name on them', 'Hi, I need sixty boxes with our name on them. How long does it take?'], ['the parcel', 'Hi, where is my order? It should have come yesterday.']],
