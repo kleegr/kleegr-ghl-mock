@@ -1,11 +1,10 @@
 /**
- * Direction A, "your day": the space under the desktop is one wide sky, and the ball is its sun. Big the time, over it two short lines of his own day ("you're on a ladder. the phone rings." /
- * "it answered."), and exactly that happens in the Kleegr above. He pushes the sun to any hour, or presses anywhere in the sky, or only stands there and watches the day go by.
+ * Direction A, "your day": the space under the desktop is one wide sky, and the ball is its sun. Big the time, over it two short lines of his own day ("you're on a job. Sam writes." /
+ * "Don't press the breaker again."), and exactly that happens in the Kleegr above, all day long to the same customer. He pushes the sun to any hour, or presses anywhere in the sky, or only stands there and watches the day go by.
  * Nothing asks him anything, nothing counts, nothing is unfinished. What moves is moved straight on its own element, never through the page's names: on a slow Android every frame counts.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronUp, Mic } from 'lucide-react';
-import { useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { Pen, small } from '@/frame/pen';
 import { TEMPLATES } from '@/data/industries/templates';
@@ -16,9 +15,11 @@ import { Pop } from './Pop';
 import { clock, light, skyOf, timeAt, xOf, yOf } from './sky';
 import './day.css';
 
+/** What somebody wrote stands there exactly as it does in the talk above. */
+const words = (x: string) => (x.startsWith('\u201C') ? x.replace(/'/g, '\u2019') : small(x));
 const ball = () => document.querySelector<HTMLElement>('#kl-ai'), ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
 export function Day({ room }: { room: Room }) {
-  const { to, ms, say, did, knows, held } = useDay(), signs = useFrame((s) => s.signs), nobody = useAlone((s) => s.mode === 'empty'), kit = useStore((s) => String(s.plan.kit ?? '')), visitor = useStore((s) => s.visitor), voice = useVoice(), talks = !!voice && voice.state !== 'rest', hears = useHears(voice), [pop, setPop] = useState(false), [writes, setWrites] = useState(false), shut = useCallback(() => setPop(false), []);
+  const { to, ms, say, did, knows, held, own, over } = useDay(), signs = useFrame((s) => s.signs), kit = useStore((s) => String(s.plan.kit ?? '')), visitor = useStore((s) => s.visitor), voice = useVoice(), talks = !!voice && voice.state !== 'rest', hears = useHears(voice), [pop, setPop] = useState(false), [writes, setWrites] = useState(false), shut = useCallback(() => setPop(false), []);
   const s = useMemo(() => skyOf(room), [room]), at = useRef(to), big = useRef<HTMLElement>(null), half = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null), dawn = useRef<HTMLElement>(null), dusk = useRef<HTMLElement>(null), night = useRef<HTMLElement>(null), home = useRef<SVGGElement>(null), glow = useRef<HTMLDivElement>(null), air = useRef<HTMLDivElement>(null);
   /** The whole picture at that minute. */
   const draw = useCallback((t: number) => {
@@ -45,7 +46,7 @@ export function Day({ room }: { room: Room }) {
     return () => { removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); removeEventListener('click', no, true); };
   }, [signs, s, room.top, draw]);
 
-  const trade = nobody ? 'My business' : /* his own only once he has picked one: "Electricians" there from the start says to a mortgage man that it isn't for him (STRATEGY 7.6) */ TEMPLATES.find((x) => x.key === kit || x.also?.some((a) => a.key === kit))?.short ?? 'My business', items = [...templates().map((x) => ({ key: x.key, name: x.short, on: x.key === kit, go: () => { const { knows: k } = useDay.getState(); day.holds(); useDay.setState({ held: false, knows: k }); day.trade(x.key); } })), { key: 'else', name: 'Something else', go: () => setWrites(true) }];
+  const trade = /* his own only once he has picked one: "Electricians" there from the start says to a mortgage man that it isn't for him (STRATEGY 7.6) */ (own && TEMPLATES.find((x) => x.key === kit || x.also?.some((a) => a.key === kit))?.short) || 'My business', items = [...templates().map((x) => ({ key: x.key, name: x.short, on: own && x.key === kit, go: () => { const { knows: k } = useDay.getState(); day.holds(); useDay.setState({ held: false, knows: k }); day.trade(x.key); } })), { key: 'else', name: 'Something else', go: () => setWrites(true) }];
   return (
     <Space className="dy">
       <i className="dy-day" /><i className="dy-dawn" ref={dawn} /><i className="dy-dusk" ref={dusk} /><i className="dy-night" ref={night}>{STARS.map(([x, y, w], i) => <u key={i} style={{ left: `${x}%`, top: `${y}%`, width: w, height: w }} />)}</i>
@@ -54,14 +55,14 @@ export function Day({ room }: { room: Room }) {
       <svg className="dy-home" style={{ top: s.hill + (room.phone ? 52 : -34), right: 84 }} viewBox="0 0 120 110" aria-hidden><path d="M60 8 112 50V104H8V50Z" fill="#fff" /><path d="M2 54 60 6 118 54" fill="none" stroke="#cbb9f6" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" /><rect x="34" y="56" width="22" height="22" rx="4" fill="#e6dcfb" /><rect x="68" y="56" width="22" height="48" rx="4" fill="#e6dcfb" /><g ref={home} style={{ opacity: 0 }}><rect x="34" y="56" width="22" height="22" rx="4" fill="#ffc94d" /><circle cx="45" cy="67" r="26" fill="#ffd873" fillOpacity=".35" /></g></svg>
       <div className="dy-air" ref={air} />
       <div className="dy-words" style={{ top: s.words.y, height: s.words.h }}>
-        {hears ? <h2 key={hears} style={{ fontSize: hears.length > 25 ? s.words.did * 0.8 : s.words.did }}>{small(hears)}</h2> : say && <p key={say} style={{ fontSize: s.words.say }}>{small(say)}</p>}{!hears && did && <h2 key={did} style={{ fontSize: did.length > 25 ? s.words.did * 0.86 : s.words.did }}>{small(did)}</h2>}
+        {hears ? <h2 key={hears} style={{ fontSize: hears.length > 25 ? s.words.did * 0.8 : s.words.did }}>{small(hears)}</h2> : say && <p key={say} style={{ fontSize: s.words.say }}>{words(say)}</p>}{!hears && did && <h2 key={did} style={{ fontSize: s.words.did * (did.length > 40 ? 0.7 : did.length > 25 ? 0.86 : 1) }}>{words(did)}</h2>}
       </div>
       <div className="dy-clock fr-first" style={{ top: s.clock.y, fontSize: s.clock.font }} aria-live="off"><b ref={big} /><small ref={half} /></div>
       <div className="dy-hint" ref={hint} data-off={knows || held || undefined} style={{ fontSize: room.phone ? 96 : 66 }}><span style={{ '--r': `${133 * s.z + 26}px` } as React.CSSProperties}><Pen x="push the sun" at={1.6} /></span></div>
       <div className="dy-foot" style={{ top: s.foot.y, height: s.foot.h, fontSize: s.foot.font }}>
         <button type="button" data-tour="frame.industry" aria-expanded={pop} className="dy-btn" {...byPress(() => setPop(!pop))}><span>{trade}</span><ChevronUp aria-hidden /></button>
         <button type="button" data-tour="frame.talk" aria-label="Talk to me" aria-pressed={talks} className="dy-btn dy-ask" {...byPress(begin)}><Mic aria-hidden /></button>
-        <button type="button" data-tour="frame.demo" className="dy-btn dy-demo" {...byPress(demo)}>Schedule a demo</button>
+        <button type="button" data-tour="frame.demo" data-now={over || undefined} className="dy-btn dy-demo" {...byPress(demo)}>Schedule a demo</button>
       </div>
       {pop && <div className="dy-over"><Pop title="my business" items={items} close={shut} /></div>}
       {writes && <div className="dy-over"><Note hint="what do you do?" press="Show me" done={(x) => { setWrites(false); void fits(x); }} /></div>}

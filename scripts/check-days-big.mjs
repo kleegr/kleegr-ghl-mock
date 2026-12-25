@@ -18,7 +18,7 @@ const usd = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 { // no letter under 34 on the big screen: 400 wide on 1000, so 14 is the smallest there is
   for (const f of ['calendars/components/BigDay', 'calendars/components/BigFree']) { const s = readFileSync(`src/modules/${f}.tsx`, 'utf8'), small = [...s.matchAll(/text-\[(\d+)px\]|\btext-(10|11|12|13|xs)\b|size="(xs|sm|md)"/g)].filter((x) => !x[1] || Number(x[1]) < 14).map((x) => x[0]); ok(`${f}: big letters`, !small.length, small.join()); }
-  const names = all.flatMap((x) => x.for ?? []); ok('no command twice', new Set(names).size === names.length, names.join()); for (const n of names) ok(`command ${n}`, p.commands.some((c) => c.name === n));
+  const names = all.flatMap((x) => x.for ?? []); ok('no command twice', new Set(names).size === names.length, names.join()); for (const n of names) ok(`command ${n}`, p.commands.some((c) => c.name === n || (n.endsWith('.*') && c.name.startsWith(n.slice(0, -1)))));
 }
 /** Puts a piece on the screen as the canvas does it: ready, then its own drawing. */
 let box, root; const bring = async (name, args = {}) => {
