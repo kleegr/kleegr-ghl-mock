@@ -12,7 +12,7 @@ for (const x of m.INDUSTRIES.filter((y) => !only || y.key === only)) {
   m.openIndustry(x.key);
   const t = x.key, s = S(), p = s.pipelines.find((y) => y.id === s.boardView[0].pipeline) ?? s.pipelines[0], open = m.kind(s).shown;      // what stands on the board: his "all"
   const sized = p.stages.map((y) => ({ y, l: open.filter((o) => o.stageId === y.id) })).filter((z) => z.l.length).sort((a, b) => b.l.length - a.l.length), A = sized[0], B = p.stages.find((y) => y.id !== A.y.id && !/won|lost|else/i.test(y.name));
-  const want = (words, l, k = 'deals') => { const r = pick(k, words); ok(`${t}: ${k}, "${words}"`, same(r, l), `${say(r)} | should be ${say(l)}`); };
+  const want = (words, l, k = 'deals') => { const r = pick(k, words); ok(`${t}: ${k}, "${words}"`, same(r, l) || (!l.length && typeof r === 'string' && /^None /.test(r)), `${say(r)} | should be ${say(l)}`); };
 
   for (const w of ['all', 'everything', 'all of them', 'all the cards', 'all my jobs', 'every card', 'the whole board', 'all of the leads']) want(w, open);
   for (const w of [`everything in ${A.y.name}`, `all the cards in ${A.y.name}`, `the ones that are in ${A.y.name}`]) want(w, A.l);
