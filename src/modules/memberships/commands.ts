@@ -6,13 +6,14 @@ import { spoken } from '@/store/base';
 import { fullName } from '@/utils';
 import { courseFrom } from './course';
 import { tools } from './more.commands';
+import { meets } from './meet.commands';
 
 const str = (v: unknown) => String(v ?? '').trim();
 function pick<T extends { name: string }>(l: T[], words: string, what: string, yes?: Problem['yes']): T { const w = words.toLowerCase(), x = w ? l.find((y) => y.name.toLowerCase().includes(w) || w.includes(y.name.toLowerCase())) ?? l.find((y) => w.split(/\s+/).some((k) => k.length > 4 && y.name.toLowerCase().includes(k))) : l[0]; if (!x) throw new Problem(l.length ? `There's no ${what} "${words}". There's ${l.map((y) => y.name).slice(0, 4).join(', ')}.` : `There's no ${what} yet. Should I make one?`, yes); return x; }
 const course = (c: Ctx, w: unknown) => pick(c.store().courses, str(w), 'course', { name: 'course.make', args: { about: str(w) } });
 
 export const commands: Command[] = [
-  ...tools,
+  ...tools, ...meets,
   { name: 'portal.show', does: 'shows the portal the way one customer sees it after signing in, with his bills, papers and appointments', needs: { 'who?': 'the customer' }, screen: '/memberships?tab=portal', looks: true,
     async run(a, c) { const s = c.store(), x = a.who ? c.find(str(a.who)) : s.contacts.find((y) => s.invoices.some((v) => v.contactId === y.id && v.status !== 'paid' && v.status !== 'draft') && s.appointments.some((p) => p.contactId === y.id && +new Date(p.startTime) > Date.now())) ?? s.contacts[0]; await focus(c, 'login', x.id, { text: fullName(x) }); const owe = s.invoices.filter((v) => v.contactId === x.id && v.status !== 'paid' && v.status !== 'draft'); return { did: `this is what ${fullName(x)} sees: ${owe.length ? `${owe.length} open bill${owe.length === 1 ? '' : 's'}, $${owe.reduce((t, v) => t + v.total, 0).toLocaleString('en-US')}` : 'nothing to pay'}`, point: 'portal.customer' }; } },
   { name: 'course.make', does: 'builds a course for customers or new workers. Write four to six short lessons yourself', needs: { about: 'what people should learn', 'lessons?': 'title: text, with ; between the lessons', 'open?': 'yes when it should be open right away' }, screen: '/memberships?tab=courses',

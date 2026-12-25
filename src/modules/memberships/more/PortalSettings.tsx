@@ -1,11 +1,11 @@
 /** What his customers see after signing in, how it looks, under which address, in which language, and how they get in. Everything here changes "See their side" at once. */
 import { useState } from 'react';
-import { CheckCircle2, Copy } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Copy, Globe, Languages, Link2, Mail, MessageCircle, Palette } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { usePref } from '@/modules/settings/usePref';
 import { Box, copy, Find, onColor, Pill, say } from '../../office/kit';
-import { Flip, Line, Parts, Pick, Word } from '../../marketing/more/bits';
+import { Flip, Line, Pick, Word } from '../../marketing/more/bits';
 import { SHOWS } from '../../marketing/more/settings';
 
 export type Show = (typeof SHOWS)[number][0];
@@ -13,11 +13,15 @@ export type Show = (typeof SHOWS)[number][0];
 export const shown = (prefs: { id: string; value: unknown }[], k: Show) => (prefs.find((p) => p.id === `portal.show.${k}`)?.value ?? SHOWS.find((x) => x[0] === k)![3]) === true;
 const LANGS = ['English', 'Spanish', 'French', 'Yiddish', 'Hebrew', 'Russian'];
 
+const CARDS = [['address', 'Domain Setup', 'Configure your domain for client portal', Globe], ['look', 'Branding', 'Add your personal touch to the client portal', Palette], ['in', 'App Permissions', 'Enable or disable an app for your client portal', Link2], ['words', 'Language Settings', 'Customize language for your client portal and child apps', Languages], ['bot', 'Chat Widget', 'Configure your chat widget for your client portal', MessageCircle], ['mail', 'Email Settings', 'Customize email notifications for everyone', Mail]] as const;
 export function PortalSettings() {
-  const a = useStore((s) => s.account), [q, setQ] = useState(''), [part, setPart] = useState<'in' | 'look' | 'address' | 'bot' | 'words' | 'mail'>('address'), [sub, setSub] = usePref('portal.sub', 'portal'), [ok, setOk] = usePref('portal.address', true), [name] = usePref('portal.name', a.name), [line] = usePref('portal.line', 'Everything about your work with us, in one place.'), [foot] = usePref('portal.foot', `© ${new Date().getFullYear()} ${a.name}`), url = `${sub}.${a.website}`;
+  const a = useStore((s) => s.account), [q, setQ] = useState(''), [part, setPart] = useState<'' | 'in' | 'look' | 'address' | 'bot' | 'words' | 'mail'>(''), [sub, setSub] = usePref('portal.sub', 'portal'), [ok, setOk] = usePref('portal.address', true), [name] = usePref('portal.name', a.name), [line] = usePref('portal.line', 'Everything about your work with us, in one place.'), [foot] = usePref('portal.foot', `© ${new Date().getFullYear()} ${a.name}`), url = `${sub}.${a.website}`;
+  if (!part) return (
+    <div data-tour="portal.settings"><h2 className="mb-5 text-2xl font-semibold text-ink">Client Portal Settings</h2><div className="grid gap-x-6 gap-y-5 md:grid-cols-2">{CARDS.map(([k, t, l, I]) => <button key={k} type="button" onClick={() => setPart(k)} className="flex items-center gap-4 rounded-lg border border-line bg-surface p-5 text-left shadow-card hover:border-brand"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-sunken text-brand-link"><I size={18} /></span><span><b className="block text-[15px] font-semibold text-ink">{t}</b><span className="text-sm text-ink-muted">{l}</span></span></button>)}</div></div>
+  );
   return (
-    <div className="flex flex-wrap items-start gap-6" data-tour="portal.settings"><Parts side label="Portal settings" at={part} set={setPart} list={[['address', 'Domain Setup'], ['look', 'Branding'], ['in', 'App Permissions'], ['words', 'Language Settings'], ['bot', 'Chat Widget'], ['mail', 'Email Settings']]} />
-      <div className="min-w-[320px] max-w-[860px] flex-1">
+    <div data-tour="portal.settings"><button type="button" onClick={() => setPart('')} className="mb-4 flex items-center gap-2 text-sm font-semibold text-brand-link"><ArrowLeft size={16} />Client Portal Settings</button>
+      <div className="min-w-[320px] max-w-[860px]">
         {part === 'in' && <Box title="App Permissions"><div className="border-b border-line p-3"><Find value={q} onChange={setQ} label="Search App" /></div><div className="divide-y divide-line">{SHOWS.filter((x) => x[1].toLowerCase().includes(q.trim().toLowerCase())).map(([k, t, l, usual]) => <Flip key={k} id={`portal.show.${k}`} usual={usual} title={t} line={l} />)}<Pick id="portal.first" usual="Home" title="Default login screen" of={['Home', 'Bills', 'Appointments', 'Work', 'Files', 'Courses']} /></div><div className="divide-y divide-line border-t border-line"><Flip id="portal.google" title="Allow Google sign-up & login" /><Flip id="portal.pass" usual={false} title="Ask clients to create a password" line="The first time they pick one." /><Flip id="portal.link" title="With a link by text or email" line="Nothing to remember. It works once." /><Flip id="portal.open" usual={false} title="Anybody can sign up" line="Off: only whom you invited." /><Pick id="portal.stay" usual="30 days" title="They stay signed in" of={['1 day', '7 days', '30 days', 'Until they sign out']} /><Pick id="portal.by" usual="By itself, with the first bill" title="A new customer gets invited" of={['Only by hand', 'By itself, with the first bill', 'By itself, right away']} /></div></Box>}
         {part === 'bot' && <Box title="Chat Widget"><Flip id="portal.bot" title="Your chat box stands in it too" line="They write, and it lands in Conversations with their name on it." /></Box>}
         {part === 'look' && <div className="grid items-start gap-5 md:grid-cols-[1fr_300px]"><Box title="Branding"><div className="space-y-4 p-4"><Word id="portal.name" usual={a.name} title="Portal name" /><Word id="portal.line" usual="Everything about your work with us, in one place." title="Portal description" /><Word id="portal.help" usual={a.email} title="Support Email Address" /><Word id="portal.foot" usual={`© ${new Date().getFullYear()} ${a.name}`} title="Copyright line" /></div><div className="border-t border-line"><Flip id="portal.dark" usual={false} title="Dark, for whoever has it dark" /></div></Box>

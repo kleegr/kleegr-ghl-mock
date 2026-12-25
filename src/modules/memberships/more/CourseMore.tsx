@@ -67,7 +67,7 @@ const ORDER = [['library', 'Library Order'], ['new', 'Newest'], ['old', 'Oldest'
 /** Look for a course, and in what order they stand. */
 export function useCourseList(l: Course[]) {
   const [q, setQ] = useState(''), [order, setOrder] = usePref('course.sort', 'new'), rows = l.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => (order === 'az' ? a.name.localeCompare(b.name) : order === 'za' ? b.name.localeCompare(a.name) : order === 'most' ? b.students.length - a.students.length : order === 'library' ? 0 : order === 'least' ? a.students.length - b.students.length : (order === 'old' ? 1 : -1) * (a.createdAt < b.createdAt ? -1 : 1)));
-  return { rows, bar: <div className="mb-4 flex flex-wrap gap-2"><Find value={q} onChange={setQ} label="Search Courses" /><select aria-label="Order" value={order} onChange={(e) => setOrder(e.target.value)} className={cx(INPUT, '!w-auto')}>{ORDER.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div> };
+  return { rows, find: <Find value={q} onChange={setQ} label="Search Courses" />, sort: <select aria-label="Order" value={order} onChange={(e) => setOrder(e.target.value)} className={cx(INPUT, '!w-auto')}>{ORDER.map(([k, v]) => <option key={k} value={k}>Sort: {v}</option>)}</select> };
 }
 
 /** The first page of Courses: which ones do best beside each other, and how it goes with the people in them. */
