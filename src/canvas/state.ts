@@ -63,13 +63,15 @@ export const canvas = {
   off() { if (!get().on) return; document.documentElement.classList.remove('kl-build'); { const { mine, kept, knows, full } = get(); set({ on: false, ...EMPTY, mine, kept, knows, full }); build(mine && !full ? 'his' : ''); } },
   /** The piece comes, big, alone. Comes back when it rests. */
   show: (name: string, args: Args = {}) => bring(named(name), args),
+  /** The same: every piece lies on the ones before. */
+  add: (name: string, args: Args = {}) => bring(named(name), args),
   /** One that lies behind, or was there before, comes to the front again. */
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); return bring(pieceOf(s), s.args); },
   /** "More": all of Kleegr, as it is on his computer. */
   more() { set({ full: true }); if (!get().on) build(''); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
-  ask(line: string, picks: string[] = []) { set({ line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, 3) }); },
+  ask(line: string, picks: string[] = []) { set({ line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, 4) }); },
   /** All of Kleegr grows out of his pieces; its menu holds only them. */
   async whole() { const s = get(); if (!s.on) return; const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50); },
   standing: () => get().stands.map((x) => ({ piece: x.name, where: x.where, ...(x.where === 'big' ? { sees: pieceOf(x).shows, finger: pieceOf(x).try } : {}) })),

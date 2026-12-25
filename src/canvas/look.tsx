@@ -18,7 +18,7 @@ export const MOST = 3.1;
 export function Pick({ say, go, free, late = 0 }: { say: string; go: (say: string) => void; free?: boolean; late?: number }) { return <button type="button" className={free ? 'cv-pick cv-free' : 'cv-pick'} style={{ animationDelay: `${late}s` }} {...usePress(() => go(say))}>{say}</button>; }
 /** The empty screen: the friendly line, and the two or three wants. The ball stands above it (src/frame). */
 export function Ask({ line, picks, knows, go }: { line: string; picks: string[]; /** He talked already. */ knows: boolean; go: (say: string) => void }) {
-  return <div className="cv-ask">{!knows && <p>Tap and talk</p>}<h1>{line}</h1>{picks.slice(0, 3).map((x, i) => <Pick key={x} say={x} go={go} late={0.25 + i * 0.09} />)}</div>;
+  return <div className="cv-ask" data-n={picks.length}>{!knows && <p>Tap and talk</p>}<h1>{line}</h1>{picks.slice(0, 4).map((x, i) => <Pick key={x} say={x} go={go} late={0.25 + i * 0.09} />)}</div>;
 }
 /** It's real: put a finger on it. Comes once, when the first piece rests, and goes at the first touch. The soft ring on the piece shows where. */
 export function Invite() { return <><i className="cv-ring" aria-hidden /><p className="cv-invite" aria-live="polite">It&rsquo;s real. Touch it.</p></>; }

@@ -10,7 +10,9 @@ import { Code } from './Code';
 import { useFrame } from './parts';
 import { Low } from './Low';
 import { Place } from './Place';
-import { canvas, LINE, useCanvas } from '@/canvas/state';
+import { canvas, useCanvas } from '@/canvas/state';
+import { touch } from '@/visit/touch';
+import { closing } from '@/modules/close';
 import { Show } from '@/show/player';
 
 /** Always there, without a word: whose screen this is at the left, the code small at the right. */
@@ -27,14 +29,12 @@ function Signs() {
 /** The show's own strip isn't needed here (show/Show.tsx looks for data-show-line): Low says its words at the foot. */
 const Words = () => <Place part="talk" className="fr-words"><div data-show-line /></Place>;
 
-/** What somebody wants, whatever his business is. The first one is the next step for whoever only touches. */
-export const WANTS = ['Stop losing customers', 'Get paid', 'Answer my calls'], FREE = 'Free demo';
 /** Nobody there: the screen is empty and waits, no show plays. When his pieces have grown together, the whole Kleegr comes in their place, with only them in it. */
 function Middle() {
-  const { on, stands, picks, whole, mine } = useCanvas(), empty = on && !stands.length && !whole, root = document.documentElement.classList;
-  useEffect(() => { Show.allow(false); return () => canvas.off(); }, []);
-  useEffect(() => { if (!on && !mine) canvas.on(); }, [on, mine]);
-  useEffect(() => { if (empty && !picks.length) canvas.ask(LINE, WANTS); }, [empty, picks.length]);
+  const { on, stands, whole, mine } = useCanvas(), empty = on && !stands.length && !whole, root = document.documentElement.classList;
+  useEffect(() => { Show.allow(false); return () => { touch.off(); canvas.off(); }; }, []);
+  // the line and the three wants, and what a finger on them leads to (src/visit)
+  useEffect(() => { if (!on && !mine) touch.on(() => closing.open({ way: 'type' })); }, [on, mine]);
   useEffect(() => { root.toggle('fr-empty', empty); return () => root.remove('fr-empty'); }, [empty, root]);
   return null;
 }

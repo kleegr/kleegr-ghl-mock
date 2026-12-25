@@ -18,6 +18,7 @@ import { Safe } from '@/utils/Safe';
 import { Canvas } from '@/canvas/Canvas';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
 import { hisOwn, useCanvas } from '@/canvas/state';
+import { Show } from '@/show/player';
 
 /** The system through the eyes of one of his people: a quiet line on top, and the way back. */
 function SeenAs() {
@@ -30,9 +31,9 @@ export function AppShell() {
   const setWidth = useShell((s) => s.setWidth);
   const setColumn = useShell((s) => s.setColumn);
   const full = useShell((s) => s.full), own = useShell((s) => s.own && !s.tiny);
+  // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
   const { pathname } = useLocation();
   const changing = useShell((s) => s.changing);
-  // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
   const canvas = useCanvas((s) => s.on), waits = useCanvas((s) => s.on && !s.whole), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname);
 
   // How wide is the page really? The assistant's card can stand beside it, so the
@@ -40,12 +41,16 @@ export function AppShell() {
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
-    const watch = new ResizeObserver(() => setWidth(el.offsetWidth));
+    // his own Kleegr is drawn as if the computer were small, but it keeps its menu
+    const tell = () => setWidth(his ? Math.max(1000, el.offsetWidth) : el.offsetWidth), watch = new ResizeObserver(tell);
     watch.observe(el);
-    setWidth(el.offsetWidth);
+    tell();
     return () => watch.disconnect();
-  }, [setWidth]);
+  }, [setWidth, !!his]);
   useEffect(() => setColumn(null), [pathname, setColumn]);
+
+  // the show of whole pages rests while it's built in front of him, and in his own Kleegr after it
+  const rests = useCanvas((s) => s.on || !!s.mine); useEffect(() => { Show.allow(!rests); }, [rests]);
 
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}

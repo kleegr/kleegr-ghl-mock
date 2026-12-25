@@ -8,7 +8,7 @@ import { cx } from '@/utils';
 import { cash, day, invoiceState, isLate, isOpen, nameOf } from '../lib/words';
 import { useKept } from '../lib/useKept';
 import { copyInvoice, DeleteInvoice } from './InvoiceRecord';
-import { Bar, CELL, Dates, Dots, FIELD, Filters, Find, inside, Label, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SaveList, SumCard, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
+import { Bar, CELL, Cents, Dates, Dots, FIELD, Filters, Find, inside, Label, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SaveList, SumCard, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
 
 type Group = 'draft' | 'due' | 'paid' | 'late';
 const groupOf = (v: Invoice): Group => (v.status === 'draft' ? 'draft' : v.status === 'paid' ? 'paid' : isLate(v) ? 'late' : 'due');
@@ -65,11 +65,11 @@ export function InvoicesPage(on: Props) {
             {!rows.length && <Nothing cols={7} title="No data found" line={invoices.length ? 'Nothing fits this search.' : 'Press New to make the first one.'} />}
             {pages.shown.map((v, i) => (
               <tr key={v.id} data-id={v.id} data-tour="payments.invoiceRow" onClick={() => on.onOpen(v.id)} className={cx(ROW)}>
-                <td className={cx(CELL, 'max-w-0 w-[34%]')}><span className="flex min-w-0 items-center gap-3"><RoundIcon /><span className="min-w-0"><button type="button" className="block max-w-full truncate text-left text-sm font-medium text-ink">{v.name}</button><span className="flex items-center gap-1 text-xs text-ink-gray sm:hidden">{nameOf(contacts, v.contactId)}</span>{(v.part || v.recurring) && <span className="hidden items-center gap-1 text-xs text-ink-gray sm:flex">{v.part ? <><Split size={12} />{v.part.no} of {v.part.all}</> : <><Repeat size={12} />{v.stoppedAt ? 'Stopped' : v.recurring === 'weekly' ? 'Every week' : v.recurring === 'yearly' ? 'Every year' : 'Every month'}</>}</span>}</span></span></td>
+                <td className={cx(CELL, 'max-w-0 w-[34%]')}><span className="flex min-w-0 items-center gap-3"><RoundIcon /><span className="min-w-0"><button type="button" className="block max-w-full truncate text-left text-sm font-medium text-ink">{v.name}</button><span data-who className="flex items-center gap-1 text-xs text-ink-gray sm:hidden">{nameOf(contacts, v.contactId)}</span>{(v.part || v.recurring) && <span className="hidden items-center gap-1 text-xs text-ink-gray sm:flex">{v.part ? <><Split size={12} />{v.part.no} of {v.part.all}</> : <><Repeat size={12} />{v.stoppedAt ? 'Stopped' : v.recurring === 'weekly' ? 'Every week' : v.recurring === 'yearly' ? 'Every year' : 'Every month'}</>}</span>}</span></span></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{v.number}</td>
                 <td className={cx(CELL, 'hidden sm:table-cell')}><Person name={nameOf(contacts, v.contactId)} /></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted lg:table-cell')}>{day(v.issuedAt)}</td>
-                <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(v.total)}{isOpen(v) && cameIn(v) > 0 && <span className="block text-xs font-normal text-ink-gray">{cash(dueOf(v))} open</span>}</td>
+                <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}><Cents words={cash(v.total)} />{isOpen(v) && cameIn(v) > 0 && <span className="block text-xs font-normal text-ink-gray">{cash(dueOf(v))} open</span>}</td>
                 <td className={CELL}><Pill state={invoiceState(v)} /></td>
                 <td className="pr-2 text-right align-middle">
                   <Dots label={`More for ${v.number}`} up={i > 5 && i > pages.shown.length - 5} items={[

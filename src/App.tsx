@@ -11,6 +11,7 @@ import { Frame } from '@/frame/Frame';
 import { PAGES } from '@/pages';
 import { Booth, Door } from '@/booth';
 import { Safe, SafePage } from '@/utils/Safe';
+import '@/visit/touch';
 import { useStore } from '@/store/useStore';
 
 /** Inside another page the address can't change, so the router keeps it to itself there. */
