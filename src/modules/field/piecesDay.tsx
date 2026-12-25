@@ -16,6 +16,7 @@ import { Row, rowsOf } from './SickDialog';
 import { TimeForm } from './TimeForm';
 import { act, useField, useNow } from './useField';
 import { clock, first, hours, list, many, nameOf, shortDay, span } from './words';
+import { NEAR } from './Zips';
 
 const dayIn = (a: Args, n: number): number[] => { const said = a.when ? readDay(str(a.when)) : undefined; return said ? [startOfDay(+said)] : Array.from({ length: n }, (_, i) => addDays(startOfDay(Date.now()), i)); };
 const HEAD = { '[data-head] b': 'font-size:24px;line-height:30px', '[data-head] span': 'font-size:16px;line-height:22px' };
@@ -97,16 +98,21 @@ const HOURS = { ...HEAD, '[role="dialog"] > :first-child': 'opacity:0', '[role="
 /* ── where he goes: his circle on the map, a finger pulls it ── */
 const townsIn = townsOf;
 function Area({ id }: { id: ID }) {
-  const d = useField(), a = d.areas.find((x) => x.id === id); if (!a) return NOBODY;
-  const l = d.contacts.filter((c) => c.spot), inside = l.filter((c) => d.areas.some((x) => inArea(x, c))), towns = (r: number) => townsIn({ ...a, radius: r }), pull = (miles: number) => { const r = Math.max(2, Math.min(20, Math.round(miles))); if (r !== S().areas.find((x) => x.id === id)?.radius) act().updateArea(id, { radius: r, towns: towns(r) }); }, one = [...new Map(l.map((c) => [`${Math.round(c.spot!.x)}|${Math.round(c.spot!.y)}`, c])).values()];
+  const d = useField(), [had] = useState(() => new Set(S().areas.map((x) => x.id))), a = d.areas.find((x) => !had.has(x.id)) /* it's being made right now */ ?? d.areas.find((x) => x.id === id) ?? d.areas[0]; if (!a) return NOBODY;
+  const l = d.contacts.filter((c) => c.spot), inside = l.filter((c) => inArea(a, c)), towns = (r: number) => townsIn({ ...a, radius: r }), pull = (miles: number) => { const r = Math.max(2, Math.min(20, Math.round(miles))); if (r !== S().areas.find((x) => x.id === a.id)?.radius) act().updateArea(a.id, { radius: r, towns: towns(r) }); }, one = [...new Map(l.map((c) => [`${Math.round(c.spot!.x)}|${Math.round(c.spot!.y)}`, c])).values()], zips = a.zips ?? [];
   return (
     <div className="bg-surface pb-4" data-tour="work.area">
-      <FieldMap className="h-[272px]" air={36} onRing={(_, m) => pull(m)} rings={[{ id: a.id, spot: a.spot, miles: a.radius, name: a.name }]} homes={[]} pins={one.slice(0, 40).map((c) => ({ id: c.id, spot: c.spot!, color: d.areas.some((x) => inArea(x, c)) ? '#155eef' : '#d92d20', name: nameOf(c) }))} />
-      <p className="flex items-baseline justify-between px-4 pt-3.5"><b className="text-[30px] font-semibold leading-9 text-ink">{many(a.radius, 'mile')}</b><span className="text-[19px] leading-7 text-ink-muted">{inside.length} of {many(l.length, 'customer')}</span></p>
-      <p className="min-h-[46px] px-4 pt-1 text-[16px] leading-[23px] text-ink-muted">{a.fee ? <b className="font-medium text-ink">Travel fee ${a.fee}. </b> : null}{towns(a.radius).join(', ')}</p>
+      <FieldMap key={a.id} className={zips.length ? 'h-[196px]' : 'h-[272px]'} air={36} onRing={(_, m) => pull(m)} rings={zips.length ? [] : [{ id: a.id, spot: a.spot, miles: a.radius, name: a.name }]} homes={[]} pins={one.slice(0, 40).map((c) => ({ id: c.id, spot: c.spot!, color: inArea(a, c) ? '#155eef' : '#d92d20', name: nameOf(c) }))} />
+      <p className="flex items-baseline justify-between gap-3 px-4 pt-3.5"><b className={cx('min-w-0 truncate font-semibold leading-9 text-ink', zips.length ? 'text-[23px]' : 'shrink-0 text-[30px]')}>{zips.length ? a.name : many(a.radius, 'mile')}</b><span className="shrink-0 text-[19px] leading-7 text-ink-muted">{inside.length} of {many(l.length, 'customer')}</span></p>
+      {zips.length ? <div className="grid grid-cols-3 gap-2 px-4 pt-2.5">{NEAR.map(([z, at]) => { const on = zips.includes(z), last = on && zips.length === 1; return <button key={z} type="button" aria-pressed={on} disabled={last} data-zip={z} onClick={() => act().updateArea(a.id, { zips: on ? zips.filter((x) => x !== z) : [...zips, z] })} className={cx('h-[54px] min-w-0 rounded-xl border px-1.5 text-center', on ? 'border-brand bg-brand-soft text-brand-link' : 'border-line-strong text-ink')}><b className="block text-[17px] font-semibold leading-5">{z}</b><span className="block truncate text-[14px] leading-[18px] text-ink-muted">{at.split(',')[0]}</span></button>; })}</div>
+        : <p className="min-h-[46px] px-4 pt-1 text-[16px] leading-[23px] text-ink-muted">{a.fee ? <b className="font-medium text-ink">Travel fee ${a.fee}. </b> : null}{towns(a.radius).join(', ')}</p>}
     </div>
   );
 }
+const areaFor = (a: Args, k: Kit): Args => {
+  const l = k.s.areas, w = str(a.which).toLowerCase(), hit = w ? l.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase()) || x.zips?.some((z) => w.includes(z))) : undefined, x = hit ?? l[0];
+  if (x && !hit && x.radius === 15 && !x.zips?.length) k.s.updateArea(x.id, { radius: 8, towns: townsIn({ ...x, radius: 8 }) }); /* the whole county at first: smaller, so there's something to pull */ return { area: x?.id };
+};
 
 export const day: Piece[] = [
   { name: 'work.route', shows: "one worker's day on a map: his stops in their order, how long he's on the road and when he's home", needs: { 'who?': 'the worker', 'when?': 'a day' }, at: '/field-services/schedule', wide: 372, end: END,
@@ -118,7 +124,7 @@ export const day: Piece[] = [
   { name: 'work.hours', shows: "one worker's hours of the week, day by day, and every visit he worked at", needs: { 'who?': 'the worker', 'when?': 'this week or last week' }, at: '/field-services/timesheets', wide: 384, end: listEnd('field.times', [2, 5, 7], '.grid-cols-3,.mb-4:has([aria-label="The week before"]) > :not(:first-child)'),
     ready: hoursFor, draw: (a) => (a.worker ? <Hours key={`${a.worker}${a.from}`} who={str(a.worker)} from={Number(a.from)} /> : NOBODY), look: HOURS, hide: '[role="dialog"] .space-y-4 > :nth-child(-n+2),[role="dialog"] .space-y-4 > :nth-child(4)',
     try: 'press a line and put its hours right', for: ['job.time'], next: ['work.day'] },
-  { name: 'work.area', shows: 'the circle on the map where he works, and which customers live in it', at: '/field-services/services?tab=areas', wide: 372, end: listEnd('field.staff', [2, 5], 'nav.no-bar,.mb-5'),
-    ready: (_, k) => { const a = k.s.areas[0]; if (a && a.radius === 15) k.s.updateArea(a.id, { radius: 8, towns: townsIn({ ...a, radius: 8 }) }); /* the whole county at first: smaller, so there's something to pull */ return { area: a?.id }; }, draw: (a) => <Area id={str(a.area)} />, hide: '.select-none > div,svg[role="img"] > text',
-    try: 'pull the circle bigger or smaller', for: ['field.area'], next: ['work.free', 'work.day'] },
+  { name: 'work.area', needs: { 'which?': 'the name of the area' }, shows: 'the circle on the map where he works, and which customers live in it', at: '/field-services/services?tab=areas', wide: 372, end: listEnd('field.staff', [2, 5], 'nav.no-bar,.mb-5'),
+    ready: areaFor, draw: (a) => <Area key={str(a.area)} id={str(a.area)} />, hide: '.select-none > div,svg[role="img"] > text',
+    try: 'pull the circle bigger or smaller', for: ['field.area', 'area.*'], next: ['work.free', 'work.day'] },
 ];
