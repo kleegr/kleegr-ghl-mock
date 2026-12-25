@@ -1,4 +1,4 @@
-import type { Contact } from '@/types';
+import type { Contact, User } from '@/types';
 import { Meant } from './one';
 import { Problem } from './types';
 
@@ -30,6 +30,10 @@ export function look(name: string, all: Contact[]): { hit?: Contact; sure: boole
   if (some.length) return { hit: some[0], sure: some.length === 1, more: some.slice(1) };
   const near = all.map((c) => { const n = low(c.lastName); return { c, d: sound(n) === sound(last) ? 0.5 : off(n, last) }; }).filter((x) => x.d <= (last.length > 5 ? 2 : 1) && low(x.c.lastName).length > 2).sort((a, b) => a.d - b.d).map((x) => x.c);
   return { hit: near[0], sure: false, more: near.slice(1, 3) };
+}
+/** One of his own people by that name, when no customer is called that: "text Luis" isn't a new customer. */
+export function mateOf(n: string, s: { users: User[]; contacts: Contact[] }): User | undefined {
+  const q = low(n); if (q.length < 3 || titled(n)) return undefined; const u = s.users.find((x) => !x.isCurrentUser && (low(x.name) === q || low(x.name.split(' ')[0]) === q)); return u && !look(n, s.contacts).sure ? u : undefined;
 }
 export function findPerson(name: string, all: Contact[]): Contact {
   const r = look(name, all), n = bare(name);

@@ -6,7 +6,7 @@ import {
   Contact, CreditCard, FileCheck2, Gift, ShoppingBag, TicketPercent, FileSignature, FileText, FolderOpen, FormInput, Gauge, Globe, GraduationCap,
   Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
-  Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer,
+  Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer, Video,
   Users, Workflow, Wrench, LineChart, type LucideIcon,
 } from 'lucide-react';
 import { IdCard } from './icons';
@@ -240,17 +240,20 @@ export const NAV: NavGroup[] = [
   {
     id: 'apps', label: 'Client Apps', icon: MonitorSmartphone, tour: 'nav.clientApps',
     pages: [
+      { label: 'Client App Builder', path: '/memberships?tab=builder', icon: Sparkles, tag: 'Beta' },
       {
         label: 'Client Portal', path: '/memberships', icon: MonitorSmartphone, tour: 'nav.memberships',
         children: [
           { label: 'Dashboard', path: '/memberships?tab=portal' },
           { label: 'Branded Mobile App', path: '/mobile-app', tour: 'nav.mobileApp' },
+          { label: 'Client Portal Settings', path: '/memberships?tab=portal&part=settings' },
         ],
       },
       { label: 'Courses', path: '/memberships?tab=courses', icon: GraduationCap, children: [{ label: 'Course Dashboard', path: '/memberships?tab=courses&part=board' }, { label: 'Course Products', path: '/memberships?tab=courses' }, { label: 'Offers', path: '/memberships?tab=courses&part=offers' }, { label: 'Course Analytics', path: '/memberships?tab=courses&part=far' }, { label: 'Course Settings', path: '/memberships?tab=courses&part=settings' }] },
-      { label: 'Communities', path: '/memberships?tab=communities', icon: Users },
+      { label: 'Communities', path: '/memberships?tab=communities', icon: Users, children: [{ label: 'Groups', path: '/memberships?tab=communities' }] },
       { label: 'Events', path: '/memberships?tab=events', icon: Calendar, tag: 'New' },
-      { label: 'Credentials', path: '/memberships?tab=credentials', icon: FileCheck2 },
+      { label: 'Meeting Room', path: '/memberships?tab=room', icon: Video, children: [{ label: 'My room', path: '/memberships?tab=room' }, { label: 'Team rooms', path: '/memberships?tab=rooms' }, { label: 'Settings', path: '/memberships?tab=room-settings' }] },
+      { label: 'Credentials', path: '/memberships?tab=credentials', icon: FileCheck2, children: [{ label: 'Dashboard', path: '/memberships?tab=credentials' }, { label: 'Analytics', path: '/memberships?tab=credentials&part=numbers' }, { label: 'Email Settings', path: '/memberships?tab=credentials&part=mail' }] },
     ],
   },
   // Kleegr's own, below a line of their own, as in Kleegr's account.

@@ -21,7 +21,7 @@ import { dropCall } from '@/people/call';
 import { useLive } from '@/people/live';
 import { useStore } from '@/store/useStore';
 import { business, byPress, demo, Space, templates, useBall, useSpace, useVoice } from '../shared';
-import { deskOf, hisOwn, keyNow, nameOf, play, type Paper } from './desk';
+import { deskOf, finishTalk, hisOwn, keyNow, nameOf, play, type Paper } from './desk';
 import './three.css';
 
 const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,26 +35,38 @@ async function flies(e: HTMLElement, lands: Promise<unknown>): Promise<void> {
   const shell = document.querySelector('[data-shell]'), main = shell?.querySelector('main') ?? shell; if (!main || typeof e.animate !== 'function') return;
   const from = e.getBoundingClientRect(), k = from.width / e.offsetWidth || 1, to = (r: DOMRect) => [(r.left + r.width / 2 - from.left - from.width / 2) / k, (r.top + r.height / 2 - from.top - from.height / 2) / k], [x, y] = to(real.rect(main)), at = (dx: number, dy: number, z: number) => `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${z})`, was = e.style.transform || 'none', keep = { fill: 'forwards' as const };
   if (calm()) { await e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, ...keep }).finished; return; }
-  await e.animate([{ transform: was }, { transform: at(x * 0.12, y * 0.2, 1.1), offset: 0.25 }, { transform: at(x, y, 0.92) }], { duration: 640, easing: 'cubic-bezier(.45,.05,.3,1)', ...keep }).finished; await Promise.race([lands, wait(1100)]);
+  await e.animate([{ transform: was }, { transform: at(x * 0.12, y * 0.2, 1.1), offset: 0.25 }, { transform: at(x, y, 0.92) }], { duration: 640, easing: 'cubic-bezier(.45,.05,.3,1)', ...keep }).finished; await Promise.race([lands, wait(6000)]);
   const p = talk()?.work.last?.point, id = typeof p === 'object' && p && 'id' in p ? String(p.id) : '', row = id ? [...(shell?.querySelectorAll(`main [data-id="${CSS.escape(id)}"]`) ?? [])].find((r) => real.rect(r).width > 6) : undefined, [u, v] = row ? to(real.rect(row)) : [x, y];
   await e.animate([{ transform: at(x, y, 0.92), opacity: 1 }, { transform: at(u, v, 0.14), opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.5,0,.8,.5)', ...keep }).finished;
 }
 
 export function Low() {
   const v = useVoice(), room = useSpace(), signs = useFrame((s) => s.signs), kit = useStore((s) => s.plan.kit ?? ''), visitor = useStore((s) => s.visitor), rev = useStore((s) => s.demoRevision), mode = useAlone((s) => s.mode), empty = mode === 'empty', all = useCanvas((s) => s.picks), asks = useCanvas((s) => s.asks), talks = !!v && v.state !== 'rest';
-  const [turn, setTurn] = useState(0), [off, setOff] = useState<string[]>([]), [own, setOwn] = useState<Paper[]>([]), [says, setSays] = useState(''), [open, setOpen] = useState(false), [writes, setWrites] = useState<'' | 'note' | 'trade'>(''), ctl = useRef<AbortController>(), n = useRef(0), desk = useRef<HTMLDivElement>(null);
+  const [turn, setTurn] = useState(0), [off, setOff] = useState<string[]>([]), [own, setOwn] = useState<Paper[]>([]), [says, setSays] = useState(''), [open, setOpen] = useState(false), [writes, setWrites] = useState<'' | 'note' | 'trade'>(''), ctl = useRef<AbortController>(), /** Another business, or another visitor: what was on its way belongs to nobody. */ life = useRef(0), waits = useRef(0), hurry = useRef<() => void>(() => undefined), line_ = useRef<Promise<void>>(Promise.resolve()), desk = useRef<HTMLDivElement>(null);
   // the papers are made once for a desk: what he throws up changes his Kleegr, not what still lies here
   const papers = useMemo(() => deskOf(kit, turn), [kit, turn, visitor, rev]); // eslint-disable-line react-hooks/exhaustive-deps
   useBall(room.wide || open || writes ? null : room.phone ? { x: 150, y: 164, z: 0.86 } : { x: 128, y: 94, z: 0.52 });
   const left = [...papers, ...own].filter((p) => !off.includes(p.id)), clear = !left.length;
   useEffect(() => { setOff([]); setOwn([]); setSays(''); setWrites(''); }, [kit, turn, visitor, rev]); useEffect(() => { setOpen(false); }, [visitor, empty, signs]);
 
-  /** One paper goes up. The one before it gives way at once: only one thing moves. */
+  /**
+   * One paper goes up. Only one thing moves above, so the next one waits over the page till it's its turn; the one before it hurries: a talk that's still being written stands there at
+   * once, and what grows out of it comes right after. Nothing he threw up is ever lost.
+   */
   const up = useCallback(async (p: Paper) => {
-    const w = talk()?.work, e = desk.current?.querySelector<HTMLElement>(`[data-paper="${CSS.escape(p.id)}"]`); if (!w || !e || e.dataset.off) return; e.dataset.off = 'yes'; ctl.current?.abort(); const c = (ctl.current = new AbortController()), my = ++n.current, who = useStore.getState().visitor, still = () => my === n.current && useStore.getState().visitor === who;
-    dropCall(); useLive.getState().hide(); Hand.rest(); setSays('');
-    let there: () => void = () => undefined; const first = new Promise<void>((r) => { there = r; }), work = play(p, async ([name, args], i) => { if (!still()) return false; const r = w.run(name, args, c.signal, still); if (!i && p.orders.length > 1) setTimeout(there, 700); const did = await r; if (still() && did.ok) talk()?.memory.turns.push({ who: 'screen', text: `he threw a paper from his desk into it: done: ${did.did}` }); return did.ok; }).finally(there);
-    await flies(e, first); setOff((o) => [...o, p.id]); const ok = await work; if (still() && ok) setSays(p.then());
+    const w = talk()?.work, e = desk.current?.querySelector<HTMLElement>(`[data-paper="${CSS.escape(p.id)}"]`); if (!w || !e || e.dataset.off) return; e.dataset.off = 'yes';
+    const my = life.current, who = useStore.getState().visitor, still = () => my === life.current && useStore.getState().visitor === who; let there: () => void = () => undefined; const first = new Promise<void>((r) => { there = r; });
+    waits.current++; hurry.current();
+    const work = line_.current.then(async () => {
+      waits.current--; if (!still()) return; dropCall(); useLive.getState().hide(); Hand.rest(); setSays(''); let c = (ctl.current = new AbortController()), talks_ = false, rush = waits.current > 0; hurry.current = () => { rush = true; if (talks_) c.abort(); };
+      const ok = await play(p, async ([name, args], i) => {
+        if (!still()) return false; const from = useStore.getState().messages.length; talks_ = name === 'message.talk'; if (talks_ && rush) c.abort(); const r = w.run(name, args, c.signal, still); if (!i) setTimeout(there, 700); const did = await r, cut = talks_ && c.signal.aborted; talks_ = false; if (!still()) return false;
+        if (cut) { for (let n = 0; w.busy && n < 60; n++) await wait(50); finishTalk(args, from); c = ctl.current = new AbortController(); }
+        const well = did.ok || cut; if (well) talk()?.memory.turns.push({ who: 'screen', text: `he threw a paper from his desk into it: done: ${did.did || `${args.who} wrote, and has an answer`}` }); return well;
+      });
+      hurry.current = () => undefined; if (ok && still() && !waits.current) setSays(p.then());
+    }).finally(there);
+    line_.current = work.catch(() => undefined); await flies(e, first).catch(() => undefined); setOff((o) => [...o, p.id]); await work.catch(() => undefined);
   }, []);
   /** His own words: an order when it is one, otherwise a line on his list. The note lies there a moment, then it flies like the others. */
   const mine = async (words: string) => { setWrites(''); const x = words.trim(); if (!x) return; const p = hisOwn(x, talk()?.work.order(x)?.map((o) => [o.name, o.args as Record<string, string>]), Date.now()); setOwn((o) => [...o, p]); await wait(700); void up(p); };
@@ -68,9 +80,9 @@ export function Low() {
   }, [empty, signs]);
   // an empty desk stays empty for a moment, that's the point of it. Then it's the next day
   useEffect(() => { if (!clear || empty) return; const x = setTimeout(() => setTurn((i) => i + 1), 14_000); return () => clearTimeout(x); }, [clear, empty]);
-  const pick = (key: string) => { setOpen(false); n.current++; ctl.current?.abort(); dropCall(); useLive.getState().hide(); setTurn(0); if (key === keyNow()) return; business(key); talk()?.memory.turns.push({ who: 'he', text: `${nameOf(key)} (pressed on the screen: that's his business)` }); };
+  const pick = (key: string) => { setOpen(false); life.current++; ctl.current?.abort(); dropCall(); useLive.getState().hide(); setTurn(0); if (key === keyNow()) return; business(key); talk()?.memory.turns.push({ who: 'he', text: `${nameOf(key)} (pressed on the screen: that's his business)` }); };
   /** Not on the list: he writes what he does, and it's made for him, his desk too. */
-  const other = async (words: string) => { setWrites(''); const does = words.trim(); if (!does) return; n.current++; ctl.current?.abort(); setTurn(0); const r = await talk()?.work.run('business.fit', { does }, new AbortController().signal); if (r?.ok) talk()?.memory.turns.push({ who: 'he', text: `${does} (written on the screen: that's his business)` }); };
+  const other = async (words: string) => { setWrites(''); const does = words.trim(); if (!does) return; life.current++; ctl.current?.abort(); setTurn(0); const r = await talk()?.work.run('business.fit', { does }, new AbortController().signal); if (r?.ok) talk()?.memory.turns.push({ who: 'he', text: `${does} (written on the screen: that's his business)` }); };
   const hers = talks ? all.filter((x) => !FREE.test(x)).slice(0, 6) : [], line = hers.length ? asks || (useCanvas.getState().line !== LINE ? useCanvas.getState().line : '') : '', head = line ? small(line) : says ? small(says) : clear ? 'your desk is empty.' : v?.state === 'listening' ? 'i\u2019m listening.' : '';
   return (
     <Space className="l3">
