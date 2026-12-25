@@ -14,6 +14,7 @@ import { AddedChips, AddMenu, MicButton } from './AskAdd';
 import { answerOf, askNow, sayNo, sayYes, talksOf, type Added } from './askNow';
 import { AskAnswer } from './AskAnswer';
 import { DeedCard } from './DeedCard';
+import { Connectors, MORE, Skills, Thumbs } from './more/AskMore';
 import { nextRun } from './office';
 import { Chip, Menu, MenuRow, OnOff, Pill, TalkField, useBottom, useOpen } from './parts';
 
@@ -30,13 +31,13 @@ const MODES = [
   { id: 'most', icon: ShieldCheck, label: 'Approve for me', line: 'Only asks before deleting, payments or sending messages' },
   { id: 'full', icon: ShieldAlert, label: 'Full access', line: 'Never asks before acting, within your permissions' },
 ] as const;
-type View = 'chats' | 'templates' | 'scheduled';
+type View = 'chats' | 'templates' | 'scheduled' | 'skills' | 'connectors';
 
 export function AskAI() {
   const s = useStore(), [view, setView] = useState<View>('chats'), [list, setList] = useState(true), [find, setFind] = useState<string | null>(null); usePagePath('Ask AI');
   const talks = useMemo(() => talksOf(s), [s.askTalks, s.demoRevision]), open = talks.find((t) => t.id === s.askOpen), ask = (q: string, add?: Added) => { askNow(q, open?.id, add); setView('chats'); }, fresh = () => { s.setAskOpen(''); setView('chats'); };
   const groups = useMemo(() => { const today = startOfDay(Date.now()), l = talks.filter((t) => !find || `${t.title} ${t.turns.map((x) => x.text).join(' ')}`.toLowerCase().includes(find.toLowerCase())), when = (t: AskTalk) => +new Date(t.at); return [['Today', l.filter((t) => when(t) >= today)], ['Previous 7 days', l.filter((t) => when(t) < today && when(t) >= today - 7 * DAY)], ['Previous 30 days', l.filter((t) => when(t) < today - 7 * DAY)]] as [string, AskTalk[]][]; }, [talks, find]);
-  const strip: [View, string, typeof Home][] = [['chats', 'Chats', Home], ['templates', 'Templates', LayoutGrid], ['scheduled', 'Scheduled', Clock3]];
+  const strip: [View, string, typeof Home][] = [['chats', 'Chats', Home], ['templates', 'Templates', LayoutGrid], ['scheduled', 'Scheduled', Clock3], ...MORE];
   return (
     <div data-tour="askAi.page" className="flex h-full min-h-0 bg-surface">
       <nav aria-label="Ask AI" className="flex w-12 shrink-0 flex-col items-center gap-2 border-r border-line py-3"><Stars size={22} className="mb-1 text-[#6938ef]" />{strip.map(([id, label, Icon]) => <button key={id} type="button" aria-label={label} title={label} aria-current={view === id} data-tour={`ask.${id}`} onClick={() => setView(id)} className={cx('grid h-9 w-9 place-items-center rounded-full', view === id ? 'bg-[#f2f2f3] text-ink' : 'text-ink-strong hover:bg-surface-sunken')}><Icon size={17} strokeWidth={1.7} /></button>)}</nav>
@@ -53,7 +54,7 @@ export function AskAI() {
         </aside>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        {view === 'templates' ? <Templates onAsk={(q) => { s.setAskOpen(''); askNow(q); setView('chats'); }} /> : view === 'scheduled' ? <Scheduled /> : open ? <Talk talk={open} onAsk={ask} onList={list ? undefined : () => setList(true)} /> : (
+        {view === 'templates' ? <Templates onAsk={(q) => { s.setAskOpen(''); askNow(q); setView('chats'); }} /> : view === 'scheduled' ? <Scheduled /> : view === 'skills' ? <Skills onUsed={() => setView('chats')} /> : view === 'connectors' ? <Connectors /> : open ? <Talk talk={open} onAsk={ask} onList={list ? undefined : () => setList(true)} /> : (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-8">
             {!list && <button type="button" aria-label="Show the list" onClick={() => setList(true)} className="-mt-5 mb-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}
             <div className="m-auto w-full max-w-[590px]"><h2 className="text-center text-2xl font-semibold leading-8 text-ink">What's on your mind, {s.account.owner.split(' ')[0]}?</h2><Field className="mt-6" onAsk={ask} /><div className="mt-5 flex flex-wrap justify-center gap-2" data-tour="ask.starters">{starters(s).map((q) => <Pill key={q} onClick={() => ask(q)}>{q}</Pill>)}</div></div>
@@ -91,7 +92,7 @@ function Talk({ talk, onAsk, onList }: { talk: AskTalk; onAsk: (q: string, add?:
         {talk.turns.map((t, i) => {
           const last = i === talk.turns.length - 1, you = talk.turns[i - 1], q = you?.text ?? '', a = answerOf(talk, t, s);
           if (t.who === 'you') return <div key={t.id} className="animate-in ml-auto w-fit max-w-[80%]">{t.with && <p className="mb-1.5 flex flex-wrap justify-end gap-1.5">{t.with.map((x) => <Chip key={x}>{x}</Chip>)}</p>}<p className="ml-auto w-fit rounded-2xl bg-[#f2f2f3] px-4 py-2.5 text-[15px] leading-6 text-ink">{t.text}</p></div>;
-          return <div key={t.id} data-id={t.id} className="animate-in">{t.busy !== undefined && !t.deed ? <Busy words={t.busy} /> : a ? <AskAnswer answer={a} last={last} onAsk={onAsk} onAgain={last ? () => onAsk(q, { who: you?.about, page: you?.page }) : undefined} /> : t.deed ? <DeedCard deed={t.deed} state={t.state ?? 'waiting'} did={t.text} go={t.go} busy={t.busy} onYes={(w) => sayYes(talk.id, t.id, w)} onNo={() => sayNo(talk.id, t.id)} /> : <div className="space-y-3"><p className="text-[15px] font-medium leading-6 text-ink">{t.text}</p>{t.go && <button type="button" onClick={() => open(t.go!)} className="text-sm font-semibold text-brand-link hover:underline">Open it</button>}{last && !!t.picks?.length && <div className="flex flex-wrap gap-2">{t.picks.map((p) => <Pill key={p} onClick={() => onAsk(p)}>{p}</Pill>)}</div>}</div>}</div>;
+          return <div key={t.id} data-id={t.id} className="animate-in">{t.busy !== undefined && !t.deed ? <Busy words={t.busy} /> : a ? <AskAnswer answer={a} last={last} onAsk={onAsk} foot={<Thumbs q={q} a={a.say} talkId={talk.id} turnId={t.id} />} onAgain={last ? () => onAsk(q, { who: you?.about, page: you?.page }) : undefined} /> : t.deed ? <DeedCard deed={t.deed} state={t.state ?? 'waiting'} did={t.text} go={t.go} busy={t.busy} onYes={(w) => sayYes(talk.id, t.id, w)} onNo={() => sayNo(talk.id, t.id)} /> : <div className="space-y-3"><p className="text-[15px] font-medium leading-6 text-ink">{t.text}</p>{t.go && <button type="button" onClick={() => open(t.go!)} className="text-sm font-semibold text-brand-link hover:underline">Open it</button>}{last && !!t.picks?.length && <div className="flex flex-wrap gap-2">{t.picks.map((p) => <Pill key={p} onClick={() => onAsk(p)}>{p}</Pill>)}</div>}</div>}</div>;
         })}
       </div></div>
       <div className="px-6 pb-3 pt-1"><Field className="mx-auto max-w-[620px]" onAsk={onAsk} short /></div>

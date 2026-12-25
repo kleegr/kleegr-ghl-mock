@@ -1,9 +1,9 @@
 /** Lane 7. Every ready trade, on every day of the week: links lead somewhere, sums are right, nobody at two places, nothing on Friday afternoon or Saturday, one clash and no more, no words of another trade. `node scripts/check-industries.mjs staffing` looks at one; MADE=1 takes the businesses nobody prepared (lib/made.mjs), MADE="I fix clocks" that one; SAY=1 prints what it finds in numbers and clashes. */
 import { load, ok, end } from './lib/load.mjs';
-import { SAID } from './lib/made.mjs';
+import { ODD, SAID } from './lib/made.mjs';
 const only = process.argv[2];
 const m = await load(`import {setClock} from './src/data/clock.ts'; export * from './src/data/seed.ts'; export * from './src/data/industries/index.ts'; export {setClock}; export {putMade} from './src/data/industries/made/now.ts'; export {whole} from './src/data/industries/made/pack.ts';`);
-const said = new Map(), made = process.env.MADE ? (process.env.MADE === '1' ? SAID : [process.env.MADE]).map((t) => { const x = m.putMade(m.whole({}, t)).industry; said.set(x.key, t); return x; }) : undefined;
+const said = new Map(), made = process.env.MADE ? (process.env.MADE === '1' ? [...SAID, ...ODD] : [process.env.MADE]).map((t) => { const x = m.putMade(m.whole({}, t)).industry; said.set(x.key, t); return x; }) : undefined;
 const quiet = (iso) => { const x = new Date(iso); return x.getDay() === 6 || (x.getDay() === 5 && x.getHours() * 60 + x.getMinutes() > 780); };
 for (const x of (made ?? m.INDUSTRIES).filter((i) => !only || i.key === only || said.get(i.key) === only)) {
   for (let shift = 0; shift < 7; shift++) for (const hour of shift ? [11] : [8, 11, 16]) {
