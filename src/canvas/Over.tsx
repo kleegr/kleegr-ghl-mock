@@ -10,8 +10,8 @@ import { bare, canvas, nav, useCanvas } from './state';
 import { pieceOf, system } from './system';
 import type { Box, Stands } from './types';
 
-/** Where a card opens: over the page it belongs to. The menu, or the tabs, and the line on top stay in sight. */
-export function over(): Box { const { x, y, z, W, H, menu, tabs, top, phone } = SYS, pad = phone ? 34 : 24, left = x + menu * z + pad, up = y + top * z + (phone ? 14 : 20); return { x: left, y: up, w: (W - menu) * z - 2 * pad, h: y + (H - tabs) * z - pad - up }; }
+/** Where a card opens: over the page it belongs to. At its foot, near the hand: the menu, or the tabs, the line on top and the head of the page stay in sight. */
+export function over(): Box { const { x, y, z, W, H, menu, tabs, top, phone } = SYS, pad = phone ? 34 : 24, left = x + menu * z + pad, up = y + top * z + (phone ? 150 : 96); return { x: left, y: up, w: (W - menu) * z - 2 * pad, h: y + (H - tabs) * z - pad - up, foot: true }; }
 
 const shell = () => document.querySelector<HTMLElement>('[data-shell]');
 /** The page is really there: the right address, the right part, big enough to be seen. Only then it counts as shown. */

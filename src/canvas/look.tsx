@@ -21,7 +21,7 @@ export const MOST = 4;
 
 /** The round apostrophe, as in print. */
 const nice = (s: string) => s.replace(/'/g, '\u2019');
-export function Pick({ say, go, free, late = 0 }: { say: string; go: (say: string) => void; free?: boolean; late?: number }) { return <button type="button" className={free ? 'cv-pick cv-free' : 'cv-pick'} style={{ animationDelay: `${late}s` }} {...byPress(() => go(say))}>{nice(say)}</button>; }
+export function Pick({ say, go, free, late = 0 }: { say: string; go: (say: string) => void; free?: boolean; late?: number }) { return <button type="button" className={free ? 'cv-pick cv-free' : 'cv-pick'} data-long={say.length > 18 || undefined} style={{ animationDelay: `${late}s` }} {...byPress(() => go(say))}>{nice(say)}</button>; }
 /** The words that count in what stands big: the pen marks them. */
 const COUNT = /you want|your business|works the same way/i;
 /** The empty screen, like the first page of his website: big black words with the marker, the pen's "tap and talk" at the ball (src/frame), and the two or three wants. */
