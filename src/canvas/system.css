@@ -20,10 +20,19 @@ html.kl-sys [data-shell] main{border:0;border-radius:0;background:#fff;scrollbar
 /* everything there is */
 .sy-all{position:absolute;inset:0;z-index:30;overflow-y:auto;padding:14px 14px 30px;background:#fff;animation:cv-in .25s ease both}.sy-all section{margin:0 0 16px}.sy-all p{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 15px/20px var(--k-big);letter-spacing:-.02em;color:var(--k-ink)}.sy-all p svg{width:18px;height:18px;color:var(--k-pen)}.sy-all section>div{display:flex;flex-wrap:wrap;gap:8px}.sy-all section button{min-height:42px;padding:0 14px;border:0;border-radius:999px;background:#fff;box-shadow:0 0 0 1px var(--k-line),0 1px 2px rgb(0 0 0/.05);font:600 14px/18px var(--k-big);letter-spacing:-.01em;color:var(--k-ink)}.sy-all section button:active{background:var(--k-ground2)}
 .sy-shut{position:sticky;float:right;top:0;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:var(--k-soft);box-shadow:0 0 0 1px var(--k-line)}.sy-shut svg{width:20px;height:20px}
-[data-shell] main:has(>.sy-all){position:relative;overflow:hidden!important}
+html.kl-sys [data-shell] main{position:relative}[data-shell] main:has(>.sy-all){overflow:hidden!important}
+
+/* what was just built for him: one line at the foot of his Kleegr, and how many there are */
+.sy-built{display:flex;align-items:stretch;flex:none;height:44px;background:#faf7ff;border-top:1px solid #ecdffb;animation:sy-foot .45s var(--k-land) both}@keyframes sy-foot{from{height:0;opacity:0}}
+.sy-built button{border:0;background:none;color:var(--k-ink)}.sy-now{display:flex;flex:1;align-items:center;gap:10px;min-width:0;padding:0 6px 0 14px;text-align:left}.sy-now span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 16px/20px var(--k-big);letter-spacing:-.02em;animation:sy-say .5s var(--k-land) both}@keyframes sy-say{from{opacity:0;transform:translateY(16px)}}
+.sy-tick{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--k-pen);animation:sy-pop .4s cubic-bezier(.3,.7,.3,1.4) both}@keyframes sy-pop{from{transform:scale(.4);opacity:0}}.sy-tick svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.sy-tick path{stroke-dasharray:1;animation:sy-draw .35s .18s ease-out both}@keyframes sy-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.sy-count{flex:none;padding:0 16px 0 10px;font:600 14px/20px var(--k-big);letter-spacing:-.01em}.sy-built .sy-count{color:var(--k-pen)}.sy-count b{display:inline-block;font-weight:800;animation:sy-pop .4s cubic-bezier(.3,.7,.3,1.4) both}.sy-now:active,.sy-count:active{background:#f2eafd}
+.sy-list h2{margin:4px 0 12px;font:800 22px/30px var(--k-big);letter-spacing:-.03em;color:var(--k-ink)}.sy-line{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 4px;border:0;border-bottom:1px solid #eef1f6;background:none;text-align:left;font:600 16px/21px var(--k-big);letter-spacing:-.015em;color:var(--k-ink)}.sy-line:active{background:var(--k-ground2)}.sy-list .sy-tick,.sy-list .sy-tick path{animation:none}
+/* the new ones, when they come into sight */
+.sy-new{animation:sy-new 2.5s ease both}@keyframes sy-new{0%{background-color:rgb(140 38 242/0);box-shadow:inset 0 0 0 2px rgb(140 38 242/0)}14%,60%{background-color:rgb(140 38 242/.09);box-shadow:inset 0 0 0 2px rgb(140 38 242/.6)}to{background-color:rgb(140 38 242/0);box-shadow:inset 0 0 0 2px rgb(140 38 242/0)}}
 
 /* a card on top of the page */
-.cv>.sy-veil{position:absolute;z-index:3;border:0;padding:0;background:rgb(241 244 249/.82);animation:cv-in .3s ease both}
+.cv>.sy-veil{position:absolute;z-index:3;border:0;padding:0;background:linear-gradient(rgb(241 244 249/.25),rgb(241 244 249/.9) 48%);animation:cv-in .3s ease both}
 html.kl-sys .cv-win{border-radius:30px;box-shadow:0 0 0 1.5px var(--k-line),0 26px 70px -12px rgb(15 23 43/.32)}.kl-calm.kl-sys .cv-win{box-shadow:0 0 0 2px rgb(15 23 43/.14)}
 .cv>.sy-x{position:absolute;z-index:8;left:calc(var(--cv-x) + var(--cv-w) - 60px);top:calc(var(--cv-y) - 62px);display:grid;place-items:center;width:92px;height:92px;border:0;border-radius:50%;background:var(--k-ink);color:#fff;box-shadow:0 6px 18px rgb(15 23 43/.25);opacity:0;transition:opacity .25s,left var(--cv-ms,.6s) cubic-bezier(.3,.1,.2,1),top var(--cv-ms,.6s) cubic-bezier(.3,.1,.2,1)}.cv>.sy-x[data-there]{opacity:1}.cv>.sy-x svg{width:42px;height:42px}
 /* what he asked for comes into sight and is lit for a moment */
@@ -34,7 +43,12 @@ html.kl-sys .cv-win{border-radius:30px;box-shadow:0 0 0 1.5px var(--k-line),0 26
 
 /* around it: the ball small, the answers right under his Kleegr, the question above them on one line */
 html.kl-frame.kl-sys{--fr-ball-z:.34}
-html.kl-sys .fr-picks{top:calc(var(--fr-mid) - 216px);gap:24px}html.kl-sys .fr-picks .cv-pick{height:108px;min-width:220px;font-size:40px;line-height:42px}html.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick{font-size:36px;line-height:38px}
+html.kl-sys .fr-picks{top:calc(var(--fr-mid) - 216px);gap:24px}html.kl-sys .fr-picks .cv-pick{height:108px;min-width:220px;font-size:40px;line-height:42px}html.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 22px;font-size:36px;line-height:38px}html.kl-sys .fr-picks .cv-pick[data-long]{padding:0 30px;font-size:33px;line-height:36px;letter-spacing:-.025em}html.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick[data-long]{padding:0 26px;font-size:30px;line-height:32px}
+html.kl-two.kl-sys .fr-picks,html.kl-two.kl-sys .fr-picks:is([data-n="3"],[data-demo]){display:flex;flex-wrap:wrap;justify-content:center;top:calc(var(--fr-mid) - 336px);gap:18px 20px;padding:0 20px;left:0;right:0}html.kl-two.kl-sys .fr-picks .cv-pick,html.kl-two.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick{height:108px;min-width:230px;max-width:100%;padding:0 40px;font-size:44px;line-height:46px}html.kl-two.kl-sys .fr-picks .cv-pick[data-long],html.kl-two.kl-sys .fr-picks:is([data-n="3"],[data-demo]) .cv-pick[data-long]{padding:0 34px;font-size:37px;line-height:40px}
 html.kl-sys .fr-asks{bottom:calc(100% - var(--fr-mid) + 230px);line-height:1.1;letter-spacing:-.02em}
+html.kl-two.kl-sys .fr-asks{bottom:calc(100% - var(--fr-mid) + 350px)}html.kl-two.kl-sys .fr-note{top:calc(var(--fr-mid) - 300px)}
 html.kl-sys .cv-invite{--f:88px;left:0;width:1080px;top:calc(var(--sy-y) + var(--sy-h)*var(--sy-z) + 34px);justify-content:center;flex-wrap:nowrap}html.kl-sys .cv-ring{display:none}
 html.kl-sys .fr-note{top:calc(var(--fr-mid) - 180px);font-size:42px}
+
+html.kl-sys .sy-twice{display:none}
+.sy-menu nav button[data-long]{gap:7px;padding:0 5px 0 9px;font-size:12.5px;letter-spacing:-.035em}

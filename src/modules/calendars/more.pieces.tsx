@@ -8,6 +8,7 @@ import { readDay } from '@/assistant/time';
 import { BigDay } from './components/BigDay';
 import { BigFree } from './components/BigFree';
 import { dayToMove, forCustomers, needsHour, threeFree } from './hours';
+import { more } from './more/pieces';
 
 const S = useStore.getState, str = (x: unknown) => String(x ?? '').trim(), dayOf = (x: unknown) => { const d = str(x) ? readDay(str(x)) : undefined; return d && +d; };
 /** The calendar below turns to the same day, so at the end it stands where he left it. */
@@ -23,4 +24,5 @@ export const pieces: Piece[] = [
     ready: (a, k) => { const c = forCustomers(k.s, a.which), who = customer(a, k), day = dayOf(a.when), l = threeFree(k.s, c, day), hours = (l.length ? l : threeFree(k.s, c)).map((o) => ({ start: o.start, userId: o.userId })); turn(hours[0]?.start); return { calendar: c.id, who: who.id, hours }; },
     draw: (a, k) => <BigFree key={`${a.calendar}${a.who}${JSON.stringify(a.hours)}`} calendar={str(a.calendar)} who={k.person(a.who).id} hours={(a.hours as { start: number; userId?: string }[]) ?? []} />,
     try: 'press an hour, and somebody is booked in it', for: ['calendar.free'], next: ['day', 'talk', 'day.move'] },
+  ...more,
 ];

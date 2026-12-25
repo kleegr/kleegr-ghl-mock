@@ -32,10 +32,12 @@ import dayCare from './shelf/day-care';
 import dogGrooming from './shelf/dog-grooming';
 import drivingSchool from './shelf/driving-school';
 import dryCleaner from './shelf/dry-cleaner';
+import drywallInsulation from './shelf/drywall-insulation';
 import embroidery from './shelf/embroidery';
 import energyBroker from './shelf/energy-broker';
 import engraving from './shelf/engraving';
 import eventPlanner from './shelf/event-planner';
+import excavation from './shelf/excavation';
 import fences from './shelf/fences';
 import flooring from './shelf/flooring';
 import flowers from './shelf/flowers';
@@ -84,6 +86,7 @@ import pianoTuner from './shelf/piano-tuner';
 import platters from './shelf/platters';
 import pools from './shelf/pools';
 import printShop from './shelf/print-shop';
+import publicAdjuster from './shelf/public-adjuster';
 import recruiting from './shelf/recruiting';
 import roofing from './shelf/roofing';
 import schoolBuses from './shelf/school-buses';
@@ -93,6 +96,7 @@ import shippingAbroad from './shelf/shipping-abroad';
 import shoeRepair from './shelf/shoe-repair';
 import signs from './shelf/signs';
 import sofer from './shelf/sofer';
+import softwareCompany from './shelf/software-company';
 import solar from './shelf/solar';
 import sprinklers from './shelf/sprinklers';
 import swimLessons from './shelf/swim-lessons';
@@ -109,8 +113,10 @@ import upholstery from './shelf/upholstery';
 import usedCars from './shelf/used-cars';
 import vacationRentals from './shelf/vacation-rentals';
 import videographer from './shelf/videographer';
+import virtualAssistants from './shelf/virtual-assistants';
 import waterDamage from './shelf/water-damage';
 import webDesign from './shelf/web-design';
+import windowsDoors from './shelf/windows-doors';
 
 export const SHELF: Record<string, string> = {
   ambulette, 'appliance-repair': applianceRepair, 'art-classes': artClasses, bakery, 'balloons-booths': balloonsBooths, barber,
@@ -131,4 +137,5 @@ export const SHELF: Record<string, string> = {
   trees, trucking, tutoring, upholstery, 'used-cars': usedCars, videographer,
   'web-design': webDesign,
   architect, 'building-supplies': buildingSupplies, fulfillment, 'glass-mirrors': glassMirrors, ironwork, 'medical-supplies': medicalSupplies, optical, pharmacy, platters, 'title-company': titleCompany, 'vacation-rentals': vacationRentals, 'water-damage': waterDamage,
+  'drywall-insulation': drywallInsulation, excavation, 'public-adjuster': publicAdjuster, 'software-company': softwareCompany, 'virtual-assistants': virtualAssistants, 'windows-doors': windowsDoors,
 };

@@ -16,6 +16,7 @@ import type { Stands } from './types';
 import './canvas.css';
 import './motion.css';
 import './system.css';
+import { useBuilt } from './built';
 import './narrow.css';
 
 /** Who hears his finger on one of the picks (the AI). Until somebody listens, nothing happens. */
@@ -36,6 +37,7 @@ export function Canvas() {
   const empty = !stands.length && !sys, his = front && label(front).label, edges = stands.filter((x) => x !== front).map(label).filter((x, i, l) => x.label !== his && !l.slice(i + 1).some((y) => y.label === x.label)).slice(-BEHIND);
   // his words stay until the piece can be seen: on a slow screen it takes a second, and that second was white
   const words = useRef(''), [asked, setAsked] = useState<'' | 'there' | 'goes'>(''); if (empty) words.current = asks || line; useEffect(() => { if (empty) setAsked('there'); }, [empty]); useEffect(() => { if (sys) setAsked((x) => (x ? 'goes' : x)); }, [sys]); useEffect(() => { if (asked !== 'goes') return; const t = setTimeout(() => setAsked(''), 320); return () => clearTimeout(t); }, [asked]);
+  useBuilt((s) => s.seen > 0); // the line at the foot of his Kleegr takes its room
   const [one] = at ? (sys ? [over()] : places(at.W, at.H, 1, edges.length, voice && stands.length > 1)) : [], shown = stands.filter((x) => (sys ? x === top || (top && x.id === before.current.was && x === sheet([{ ...x, where: 'big' }])) : x === front || x.id === before.current.was));
   return (
     <div ref={box} className="cv" data-whole={whole || undefined}>

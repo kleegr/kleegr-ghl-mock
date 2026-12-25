@@ -10,6 +10,7 @@ import { useStore } from '@/store/useStore';
 import { useAlone } from '@/frame/alone';
 import { shows } from '@/frame/glass';
 import { system as room } from '@/frame/parts';
+import { built } from './built';
 import { alone, pieceAt, pieces } from './list';
 import { bare, canvas, stay, useCanvas } from './state';
 import type { Args, Piece, Stands } from './types';
@@ -42,11 +43,13 @@ export const system = {
   open(path: string) { const { picks, asks, line } = useCanvas.getState(); system.shut(); useSy.setState({ all: false }); void canvas.show(path).catch(() => undefined); if (picks.length && !useCanvas.getState().picks.length) useCanvas.setState({ picks, asks, line }); },
   /** The card goes back into the page. */
   shut() { useCanvas.setState((s) => ({ stands: s.stands.map((x) => (x.where === 'small' ? x : { ...x, where: 'small' as const })) })); },
-  all: (on: boolean) => useSy.setState({ all: on }),
+  all(on: boolean) { useSy.setState({ all: on }); if (on) built.list(false); },
   /** It stands there, or it doesn't: the room around it follows. */
   room(on: boolean) { alone.page = on; room(on); },
 };
-useCanvas.subscribe((s, was) => { if (s.stands === was.stands) return; const f = s.stands.find((x) => x.where === 'big'); if (f && !was.stands.includes(f) && useSy.getState().all) useSy.setState({ all: false }); if (f && f.path && pieces().has(f.name) && isPage(pieceOf(f)) && !was.stands.includes(f)) useSy.setState((x) => ({ pages: { ...x.pages, [bare(f.path)]: { name: f.name, args: f.args } }, all: false })); });
+/** What it was asked to point at is over when something else came: the board stands there as always, nothing is lit. */
+const calm = ({ to: _to, from: _from, step: _step, ...rest }: Args): Args => rest;
+useCanvas.subscribe((s, was) => { if (s.stands === was.stands) return; const f = s.stands.find((x) => x.where === 'big'); if (f && !was.stands.includes(f)) { if (useSy.getState().all) useSy.setState({ all: false }); built.list(false); } if (f && f.path && pieces().has(f.name) && isPage(pieceOf(f)) && !was.stands.includes(f)) useSy.setState((x) => ({ pages: { ...x.pages, [bare(f.path)]: { name: f.name, args: calm(f.args) } }, all: false })); });
 /** Somebody else, or another business: nothing of the one before. */
 let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; useSy.setState({ pages: {}, all: false, ...(s.plan === HOME_PLAN ? { asked: false } : {}) }); });
 /** "Show me the whole system": it stands there, on the page his trade lives on. "More": every page there is. */

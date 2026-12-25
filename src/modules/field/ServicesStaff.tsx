@@ -27,7 +27,7 @@ export function ServicesStaff() {
 const Find = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => <span className="relative"><Search size={15} className="absolute left-3 top-[11px] text-ink-gray" /><input aria-label="Search" placeholder="Search" value={value} onChange={(e) => onChange(e.target.value)} className="field h-9 w-[180px] rounded-md pl-9" /></span>;
 
 /* ── staff ──────────────────────────────────────────── */
-function Staff() {
+export function Staff() {
   const d = useField(), [words, setWords] = useState(''), [open, setOpen] = useState<User | 'new' | null>(null), q = words.trim().toLowerCase();
   useFocus('staff', (id) => { const u = act().users.find((x) => x.id === id); if (u) setOpen(u); });
   const rows = d.users.filter((u) => u.status !== 'disabled' && (!q || u.name.toLowerCase().includes(q))).sort((a, b) => Number(!!b.field) - Number(!!a.field)), today = dayKey(Date.now());
@@ -46,7 +46,7 @@ function Staff() {
   );
 }
 /* ── services and products ──────────────────────────── */
-function Catalog({ kind }: { kind: 'service' | 'product' }) {
+export function Catalog({ kind }: { kind: 'service' | 'product' }) {
   const d = useField(), service = kind === 'service', [words, setWords] = useState(''), [open, setOpen] = useState<Product | 'new' | null>(null), [gone, setGone] = useState<Product | null>(null), q = words.trim().toLowerCase(), all = service ? d.services : d.goods, cats = categoriesOf(all), [cat, setCat] = useState('all'), rows = all.filter((p) => (cat === 'all' || p.category === cat) && (!q || `${p.name} ${p.category}`.toLowerCase().includes(q)));
   return (
     <>

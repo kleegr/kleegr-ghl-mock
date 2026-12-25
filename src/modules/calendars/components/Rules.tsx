@@ -10,7 +10,7 @@ import { cx } from '@/utils';
 import { useRules, type Rules } from '../more';
 import { STATUS, field } from '../time';
 
-const DOT = { confirmed: '#155eef', showed: '#17b26a', no_show: '#f79009', cancelled: '#f04438' };
+const DOT = { unconfirmed: '#dc6803', confirmed: '#155eef', showed: '#17b26a', no_show: '#f79009', cancelled: '#f04438' };
 const opts = (...l: string[]) => l.map((x) => ({ value: x, label: x }));
 
 export function Preferences() {
