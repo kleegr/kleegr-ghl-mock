@@ -5,7 +5,7 @@
  * The talk itself stays free: a real question goes to the voice, something else he wants to see to the brain, as always. Then it goes on from there.
  */
 import { num } from '@/assistant/num';
-import { tradeOf } from '@/assistant/ready';
+import { tradeAsk, tradeOf } from '@/assistant/ready';
 import { nowIndustry } from '@/store/industry';
 import { spoken } from '@/assistant/time';
 import type { Lead, Talk } from '@/assistant/talk';
@@ -20,7 +20,10 @@ import { useVisit, visit, type At, type Says } from './index';
 
 const S = useStore.getState, now = () => performance.now(), DEMO = 'Free demo', ELSE = 'Something else';
 const YES = /^(ok(ay)?|yes|yeah|yep|yup|sure|alright|go( ahead| on| for it)?|please|show me|let'?s (see|go)|do (it|that)|why not|mhm|uh huh|wow|nice|cool|ha+)\b/i, NO = /^(no|nope|nah|not (really|now|yet))\b/i;
-const ASKS = /\?\s*$|^(what|how|does|do you|can (it|you|i)|is (it|this|that)|are you|why|who|where|when|will it)\b/i, MANY = /\b(\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|a hundred|a dozen)\b|\b(many|lots?|plenty|always|all the time|every (day|week|month)|some|a few|a couple)\b/i;
+const ASKS = /\?\s*$|^(what|how|does|do you|can (it|you|i)|is (it|this|that)|are you|why|who|where|when|will it)\b/i, MANY = /\b(\d{1,3}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|a hundred|a dozen)\b|\b(nobody|none|zero|many|lots?|plenty|always|all the time|every (day|week|month)|some|a few|a couple)\b/i;
+/** What a man calls himself, and that's how she says it back. Kitchens and basements: a contractor. */
+const CALLS = /\b(contractor|builder|plumber|electrician|handyman|landlord|property manager|realtor|lawyer|attorney|accountant|bookkeeper|dentist|doctor|mechanic|garage|restaurant|pizza|catering|insurance|mortgages?|staffing|plumbing|heating|clothing store|shoe store|wigs?)\b/i;
+const HIS: Record<string, string> = { construction: 'Contractor', 'solo-contractor': 'Contractor' }, cap = (x: string) => x && x[0].toUpperCase() + x.slice(1);
 const HOME = /\b(free )?demo\b|sign (me )?up|how (do|can) (i|we) (get|start|buy)|i('ll| want to)? take it|where do i sign up|i want this\b/i, TROUBLE = /\b(never|nobody|no one|don'?t|doesn'?t|won'?t|can'?t|disappear|ghost|los(e|ing)|late|hate|forget|chas(e|ing)|headache|crazy|mess)\b/i;
 const WANT: Record<Want, RegExp> = { more: /custom|clients?\b|leads|more (work|jobs|business|calls)|\bgrow\b|sell more|losing|disappear|ghost|never (call|get|hear)|call(ed)? (me )?back/i, paid: /\bpa(id|y|ys|ying|yments?)\b|\bowes?\b|\bmoney\b|invoice|\bbills?\b|collect|chas(e|ing)|\bextras?\b/i, less: /headache|mess|control|organi[sz]ed|crazy|show up|no.?shows?|\bsubs?\b|\bcrew\b|my (guys|men|workers)|schedul|all day|tells me/i };
 /** Words that say nothing about which pick he means. */
@@ -46,7 +49,7 @@ export class Leads implements Lead {
   /** The empty screen, for whoever comes next. */
   begin() { this.reset(); this.now_ = 'want'; touch.on(() => void this.form('type')); touch.empty(); this.ask(LINE, WANTS.map((x) => x.pick)); picked.on = (say) => this.press(say); visit.voice(this.says); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
   end() { this.reset(); this.now_ = 'off'; visit.voice(); touch.off(); clearInterval(this.clock); useCanvas.setState({ voice: false }); }
-  private reset() { this.turn++; clearTimeout(this.hush); Object.assign(this, { picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', id: null, nudged: 0, asked: 0, goon: 0, stir: now(), began: 0, voiced: false }); }
+  private reset() { this.turn++; clearTimeout(this.hush); Object.assign(this, { picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', word: '', offered: false, later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', id: null, nudged: 0, asked: 0, goon: 0, stir: now(), began: 0, voiced: false }); }
   private ask(line: string, picks: string[]) { this.picks = picks; canvas.ask(line, picks); }
   /** What can be picked right now. */
   private get open(): string[] { return this.now_ === 'story' ? visit.at().picks : this.picks; }
@@ -76,7 +79,8 @@ export class Leads implements Lead {
     const n = w.split(/\s+/).length, asks = ASKS.test(w), l = this.open; if (this.now_ === 'form' || this.now_ === 'call' || !w) return undefined;
     if (this.now_ === 'want' || this.now_ === 'business' || (this.now_ === 'free' && !this.trade)) {
       const t = tradeOf(w)?.key ?? '', x = WANTS.find((y) => WANT[y.key].test(w)); if (asks && !x) return undefined; const kind = this.here && Object.keys(this.here).find((k) => k !== 'More' && bag(k).some((y) => bag(w).includes(y)) && typeof this.here![k] !== 'string');
-      if (x) { this.his = w; if (t) this.trade = t; return x.pick; } if (t) { this.trade = t; return this.want ? '@business' : '@want'; } return kind;
+      if (t) this.word = cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? '');
+      if (x) { this.his = w; if (t) this.trade = t; return x.pick; } if (t) { this.trade = t; return this.want ? '@business' : '@want'; } if (kind) return kind; if (this.now_ !== 'want' && tradeAsk(w)) return '@which'; return undefined;
     }
     if (HOME.test(w) && l.includes(DEMO)) return DEMO; const many = w.match(MANY); if (many?.[1]) this.kept = many[1].toLowerCase();
     if (this.now_ === 'close') return NO.test(w) || /later|think about it|not now|something else/i.test(w) ? ELSE : /scan|code|camera/i.test(w) ? 'Scan' : /text|number|email/i.test(w) && l.includes('Text me') ? 'Text me' : /here|\bnow\b|screen/i.test(w) || (YES.test(w) && n < 7) ? 'Right here' : undefined;
@@ -88,7 +92,7 @@ export class Leads implements Lead {
 
   // ── the way ──
   private go(say: string) {
-    this.nudged = 0; this.goon = 0; const w = WANTS.find((x) => x.pick === say); if (w && this.now_ !== 'close') { this.want = w.key; void this.into(); return; } if (say === '@business') { void this.into(); return; } if (say === '@want') { void this.wants('open.business'); return; }
+    this.nudged = 0; this.goon = 0; const w = WANTS.find((x) => x.pick === say); if (w && this.now_ !== 'close') { this.want = w.key; void this.into(); return; } if (say === '@business') { void this.into(); return; } if (say === '@want') { void this.wants('open.business'); return; } if (say === '@which') { void this.speak(tradeAsk(this.words)?.question ?? '', this.turn); return; }
     const to = this.now_ === 'business' ? this.here?.[say] : undefined; if (typeof to === 'string') { this.trade = to; void this.into(); return; } if (to) { this.here = to as Record<string, unknown>; this.ask(BUSINESS, Object.keys(this.here)); return; }
     if (say === ELSE) { if (this.now_ === 'close') this.no++; if (this.no > 1) { void this.close('close.bye'); return; } void this.other(this.now_ === 'close' ? 'close.no' : 'else.ask'); return; }
     if (this.now_ === 'close') { void this.form(say === 'Scan' ? 'code' : say === 'Text me' ? 'link' : 'type'); return; } if (this.now_ === 'phone') { if (say === DEMO) void this.close(); else void this.ring(say !== 'Call'); return; }
@@ -106,28 +110,28 @@ export class Leads implements Lead {
   private async wants(line: string) { const my = this.begins('want'); canvas.clear(); this.ask(LINE, WANTS.map((x) => x.pick)); await this.say(line, my); if (my === this.turn) this.asked = now(); }
   /** Something else: what he hasn't seen yet. */
   private async other(line: string) { const my = this.begins('want'), seen = this.seen, trade = this.trade; visit.end(); canvas.on(); canvas.clear(); this.trade = trade; this.his = ''; const l = WANTS.filter((x) => !seen.has(x.key)).map((x) => x.pick); this.ask(LINE, l.length ? l : WANTS.map((x) => x.pick)); await this.say(line, my); if (my === this.turn) this.asked = now(); }
-  private seen = new Set<Want>(); private stood = '';
+  private seen = new Set<Want>(); private stood = ''; /** The word he himself has for his business, only when he said it. */ private word = ''; private heardOnly = false; private offered = false;
 
   /** The words of the visit, one after the other, and never over him. */
   private says: Says = async (what, p, place) => {
     if (!this.on) return; const my = this.turn; if (place === 'phone' && what === 'then' && this.voiced) await this.back(my); if (!this.voice()) return; this.voiced = true; if (this.want) this.seen.add(this.want);
     if (what === 'touch' || what === 'good') { await this.say(`touch.${what === 'touch' ? 'ask' : 'good'}`, my); return; }
     if (place === 'phone' && what === 'first') return;      // that's said already, before he picked how
-    if (place === 'phone' && what === 'then') { await this.pause(500); await this.say(this.when ? 'phone.booked' : 'phone.over', my); return; }
-    if (what === 'first') { const nice = !this.began++ && this.trade ? Lines.take('biz.nice', { trade: tradeOf(this.trade)?.label.replace(/s$/, '') }) : ''; await this.speak(nice ? `${nice} ${p.first}` : p.first, my); this.tells(p); return; }
+    if (place === 'phone' && what === 'then') { await this.pause(500); await this.say(!this.when ? 'phone.over' : this.heardOnly && Lines.has('phone.heard') ? 'phone.heard' : 'phone.booked', my); return; }
+    if (what === 'first') { const nice = !this.began++ && this.word ? Lines.take('biz.nice', { trade: this.word }) : ''; await this.speak(nice ? `${nice} ${p.first}` : p.first, my); this.tells(p); return; }
     if (what === 'turn') { if (p.turn) await this.speak(p.turn, my); return; }
     if (what === 'then') { if (p.then) await this.speak(this.second(p), my); await this.pause(900); if (place === 'end') void this.ends(my); return; }
     if (place === 'end') return; this.asked = now(); if (p.asks) await this.speak(p.asks, my); if (my === this.turn) this.asked = now();
-    if (!p.asks && p.turn && my === this.turn) { await this.pause(900); if (my === this.turn && !this.held && !visit.busy && this.open[0]) this.go(this.open[0]); }      // he signed, and the story leads on by itself
+    if (!p.asks && p.turn && my === this.turn) { await this.pause(900); if (my === this.turn && !this.held && !visit.busy && this.open[0]) { if (this.open[0] === 'My phone rings') void this.phone(true); else this.go(this.open[0]); } }      // he signed, and the story leads on by itself
   };
   /** The first wording is the best one, the others are for the second time. */
   private second(p: Piece) { const n = this.times.get(p) ?? 0, l = [p.then!, ...(p.or ?? [])]; this.times.set(p, n + 1); return l[n % l.length]; }
   private times = new Map<Piece, number>(); private voiced = false;
 
   /** A customer calls, and the office's own AI picks up. She never calls anybody herself: he is the customer, or he listens. */
-  private async phone() { const my = this.begins('phone'); this.when = ''; this.ask('', []); if (!(await this.say('phone.lead', my))) return; await this.pause(350); if (my !== this.turn) return; this.ask('', ['Call', 'Let me listen', DEMO]); await this.say('phone.ask', my); if (my === this.turn) this.asked = now(); }
+  private async phone(itself = false) { const my = this.begins('phone'); this.when = ''; this.ask('', []); if (!(await this.say(itself ? 'phone.lead.itself' : 'phone.lead', my))) return; await this.pause(350); if (my !== this.turn) return; this.ask('', ['Call', 'Let me listen', DEMO]); await this.say('phone.ask', my); if (my === this.turn) this.asked = now(); }
   private async ring(listens: boolean) {
-    const my = this.begins('call'); this.ask('', []); if (listens) { if (!(await this.say('phone.listen', my))) return; this.now_ = 'story'; this.after(await visit.to('phone')); return; }
+    const my = this.begins('call'); this.ask('', []); this.heardOnly = listens; if (listens) { if (!(await this.say('phone.listen', my))) return; this.now_ = 'story'; this.after(await visit.to('phone')); return; }
     const r = await this.talk.work.run('call.comes-in', { answered: 'himself', why: '' }, new AbortController().signal); this.log('does', r.did || r.say); if (!r.ok && my === this.turn) { this.now_ = 'story'; await visit.rang(); }
   }
   /** He hung up. Our voice comes back, and what stands there now is what counts. */
@@ -140,12 +144,13 @@ export class Leads implements Lead {
     const a = S().appointments.filter((x) => Date.now() - +new Date(x.createdAt ?? 0) < 6 * 60_000).sort((x, y) => +new Date(y.createdAt ?? 0) - +new Date(x.createdAt ?? 0))[0]; this.when = a ? spoken(new Date(a.startTime)).replace(/:00 (AM|PM)/, ' $1') : '';
   }
   /** It came together. What that is, and then the free demo. */
-  private async ends(my: number) { if (!(await this.say('end.then', my))) return; await this.pause(1100); if (!(await this.say('end.team', my))) return; await this.pause(1300); if (my === this.turn && !this.held && !this.finger) void this.close(); else this.asked = now(); }
-  private async close(line = '') {
-    const my = this.begins('close'), k = visit.at().trouble; this.ask('', this.sends ? ['Text me', 'Right here', 'Scan'] : ['Right here', 'Scan', ELSE]); if (line) { await this.say(line, my); if (my === this.turn) this.asked = now(); return; }
-    if (!(await this.say(Lines.has(`close.${k}`) ? `close.${k}` : 'close.any', my))) return; if (!(await this.say('close.offer', my))) return; this.asked = now(); await this.say(this.sends ? 'close.how' : 'close.here', my);
+  private async ends(my: number) { if (!(await this.say('end.then', my))) return; await this.pause(1100); if (!(await this.say('end.team', my))) return; await this.pause(1300); if (my === this.turn && !this.held && !this.finger) void this.close('', true); else this.asked = now(); }
+  /** The question, a second and a half quiet, the offer, and right here. `asks`: it came here by itself; he said "Free demo", then he wants it already. */
+  private async close(line = '', asks = false) {
+    const my = this.begins('close'), k = visit.at().trouble; this.offered = false; this.ask('', this.sends ? ['Text me', 'Right here', 'Scan'] : ['Right here', 'Scan', ELSE]); if (line) { await this.say(line, my); if (my === this.turn) this.asked = now(); return; }
+    if (asks) { if (!(await this.say('close.ask', my))) return; await this.pause(1500); if (my !== this.turn) return; } this.offered = true; if (!(await this.say('close.offer', my))) return; this.asked = now(); await this.say(this.sends ? 'close.how' : Lines.has(`close.${k}`) ? `close.${k}` : 'close.any', my);
   }
-  private async form(way: 'type' | 'code' | 'link') { this.begins('form'); const r = await this.talk.work.run('demo.book', { way }, new AbortController().signal); this.log('form', r.did || r.say); }
+  private async form(way: 'type' | 'code' | 'link') { const my = this.begins('form'); /* he said yes before he heard what he gets */ if (!this.offered) { this.offered = true; void this.say('close.offer', my); } const r = await this.talk.work.run('demo.book', { way }, new AbortController().signal); this.log('form', r.did || r.say); }
   /** The sign up went out, or it didn't. */
   booked(ok: boolean) { if (!this.on) return; const my = this.begins('close'); this.ask('', [ELSE]); this.asked = now(); void this.say(ok ? 'close.booked' : 'close.failed', my); }
 
