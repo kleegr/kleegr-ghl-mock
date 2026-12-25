@@ -6,6 +6,7 @@ import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { allSteps, STEP_LABEL, triggerFromWords } from '@/data/rules';
 import type { Where } from '@/store/automations';
+import { moreStep } from '@/data/moreSteps';
 import { useStore } from '@/store/useStore';
 import type { ID, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import { cx, initials } from '@/utils';
@@ -30,10 +31,16 @@ type Side = { kind: 'step' | 'trigger'; id: ID } | { kind: 'add'; where: Where }
 const TABS: [Tab, string][] = [['builder', 'Builder'], ['settings', 'Settings'], ['history', 'Enrollment history'], ['logs', 'Execution logs']];
 let made = 0;
 
+/** The row a box stands in. */
+const rowOf = (l: Step[], id: ID): Step[] => { if (l.some((x) => x.id === id)) return l; for (const x of l) for (const b of [x.yes, x.no]) { const r = b && rowOf(b, id); if (r?.length) return r; } return []; };
 /** A new box, filled in the usual way, ready to be changed. */
-export function newStep(kind: StepKind): Step {
-  const s = useStore.getState(), id = `st_new_${Math.round(performance.now())}_${++made}`, base = { id, kind, label: STEP_LABEL[kind] };
+export function newStep(kind: StepKind, fill?: Partial<Step>): Step {
+  const s = useStore.getState(), id = `st_new_${Math.round(performance.now())}_${++made}`, base = { id, kind, label: STEP_LABEL[kind] }; const more = moreStep(kind);
+  if (more) { const from = more.asks?.find((a) => a.in === 'what' && a.from)?.from?.(s)[0]; return { ...base, ...(from ? { what: from } : {}), ...more.usual, ...fill, id, kind }; } if (fill) return { ...base, ...(kind === 'if' ? { yes: [], no: [] } : {}), text: USUAL[kind], ...fill, id, kind };
   if (kind === 'if') { const test = { of: 'answered' as const }; return { ...base, label: testLine(test), test, yes: [], no: [] }; }
+  if (kind === 'tag' || kind === 'untag') return { ...base, text: s.contacts.flatMap((c) => c.tags)[0] };
+  if (kind === 'assign') return { ...base, userId: (s.users.find((u) => !u.isCurrentUser && !u.field) ?? s.users[0])?.id };
+  if (kind === 'list') return { ...base, list: s.lists[0]?.many };
   if (kind === 'deal.move') return { ...base, text: s.pipelines[0]?.stages[1]?.name };
   return { ...base, text: USUAL[kind], minutes: kind === 'wait' ? 1440 : kind === 'wait.reply' ? 1440 : undefined };
 }
@@ -55,10 +62,11 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
   useEffect(() => { if (narrow && side) { setAi(false); setRail(null); } }, [side, narrow]);
   const pick = useCallback((id: ID, kind: 'step' | 'trigger') => { if (!usePlay.getState().trial) setSide({ kind, id }); }, []);
   const deeds = useMemo(() => ({
-    copy: (id: ID) => { const c = s.copyStep(w.id, id); if (c) lookAt(c.id); }, move: (id: ID, by: 1 | -1) => { s.moveStep(w.id, id, by); lookAt(id); }, remove: (id: ID) => s.removeStep(w.id, id),
+    copy: (id: ID) => { const c = s.copyStep(w.id, id); if (c) lookAt(c.id); }, move: (id: ID, by: 1 | -1) => { s.moveStep(w.id, id, by); lookAt(id); }, remove: (id: ID) => s.removeStep(w.id, id), pause: (id: ID) => { const x = allSteps(useStore.getState().workflows.find((y) => y.id === w.id)?.steps).find((y) => y.id === id); s.updateStep(w.id, id, { off: x?.off ? undefined : true }); },
+    rest: (id: ID, what: 'copy' | 'delete') => { const row = rowOf(useStore.getState().workflows.find((y) => y.id === w.id)?.steps ?? [], id), l = row.slice(row.findIndex((x) => x.id === id)); if (what === 'delete') l.forEach((x) => s.removeStep(w.id, x.id)); else { let after = row[row.length - 1].id; l.forEach((x) => { const c = s.copyStep(w.id, x.id); if (!c) return; s.removeStep(w.id, c.id); after = s.addStep(w.id, c, { after }).id; }); lookAt(after); } },
   }), [w.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const add = (kind: StepKind, where: Where) => { const x = s.addStep(w.id, newStep(kind), where); lookAt(x.id); setSide({ kind: 'step', id: x.id }); };
-  const addTrigger = (kind: TriggerKind, instead?: ID) => { const t: Trigger = { ...triggerFromWords(''), id: `trg_new_${Math.round(performance.now())}_${++made}`, kind, only: undefined }; if (kind === 'appointment.before') t.minutes = 1440; if (kind === 'deal.still') t.minutes = 10080; if (kind === 'list.date') t.minutes = 43200; t.label = triggerLine(t); s.updateWorkflow(w.id, { triggers: instead ? w.triggers!.map((x) => (x.id === instead ? t : x)) : [...(w.triggers ?? []), t] }); setSide({ kind: 'trigger', id: t.id }); };
+  const add = (kind: StepKind, where: Where, fill?: Partial<Step>) => { const x = s.addStep(w.id, newStep(kind, fill), where); lookAt(x.id); setSide({ kind: 'step', id: x.id }); };
+  const addTrigger = (kind: TriggerKind, instead?: ID, only?: string) => { const t: Trigger = { ...triggerFromWords(''), id: `trg_new_${Math.round(performance.now())}_${++made}`, kind, only }; if (kind === 'clock') t.minutes = 540; if (kind === 'appointment.before') t.minutes = 1440; if (kind === 'deal.still') t.minutes = 10080; if (kind === 'list.date') t.minutes = 43200; t.label = triggerLine(t); s.updateWorkflow(w.id, { triggers: instead ? w.triggers!.map((x) => (x.id === instead ? t : x)) : [...(w.triggers ?? []), t] }); setSide({ kind: 'trigger', id: t.id }); };
   const rename = () => { if (naming?.trim() && naming.trim() !== w.name) s.updateWorkflow(w.id, { name: naming.trim() }); setNaming(null); };
 
   const step = side?.kind === 'step' ? allSteps(w.steps).find((x) => x.id === side.id) : undefined, trigger = side?.kind === 'trigger' ? w.triggers?.find((t) => t.id === side.id) : undefined;
@@ -69,8 +77,8 @@ export function Builder({ workflow: w, first, onBack }: { workflow: Workflow; fi
     : side?.kind === 'test' ? <TestPanel workflow={w} onClose={close} />
       : step ? <StepPanel workflow={w} step={step} first={at === 0} last={!row || at === row.length - 1} deeds={deeds} onClose={() => setSide(null)} />
         : trigger ? <TriggerPanel workflow={w} trigger={trigger} onClose={() => setSide(null)} onOther={() => setSide({ kind: 'add-trigger', instead: trigger.id })} />
-          : side?.kind === 'add' ? <PickStep onPick={(k) => add(k, side.where)} onClose={() => setSide(null)} />
-            : side?.kind === 'add-trigger' ? <PickTrigger onPick={(k) => addTrigger(k, side.instead)} onClose={() => setSide(null)} /> : null;
+          : side?.kind === 'add' ? <PickStep onPick={(k, fill) => add(k, side.where, fill)} onClose={() => setSide(null)} />
+            : side?.kind === 'add-trigger' ? <PickTrigger onPick={(k, only) => addTrigger(k, side.instead, only)} onClose={() => setSide(null)} /> : null;
 
   // The builder takes the whole page, without the menu. The assistant's card stands outside of it.
   return out(

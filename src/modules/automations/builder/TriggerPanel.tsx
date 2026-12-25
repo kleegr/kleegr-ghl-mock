@@ -2,24 +2,33 @@ import { useMemo } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
-import { useStore } from '@/store/useStore';
+import { STARTS, startFor } from '@/data/starts';
+import { useStore, type StoreState } from '@/store/useStore';
 import type { Trigger, Workflow } from '@/types';
 import { KindIcon } from '../kinds';
 import { LABEL, Panel } from '../shared';
+import { clock } from '../hours';
 import { triggerKind, triggerLine, upper } from '../words';
 import { LineField, TimeField } from './fields';
 
+/** Which course, which group, which link: his own ones. */
+const named = (k: Trigger['kind'], s: StoreState): [string, string, { value: string; label: string }[]] | undefined => {
+  const l = (x: { name: string }[]) => [...new Set(x.map((y) => y.name))].map((y) => ({ value: y, label: y }));
+  return /^(course|lesson)/.test(k) ? ['Which course', 'Any course', l(s.courses)] : /^group/.test(k) ? ['Which group', 'Any group', l(s.groups)] : k === 'link.clicked' ? ['Which link', 'Any link', l(s.links)] : k === 'event.joined' ? ['Which event', 'Any event', l(s.events)] : k === 'survey.done' ? ['Which survey', 'Any survey', l(s.forms)] : undefined;
+};
 /** What starts it, and what narrows it down. */
 export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow: Workflow; trigger: Trigger; onClose: () => void; onOther: () => void }) {
   const s = useStore(), kind = triggerKind(trigger), tags = useMemo(() => [...new Set(s.contacts.flatMap((c) => c.tags))].slice(0, 10), [s.contacts]);
   const change = (patch: Partial<Trigger>) => { const t = { ...trigger, ...patch }; s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? { ...t, label: triggerLine(t) } : x)) }); };
   const pick = (label: string, any: string, options: { value: string; label: string }[]) => { const now = options.find((o) => o.value.toLowerCase() === (trigger.only ?? '').toLowerCase())?.value ?? ''; return <div><span className={LABEL}>{label}</span><SelectField label={label} tall value={now} options={[{ value: '', label: any }, ...options]} onChange={(v) => change({ only: v || undefined })} className="w-full" /></div>; };
+  const more = startFor(trigger), base = more?.real.replace(/,.*$/, '') ?? '', family = STARTS.filter((x) => x.real.replace(/,.*$/, '') === base && x.kind !== 'list.date');
   const names = (l: string[]) => [...new Set(l)].map((x) => ({ value: x, label: x }));
 
   return (
-    <Panel title={kind?.label ?? 'Trigger'} icon={<KindIcon trigger={trigger.kind} size={32} />} onClose={onClose} tour="automations.triggerPanel"
+    <Panel title={base || (kind?.label ?? 'Trigger')} icon={<KindIcon trigger={trigger.kind} size={32} />} onClose={onClose} tour="automations.triggerPanel"
       foot={<div className="flex items-center gap-2"><Button variant="secondary" size="sm" className="border-[#fecaca] text-bad" onClick={() => s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.filter((t) => t.id !== trigger.id) })}><Trash2 size={14} />Delete</Button><Button variant="secondary" size="sm" onClick={onOther}>Something else</Button><Button size="sm" className="ml-auto" onClick={onClose}>Done</Button></div>}>
       <div className="space-y-5 p-4">
+        {family.length > 1 && <div><span className={LABEL}>{base}</span><SelectField label={base} tall value={trigger.kind} options={family.map((x) => ({ value: x.kind, label: x.line }))} onChange={(k) => change({ kind: k as Trigger['kind'], only: undefined, minutes: undefined })} className="w-full" /></div>}
         <div className="rounded-lg bg-surface-sunken p-3"><p className="text-[13px] text-ink-gray">It starts when</p><p className="mt-0.5 text-sm font-medium text-ink">{upper(trigger.label)}</p></div>
         {trigger.kind === 'appointment.before' && <TimeField label="How long before" minutes={trigger.minutes ?? 1440} onChange={(minutes) => change({ minutes })} />}
         {trigger.kind === 'birthday' && <TimeField label="How long before" least={0} minutes={trigger.minutes ?? 0} onChange={(minutes) => change({ minutes })} />}
@@ -35,6 +44,11 @@ export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow
         {trigger.kind === 'review.received' && pick('How many stars', 'Any review', ['1', '2', '3', '4', '5'].map((n) => ({ value: n, label: `${n} star${n === '1' ? '' : 's'}` })))}
         {trigger.kind === 'list.date' && pick('Which date', 'Any date', names(s.lists.flatMap((l) => l.fields.filter((f) => f.type === 'date').map((f) => f.name))))}
         {trigger.kind === 'tag.added' && <LineField label="Which tag" value={trigger.only ?? ''} options={tags} placeholder="Any tag" onChange={(v) => change({ only: v || undefined })} />}
+        {more?.narrow && trigger.kind !== 'clock' && pick(more.narrow[0], more.narrow[1], more.narrow[2].map(([value, label]) => ({ value, label })))}
+        {trigger.kind === 'clock' && <>{pick('On which day', 'Every day', more!.narrow![2].map(([value, label]) => ({ value, label })))}<div><span className={LABEL}>At what time</span><SelectField label="At what time" tall value={String(trigger.minutes ?? 540)} options={Array.from({ length: trigger.only === 'Friday' || !trigger.only ? 11 : 27 }, (_, i) => 420 + i * 30).map((m) => ({ value: String(m), label: clock(m) }))} onChange={(v) => change({ minutes: Number(v) })} className="w-full" /></div><LineField label="For whom" value={trigger.who ?? ''} options={['everybody', 'everybody who owes us money', 'everybody who never booked', ...tags.slice(0, 3).map((t) => `Tag: ${t}`)]} placeholder="Once, for the office" onChange={(v) => change({ who: v.trim() || undefined })} /></>}
+        {trigger.kind === 'tag.removed' && <LineField label="Which tag" value={trigger.only ?? ''} options={tags} placeholder="Any tag" onChange={(v) => change({ only: v || undefined })} />}
+        {trigger.kind === 'chat.waits' && <TimeField label="How long he waits" minutes={trigger.minutes ?? 60} onChange={(minutes) => change({ minutes })} />}
+        {named(trigger.kind, s) && pick(...named(trigger.kind, s)!)}
         {trigger.kind === 'birthday' && <p className="text-sm text-ink-gray">It looks at the field "Birthday" of each customer and starts at 10 in the morning.</p>}
       </div>
     </Panel>
