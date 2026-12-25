@@ -57,7 +57,7 @@ const REPLIES: Record<string, Row[]> = {
     ['And when does he come back', "As soon as the wire is in I ask for a day, and you have it the same minute.", { to: ['Rivky', 'Ask for a new day with the inspector for Yitzy'], big: ['when does the inspector come back?', "I ask today, and tell you the day."] }],
     ['Ok. I tell her to cook', 'Good plan! And keep the fridge closed until 2, then nothing happens to it.', { big: ['ok, she cooks on Sunday', 'good. and keep the fridge closed.'] }],
     ['That I can live with', "Good. 12 to 5 stands on the job, and by 5 both ovens run."],
-    ['Nobody told me the power', "I'm sorry about the meat, Kevin. I did write it the day before, it's right above. {boss} calls you today.", { you: 'Call Kevin: $400 of meat, he was told about the power', big: ['nobody told me! I had meat in there', "it's right above. {boss} calls you."] }],
+    ['Nobody told me the power', "I'm sorry about the meat, Kevin. I did write it the day before, it's right above. {boss} calls you today.", { you: 'Call Kevin: $400 of meat, he was told about the power', big: ['nobody told me! I had meat in there', "I'm sorry, Kevin. {boss} calls you today."] }],
     ['It will be. Mazel tov', 'Enjoy the car! Luis brings everything, only the garage has to be free.'],
     ['ok', "Good, both are on the job, $170. It's on your phone to sign."],
     ['That was it!!', 'Nothing, Avrumy, that one took a minute. If it jumps again, write me, then somebody looks at it.', { big: ['that was it!! what do I owe you?', 'nothing. if it jumps again, write.'] }],
@@ -201,7 +201,7 @@ const REPLIES: Record<string, Row[]> = {
   'salon-spa': [
     ['Please please, I leave', "Tzivia does it right now, you have it at 4. And mazel tov!", { to: ['Tzivia', "Box 2 first: Esty leaves at 5, a wedding tonight"], big: ['I leave at 5!! the wedding is tonight', 'Tzivia does it now. ready at 4.'] }],
     ["I'm there at 6", 'Both boxes are at the front, on your name.'],
-    ["We picked it up and it's", "You wrote me two inches and layers, Avrumy, it's right above. Bring it in, {boss} looks at what can be done.", { you: 'Avrumy brings in the box, it came out too short', big: ['she never said two inches!', "it's right above. bring it, we help."] }],
+    ["We picked it up and it's", "You wrote me two inches and layers, Avrumy, it's right above. Bring it in, {boss} looks at what can be done.", { you: 'Avrumy brings in the box, it came out too short', big: ['she never said two inches!', "bring it in. we see what we can do."] }],
     ['Then tomorrow is fine', "Good, we're here until 7. Tomorrow it's ready."],
     ["I can't wait!", '{when}. Bring somebody who tells you the truth!', { at: ['tomorrow', 11, 'Fitting, the new one'] }],
     ['I took off from work', "It's yours, Monday at 1. Ruchy keeps the hour free."],
