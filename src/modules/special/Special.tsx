@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { clashes, figures } from '@/data/industries';
 import { rowsOf } from '@/data/industries/kit';
+import { usePagePath } from '@/components/shell/useShell';
 import { useIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { Asks } from '@/people/Yes';
@@ -15,7 +16,7 @@ import { shownStyle, useShown } from './shown';
 
 export function Special() {
   const x = useIndustry(), lists = useStore((s) => s.lists), contacts = useStore((s) => s.contacts), estimates = useStore((s) => s.estimates), invoices = useStore((s) => s.invoices);
-  const box = useRef<HTMLDivElement>(null), lit = useShown((s) => s.ids); useEffect(follow, []);
+  const box = useRef<HTMLDivElement>(null), lit = useShown((s) => s.ids); useEffect(follow, []); usePagePath(x?.special.name ?? 'Your business');
   const data = useMemo(() => { const s = useStore.getState(); return { bad: clashes(x, s), numbers: figures(x, s) }; }, [x, lists, contacts, estimates, invoices]);
   if (!x) return <div className="p-8 text-sm text-ink-gray">Say what your business does, and what only you have stands here.</div>;
   const v = x.special, below = v.below?.(rowsOf(useStore.getState()));

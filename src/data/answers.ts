@@ -73,7 +73,7 @@ function robot(w: string, k: Known, before: string[]): Reply | undefined {
   const yes = /stupid|dumb|damn|hate|useless|garbage|annoying/i.test(w) ? 'Fair enough. Yes, I\'m the office\'s AI, and I\'m quick.' : before.some((x) => /yes, i'?m the office'?s ai/i.test(x)) ? 'Still the office\'s AI.' : 'Yes, I\'m the office\'s AI.';
   return offer ? { text: `${yes} ${k.free[0][0].toUpperCase()}${either(k.free).slice(1)}?`, offers: true } : { text: `${yes} What can I do for you?` };
 }
-const isPrice = (w: string) => /how much|price|cost|charge|\$|expensive/i.test(w);
+const isPrice = (w: string) => /how much|price|cost|\bcharg(e|es|ed|ing)\b|\$|expensive/i.test(w);
 /** The services he can mean, best one first. More than one when the words fit several alike: "a boiler". */
 function meant(w: string, products: Product[]): Product[] {
   const q = bits(w); if (!q.length) return [];
@@ -104,6 +104,8 @@ function plainly(words: string, k: Known, before: string[] = []): Reply {
   // a question about the price isn't answered with how long it takes, and the other way round
   const long = /how long/i.test(w), kind = (q: string) => (isPrice(q) ? 'price' : /how long/i.test(q) ? 'long' : /when|what time/i.test(q) ? 'when' : ''), mine = price ? 'price' : long ? 'long' : '';
   const best = k.knowledge.filter((x) => (mine ? !kind(x.q) || kind(x.q) === mine : kind(x.q) !== 'price' && kind(x.q) !== 'long')).map((x) => ({ x, n: Math.min(like(x.q, w), like(w, x.q)) || Math.max(like(x.q, w), like(w, x.q)) * 0.6 })).sort((a, b) => b.n - a.n)[0];
+  // what he told it himself, word for word: that isn't a price, so his rule doesn't stand in its way
+  if (price && noPrice && best && best.n >= 0.9 && !/\$|\d/.test(best.x.a)) return { text: best.x.a };
   if (price && noPrice) return { text: `That's for the office to say, and you'll hear it today. ${offer ? `When can we see you, ${either(k.free)}?` : 'What\'s the best number to reach you?'}`, offers: offer };
   if (best && best.n >= 0.66) return { text: best.x.a };
   if (price && fit.length > 1) return { text: `${fit.slice(0, 3).map((p, i) => `${i ? p.name.toLowerCase() : p.name} is ${cost(p)}`).join(', ')}. Which one do you need?` };

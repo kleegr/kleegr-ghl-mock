@@ -37,7 +37,7 @@ function Write({ start }: { start: string }) {
 }
 /** The last ones, by day, as bars: when his people look. */
 function Best() {
-  const all = useStore((s) => s.statuses), l = all.map((s) => ({ ...s, viewers: s.viewers.filter((v) => new Date(v.at).getDay() !== 6) })), b = bestTime(l), [plan, setPlan] = useState(false), last = out().find((s) => !s.kind); if (!b) return <p className="p-10 text-center text-lg text-[#54656f]">Nobody looked yet.</p>;
+  const all = useStore((s) => s.statuses), l = all.map((s) => ({ ...s, viewers: s.viewers.filter((v) => { const d = new Date(v.at); return d.getDay() !== 6 && !(d.getDay() === 5 && d.getHours() > 11); }) })), b = bestTime(l), [plan, setPlan] = useState(false), last = out().find((s) => !s.kind); if (!b) return <p className="p-10 text-center text-lg text-[#54656f]">Nobody looked yet.</p>;
   const days = DAYS.slice(0, 6).map((d, i) => ({ d: d.slice(0, 3), n: l.reduce((a, s) => a + s.viewers.filter((v) => new Date(v.at).getDay() === i).length, 0) })), top = Math.max(1, ...days.map((x) => x.n));
   return (
     <div className="bg-white p-6 text-[#111b21]"><p className="text-lg text-[#54656f]">They look the most</p><p className="text-[28px] font-semibold leading-9">{DAYS[b.day]}, {hourName(b.hour)}</p>
