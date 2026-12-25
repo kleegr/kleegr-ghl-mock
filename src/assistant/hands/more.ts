@@ -1,4 +1,4 @@
-import type { Contact, Conversation, Opportunity, Pipeline } from '@/types';
+import type { Contact, Conversation } from '@/types';
 import { fullName } from '../people';
 import { spoken, clock, dayName } from '../time';
 import { Problem, type Args, type Command, type Ctx } from '../types';
@@ -12,11 +12,6 @@ const yes = (v: unknown) => /^(y|true|sure|ok)/i.test(str(v));
 const names = (l: Contact[]) => l.slice(0, 5).map(fullName).join(', ') + (l.length > 5 ? ` and ${l.length - 5} more` : '');
 /** Before anything goes to many people he hears how many, and says yes. */
 export function ask(c: Contact[], what: string, sure: unknown) { if (c.length > 1 && !yes(sure)) throw new Problem(`${what} ${c.length} people: ${names(c)}. Send it?`); }
-const board = (c: Ctx, name: unknown): Pipeline => { const l = c.store().pipelines, w = str(name).toLowerCase(); return (w && l.find((x) => x.name.toLowerCase().includes(w))) || l[0]; };
-const put = (c: Ctx, id: string, stages: Pipeline['stages']) => c.patch({ pipelines: c.store().pipelines.map((p) => (p.id === id ? { ...p, stages: stages.map((s, order) => ({ ...s, order })) } : p)) });
-const step = (p: Pipeline, w: unknown) => { const q = str(w).toLowerCase(), s = p.stages.find((x) => x.name.toLowerCase() === q) || p.stages.find((x) => q && (x.name.toLowerCase().includes(q) || q.includes(x.name.toLowerCase()))); if (!s) throw new Problem(`There's no step called ${str(w)}. There's ${p.stages.slice(0, 5).map((x) => x.name).join(', ')}.`); return s; };
-const steps = (c: Ctx, id: string) => { const p = c.store().pipelines.find((x) => x.id === id)!; return `the board goes: ${p.stages.map((s) => s.name).join(', ')}`; };
-const Name = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const commands: Command[] = [
   { name: 'message.many', does: 'texts everybody that fits. First without sure: then he hears how many it is and you ask him', needs: { words: 'the text', which: 'which ones: "from Monsey", "quiet for 90 days", a tag', 'without?': 'whom to leave out', 'sure?': 'yes, only after he heard the number and said yes' }, screen: '/conversations',
@@ -31,24 +26,6 @@ export const commands: Command[] = [
       const from = day(c, str(a.from)), l = sameDay(c, from); if (!l.length) throw new Problem(`Nothing stands on ${dayName(from)}.`); const p = l.map((v) => c.store().contacts.find((x) => x.id === v.contactId)!).filter(Boolean); if (l.length > 1 && !yes(a.sure)) throw new Problem(`That's ${l.length} people: ${names(p)}. ${a.to ? 'Move' : 'Cancel'} them all?`);
       if (!a.to) { l.forEach((v) => c.store().updateAppointment(v.id, { status: 'cancelled' })); return { did: `${dayName(from)} is empty, ${l.length} cancelled: ${names(p)}` }; }
       const out: string[] = []; l.forEach((v, i) => { const s = new Date(v.startTime), min = Math.round((+new Date(v.endTime) - +s) / 6e4), to = str(a.to); let w; try { w = c.when(`${to} at ${clock(s)}`, { minutes: min, except: v.id }); } catch { w = c.when(to, { minutes: min, except: v.id }); } c.store().updateAppointment(v.id, { startTime: w.start.toISOString(), endTime: w.end.toISOString() }); out.push(`${p[i] ? p[i].lastName : ''} ${spoken(w.start)}`); }); return { did: `moved ${l.length}: ${out.join(', ')}` };
-    } },
-
-  { name: 'deal.list', does: 'finds deals: the ones standing the longest, the biggest, at one step, or one person\'s', needs: { 'which?': 'longest, biggest, a step, or a name of his people' }, screen: '/opportunities', looks: true,
-    run(a, c) { const s = c.store(), b = board(c, a.board), w = str(a.which).toLowerCase(), u = s.users.find((x) => w && x.name.toLowerCase().includes(w)), st = b.stages.find((x) => w && x.name.toLowerCase().includes(w)); let l = s.opportunities.filter((o) => o.pipelineId === b.id && o.status === 'open'); if (st) l = l.filter((o) => o.stageId === st.id); if (u) l = l.filter((o) => o.ownerId === u.id); l = [...l].sort((x, y) => (/big|most|money/.test(w) ? y.monetaryValue - x.monetaryValue : +new Date(x.lastActivityAt) - +new Date(y.lastActivityAt))); if (!l.length) throw new Problem('There are none.'); return { did: `${l.length}: ${l.slice(0, 5).map((o) => `${o.name}, $${Math.round(o.monetaryValue).toLocaleString('en-US')}, ${b.stages.find((x) => x.id === o.stageId)?.name}, ${Math.max(0, Math.round((Date.now() - +new Date(o.lastActivityAt)) / 864e5))} days quiet`).join('; ')}`, point: { id: l[0].id } }; } },
-  { name: 'deal.give', does: 'gives all deals of one of his people to another', needs: { from: '', to: '' }, screen: '/opportunities',
-    run(a, c) { const f = worker(c, str(a.from)), t = worker(c, str(a.to)), l = c.store().opportunities.filter((o) => o.ownerId === f.id && o.status === 'open'); if (!l.length) throw new Problem(`${f.name} has no open deals.`); c.patch({ opportunities: c.store().opportunities.map((o: Opportunity) => (o.ownerId === f.id && o.status === 'open' ? { ...o, ownerId: t.id } : o)) }); return { did: `${l.length} deals went from ${f.name} to ${t.name}` }; } },
-
-  { name: 'board.make', does: 'gives the board his own steps, all of them, in order. The cards move along', needs: { steps: 'his words with ; between, the second last is won, the last is lost', 'name?': '' }, screen: '/opportunities',
-    run(a, c) { const p = board(c, ''), l = str(a.steps).split(/\s*;\s*/).filter(Boolean).slice(0, 12), old = p.stages; if (l.length < 3) throw new Problem('What are the steps?'); if (!/won|paid|done|finish|pick|deliver|close/i.test(l.slice(-2).join(' '))) l.push('Won', 'Lost'); const now = l.map((name, order) => ({ id: `${p.id}_step_new_${Date.now()}_${order}`, name: Name(name), order })), at = (id: string) => now[Math.round((Math.max(0, old.findIndex((x) => x.id === id)) / Math.max(1, old.length - 1)) * (now.length - 1))].id;
-      c.patch({ pipelines: c.store().pipelines.map((x) => (x.id === p.id ? { ...x, name: str(a.name) || x.name, stages: now } : x)), opportunities: c.store().opportunities.map((o) => (o.pipelineId === p.id ? { ...o, stageId: at(o.stageId) } : o)) }); return { did: steps(c, p.id) }; } },
-  { name: 'board.step', does: 'changes one step of the board: put in, rename, move or take out', needs: { do: 'add, rename, move or remove', step: 'which one, or the new one\'s name', 'to?': 'the new name when renaming', 'before?': 'the step it comes before', 'after?': 'or after' }, screen: '/opportunities',
-    async run(a, c) {
-      const p = board(c, a.board), what = str(a.do).toLowerCase(), l = [...p.stages], spot = (list: typeof l) => { if (a.before) return list.findIndex((x) => x.id === step(p, a.before).id); if (a.after) return list.findIndex((x) => x.id === step(p, a.after).id) + 1; return Math.max(0, list.length - 2); };
-      if (/ren|name|call/.test(what) && !/rem/.test(what)) { const s = step(p, a.step); put(c, p.id, l.map((x) => (x.id === s.id ? { ...x, name: Name(str(a.to)) } : x))); }
-      else if (/^mov/.test(what)) { const s = step(p, a.step), rest = l.filter((x) => x.id !== s.id); rest.splice(spot(rest), 0, s); put(c, p.id, rest); }
-      else if (/rem|del|out/.test(what)) { const s = step(p, a.step), i = l.findIndex((x) => x.id === s.id); if (l.length < 4) throw new Problem('Then nothing is left of the board.'); const to = l[i > 0 ? i - 1 : 1]; c.patch({ opportunities: c.store().opportunities.map((o) => (o.stageId === s.id ? { ...o, stageId: to.id } : o)) }); put(c, p.id, l.filter((x) => x.id !== s.id)); }
-      else l.splice(spot(l), 0, { id: `${p.id}_step_new_${Date.now()}`, name: Name(str(a.step)), order: 0 }), put(c, p.id, l);
-      await new Promise((r) => setTimeout(r, 40)); return { did: steps(c, p.id), point: { text: Name(str(/ren|name|call/.test(what) ? a.to : a.step)) } };
     } },
 
   { name: 'contact.merge', does: 'the same person stands there twice: puts the two cards together, both numbers stay', needs: { who: 'the one that stays', 'with?': 'the one that goes in, when it has another name' }, screen: '/contacts',

@@ -328,6 +328,10 @@ export interface Step {
   test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us'; value?: string; not?: boolean };
   yes?: Step[];
   no?: Step[];
+  /** Paused: it stands there, the run goes past it. */
+  off?: boolean;
+  /** "Notes" on a box: a word for the team, nobody else sees it. */
+  remark?: string;
   userId?: ID;
   /** Whom it goes to, when that isn't the customer himself: "Tag: free", "Workers: Free = Yes", "Orders: Client". */
   who?: string;
@@ -401,6 +405,8 @@ export interface Workflow {
   steps?: Step[];
   /** Stops when the customer answers. */
   stopOnReply?: boolean;
+  /** "Allow re-entry" switched off: everybody goes through only once. */
+  once?: boolean;
   /** Texts only go out inside these hours; what comes up in between goes out when it opens again. None = at any hour. */
   hours?: Hours;
   show?: Show;

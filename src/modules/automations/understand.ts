@@ -30,7 +30,7 @@ export function hoursFrom(words: string): Hours | undefined {
   if (/\b(office|working|business|opening) hours\b|only (when we're open|in the day|during the day)|not at night/.test(w)) return OPEN;
   const m = w.match(/only (?:from )?(\d{1,2})(?::(\d\d))?\s*(am|pm)?\s*(?:to|until|till|-)\s*(\d{1,2})(?::(\d\d))?\s*(am|pm)?/); if (!m) return undefined;
   const from = (Number(m[1]) % 12 + (m[3] === 'pm' ? 12 : 0)) * 60 + Number(m[2] ?? 0), to = (Number(m[4]) % 12 + (m[6] === 'am' ? 0 : 12)) * 60 + Number(m[5] ?? 0);
-  return OPEN.map((h) => h && [from, Math.min(to, h[1] < 1080 ? h[1] : to)]);
+  return OPEN.map((h) => (!h || (h[1] < 1080 && from >= h[1]) ? null : [from, Math.min(to, h[1] < 1080 ? h[1] : to)]));
 }
 
 /** Puts his words and the account together: names that are on the team, steps that are on the board, and a sentence instead of "tell Rivky". */
@@ -105,6 +105,14 @@ export function findStep(w: Workflow, words: string): Step | undefined {
   return last ? fit[fit.length - 1] : fit[nth];
 }
 
+/** All the steps he means: "all the texts", "both waits", "everything after the wait", "from the email on", or just one. */
+export function findSteps(w: Workflow, words: string): Step[] {
+  const all = allSteps(w.steps), q = words.toLowerCase().trim(), after = q.match(/^(?:all|everything|every(?: step)?|all (?:the )?steps?)?\s*(?:that comes )?(after|behind|below|from)\s+(.+?)(?:\s+(?:on|down|to the end))?$/);
+  if (after) { const x = findStep(w, after[2]); if (!x) return []; const row = (l: Step[]): Step[] | undefined => { const i = l.findIndex((y) => y.id === x.id); if (i >= 0) return l.slice(after[1] === 'from' ? i : i + 1); for (const y of l) { const r = row(y.yes ?? []) ?? row(y.no ?? []); if (r) return r; } return undefined; }; return row(w.steps ?? []) ?? []; }
+  if (/^(all|every|each|both)\b/.test(q)) { const rest = q.replace(/^(all|every|each|both)( of)?( the| them| its?)?\s*/, '').replace(/s$/, ''); if (!rest || /^(step|thing|box|them|it)/.test(rest)) return w.steps ?? []; const one = findStep(w, rest); if (!one) return []; const like = all.filter((x) => (one.kind.startsWith('wait') ? x.kind.startsWith('wait') : x.kind === one.kind || (/message/.test(rest) && ['sms', 'whatsapp', 'email'].includes(x.kind)))); return like; }
+  const one = findStep(w, words); return one ? [one] : [];
+}
+
 /** Where he wants it: "before the text", "after the wait", "first", "at the end", "if yes". */
 export function findPlace(w: Workflow, words = ''): Where | undefined {
   const q = words.toLowerCase(), steps = w.steps ?? [];
@@ -126,6 +134,7 @@ export function changeByWords(id: ID, sentence: string): Changed {
   if (out) { const x = findStep(w, out[1]); if (!x) return { did: '', remarks: [{ text: `I don't see "${out[1]}" in here.` }] }; s.removeStep(id, x.id); return { did: `took out "${x.kind.startsWith('wait') ? `wait ${spell(x.minutes ?? 1440)}` : x.label}"`, remarks }; }
   const waits = allSteps(w.steps).filter((x) => x.kind.startsWith('wait')), m = minutesIn(low);
   if (m && waits.length && !/^(wait|text|send|tell|then|add|put|if|after)\b/.test(low) && !/\b(text|send|tell|write)\b/.test(low)) { const x = waits[/second/.test(low) ? 1 : /last/.test(low) ? waits.length - 1 : 0] ?? waits[0]; s.updateStep(id, x.id, { minutes: m }); return { did: `it waits ${spell(m)} now`, at: x.id, remarks }; }
+  if (m && !waits.length && /^(make|change|set) (it|that|the wait)\b/.test(low)) return { did: '', remarks: [{ text: `There's no wait in it. Should I put one in, ${spell(m)}?` }] };
   const say = words.match(/^(?:change|make|let) (?:the )?(?:text|message|email|words?)(?: say| to| into|:)*\s+["“]?(.+?)["”]?$/i); if (say) { const x = allSteps(w.steps).find((y) => ['sms', 'whatsapp', 'email', 'review'].includes(y.kind)); if (x) { const text = say[1].replace(/^(say|to)\s+/i, ''); s.updateStep(id, x.id, { text: text[0].toUpperCase() + text.slice(1) }); return { did: `the ${STEP_LABEL[x.kind].replace(/^\w+ (an? )?/, '')} says "${text}" now`, at: x.id, remarks }; } }
   const more = words.match(/^(?:start (?:it )?(?:also )?)?(?:when(?:ever)?|also when)\s+(.+)$/i); if (more && !/,/.test(more[1])) { const t = starts(more[1], startOf(more[1])!, remarks); if (t) { s.updateWorkflow(id, { triggers: [...(w.triggers ?? []), t] }); return { did: `it also starts when ${more[1]}`, at: t.id, remarks }; } return { did: '', remarks }; }
   const lead = words.match(/^((?:before|after) (?:the|that|step) [\w\s]+?),\s*(.+)$/i); if (lead && findPlace(w, lead[1])) return changeByWords(id, `${lead[2]} ${lead[1]}`);
