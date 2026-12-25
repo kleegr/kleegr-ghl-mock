@@ -79,7 +79,7 @@ const REPLIES: Record<string, Row[]> = {
     ['Yes, the neighbor has', "Good, Yossi rings there first. He's with you in half an hour.", { big: ['the neighbor has a key', 'good. Yossi rings there first.'] }],
     ['ok good. There', "Thanks for telling me. Yossi looks at it when you walk through, a small mark is nothing."],
     ["And it's painted", "I send you a picture before Friday, so you see it.", { to: ['Yossi', "Picture of the painted walls in 2B for Dina"], big: ["and it's painted, right?", 'you get a picture before Friday.'] }],
-    ['Nobody ever told me', "I wrote you both months, Kevin, it's right above. Let's find a way: {boss} calls you today.", { you: 'Call Kevin: two months of rent, find a way', big: ['nobody told me that I owe!', "I did, twice. {boss} calls you today."] }],
+    ['Nobody ever told me', "I wrote you both months, Kevin, it's right above. Let's find a way: {boss} calls you today.", { you: 'Call Kevin: two months of rent, find a way', big: ['nobody told me that I owe!', "we find a way. {boss} calls you today."] }],
     ["Who's behind", "One apartment, two months. The whole list is in your mail today.", { to: ['Rivky', 'Send Benzion the list for Linden Court'] }],
     ['👍', "Thank you, Hershy. I write you on the 15th, so you don't have to think of it."],
     ['tomorrow 9 to 11', 'Good. The tenant knows that you come then.', { at: ['tomorrow', 9, 'Ceiling, Highview 1'] }],
@@ -168,7 +168,7 @@ const REPLIES: Record<string, Row[]> = {
   ],
   'e-commerce': [
     ['The birthday is on', "A new one goes out today, so it's there for the birthday. If the other one comes too, it's yours.", { to: ['Yehuda', "A new gift box for Toby, out today, birthday on Monday"], big: ['the birthday is on Monday!!', 'a new one goes out today.'] }],
-    ['Order 1166 never came', "1166 is the lavender, Avrumy, you wrote me that the whole kitchen smells of it! {boss} calls you today, maybe it's another one.", { you: 'Call Avrumy: 1166 came, does he mean another order?', big: ['order 1166 never came!', 'you wrote me how nice it smells.'] }],
+    ['Order 1166 never came', "1166 is the lavender, Avrumy, you wrote me that the whole kitchen smells of it! {boss} calls you today, maybe it's another one.", { you: 'Call Avrumy: 1166 came, does he mean another order?', big: ['order 1166 never came!', 'I check it now. {boss} calls you.'] }],
     ['When does my order', "It's on the way, Rachel. It was in Monroe this morning, so today or tomorrow.", { big: ['when does my order come?', "it's in Monroe. today or tomorrow."] }],
     ['Great', '80 bars, Sunday. You get the number when they leave.'],
     ['I want two', "Two are put aside for you. I write you when they're here."],

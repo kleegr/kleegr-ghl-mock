@@ -3,6 +3,7 @@
  * made up here: a pile that isn't there (nobody owes him anything) isn't shown. Every line is two short halves, black and violet, in words anybody uses. To add one: a function, and its name in OF.
  * The work goes out one by one and not all in one blink (`flow`), on the page where it can be seen: the bills come in on the list, the texts go out in the inbox, and the button counts along.
  */
+import { near } from '@/canvas/near';
 import { HOME_PLAN } from '@/data/business';
 import { isLate } from '@/modules/payments/lib/words';
 import { coverFor, jobStatus, jobTotal, visitsOn } from '@/store/fieldMath';
@@ -44,6 +45,8 @@ async function slowly<T>(l: T[], pair: (x: T) => Asks, does: (x: T) => void, tic
 }
 /** A text to one of them, in his own talk, and that talk is open above. */
 const text = (id: ID, words: string) => { const v = S().conversations.find((x) => x.contactId === id); if (v) S().sendMessage(v.id, words, { channel: how(id) }); else S().startConversation({ contactId: id, channel: how(id) ?? 'sms', body: words }); };
+/** The line above goes around the one it's about, once it lies where it belongs. */
+const light = (id: ID) => { if (pace.on) setTimeout(() => { const e = document.querySelector(`[data-shell] main [data-id="${id}"]`); if (e) near.look(e); }, 700); };
 const see = (id: ID) => S().setFocus('conversation', S().conversations.find((x) => x.contactId === id)?.id ?? id);
 
 /** The work is done and nobody wrote the bill. */
@@ -91,7 +94,7 @@ function book(id: ID, at: NonNullable<Reply['at']>, free?: { id: ID; start: numb
   if (visit) return +new Date(visit.start); if (his) return +new Date(his.startTime); const start = dayOf(at), end = start + 36e5, busy = (u: ID) => s.visits.some((v) => v.userIds.includes(u) && v.status !== 'cancelled' && +new Date(v.start) < end && +new Date(v.end) > start) || s.appointments.some((v) => v.userId === u && v.status !== 'cancelled' && +new Date(v.startTime) < end && +new Date(v.endTime) > start), out = s.visits.length > 0, l = s.users.filter((u) => u.status !== 'disabled' && !u.daysOff?.includes(keyOf(new Date(start))) && (!out || u.field)), who = l.find((u) => !u.isCurrentUser && !busy(u.id)) ?? l[0];
   if (out) { const j = job ?? s.addJob({ contactId: id, title: at[2] }); s.addVisit({ jobId: j.id, start, minutes: 60, userIds: who ? [who.id] : [] }); } else s.addAppointment({ calendarId: s.calendars[0]?.id ?? '', contactId: id, title: at[2], startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(), userId: who?.id }); return start;
 }
-const SEEN: Record<string, string> = { whatsapp: 'on WhatsApp', sms: 'by text', email: 'by mail', webchat: 'on the website', facebook: 'on Facebook', instagram: 'on Instagram' }, soon = () => new Date(Date.now() + 36e5).toISOString(), task = (title: string, who: string | undefined, contactId: ID) => { const u = S().users.find((x) => (who ? one(x.name) === who : x.isCurrentUser)) ?? S().users.find((x) => !x.isCurrentUser); S().addTask({ title, assigneeId: u?.id, contactId, dueDate: soon(), priority: 'high' }); return u ? one(u.name) : ''; };
+const SEEN: Record<string, string> = { whatsapp: 'on WhatsApp', sms: 'by text', email: 'by mail', webchat: 'on the website', facebook: 'on Facebook', instagram: 'on Instagram' }, soon = () => new Date(Date.now() + 36e5).toISOString(), task = (title: string, who: string | undefined, contactId: ID) => { const u = S().users.find((x) => (who ? one(x.name) === who : x.isCurrentUser)) ?? S().users.find((x) => !x.isCurrentUser); const old = /^Call /.test(title) ? S().tasks.find((x) => x.contactId === contactId && x.status === 'open' && x.title.startsWith('Call ')) : undefined, now = { title, assigneeId: u?.id, dueDate: soon(), priority: 'high' as const }; if (old) S().updateTask(old.id, now); else S().addTask({ ...now, contactId }); return u ? one(u.name) : ''; };
 /** People who wrote and got nothing back. Everybody gets the answer to what he wrote (replies.ts): who said an hour stands on the calendar, what one of his people has to do is on that one's list, and what only the owner can settle is on his. */
 const waiting: Make = () => {
   const s = S(), k = kit(), l = s.conversations.filter((x) => x.unread).map((v) => { const words = s.messages.filter((m) => m.conversationId === v.id && m.direction === 'inbound').reduce((a, m) => (!a || m.createdAt > a.createdAt ? m : a), undefined as undefined | (typeof s.messages)[number])?.body ?? ''; return { v, words, r: replyTo(k, words, first(v.contactId)) }; }); if (l.length < 2) return;
@@ -124,7 +127,7 @@ const stuck: Make = () => {
       at('/tasks'); await rest(300); await slowly(l, (x) => ({ who: x.name, his: `${low(stage(x))}. ${quiet(x)} days quiet.`, ours: () => `${who(x)} calls ${first(x.contactId)} today.` }), (x) => { task(`Call ${first(x.contactId)}${about(x)}: ${low(stage(x))}, ${quiet(x)} days`, who(x), x.contactId); text(x.contactId, `Hi ${first(x.contactId)}, I didn't forget you. ${who(x)} calls you today${about(x)}.`); }, tick, show);
       show(null); return [`${all(l.length)} have a name on them.`, 'nothing gets forgotten.'];
     },
-    ...(wins ? { async then() { const x = wins; S().moveOpportunity(x.id, p.stages[yes].id); at('/opportunities'); return [`${first(x.contactId)} just said yes.`, x.monetaryValue ? `${money(x.monetaryValue)}.` : 'finally.'] as Line; } } : {}) };
+    ...(wins ? { async then() { const x = wins; at('/opportunities'); await rest(900); S().moveOpportunity(x.id, p.stages[yes].id); light(x.id); return [`${first(x.contactId)} just said yes.`, x.monetaryValue ? `${money(x.monetaryValue)}.` : 'finally.'] as Line; } } : {}) };
 };
 /** What lies ready and nobody told them: orders to pack, a box, a car. Out of his own list, and the list says it afterwards. */
 interface Ready { list: string; who: string; what: string; from: string[]; to: string; line: (n: number) => Line; press: string; text: (first: string, what: string) => string; done: Line }
