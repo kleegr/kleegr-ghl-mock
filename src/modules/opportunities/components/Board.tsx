@@ -80,6 +80,9 @@ function Card(p: BoardProps & { deal: Opportunity }) {
   );
 }
 
+/** One card alone, where no board stands around it (the tall screen starts with one). */
+export const DealCard = ({ deal, look, facts }: { deal: Opportunity; look: CardLook; facts: Facts }) => <Body deal={deal} look={look} facts={facts} chosen={[]} pipeline={{ id: deal.pipelineId, name: '', stages: [] } as unknown as Pipeline} deals={[deal]} onChoose={() => undefined} onOpen={() => undefined} onContact={() => undefined} onMove={() => undefined} />;
+
 function Body({ deal: o, look, facts, chosen, onOpen, onContact, onChoose }: BoardProps & { deal: Opportunity }) {
   const s = useStore.getState(), contact = facts.contact(o.contactId), tags = facts.tagsOf(o), owner = ownerOf(o, facts.data.users), labels = labelsOn(o, facts), came = useLit((x) => x.card === o.id);
   const stop = (press: () => void) => (e: MouseEvent) => { e.stopPropagation(); press(); };

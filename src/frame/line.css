@@ -8,18 +8,12 @@ html.kl-frame.ln-lit.kl-frame body{box-shadow:0 0 0 2px rgb(140 38 242/.3),0 40p
 html.kl-frame #root *{scrollbar-width:none}html.kl-frame #root *::-webkit-scrollbar{display:none}
 html.kl-frame #kl-ai{display:none!important}
 html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-in,0px))*var(--fr-k));width:calc((1080px - 2*var(--fr-in,0px))*var(--fr-k));border-radius:calc(17px*var(--fr-k))}
-.ln-top{display:flex;align-items:center;justify-content:space-between;padding:146px 40px 90px;background:none}.ln-top img{height:88px;width:auto;margin-left:-2px}.ln-top svg{display:block}
+.ln-top{display:flex;align-items:center;justify-content:space-between;height:140px!important;top:96px!important;padding:0 40px;background:none}.ln-top img{height:104px;width:auto;margin-left:-2px}.ln-top svg{display:block}
 .ln-low{pointer-events:none;background:none}.ln-low button{pointer-events:auto}
-.ln-say{position:absolute;left:110px;right:110px;top:84px;display:flex;align-items:center;justify-content:center;height:132px;margin:0;text-align:center;font:500 42px/54px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.028em;color:#1d1235;opacity:0;transform:translateY(10px);transition:opacity .22s ease,transform .22s ease}
-.ln-say span{text-wrap:balance}.ln-say[data-on]{opacity:1;transform:none;transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1)}.ln-say[data-long]{font-size:36px;line-height:47px}.ln-say[data-his]{color:#8a829c;font-weight:400}
-.ln-line{position:absolute;left:40px;top:262px;width:1000px;height:150px}.ln-voice{position:absolute;inset:0;width:1000px;height:150px;pointer-events:none}
+.ln-line{position:absolute;left:40px;top:0;width:1000px;height:150px;transition:transform 1s cubic-bezier(.3,.7,.1,1)}.ln-voice{position:absolute;inset:0;width:1000px;height:150px;pointer-events:none}
 .ln-pearl{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:112px;height:112px;margin:-56px 0 0 -56px;padding:0;border:0;border-radius:50%;background:linear-gradient(160deg,#a154f7,#7a1fd6);color:#fff;transition:transform .5s cubic-bezier(.2,.8,.2,1),background .5s}
 .ln-pearl::before{content:'';position:absolute;inset:-30px;border-radius:50%}.ln-pearl svg{transition:opacity .4s,transform .5s}.ln-pearl[data-on]{transform:scale(.72)}.ln-pearl[data-on] svg{opacity:0;transform:scale(.6)}.ln-pearl:active{transform:scale(.94)}.ln-pearl[data-on][data-holds]{transform:scale(1.06)}.ln-pearl[data-call]{background:#d92d20;transform:none}.ln-pearl[data-call] svg{opacity:1;transform:none}
 .ln-sign{position:absolute;top:50%;display:grid;place-items:center;width:96px;height:96px;margin-top:-48px;padding:0;border:0;background:none;color:#b3acc2;transition:color .3s}.ln-sign[data-side=left]{left:-27px}.ln-sign[data-side=right]{right:-27px}.ln-sign:active{color:#7a1fd6}
-.ln-under{position:absolute;left:40px;top:428px;width:1000px;height:92px}.ln-names,.ln-taps{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .5s}.ln-names[data-on],.ln-taps[data-on]{opacity:1;pointer-events:auto}.ln-low .ln-names:not([data-on]) button,.ln-low .ln-taps:not([data-on]) button{pointer-events:none}
-.ln-scale{position:relative;height:92px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26%,#000 74%,transparent);mask-image:linear-gradient(90deg,transparent,#000 26%,#000 74%,transparent);cursor:grab}.fr-place .ln-scale,.fr-place .ln-scale button{touch-action:none}
-.ln-scale button{position:absolute;left:50%;top:0;height:92px;padding:0 24px;border:0;background:none;white-space:nowrap;font:500 34px/92px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;color:#9d95ae;transition:color .5s}
-.ln-taps{display:flex;align-items:center;justify-content:center;gap:16px}.ln-taps button{height:84px;padding:0 40px;border:0;border-radius:999px;background:rgb(42 16 82/.045);color:#3d2f59;font:500 32px/40px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap}.ln-taps button:active{background:rgb(122 31 214/.16)}
 /* signing up, the keys, and a call by hand: on the same quiet ground */
 html:has(.fr-keys:not(.fr-quiet)) .ln-low,html:has(.kl-says) .ln-low{visibility:hidden}
 .fr-keys,.fr-quiet{background:none!important;border:0!important}.fr-keys .bg-white{background:#fff}
@@ -27,3 +21,19 @@ html:has(.fr-keys:not(.fr-quiet)) .ln-low,html:has(.kl-says) .ln-low{visibility:
 html.kl-frame .kl-says{background:none;border-top:0}html.kl-frame .kl-says .say,html.kl-frame .kl-says .hang,html.kl-frame .kl-says form{border:0;background:#fff;box-shadow:0 0 0 1.5px rgb(42 16 82/.08)}
 html.kl-frame .kl-says .say{border-radius:28px;color:#1d1235;font-weight:500}html.kl-frame .kl-says .say:active{background:#f2eafc}html.kl-frame .kl-says .hang{border-radius:28px}html.kl-frame .kl-says form button{background:#7a1fd6}
 html.kl-frame:has(.fr-keys:not(.fr-quiet)) .kl-says{opacity:0!important;pointer-events:none}
+/* the middle: empty, then piece by piece (Middle.tsx) */
+html.st-on.kl-frame body{visibility:hidden}html.kl-frame body{transition:opacity .9s ease}
+.st{pointer-events:none;background:none;z-index:2147482400}
+.st-want,.st-real{position:absolute;left:0;right:0;margin:0;text-align:center;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#1d1235;opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .8s cubic-bezier(.2,.8,.2,1)}.st-want[data-on],.st-real[data-on]{opacity:1;transform:none}
+.st-want{font-size:88px;line-height:100px;font-weight:600;letter-spacing:-.042em}.st-real{font-size:96px;line-height:108px;font-weight:600;letter-spacing:-.044em;transition-delay:.5s}
+.st-thread{position:absolute;left:539px;width:2px;background:linear-gradient(#d9cdf0,#a76be8);animation:st-thread .9s cubic-bezier(.3,.7,.1,1) both;transform-origin:50% 100%}@keyframes st-thread{from{transform:scaleY(0)}}
+.st-piece{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgb(42 16 82/.08),0 18px 40px -20px rgb(42 16 82/.28);pointer-events:auto;font-size:14px;line-height:20px;transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity .35s ease}.st-piece[data-pulls]{transition:none}.st-piece[data-kind=card]{touch-action:none;cursor:grab}
+.st-picks{position:absolute;left:40px;width:1000px}.st-picks button{display:block;width:100%;height:142px;border:0;border-bottom:1.5px solid rgb(42 16 82/.1);background:none;color:#7a1fd6;font:500 62px/142px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.035em;text-align:center;pointer-events:auto;animation:st-in .7s cubic-bezier(.2,.8,.2,1) both}.st-picks button:last-child{border-bottom:0}.st-picks button:active{color:#1d1235;background:rgb(122 31 214/.06)}@keyframes st-in{from{opacity:0;transform:translateY(20px)}}
+.st-picks[data-row]{display:grid;grid-template-columns:repeat(3,1fr)}.st-picks[data-row] button:last-child{grid-column:3}.st-picks[data-row] button{height:96px;border:0;font-size:42px;line-height:96px;white-space:nowrap}
+.st-across{position:absolute;height:2px;background:#d9cdf0}
+.ln-tap{position:absolute;left:0;right:0;top:148px;text-align:center;font:500 40px/52px Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.025em;color:#8a829c;opacity:0;transition:opacity .4s}.ln-tap[data-on]{opacity:1}
+/* two steps of the board beside each other, as narrow as a phone shows them */
+.st-piece[data-kind=board] [data-tour="opportunities.board"]{padding:0 8px 8px;gap:8px;overflow:hidden}.st-piece[data-kind=board] section{width:auto;flex:1;min-width:0}.st-piece[data-kind=board] header p{white-space:nowrap;overflow:hidden}.st-piece[data-kind=board] dl>div{flex-direction:column}
+/* what he signs: only the paper and the place for his finger */
+.st-piece[data-kind=paper] div:has(>button[aria-label=Back]),.st-piece[data-kind=paper] .no-bar>span:first-child{display:none}
+.st-piece *{scrollbar-width:none}.st-piece *::-webkit-scrollbar{display:none}

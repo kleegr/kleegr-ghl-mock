@@ -113,7 +113,7 @@ function Field({ contactId, app, typing, mine }: { contactId: ID; app: App; typi
 }
 
 /** The page behind a link: pay, say yes, sign, pick a time, review. */
-function Page({ contactId, sheet, mine }: { contactId: ID; sheet: Sheet; mine: boolean }) {
+export function Page({ contactId, sheet, mine }: { contactId: ID; sheet: Sheet; mine: boolean }) {
   const s = useStore.getState(), account = useStore((x) => x.account), set = useLive((x) => x.setSheet), [stars, setStars] = useState(5), [words, setWords] = useState(''), [line, setLine] = useState(''), free = useMemo(() => useStore.getState().freeTimes(useStore.getState().calendars[0]?.id, 4), []), [pick, setPick] = useState<number | undefined>(sheet.pick), chosen = sheet.pick ?? pick;
   const cart = sheet.kind === 'pay' ? s.checkouts.find((x) => x.id === sheet.id) : undefined, v = sheet.kind === 'pay' ? (cart ? { id: cart.id, name: 'Your cart', total: cartSum(cart), lineItems: cart.items } as Pick<Invoice, 'id' | 'name' | 'total' | 'lineItems'> : s.invoices.find((x) => x.id === sheet.id)) : undefined, e = sheet.kind === 'yes' ? s.estimates.find((x) => x.id === sheet.id) : undefined, d = sheet.kind === 'sign' ? s.papers.find((x) => x.id === sheet.id) : undefined, done = sheet.step === 2, lines = v?.lineItems ?? e?.lineItems;
   const go = () => { if (sheet.step) return; set(contactId, { ...sheet, step: 1, pick: chosen }); setTimeout(() => { act(contactId, { do: sheet.kind, id: sheet.id } as never, { pick: chosen, stars, words: words.trim() || undefined, signature: line || undefined }); set(contactId, { ...sheet, step: 2, pick: chosen }); }, 650); setTimeout(() => set(contactId), 2600); };

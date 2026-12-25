@@ -15,8 +15,8 @@ import { booth, useBooth } from '@/booth/flag';
 import { smaller } from './eyes';
 
 export interface Piece { part: string; high?: number }
-export const WIDE = 1080, LEAST = 600, SCREEN = { W: 1600, H: 900 }, /** What's free beside Kleegr, so that it floats. */ IN = 40;
-export const LAYOUT: Piece[] = [{ part: 'top', high: 452 }, { part: 'page', high: Math.round(((WIDE - 2 * IN) * SCREEN.H) / SCREEN.W) }, { part: 'trades', high: 32 }, { part: 'talk' }];
+export const WIDE = 1080, LEAST = 400, SCREEN = { W: 1600, H: 900 }, /** What's free beside Kleegr, so that it floats. */ IN = 40;
+export const LAYOUT: Piece[] = [{ part: 'top', high: 660 }, { part: 'page', high: Math.round(((WIDE - 2 * IN) * SCREEN.H) / SCREEN.W) }, { part: 'trades', high: 32 }, { part: 'talk' }];
 /** "One line" (Low.tsx, Voice.tsx, line.css). `trades` is only the air under Kleegr here, the line and the names share the whole bottom.
  *  What belongs to the bottom part, together: the keyboard comes up over it. */
 export const LOW = ['trades', 'talk'];

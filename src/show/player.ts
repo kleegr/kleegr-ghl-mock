@@ -96,6 +96,7 @@ export const Show = {
   scenes: SCENES,
   /** Plays, from a clean start. */
   begin(scenes?: Scene[]) {
+    if (framed() && !scenes) { if (talking()) return; set({ mode: 'off', left: 0 }); touchedAt = performance.now(); atOnce(() => { clean(); nav.go('/'); }); dispatchEvent(new Event('kl-empty')); return; } // the tall screen starts empty (Chaim, Dec 24, 9:07 PM), nothing plays there
     if (!allowed || talking() || get().mode === 'plays') return; if (scenes) { cast = scenes; at = 0; } if (!cast.length) return;
     work ??= new Work({ store: S, patch: (p) => useStore.setState(p), go: (p) => nav.go(p), path: () => nav.path(), root: () => document.getElementById('root') || document.body }, commands ?? collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts'], { eager: true })));
     voice?.next(); turn++; ctl.abort(); ctl = new AbortController(); set({ mode: 'plays', left: 0 }); useLive.setState({ stage: true }); void run(turn);
