@@ -35,6 +35,7 @@ export function cameOf(c: LiveCall & { callId?: ID }, s: Store): Came[] {
 
   const visit = c.booked ? s.appointments.find((x) => x.contactId === id && x.status !== 'cancelled' && +new Date(x.startTime) === c.booked) : undefined;
   if (visit) add({ key: 'when', kind: 'when', words: cap(spoken(visit.startTime)), piece: 'day', args: { who: id, when: day(visit.startTime) } });
+  const drive = !visit && c.booked ? s.visits.find((x) => +new Date(x.start) === c.booked && s.jobs.some((j) => j.id === x.jobId && j.contactId === id)) : undefined; if (drive) add({ key: 'when', kind: 'when', words: cap(spoken(drive.start)), piece: 'day', args: { who: id, when: day(drive.start) } });
   const ask = s.calls.find((x) => x.id === c.callId)?.ask;
   if (ask) add({ key: 'yes', kind: 'yes', words: ask.words });
   for (const v of s.invoices) if (v.contactId === id && v.status === 'paid' && since(v.paidAt)) add({ key: `paid${v.id}`, kind: 'paid', words: `Paid, ${money(v.total)}`, piece: 'invoice.card', args: { who: id } });
@@ -90,7 +91,7 @@ const asked = { of: -1, l: new Set<string>() };
 /** One good next thing. */
 export function nextAfter(c: LiveCall, s: Store): [ask: string, yes: string] {
   if (asked.of !== s.visitor) { asked.of = s.visitor; asked.l.clear(); }
-  const l = NEXT[howOf(c)].filter((x) => !(c.mood && /angry/.test(x[1]))), x = l.find((y) => !asked.l.has(y[0])) ?? l[l.length - 1] ?? NEXT.said[0]; asked.l.add(x[0]); return x;
+  const l = NEXT[howOf(c)].filter((x) => !(c.mood && /angry/.test(x[1])) && !(c.by === 'you' && /^Who picks up|angry one/.test(x[0]))), x = l.find((y) => !asked.l.has(y[0])) ?? l[l.length - 1] ?? NEXT.said[0]; asked.l.add(x[0]); return x;
 }
 /** He wrote as his own customer, and it's handled: what she says to it, once. */
 export function wroteBack(c: LiveCall, channel: string, s: Store): string {
@@ -104,7 +105,7 @@ export function comeBack(c: Last, s: Store): { what: string; rule: string } {
   const p = s.contacts.find((x) => x.id === c.contactId), name = p && !noName(p) ? `${p.firstName} ${p.lastName}`.trim() : 'the customer', her = c.by === 'ai';
   const part = c.guest ? 'He played his own customer and called his business, your phone AI picked up' : c.by === 'you' ? `He talked to ${name} himself` : `He listened to a call of ${name}`;
   const talk = c.lines.slice(-14).map((x) => `${x.who === 'us' ? (her ? 'phone AI' : c.by === 'you' ? 'he' : 'the office') : c.guest ? 'he, as the customer' : name}: "${x.text}"`).join(' ').slice(-900);
-  const came = cameOf(c, s).map((x) => (x.kind === 'when' ? `${x.words} is in the calendar` : x.words)), stands = came.length ? came.join('; ') : c.summary || 'nothing', how = howOf(c), what = `${part}. ${talk} On the screen now: ${stands}.`;
+  const came = cameOf(c, s).map((x) => (x.kind === 'when' ? `${x.words} is in the calendar` : x.words)), stands = (came.length ? came.join('; ') : c.summary || 'nothing').replace(/\.$/, ''), how = howOf(c), what = `${part}. ${talk} On the screen now: ${stands}.`;
   if (c.out) return { what: `${what} Then he stopped being the customer and spoke to you.`, rule: `${part}. ${talk}\nIn the middle of it he stopped playing and said to you, not to the phone AI: "${c.out}". The call is over and you're yourself again, the helper at the screen. Answer exactly that now, in one or two short sentences, and when something has to happen on the screen for it, hand it over right away. Not a word about the call unless he asked about it.` };
   const [ask] = nextAfter(c, s);
   if (how === 'nothing') return { what: `${part}, and hung up before anything was said.`, rule: `${part}, and he hung up before anything was said. That's fine, no word about a mistake. You're yourself again. In one short friendly sentence ask: ${ask}` };
