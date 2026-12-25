@@ -1,6 +1,6 @@
 import { useCanvas } from '@/canvas/state';
 import { excel } from '@/modules/contacts/excel';
-import type { Appointment, Channel, Contact, Opportunity, Stage, Task } from '@/types';
+import type { Appointment, Channel, Contact, Opportunity, Stage } from '@/types';
 import { clock, dayName, findTime, readTime, spoken } from '../time';
 import { bare, fullName, look } from '../people';
 import { num } from '../num';
@@ -19,7 +19,7 @@ const channel = (v: unknown, or: Channel = 'sms'): Channel => CH[str(v).toLowerC
 const label: Record<Channel, string> = { sms: 'text', email: 'email', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', webchat: 'website chat', telegram: 'Telegram', call: 'call' };
 
 /** What stands on a card: the last name of a person, the whole name of a business. */
-const label1 = (p?: Contact) => (!p ? '' : /\b(bakery|store|shop|school|warehouse|packing|foods?|group|company|co|inc|llc|market|hall|center|catering|electric|plumbing|supply|construction|builders|yeshiva|office|restaurant|pizza|logistics|properties|management|services?|solutions|products)\b/i.test(fullName(p)) ? fullName(p) : p.lastName || fullName(p));
+export const label1 = (p?: Contact) => (!p ? '' : /\b(bakery|store|shop|school|warehouse|packing|foods?|group|company|co|inc|llc|market|hall|center|catering|electric|plumbing|supply|construction|builders|yeshiva|office|restaurant|pizza|logistics|properties|management|services?|solutions|products)\b/i.test(fullName(p)) ? fullName(p) : p.lastName || fullName(p));
 const talkOf = (c: Ctx, p: Contact) => c.store().conversations.filter((x) => x.contactId === p.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0];
 const visits = (c: Ctx, p: Contact) => c.store().appointments.filter((a) => a.contactId === p.id && a.status !== 'cancelled' && +new Date(a.endTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
 function visit(c: Ctx, a: Args): [Contact, Appointment] {
@@ -128,33 +128,15 @@ export const commands: Command[] = [
   { name: 'calendar.free', does: 'finds the next free hour', needs: { 'when?': 'around when', 'minutes?': '' }, screen: '/calendars', looks: true,
     run(a, c) { const w = c.when(str(a.when), { minutes: amount(a.minutes) }); return { did: `free: ${spoken(w.start)}` }; } },
 
-  // ── deals ──────────────────────────────────────────────
-  { name: 'deal.add', does: 'a new deal, job or order on the board', needs: { who: 'name', 'what?': 'his words', 'amount?': '', 'step?': '' }, screen: '/opportunities',
-    async run(a, c) { const p = c.make(str(a.who)), b = board(c, a.board), st = a.step ? stage(b.stages, str(a.step)) : b.stages[0], o = c.store().addOpportunity({ name: `${label1(p)}, ${str(a.what) || 'new'}`, contactId: p.id, pipelineId: b.id, stageId: st.id, monetaryValue: amount(a.amount) || 0, source: p.source }); await c.hand.ring({ id: o.id }); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
-  { name: 'deal.move', does: 'moves a deal to another step', needs: { who: 'name', step: 'a step that stands on the board' }, screen: '/opportunities',
-    async run(a, c) { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId)!, st = stage(b.stages, str(a.step || a.stage || a.to)); await c.hand.drag({ id: o.id }, { text: st.name }); c.store().moveOpportunity(o.id, st.id); return { did: dealLine(c, o.id), point: { id: o.id } }; } },
-  { name: 'deal.change', does: 'changes the amount, the name or who has it', needs: { who: 'name', 'amount?': '', 'what?': '', 'with?': 'who has it now' }, screen: '/opportunities',
-    run(a, c) { const o = deal(c, a), n = amount(a.amount), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${label1(c.store().contacts.find((x) => x.id === o.contactId))}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
-  { name: 'deal.won', does: 'the deal is won', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'won') },
-  { name: 'deal.lost', does: 'the deal is lost, and why', needs: { who: 'name', 'why?': 'too expensive, somebody was faster, went quiet, or his words' }, screen: '/opportunities', run: (a, c) => close(c, a, 'lost') },
+  // deals and the board: src/modules/opportunities/more.commands.ts
 
-  // ── to dos ─────────────────────────────────────────────
-  { name: 'task.add', does: 'a to do for him or one of his people', needs: { what: 'his words', 'who?': 'who does it', 'about?': 'customer', 'when?': 'in his words' }, screen: '/productivity',
-    async run(a, c) {
-      const u = a.who ? worker(c, str(a.who)) : c.store().users.find((x) => x.isCurrentUser), p = a.about ? look(str(a.about), c.store().contacts).hit : undefined, d = a.when ? soft(c, str(a.when)) : new Date(new Date().setHours(17, 0, 0, 0));
-      const t: Task = c.store().addTask({ title: str(a.what), dueDate: d.toISOString(), assigneeId: u?.id, contactId: p?.id }); return { did: `to do for ${u?.name || 'you'}: ${t.title}, ${at(t.dueDate)}`, point: { text: t.title } };
-    } },
-  { name: 'task.change', does: 'changes a to do: its words, the day, or who does it', needs: { what: 'its words now', 'words?': 'new words', 'when?': 'new day', 'who?': 'who does it now' }, screen: '/productivity',
-    run(a, c) { const w = str(a.what).toLowerCase(), t = c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); const u = a.who ? worker(c, str(a.who)) : undefined; c.store().updateTask(t.id, { ...(a.words ? { title: str(a.words) } : {}), ...(a.when ? { dueDate: soft(c, str(a.when)).toISOString() } : {}), ...(u ? { assigneeId: u.id } : {}) }); const n = c.store().tasks.find((x) => x.id === t.id)!, who = c.store().users.find((x) => x.id === n.assigneeId); return { did: `to do for ${who?.name || 'you'}: ${n.title}, ${at(n.dueDate)}`, point: { text: n.title } }; } },
-  { name: 'task.done', does: 'a to do is done', needs: { what: 'its words' }, screen: '/productivity',
-    run(a, c) { const w = str(a.what).toLowerCase(), t = c.store().tasks.find((x) => x.status === 'open' && (x.title.toLowerCase().includes(w) || w.includes(x.title.toLowerCase()))); if (!t) throw new Problem("I don't see that one on the list."); c.store().toggleTask(t.id); return { did: `done: ${t.title}` }; } },
+  // tasks and projects: src/modules/productivity/commands.ts
 
   // ── sums: the store counts, never the AI ───────────────
   { name: 'numbers.count', does: 'counts and adds up. Say a number only after this. of: deals, invoices, customers, appointments, messages', needs: { of: '', 'status?': 'open, won, lost, paid, unpaid', 'step?': 'a step of the board', 'who?': 'a customer', 'without?': 'a customer to leave out', 'days?': 'the last so many days', 'share?': 'a part: third, half, 20%', 'by?': 'source, person or step: who has the most' }, looks: true,
     run(a, c) { return { did: count(c, a) }; } },
 ];
 
-function close(c: Ctx, a: Args, status: 'won' | 'lost') { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId), st = b?.stages.find((x) => x.name.toLowerCase() === status) || b?.stages[b.stages.length - (status === 'won' ? 2 : 1)]; c.store().updateOpportunity(o.id, { status, ...(status === 'lost' && str(a.why) ? { lostWhy: str(a.why) } : {}), ...(st ? { stageId: st.id } : {}) }); return { did: `${dealLine(c, o.id)}${status === 'lost' && str(a.why) ? `, because: ${str(a.why)}` : ''}`, point: { id: o.id } }; }
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const sameDay = (c: Ctx, d: Date) => on(c, d);
 const on = (c: Ctx, d: Date) => c.store().appointments.filter((x) => x.status !== 'cancelled' && key(new Date(x.startTime)) === key(d)).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime));

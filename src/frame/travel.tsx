@@ -45,7 +45,7 @@ export class Travel extends Component<Props> {
     pile.forEach((p, c) => { const t = this.number(c); if (t && p.of > 1) t.nodeValue = String(p.first); }); setTimeout(() => pile.forEach((p, c) => { const t = this.number(c); if (t && p.of > 1) t.nodeValue = String(this.props.at.filter((x) => x.in === c).length); }), last + 400);
   }
   /** The number over a column: the first thing written in its second line. */
-  private number(c: string): ChildNode | null { const h = [...(this.box.current?.querySelectorAll<HTMLElement>(this.props.column) ?? [])].find((e) => e.dataset.id === c)?.querySelector('header p + p')?.firstChild; return h && h.nodeType === 3 && /^\d+$/.test(h.nodeValue ?? '') ? h : null; }
+  private number(c: string): ChildNode | null { const h = [...(this.box.current?.querySelectorAll<HTMLElement>(this.props.column) ?? [])].find((e) => e.dataset.id === c)?.querySelector('header p + p, header b')?.firstChild; return h && h.nodeType === 3 && /^\d+$/.test(h.nodeValue ?? '') ? h : null; }
   private count(c: string, pile: Map<string, { n: number; of: number; first: number }>, by: number): void { const p = pile.get(c), t = this.number(c); if (!p || !t || p.of < 2) return; p.n = Math.min(p.of, p.n + by); t.nodeValue = String(Math.round(p.first + p.n)); }
   render(): ReactNode { return <div ref={this.box} data-tour={this.props.tour} className={`relative ${this.props.className ?? ''}`}>{this.props.children}<div ref={this.air} className="kl-fly" aria-hidden /></div>; }
 }

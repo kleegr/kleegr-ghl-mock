@@ -6,7 +6,7 @@ import { useStore } from '@/store/useStore';
 import { useFresh, byPress } from '@/frame/steady';
 import { cx, noName } from '@/utils';
 import { nameOf } from './Corner';
-import { BigCall, HIGH, Press } from './BigCall';
+import { BigCall, HIGH, Press, type Go } from './BigCall';
 import { BigMail, BigTalk, BigVoice } from './BigTalk';
 import { callIn, callOut, useCall } from './call';
 import { takeOne, useLive } from './live';
@@ -23,10 +23,10 @@ export function Talk({ contact, channel, words: w, waits }: { contact: Contact; 
 }
 
 /** Whoever is on the line. Nobody picked up: then one sees in the same place what goes out by itself, and the answer. */
-export function CallPiece({ who, soon }: { who?: string; /** It rings in a moment. */ soon?: boolean }) {
+export function CallPiece({ who, soon, go }: { who?: string; /** It rings in a moment. */ soon?: boolean; go?: Go }) {
   const call = useCall((s) => s.call), seen = useRef<ID>(), [missed, setMissed] = useState<ID | null>(null), contact = useStore((s) => s.contacts.find((c) => c.id === missed));
   useEffect(() => { if (!call) return; if (call.id !== seen.current) { seen.current = call.id; setMissed(null); } if (call.state === 'over' && call.ended === 'nobody') { const id = call.contactId, t = setTimeout(() => setMissed(id), 700); return () => clearTimeout(t); } }, [call?.id, call?.state]); // eslint-disable-line react-hooks/exhaustive-deps
-  return contact ? <BigTalk key={contact.id} contact={contact} calls /> : <BigCall who={who} soon={soon} />;
+  return contact ? <BigTalk key={contact.id} contact={contact} calls /> : <BigCall who={who} soon={soon} go={go} />;
 }
 /** The phone rings and he's on a ladder. Was it today already, one sees what came of it. */
 export function Missed({ contact, why }: { contact: Contact; why?: string }) {

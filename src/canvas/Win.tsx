@@ -48,7 +48,7 @@ function inside(e: Element, page: DOMRect): Element {
 /** `deep`: another one lies in front of it, it goes in a moment. */
 export function Win({ s, piece, box, deep }: { s: Stands; piece: Piece; box: Box; deep: boolean }) {
   const win = useRef<HTMLDivElement>(null), [page, setPage] = useState<HTMLDivElement | null>(null), [opened, setOpened] = useState(false), first = useRef(box), size = first.current;
-  const wide = piece.wide ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, wide * (size.h / size.w || 1)))) : undefined);
+  const wide = told(piece.wide, s.args, kit()) ?? 430, high = piece.high ?? (piece.at && !piece.draw ? Math.round(Math.max(440, Math.min(1.5 * wide, wide * (size.h / size.w || 1)))) : undefined);
   const now = useRef<Shot | null>(null), goal = useRef<Shot | null>(null), run = useRef(0), at = useRef({ box, s, piece, deep }); at.current = { box, s, piece, deep };
   const stir = useRef<() => void>(() => undefined);
   const shut = !!piece.opens && !opened && !!piece.hide;

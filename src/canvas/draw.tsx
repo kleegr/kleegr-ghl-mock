@@ -43,7 +43,7 @@ const short = (name: string) => (name.length > 20 ? name.split(',')[0] : name);
 export function TwoSteps({ id, step }: { id: ID; step?: string }) {
   const s = useStore(), o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId), at = o?.stageId;
   if (!o || !p) return null; const stages = twoSteps(o, p, [step, s.plan.board.yes]), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 2 : 3), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
-  return <div className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed${moved ? ';background:#f6f1ff' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
+  return <div className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#8c26f2;box-shadow:0 0 0 1px #8c26f2${moved ? ';background:#f8f1fe' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** The whole board at once, every step a narrow column with its number on top: for "all of them", "everything in New call", "clean up my board". First names, up to nine a step; the number counts them all. */
 export function AllSteps({ id }: { id?: ID }) {

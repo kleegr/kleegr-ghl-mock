@@ -5,13 +5,16 @@
  * Every state is just as high, so the piece never jumps while somebody talks.
  */
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bot, Check, Phone as Handset, PhoneMissed, PhoneOff, Voicemail } from 'lucide-react';
+import { ArrowLeft, Bot, CalendarDays, Check, ChevronRight, CircleCheck, FileText, KanbanSquare, ListChecks, MessageSquareText, Phone as Handset, PhoneMissed, PhoneOff, RotateCcw, UserPlus, Voicemail } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { useFresh, byPress } from '@/frame/steady';
 import { cx, noName } from '@/utils';
+import { cameOf, howOf, type Came, type Kind } from './came';
+import type { LiveCall } from './call';
 import { callIn, hangUp, pickUp, sayable, talk, useCall } from './call';
 import { guest, useLive } from './live';
 import { nameOf } from './Corner';
+import { sayNo, sayYes } from './mine';
 import { useSeconds } from './Phone';
 import './big.css';
 
@@ -34,7 +37,23 @@ const tail = (t: string) => { const l = t.split(/(?<=[.!?])\s+/); let out = l.po
 /** "Address: 42 Elm Street" -> "42 Elm Street" */
 const short = (d: string) => d.replace(/^(Address|Name): /, '').replace(/^A card on the board$/, 'On your board').replace(/^Text went out$/, 'Text is out');
 
-export function BigCall({ who, soon }: { who?: string; /** A call is on its way: it doesn't offer him one of his own. */ soon?: boolean }) {
+/** Everything that came of it, three at most. What comes a moment later (he pays, he answers) slides in too. */
+function CameList({ call, callId, go, words }: { call: LiveCall; callId?: string; go?: Go; words: string }) {
+  const s = useStore(), l = cameOf({ ...call, callId }, s).slice(0, 3);
+  return <div data-tour="phone.came" className="mt-3 min-h-0 flex-1 space-y-2 overflow-hidden">{l.map((x, i) => <CameLine key={x.key} x={x} go={go} late={i + 1} callId={callId} />)}{!l.length && words && <p className="text-[21px] leading-[29px] text-ink-strong">{words}</p>}</div>;
+}
+/** Where one goes with a finger: the calendar, the text, the bill. */
+export type Go = (piece: string, args: Record<string, unknown>) => void;
+const ICON: Record<Kind, typeof Check> = { when: CalendarDays, yes: ListChecks, paid: CircleCheck, price: CircleCheck, text: MessageSquareText, todo: ListChecks, card: KanbanSquare, new: UserPlus, paper: FileText };
+const line = 'flex h-[56px] w-full items-center gap-3.5 rounded-2xl px-4 text-left';
+/** One thing that came of it. A finger opens it where it stands. */
+function CameLine({ x, go, late, callId }: { x: Came; go?: Go; late: number; callId?: string }) {
+  const I = ICON[x.kind], press = byPress(() => { if (x.piece) go?.(x.piece, x.args ?? {}); }), yes = byPress(() => { if (callId) sayYes(callId); }), no = byPress(() => { if (callId) sayNo(callId); }), open = useStore((s) => !!s.calls.find((c) => c.id === callId)?.ask && !s.calls.find((c) => c.id === callId)?.ask?.done), style = { animationDelay: `${late * 380}ms` };
+  if (x.kind === 'yes') return <span data-came="yes" className={cx('big-come', line, 'bg-brand-soft pr-2')} style={style}><b className="min-w-0 flex-1 truncate text-[18px] font-semibold">{x.words}</b>{open ? <><button type="button" className="h-11 rounded-xl px-3 text-[17px] font-semibold text-ink-strong" {...no}>No</button><button type="button" className="h-11 rounded-xl bg-brand px-4 text-[17px] font-semibold text-white" {...yes}>Yes</button></> : <Check size={25} strokeWidth={2.6} className="mr-2 shrink-0 text-good" />}</span>;
+  return <button type="button" data-came={x.kind} className={cx('big-come', line, 'bg-surface-behind active:scale-[.98]')} style={style} {...press}><I size={25} strokeWidth={2} className={cx('shrink-0', x.kind === 'paid' || x.kind === 'price' ? 'text-good' : 'text-brand')} /><b className="min-w-0 flex-1 truncate text-[20px] font-semibold">{x.words}</b>{go && x.piece ? <ChevronRight size={24} className="shrink-0 text-ink-gray" /> : <Check size={24} strokeWidth={2.6} className="shrink-0 text-good" />}</button>;
+}
+
+export function BigCall({ who, soon, go }: { who?: string; /** A call is on its way: it doesn't offer him one of his own. */ soon?: boolean; go?: Go }) {
   // the call before, still standing there for a moment, isn't this one
   const old = useRef((() => { const c = useCall.getState().call; return c?.state === 'over' ? c.id : ''; })()), any = useCall((s) => s.call), live = any && any.id !== old.current ? any : null, last = useCall((s) => s.last), seen = useRef<string>(); if (live) seen.current = live.id;
   // it's over, and stays there until something else comes
@@ -66,12 +85,13 @@ export function BigCall({ who, soon }: { who?: string; /** A call is on its way:
       <div className="-mx-1 mt-2 min-h-0 flex-1 space-y-2.5 overflow-y-auto px-1 pb-2">{call.lines.map((l, i) => <p key={i} className={cx('w-fit max-w-[88%] rounded-2xl px-3.5 py-2 text-[17px] leading-6', l.who === 'us' ? 'ml-auto rounded-tr-none bg-[#eaeffc]' : 'rounded-tl-none bg-surface-behind')}>{l.text}</p>)}</div>
       <Press plain className="mt-3" go={() => setRead(false)}><ArrowLeft size={24} />Back</Press>
     </section>);
-  if (over) return (
+  // it's over: what came of it stands there, one line each, and a finger opens it
+  if (over) { const how = howOf(call), words = last?.id === call.id ? last.summary : ''; return (
     <section data-tour="phone.call" aria-label="Call" className={box} style={{ height: HIGH }}>{head}
-      <b data-tour="phone.about" className="mt-3 block text-[34px] font-semibold leading-10">{title || 'Call ended'}</b>
-      <div className="mt-4 min-h-0 flex-1 overflow-hidden">{call.did.length ? dids(4) : last?.summary && last.id === call.id ? <p className="text-[20px] leading-7 text-ink-strong">{last.summary}</p> : null}</div>
-      {call.lines.length > 1 && <Press plain go={() => setRead(true)}>Read every word</Press>}
-    </section>);
+      <b data-tour="phone.about" className={cx('mt-2.5 block truncate font-semibold leading-[42px]', (title ?? '').length > 26 ? 'text-[22px]' : (title ?? '').length > 18 ? 'text-[26px]' : 'text-[32px]')}>{title || 'Call ended'}</b>
+      <CameList call={call} callId={last?.id === call.id ? last.callId : undefined} go={go} words={how === 'nothing' ? '' : words} />
+      {how === 'nothing' && call.way === 'in' && call.guest ? <Press green go={() => void callIn(call.contactId, { guest: true, answered: 'ai' })}><RotateCcw size={24} />Call again</Press> : call.lines.length > 1 && <button type="button" className={cx(line, 'mt-2 shrink-0 border-t border-line !rounded-none !px-1 text-[19px] font-medium text-ink-strong')} onClick={() => setRead(true)}><FileText size={24} className="shrink-0 text-ink-gray" /><span className="flex-1">Read every word</span><ChevronRight size={24} className="shrink-0 text-ink-gray" /></button>}
+    </section>); }
 
   // nobody picked up: one reads the message while it's being left
   if (call.mail) { const l = [...call.lines, ...(call.now ? [call.now] : [])].filter((x) => x.who === 'caller').pop(); return (

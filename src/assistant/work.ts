@@ -15,7 +15,7 @@ interface Step { before: ReturnType<typeof picture>; stop: boolean; /** somethin
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** The brain sometimes says "day" where a command says "when": the calendar showed today when he asked for tomorrow, and nobody noticed. */
-const TWINS = [['when', 'day', 'date'], ['who', 'customer', 'contact', 'name'], ['what', 'service', 'thing', 'title'], ['amount', 'price', 'total', 'sum'], ['words', 'text', 'message', 'body']];
+const TWINS = [['when', 'day', 'date'], ['who', 'which', 'customer', 'contact', 'name'], ['what', 'service', 'thing', 'title'], ['amount', 'price', 'total', 'sum'], ['words', 'text', 'message', 'body']];
 export function named(args: Args, needs: Record<string, string> = {}): Args {
   const has = (k: string) => k in needs || `${k}?` in needs, empty = (k: string) => args[k] === undefined || args[k] === ''; let out = args;
   for (const k of Object.keys(args)) { if (has(k) || empty(k)) continue; const to = TWINS.find((t) => t.includes(k))?.find((x) => has(x) && empty(x)); if (to) { out = { ...out, [to]: args[k] }; delete out[k]; } }

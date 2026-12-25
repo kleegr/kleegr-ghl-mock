@@ -1,5 +1,5 @@
 /** The other big pieces: which rules there are, the ready ones, making one with a sentence, who went through, a week of it, and the days it rests. The store and the players are the ones of the real pages. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Check, ChevronLeft, ChevronRight, Moon, Play, Plus, RotateCcw } from 'lucide-react';
 import { canvas } from '@/canvas/state';
 import { Stars } from '@/components/shell/TopBar';
@@ -16,6 +16,7 @@ import { hearWell } from '../brain';
 import { how } from '../builder/RunsTabs';
 import { ruleFor, somebody } from '../cast';
 import { KindIcon } from '../kinds';
+import { those } from '../many';
 import { usePlay } from '../play';
 import { Switch } from '../shared';
 import { already, makeStarter, starters } from '../starters';
@@ -27,17 +28,18 @@ import './near.css';
 const openRule = (id: ID) => { usePlay.setState({ near: id }); void canvas.show('rule', { name: id }).catch(() => undefined); };
 const Round = ({ children }: { children: React.ReactNode }) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-link">{children}</span>;
 
-/** What runs by itself, each with its switch. The one he just switched stands first. */
+/** What runs by itself, each with its switch. The ones he just asked for stand first, and so does whatever comes while he looks: a copy, a ready one, one that's back. */
 export function Rules({ first }: { first?: string }) {
-  const all = useStore((s) => s.workflows), toggle = useStore((s) => s.switchWorkflow), [whole, setWhole] = useState(false), top = useMemo(() => (first ? ruleFor(first)?.id : undefined), [first]);
-  const order = useMemo(() => { const best = ['call.missed', 'deal.stage', 'appointment.before', 'invoice.overdue', 'appointment.done'], at = (w: Workflow) => { const i = best.indexOf(w.triggers?.[0]?.kind ?? ''); return (w.id === top ? -9 : 0) + (i < 0 ? 9 : i) + (w.show ? 3 : 0) + (/no answer|isn't signed|waits/i.test(w.name) ? -0.5 : 0); }; const l = [...all].filter((w) => w.steps?.length).sort((a, b) => at(a) - at(b)), kinds = new Set<string>(), one: Workflow[] = [], rest: Workflow[] = []; for (const w of l) { const k = w.triggers?.[0]?.kind ?? ''; (kinds.has(k) ? rest : one).push(w); kinds.add(k); } return [...one, ...rest].map((w) => w.id); }, [top, all.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const rows = order.map((id) => all.find((w) => w.id === id)).filter((w): w is Workflow => !!w), show = whole ? rows : rows.slice(0, 4);
+  const all = useStore((s) => s.workflows), toggle = useStore((s) => s.switchWorkflow), [whole, setWhole] = useState(false), there = useRef(new Set(all.map((w) => w.id))), top = useMemo(() => { const l = first ? those(first) : []; return l.length === all.length ? [] : (l.length ? l : first ? [ruleFor(first)].filter((w): w is Workflow => !!w) : []).map((w) => w.id); }, [first]); // eslint-disable-line react-hooks/exhaustive-deps
+  const order = useMemo(() => { const best = ['call.missed', 'deal.stage', 'appointment.before', 'invoice.overdue', 'appointment.done'], at = (w: Workflow) => { const i = best.indexOf(w.triggers?.[0]?.kind ?? ''); return (!there.current.has(w.id) ? -99 : top.includes(w.id) ? -30 : 0) + (i < 0 ? 9 : i) + (w.show ? 3 : 0) + (/no answer|isn't signed|waits/i.test(w.name) ? -0.5 : 0); }; const l = [...all].filter((w) => w.steps?.length).sort((a, b) => at(a) - at(b)), kinds = new Set<string>(), one: Workflow[] = [], rest: Workflow[] = []; for (const w of l) { const k = w.triggers?.[0]?.kind ?? ''; (kinds.has(k) ? rest : one).push(w); kinds.add(k); } return [...one, ...rest].map((w) => w.id); }, [top, all.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = order.map((id) => all.find((w) => w.id === id)).filter((w): w is Workflow => !!w), show = whole ? rows : rows.slice(0, 4), on = rows.filter((w) => w.status === 'published').length;
   return (
     <div data-real data-tour="automations.nearList" className="flex flex-col bg-surface" style={{ width: WIDE, height: whole ? 350 : undefined }}>
-      <Head>Runs by itself</Head>
+      <div className="flex items-center justify-between pr-4"><Head>Runs by itself</Head><b key={on} className="near-turn pt-3.5 text-[17px] font-semibold tabular-nums text-good">{on} on</b></div>
+      {!rows.length && <p className="grid h-[150px] place-items-center px-6 text-center text-[17px] leading-6 text-ink-muted">Nothing runs by itself now.</p>}
       <ul className={cx('min-h-0 px-2 pb-2', whole && 'flex-1 touch-pan-y overflow-y-auto overscroll-contain')}>
         {show.map((w) => { const on = w.status === 'published'; return (
-          <li key={w.id} data-id={w.id} className="flex min-h-[60px] items-center gap-3 border-t border-line px-2">
+          <li key={w.id} data-id={w.id} className="near-in flex min-h-[60px] items-center gap-3 border-t border-line px-2">
             <button type="button" onClick={() => openRule(w.id)} className="flex min-w-0 flex-1 touch-manipulation items-center gap-3 py-1.5 text-left"><KindIcon trigger={w.triggers?.[0]?.kind} size={38} className={on ? '' : 'opacity-50 grayscale'} /><span className="min-w-0 flex-1"><span className={cx('line-clamp-2 text-[17px] font-semibold leading-[21px]', on ? 'text-ink' : 'text-ink-gray')}>{w.name}</span></span></button>
             <span className="near-switch"><Switch on={on} onChange={(x) => toggle(w.id, x)} label={on ? `Switch off ${w.name}` : `Switch on ${w.name}`} /></span>
           </li>); })}
