@@ -61,7 +61,9 @@ export function Low() {
   const goes = useRef<Goes>(); goes.current ??= new Goes({
     run: (name, args, signal, still) => talk()!.work.run(name, args, signal, still), busy: () => !!talk()?.work.busy, messages: () => useStore.getState().messages, heard: (f) => useStore.subscribe((x, was) => { if (x.messages !== was.messages) f(); }),
     says: setSays, title: setTitle, alone: () => useAlone.getState().mode === 'empty', above: () => above.current, who: () => useStore.getState().visitor, clean: () => { dropCall(); useLive.getState().hide(); Hand.rest(); },
-    noted: (x) => talk()?.memory.turns.push({ who: 'screen', text: `he threw a paper from his desk into it: done: ${x}` }), done: (p, still, rush) => { if (p.look === 'bill') pays(p, still); const l = p.orders[p.orders.length - 2]; if (p.look === 'chat' && Array.isArray(l) && !rush) void beside(p, l[0], still); },
+    noted: (x) => talk()?.memory.turns.push({ who: 'screen', text: `he threw a paper from his desk into it: done: ${x}` }), done: (p, still, rush) => {
+      if (useAlone.getState().mode !== 'empty' && (talk()?.get().state ?? 'rest') !== 'rest') (window as unknown as { klLeads?: { tell?: (x: string, id: null) => void } }).klLeads?.tell?.(p.then(), null); /* the voice is on: she says it too */
+      if (p.look === 'bill') pays(p, still); const l = p.orders[p.orders.length - 2]; if (p.look === 'chat' && Array.isArray(l) && !rush) void beside(p, l[0], still); },
   });
   /** One paper goes up. */
   const up = useCallback(async (p: Paper, quick = false) => {

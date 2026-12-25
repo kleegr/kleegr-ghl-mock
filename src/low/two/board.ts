@@ -48,7 +48,7 @@ async function does(x: Switch): Promise<boolean> {
   for (let i = 0; i < 3 && !did && my === turn; i++) { begins(); a = x.act(times[x.key] ?? 0); times[x.key] = (times[x.key] ?? 0) + 1; if (!a) break; doing = { x, a, wrote: false }; if (a.first) say(a.first); did = await plays(a, my); if (!did && my === turn) fails(); }
   if (my !== turn) return false; doing = undefined; if (!did || !a) { put({ busy: '' }); say(''); owes(900); return false; }
   counts(); put((s) => ({ busy: '', line: a.says(did), by: '', did: { ...s.did, [x.key]: a.tile(did) } }));
-  if (get().alone) return true; if (useAlone.getState().mode === 'his') Alone.here(); // it just did something for him: he's looking, not gone
+  if (get().alone) return true; if (hears()) (window as unknown as { klLeads?: { tell?: (x: string, id: null) => void } }).klLeads?.tell?.(a.says(did), null); /* the voice is on: she says it too */ if (useAlone.getState().mode === 'his') Alone.here(); // it just did something for him: he's looking, not gone
   if (!owes(1300) && four().every((y) => get().on[y.key])) soon = setTimeout(() => { if (my === turn && !hears()) void goesOn(); }, 3600); return true;
 }
 /** The next one that waits, after he had time to look at this one. */
@@ -84,6 +84,8 @@ export const board = {
   turns() { if (twice('turns')) return; if (alone || !doing) { stops(); put({ busy: '' }); } put((s) => ({ side: s.side ? 0 : 1, line: '', by: '' })); },
   /** Everything dark, for somebody new or another business. */
   dark(line = '') { stops(); owed = []; times = {}; forget(); forgets(); put({ ...EMPTY, line }); },
+  /** He told what bothers him, and here's a switch for that (visit/ideas.ts): the first of these that's there and still off goes on. */
+  takes(l: string[]): boolean { const mine = all(), x = l.map((k) => mine.find((y) => y.key === k)).find((y) => y && !get().on[y.key]); if (!x) return false; const side = boards()[0].includes(x) ? 0 : 1; if (side !== get().side) put({ side }); board.press(x); return true; },
   /** By voice: "switch on the bills". The name of the one it flipped, or nothing. */
   say(words: string): string { const w = words.toLowerCase(), mine = all(), hit = mine.map((x) => ({ x, n: `${x.name} ${x.also ?? ''}`.toLowerCase().split(/[^a-z]+/).filter((y) => y.length > 3 && !/^(answer|send|give|with|back|missing|tell|them|where)$/.test(y) && w.includes(y.replace(/s$/, ''))).length })).sort((a, b) => b.n - a.n)[0]; if (!hit?.n) { if (!/\b(all|every\w*|both)\b/.test(w)) return ''; board.all(!/\boff\b|\bstop\b/.test(w)); return 'all of them'; } const no = /\boff\b|\bstop\b/.test(w); if (!!get().on[hit.x.key] === !no) return hit.x.name; const side = boards()[0].includes(hit.x) ? 0 : 1; if (side !== get().side) put({ side }); board.press(hit.x); return hit.x.name; },
 };

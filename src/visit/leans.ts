@@ -3,6 +3,7 @@
  * he presses under the desktop, what he told. Whoever brings the next thing asks here first: the one nearest to that. Nothing is asked, nothing is counted in front of him, and
  * another business begins from zero. On window for the ideas: `klLeans.to('owe')`, `klLeans.next(['bill', 'day'])`, `klLeans.order(list, x => x.place)`.
  */
+import { nav } from '@/canvas/state';
 import type { Place } from './walk.hears';
 
 /** What lies beside what: whoever cares for missed calls cares for WhatsApp too, and after the bill comes who still owes. */
@@ -26,3 +27,8 @@ export const leans = {
   forget() { n.clear(); },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klLeans: leans });
+/** He says nothing, but he opens a page in the Kleegr above with his own finger, and stays on it: that's what he cares for. Pages that come by themselves don't count. */
+if (typeof document !== 'undefined') document.addEventListener?.('pointerdown', (e) => {
+  if (!e.isTrusted || !(e.target as Element | null)?.closest?.('[data-shell]')) return; const was = nav.path();
+  setTimeout(() => { const now = nav.path(), k = now.split('?')[0] !== was.split('?')[0] || (now !== was && /tab=/.test(now)) ? leans.page(now) : undefined; if (k) setTimeout(() => { if (nav.path() === now) leans.to(k, 1); }, 1600); }, 500);
+}, { capture: true, passive: true });
