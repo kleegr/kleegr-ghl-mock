@@ -29,7 +29,7 @@ const calm = (not: string) => { const s = S(), busy = new Set(s.conversations.ma
 /** What they wrote, so short that one reads it in passing. */
 const asked = (line: string) => { let out = ''; for (const x of line.replace(/^>\s*/, '').replace(/^(hi|hello)[,.!]?\s+/i, '').split(/(?<=[.?!])\s+/)) { if (out && words(`${out} ${x}`) > 10) break; out = `${out} ${x}`.trim(); } return out.replace(/[.,]$/, ''); };
 /** The sentence of the answer that asks back. */
-const clever = (line = '') => { const l = line.split(/(?<=[.?!])\s+/); return l.find((x) => x.endsWith('?') && words(x) < 10) ?? l[0] ?? ''; };
+const clever = (line = '') => { const l = line.split(/(?<=[.?!])\s+/); const q = l.find((x) => x.endsWith('?')) ?? '', half = q.replace(/,? (?:and|or) .*$/, '?'); return q && words(q) < 10 ? q : words(half) > 2 && words(half) < 10 ? half : l[0] ?? ''; };
 const dollars = (who: string) => { const s = S(), c = s.contacts.find((x) => name(x) === who), v = s.invoices.filter((i) => i.contactId === c?.id && i.status === 'paid').sort((a, b) => +new Date(b.paidAt ?? 0) - +new Date(a.paidAt ?? 0))[0]; return v ? `$${Math.round(v.total).toLocaleString('en-US')}` : ''; };
 
 /** What comes after the talk in his trade's own example. */

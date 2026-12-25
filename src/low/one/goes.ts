@@ -103,7 +103,7 @@ export const day = {
   /** Another business stands above, or another visitor stands in front of it: his day begins in the morning. */
   fits() { const w = `${S().visitor}|${String(S().plan.kit ?? '')}`; if (!alive || w === whose) return; const first = !whose; whose = w; hours = hoursOf(); ran = []; on = -1; turn++; stop.abort(); set({ to: FROM - 60, ms: 0, say: '', did: '', his: false, over: false, own: !round && !first && !!S().plan.kit }); round = false; clearTimeout(timer); timer = setTimeout(() => void begins(), 350); },
   /** He signs up: the day stands still under it, and what was going on ends its sentence when he's back. */
-  waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on > 0 && get().say) void hour(on, 400); else if (alive) next(HIS / 2); },
+  waits(yes: boolean) { if (yes) { turn++; stop.abort(); clearTimeout(timer); } else if (alive && on > 0 && get().say) void hour(on, 400); else if (alive && on >= 0) next(HIS / 2); },
   /** An order or a page of his own: the hour that was going on ends here, not a word more about it. */
   leaves() { if (!alive) return; turn++; stop.abort(); set({ say: '', did: '', his: true, over: false }); next(LOOKS); },
   /** His finger is in the Kleegr above: no other hour comes. What was going on may end, unless he went to another page. */
