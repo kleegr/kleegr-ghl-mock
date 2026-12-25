@@ -90,7 +90,7 @@ export function Asks() {
           <section key={key} data-tour="close.card" className="ak-card" data-view={key}>{n > 0 && <span className="ak-far"><u style={{ width: `${Math.round(n * 100)}%` }} /></span>}{!done(v.step) && <button type="button" data-tour="close.x" aria-label="Close" className="ak-x" onClick={leave}><X size={48} strokeWidth={1.8} /></button>}{body}</section>
         </div>
       </Place>
-      {field && <Place part="asks" className="ak-keys" style={{ top: 1065, height: 420 }}><div style={{ zoom: field === 'phone' ? 1.32 : 1.23 }}><Keys kind={field} value={v[field]} now={() => useClose.getState()[field]} onChange={(x) => write(field, x)} /></div></Place>}
+      {field && <Place part="asks" className="ak-keys" style={{}}><div style={{ zoom: field === 'phone' ? 1.32 : 1.23 }}><Keys kind={field} value={v[field]} now={() => useClose.getState()[field]} onChange={(x) => write(field, x)} /></div></Place>}
       {idle > ASKED && !done(v.step) && useAlone.getState().mode === 'off' && <Place part="asks" className="ak-still" style={{ top: 0, height: '100%' }}><button type="button" onClick={() => put({})}>Still there?</button></Place>}
     </>);
 }
