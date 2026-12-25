@@ -72,6 +72,8 @@ export const Alone = {
   next() { mine = true; voice()?.next(); mine = false; waits(); },
   /** Somebody else made it fresh (the voice, or the small arrow on top): then it's empty here too. */
   fresh() { if (get().mode !== 'off' && !mine) waits(); },
+  /** He pressed on the first screen before the page was there (src/start.tsx). */
+  here() { since = finger = now(); if (get().mode === 'empty') set({ mode: 'his', left: 0 }); },
   /** Nothing built, nothing typed: nothing to ask before it starts over. */
   plain: () => get().mode !== 'off' && !useCanvas.getState().stands.length && !useCanvas.getState().whole && !useCanvas.getState().mine && !useVisit.getState().on && !useFrame.getState().signs,
   end() { stop?.(); turn++; set({ mode: 'off' }); },
