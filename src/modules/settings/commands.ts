@@ -3,6 +3,7 @@ import { Problem, type Command, type Ctx } from '@/assistant/types';
 import { alike, sameWords } from '@/parts/near';
 import { AREAS, rightsOf, type Area } from '@/store/settings';
 import type { User } from '@/types';
+import { colorOf } from '@/modules/sites/builder';
 
 const str = (v: unknown) => String(v ?? '').trim();
 const ME = /^(me|mine|myself|my own|the owner|back|i)$/i;
@@ -24,6 +25,12 @@ function areas(words: string): { ids: string[]; names: string[] } {
 }
 
 export const commands: Command[] = [
+  { name: 'business.look', does: 'his own color and his name on everything his customers get: the bill, the paper to sign, the web page, the logo with his letters. "Our color is dark red", "it\'s Weiss Kitchens with a K"', needs: { 'color?': 'his color, in a word', 'name?': 'the business\'s name, spelled right', 'letters?': 'the one to three letters on his logo' },
+    run(a, c) {
+      const s = c.store(), color = str(a.color) ? colorOf(str(a.color)) : undefined, name = str(a.name).slice(0, 60), letters = str(a.letters).replace(/[^\p{L}\p{N}&]/gu, '').slice(0, 3).toUpperCase(); if (str(a.color) && !color) throw new Problem(`Which color is ${str(a.color)}?`); if (!color && !name && !letters) throw new Problem('What\'s your color?');
+      const papers = s.account.billing?.papers; s.setAccount({ ...(name ? { name } : {}), ...(letters ? { logoText: letters } : {}), ...(color ? { color, ...(papers ? { billing: { ...s.account.billing, papers: Object.fromEntries(Object.entries(papers).map(([k, x]) => [k, x && { ...x, line: undefined, pay: undefined }])) } } : {}) } : {}) });
+      return { did: [name && `the name is ${name} everywhere`, letters && `${letters} stands on the logo`, color && `${str(a.color).toLowerCase()} is on the logo, the bills, the papers and the pages`].filter(Boolean).join('. ') };
+    } },
   { name: 'staff.may', does: 'he asks whether his people see everything ("can I hide the money from my driver?", "she should only see her own customers"): says what one person may open and what not. It holds at once', needs: { who: 'the name, or what the person does: driver, secretary', 'hide?': 'what this person shouldn\'t see: money, customers, reports, settings... with ; between', 'show?': 'what this person may see again', 'own?': 'yes = only what\'s given to this person' }, screen: '/settings/staff',
     async run(a, c) {
       const u = person(c, str(a.who)), s = c.store(), r = rightsOf(s, u), hide = str(a.hide) ? areas(str(a.hide)) : undefined, show = str(a.show) ? areas(str(a.show)) : undefined, own = str(a.own) ? /yes|true|only|own/i.test(str(a.own)) : undefined;

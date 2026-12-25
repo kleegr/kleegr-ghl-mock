@@ -137,7 +137,7 @@ const CONTRACTOR: Troubles = {
         { sight: { talk: 'Steven Walsh' }, touch: 'answer',
           first: 'You know this text.', then: 'There\'s always a truck.', asks: 'How many people do you call now?', picks: [{ say: 'Move the days' }, { say: 'Three, four people' }],
           or: ['This one everybody has on his phone.'],
-          moves: [{ do: 'message.comes-in', with: { who: 'Steven Walsh', words: 'Can\'t come next Wednesday, my truck broke down. The day after?', channel: 'whatsapp' } }] },
+          moves: [{ do: 'message.comes-in', with: { who: 'Steven Walsh', words: 'Can\'t make it for the tile, my truck broke down. One day later ok?', channel: 'whatsapp' } }] },
         { sight: { own: 'Weiss, kitchen', most: 3 }, touch: 'drag',
           first: 'Now watch the days.', then: 'He moves, everybody after him moves.', asks: 'Should they all get a text?', picks: [{ say: 'Text them all' }, { say: 'Wait' }],
           or: ['One truck, and your whole week walks.'],

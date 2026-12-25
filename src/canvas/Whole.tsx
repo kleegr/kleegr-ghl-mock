@@ -4,7 +4,7 @@
  * the menu, one after the other. Nothing else is in it: the rest sleeps until he asks for it.
  */
 import { useEffect } from 'react';
-import { BUILD, END, HIS, WIDE } from '@/frame/parts';
+import { HIS, WIDE } from '@/frame/parts';
 import { real } from '@/frame/eyes';
 import { kit, pieces, told } from './list';
 import { useCanvas } from './state';
@@ -14,7 +14,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), EASE =
 /** Where the whole screen will stand, in points of the canvas. Without the tall frame the canvas is the page itself. */
 function end(cv: HTMLElement) {
   if (!document.documentElement.classList.contains('kl-frame')) return { x: 0, y: 0, z: cv.offsetWidth / HIS.W };
-  const y = (l: typeof END) => { let n = 0; for (const p of l) { if (p.part === 'page') return n; n += p.high ?? 0; } return n; }; return { x: 0, y: y(END) - y(BUILD), z: WIDE / HIS.W };
+  return { x: 0, y: 0, z: WIDE / HIS.W };
 }
 /** His pages keep quiet: the tool bars and all he never asked about sleep, as long as this is his own Kleegr. */
 export function Quiet({ path }: { path: string }) {

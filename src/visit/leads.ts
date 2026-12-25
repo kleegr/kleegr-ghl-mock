@@ -9,7 +9,7 @@ import { tradeOf } from '@/assistant/ready';
 import { nowIndustry } from '@/store/industry';
 import { spoken } from '@/assistant/time';
 import type { Lead, Talk } from '@/assistant/talk';
-import { canvas, LINE } from '@/canvas/state';
+import { canvas, LINE, useCanvas } from '@/canvas/state';
 import { picked } from '@/canvas/Canvas';
 import { WANTS, type Piece, type Want } from '@/data/industries/troubles';
 import { useCall } from '@/people/call';
@@ -45,7 +45,7 @@ export class Leads implements Lead {
   private voice() { return this.talk.line.on; }
   /** The empty screen, for whoever comes next. */
   begin() { this.reset(); this.now_ = 'want'; touch.on(() => void this.form('type')); touch.empty(); this.ask(LINE, WANTS.map((x) => x.pick)); picked.on = (say) => this.press(say); visit.voice(this.says); clearInterval(this.clock); this.clock = setInterval(() => this.tick(), 200); }
-  end() { this.reset(); this.now_ = 'off'; visit.voice(); touch.off(); clearInterval(this.clock); }
+  end() { this.reset(); this.now_ = 'off'; visit.voice(); touch.off(); clearInterval(this.clock); useCanvas.setState({ voice: false }); }
   private reset() { this.turn++; clearTimeout(this.hush); Object.assign(this, { picks: [], want: '', his: '', trade: '', here: undefined, kept: '', no: 0, first: true, when: '', later: '', held: false, finger: false, got: '', all: '', used: '', words: '', taken: '', id: null, nudged: 0, asked: 0, goon: 0, stir: now(), began: 0, voiced: false }); }
   private ask(line: string, picks: string[]) { this.picks = picks; canvas.ask(line, picks); }
   /** What can be picked right now. */
@@ -125,7 +125,7 @@ export class Leads implements Lead {
   private times = new Map<Piece, number>(); private voiced = false;
 
   /** A customer calls, and the office's own AI picks up. She never calls anybody herself: he is the customer, or he listens. */
-  private async phone() { const my = this.begins('phone'); this.when = ''; this.ask('', [DEMO]); if (!(await this.say('phone.lead', my))) return; await this.pause(350); this.ask('', ['Call', 'Let me listen', DEMO]); await this.say('phone.ask', my); if (my === this.turn) this.asked = now(); }
+  private async phone() { const my = this.begins('phone'); this.when = ''; this.ask('', []); if (!(await this.say('phone.lead', my))) return; await this.pause(350); if (my !== this.turn) return; this.ask('', ['Call', 'Let me listen', DEMO]); await this.say('phone.ask', my); if (my === this.turn) this.asked = now(); }
   private async ring(listens: boolean) {
     const my = this.begins('call'); this.ask('', []); if (listens) { if (!(await this.say('phone.listen', my))) return; this.now_ = 'story'; this.after(await visit.to('phone')); return; }
     const r = await this.talk.work.run('call.comes-in', { answered: 'himself', why: '' }, new AbortController().signal); this.log('does', r.did || r.say); if (!r.ok && my === this.turn) { this.now_ = 'story'; await visit.rang(); }
@@ -165,7 +165,7 @@ export class Leads implements Lead {
 
   /** Five times a second: did he finish, does it have to go on, is he still there? */
   private tick() {
-    const t = now(), k = this.pace, line = this.talk.line; if (!this.voice()) { this.stir = t; return; } const quiet = t - Math.max(this.wordsAt, this.saidAt);
+    const t = now(), k = this.pace, line = this.talk.line; if (useCanvas.getState().voice !== this.voice()) useCanvas.setState({ voice: this.voice() }); if (!this.voice()) { this.stir = t; return; } const quiet = t - Math.max(this.wordsAt, this.saidAt);
     if (this.held && quiet > 1300 * k && line.level() < 0.04 && !this.talk.thinks) { this.held = false; this.stir = t; }
     if (this.finger || this.now_ === 'form' || this.now_ === 'free' || this.now_ === 'call' || this.talk.thinks || visit.busy || !this.asked) { this.stir = t; return; } if (this.saidAt > this.stir) this.stir = this.saidAt; const still = t - Math.max(this.stir, this.asked);
     // the brain understood what he does, and opened it

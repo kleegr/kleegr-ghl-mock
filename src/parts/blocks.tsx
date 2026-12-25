@@ -25,7 +25,7 @@ const GRAY = 'text-ink-gray';
 /** Quiet colors for the choices of a field, always the same one for the same place in the row. */
 const TONE = ['bg-brand-soft text-brand-link', 'bg-warn-soft text-warn', 'bg-good-soft text-good', 'bg-ai-soft text-ai', 'bg-surface-behind text-ink-strong', 'bg-bad-soft text-bad'];
 export const toneOf = (src: Source, f: ListField, v: Value) => {
-  const w = String(v).toLowerCase(); if (/expired|late|overdue|lost|cancel|missing|refused|no show|urgent/.test(w)) return TONE[5]; if (/approved|done|paid|good|closed|complete|won|signed|accepted|showed|delivered|ready/.test(w)) return TONE[2];
+  const w = String(v).toLowerCase(); if (/expired|\blate\b|overdue|lost|cancel|missing|refused|no show|urgent/.test(w)) return TONE[5]; if (w === 'later') return TONE[4]; if (/didn't|not covered|stopped/.test(w)) return TONE[5]; if (/approved|done|paid|good|passed|issued|closed|complete|won|signed|accepted|showed|delivered|ready/.test(w)) return TONE[2];
   if (/draft|archiv|low/.test(w)) return TONE[4]; if (/wait|applied|pending|watch|hold|progress|in work|sent/.test(w)) return TONE[1]; return TONE[Math.max(0, choices(src, f).indexOf(String(v))) % 5];
 };
 export const Pill = ({ tone, children }: { tone: string; children: ReactNode }) => <span className={cx('inline-flex h-[22px] max-w-full items-center truncate rounded-full px-2 text-xs font-medium', tone)}>{children}</span>;

@@ -8,7 +8,7 @@ import { isOpen } from './lib/words';
 const of = <T extends { contactId: string }>(l: T[], a: Args, k: Kit, good: (x: T) => boolean): T | undefined => { const c = k.person(a.who), w = String(a.what ?? '').toLowerCase(), mine = l.filter((x) => x.contactId === c.id), said = w ? mine.find((x) => `${(x as { title?: string }).title ?? ''} ${(x as { name?: string }).name ?? ''}`.toLowerCase().includes(w)) : undefined; return said ?? mine.find(good) ?? mine[0] ?? (a.who ? undefined : l.find(good) ?? l[0]); };
 const BILL = '[data-tour="payments.invoiceDetail"]', LIST = '[data-tour="payments.invoiceList"]', LINE = '[data-tour="payments.invoiceRow"]';
 /** One bill: what it's for, how much, how long. */
-const BARE = `${BILL} [data-record-top] > button,${BILL} [data-record-top] > span:not(:last-of-type),${BILL} [data-record-top] > div,${BILL} [data-paper-side],${BILL} [data-facts] > *:not(:first-child),[data-cents]`;
+const BARE = `${BILL} [data-record-top] > button,${BILL} [data-record-top] > span:not(:last-of-type),${BILL} [data-record-top] > div,${BILL} [data-paper-side],${BILL} [data-facts] > *:not(:first-child),${BILL} [data-facts] > * > div:first-child,${BILL} [data-facts] [data-tour="payments.due"] ~ *,[data-cents]`;
 /** Who owes, one under the other: the name, the dollars, how it stands. */
 const ROWS = `${LIST} > :not(:has(table)),${LIST} thead,${LINE} td:last-child,${LINE} td:first-child > span > :first-child,[data-cents]`;
 const gone = <p className="p-10 text-center text-base text-ink-muted">Nothing to sign or pay right now.</p>;
@@ -21,7 +21,7 @@ export const pieces: Piece[] = [
     hide: (a) => `${ROWS},${LINE}:nth-child(n+${(Number(a.most) || 5) + 1})`, look: { [`${LIST} table`]: 'min-width:0', [`${LINE} td:first-child > span > .min-w-0`]: 'display:flex;flex-direction:column-reverse', [`${LINE} [data-who]`]: 'font-size:15px;line-height:21px;color:rgb(var(--ink));font-weight:500', [`${LINE} td:first-child button`]: 'font-size:13px;color:rgb(var(--ink-gray));font-weight:400' },
     end: { hide: '[data-tour="payments.tabs"],[data-tour="payments.summary"]' },
     try: 'press one, his bill opens', for: ['invoice.owing', 'invoice.remind', 'invoice.paid', 'invoice.*'], next: ['talk', 'invoice.card'] },
-  { name: 'paper.sign', shows: 'the paper the customer signs with the finger, or a signed one', needs: { 'who?': 'the customer', 'what?': 'a word of its title: that one, signed or not' }, at: '/documents', wide: 400,
+  { name: 'paper.sign', shows: 'the paper the customer signs with the finger, or a signed one', needs: { 'who?': 'the customer', 'what?': 'a word of its title: that one, signed or not' }, at: '/documents', wide: 400, head: 'h2', hide: (a, k) => (of(k.s.papers, a, k, (x) => x.status === 'waiting')?.status === 'completed' ? '[data-paper-head],[data-tour="payments.phoneResult"]' : ''), look: { h2: 'margin-top:0', '.whitespace-pre-line': 'line-height:21px;margin-top:12px' },
     draw: (a, k) => { const p = of(k.s.papers, a, k, (x) => x.status === 'waiting'); return p ? <Theirs kind="paper" id={p.id} /> : gone; },
     try: 'be the customer: sign with your finger and press Sign', for: ['paper.sign', 'paper.make', 'paper.look'], next: ['deal.board', 'invoice.pay'] },
   { name: 'estimate.yes', shows: 'the price as the customer gets it, with one button to say yes', needs: { 'who?': 'the customer' }, at: '/payments?tab=estimates', wide: 400,

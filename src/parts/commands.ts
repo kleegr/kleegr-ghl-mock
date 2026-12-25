@@ -14,6 +14,7 @@ import { fieldsFrom, reminds, valueFrom } from './fit';
 import { findParts, madeInfo, outNow, type Hit } from './find';
 import { alike, sameWords } from './near';
 import { waits } from './uses';
+import { hisMenuNow, onlyThese } from './his';
 import { allParts, keyOf, partById, partId, placeOf } from './registry';
 import { onScreen } from './seen';
 import { nameOf, source, sourceByWords, show, titleOf } from './source';
@@ -36,7 +37,7 @@ const more = (c: Ctx) => { const s = c.store(), now = menuOf(s.parts, s.lists, s
 const groupMeant = (c: Ctx, w: string) => { const h = findParts(c.store(), w, 'menu', here()).find((x) => x.info.id.startsWith('menu')); if (!h || h.score <= 1 || !h.info.id.startsWith('menu/')) return undefined;
   const s = c.store(), k = keyOf(h.info.id), itself = s.parts.filter((p) => p.out && p.id === h.info.id), pages = s.parts.filter((p) => p.out && p.id.startsWith(`menu.${k}/`)), some = NAV.find((g) => g.id === k)?.path || menuOf(s.parts.filter((p) => !itself.includes(p)), s.lists, s.made, s.pins).groups.some((g) => g.id === k);
   return { id: h.info.id, name: h.info.name, gone: itself.length && some ? itself : [...itself, ...pages] }; };
-const left = (c: Ctx) => { const l = menuNow(c).groups.map((g) => g.label); return `In the menu: ${l.join(', ')}, Settings`; };
+const left = (c: Ctx) => { const his = hisMenuNow(c.store()); if (his) return `In his menu: ${his.lines.map((p) => p.label).join(', ') || 'nothing yet'}`; const l = menuNow(c).groups.map((g) => g.label); return `In the menu: ${l.join(', ')}, Settings`; };
 
 /** The piece he means. Not on this page, and he said where: that page opens first. */
 async function find(c: Ctx, what: string, where: string): Promise<Hit | undefined> {
@@ -133,7 +134,7 @@ export const commands: Command[] = [
       const s = c.store(), stay = str(a.what).split(/\s*(?:;|,|\band\b)\s*/i).filter(Boolean).map((w) => findParts(s, w, 'menu', here()).find((h) => h.info.id.startsWith('menu'))?.info).filter((x): x is NonNullable<typeof x> => !!x); if (!stay.length) throw new Problem('Which few things should stay?'); stirs('menu/only'); s.showWhole(false); s.putBack(s.parts.filter((p) => waits(p) && stay.some((x) => x.id === p.id || p.id.startsWith(`menu.${keyOf(x.id)}/`))).map((p) => p.id));
       const groups = new Set(stay.map((p) => (p.id.startsWith('menu/') ? keyOf(p.id) : placeOf(p.id).slice(5)))), all = allParts(); s.takeOut(all.filter((p) => p.id.startsWith('menu/') && !p.fixed && !groups.has(keyOf(p.id))));
       for (const g of groups) { const pages = stay.filter((p) => placeOf(p.id) === `menu.${g}`); if (stay.some((p) => p.id === `menu/${g}`) || !pages.length) continue; const roots = menuNow(c).groups.find((x) => x.id === g)?.pages.map((p) => partId(`menu.${g}`, p.path)) ?? []; s.takeOut(roots.filter((id) => !pages.some((p) => p.id === id)).map((id) => partById(id)).filter((p): p is NonNullable<typeof p> => !!p)); }
-      c.store().pins.forEach((p) => c.store().pin(p.id, false)); stay.forEach((p) => { if (p.id.startsWith('menu.')) c.store().pin(keyOf(p.id)); }); await leave(c); const m = menuNow(c); return { did: `left: Dashboard, ${stay.map((p) => p.name).join(', ')}. Everything else is out, nothing is lost. Pinned: ${m.pinned.map((p) => p.label).join(', ')}` };
+      c.store().pins.forEach((p) => c.store().pin(p.id, false)); stay.forEach((p) => { if (p.id.startsWith('menu.')) c.store().pin(keyOf(p.id)); }); onlyThese(stay.map((p) => (p.id.startsWith('menu.') ? keyOf(p.id) : NAV.find((g) => g.id === keyOf(p.id))?.path ?? NAV.find((g) => g.id === keyOf(p.id))?.pages[0]?.path ?? '/'))); await leave(c); const m = menuNow(c); return { did: `left: Dashboard, ${stay.map((p) => p.name).join(', ')}. Everything else is out, nothing is lost. Pinned: ${m.pinned.map((p) => p.label).join(', ')}` };
     } },
   { name: 'list.put', does: 'writes a line into one of his own lists, or changes one that\'s there', needs: { list: 'its name', values: '"Van: Van 2; Who: Lipa"', 'which?': 'the line to change, by any word in it. Nothing = a new line' },
     async run(a, c) {

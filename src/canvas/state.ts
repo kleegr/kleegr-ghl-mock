@@ -9,15 +9,15 @@ import type { Args, Piece, Stands, Where } from './types';
 export interface Touch { piece: string; what: string; at: number }
 interface State {
   /** The middle is the canvas, not the whole Kleegr. */ on: boolean;
-  stands: Stands[]; line: string; picks: string[];
+  stands: Stands[]; line: string; picks: string[]; /** Her question to the picks, only while nobody talks. */ asks: string; /** She talks right now (leads.ts says so): then nothing of it is written. */ voice: boolean;
   /** The first piece rests and nobody touched it yet. */ invite: boolean; touch: Touch | null; /** his finger is on it right now */ finger: boolean;
   /** The end: all of Kleegr grows out of his pieces. */ whole: '' | 'comes' | 'there';
   /** The addresses of his pieces: only these stand in his menu at the end. null = the whole menu. */ mine: string[] | null;
   /** And how each of his pages stood there. */ kept: Record<string, { name: string; args: Args }>;
 }
 export const LINE = 'Tell me what you want.';
-const EMPTY = { stands: [], line: LINE, picks: [], invite: false, touch: null, finger: false, whole: '', mine: null, kept: {} } satisfies Partial<State>;
-export const useCanvas = create<State>()(() => ({ on: false, ...EMPTY }));
+const EMPTY = { stands: [], line: LINE, picks: [], asks: '', invite: false, touch: null, finger: false, whole: '', mine: null, kept: {} } satisfies Partial<State>;
+export const useCanvas = create<State>()(() => ({ on: false, voice: false, ...EMPTY }));
 const get = useCanvas.getState, set = useCanvas.setState, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export const bare = (p = '') => p.split(/[?#]/)[0].replace(/\/$/, '') || '/';
 
@@ -36,12 +36,13 @@ const back = (l: Stands[], keep: number): Stands[] => { const rest = l.filter((x
 /** Until it rests, so that the next sentence never runs into it. */
 async function rests(id: number, visitor: number) { for (let i = 0; i < 60; i++) { await wait(50); const s = get().stands.find((x) => x.id === id); if (!s || s.there || useStore.getState().visitor !== visitor) return !!s?.there; } return false; }
 
+/** From now on it's about this one: a word on a job's card, or a name. */
+function about(who: unknown, k: ReturnType<typeof kit>): string | undefined { const w = String(who).trim().toLowerCase(), o = k.s.opportunities.find((x) => x.id === who) ?? k.s.opportunities.find((x) => x.name.toLowerCase().includes(w)); if (o) last.who = o.contactId; else k.person(who); return o?.id; }
 export interface Shown { ok: boolean; sees: string; finger: string; next: string[] }
 async function bring(p: Piece, args: Args): Promise<Shown> {
-  const k = kit(), path = told(p.at, args, k), visitor = useStore.getState().visitor, l = get().stands;
-  if (args.who && !p.part && !p.ready) k.person(args.who);      // he named somebody: it's not the one from before
+  const k = kit(), it = p.needs && args.who && Object.keys(p.needs).some((n) => /^who/.test(n)) ? about(args.who, k) : undefined, path = told(p.at, args, k), visitor = useStore.getState().visitor, l = get().stands;
   const more = p.ready?.(args, k) ?? {}; told(p.part, { ...args, ...more }, k);
-  const full = { ...more, ...args, ...(p.needs && Object.keys(p.needs).some((n) => /^who/.test(n)) && last.who ? { who: last.who } : {}) };       // from now on it's this one, whoever comes next
+  const full = { ...more, ...args, ...(p.needs && Object.keys(p.needs).some((n) => /^who/.test(n)) && last.who ? { who: it && /^deal/.test(p.name) ? it : last.who } : {}) };       // from now on it's this one, whoever comes next
   // the same page stands there already: the camera goes from one part of it to the other, the card stays and the board comes around it
   const on = l.find((x) => x.name === p.name && same(x.args, full)) ?? l.find((x) => x.where !== 'small' && !p.draw && !pieceOf(x).draw && !!path && !!x.path && bare(x.path) === bare(path) && (pieceOf(x).wide ?? 0) === (p.wide ?? 0) && pieceOf(x).look === p.look) ?? l.find((x) => x.name === p.name);
   const id = on?.id ?? ++ids, moved = !on || on.name !== p.name || !same(on.args, full) || on.where !== 'big';
@@ -64,7 +65,8 @@ export const canvas = {
   async focus(name: string | number) { const s = get().stands.find((x) => x.id === name || x.name === name); if (!s) throw new Problem(`${name} isn't there.`); return bring(pieceOf(s), s.args); },
   away(name: string) { set((s) => ({ stands: s.stands.filter((x) => x.name !== name) })); },
   clear() { last.who = ''; if (!get().on && get().mine) build(''); set({ ...EMPTY }); },
-  ask(line: string, picks: string[] = []) { set({ line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, 4) }); },
+  /** `asks`: her question to these picks. It's only written while nobody talks. */
+  ask(line: string, picks: string[] = [], asks = '') { set({ asks, line: line || get().line, picks: picks.map((x) => x.trim()).filter(Boolean).slice(0, get().stands.length ? 3 : 4) }); },
   /** All of Kleegr grows out of his pieces; its menu holds only them. */
   async whole() { const s = get(); if (!s.on) return; const big = s.stands.find((x) => x.where === 'big'); set({ picks: [], invite: false, whole: 'comes', mine: [...new Set(s.stands.flatMap((x) => (x.path ? [bare(x.path)] : [])))] }); if (big?.path) { quiet++; nav.go(big.path); setTimeout(() => quiet--, 600); } for (let i = 0; i < 160 && get().whole === 'comes'; i++) await wait(50); },
   standing: () => get().stands.map((x) => ({ piece: x.name, where: x.where, ...(x.where === 'big' ? { sees: pieceOf(x).shows, finger: pieceOf(x).try } : {}) })),
@@ -86,4 +88,4 @@ export const canvas = {
 };
 if (typeof window !== 'undefined') Object.assign(window, { klCanvas: canvas });
 /** Somebody else, or another business: nothing of the one before stands there any more. */
-let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on) { const { line, picks } = get(); set({ ...EMPTY, line, picks }); } else if (get().mine) { set({ mine: null, kept: {} }); build(''); } });
+let who = useStore.getState().visitor; useStore.subscribe((s) => { if (s.visitor === who) return; who = s.visitor; last.who = ''; if (get().on) { const { line, picks, asks } = get(); set({ ...EMPTY, line, picks, asks }); } else if (get().mine) { set({ mine: null, kept: {} }); build(''); } });

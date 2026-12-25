@@ -3,7 +3,7 @@ import { Paperclip } from 'lucide-react';
 import { taxWords } from '@/store/commerce';
 import type { Account, Contact, InvoiceLineItem, Invoice, LateFee } from '@/types';
 import { cx } from '@/utils';
-import { cash, lateWords, longDay, onColor } from '../lib/words';
+import { cash as dollars, lateWords, longDay, onColor } from '../lib/words';
 import { HEAD, showsOn, wordOf } from '../lib/paper';
 import { Pic } from './Extras';
 
@@ -22,7 +22,8 @@ export const addressOf = (a: Pick<Account, 'street' | 'town' | 'state' | 'zip'>)
 /** Money taken off stands under the subtotal, not between the things he sells. */
 export const isOff = (l: Pick<InvoiceLineItem, 'unitPrice'>) => l.unitPrice < 0;
 
-export function Sheet({ account, bill, className, narrow }: { account: Account; bill: SheetData; className?: string; /** little room: without the tax column */ narrow?: boolean }) {
+export function Sheet({ account, bill, className, narrow, round }: { account: Account; bill: SheetData; className?: string; /** little room: without the tax column */ narrow?: boolean; /** whole dollars, for the big screen */ round?: boolean }) {
+  const cash = round ? (n: number) => dollars(n).replace(/\.00$/, '') : dollars;
   const c = bill.contact, invoice = bill.kind === 'invoice', due = Math.max(0, bill.total - (bill.came ?? 0)), paid = bill.stamp === 'Paid', items = bill.items.filter((l) => !isOff(l)), off = bill.items.filter(isOff), before = items.reduce((t, l) => t + l.qty * l.unitPrice, 0);
   const look = account.billing?.papers?.[bill.kind], on = (k: string) => showsOn(look, k) && !(narrow && k === 'tax'), says = (k: keyof typeof HEAD) => wordOf(look, k, bill.kind), own = (k: string, usual?: string) => look?.words?.[k]?.trim() || usual, color = look?.line ?? account.color;
   const head = 'py-3 text-xs font-bold uppercase tracking-wide text-ink', sum = 'flex items-baseline justify-between gap-6 border-b border-line py-2.5 last:border-0';

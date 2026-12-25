@@ -11,7 +11,7 @@ import { LateFields } from '../BillForm';
 import { Customize } from '../Customize';
 import { Sheet } from '../Sheet';
 
-const COLORS = ['#1f6f54', '#155eef', '#1b2a5c', '#6e54a4', '#b54708', '#a4123f', '#0e7490', '#344054'];
+export const COLORS = ['#1f6f54', '#155eef', '#1b2a5c', '#6e54a4', '#b54708', '#a4123f', '#0e7490', '#344054'];
 
 /** How the papers look and how the billing goes. Each field counts the moment it's changed. */
 export function Look() {

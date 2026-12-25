@@ -14,7 +14,7 @@ import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
 import { AfterBar } from '@/modules/whatsapp/app/after';
 import { Safe } from '@/utils/Safe';
-import { Canvas } from '@/canvas/Canvas';
+import { Canvas, Foot } from '@/canvas/Canvas';
 import { Quiet } from '@/canvas/Whole';
 import { useCanvas } from '@/canvas/state';
 import { Show } from '@/show/player';
@@ -53,6 +53,7 @@ export function AppShell() {
 
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
+    {his && <Safe small name="picks"><Foot /></Safe>}
     <div ref={frame} data-shell data-his={his || undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
       {!full && <Safe name="menu"><Sidebar /></Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
