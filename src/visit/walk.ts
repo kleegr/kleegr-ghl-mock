@@ -16,6 +16,7 @@ import type { Place } from './walk.hears';
 import { inWords, people, team, uses, wayOf_, type Way } from './walk.asks';
 import { connects } from './walk.hears';
 import { OWN } from './walk.own';
+import { last, plan, type PartKey } from './walk.plan';
 import { theirs, type Theirs } from './walk.words';
 
 export type { Place };
@@ -28,7 +29,7 @@ type Say = (line: string) => Promise<unknown>;
 /** He asked for this one himself. */ let named = false;
 const S = useStore.getState, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const name = (c?: Contact) => (c ? `${c.firstName} ${c.lastName}`.trim() : ''), first = (c?: Contact) => c?.firstName ?? '', who = (id?: string) => S().contacts.find((c) => c.id === id);
-const field = () => S().visits.length > 0, today = (t: string | Date) => new Date(t).toDateString() === new Date().toDateString();
+const field = () => !now.guest && S().visits.length > 0, today = (t: string | Date) => new Date(t).toDateString() === new Date().toDateString();
 /** Somebody who isn't in the middle of something with us, so that what comes in now is the only new thing there. */
 const calm = (n = 0) => { const s = S(), busy = new Set(s.conversations.filter((v) => s.messages.some((m) => m.conversationId === v.id && Date.now() - +new Date(m.createdAt) < 3 * 864e5)).map((v) => v.contactId)), l = s.contacts.filter((c) => c.firstName && c.lastName && !busy.has(c.id) && !used.has(c.id)); const c = l[n] ?? s.contacts.find((x) => !used.has(x.id)) ?? s.contacts[0]; used.add(c.id); return c; };
 const used = new Set<string>(); /** Whose bill went out just now. */ let billed = ''; const moved = new Set<string>();
@@ -131,10 +132,11 @@ const STOPS: Record<Place, Stop> = {
   },
   stars: { at: () => '/reputation?tab=requests', line: () => 'Happy customer? It asks for the review.', moves: () => run('review.ask', { who: name(calm(5)) }) },
   site: { at: () => '/sites?tab=forms', line: () => 'Somebody fills this in, and he\'s in your system.', moves: () => run('form.fill', {}) },
-  team: { at: () => '/settings/staff', line: () => 'Your people. Everybody sees only what you allow.' },
+  team: { has: () => now.named.includes('team') || !plan.has('team'), at: () => '/settings/staff', line: () => (plan.has('team') || now.guest ? 'Your people. Everybody sees only what you allow.' : 'One thing is still open.'), asks: () => (plan.has('team') || !knows('team.set') || now.guest ? undefined : STOPS.home.asks!(theirs(kit()))) },
   week: { at: () => '/reporting', line: () => 'And here\'s what came in this month.', moves: () => run('report.read', { about: 'money', time: 'this month' }),
     asks: () => ({ says: 'What do you want to know first in the morning?', picks: ['The money', 'Who\'s new', 'Who waits'], takes: async (x) => { const q = /new|call|lead/i.test(x) ? 'How many new customers this week?' : /wait|answer/i.test(x) ? 'Who is still waiting for an answer?' : 'How much came in this week?'; const r = await run('ask.numbers', { question: q }); return r.ok ? 'Ask it like that, any time.' : undefined; } }) },
 };
+/** What he calls the people he works for. */ const people_ = () => ({ mortgage: 'borrowers', 'medical-dental': 'patients', gym: 'members', school: 'families', nonprofit: 'donors', accounting: 'clients', 'law-firm': 'clients', coaching: 'clients', 'marketing-agency': 'clients', 'property-management': 'tenants' }[kit()] ?? 'customers');
 const kit = () => nowIndustry()?.key ?? S().plan.kit ?? '';
 /** What gets forgotten, in his words, and the rule his own system has for it. */
 const FORGETS: [RegExp, RegExp[]][] = [
@@ -153,12 +155,14 @@ async function bills(here = false) {
   const c = calm(6); billed = c.id; const p = S().products?.find((x) => x.price > 0); if ((await run('invoice.make', { who: name(c), ...(p ? { what: p.name, amount: p.price } : { amount: 350 }) })).ok) await run('invoice.send', { who: name(c) });
 }
 
-interface Now { on: boolean; /** The question before this one, and the one that's happening by itself right now: he answers it a little late. */ last?: Asks; doing?: Asks; /** What he answered already: it isn't asked again. */ told: Place[]; /** The ones he asked for himself. */ named: Place[]; /** A number he may still say, when the next page stands there already. */ late?: Asks; /** The end was said. */ over: boolean; /** What he said before he was asked: how many they are, or which program. */ given: Partial<Record<Place, string>>; queue: Place[]; seen: Place[]; no: Place[]; at?: Place; asks?: Asks; busy: boolean; rests: boolean; quick: boolean; /** So many come one after the other, before he's asked again: he named them. */ row: number }
+interface Now { on: boolean; /** Nobody knows his business yet. */ guest?: boolean; /** He asked for what stands there now: it gets its time. */ his?: boolean; /** The question before this one, and the one that's happening by itself right now: he answers it a little late. */ last?: Asks; doing?: Asks; /** What he answered already: it isn't asked again. */ told: Place[]; /** The ones he asked for himself. */ named: Place[]; /** A number he may still say, when the next page stands there already. */ late?: Asks; /** The end was said. */ over: boolean; /** What he said before he was asked: how many they are, or which program. */ given: Partial<Record<Place, string>>; queue: Place[]; seen: Place[]; no: Place[]; at?: Place; asks?: Asks; busy: boolean; rests: boolean; quick: boolean; /** So many come one after the other, before he's asked again: he named them. */ row: number }
 const none = (): Now => ({ on: false, given: {}, named: [], told: [], over: false, queue: [], seen: [], no: [], busy: false, rests: false, quick: false, row: 0 }); let now: Now = none();
 /** His Kleegr stands there, at that page. It never goes away for the next one. */
 export const stand = (path: string): Promise<boolean> => canvas.system(path);
 /** What comes when nobody says what. */
 const next = (): Place | undefined => { while (now.queue.length) { const p = now.queue.shift()!; if (!now.no.includes(p) && !now.seen.includes(p) && (STOPS[p].has?.() ?? true)) return p; } return undefined; };
+/** Which piece of his system (walk.plan.ts) a place fills. */ const PART: Partial<Record<Place, PartKey>> = { home: 'team', team: 'team', from: 'come', talk: 'come', own: 'runs', bill: 'paid', paper: 'paid' };
+/** Shown to somebody who didn't say what he does. */ const AROUND: Place[] = ['talk', 'day', 'work', 'bill', 'night', 'owe', 'people', 'forgot', 'stars', 'week'];
 /** What he wants most comes first (troubles.ts, WANTS). */
 const WANTED: Record<string, Place[]> = { more: ['work', 'night', 'talk', 'forgot'], paid: ['work', 'bill', 'owe', 'price'], less: ['work', 'day', 'talk', 'forgot'] };
 
@@ -170,32 +174,36 @@ const LOOKS = 3200;
 /** "Twenty", and the board is gone already: he was still thinking. It goes where it belongs. */
 const NUMBER = /^\W*(?:(?:about|maybe|like|around|probably|um+|uh+|i'd say|i would say|let's say|a|an|some|or|to|and|a day|a week|a month|\d[\d,]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|dozen|couple)[\s,.!-]*)+$/i;
 const late = (words: string): Asks | undefined => (now.late && now.late !== now.asks && team(words) && now.late.fits?.(words) && !now.told.includes('home') ? now.late : now.late && now.asks !== now.late && !now.asks?.fits && NUMBER.test(words) && many(words) !== undefined ? now.late : now.last && now.last !== now.asks && !now.asks?.picks.some((p) => same(p, words)) && now.last.picks.some((p) => same(p, words)) ? now.last : now.doing && could(now.doing, words) ? now.doing : undefined);
+/** An order or a rule for his people ("text all of them", "they should only see their own", "one to each"): that's for the hands, whatever she just asked. */
+const DOES = /^(?:(?:and|so|now|then|please|ok(?:ay)?|yes|no)\W+)*(?:text|call|write|email|remind|assign|book|schedule|turn|switch|start|mark|copy|undo|cancel|close|set|let|share|tag|import|export|print)\b|\b(?:they|everybody|everyone|each one|nobody|my (?:guys|people|agents|officers|men|team|girls|staff)) (?:should|must|can|may|has to|have to|shouldn'?t|can'?t|mustn'?t) (?:only |just |all |never |not )*(?:see|get|have|go|do|know|call)\b|\bone to each\b|\bin turn\b|\bgo(?:es)? round\b/i;
 /** He talks about one of them: "that kitchen guy, he only just called", "this Klein said yes". That's for the hands, and no answer to a question about his day. */
 const someone = (w: string) => /\b(?:that|this|the) (?:[\w-]+ ){0,3}(?:guy|man|lady|woman|customer|client|patient|tenant|family)\b/i.test(w) || S().contacts.some((c) => c.lastName.length > 3 && new RegExp(`\\b${c.lastName.replace(/[^\w' -]/g, '')}\\b`, 'i').test(w));
-/** Could it be the answer to this one? */ const could = (q: Asks, words: string) => q.picks.some((p) => same(p, words)) || words.trim().split(/\s+/).length < 15 && (q.does?.test(words) || !SHOW.test(words)) && !HAS.test(words) && !someone(words) && !(now.at === 'talk' && NUMBER.test(words)) && (!q.fits || q.fits(words));
+/** Could it be the answer to this one? */ const could = (q: Asks, words: string) => q.picks.some((p) => same(p, words)) || words.trim().split(/\s+/).length < 15 && (q.does?.test(words) || !SHOW.test(words)) && !HAS.test(words) && !DOES.test(words) && !someone(words) && !(now.at === 'talk' && NUMBER.test(words)) && (!q.fits || q.fits(words));
 const bare_ = (t: string) => t.toLowerCase().replace(/[.!?]+$/, '').trim(), same = (a: string, b: string) => bare_(a) === bare_(b);
 /** He wants to see something, or has something against it: that's no answer. */
 const SHOW = /^(?:(?:ok(?:ay)?|so|and|now|no|yes|yeah|well|please)[,. ]+)*(?:show|open|let me see|let'?s see|i(?:'d| would)? (?:want|like) to see|go to|give me|add|send|move|delete|put|take|change|make|find|what about|how about|where)\b/i, HAS = /\b(?:i|we) (?:already |just )?(?:have|use|got) (?:a |an |my |our |the )?(?:own )?(?:system|program|software|crm|app|quickbooks|excel already)\b|\btoo (?:expensive|much money|complicated)\b|\bthink about it\b|\bask my (?:wife|partner|husband|boss)\b|\bwhat'?s the catch\b/i;
 export const walk = {
+  /** The five pieces were all gone through: his system stands, whatever he skipped. */
+  get built(): boolean { const l = last(kit())[1]; return !now.guest && now.seen.includes('own') && now.seen.includes(l) && (plan.has('team') || now.seen.includes('team') || !knows('team.set')); },
   /** How an order is carried out, how a line is said, and what he can press. */
   use(x: { run?: Run; say?: Say; ask?: typeof ask; pace?: number; knows?: typeof knows }) { knows = x.knows ?? knows; run = x.run ?? run; say = x.say ?? say; ask = x.ask ?? ask; pace = x.pace ?? pace; },
   /** His business is known: from the beginning. `wants`: more, paid or less. `words`: what he said besides, and what he named there comes first. */
-  begins(x: { wants?: string; /** What he named or what goes wrong by him: that's first, right after the board. */ places?: Place[]; no?: Place[]; /** His first sentence, all of it: he may have said how many they are. */ said?: string } = {}) { turn++; used.clear(); moved.clear(); const w = theirs(kit()), l = x.places ?? []; now = { ...none(), on: true, given: x.said && team(x.said) ? { home: x.said } : {}, named: [...l], no: x.no ?? [], queue: [...new Set<Place>(['home', ...l, 'from', 'talk', 'own', 'work', ...w.order.slice(0, 2), 'program', ...(x.wants ? WANTED[x.wants] ?? [] : []), ...w.order])], row: l.length > 1 ? l.length + 1 : 0 }; },
+  begins(x: { wants?: string; /** What he named or what goes wrong by him: that's first, right after the board. */ places?: Place[]; no?: Place[]; /** His first sentence, all of it: he may have said how many they are. */ said?: string; /** Nobody knows his business yet: he's shown around all the same, and nothing is asked but that. */ guest?: boolean } = {}) { turn++; used.clear(); moved.clear(); const w = theirs(kit()), l = x.places ?? []; now = { ...none(), on: true, guest: !!x.guest, given: x.said && team(x.said) ? { home: x.said } : {}, named: [...l], no: x.no ?? [], queue: x.guest ? [...new Set<Place>([...l, ...AROUND])] : [...new Set<Place>(['home', ...l, 'from', 'talk', 'own', last(kit())[1], 'team', 'work', 'program', ...(x.wants ? WANTED[x.wants] ?? [] : []), ...w.order])], row: l.length > 1 ? l.length + 1 : 0 }; if (x.guest) plan.ends(); else { const n = S().products?.filter((p) => p.price > 0).length ?? 0; plan.begins(kit(), S().account.name, [`${S().contacts.length} ${people_()}`, n > 2 ? `${n} services with prices` : '']); } },
   /** The next place. `silent`: no word before it, it just comes ("you're not showing me anything"). false = he saw it all. */
   async next(silent = false): Promise<boolean> {
-    if (now.asks?.fits && (now.at === 'work' || now.at === 'home') && !now.told.includes(now.at)) now.late = now.asks; else if (now.seen.length > 3) now.late = undefined; const k = next(); if (!now.on || !k) return false; const my = ++turn, s = STOPS[k], w = theirs(kit()); if (now.seen.includes('own')) await ended(); now.last = now.asks ?? now.doing; now.doing = undefined; Object.assign(now, { at: k, asks: undefined, busy: true, rests: false }); ask([]); named = now.named.includes(k); now.named = now.named.filter((x) => x !== k); const own = named ? s.page?.() : undefined;
+    if (now.asks?.fits && (now.at === 'work' || now.at === 'home') && !now.told.includes(now.at)) now.late = now.asks; else if (now.seen.length > 3) now.late = undefined; const k = next(); if (!now.on || !k) return false; const my = ++turn, s = STOPS[k], w = theirs(kit()); plan.at(PART[k]); if (now.seen.includes('own')) await ended(); now.last = now.asks ?? now.doing; now.doing = undefined; Object.assign(now, { at: k, asks: undefined, busy: true, rests: false }); ask([]); named = now.named.includes(k); now.his = named; now.named = now.named.filter((x) => x !== k); const own = named ? s.page?.() : undefined;
     await stand(own?.[0] ?? s.at()); if (my !== turn) return true; now.seen.push(k); const said = silent ? undefined : say(own?.[1] ?? s.line(w));
     // he asked for that page: it stands there by itself first, so he sees it. What happens on it comes after
     if (named) { await Promise.all([said, sleep(LOOKS * pace)]); if (my !== turn) return true; }
     await Promise.all([s.moves?.().catch(() => undefined), said]); if (my !== turn) return true;
     if (now.row > 0) now.row--; { const g = now.given[k]; if (g !== undefined) { delete now.given[k]; const did = await s.asks?.(w)?.takes(g).catch(() => undefined); if (my !== turn) return true; if (did !== undefined) { now.told.push(k); now.busy = false; if (did) await say(did); return true; } } }
-    const all = s.asks?.(w), q = now.quick || now.row > 0 || silent && !all?.self || now.told.includes(k) ? undefined : all;
-    if (!q && all?.self && !now.told.includes(k)) { await say(all.says.replace(/\. [^.?]*\?$/, '.')); if (my !== turn) return true; const did = await all.takes('').catch(() => undefined); if (my !== turn) return true; now.told.push(k); if (did) await say(did); if (my !== turn) return true; }
+    const all = s.asks?.(w), q = now.guest || now.quick || now.row > 0 || silent && !all?.self || now.told.includes(k) ? undefined : all, by = all?.by ?? all?.picks[0];
+    if (!q && all && (all.self || (now.guest && by)) && !now.told.includes(k)) { if (all.self) await say(all.says.replace(/\. [^.?]*\?$/, '.')); if (my !== turn) return true; const did = await all.takes(by ?? '').catch(() => undefined); if (my !== turn) return true; now.told.push(k); if (did) await say(did); if (my !== turn) return true; }
     now.asks = q; now.busy = false; if (q) { ask(q.picks, q.says); await say(q.says); } return true;
   },
   /** He answered. It goes in, and she says what came of it. false = that was no answer to it. */
   async answers(words: string): Promise<boolean> {
-    const q = late(words) ?? now.asks; if (!q) return false; const my = ++turn; now.busy = true; ask([]); const said = await q.takes(words).catch(() => undefined); if (my !== turn) return true; now.busy = false; if (!said) { if (q === now.asks) ask(q.picks); return false; } if (now.at && q === now.asks) now.told.push(now.at); if (q === now.late && q !== now.asks && team(words)) now.told.push('home'); if (q === now.doing) { now.doing = undefined; if (now.at) now.told.push(now.at); } if (q === now.last) now.last = undefined; else now.asks = now.late = undefined; await say(said); return true;
+    const q = late(words) ?? now.asks; if (!q) return false; const my = ++turn; now.busy = true; ask([]); const said = await q.takes(words).catch(() => undefined); if (my !== turn) return true; now.busy = false; if (!said && !q.picks.includes(words) && said !== '') { if (q === now.asks) ask(q.picks); return false; } /* he pressed what stands there: then it's answered, also when it couldn't be done */ if (now.at && q === now.asks) now.told.push(now.at); if (q === now.late && q !== now.asks && team(words)) now.told.push('home'); if (q === now.doing) { now.doing = undefined; if (now.at) now.told.push(now.at); } if (q === now.last) now.last = undefined; else now.asks = now.late = undefined; if (said) await say(said); return true;
   },
   /** He looks and says nothing: what was asked happens by itself, so that the page never stands still. false = there's nothing to do without him. */
   async itself(): Promise<boolean> { const q = now.asks, by = q?.by ?? q?.picks[0]; if (!q || !by || now.busy) return false; const my = ++turn; now.busy = true; now.asks = undefined; now.doing = q; ask([]); const said = await q.takes(by).catch(() => undefined); if (my !== turn) return true; now.busy = false; if (now.at) now.told.push(now.at); if (said) await say(said.replace(/^(?:Not anymore\.|Now it does\.) /, '')); return true; },
@@ -225,7 +233,9 @@ export const walk = {
   quick(on: boolean) { now.quick = on; }, /** So many come without a question between them. */ row(n: number) { now.row = Math.max(now.row, n); },
   /** What he can pick when he says what he wants himself. */
   names(n = 2): string[] { return now.queue.filter((x) => !now.seen.includes(x) && !now.no.includes(x)).slice(0, n).map((x) => NAMES[x]); },
-  end() { turn++; now = none(); },
+  /** He saw it all and wants more: the places come again, each with something new on it, and nothing is asked twice. */
+  again() { now.queue = [...new Set<Place>([...now.seen.filter((x) => x !== 'home' && x !== 'program' && !now.no.includes(x))])]; now.seen = []; now.over = false; },
+  end() { turn++; now = none(); plan.ends(); },
   get at() { return now; },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klWalk: walk });
