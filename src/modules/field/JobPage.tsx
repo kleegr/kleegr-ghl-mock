@@ -14,6 +14,8 @@ import { FindTime } from './FindTime';
 import { JobLists } from './JobLists';
 import { LineEditor, type Draft } from './LineEditor';
 import { FieldMap } from './map/FieldMap';
+import { Breakdown } from './Breakdown';
+import { Photos } from './Photos';
 import { Status } from './Status';
 import { act, useField } from './useField';
 import { over } from './visit';
@@ -23,7 +25,7 @@ import { address, cash, clock, date, hours, INVOICE, JOB, many, month, nameOf, s
 
 /** One job: who, where, what, its visits, and the money on the right. */
 export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
-  const d = useField(), go = useGo(), job = d.job(id), c = d.customer(id), [title, setTitle] = useState(job?.title ?? ''), [lines, setLines] = useState<Draft[] | null>(null), [plan, setPlan] = useState(false), [find, setFind] = useState(false), [visit, setVisit] = useState<{ id: ID; edit?: boolean; part?: 'checklist' } | null>(null), [gone, setGone] = useState<'cancel' | 'delete' | null>(null), [where, setWhere] = useState(false), [drop, setDrop] = useState<Visit | null>(null);
+  const d = useField(), go = useGo(), job = d.job(id), c = d.customer(id), [title, setTitle] = useState(job?.title ?? ''), [lines, setLines] = useState<Draft[] | null>(null), [plan, setPlan] = useState(false), [find, setFind] = useState(false), [visit, setVisit] = useState<{ id: ID; edit?: boolean; part?: 'checklist' } | null>(null), [gone, setGone] = useState<'cancel' | 'delete' | null>(null), [where, setWhere] = useState(false), [sums, setSums] = useState(false), asked = d.requests.find((r) => r.id === job?.requestId), [drop, setDrop] = useState<Visit | null>(null);
   useEffect(() => setTitle(job?.title ?? ''), [job?.title]);
   useEffect(() => { useShell.getState().setOwn(true); return () => useShell.getState().setOwn(false); }, []);
   if (!job) return null;
@@ -70,6 +72,7 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
               {!visits.length && !plan && <p className="text-sm text-ink-gray">No visits yet.</p>}
             </Panel>
             <JobLists job={job} onOpen={(v) => setVisit({ id: v, part: 'checklist' })} />
+            {!!asked?.photos?.length && <Panel title="Photos" sub={`From the request, ${asked.number}`} tour="field.job.photos"><Photos tour="field.job.photos.list" list={asked.photos} about={asked.title} /></Panel>}
             <History job={job} />
           </div>
           <div className="space-y-3">
@@ -78,7 +81,9 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
               <dl className="mt-4 space-y-2.5 border-t border-line pt-3 text-sm">{([['Job ID', <b className="font-semibold text-ink">{job.number}</b>], ['Job status', <Pill look={JOB[status]} className="!h-[22px]" />], ['Created on', date(job.createdAt)], ['Created by', d.user(job.createdBy)?.name ?? 'By itself']] as [string, React.ReactNode][]).map(([k, x]) => <div key={k} className="flex items-center justify-between gap-3"><dt className="text-ink-gray">{k}</dt><dd className="text-ink">{x}</dd></div>)}</dl>
             </Panel>
             <Panel title="Billing" tour="field.job.billing" right={<span className="rounded-full bg-[#f2f4f7] px-2 text-xs font-medium leading-[22px] text-ink-muted">{!m.invoiced ? 'Not invoiced' : m.left > 0 ? 'Partly invoiced' : m.out > 0 ? 'Invoiced' : 'Paid'}</span>}>
-              <p className="mb-3"><b className="text-lg font-semibold text-ink">{cash(total)}</b> <span className="text-sm text-ink-gray">current job total</span></p>
+              <p className="mb-2"><b className="text-lg font-semibold text-ink">{cash(total)}</b> <span className="text-sm text-ink-gray">current job total</span></p>
+              <button type="button" data-tour="field.job.breakdown" aria-expanded={sums} onClick={() => setSums((x) => !x)} className="mb-3 inline-flex items-center gap-1 text-13 font-medium text-brand-link hover:underline">{sums ? 'Hide' : 'Show'} job total breakdown<ChevronDown size={14} className={sums ? 'rotate-180' : ''} /></button>
+              {sums && <Breakdown job={job} className="mb-3" />}
               <dl className="space-y-2 border-t border-line pt-3 text-sm">{([['Total invoiced', m.invoiced], ['Total paid', m.paid], ['Outstanding', m.out]] as const).map(([k, n], i) => <div key={k} className={cx('flex justify-between', i === 2 ? 'font-semibold text-ink' : 'text-ink-muted')}><dt>{k}</dt><dd>{cash(n)}</dd></div>)}</dl>
               {total > 0 && m.left > 0 && status !== 'cancelled' && <Button variant="secondary" className="mt-4 w-full" data-tour="field.job.invoice" onClick={() => act().invoiceJob(id)}><FileText size={16} />{m.invoiced ? `Invoice the other ${cash(m.left)}` : 'Create invoice'}</Button>}
               {d.invoices.filter((v) => job.invoiceIds.includes(v.id)).map((v) => (

@@ -15,6 +15,8 @@ import { useGo } from '@/components/shell/useGo';
 import { cx, fullName } from '@/utils';
 import { dayYear, phoneWords } from '@/components/talk/channels';
 import { Own } from '@/parts/Own';
+import { OnCard } from '@/modules/contacts/more/OnCard';
+import { arranged, useView } from '@/modules/contacts/more/boxes';
 
 interface Field { key: string; label: string; value: string; save?: (v: string) => void; pick?: string[]; words?: string; also?: (v: string) => void; kind?: { value: string; save: (v: string) => void } }
 
@@ -30,7 +32,7 @@ export function ContactDetails({ contact, onClose, page }: {
   const [filled, setFilled] = useState(false);
   const [shut, setShut] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
-  const name = fullName(contact);
+  const name = fullName(contact), view = useView();
   const company = s.companies.find((c) => c.id === contact.companyId);
   const owner = s.users.find((u) => u.id === contact.ownerId);
   const followers = (contact.customFields.followers as string | undefined)?.split(',').filter(Boolean) ?? [];
@@ -39,7 +41,7 @@ export function ContactDetails({ contact, onClose, page }: {
   const set = (key: keyof Contact) => (v: string) => s.updateContact(contact.id, { [key]: v });
 
   const groups = useMemo(() => {
-    const own = Object.keys(contact.customFields).filter((k) => !['dob', 'type', 'timezone', 'followers', 'phone_type'].includes(k));
+    const own = Object.keys(contact.customFields).filter((k) => !['dob', 'type', 'timezone', 'followers', 'phone_type', 'ai_off', 'wa_calls', 'leadScore'].includes(k));
     const list: { id: string; label: string; fields: Field[] }[] = [
       { id: 'contact', label: 'Contact', fields: [
         { key: 'firstName', label: 'First name', value: contact.firstName, save: set('firstName') },
@@ -63,8 +65,8 @@ export function ContactDetails({ contact, onClose, page }: {
       ] },
     ];
     const w = q.trim().toLowerCase();
-    return list.map((g) => ({ ...g, fields: g.fields.filter((f) => (!filled || f.value) && (!w || `${g.label} ${f.label}`.toLowerCase().includes(w))) })).filter((g) => g.fields.length > 0);
-  }, [contact, q, filled]); // eslint-disable-line react-hooks/exhaustive-deps
+    return arranged(list, (g) => g.id, view).map((g) => ({ ...g, fields: g.fields.filter((f) => (!filled || f.value) && (!w || `${g.label} ${f.label}`.toLowerCase().includes(w))) })).filter((g) => g.fields.length > 0);
+  }, [contact, q, filled, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <aside aria-label="Contact details" data-id={contact.id} className="flex h-full min-w-0 flex-col overflow-hidden bg-surface-panel">
@@ -95,6 +97,7 @@ export function ContactDetails({ contact, onClose, page }: {
             <div><p className="mb-1 text-sm font-medium text-ink-muted">Followers</p><Pill icon={followers.length ? <Avatar name={s.users.find((u) => u.id === followers[0])?.name} size="xs" className="!h-4 !w-4 !text-[7px]" /> : <User size={14} />} label="Followers" value={followers[0] ?? ''} shown={followers.length ? s.users.find((u) => u.id === followers[0])?.name.split(' ')[0] ?? '' : ''} options={[['', 'Nobody'], ...s.users.map((u) => [u.id, u.name] as [string, string])]} onPick={setCustom('followers')} /></div>
           </div>
           <Tags contact={contact} />
+          <OnCard contact={contact} />
         </div>
 
         <div role="tablist" className="mt-2 flex h-6 rounded bg-surface text-sm">

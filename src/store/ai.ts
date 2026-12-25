@@ -217,6 +217,7 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     setAiLimit: (n) => set((s) => ({ aiUsage: { ...s.aiUsage, limit: Math.max(0, Math.round(n)) } })),
 
     agentTurn: (contactId, m) => {
+      if (get().contacts.find((c) => c.id === contactId)?.customFields.ai_off === true || get().conversations.some((v) => v.id === m.conversationId && v.aiOff)) return; /* a person took this talk over */
       if (handsOff.has(contactId)) return;
       // he writes about an order he has with us: that's written on it, and answered, the same as on the phone
       const own = ownThing.newHis?.(contactId) ? undefined : ownThing.of?.(contactId, m); if (own) return own();

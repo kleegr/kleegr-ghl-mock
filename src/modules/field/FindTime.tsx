@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AlarmClock, Sparkles, Star, Truck } from 'lucide-react';
-import type { ID, Visit } from '@/types';
+import type { FieldRequest, ID, Visit } from '@/types';
 import { addDays, dayKey, MIN, startOfDay } from '@/data/hours';
 import { findTimes, jobMinutes, servicesOf, type Slot } from '@/store/fieldMath';
 import { Button } from '@/components/ui/primitives';
@@ -19,16 +19,16 @@ export function topTimes(slots: Slot[]): Slot[] { const day = (s: Slot) => dayKe
  * Who does this work, goes to that town, works then and is free, with the drive from the stop before.
  * One press on a suggestion books it. With `onPick` it only hands the time back (inside a form).
  */
-export function FindTime({ jobId, visit, onClose, onBooked, onPick }: { jobId: ID; /** moves this one instead of making a new one */ visit?: Visit; onClose: () => void; onBooked?: (visitId: ID) => void; onPick?: (s: Slot) => void }) {
-  const d = useField(), job = d.job(jobId), contact = d.customer(jobId), today = startOfDay(Date.now()), noteOn = d.rules.notes[visit ? 'moved' : 'scheduled'].on;
-  const [week, setWeek] = useState('0'), [part, setPart] = useState<Part>('any'), [who, setWho] = useState('all'), [minutes, setMinutes] = useState(() => (visit ? (+new Date(visit.end) - +new Date(visit.start)) / MIN : job ? jobMinutes(d, job) : 60)), [day, setDay] = useState<string | null>(null), [chosen, setChosen] = useState<Slot | null>(null), [tell, setTell] = useState(true);
-  const from = Number(week) ? addDays(today, Number(week) * 7) : today, services = useMemo(() => servicesOf(job), [job]);
+export function FindTime({ jobId, request, visit, onClose, onBooked, onPick }: { jobId: ID; /** no job yet: somebody comes and looks first */ request?: FieldRequest; /** moves this one instead of making a new one */ visit?: Visit; onClose: () => void; onBooked?: (visitId: ID) => void; onPick?: (s: Slot) => void }) {
+  const d = useField(), job = d.job(jobId), contact = request ? d.contact(request.contactId) : d.customer(jobId), today = startOfDay(Date.now()), noteOn = d.rules.notes[visit ? 'moved' : 'scheduled'].on;
+  const [week, setWeek] = useState('0'), [part, setPart] = useState<Part>('any'), [who, setWho] = useState('all'), [minutes, setMinutes] = useState(() => (visit ? (+new Date(visit.end) - +new Date(visit.start)) / MIN : job ? jobMinutes(d, job) : request ? 45 : 60)), [day, setDay] = useState<string | null>(null), [chosen, setChosen] = useState<Slot | null>(null), [tell, setTell] = useState(true);
+  const from = Number(week) ? addDays(today, Number(week) * 7) : today, services = useMemo(() => (request ? request.serviceIds : servicesOf(job)), [job, request]);
   const slots = useMemo(() => findTimes(d, { minutes, contactId: contact?.id, serviceIds: services, from, days: 7, userIds: who === 'all' ? undefined : [who], part, except: visit?.id }), [d, minutes, contact, services, from, who, part, visit]);
-  if (!job) return null;
+  if (!job && !request) return null;
   const best = slots.find((s) => s.best), top = topTimes(slots);
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), at = day && slots.some((s) => dayKey(s.start) === day) ? day : best ? dayKey(best.start) : '', ofDay = slots.filter((s) => dayKey(s.start) === at), times = [...new Map(ofDay.sort((a, b) => Number(!!a.best) - Number(!!b.best) || b.drive - a.drive).map((s) => [s.start, s])).values()].sort((a, b) => a.start - b.start);
   const use = (s: Slot) => {
-    if (onPick) { onPick(s); onClose(); return; }
+    if (onPick) { onPick(s); onClose(); return; } if (request && !visit) { const v = act().bookSite({ requestId: request.id, start: s.start, minutes, userIds: [s.userId], tell }); if (v) onBooked?.(v.id); onClose(); return; }
     if (visit) { act().updateVisit(visit.id, { end: new Date(+new Date(visit.start) + minutes * MIN).toISOString() }); act().moveVisit(visit.id, { start: s.start, userId: s.userId, tell }); onBooked?.(visit.id); } else onBooked?.(act().addVisit({ jobId, start: s.start, minutes, userIds: [s.userId], tell }).id);
     onClose();
   };
@@ -40,7 +40,7 @@ export function FindTime({ jobId, visit, onClose, onBooked, onPick }: { jobId: I
         {onPick ? <span className="mr-auto text-sm text-ink-gray">{chosen ? `${shortDay(chosen.start)}, ${hours(chosen.start, chosen.end)}, ${first(d.user(chosen.userId))}` : 'Choose a time to continue.'}</span> : <Tick className="mr-auto" on={tell && !contact?.dnd && noteOn} onChange={setTell} tour="field.find.tell">{contact?.dnd ? `${nameOf(contact)} doesn't want messages` : noteOn ? `Text ${nameOf(contact)} the time` : 'This text is switched off in the settings'}</Tick>}
         <Button variant="secondary" onClick={onClose}>Close</Button><Button disabled={!chosen} data-tour="field.find.use" onClick={() => chosen && use(chosen)}>Use this time</Button>
       </div>}>
-      <p className="-mt-1 mb-4 text-sm text-ink-gray">{job.title} · {nameOf(contact)}{contact?.town ? `, ${contact.town}` : ''}</p>
+      <p className="-mt-1 mb-4 text-sm text-ink-gray">{request ? `Site visit, ${request.title}` : job?.title} · {nameOf(contact)}{contact?.town ? `, ${contact.town}` : ''}</p>
       <div className="grid gap-3 sm:grid-cols-[1.3fr_1fr_1fr]">
         <Field label="When"><select className={box} value={week} data-tour="field.find.when" onChange={(e) => { setWeek(e.target.value); setDay(null); setChosen(null); }}>{['Next 7 days', 'The week after', 'In two weeks', 'In three weeks'].map((w, i) => <option key={w} value={i}>{w} · {shortDay(addDays(today, i * 7))} – {shortDay(addDays(today, i * 7 + 6))}</option>)}</select></Field>
         <Field label="Preferred time"><select className={box} value={part} data-tour="field.find.part" onChange={(e) => { setPart(e.target.value as Part); setChosen(null); }}><option value="any">Any time</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option></select></Field>

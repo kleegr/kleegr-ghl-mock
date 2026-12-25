@@ -1,7 +1,7 @@
 /** Every page and its address, once: the whole Kleegr shows them (App.tsx), and a piece on the empty canvas is cut out of the same ones (canvas/Win.tsx). */
 import { Navigate, Route } from 'react-router-dom';
 import { Dashboard } from '@/modules/dashboard/Dashboard';
-import { Conversations } from '@/modules/conversations/Conversations';
+import { Conversations } from '@/modules/conversations/more/Parts';
 import { Contacts } from '@/modules/contacts/Contacts';
 import { Opportunities } from '@/modules/opportunities/Opportunities';
 import { Calendars } from '@/modules/calendars/Calendars';

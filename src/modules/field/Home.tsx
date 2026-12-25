@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, Banknote, CalendarCheck, CalendarPlus, ChevronRight, Clock, FileText, Inbox, MessageSquareWarning, Receipt, UserX, Wrench, type LucideIcon } from 'lucide-react';
 import { addDays, dayKey, MIN, startOfDay, workday } from '@/data/hours';
-import { jobStatus, live } from '@/store/fieldMath';
+import { isJob, jobStatus, live } from '@/store/fieldMath';
 import { usePagePath } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
@@ -19,7 +19,7 @@ const Tag = ({ children }: { children: React.ReactNode }) => <span className="in
 export function Home() {
   const d = useField(), go = useGo(), now = useNow(60_000), [when, setWhen] = useState<'today' | 'week'>('today'); usePagePath('Home');
   const from = when === 'today' ? startOfDay(now) : addDays(startOfDay(now), -new Date(now).getDay()), to = addDays(from, when === 'today' ? 1 : 7), inside = (t?: string) => !!t && +new Date(t) >= from && +new Date(t) < to, word = when === 'today' ? 'Today' : 'This week';
-  const paid = d.invoices.filter((v) => v.jobId && inside(v.paidAt)), open = d.invoices.filter((v) => v.jobId && (v.status === 'sent' || v.status === 'overdue')), status = new Map(d.jobs.map((j) => [j.id, jobStatus(d, j)])), of = (...s: string[]) => d.jobs.filter((j) => s.includes(status.get(j.id)!));
+  const paid = d.invoices.filter((v) => v.jobId && inside(v.paidAt)), open = d.invoices.filter((v) => v.jobId && (v.status === 'sent' || v.status === 'overdue')), status = new Map(d.jobs.map((j) => [j.id, jobStatus(d, j)])), of = (...s: string[]) => d.jobs.filter((j) => isJob(j) && s.includes(status.get(j.id)!));
   const visits = d.visits.filter((v) => live(v) && inside(v.start)).sort((a, b) => +new Date(a.start) - +new Date(b.start)), done = visits.filter((v) => v.status === 'completed').length, on = visits.filter((v) => v.status === 'onway' || v.status === 'checkedin').length, missed = visits.filter((v) => v.status === 'noshow').length, rest = visits.length - done - on - missed;
   const lost = d.visits.filter((v) => live(v) && !v.userIds.length && v.status === 'pending').length, times = d.timeEntries.filter((t) => inside(t.start)), hours = [...new Set(times.map((t) => t.userId))].map((u) => ({ u: d.user(u), min: times.filter((t) => t.userId === u).reduce((s, t) => s + (+new Date(t.end ?? now) - +new Date(t.start)) / MIN, 0) })).sort((a, b) => b.min - a.min);
   const steps = [d.crew.length > 0, d.services.length > 0, d.areas.length > 0, !!d.rules.phoneSeen], ready = steps.filter(Boolean).length, next = steps.indexOf(false);

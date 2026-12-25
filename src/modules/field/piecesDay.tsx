@@ -4,10 +4,9 @@ import { Check, ChevronRight, UserCheck, UserX } from 'lucide-react';
 import type { ID, ServiceArea, TimeEntry, User } from '@/types';
 import type { Args, Kit, Piece } from '@/canvas/types';
 import { addDays, dayKey, MIN, startOfDay } from '@/data/hours';
-import { TOWNS } from '@/data/people';
 import { readDay } from '@/assistant/time';
 import { useStore } from '@/store/useStore';
-import { coverFor, dayRoute, inArea, isCrew, visitsOn, type Plan } from '@/store/fieldMath';
+import { coverFor, dayRoute, inArea, isCrew, townsOf, visitsOn, type Plan } from '@/store/fieldMath';
 import { cx } from '@/utils';
 import { Face } from './bits';
 import { Big, END, listEnd, NOBODY, S, SENT, Sent, str, useSent, useTurn, worker } from './cut';
@@ -96,7 +95,7 @@ function hoursFor(a: Args, k: Kit): Args {
 const HOURS = { ...HEAD, '[role="dialog"] > :first-child': 'opacity:0', '[role="dialog"] > .animate-pop': 'border-radius:0;margin:0;box-shadow:none', '[role="dialog"] h2': 'font-size:21px', '[role="dialog"] :is(label,label span,.text-sm,.text-xs)': 'font-size:16px', '[role="dialog"] :is(input,select)': 'height:52px;font-size:19px', '[role="dialog"] button:not([aria-label])': 'height:52px;font-size:19px', '[role="dialog"] .px-6': 'padding-left:16px;padding-right:16px' };
 
 /* ── where he goes: his circle on the map, a finger pulls it ── */
-const townsIn = (a: ServiceArea) => TOWNS.filter((t) => inArea(a, { spot: { x: t[2], y: t[3] } })).map((t) => t[0]);
+const townsIn = townsOf;
 function Area({ id }: { id: ID }) {
   const d = useField(), a = d.areas.find((x) => x.id === id); if (!a) return NOBODY;
   const l = d.contacts.filter((c) => c.spot), inside = l.filter((c) => d.areas.some((x) => inArea(x, c))), towns = (r: number) => townsIn({ ...a, radius: r }), pull = (miles: number) => { const r = Math.max(2, Math.min(20, Math.round(miles))); if (r !== S().areas.find((x) => x.id === id)?.radius) act().updateArea(id, { radius: r, towns: towns(r) }); }, one = [...new Map(l.map((c) => [`${Math.round(c.spot!.x)}|${Math.round(c.spot!.y)}`, c])).values()];
@@ -119,7 +118,7 @@ export const day: Piece[] = [
   { name: 'work.hours', shows: "one worker's hours of the week, day by day, and every visit he worked at", needs: { 'who?': 'the worker', 'when?': 'this week or last week' }, at: '/field-services/timesheets', wide: 384, end: listEnd('field.times', [2, 5, 7], '.grid-cols-3,.mb-4:has([aria-label="The week before"]) > :not(:first-child)'),
     ready: hoursFor, draw: (a) => (a.worker ? <Hours key={`${a.worker}${a.from}`} who={str(a.worker)} from={Number(a.from)} /> : NOBODY), look: HOURS, hide: '[role="dialog"] .space-y-4 > :nth-child(-n+2),[role="dialog"] .space-y-4 > :nth-child(4)',
     try: 'press a line and put its hours right', for: ['job.time'], next: ['work.day'] },
-  { name: 'work.area', shows: 'the circle on the map where he works, and which customers live in it', at: '/field-services/services?tab=areas', wide: 372, end: listEnd('field.staff', [2, 4], 'nav.no-bar,.mb-5'),
+  { name: 'work.area', shows: 'the circle on the map where he works, and which customers live in it', at: '/field-services/services?tab=areas', wide: 372, end: listEnd('field.staff', [2, 5], 'nav.no-bar,.mb-5'),
     ready: (_, k) => { const a = k.s.areas[0]; if (a && a.radius === 15) k.s.updateArea(a.id, { radius: 8, towns: townsIn({ ...a, radius: 8 }) }); /* the whole county at first: smaller, so there's something to pull */ return { area: a?.id }; }, draw: (a) => <Area id={str(a.area)} />, hide: '.select-none > div,svg[role="img"] > text',
     try: 'pull the circle bigger or smaller', for: ['field.area'], next: ['work.free', 'work.day'] },
 ];
