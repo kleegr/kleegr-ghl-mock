@@ -27,7 +27,7 @@ import { Label } from './Label';
 export interface BoardProps {
   pipeline: Pipeline; deals: Opportunity[]; look: CardLook; facts: Facts;
   /** Only some of them stand there (a filter, a word he looks for): the empty steps fold up, so all that fits is seen at once. */ narrow?: boolean;
-  chosen: ID[]; onChoose: (id: ID) => void;
+  chosen: ID[]; onChoose: (id: ID) => void; /** All of one step. */ onAll?: (ids: ID[], on: boolean) => void;
   onOpen: (id: ID, part?: Part) => void; onContact: (contactId: ID, talk?: boolean) => void; onMove: (id: ID, stageId: ID) => void;
 }
 
@@ -39,7 +39,7 @@ export function Board(p: BoardProps) {
   const moving = p.deals.find((o) => o.id === held), mine = useRef(false), at = useMemo(() => p.deals.map((o) => ({ id: o.id, in: o.stageId })), [p.deals]);
   return (
     <DndContext sensors={sensors} onDragStart={({ active }) => setHeld(String(active.id))} onDragCancel={() => setHeld(null)} onDragEnd={({ active, over }) => { setHeld(null); if (over && p.deals.find((o) => o.id === active.id)?.stageId !== over.id) { mine.current = true; p.onMove(String(active.id), String(over.id)); } }}>
-      <Travel tour="opportunities.board" className="flex h-full items-stretch gap-2.5 overflow-x-auto px-6 pb-2" at={at} card='[data-tour="opportunities.card"]' column='[data-tour="opportunities.stageColumn"]' mine={mine}>
+      <Travel tour="opportunities.board" className="flex h-full items-stretch gap-2.5 overflow-x-auto px-6 pb-2" at={at} card='[data-tour="opportunities.card"]' column='[data-tour="opportunities.stageColumn"]' mine={mine} follow>
         {[...p.pipeline.stages].sort((a, b) => a.order - b.order).map((stage) => <Column key={stage.id} {...p} stage={stage} shut={shutNow(stage.id)} onShut={() => setHis({ ...his, [stage.id]: !shutNow(stage.id) })} />)}
       </Travel>
       <DragOverlay dropAnimation={null}>{moving && <div className="w-[305px] rotate-1 rounded-lg border border-brand bg-surface shadow-pop"><Body {...p} deal={moving} /></div>}</DragOverlay>
@@ -56,7 +56,7 @@ function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut
   return (
     <section data-tour="opportunities.stageColumn" data-id={stage.id} aria-label={stage.name} className="flex w-[305px] shrink-0 flex-col">
       <header style={tint} className="mb-3 h-[58px] shrink-0 rounded-b border-x border-b border-t-2 border-line border-t-[#e0e0e0] bg-surface px-2 pt-2 shadow-xs">
-        <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{dot}{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button></p>
+        <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{dot}{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative ml-auto grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button>{p.chosen.length > 0 && p.onAll && <input type="checkbox" className="tick ml-1.5 shrink-0" aria-label={`Choose all in ${stage.name}`} checked={mine.length > 0 && mine.every((o) => p.chosen.includes(o.id))} onChange={(e) => p.onAll!(mine.map((o) => o.id), e.target.checked)} />}</p>
         <p className="text-xs text-ink-gray">{mine.length} <span data-word>{mine.length === 1 ? "opportunity" : "opportunities"}</span> <span data-sum className="ml-1.5 font-medium text-ink">{/\.00$/.test(sum) ? <>{sum.slice(0, -3)}<span data-cents>.00</span></> : sum}</span></p>
       </header>
       <div ref={setNodeRef} className={cx('min-h-0 flex-1 space-y-2 overflow-y-auto rounded-lg pb-2', isOver && 'bg-brand-soft ring-1 ring-inset ring-brand/40')}>
@@ -80,11 +80,11 @@ function Card(p: BoardProps & { deal: Opportunity }) {
   return (
     <div
       ref={(e) => { setNodeRef(e); box.current = e; }} {...attributes} {...listeners} data-id={o.id} data-tour="opportunities.card" aria-label={`Open ${o.name}`}
-      style={tint ? { backgroundColor: lightOf(tint, 0.07) } : undefined} onClick={() => p.onOpen(o.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) p.onOpen(o.id); }}
-      className={cx('group relative cursor-pointer rounded-lg border shadow-[0_1px_3px_rgba(16,24,40,0.12)] outline-none focus-visible:border-brand', isDragging && 'opacity-40', lit && 'kl-come', on || lit ? 'border-brand' : 'border-line', o.status === 'won' ? 'bg-[#e8f5e9]' : o.status === 'lost' ? 'bg-[#fef3f2]' : 'bg-surface')}
+      style={tint && !on ? { backgroundColor: lightOf(tint, 0.07) } : undefined} onClick={() => p.onOpen(o.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) p.onOpen(o.id); }}
+      className={cx('group relative cursor-pointer rounded-lg border shadow-[0_1px_3px_rgba(16,24,40,0.12)] outline-none focus-visible:border-brand', isDragging && 'opacity-40', lit && 'kl-come', on || lit ? 'border-brand' : 'border-line', on ? 'bg-[#eff8ff]' : o.status === 'won' ? 'bg-[#e8f5e9]' : o.status === 'lost' ? 'bg-[#fef3f2]' : 'bg-surface')}
     >
       <Body {...p} />
-      <input type="checkbox" className={cx('tick absolute top-3.5', p.look.face ? 'right-9' : 'right-2.5', !on && !p.chosen.length && 'opacity-0 group-hover:opacity-100 focus:opacity-100')} aria-label={`Choose ${o.name}`} checked={on} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onChange={() => p.onChoose(o.id)} />
+      <input type="checkbox" className={cx('tick absolute right-2 top-3.5', !on && !p.chosen.length && 'opacity-0 focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100')} aria-label={`Choose ${o.name}`} checked={on} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onChange={() => p.onChoose(o.id)} />
     </div>
   );
 }
@@ -102,7 +102,7 @@ function Body({ deal: o, look, facts, chosen, onOpen, onContact, onChoose }: Boa
   const urgent = !!o.urgent && o.status === 'open', late = !!facts.field('late')?.get(o);
   return (
     <div className="px-2 pb-1.5 pt-2">
-      <div className="flex h-7 items-center gap-2">
+      <div className={cx('flex h-7 items-center gap-2', chosen.length ? 'pr-6' : '[@media(hover:hover)]:group-hover:pr-6')}>
         <button data-name onClick={stop(() => onContact(o.contactId))} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-ink hover:underline">{o.name}</button>
         {look.face && owner && <span data-face className="flex"><Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" /></span>}
       </div>
