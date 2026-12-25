@@ -17,7 +17,7 @@ import './day.css';
 
 const ball = () => document.querySelector<HTMLElement>('#kl-ai'), ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
 export function Day({ room }: { room: Room }) {
-  const { to, ms, say, did, his, held } = useDay(), signs = useFrame((s) => s.signs), kit = useStore((s) => String(s.plan.kit ?? '')), visitor = useStore((s) => s.visitor), voice = useVoice(), talks = !!voice && voice.state !== 'rest', [pop, setPop] = useState(false), shut = useCallback(() => setPop(false), []);
+  const { to, ms, say, did, knows, held } = useDay(), signs = useFrame((s) => s.signs), kit = useStore((s) => String(s.plan.kit ?? '')), visitor = useStore((s) => s.visitor), voice = useVoice(), talks = !!voice && voice.state !== 'rest', [pop, setPop] = useState(false), shut = useCallback(() => setPop(false), []);
   const s = useMemo(() => skyOf(room), [room]), at = useRef(to), big = useRef<HTMLElement>(null), half = useRef<HTMLElement>(null), hint = useRef<HTMLDivElement>(null), dawn = useRef<HTMLElement>(null), dusk = useRef<HTMLElement>(null), night = useRef<HTMLElement>(null), home = useRef<SVGGElement>(null), glow = useRef<HTMLDivElement>(null), air = useRef<HTMLDivElement>(null);
   /** The whole picture at that minute. */
   const draw = useCallback((t: number) => {
@@ -44,7 +44,7 @@ export function Day({ room }: { room: Room }) {
     return () => { removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); removeEventListener('click', no, true); };
   }, [signs, s, room.top, draw]);
 
-  const trade = TEMPLATES.find((x) => x.key === (kit || 'home-services') || x.also?.some((a) => a.key === kit))?.short ?? 'My business', items = [...templates().map((x) => ({ key: x.key, name: x.short, on: x.key === kit, go: () => { day.holds(); useDay.setState({ held: false }); day.trade(x.key); } })), { key: 'else', name: 'Something else', go: begin }];
+  const trade = TEMPLATES.find((x) => x.key === (kit || 'home-services') || x.also?.some((a) => a.key === kit))?.short ?? 'My business', items = [...templates().map((x) => ({ key: x.key, name: x.short, on: x.key === kit, go: () => { const { knows: k } = useDay.getState(); day.holds(); useDay.setState({ held: false, knows: k }); day.trade(x.key); } })), { key: 'else', name: 'Something else', go: begin }];
   return (
     <Space className="dy">
       <i className="dy-day" /><i className="dy-dawn" ref={dawn} /><i className="dy-dusk" ref={dusk} /><i className="dy-night" ref={night}>{STARS.map(([x, y, w], i) => <u key={i} style={{ left: `${x}%`, top: `${y}%`, width: w, height: w }} />)}</i>
@@ -56,7 +56,7 @@ export function Day({ room }: { room: Room }) {
         {say && <p key={say} style={{ fontSize: s.words.say }}>{small(say)}</p>}{did && <h2 key={did} style={{ fontSize: did.length > 25 ? s.words.did * 0.86 : s.words.did }}>{small(did)}</h2>}
       </div>
       <div className="dy-clock fr-first" style={{ top: s.clock.y, fontSize: s.clock.font }} aria-live="off"><b ref={big} /><small ref={half} /></div>
-      <div className="dy-hint" ref={hint} data-off={his || held || undefined} style={{ fontSize: room.phone ? 96 : 66 }}><span style={{ '--r': `${133 * s.z + 26}px` } as React.CSSProperties}><Pen x="push the sun" at={1.6} /></span></div>
+      <div className="dy-hint" ref={hint} data-off={knows || held || undefined} style={{ fontSize: room.phone ? 96 : 66 }}><span style={{ '--r': `${133 * s.z + 26}px` } as React.CSSProperties}><Pen x="push the sun" at={1.6} /></span></div>
       <div className="dy-foot" style={{ top: s.foot.y, height: s.foot.h, fontSize: s.foot.font }}>
         <button type="button" data-tour="frame.industry" aria-expanded={pop} className="dy-btn" {...byPress(() => setPop(!pop))}><span>{trade}</span><ChevronUp aria-hidden /></button>
         <button type="button" data-tour="frame.talk" aria-label="Talk to me" aria-pressed={talks} className="dy-btn dy-ask" {...byPress(begin)}><Mic aria-hidden /></button>
