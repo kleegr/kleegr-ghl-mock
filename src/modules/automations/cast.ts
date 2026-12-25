@@ -5,12 +5,12 @@ import { wentOut } from './words';
 import { STEP_LABEL } from '@/data/rules';
 
 const S = useStore.getState;
-/** Who stands on the next day of that list: the ones who get it first. */
-export function nextOnes(w: Workflow, s = S()): { ids: ID[]; day: string } | undefined {
+/** Who stands on the next day of that list: the ones who get it first. `ahead`: only whom that text still reaches in time, 60 days before is 60 days before. */
+export function nextOnes(w: Workflow, s = S(), inTime = false): { ids: ID[]; day: string } | undefined {
   const t = w.triggers?.find((x) => x.kind === 'list.date' && x.only); if (!t) return undefined;
   for (const l of s.lists) {
     const f = l.fields.find((x) => x.type === 'date' && x.name === t.only), who = l.fields.find((x) => x.type === 'customer'); if (!f || !who) continue; const said = l.fields.find((x) => x.name === 'Said');
-    const ahead = l.rows.filter((r) => +new Date(String(r.values[f.id])) > Date.now() && (!said || r.values[said.id] === 'Yes')).sort((a, b) => +new Date(String(a.values[f.id])) - +new Date(String(b.values[f.id]))); if (!ahead.length) continue;
+    const from = Date.now() + (inTime ? (t.minutes ?? 0) * 6e4 : 0), ahead = l.rows.filter((r) => +new Date(String(r.values[f.id])) > from && (!said || r.values[said.id] === 'Yes')).sort((a, b) => +new Date(String(a.values[f.id])) - +new Date(String(b.values[f.id]))); if (!ahead.length) continue;
     const day = String(ahead[0].values[f.id]).slice(0, 10); return { ids: [...new Set(ahead.filter((r) => String(r.values[f.id]).slice(0, 10) === day).map((r) => String(r.values[who.id])))], day: new Date(`${day}T12:00`).toLocaleDateString('en-US', { weekday: 'long' }) };
   }
   return undefined;
@@ -24,7 +24,7 @@ export function somebody(w: Workflow, rather?: ID): Contact {
     : kind.startsWith('estimate') ? best(s.estimates.filter((e) => e.status === 'sent').map((e) => e.contactId))
       : kind.startsWith('invoice') ? best(s.invoices.filter((v) => v.status === 'overdue' || v.status === 'sent').sort((a, b) => Number(b.status === 'overdue') - Number(a.status === 'overdue')).map((v) => v.contactId))
         : kind.startsWith('appointment') ? best(s.appointments.filter((x) => x.status === 'confirmed' && !x.blocked && +new Date(x.startTime) > now + (t?.minutes ?? 0) * 6e4 && !s.appointments.some((y) => y.contactId === x.contactId && y.status === 'confirmed' && +new Date(y.startTime) > now && +new Date(y.startTime) < +new Date(x.startTime))).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)).map((x) => x.contactId))
-          : best(nextOnes(w)?.ids ?? []);
+          : best((nextOnes(w, s, true) ?? nextOnes(w))?.ids ?? []);
   return s.contacts.find((c) => c.id === (id ?? (ok(rather) ? rather : undefined))) ?? s.contacts.find((c) => !c.dnd) ?? s.contacts[0];
 }
 

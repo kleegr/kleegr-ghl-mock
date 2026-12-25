@@ -37,7 +37,7 @@ export function Chain() {
     </div>);
   return (
     <div data-tour="watch.chain" className="near-chain flex flex-col bg-[#f8f9fb] p-3" style={{ width: WIDE, height: 338 }}>
-      {over ? <p className="near-in flex h-[42px] shrink-0 items-baseline gap-2 px-1 text-[19px] font-semibold leading-8 text-ink"><b className="text-[30px] font-semibold tabular-nums text-brand-link">{done.length}</b>things, all by themselves</p>
+      {over ? <p className="near-in flex h-[42px] shrink-0 items-baseline gap-2 px-1 text-[19px] font-semibold leading-8 text-ink"><b className="text-[30px] font-semibold tabular-nums text-brand-link">{done.length}</b>{done[done.length - 1]?.tile === 'draft' ? 'things. This one waits for you' : 'things, all by themselves'}</p>
         : <p className="flex h-[42px] shrink-0 items-center gap-2.5 px-1 pb-2.5"><Avatar name={w.who} size="sm" /><span className="min-w-0 flex-1 truncate text-[15px] leading-5 text-ink-muted"><b className="font-semibold text-ink">{first}</b> {text ? w.words : nowWords(wf)}</span></p>}
       <div className="relative min-h-0 flex-1">{big && <div key={`${big.tile}${big.n}`} className="near-in absolute inset-0">{big.n === -1 && big.tile === 'papers' ? <Prices list={wf.show?.price ?? []} /> : <Thing1 tile={big.tile} mine={done.filter((x) => x.tile === big.tile)} />}</div>}</div>
       <div className={cx('flex shrink-0 items-center gap-2 pt-3', big?.n === -1 && big.tile === 'papers' && 'hidden')}>

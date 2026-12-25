@@ -287,6 +287,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     if (kind === 'review.received') { const t = w.triggers![0], fits = (x: { rating: number }) => !t.only || String(x.rating) === t.only, v = s.reviews.find((x) => x.contactId === contactId && fits(x)) ?? s.reviews.find(fits) ?? s.reviews[0]; return { ref: v && { kind: 'review', id: v.id } }; }
     if (kind === 'message.in') return { vars: { said: sample(w) } };
     if (kind === 'job.status') { const l = mine(s.jobs), j = l.find((x) => x.lines.some((y) => y.rate > 0)) ?? l[0]; if (j) return { ref: { kind: 'job', id: j.id }, vars: { service: j.title } }; }
+    if (kind === 'list.date') { const only = w.triggers![0].only; for (const l of s.lists) { const f = l.fields.find((x) => x.type === 'date' && (!only || same(x.name, only))), who = l.fields.find((x) => x.type === 'customer'), at = (r: { values: Record<string, unknown> }) => +new Date(String(r.values[f!.id])); if (!f || !who) continue; const own = l.rows.filter((r) => r.values[who.id] === contactId && at(r)).sort((a, b) => at(a) - at(b)), r = own.find((x) => at(x) > Date.now()) ?? own[0]; if (r) return { ref: { kind: 'row', id: r.id }, vars: { when: new Date(at(r)).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) } }; } return {}; }
     if (kind.startsWith('deal')) { const o = mine(s.opportunities)[0]; return { ref: o && { kind: 'opportunity', id: o.id } }; }
     return {};
   }
