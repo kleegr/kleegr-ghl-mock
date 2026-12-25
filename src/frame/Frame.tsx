@@ -1,5 +1,5 @@
 /** What stands in the three parts of the tall screen besides Kleegr. The bottom part: Low.tsx. */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import logo from '@/assets/kleegr-logo.svg';
 import { Asks } from '@/modules/close/Asks';
@@ -23,8 +23,9 @@ const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Klee
 /** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
 function Signs() {
   const signs = useFrame((s) => s.signs), { pathname } = useLocation(), who = useStore((s) => s.visitor);
-  // he, or the AI, went on in Kleegr: then that's what he wants to see
-  useEffect(() => () => { useFrame.setState({ signs: false }); }, [pathname, who]);
+  // he, or the AI, went on in Kleegr: then that's what he wants to see. A page that was on its way already when he pressed isn't that
+  const since = useRef(0); useEffect(() => { if (signs) since.current = performance.now(); }, [signs]);
+  useEffect(() => () => { if (performance.now() - since.current > 2500) useFrame.setState({ signs: false }); }, [pathname, who]);
   return signs ? <Safe name="free demo"><Asks /></Safe> : null;
 }
 

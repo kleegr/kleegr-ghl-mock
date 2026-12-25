@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { pace } from '@/frame/pace';
 import { SYS } from '@/frame/parts';
 import { near, reveal, useNear } from './near';
+import { bare, nav } from './state';
 
 const shell = () => document.querySelector<HTMLElement>('[data-shell]');
 /** So long nothing else takes it away; the way there; so long it stays. */
@@ -44,7 +45,7 @@ export function Light() {
     const eye = new MutationObserver((l) => {
       const s = useNear.getState(); if (performance.now() - s.at < (s.hand ? 2 : 1) * HOLD) return; const fresh = new Set<Element>();
       for (const m of l) if (m.type === 'characterData') { if (m.target.parentElement) fresh.add(m.target.parentElement); } else m.addedNodes.forEach((x) => { const y = x instanceof Element ? x : x.parentElement; if (y) fresh.add(y); });
-      const fits = [...fresh].filter((x) => x.isConnected && !x.closest('.kl-fly,[data-toasts]') && x.closest('main,[role=dialog]')).map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ r }) => r.width > 8 && r.height > 8 && r.width * r.height < SYS.W * SYS.H * 0.3).sort((a, z) => z.r.width * z.r.height - a.r.width * a.r.height); if (!fits.length) return;
+      const all = [...fresh].filter((x) => x.isConnected && !x.closest('.kl-fly,[data-toasts]') && x.closest('main,[role=dialog]')).map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ r }) => r.width > 8 && r.height > 8 && r.width * r.height < SYS.W * SYS.H * 0.3).sort((a, z) => z.r.width * z.r.height - a.r.width * a.r.height).slice(0, 40); const there = all.filter(({ x }) => seen(around(x))), fits = there.length ? there : bare(nav.path()) === '/' ? [] : all; /* what he sees comes first, and the Dashboard never moves down by itself */ if (!fits.length) return;
       const into = new Map<Element, number>(); fits.forEach(({ x }) => { const p = x.parentElement?.closest(WHOLE); if (p && p.tagName !== 'MAIN') into.set(p, (into.get(p) ?? 0) + 1); }); const [list, many] = [...into].sort((a, z) => z[1] - a[1])[0] ?? []; const x = list && many! > 2 && list.getBoundingClientRect().height < SYS.H * 0.95 ? list : fits[0].x; reveal(x); near.look(x);
     });
     eye.observe(from, { subtree: true, childList: true, characterData: true }); return () => { un(); eye.disconnect(); out(); };
