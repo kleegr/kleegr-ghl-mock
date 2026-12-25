@@ -43,7 +43,7 @@ function noun(words: string, c: Ctx, here: Here, ok: (t: Thing) => boolean = () 
 let stands = '';
 /** Are there such ones? Then it's understood. */
 function fits(t: Thing, sel: string, c: Ctx): boolean {
-  if (!sel.trim()) return false; try { if (several(t, sel, c)) return choose(t, sel, c).rows.length > 0; } catch (e) { return e instanceof None && (t.says.test(sel) || onPage(stands)?.key === t.key); }      // understood, only that there's none: then that's said
+  if (!sel.trim()) return false; if (/^(it|that|this|that one|this one|him|her)$/i.test(sel.trim())) return last.key === t.key && last.ids[t.key]?.length === 1; try { if (several(t, sel, c)) return choose(t, sel, c).rows.length > 0; } catch (e) { return e instanceof None && (t.says.test(sel) || onPage(stands)?.key === t.key); }      // understood, only that there's none: then that's said
   const w = sel.replace(/^(the|my|our|that|this)\s+/i, '').replace(new RegExp(`\\b(?:${t.says.source})\\b`, 'gi'), ' ').replace(/'s\b/g, '').replace(/\b(for|of|from|with|by|the|one)\b/gi, ' ').replace(/\s+/g, ' ').trim(); if (!w) return last.ids[t.key]?.length === 1; const s = c.store();
   if (t.rows(c).some((r) => t.title(r, c).toLowerCase().includes(w.toLowerCase()))) return true; const p = look(bare(w), s.contacts); return !!p.hit && (t.key === 'person' ? p.sure : t.rows(c).some((r) => t.who?.(r, c) === p.hit!.id));
 }

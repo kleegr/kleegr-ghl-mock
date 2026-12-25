@@ -50,6 +50,8 @@ const OWN: Record<string, string> = { shift: 'shifts', house: 'phases' };
 /** "Forty-two thousand five hundred instead of thirty-eight": both are thousands. "Forty instead of thirty-eight" too, when 38,000 is what stands there. */
 const thousands = (a: number | undefined, b: number | undefined, known: string): [number | undefined, number | undefined] => { if (!a || !b) return [a, b]; const k = (n: number) => n * 1000, near = (x: number, y: number) => x / y > 0.2 && x / y < 5; if (a >= 1000 && b < 1000 && near(k(b), a)) return [a, k(b)]; if (b >= 1000 && a < 1000 && near(k(a), b)) return [k(a), b]; if (a < 1000 && b < 1000 && (known.match(/\d[\d,]*\d/g) ?? []).some((x) => { const n = Number(x.replace(/,/g, '')); return n >= 5000 && Math.abs(n - k(b)) <= k(b) * 0.03; })) return [k(a), k(b)]; return [a, b]; };
 const CALLIT = /you call|call your own|what your customers hear/i, TELLS = /\b(tell|told|hear|hears|heard|know|knows|text|texts|send|message|ask|asks|asking)\b/i, WISH = /\b(let me|let's|i want|i'd like|i'll|can i|could i|may i|how does (it|he|she) (sound|talk)|talk (to|with) (it|him|her)|hear (it|him|her|what)|call (it|my|our|the) ?(own )?(business|office|shop|store|number)?|try)\b/i;
+/** He changes his mind while he talks: that wants thinking about. */
+const NOTYET = /\b(no,? wait|wait|hold on|never ?mind|forget it|actually|instead|i mean|not yet|don'?t)\b|\?\s*$/i;
 const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
 /** Are these nearly the visitor's own words? */
 const same = (a = '', b = '') => { const w = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((x) => x.length > 2), x = w(a), y = new Set(w(b)); return x.length > 3 && x.filter((t) => y.has(t)).length / x.length > 0.7; };
@@ -122,9 +124,11 @@ export class Talk {
     if (this.line.on) this.line.rule(`He just pressed "${trade}" on the screen: forget the business before, the whole system turned into this one in front of him this second. Half a sentence that this is his now, and then ask what bothers him most in his week. Two short sentences, no offer yet.${offersNow() ? `\n${offersNow()}` : ''}`);
   }
   /** He typed it instead of saying it. */
-  async type(t: string) { const s = clean(t, 700); if (!s) return; this.later = null; if (!this.line.on) { if (this.view.away) this.set({ got: '' }); await this.start(); if (!this.line.on) { if (this.view.away) await this.alone(s); return; } } this.alive(); this.say2('he', s); this.set({ heard: s }); this.line.rule(`He typed this to you, answer it as if he had said it: "${s}"`); this.peek(s); }
+  async type(t: string) { const s = clean(t, 700); if (!s) return; this.later = null; if (!this.line.on) { if (this.view.away) this.set({ got: '' }); await this.start(); if (!this.line.on) { if (await this.plainly(s)) return; if (this.view.away) await this.alone(s); return; } } this.alive(); this.say2('he', s); this.set({ heard: s }); this.line.rule(`He typed this to you, answer it as if he had said it: "${s}"`); this.peek(s); }
 
   /** Written while the internet is away: a question about his business is counted here on the screen. Everything else waits for it, and is asked by itself when it's back. */
+  /** No voice there, or no internet: what he writes still gets done, when it's a plain order. */
+  private async plainly(s: string): Promise<boolean> { const l = this.work.order(s); if (!l) return false; this.set({ heard: s, got: '' }); const did: string[] = []; for (const x of l) { const r = await this.work.run(x.name, x.args, new AbortController().signal); did.push(r.did || r.say); if (!r.ok) break; } const got = did.join('. '); this.set({ got, note: '' }); setTimeout(() => { if (this.view.got === got) this.set({ got: '', heard: '' }); }, 14_000); return true; }
   private async alone(s: string) { const q = asking(s) || asking(`show me ${s}`); this.later = { words: s, at: performance.now() }; if (!q || !canAsk()) return; const r = await this.work.run('ask.numbers', { question: q }, new AbortController().signal); if (!this.view.away || !r.ok || !r.did) return; this.set({ heard: s, got: r.did }); if (!/can't look up/.test(r.did)) this.later = null; }
   private later: { words: string; at: number } | null = null; /** does something of his still wait for the internet? */ get waits() { return !!this.later; }
 
@@ -201,6 +205,13 @@ export class Talk {
       const key = `ask.numbers ${q.toLowerCase()}`; if (performance.now() - (this.just.get(key) ?? -1e9) < 25_000 && this.turns.some((x) => x !== me && !x.over)) { me.over = true; if (id) this.line.know('That is being looked up already, the answer comes in a moment.', id); return; } this.just.set(key, performance.now()); this.lastDone = performance.now(); me.asks = q; wants();
       const x = await this.work.run('ask.numbers', { question: q }, me.ctl.signal, live); if (!live()) { me.over = true; if (my === this.run) this.just.delete(key); return; } this.o.log?.('do', { name: 'ask.numbers', args: { question: q }, ok: x.ok, did: x.did || x.say });
       if (x.ok) { me.over = true; this.asked = this.lastDone = performance.now(); this.memory.turns.push({ who: 'screen', text: `asked: ${q} ${x.did}` }); out(x.did); led?.settled(false); this.settle(); return; }
+    }
+    // A plain order ("move all the cards to one", "delete the late tasks", "put them back") needs no thinking about either: it's done in the same second (tools/order.ts, lane 9). Not whole, or it didn't work: then the thinking part has it, as always.
+    if (him && !why && this.memory.does && !NOTYET.test(words)) {
+      const l = this.work.order(words), done: string[] = []; if (l) { me.begun = true; wants(); this.set({ hand: true }); let ok = true;
+        for (const x of l) { const key = `${x.name} ${Object.values(x.args).map((v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).sort().join('|')}`; if (performance.now() - (this.just.get(key) ?? -1e9) < 6000) continue; this.just.set(key, performance.now()); const r = await this.work.run(x.name, x.args, me.ctl.signal, live); if (!live()) { me.over = true; this.set({ hand: false }); return; } this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say, plain: true }); if (!r.ok) { ok = false; this.just.delete(key); this.memory.turns.push({ who: 'screen', text: `NOT done: ${x.name} ${JSON.stringify(x.args)}. ${r.say}` }); break; } done.push(r.did); this.memory.turns.push({ who: 'screen', text: `done: ${r.did}` }); if (!r.looks) { this.lastDone = performance.now(); this.set({ doing: r.did }); Hands.offer = null; } }
+        this.set({ hand: false }); if (ok) { me.over = true; if (done.length) { if (led?.on) { led.did(done.join('. '), id || null); led.settled(false); } else this.line.tell(`Done: ${done.join('. ')}`, id); } this.settle(); return; } if (done.length) did.push(...done);
+      }
     }
     const said_ = () => [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || ''; let play = false, case_ = false, again = '', open = false; const tried = new Set<string>();
     for (let round = 0; round < 3; round++) {
