@@ -38,7 +38,7 @@ function numbered(w: string, l: Stage[], bare = false): Stage | undefined {
 export function stepNamed(l: Stage[], words: string): Stage | undefined {
   const w = words.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim(), short = w.replace(/\b(the|step|column|stage|one)\b/g, ' ').replace(/\s+/g, ' ').trim() || w; if (!w) return undefined; const n = (x: Stage) => x.name.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
   const hit = l.find((x) => n(x) === w) ?? l.find((x) => n(x) === short) ?? l.find((x) => n(x).startsWith(short)) ?? l.find((x) => n(x).includes(short) || (n(x).length > 3 && short.includes(n(x)))); if (hit) return hit;
-  const has = short.split(' ').filter((x) => x.length > 2), near = l.map((x) => ({ x, n: has.filter((h) => n(x).split(' ').some((y) => y.slice(0, 5) === h.slice(0, 5))).length })).sort((a, b) => b.n - a.n)[0]; return near?.n ? near.x : undefined;
+  const has = short.split(' ').filter((x) => x.length > 2 && !/^(for|the|and|with|from|out|his|her|our|their|your|you|not|all|has|have|was|were|are|that|this|who|what)$/.test(x)), near = l.map((x) => ({ x, n: has.filter((h) => n(x).split(' ').some((y) => y.slice(0, 5) === h.slice(0, 5))).length })).sort((a, b) => b.n - a.n)[0]; return near?.n && near.n * 2 >= has.length ? near.x : undefined; /* one little word in common is no step */
 }
 /** Where they go. A step, on this board or another one; or each one step on, or back. */
 export interface To { board: Pipeline; to: (o: Opportunity) => Stage | undefined; name: string }

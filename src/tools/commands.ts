@@ -107,7 +107,10 @@ export function orderOfRows(t: Thing, words: string, c: Ctx): { by: string; of: 
 }
 /** The list as he asked for it, for the piece (pieces.tsx) and for the sentence. */
 export function listed(a: Args, c: Ctx): { t: Thing; rows: Row[]; by?: ReturnType<typeof orderOfRows> } {
-  const t = theThing(a), which = str(a.which) || str(a.who) || 'all', all = t.rows(c), rows = /^(all|every\w*|them all)$/i.test(which) ? all : choose(t, which, c).rows, by = str(a.by) ? orderOfRows(t, str(a.by), c) : undefined; if (str(a.by) && !by) throw new Problem(`In which order: by name, by amount, or by day?`);
+  const t = theThing(a); let which = str(a.which) || str(a.who) || 'all', sort = str(a.by);
+  // "not paid, oldest first", "who spent the most": that's an order, not one of them
+  if (!sort) { const m = which.match(/^(.*?)[,\s]*\b((?:the )?(?:most |least )?(?:biggest|largest|smallest|cheapest|newest|latest|oldest|highest|lowest|urgent|expensive|best|worst|soonest)) (?:first|on top)$/i), n = which.match(/^(?:the |those |customers |people |everybody )*(?:who |that )?(spent|paid|bought|brought|ordered)(?: in)?(?: me| us)? (?:the )?most(?: money)?$/i); if (m) { sort = m[2]; which = m[1].replace(/[\s,]*(?:with |and )?(?:the )?$/i, '').trim() || 'all'; } else if (n) { sort = 'spent'; which = 'all'; } }
+  const all = t.rows(c), rows = /^(all|every\w*|them all)$/i.test(which) ? all : choose(t, which, c).rows, by = sort ? orderOfRows(t, sort, c) : undefined; if (sort && !by) throw new Problem(`In which order: by name, by amount, or by day?`);
   return { t, rows: by ? [...rows].sort((p, q) => { const x = by.of(p), y = by.of(q); return (x < y ? -1 : x > y ? 1 : 0) * (by.down ? -1 : 1); }) : rows, by };
 }
 
