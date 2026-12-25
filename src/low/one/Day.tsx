@@ -15,6 +15,8 @@ import { Pop } from './Pop';
 import { clock, light, skyOf, timeAt, xOf, yOf } from './sky';
 import './day.css';
 
+/** What somebody wrote stands there exactly as it does in the talk above. */
+const words = (x: string) => (x.startsWith('\u201C') ? x.replace(/'/g, '\u2019') : small(x));
 const ball = () => document.querySelector<HTMLElement>('#kl-ai'), ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
 export function Day({ room }: { room: Room }) {
   const { to, ms, say, did, knows, held, own, over } = useDay(), signs = useFrame((s) => s.signs), kit = useStore((s) => String(s.plan.kit ?? '')), visitor = useStore((s) => s.visitor), voice = useVoice(), talks = !!voice && voice.state !== 'rest', [pop, setPop] = useState(false), shut = useCallback(() => setPop(false), []);
@@ -53,7 +55,7 @@ export function Day({ room }: { room: Room }) {
       <svg className="dy-home" style={{ top: s.hill + (room.phone ? 52 : -34), right: 84 }} viewBox="0 0 120 110" aria-hidden><path d="M60 8 112 50V104H8V50Z" fill="#fff" /><path d="M2 54 60 6 118 54" fill="none" stroke="#cbb9f6" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" /><rect x="34" y="56" width="22" height="22" rx="4" fill="#e6dcfb" /><rect x="68" y="56" width="22" height="48" rx="4" fill="#e6dcfb" /><g ref={home} style={{ opacity: 0 }}><rect x="34" y="56" width="22" height="22" rx="4" fill="#ffc94d" /><circle cx="45" cy="67" r="26" fill="#ffd873" fillOpacity=".35" /></g></svg>
       <div className="dy-air" ref={air} />
       <div className="dy-words" style={{ top: s.words.y, height: s.words.h }}>
-        {say && <p key={say} style={{ fontSize: s.words.say }}>{small(say)}</p>}{did && <h2 key={did} style={{ fontSize: s.words.did * (did.length > 40 ? 0.7 : did.length > 25 ? 0.86 : 1) }}>{small(did)}</h2>}
+        {say && <p key={say} style={{ fontSize: s.words.say }}>{words(say)}</p>}{did && <h2 key={did} style={{ fontSize: s.words.did * (did.length > 40 ? 0.7 : did.length > 25 ? 0.86 : 1) }}>{words(did)}</h2>}
       </div>
       <div className="dy-clock fr-first" style={{ top: s.clock.y, fontSize: s.clock.font }} aria-live="off"><b ref={big} /><small ref={half} /></div>
       <div className="dy-hint" ref={hint} data-off={knows || held || undefined} style={{ fontSize: room.phone ? 96 : 66 }}><span style={{ '--r': `${133 * s.z + 26}px` } as React.CSSProperties}><Pen x="push the sun" at={1.6} /></span></div>
