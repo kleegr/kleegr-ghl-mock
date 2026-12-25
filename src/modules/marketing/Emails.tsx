@@ -17,7 +17,7 @@ export function seen(c: Campaign): { n: number; open: number; click: number } {
   const grown = 1 - Math.exp(-(Date.now() - +new Date(c.sentAt ?? 0)) / 9e4), top = 0.42 + roll(c.id) * 0.2; return { n, open: Math.round(n * top * grown) / Math.max(1, n), click: Math.round(n * top * 0.3 * grown) / Math.max(1, n) };
 }
 /** A text can't tell whether it was read. What counts there is who wrote back. */
-const answered = (c: Campaign) => (c.status !== 'sent' ? 0 : isMade(c.id) ? Math.round((c.metrics.delivered ?? 0) * (0.1 + roll(c.id) * 0.14) * (1 - Math.exp(-(Date.now() - +new Date(c.sentAt ?? 0)) / 9e4))) / Math.max(1, c.metrics.delivered ?? 0) : c.metrics.replyRate ?? 0);
+export const answered = (c: Campaign) => (c.status !== 'sent' ? 0 : isMade(c.id) ? Math.round((c.metrics.delivered ?? 0) * (0.1 + roll(c.id) * 0.14) * (1 - Math.exp(-(Date.now() - +new Date(c.sentAt ?? 0)) / 9e4))) / Math.max(1, c.metrics.delivered ?? 0) : c.metrics.replyRate ?? 0);
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 const TEMPLATES = [{ name: 'An offer', words: '15% off this week' }, { name: 'We miss you', words: 'we haven\'t seen you in a while' }, { name: 'Before a Yom Tov', words: 'call before the last week' }, { name: 'New price list', words: 'the new price list' }, { name: 'Thank you', words: 'thank you for this year' }, { name: 'New service', words: 'something new' }];
 

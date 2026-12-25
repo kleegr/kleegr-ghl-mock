@@ -33,12 +33,14 @@ const sameOffer = (a: Offer, b?: Offer | null) => !!b && a.start === b.start && 
 export function BookPage() {
   const { slug } = useParams(); return <Page key={slug ?? ''} slug={slug} />;
 }
+/** The same page, one question at a time and as big as it goes: for the piece on the empty screen (pieces.tsx). */
+export const BookSteps = ({ what }: { what?: string }) => <Page one what={what} />;
 
-function Page({ slug }: { slug?: string }) {
-  const off = usePhonesOff(); useFreshPage();
+function Page({ slug, one, what: said }: { slug?: string; one?: boolean; what?: string }) {
+  const off = usePhonesOff(); useFreshPage(!one);
   const go = useGo(), [params] = useSearchParams(), from = params.get('from'), tiny = useShell((s) => s.tiny), state = useStore(), a = state.account, r = rulesOf(state), mine = useLive((s) => s.mine), me = state.contacts.find((c) => c.id === mine);
   const alone = calendarAt(state, slug), things = thingsOn(state, alone), only = alone && kindOf(alone) !== 'service' ? things[0] : undefined;
-  const [what, setWhat] = useState<ID | null>(null), [day, setDay] = useState<number | null>(null), [slot, setSlot] = useState<Offer | null>(null), [person, setPerson] = useState<ID>(''), [name, setName] = useState(me?.firstName ?? ''), [says, setSays] = useState<Record<ID, string>>({}), [paying, setPaying] = useState(false), [gone, setGone] = useState(false), [done, setDone] = useState<Sent | null>(null), [phone, setPhone] = useState(params.get('on') === 'phone'), [n, setN] = useState(0);
+  const [what, setWhat] = useState<ID | null>(() => { const w = one && said?.trim().toLowerCase(); return (w && things.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase()))?.id) || null; }), [day, setDay] = useState<number | null>(null), [slot, setSlot] = useState<Offer | null>(null), [person, setPerson] = useState<ID>(''), [name, setName] = useState(me?.firstName ?? ''), [says, setSays] = useState<Record<ID, string>>({}), [paying, setPaying] = useState(false), [gone, setGone] = useState(false), [done, setDone] = useState<Sent | null>(null), [phone, setPhone] = useState(params.get('on') === 'phone'), [n, setN] = useState(0);
   const t = only ?? things.find((x) => x.id === what), on = onColor(a.color), small = phone || tiny, dates = r.pick === 'date' && !t?.own, klass = !!t?.calendar && kindOf(t.calendar) === 'class', workers = t?.calendar && kindOf(t.calendar) === 'service' ? teamOf(state, t.calendar, t.service?.id) : [];
   usePagePath('Booking page'); const sunday = useRules((x) => x.start); useRules((x) => x.clock);
   const free = useMemo(() => (t ? offers(t, person || undefined) : []), [t?.id, t?.minutes, t?.calendar, person, state.appointments, state.visits, state.users, state.calendars, state.fieldRules]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,6 +64,24 @@ function Page({ slug }: { slug?: string }) {
   const back = from === 'field' ? () => go('/field-services/settings') : () => go('/calendars?tab=settings');
   const about: [ReactNode, ReactNode][] = alone && !alone.off ? [...(kindOf(alone) === 'service' ? [] : [[<Clock size={15} key="c" />, long(minutesOf(alone))] as [ReactNode, ReactNode]]), ...(kindOf(alone) === 'service' || kindOf(alone) === 'turn' ? [] : [[<Users size={15} key="u" />, `With ${and(teamOf(state, alone).map((u) => u.name))}`] as [ReactNode, ReactNode]]), ...(due && only ? [[<CreditCard size={15} key="p" />, due.part === 'deposit' ? `${due.price ? `${usd(due.price)}. ` : ''}${usd(due.now)} deposit to book` : usd(due.price)] as [ReactNode, ReactNode]] : [])] : [];
 
+  if (one) {
+    const long_ = klass || (dates && !!slot), at_ = !t ? 'what' : paying ? 'pay' : !full && !day ? 'day' : !full && !slot && !klass ? 'time' : 'you', back_ = () => (paying ? setPaying(false) : at_ === 'you' && slot && !long_ ? pick(null) : at_ !== 'day' && day ? clear() : (setWhat(null), clear())), title = at_ === 'what' ? 'What is it about?' : at_ === 'day' ? 'Which day?' : at_ === 'time' ? new Date(day!).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : at_ === 'pay' ? 'The deposit' : slot ? whenWords(slot, t!.own).replace(/^./, (x) => x.toUpperCase()) : 'Ask for a time';
+    const next = ok(free, n);
+    return (
+      <div className="bg-white text-ink" data-tour="book.page" data-id={`book_${done ? 'done' : at_}`}>
+        <p className="flex h-14 items-center gap-3 px-4 text-lg font-semibold" style={{ background: a.color, color: on }}>{!done && at_ !== 'what' && <button type="button" aria-label="Back" onClick={back_} className="-ml-1 grid h-10 w-9 place-items-center"><ChevronLeft size={26} /></button>}{done ? a.name : title}</p>
+        {done && t ? <Thanks done={done} what={titleOf(t)} name={name.trim()} color={a.color} on={on} onAgain={again} />
+          : <div className="animate-in p-4" key={at_}>
+            {at_ === 'what' && <div className="space-y-2.5">{things.slice(0, 5).map((x) => <button key={x.id} type="button" data-id={x.id} onClick={() => { setWhat(x.id); setPerson(''); clear(); }} className="flex min-h-[58px] w-full items-center gap-3 rounded-xl border border-line-strong px-4 py-2 text-left"><span className="min-w-0 flex-1 text-lg font-medium leading-6">{x.name}</span><ChevronRight size={22} className="shrink-0 text-ink-gray" /></button>)}</div>}
+            {gone && at_ !== 'pay' && <p role="status" className="mb-3 rounded-lg bg-warn-soft px-3.5 py-2.5 text-base text-warn" data-tour="book.gone">Somebody just took that time.</p>}
+            {at_ === 'day' && (klass ? <Classes list={free.slice(0, 5)} slot={slot} color={a.color} on={on} onPick={(x) => { setDay(startOfDay(x.start)); pick(x); }} /> : <div className="grid grid-cols-3 gap-2.5">{next.map((d) => { const x = new Date(d); return <button key={d} type="button" data-id={`day_${x.getMonth() + 1}_${x.getDate()}`} onClick={() => pickDay(d)} className="flex h-[104px] flex-col items-center justify-center rounded-2xl" style={{ background: `${a.color}14` }}><span className="text-base text-ink-muted">{x.toLocaleDateString('en-US', { weekday: 'short' })}</span><b className="text-[34px] font-semibold leading-10">{x.getDate()}</b><span className="text-base text-ink-muted">{x.toLocaleDateString('en-US', { month: 'short' })}</span></button>; })}</div>)}
+            {at_ === 'time' && <Hours list={free.filter((x) => startOfDay(x.start) === day)} color={a.color} onPick={pick} />}
+            {at_ === 'pay' && due && slot && t && <Pay due={due} what={t.name} when={whenWords(slot, t.own)} who={name.trim()} color={a.color} on={on} onBack={() => setPaying(false)} onPaid={() => send(true)} />}
+            {at_ === 'you' && t && <>{stuck ? <p className="py-6 text-lg">Call us and we&apos;ll find one: {a.phone}</p> : <><label className="block text-base font-medium text-ink-muted">Your first name<input data-tour="book.name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} autoComplete="off" className="mt-2 h-14 w-full rounded-xl border border-line-strong px-4 text-xl font-normal text-ink outline-none focus:ring-2 focus:ring-black/10" /></label>{asks.filter((f) => f.must).map((f) => <Question key={f.id} f={f} value={says[f.id] ?? ''} onChange={(v) => setSays((x) => ({ ...x, [f.id]: v }))} />)}
+              <button type="button" data-tour="book.send" disabled={missing} onClick={() => send()} className="mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-xl text-lg font-semibold disabled:opacity-40" style={{ background: a.color, color: on }}><CalendarCheck size={21} />{request ? 'Send request' : due ? `Book, ${usd(due.now)} now` : 'Book it'}</button></>}</>}
+          </div>}
+      </div>);
+  }
   return (
     <div className="flex h-full flex-col bg-surface-behind" data-tour="book.page">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3"><button type="button" onClick={back} aria-label={from === 'field' ? 'Back to the settings' : 'Back to the calendars'} className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken"><ArrowLeft size={17} /></button><div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full bg-surface-behind px-3.5 text-13 text-ink-muted"><Lock size={12} className="shrink-0" /><span className="truncate">{a.website}{alone ? pageOf(alone) : '/book'}</span></div><div className="flex rounded-md border border-line-strong p-0.5">{([[false, Monitor, 'Computer'], [true, Smartphone, 'Phone']] as const).map(([is, I, label]) => <button key={label} type="button" aria-label={label} aria-pressed={phone === is} onClick={() => setPhone(is)} className={cx('grid h-7 w-8 place-items-center rounded', phone === is ? 'bg-brand-soft text-brand-link' : 'text-ink-gray')}><I size={15} /></button>)}</div></div>
@@ -99,6 +119,12 @@ function Page({ slug }: { slug?: string }) {
   );
 }
 
+/** The next six days that have a free hour, and the free hours of one, never more than nine. */
+const ok = (free: Offer[], from: number) => [...new Set(free.filter((x) => x.left !== 0).map((x) => startOfDay(x.start)))].sort((p, q) => p - q).slice(from * 6, from * 6 + 6);
+function Hours({ list, color, onPick }: { list: Offer[]; color: string; onPick: (x: Offer) => void }) {
+  const l = list.filter((x) => x.left !== 0), wide = l.some((x) => offerWords(x).length > 9), many = wide ? 5 : 9, step = Math.max(1, l.length / many), shown = l.length <= many ? l : Array.from({ length: many }, (_, i) => l[Math.floor(i * step)]);
+  return <div className={cx('grid gap-2.5', wide ? 'grid-cols-1' : 'grid-cols-3')}>{shown.map((x) => <button key={`${x.start}${x.from ?? ''}`} type="button" data-tour="book.time" onClick={() => onPick(x)} className="h-[62px] rounded-2xl text-lg font-semibold" style={{ background: `${color}14` }}>{offerWords(x)}</button>)}</div>;
+}
 /** The price of a service, or what a calendar asks for. */
 function Price({ x }: { x: Thing }) {
   const s = useStore(), due = x.service ? undefined : dueNow(s, x.calendar); if (!x.service && !due) return null;
