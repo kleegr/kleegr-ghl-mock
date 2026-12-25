@@ -25,7 +25,7 @@ export function Day({ room }: { room: Room }) {
     for (const [r, v] of [[dawn, l.dawn], [dusk, l.dusk], [night, l.night]] as const) if (r.current) r.current.style.opacity = v.toFixed(3); if (home.current) home.current.style.opacity = Math.max(l.night, l.dusk * 0.9).toFixed(2);
     const [c, h] = clock(Math.round(t / 5) * 5); if (big.current && big.current.textContent !== c) big.current.textContent = c; if (half.current && half.current.textContent !== h) half.current.textContent = h;
     if (glow.current) { glow.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; glow.current.style.opacity = (1 - l.night * 0.45).toFixed(2); }
-    if (hint.current) { hint.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; hint.current.toggleAttribute('data-left', t > 900); }
+    if (hint.current) { hint.current.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; hint.current.classList.toggle('dy-left', t > 900); }
   }, [s, room.top]);
   useEffect(() => { day.begins(); return () => day.ends(); }, []);
   useEffect(() => { day.fits(); setPop(false); }, [kit, visitor]);

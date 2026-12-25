@@ -29,6 +29,7 @@ function next(ms: number) { clearTimeout(timer); if (!alive) return; timer = set
 /** The sun goes to that hour, and it happens. */
 async function hour(i: number, ms = GLIDE): Promise<void> {
   if (seen.has(i)) { hours = hoursOf(); seen.clear(); } const h = hours[i]; if (!h) return; seen.add(i); const my = ++turn; on = i; stop.abort(); stop = new AbortController(); clearTimeout(timer); set({ to: h.at, ms, say: h.say, did: '' });
+  if (!i && !get().his) { await Promise.all([sleep(3200), canvas.system('/').catch(() => false)]); if (my !== turn) return; } // every day begins on his Dashboard (Chaim, Dec 25, 1:42 PM: "I want to see the regular clear dashboard")
   await Promise.all([sleep(Math.min(ms, 1500)), canvas.system(h.path).catch(() => false)]); if (my !== turn) return; await sleep(h.say ? 500 : 0); if (my !== turn) return;
   if (h.soon) void sleep(h.soon).then(() => { if (my === turn && !get().did) set({ did: h.did }); }); const r = await h.run(does(stop.signal)).catch(() => ''); if (my !== turn) return; if (r !== '') { if (get().did !== (r || h.did)) set({ did: r || h.did }); if (voice()) leads()?.tell(`${h.say} ${r || h.did}`.trim(), null); }
   next(get().his ? HIS : REST);

@@ -1,6 +1,6 @@
 /* YOUR DESK (Low.tsx). Everything measures itself from the foot of the desktop (--fr-below-y), in units of 1080; a phone has bigger letters. Only transform and opacity ever move. */
-.l3-room{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;color:var(--k-ink);--l3-h:136px;--l3-top:26px;--t:62px;--f:32px;--foot:92px;--b:38px}
-html.kl-phone .l3-room{--l3-h:240px;--l3-top:44px;--t:96px;--f:50px;--foot:140px;--b:47px}
+.l3-room{position:absolute;left:0;right:0;top:0;height:min(calc(var(--fr-below-h) - 40px),calc(1700px - var(--fr-below-y)));display:flex;flex-direction:column;color:var(--k-ink);--l3-h:136px;--l3-top:26px;--t:62px;--f:32px;--foot:92px;--b:38px}
+html.kl-phone .l3-room{height:min(calc(var(--fr-below-h) - 40px),1980px);--l3-h:240px;--l3-top:44px;--t:96px;--f:50px;--foot:140px;--b:47px}
 @keyframes l3-in{from{opacity:0;transform:translateY(18px)}}
 
 /* the big words, beside the ball */
@@ -42,5 +42,5 @@ html.kl-phone .l3-room{--l3-h:240px;--l3-top:44px;--t:96px;--f:50px;--foot:140px
 .sp .l3-write input{pointer-events:auto;flex:1;min-height:0;width:100%;border:0;outline:0;background:none;font:700 78px/1.1 var(--k-hand);color:var(--k-ink)}.l3-write input::placeholder{color:rgb(15 23 43/.32)}html.kl-phone .l3-write{height:420px}html.kl-phone .sp .l3-write input{font-size:112px}.l3-write div{flex:none;display:flex;justify-content:flex-end;height:var(--foot)}
 html.kl-frame.up-kl-says .sp{display:none}html.kl-frame.up-fr-keys .sp :is(.l3-desk,.l3-foot,.l3-head){opacity:0;pointer-events:none}html.kl-frame.up-fr-keys .l3-desk *{pointer-events:none}
 /* a computer, wider than high: only the line at the foot */
-html.kl-wide .l3-room{flex-direction:row;align-items:center;justify-content:center;gap:28px}html.kl-wide .l3-desk{display:none}html.kl-wide .l3-head{margin:0;height:auto}html.kl-wide .l3-foot{height:64px}
+html.kl-wide .l3-room{height:100%;flex-direction:row;align-items:center;justify-content:center;gap:28px}html.kl-wide .l3-desk{display:none}html.kl-wide .l3-head{margin:0;height:auto}html.kl-wide .l3-foot{height:64px}
 @media (prefers-reduced-motion:reduce){.sp *{animation:none!important}}
