@@ -40,8 +40,8 @@ const minutes = (w: string) => { if (/^(no|none|0)$/i.test(w)) return 0; const n
 const shut = (s: S) => { const now = Date.now(); return plainKind<Appointment>('closed time', 'closed times', s.appointments.filter((x) => x.blocked && +new Date(x.endTime) > now && x.status !== 'cancelled').sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)), (x) => x.title, { also: (x) => `${onDay(x.startTime)} ${DAYS[new Date(x.startTime).getDay()]}`, came: (x) => +new Date(x.startTime), nouns: 'closed time|closed times|closed hours|blocked time|blocks|block', rule: (w) => { const d = readDay(w); return d ? s.appointments.filter((x) => x.blocked && dayKey(x.startTime) === dayKey(+d)) : undefined; } }); };
 
 /* ── groups of calendars ── */
-interface Group { id: string; name: string }
-const groups = (s: S): Group[] => [...new Set([...useMore.getState().groups, ...s.calendars.map((c) => c.group ?? '').filter(Boolean)])].map((name) => ({ id: `group:${name}`, name }));
+interface Group { id: string; name: string; has: number }
+const groups = (s: S): Group[] => [...new Set([...useMore.getState().groups, ...s.calendars.map((c) => c.group ?? '').filter(Boolean)])].map((name) => ({ id: `group:${name}`, name, has: s.calendars.filter((c) => c.group === name).length }));
 const groupKind = (s: S) => plainKind<Group>('group of calendars', 'groups of calendars', groups(s), (x) => x.name, { nouns: 'group|groups' });
 const inGroup = (s: S, name: string) => s.calendars.filter((c) => c.group === name);
 const setGroups = (f: (l: string[]) => string[]) => useMore.setState((x) => ({ groups: [...new Set(f(x.groups))] }));
