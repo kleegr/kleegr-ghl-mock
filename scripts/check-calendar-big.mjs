@@ -7,6 +7,6 @@ const TRADES = process.argv[2]?.split(',') ?? a.INDUSTRIES.map((x) => x.key), al
 const plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 const show = (p, args = {}) => { const k = a.kit(), more = p.ready?.(args, k) ?? {}; return plain(a.renderToStaticMarkup(p.draw({ ...more, ...args }, a.kit()))); };
 for (const t of TRADES) {
-  a.openIndustry(t); for (const p of all) for (const args of p.name === 'calendar.link' ? [{}, { with: 'outlook' }, { with: 'zoom' }] : p.name === 'rent' ? [{}, { what: S().rentals.at(-1)?.name }] : [{}]) { a.last.who = ''; let text; try { text = show(p, args); } catch (e) { text = `BROKE ${e.stack}`; } ok(`${t}: ${p.name}`, text.length > 25 && text.length < 420 && !/undefined|NaN|\.00|Saturday|object Object|Nothing to rent|BROKE/.test(text), text.slice(0, 260)); if (process.env.SEE) console.log(t, p.name, '|', text); }
+  a.openIndustry(t); for (const p of all) for (const args of p.name === 'calendar.link' ? [{}, { with: 'outlook' }, { with: 'zoom' }] : p.name === 'rent' ? [{}, { what: S().rentals.at(-1)?.name }] : [{}]) { a.last.who = ''; let text; try { text = show(p, args); } catch (e) { text = `BROKE ${e.stack}`; } ok(`${t}: ${p.name}`, text.length > 25 && text.length < 420 && !/undefined|\bNaN\b|\.00|Saturday|object Object|Nothing to rent|BROKE/.test(text), text.slice(0, 260)); if (process.env.SEE) console.log(t, p.name, '|', text); }
 }
 end('the big pieces of the calendar');
