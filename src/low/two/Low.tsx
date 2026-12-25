@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { Bell, CalendarCheck, ChevronUp, CircleDollarSign, FileText, ListChecks, MapPin, MessageCircle, Package, PhoneMissed, RefreshCw, Sparkles, Star, Tag, Truck, X, type LucideIcon } from 'lucide-react';
 import { small } from '@/frame/pen';
 import { useStore } from '@/store/useStore';
-import { business, demo, Space, templates, useBall, useSpace, useTrade, useVoice } from '../shared';
+import { business, demo, fits, Note, Space, templates, useBall, useHears, useSpace, useTrade, useVoice } from '../shared';
 import { board, useBoard, wakes } from './board';
 import { boards, type Sign, type Switch } from './switches';
 import './two.css';
@@ -23,14 +23,14 @@ function where(last: number, phone: boolean) {
   return { ...g, caps, cap, words: caps + cap + gap, waysAt: ways, y: ways + g.ways / 2, foot: ways + g.ways + gap };
 }
 export function Low() {
-  const { last, phone, wide } = useSpace(), at = where(last, phone), kit = useTrade(), v = useVoice(), visitor = useStore((s) => s.visitor), { side, on, did, line, by, busy } = useBoard(), [pop, setPop] = useState(false), set = boards()[side], name = templates().find((t) => t.key === kit || t.also?.some((a) => a.key === kit))?.short;
-  useBall(wide || pop ? null : { x: 540, y: at.y, z: at.ball }); useEffect(wakes, []); useEffect(() => { const l = document.documentElement.classList; l.add('l2-on'); return () => l.remove('l2-on'); }, []); useEffect(() => { setPop(false); }, [visitor]);
-  const up = !!v && v.state !== 'rest'; useEffect(() => { if (up && !useBoard.getState().busy) useBoard.setState({ line: '', by: '' }); }, [up]); // he pressed the ball: the last sentence goes, "i'm listening" stands there
-  const hears = up && !busy && !line, px = (n: number) => `${Math.round(n)}px`, next = busy || up ? -1 : set.findIndex((x) => !on[x.key]);
+  const { last, phone, wide } = useSpace(), at = where(last, phone), kit = useTrade(), v = useVoice(), visitor = useStore((s) => s.visitor), { side, on, did, line, by, busy } = useBoard(), [pop, setPop] = useState(false), [writes, setWrites] = useState(false), set = boards()[side], name = templates().find((t) => t.key === kit || t.also?.some((a) => a.key === kit))?.short;
+  useBall(wide || pop || writes ? null : { x: 540, y: at.y, z: at.ball }); useEffect(wakes, []); useEffect(() => { const l = document.documentElement.classList; l.add('l2-on'); return () => l.remove('l2-on'); }, []); useEffect(() => { setPop(false); setWrites(false); }, [visitor]);
+  const up = !!v && v.state !== 'rest'; useEffect(() => { if (up && !useBoard.getState().busy) useBoard.setState({ line: '', by: '' }); }, [up]); // he pressed the ball: the last sentence goes
+  const says = useHears(v), hears = says === 'I\u2019m listening.' || says === 'one second.', show = says && !hears ? says : line, px = (n: number) => `${Math.round(n)}px`, next = busy || up ? -1 : set.findIndex((x) => !on[x.key]);
   return (
     <Space className="l2">
       <div className="l2-in" data-wide={wide || undefined} data-low={(phone && last < 1540) || undefined} style={{ '--l2-top': px(at.top), '--l2-line': px(at.line), '--l2-caps': px(at.caps), '--l2-cap': px(at.cap), '--l2-words': px(at.words - at.caps - at.cap), '--l2-text': px(at.text), '--l2-ball': px(at.ball * 266), '--l2-ways': px(at.waysAt + (at.ways - at.way) / 2), '--l2-way': px(at.way), '--l2-foot': px(at.foot), '--l2-demo': px(at.demo) } as React.CSSProperties}>
-        <p className="l2-line" key={line || (hears ? 'hears' : 'start')} data-start={!line || undefined} data-hears={hears || undefined} data-by={by || undefined}>{line ? (by ? line : small(line)) : hears ? <>i&rsquo;m listening.</> : <>switch it on. <br /><b>sit back.</b></>}</p>
+        <p className="l2-line" key={hears ? says : show || 'start'} data-start={hears || !show || undefined} data-hears={hears || undefined} data-by={(!hears && by) || undefined}>{hears ? small(says) : show ? (by ? show : small(show)) : <>switch it on. <br /><b>sit back.</b></>}</p>
         <div className="l2-board" key={`${kit ?? ''} ${side}`}>{set.map((x, i) => <Light key={x.key} x={x} i={i} on={!!on[x.key]} busy={busy === x.key} did={did[x.key]} next={i === next} />)}</div>
         <div className="l2-ways">
           <button type="button" className="l2-btn" aria-expanded={pop} data-tour="two.business" data-long={(name ?? '').length > 13 || undefined} {...tap(() => setPop(!pop))}><span>{name ?? 'My business'}</span><ChevronUp aria-hidden /></button>
@@ -38,7 +38,8 @@ export function Low() {
         </div>
         <div className="l2-foot"><button type="button" className="l2-btn l2-demo" data-tour="two.demo" {...tap(demo)}>Schedule a demo</button></div>
       </div>
-      {pop && <Pop kit={kit} last={last} phone={phone} close={() => setPop(false)} />}
+      {pop && <Pop kit={kit} last={last} phone={phone} close={() => setPop(false)} other={() => setWrites(true)} />}
+      {writes && <Note hint="what do you do?" press="Show me" done={(x) => { setWrites(false); void fits(x); }} />}
     </Space>);
 }
 /** One light. Off: what it takes off his hands. On: what it just did, in two or three words. */
@@ -50,12 +51,12 @@ function Light({ x, i, on, busy, did, next }: { x: Switch; i: number; on: boolea
     </button>);
 }
 /** The sixteen kinds of business, over the switches, never over Kleegr. One press and all of it is his. */
-function Pop({ kit, last, phone, close }: { kit?: string; last: number; phone: boolean; close: () => void }) {
+function Pop({ kit, last, phone, close, other }: { kit?: string; last: number; phone: boolean; close: () => void; other: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { const out = (e: Event) => { if (!box.current?.contains(e.target as Node)) close(); }, t = setTimeout(() => addEventListener('pointerdown', out, true), 0); return () => { clearTimeout(t); removeEventListener('pointerdown', out, true); }; }, [close]);
   return (
     <div className="l2-veil"><div ref={box} className="l2-pop" role="dialog" aria-label="My business" style={{ height: last - 14 }} data-phone={phone || undefined}>
       <button type="button" aria-label="Close" className="l2-shut" {...tap(close)}><X /></button><h2>my business</h2>
-      <div className="l2-grid">{templates().map((t) => <button key={t.key} type="button" className="l2-btn" data-key={t.key} aria-pressed={t.key === kit} data-long={t.short.length > 14 || undefined} {...tap(() => { close(); business(t.key); })}>{t.short}</button>)}</div>
+      <div className="l2-grid">{templates().map((t) => <button key={t.key} type="button" className="l2-btn" data-key={t.key} aria-pressed={t.key === kit} data-long={t.short.length > 14 || undefined} {...tap(() => { close(); business(t.key); })}>{t.short}</button>)}<button type="button" className="l2-btn" data-key="else" {...tap(() => { close(); other(); })}>Something else</button></div>
     </div></div>);
 }

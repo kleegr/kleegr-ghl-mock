@@ -10,6 +10,7 @@ import { Toaster } from '@/components/ui/Modal';
 import { TutorialOverlay } from '@/components/tutorial/TutorialOverlay';
 import { HelpProvider } from '@/components/help';
 import { GlobalDialer } from './GlobalDialer';
+import { CallInside } from '@/people/CallWindow';
 import { PartsLayer } from '@/parts/Layer';
 import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
@@ -18,6 +19,7 @@ import { cx } from '@/utils';
 import { Safe } from '@/utils/Safe';
 import { Canvas } from '@/canvas/Canvas';
 import { Light } from '@/canvas/Light';
+import { Words } from '@/power/Words';
 import { Quiet, useOwnPage } from '@/canvas/Whole';
 import { hisOwn, nav, useCanvas } from '@/canvas/state';
 import { Home, OPEN } from '@/canvas/home';
@@ -79,7 +81,8 @@ export function AppShell() {
       <Safe small name="tour"><TutorialOverlay /></Safe>
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>
+      {sys && <Safe small name="call"><CallInside /></Safe>}
       {sys && <div ref={setLayer} className="sy-layer" {...{ [OPEN]: '' }} />}
-    </div>{sys && <Safe small name="light"><Light /></Safe>}</div></Home.Provider>
+    </div>{sys && <Safe small name="light"><Light /></Safe>}{sys && <Safe small name="words"><Words /></Safe>}</div></Home.Provider>
   </>);
 }

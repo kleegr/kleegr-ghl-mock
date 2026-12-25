@@ -1,6 +1,7 @@
 /** The call as our side sees it: who it is, the clock, every word as it's spoken, and the buttons. */
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Grid3x3, Mic, MicOff, Pause, Phone as Handset, PhoneIncoming, PhoneOff, PhoneOutgoing, Play, Send, StickyNote, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
 import { cx } from '@/utils';
@@ -44,6 +45,12 @@ export function CallWindow({ className }: { className?: string }) {
       </div>}
     </section>
   );
+}
+
+/** All of Kleegr stands on the glass: a call stands in it, where the real one has its phone, at the top right under the sign. Beside the page it would lie outside of what he sees. */
+export function CallInside() {
+  const call = useCall((s) => s.call), { pathname } = useLocation(); if (!call || (call.wa && pathname === '/whatsapp')) return null;
+  return <div className="pointer-events-none fixed right-4 top-[56px] z-50 flex max-h-[calc(80%-60px)] flex-col" style={{ zoom: 1.2 }}><CallWindow className="pointer-events-auto max-h-full" /></div>;
 }
 
 /** The visitor plays his own customer: every word stands on his phone, and here, at the bottom of his system, only who it is, what it's about and what's done already. So he sees the page behind it work. */

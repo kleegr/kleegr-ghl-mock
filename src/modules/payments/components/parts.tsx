@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNod
 import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUp, Calendar, Check, ChevronDown, ChevronRight, EllipsisVertical, ListFilter, Search, type LucideIcon } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar, Button } from '@/components/ui/primitives';
+import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { saveTable } from '@/utils/saveFile';
 import { fieldDay, type State, type Tone } from '../lib/words';
@@ -126,7 +127,7 @@ export function Filters({ count, onClear, children }: { count: number; onClear: 
   );
 }
 /** The list as a table file, behind the Filters. */
-export const SaveList = ({ name, rows }: { name: string; rows: () => string[][] }) => <button type="button" aria-label={`Download the ${name}`} title="Download as CSV" onClick={() => saveTable(name.replace(/ /g, '-'), rows())} className="grid h-10 w-[52px] shrink-0 place-items-center rounded-lg border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><ArrowDownToLine size={17} /></button>;
+export const SaveList = ({ name, rows }: { name: string; rows: () => string[][] }) => <button type="button" aria-label={`Download the ${name}`} title="Download as CSV" onClick={() => { const l = rows(), file = name.replace(/ /g, '-'); saveTable(file, l); useStore.getState().pushToast({ title: `Saved as ${file}.csv`, description: `${l.length - 1} lines`, variant: 'success' }); }} className="grid h-10 w-[52px] shrink-0 place-items-center rounded-lg border border-line-strong bg-surface text-ink-strong shadow-xs hover:bg-surface-sunken"><ArrowDownToLine size={17} /></button>;
 /** One group of the Filters: it folds open to one field, "All", and that one to its list. */
 export function Ticks<T extends string>({ title, options, value, onChange }: { title: string; options: { id: T; label: string }[]; value: T[]; onChange: (v: T[]) => void }) {
   const [open, setOpen] = useState(value.length > 0), [list, setList] = useState(false), said = value.length ? options.filter((o) => value.includes(o.id)).map((o) => o.label).join(', ') : 'All';
