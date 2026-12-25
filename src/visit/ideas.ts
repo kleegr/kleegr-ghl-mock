@@ -23,7 +23,7 @@ const short = (w: string, n: number) => w.trim().split(/\s+/).length <= n;
 const HOUR: Partial<Record<Place, (h: Hour) => boolean>> = { night: (h) => h.at > 1300, talk: (h) => !!h.talk, bill: (h) => /payments/.test(h.path) && /\bbill\b/i.test(h.did), day: (h) => h.at === 420 && /schedule/.test(h.path) };
 const SWITCH: Partial<Record<Place, string[]>> = { night: ['missed'], talk: ['whatsapp'], owe: ['chase', 'rent', 'paid'], bill: ['paid'], price: ['prices', 'follow'], day: ['jobs', 'book', 'hands'], stand: ['holds'], paper: ['papers'], stars: ['reviews', 'happy'], own: ['follow', 'leads'] };
 const PAPER: Partial<Record<Place, string>> = { night: 'take the call', talk: 'take the whatsapp', owe: 'take the bill', stand: 'take the note' };
-const PILE: Partial<Record<Place, string[]>> = { talk: ['waiting'], owe: ['owe'], bill: ['bills'], price: ['quotes'], sick: ['sick'], stand: ['stuck'], paper: ['papers'], stars: ['stars'], own: ['quotes', 'waiting'] };
+const PILE: Partial<Record<Place, string[]>> = { talk: ['waiting'], owe: ['owe'], bill: ['bills'], price: ['quotes'], sick: ['sick'], stand: ['stuck'], paper: ['papers'], stars: ['stars'], own: ['quotes', 'waiting'], helper: ['head'] };
 
 const IDEAS: Record<Idea, Follow> = {
   // his day: "what happens at night?", "show me the evening", "at two o'clock"
