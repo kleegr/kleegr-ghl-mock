@@ -22,7 +22,8 @@ function where(H: number, last: number, phone: boolean) {
 export function Low() {
   const { H, last, phone, wide } = useSpace(), at = where(H, last, phone), kit = useTrade(), v = useVoice(), visitor = useStore((s) => s.visitor), { side, on, did, line, busy } = useBoard(), [pop, setPop] = useState(false), set = boards(kit)[side], name = templates().find((t) => t.key === kit || t.also?.some((a) => a.key === kit))?.short;
   useBall(wide || pop ? null : { x: 540, y: at.y, z: at.ball }); useEffect(wakes, []); useEffect(() => { const l = document.documentElement.classList; l.add('l2-on'); return () => l.remove('l2-on'); }, []); useEffect(() => { setPop(false); }, [visitor]);
-  const hears = !!v && v.state !== 'rest' && !busy && !line, px = (n: number) => `${Math.round(n)}px`;
+  const up = !!v && v.state !== 'rest'; useEffect(() => { if (up && !useBoard.getState().busy) useBoard.setState({ line: '' }); }, [up]); // he pressed the ball: the last sentence goes, "i'm listening" stands there
+  const hears = up && !busy && !line, px = (n: number) => `${Math.round(n)}px`;
   return (
     <Space className="l2">
       <div className="l2-in" data-wide={wide || undefined} style={{ '--l2-top': px(at.top), '--l2-line': px(at.line), '--l2-tiles': px(at.tiles), '--l2-tile': px(at.tile), '--l2-gap': px(at.gap), '--l2-hub': px(at.ball * 266 + (phone ? 84 : 54)), '--l2-ways': px(at.ways), '--l2-way': px(at.way), '--l2-foot': px(at.foot), '--l2-demo': px(at.demo) } as React.CSSProperties}>
