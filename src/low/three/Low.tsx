@@ -75,7 +75,7 @@ export function Low() {
         if (cut) { for (let n = 0; w.busy && n < 60; n++) await wait(50); finishTalk(args, from); c = ctl.current = new AbortController(); }
         const well = did.ok || cut; if (!well && did.say && did.say.length < 60) no = did.say; if (well) { talk()?.memory.turns.push({ who: 'screen', text: `he threw a paper from his desk into it: done: ${did.did || `${args.who} wrote, and has an answer`}` }); if (i && !looks && !rush) tells(outcome([name, args])); } return well;
       });
-      hears(); hurry.current = () => undefined; if (!ok && no && still() && !waits.current) tells(no); if (ok && still() && !waits.current) { tells(p.then()); if (p.look === 'bill') pays(p, still); if (p.look === 'chat') { const l = p.orders[p.orders.length - 2]; if (Array.isArray(l) && !rush) void beside(p, l[0], still); } }
+      hears(); hurry.current = () => undefined; if (!ok && no && still() && !waits.current) tells(no); if (ok && still() && !waits.current) { tells(p.then()); if (!alone() && (talk()?.get().state ?? 'rest') !== 'rest') (window as unknown as { klLeads?: { tell?: (x: string, id: null) => void } }).klLeads?.tell?.(p.then(), null); /* the voice is on: she says it too */ if (p.look === 'bill') pays(p, still); if (p.look === 'chat') { const l = p.orders[p.orders.length - 2]; if (Array.isArray(l) && !rush) void beside(p, l[0], still); } }
     }).finally(there);
     line_.current = work.catch(() => undefined); await flies(e, first).catch(() => undefined); setOff((o) => [...o, p.id]); await work.catch(() => undefined); setFlying((n) => n - 1);
   }, []);
