@@ -136,7 +136,7 @@ export const commands: Command[] = [
   { name: 'deal.change', does: 'changes the amount, the name or who has it', needs: { who: 'name', 'amount?': '', 'what?': '', 'with?': 'who has it now' }, screen: '/opportunities',
     run(a, c) { const o = deal(c, a), n = amount(a.amount), u = a.with ? worker(c, str(a.with)) : undefined; c.store().updateOpportunity(o.id, { ...(n !== undefined ? { monetaryValue: n } : {}), ...(a.what ? { name: `${label1(c.store().contacts.find((x) => x.id === o.contactId))}, ${str(a.what)}`.replace(/^, /, '') } : {}), ...(u ? { ownerId: u.id } : {}) }); return { did: dealLine(c, o.id) + (u ? `, ${u.name} has it` : ''), point: { id: o.id } }; } },
   { name: 'deal.won', does: 'the deal is won', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'won') },
-  { name: 'deal.lost', does: 'the deal is lost', needs: { who: 'name' }, screen: '/opportunities', run: (a, c) => close(c, a, 'lost') },
+  { name: 'deal.lost', does: 'the deal is lost, and why', needs: { who: 'name', 'why?': 'too expensive, somebody was faster, went quiet, or his words' }, screen: '/opportunities', run: (a, c) => close(c, a, 'lost') },
 
   // ── to dos ─────────────────────────────────────────────
   { name: 'task.add', does: 'a to do for him or one of his people', needs: { what: 'his words', 'who?': 'who does it', 'about?': 'customer', 'when?': 'in his words' }, screen: '/productivity',
@@ -154,7 +154,7 @@ export const commands: Command[] = [
     run(a, c) { return { did: count(c, a) }; } },
 ];
 
-function close(c: Ctx, a: Args, status: 'won' | 'lost') { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId), st = b?.stages.find((x) => x.name.toLowerCase() === status) || b?.stages[b.stages.length - (status === 'won' ? 2 : 1)]; c.store().updateOpportunity(o.id, { status, ...(st ? { stageId: st.id } : {}) }); return { did: dealLine(c, o.id), point: { id: o.id } }; }
+function close(c: Ctx, a: Args, status: 'won' | 'lost') { const o = deal(c, a), b = c.store().pipelines.find((x) => x.id === o.pipelineId), st = b?.stages.find((x) => x.name.toLowerCase() === status) || b?.stages[b.stages.length - (status === 'won' ? 2 : 1)]; c.store().updateOpportunity(o.id, { status, ...(status === 'lost' && str(a.why) ? { lostWhy: str(a.why) } : {}), ...(st ? { stageId: st.id } : {}) }); return { did: `${dealLine(c, o.id)}${status === 'lost' && str(a.why) ? `, because: ${str(a.why)}` : ''}`, point: { id: o.id } }; }
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const sameDay = (c: Ctx, d: Date) => on(c, d);
 const on = (c: Ctx, d: Date) => c.store().appointments.filter((x) => x.status !== 'cancelled' && key(new Date(x.startTime)) === key(d)).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime));

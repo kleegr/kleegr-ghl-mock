@@ -200,6 +200,8 @@ export interface Opportunity {
   stageId: ID;
   monetaryValue: number;
   status: OpportunityStatus;
+  /** Lost: why, in a few words. */
+  lostWhy?: string;
   ownerId: ID;
   /** User ids following the deal. */
   followers: ID[];

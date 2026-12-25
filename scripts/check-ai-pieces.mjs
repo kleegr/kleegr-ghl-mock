@@ -3,7 +3,7 @@
 import { app } from './lib/app.mjs';
 import { end, ok } from './lib/load.mjs';
 console.error = () => {};
-const a = await app({ openIndustry: '@/store/industry', INDUSTRIES: '@/data/industries', askPrice: '@/modules/ai/pick', yesNo: '@/modules/ai/pick', night: '@/modules/ai/pick', saidIn: '@/modules/ai/pick', readPages: '@/modules/ai/knowledge/build', mergeContacts: '@/modules/contacts/merge', answer: '@/modules/ai/ask', runOffice: '@/modules/ai/office' }), S = () => a.useStore.getState(), show = !!process.env.SHOW;
+const a = await app({ light: '@/modules/contacts/pieces', openIndustry: '@/store/industry', INDUSTRIES: '@/data/industries', askPrice: '@/modules/ai/pick', yesNo: '@/modules/ai/pick', night: '@/modules/ai/pick', saidIn: '@/modules/ai/pick', readPages: '@/modules/ai/knowledge/build', mergeContacts: '@/modules/contacts/merge', answer: '@/modules/ai/ask', runOffice: '@/modules/ai/office' }), S = () => a.useStore.getState(), show = !!process.env.SHOW;
 for (const x of a.INDUSTRIES) {
   a.openIndustry(x.key); const s = S(), g = s.chatAgents[0], q = a.askPrice(s), said = [], put = (...l) => said.push(l.join(' ')), name = (c) => `${c.firstName} ${c.lastName}`;
   const with_ = s.tryAgent(g.id, q, []).text; s.tellAgent(g.id, 'Never say a price'); const without = S().tryAgent(g.id, q, []).text, rough = S().tryAgent(g.id, 'Just roughly, a number?', [q, without]).text; put(q, '\n   ', with_, '\n   ', without, '\n   ', rough);
@@ -15,6 +15,7 @@ for (const x of a.INDUSTRIES) {
   const h = S().officeAgents.find((y) => /review/i.test(y.name)); a.runOffice(h.id); const run = S().officeAgents.find((y) => y.id === h.id).runs[0]; put(h.about, '|', run?.did, '|', run?.deed?.words); ok(`${x.key}: the helper writes one`, run?.state === 'waiting', run?.did);
   const p = S().contacts.find((c) => S().conversations.some((v) => v.contactId === c.id)), twin = { ...p, id: 'c_again', phone: '(347) 555-0199', tags: [], notes: [], customFields: {} }; a.useStore.setState({ contacts: [...S().contacts, twin], calls: [{ ...S().calls[0], id: 'x', contactId: 'c_again' }, ...S().calls] }); a.mergeContacts(p.id, 'c_again'); const one = S().contacts.find((c) => c.id === p.id);
   ok(`${x.key}: one card, both numbers, nothing lost`, !S().contacts.some((c) => c.id === 'c_again') && one.phone === p.phone && one.customFields.second_phone === '(347) 555-0199' && S().calls.find((c) => c.id === 'x').contactId === p.id, name(p));
+  const li = a.light({ s: S() }); put('note', li ? `${name(li)}: ${li.notes[0].body}` : 'none'); ok(`${x.key}: a note that may stand there`, !!li);
   if (show) console.log(`\n== ${x.key}\n${said.join('\n')}`);
 }
 end('the pieces of the AI and the customers');

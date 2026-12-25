@@ -90,15 +90,15 @@ function Table({ grid, open, wrong, pick }: { grid: Grid; open?: string; wrong: 
 export function OneThing({ id, only, press }: { id: string; only?: string[]; press?: string[] }) {
   useStore((s) => s.lists); useStore((s) => s.invoices); useStore((s) => s.papers); useStore((s) => s.estimates); const p = pageNow(), b = (() => { try { return p?.beside(id); } catch { return undefined; } })(); if (!b) return <p className="p-10 text-center text-base text-ink-muted">It isn&rsquo;t here any more.</p>;
   const has = (l: string[], w: string) => l.some((x) => w.toLowerCase().includes(x.toLowerCase()));
-  return <div data-thing><Beside id={id} side={{ ...b, who: undefined, facts: only ? b.facts?.filter(([k]) => has(only, k)) : b.facts?.slice(0, 2), press: press ? pressesOf(id).filter((x) => has(press, x.label)).slice(0, 2) : b.press?.slice(0, 2), parts: b.parts.filter((x) => only && has(only, x.head)) }} close={() => undefined} there={() => false} /></div>;
+  return <div data-thing><Beside id={id} side={{ ...b, who: undefined, facts: only ? b.facts?.filter(([k]) => has(only, k)) : b.facts?.slice(0, 2), press: press ? pressesOf(id).filter((x) => has(press, x.label)).slice(0, 2).map((x, _, l) => ({ ...x, main: l.length === 1 || x.main })) : b.press?.slice(0, 2), parts: b.parts.filter((x) => only && has(only, x.head)) }} close={() => undefined} there={() => true} alone /></div>;
 }
 /** Only these boxes of what stands below his list, one under the other: his buildings, one line each. */
 export function OneLines({ heads }: { heads: string[] }) {
   useStore((s) => s.lists); useStore((s) => s.invoices); useStore((s) => s.messages); const l = pageNow()?.below?.filter((p) => heads.some((h) => p.head.toLowerCase().startsWith(h.toLowerCase()))) ?? [];
   return <div data-lines-only className="space-y-3 p-4">{l.map((p) => <section key={p.head} className="rounded-xl border border-line bg-surface pb-2"><Rows part={p} box /></section>)}</div>;
 }
-function Beside({ id, side, close, there }: { id?: string; side: Side; close: () => void; there: (id: string) => boolean }) {
-  const go = useGo(), said = <Talk place={id} open there={there} lines={side.parts.flatMap((p) => p.rows.map((r) => r.who).filter(Boolean))} className="empty:hidden" />;
+function Beside({ id, side, close, there, alone }: { id?: string; side: Side; close: () => void; there: (id: string) => boolean; /** Nothing but this one: a talk that belongs to another one stays away. */ alone?: boolean }) {
+  const go = useGo(), said = <Talk place={id} open={!alone} there={there} lines={side.parts.flatMap((p) => p.rows.map((r) => r.who).filter(Boolean))} className="empty:hidden" />;
   return (
     <aside data-tour="special.beside" data-talk={id} className="w-full rounded-xl border border-line bg-surface pb-3 shadow-xs">
       <header className="flex items-start gap-2 border-b border-line px-4 py-3">

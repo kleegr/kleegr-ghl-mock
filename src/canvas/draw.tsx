@@ -15,9 +15,9 @@ import { real } from '@/frame/eyes';
 const none = () => undefined;
 /** The two steps that matter for a job: where it stood when it came here, and where it goes. */
 const began = new Map<ID, ID>();
-export function twoSteps(o: Opportunity, p: Pipeline): Stage[] {
+export function twoSteps(o: Opportunity, p: Pipeline, /** Where it goes next, by name: what the visit says, or the step a yes leads to in his business. */ names: (string | undefined)[] = []): Stage[] {
   const l = [...p.stages].sort((a, b) => a.order - b.order); if (!began.has(o.id)) began.set(o.id, o.stageId); const from = l.findIndex((x) => x.id === began.get(o.id)), now = l.findIndex((x) => x.id === o.stageId);
-  const yes = l.findIndex((x, i) => i > from && /sign|yes|approved|booked|won|hired/i.test(x.name)), to = now !== from ? now : yes > 0 ? yes : Math.min(from + 1, l.length - 1); return [l[Math.min(from, to)], l[Math.max(from, to)]].filter((x, i, a) => x && a.indexOf(x) === i);
+  const said = names.map((n) => (n ? l.findIndex((x) => x.name.toLowerCase() === n.toLowerCase()) : -1)).find((i) => i >= 0 && i !== from) ?? -1, yes = said >= 0 ? said : l.findIndex((x, i) => i > from && /sign|yes|approved|booked|won|hired/i.test(x.name)), to = now !== from ? now : yes >= 0 ? yes : Math.min(from + 1, l.length - 1); return [l[Math.min(from, to)], l[Math.max(from, to)]].filter((x, i, a) => x && a.indexOf(x) === i);
 }
 const plain = { shape: 'plain' as const, fields: ['value'], signs: [], face: false };
 
@@ -41,7 +41,7 @@ export function OnePaper({ id }: { id: ID }) {
 /** A long name stops at its comma, never in the middle of a word. */
 const short = (name: string) => (name.length > 20 ? name.split(',')[0] : name);
 /** Two steps side by side from the start, his job the last one in its step. It walks straight over, slowly, and everything else stands still; then the next job takes the free place. */
-export function TwoSteps({ id }: { id: ID }) {
+export function TwoSteps({ id, step }: { id: ID; step?: string }) {
   const s = useStore(), box = useRef<HTMLDivElement>(null), was = useRef<{ x: number; y: number } | null>(null), o = s.opportunities.find((x) => x.id === id), p = s.pipelines.find((x) => x.id === o?.pipelineId), at = o?.stageId;
   useLayoutEffect(() => {
     const cards = [...(box.current?.querySelectorAll<HTMLElement>('[data-tour="opportunities.card"]') ?? [])], e = cards.find((c) => c.dataset.id === id); if (!e) return;
@@ -51,7 +51,7 @@ export function TwoSteps({ id }: { id: ID }) {
     void e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x * 0.5}px,${y * 0.5 - 14}px) rotate(2deg)`, offset: 0.5 }, { transform: 'none' }], { duration: 1500, easing: 'cubic-bezier(.5,.05,.2,1)' }).finished.then(() => { e.style.zIndex = ''; }).catch(() => undefined);
     cards.filter((c) => { const at = place(c); return c !== e && Math.abs(at.x - old.x) < 4 && Math.abs(at.y - old.y) < 4; }).forEach((c) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1200, fill: 'backwards' }));
   }, [at, id]);
-  if (!o || !p) return null; const stages = twoSteps(o, p), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 2 : 3), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
+  if (!o || !p) return null; const stages = twoSteps(o, p, [step, s.plan.board.yes]), moved = at !== began.get(o.id), rest = (st: Stage) => s.opportunities.filter((x) => x.stageId === st.id && x.id !== o.id).slice(0, !moved || st.id === at ? 2 : 3), deals = stages.flatMap((st) => [...rest(st), ...(st.id === at ? [o] : [])]).map((x) => ({ ...x, name: short(x.name) }));
   return <div ref={box} className="cv-two" data-his={o.id}><style>{`.cv-two [data-id="${o.id}"]{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed${moved ? ';background:#f6f1ff' : ''}}`}</style><Board pipeline={{ ...p, stages }} deals={deals} look={{ ...s.cardLook[0], ...plain }} facts={factsOf(s)} chosen={[]} onChoose={none} onOpen={none} onContact={none} onMove={(x, to) => s.moveOpportunity(x, to)} /></div>;
 }
 /** Another visitor: nothing remembered. */

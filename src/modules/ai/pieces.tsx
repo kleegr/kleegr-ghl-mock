@@ -183,7 +183,7 @@ export const pieces: Piece[] = [
     draw: (a, k) => { const g = voice(a, k); return g ? <Hello key={g.id} id={g.id} /> : <p className="p-10 text-center text-lg text-ink-muted">No AI on the phone yet.</p>; },
     try: 'change the sentence, then press Call it and be the customer', next: ['call', 'agent.log'] },
   { name: 'knowledge.gap', label: 'Knowledge Base', shows: 'a question a customer asked and the AI couldn\'t answer; he tells it once, and it knows', needs: { 'question?': 'words out of the question' }, at: '/ai/knowledge', wide: 346,
-    ready: (a, k) => { const w = low(a.question), l = k.s.gaps, g = (w && l.find((x) => x.q.toLowerCase().includes(w.slice(0, 18)))) || l.find((x) => !x.answer) || l[0]; return { ...a, id: g?.id }; },
+    ready: (a, k) => { const w = low(a.question), l = k.s.gaps, g = (w && l.find((x) => x.q.toLowerCase().includes(w.slice(0, 18)))) || l.filter((x) => !x.answer).sort((x, y) => x.q.length - y.q.length)[0] || l[0]; return { ...a, id: g?.id }; },
     draw: (a, k) => { const g = k.s.gaps.find((x) => x.id === a.id) ?? k.s.gaps.find((x) => !x.answer) ?? k.s.gaps[0]; return g ? <Gap key={g.id} id={g.id} /> : <p className="p-10 text-center text-lg text-ink-muted">It could answer everything so far.</p>; },
     try: 'press Yes or No, or write the answer; it gets asked again and knows it', for: ['knowledge.gaps', 'knowledge.add'], next: ['knowledge.reads', 'agent.talk'] },
   { name: 'knowledge.reads', label: 'Knowledge Base', shows: 'his website goes in, and the questions with their answers come out', at: '/ai/knowledge', wide: 346, draw: () => <Reads />,

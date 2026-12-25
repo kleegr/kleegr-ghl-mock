@@ -27,7 +27,7 @@ export const pieces: Piece[] = [
     end: { hide: `${PAGE} :is([data-tour="special.numbers"],[data-tour="special.clash"],[data-tour="special.beside"],[data-part])` },
     try: 'press a button on it, it really happens', for: ['special.do', 'special.look', 'special.put'], next: ['talk', 'paper.sign', 'deal.board'] },
   { name: 'thing.lines', shows: 'what stands in one line on the page only his trade has: a building with its rent and its repairs, and one button', needs: { 'what?': 'how the lines begin: "Linden Court", one or several' }, at: '/special', wide: 390,
-    draw: (a) => <OneLines heads={heads(a)} />, look: { ...BIG('[data-lines-only]'), '[data-lines-only] [data-press]': 'height:48px;width:100%;justify-content:center;font-size:17px' },
+    draw: (a) => <OneLines heads={heads(a)} />, look: { ...BIG('[data-lines-only]'), '[data-lines-only] [data-press]': 'height:48px;width:100%;justify-content:center;font-size:17px;border-color:transparent;background:rgb(var(--brand));color:rgb(var(--brand-fg))' },
     // in his own Kleegr at the end: one line for every building, and nothing else of that page
     end: { hide: (a) => `${PAGE} :is([data-tour="special.numbers"],[data-tour="special.clash"],[data-tour="special.beside"],[data-made-grid],[data-part]${heads(a).map((h) => `:not([data-part^="${h}"])`).join('')})`, look: BIG(`${PAGE} [data-part]`) },
     try: 'press the button, and the owner has the numbers', next: ['talk'] },
