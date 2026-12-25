@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** Every business misses fourteen calls: the text goes out, he answers, and what comes back helps him. Who asks for a call back stands on a to-do list. SHOW=1 prints them. */
+const R = Date, off = +new R(2026, 11, 30, 10, 0, 0) - R.now(); globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };      // the show's day: on a Friday afternoon nothing goes out
 globalThis.location ??= { pathname: '/', search: '', hash: '', href: 'http://x/' };
 import { app } from './lib/app.mjs';
 const m = await app({ people: '@/people/think', callIn: '@/people/call', start: '@/people/live', INDUSTRIES: '@/data/industries' });

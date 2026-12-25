@@ -14,7 +14,7 @@ const HOLD = 2600, WAY = 520, STAYS = 5200, /** The line stands so far around it
 /** What the light goes around: not a word alone, its card, its row, its field. */
 const WHOLE = '[data-id],[data-part],tr,li,article,[role=row],[role=dialog],[data-tour]';
 export function around(e: Element): Element {
-  const main = e.closest('main'), big = (x: Element) => { const r = x.getBoundingClientRect(); return r.width >= 120 && r.height >= 26; }; let x: Element | null = e.closest(WHOLE); while (x && x !== main && !big(x)) x = x.parentElement?.closest(WHOLE) ?? null;
+  const main = e.closest('main'), big = (x: Element) => { const r = x.getBoundingClientRect(); return r.width >= 120 && r.height >= 26; }; let x: Element | null = e.closest('[data-id]'); if (x && x !== main && big(x)) { const r = x.getBoundingClientRect(); if (r.width * r.height < SYS.W * SYS.H * 0.25) return x; } /* the whole card or line, with its name on it */ x = e.closest(WHOLE); while (x && x !== main && !big(x)) x = x.parentElement?.closest(WHOLE) ?? null;
   if (x && x !== main) return x; x = e; while (x.parentElement && x.parentElement !== main && !big(x)) x = x.parentElement; return x;
 }
 interface Box { x: number; y: number; w: number; h: number }
@@ -29,14 +29,16 @@ export function Light() {
   const line = useRef<HTMLElement>(null);
   useEffect(() => {
     const b = line.current, from = shell(); if (!b || !from || typeof MutationObserver === 'undefined' || typeof requestAnimationFrame === 'undefined') return;
-    let e: Element | null = null, was: Box | null = null, now: Box | null = null, since = 0, frame = 0, drawn = '';
-    const out = () => { cancelAnimationFrame(frame); frame = 0; e = null; now = null; drawn = ''; b.removeAttribute('data-on'); };
+    let e: Element | null = null, was: Box | null = null, now: Box | null = null, since = 0, frame = 0, drawn = '', still = 0, slow: ReturnType<typeof setTimeout> | undefined;
+    /** Every picture while it's on its way or the page still moves; once both lie still, eight times a second is enough. */
+    const again = () => { if (still < 6) frame = requestAnimationFrame(step); else slow = setTimeout(step, 120); }, stop = () => { cancelAnimationFrame(frame); clearTimeout(slow); frame = 0; slow = undefined; };
+    const out = () => { stop(); e = null; now = null; drawn = ''; b.removeAttribute('data-on'); };
     const step = () => {
-      frame = 0; const ms = performance.now() - since; if (!e || ms > STAYS) { out(); return; } const to = e.isConnected ? seen(e) : null; if (!to) { if (!e.isConnected || ms > 1200) out(); else frame = requestAnimationFrame(step); return; } /* it may still be on its way into sight */
+      frame = 0; slow = undefined; const ms = performance.now() - since; if (!e || ms > STAYS) { out(); return; } const to = e.isConnected ? seen(e) : null; if (!to) { if (!e.isConnected || ms > 1200) out(); else again(); return; } /* it may still be on its way into sight */
       const p = Math.min(1, ms / pace.ms(WAY)), k = 1 - (1 - p) ** 3, a = was ?? { x: to.x - 26, y: to.y - 26, w: to.w + 52, h: to.h + 52 }; now = { x: a.x + (to.x - a.x) * k, y: a.y + (to.y - a.y) * k, w: a.w + (to.w - a.w) * k, h: a.h + (to.h - a.h) * k };
-      const as = [now.x, now.y, now.w, now.h].map((n) => `${Math.round(n * SYS.z * 10) / 10}px`), said = as.join(); if (said !== drawn) { drawn = said; [b.style.left, b.style.top, b.style.width, b.style.height] = as; } b.toggleAttribute('data-on', true); frame = requestAnimationFrame(step);
+      const as = [now.x, now.y, now.w, now.h].map((n) => `${Math.round(n * SYS.z * 10) / 10}px`), said = as.join(); still = said === drawn && p === 1 ? still + 1 : 0; if (said !== drawn) { drawn = said; [b.style.left, b.style.top, b.style.width, b.style.height] = as; } b.toggleAttribute('data-on', true); again();
     };
-    const go = () => { const s = useNear.getState(); if (!s.e || s.hand) { out(); return; } was = b.hasAttribute('data-on') ? now : null; e = around(s.e); since = performance.now(); b.style.borderRadius = `${Math.max(9, Math.min(24, (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 6) + GAP)) * SYS.z}px`; b.replaceChildren(document.createElement('u')); if (!frame) frame = requestAnimationFrame(step); };
+    const go = () => { const s = useNear.getState(); if (!s.e || s.hand) { out(); return; } was = b.hasAttribute('data-on') ? now : null; e = around(s.e); since = performance.now(); b.style.borderRadius = `${Math.max(9, Math.min(24, (parseFloat(getComputedStyle(e).borderTopLeftRadius) || 6) + GAP)) * SYS.z}px`; b.replaceChildren(document.createElement('u')); stop(); still = 0; again(); };
     let n = useNear.getState().n; const un = useNear.subscribe((s) => { if (s.n === n && s.e) return; n = s.n; go(); });
     /** What changed by itself gets the light when nobody asked for something else a moment ago. A whole new page isn't a change. Many at once: the list they came into. */
     const eye = new MutationObserver((l) => {

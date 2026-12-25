@@ -45,6 +45,10 @@ export function hear(said: string): Said {
   return { verb, thing: /^[A-Z][a-z']/.test(thing) && !/^(?:DJ|TV|LED|VoIP)/.test(thing) ? thing[0].toLowerCase() + thing.slice(1) : thing, trade: name.length > 34 ? up(thing).slice(0, 34) : name };
 }
 
+/** He said that he has something, and not what: "I have a business", "we do all kinds of things". Nothing opens on that, she asks what it is. */
+const VAGUE = /^(?:(?:own|good|big|small|family|new|nice|local|private|lot of|few|two|three|four|five|other|different)\s+)*(?:business(?:es)?|company|companies|firm|office|stuff|things?|something|anything|everything|nothing|work|jobs?|services?|start-?\s?up|owner|business\s?(?:man|woman|owner)|boss|manager|ceo|president|partner|entrepreneur|self[- ]employed|sales|wholesale|products?|customers?|people|money|deals?|two|three|do|does|sell|make|fix|run|have|own|a lot|lot)$/i;
+export const vague = (said: string): boolean => VAGUE.test(hear(said).thing.trim());
+
 /** How big it is, so that a forklift doesn't cost forty-eight dollars. */
 const SIZE: [0 | 1 | 2 | 4, RegExp][] = [
   [4, /\b(?:forklift|truck|car|van|vehicle|boat|tractor|building|house|home|kitchen|roof|generator|elevator|pool|trailer|bus|buse|plane|land|machinery|excavator|crane|boiler|deck|addition|extension|villa|bungalow|colony|apartment|well|ambulance)s?$/i],

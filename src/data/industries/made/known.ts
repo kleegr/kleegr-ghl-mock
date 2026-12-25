@@ -95,7 +95,7 @@ const SELL: Line[] = [
   [w('appliances?|refrigerators?|fridges?|freezers?|ovens?|washers?|dryers?|dishwashers?|air conditioners?'), 'Washer and dryer 1450; Refrigerator 1300; Freezer for the basement 620; Old one taken away 50; Oven, put in 1150; Second dishwasher 780'],
   [w('eggs?|milk|vegetables?|fruits?|produce'), 'Weekly box for a family 48; Eggs, five dozen 22; Order for a store, a week 480; Fruit platter 55; Potatoes, 50 pounds 28; Berries, a case 36'],
   [w('fish|meat|chicken|sushi|deli'), 'Order for the week 95; Platter for ten 120; Order for a restaurant 680; Ground, five pounds 45; Smoked, sliced thin 38; Freezer box 240'],
-  [w('sewing machines?|fabrics?|yarn|wool|buttons|zippers'), 'Sewing machine for home 290; Industrial sewing machine 1250; Fabric, ten yards 140; Thread, a box of colors 32; Yarn for a blanket 58; First lesson 45'],
+  [w('sewing machines?|fabrics?|yarn|wool'), 'Sewing machine for home 290; Industrial sewing machine 1250; Fabric, ten yards 140; Thread, a box of colors 32; Yarn for a blanket 58; First lesson 45'],
   [w('swimming pools?|pools?|pool supplies'), 'Pool, above the ground 3800; Pool chemicals, a season 340; New pool pump 620; Safety fence 1450; Winter cover 280; Opening in spring 260'],
 ];
 const FIX: Line[] = [
@@ -124,6 +124,7 @@ const FIX: Line[] = [
 const MAKE: Line[] = [
   [w('eyeglass(?:es)?(?: frames?)?|glasses'), 'Frame, made by hand 240; Frame with lenses 390; Twenty frames for a store 2900; New arm 45; Second color 60; Frame from an old picture 340'],
   [w('shtreimels?|spodiks?'), 'New one, made to order 3800; Cleaned and shaped 90; Two of them, for a groom 5900; Bigger by half a size 160; Box for the road 120; New lining 75'],
+  [w('(?:rubber )?stamps?'), 'Stamp with a name and address 28; Stamp with a logo 45; Six stamps for an office 190; Stamp with the date 38; New ink pad 12; Rush, today 15'],
   [w('menus?'), 'Menu, 50 copies 190; Board on the wall 480; Menus for three places 540; New prices on it 60; Small ones to take along, 1,000 160; Pictures of the food 280'],
   [w('magazines?|newspapers?|newsletters?'), 'Ad, half a page 340; Ad, a full page 620; Back cover 1250; Ad, drawn by us 90; Every week, a month 1100; Small line 45'],
   [w('dental|crowns?|dentures?'), 'One crown 160; Bridge, three teeth 480; Twelve cases, one dentist 1900; Night guard 90; Model, poured 35; Rush, in two days 60'],
@@ -167,6 +168,7 @@ const DO: Line[] = [
   [w('seo|google ads?|ads|advertis\\w*|social media|marketing'), 'First month, everything set up 780; Every month 480; New words for ten pages 640; Place on the map, set right 240; Pictures, four a week 320; Six months together 2600', 'cases'],
   [w('mystery shop\\w*'), 'One store, one visit 85; Phone call to a store 35; Ten stores, a month 780; Report with pictures 60; Restaurant, an evening 140; Every month, a chain 1900', 'cases'],
   [w('interpret\\w*|translat\\w*|documents?|subtitles?'), 'Two pages 60; Half a day beside you 290; Booklet, 40 pages 780; One hour on the phone 75; Stamp on it 25; Rush, today 45', 'cases'],
+  [w('mail ?rooms?|mail ?box(?:es)?'), 'Mailbox, a month 25; Big mailbox for a business, a month 45; Five boxes overseas 340; Shipping label 12; Copies, 100 pages 20; Box came in, we call you 5', 'in'],
   [w('newspapers?|flyers?|mail'), 'Every day, a month 38; Two papers, a month 60; Office, ten papers, a month 290; Only Sunday, a month 18; First week, to try 5; 1,000 flyers, door to door 180', 'out'],
   [w('escape rooms?'), 'Room for six people 180; Birthday, two rooms 390; Office team, 20 people 640; Room for two 70; Gift card 60; Private evening 850', 'in'],
   [w('bowling|arcade|mini ?golf|laser tag|paintball|go ?karts?|skating|trampoline park|axe throwing|rock climbing|archery'), 'Family, one hour 85; Birthday for 15 420; Whole place, an evening 1450; School trip, 40 children 560; Season card 190; Shoes and gloves 25', 'in'],
@@ -186,7 +188,8 @@ const DO: Line[] = [
   [w('insurance leads|leads?|cold call\\w*|telemarket\\w*'), 'Fifty names, one town 390; Two hundred names 1250; Every month, 100 names 720; Only one trade 540; List, checked again 180; One week, to try 240', 'cases'],
   [w('website|websites|web ?design|apps?'), 'Website, five pages 1900; Online store 4800; Looked after, a month 120; New pictures and words 380; Form that sends to your phone 160; Logo 450', 'cases'],
   [w('parcels?|packages?|shipping|couriers?|messengers?'), 'Small box, across the country 38; Suitcase overseas 140; Ten boxes for a store 290; Papers, today 45; Packed by us 25; Picked up at the house 20', 'out'],
-  [w('water|milk'), 'Every week, a month 68; Office with twenty people, a month 190; First order, to try 24; Two more on Sunday 16; Cooler, a month 15; School, a month 640', 'out'],
+  [w('water (?:softeners?|filters?|filtration|treatment)|softeners?|purifiers?'), 'Softener for a house 1650; Filter under the sink 320; Filter for the whole house 1450; New cartridges, a year 120; Water, tested 65; Salt, brought and filled 55', 'out'],
+  [/^(?:\w+ )?(?:water|milk)s?$/i, 'Every week, a month 68; Office with twenty people, a month 190; First order, to try 24; Two more on Sunday 16; Cooler, a month 15; School, a month 640', 'out'],
   [w('beekeep\\w*|gardens?|greenhouses?'), 'Raised bed, planted 340; Greenhouse, 8 by 12 2800; Season of care 680; Visit, once 90; Seeds and soil 65; Class for beginners 45', 'out'],
   [w('dna|fingerprint\\w*|drug tests?'), 'One person, today 65; Ten people, one office 540; We come to you 180; Copy of the paper 15; Every month, a company 390; Rush, same day 95', 'in'],
 ];
@@ -228,16 +231,16 @@ const up = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 /** For a thing nobody here ever heard of: the same three prices, but people come with it for different reasons. By what he does with it; `a`, `b`, `c` are the three on his list. */
 export function others(h: Said, kind: KindName, one: string, p: [number, number, number]): Known {
   const many = h.thing, some = many !== one && /s$/i.test(many), [a, b, c] = p, n = (f: number) => (f < 100 ? Math.round(f / 5) * 5 || 5 : Math.round(f / 10) * 10);
+  if (h.verb === 'fix') return [[`${up(one)}, needs a part`, n(a * 1.4)], [some ? `Two ${many}` : `${up(one)}, two of them`, n(a * 1.8)], [`${up(one)}, by tomorrow`, n(b * 1.2)], [`Old ${one}`, n(b * 1.1)], [some ? `${up(many)} for a school` : `${up(one)}, for a school`, n(c * 1.1)]];
   if (kind === 'out' && h.verb === 'clean' && some) return [[`Two ${many}`, n(a * 1.8)], [`${up(one)}, very dirty`, n(a * 1.6)], ['For an office, a month', n(b * 1.7)], ['Come back in spring', a], ['By tomorrow', n(a * 1.3)]];
   if (h.verb === 'wrap') return [['Old one, taken off', n(a * 0.7)], ['Letters on the doors', n(a * 0.5)], ['Two of them, one company', n(b * 1.9)], ['New drawing', n(a * 0.3)], ['By Sunday', n(b * 1.2)]];
   const plain: Partial<Record<KindName, Known>> = { out: [['Second visit', n(a * 0.6)], ['By tomorrow', n(a * 1.3)], ['Two houses, one street', n(b * 1.8)], ['For an office', n(b * 1.4)], ['Small fix after', n(a * 0.5)]], in: [['Second visit', n(a * 0.9)], ['Two together', n(a * 1.8)], ['Gift card', 60], ['In the evening', n(b * 1.1)], ['Every week, a month', n(b * 2.6)]], cases: [['One question, answered', 75], ['Papers, looked over', 180], ['Second meeting', 120], ['Everything by Monday', 290], ['Every month, a small office', 390]],
     events: [['Birthday', n(a * 1.2)], ['Dinner for an office', n(b * 0.8)], ['One more hour', 120], ['School party', n(b * 0.9)], ['Two evenings', n(b * 1.8)]], class: [['Two brothers', n(b * 0.35)], ['Summer, four weeks', n(c * 0.6)], ['Books and what you need', 45], ['A lesson he missed', 25], ['Group of six', n(c * 1.2)]], rides: [['Wedding, there and back', 220], ['Two stops', 35], ['Late at night', 45], ['Six people and suitcases', 130], ['Every morning, a week', 160]],
     rent: [['One more day', n(a * 0.8)], ['Two of them, a weekend', n(a * 2.4)], ['For a month', n(b * 2.6)], ['Broken, a new one', n(a * 1.2)], ['Brought upstairs', 40]], broker: [['Papers only', n(a * 0.5)], ['Two at once', n(b * 1.7)], ['By next week', n(a * 1.3)], ['Look at one together', n(a * 0.3)], ['Every month, a company', n(c * 0.6)]], shifts: [['One evening', n(a * 0.6)], ['Two people, a week', n(b * 1.9)], ['Sunday only', n(a * 1.1)], ['Two weeks', n(b * 1.9)], ['By tomorrow', n(a * 1.3)]] };
   if (plain[kind]) return plain[kind]!; if (/\bsharpen/i.test(h.trade)) return [['While you wait', n(a * 1.3)], ['Old and rusty', n(a * 1.6)], ['Every month, a year', n(c * 1.5)], ['Picked up and brought back', 30], ['Three families together', n(b * 1.4)]]; if (/\band\b/.test(many) || h.verb === 'person') return []; if (/suppl(?:y|ies)$/i.test(many)) return [['Order for a month', n(b * 1.5)], ['Same as last time', a], ['Order for a school', n(c * 1.4)], ['By tomorrow', n(b * 1.2)], ['New customer, a first box', n(a * 0.8)]];
-  if (h.verb === 'fix') return [[`${up(one)}, needs a part`, n(a * 1.4)], [some ? `Two ${many}` : `${up(one)}, two of them`, n(a * 1.8)], [`${up(one)}, by tomorrow`, n(b * 1.2)], [`Old ${one}`, n(b * 1.1)], [some ? `${up(many)} for a school` : `${up(one)}, for a school`, n(c * 1.1)]];
   if (h.verb === 'make' || kind === 'order') return some ? [[`One ${one}, to see it`, n(a * 0.6)], [`Two ${many}`, n(a * 1.9)], [`${up(one)}, by tomorrow`, n(b * 1.3)], [`${up(one)}, changed a little`, n(a * 0.5)], [`${up(one)}, same as last time`, a]] : [[`${up(many)}, a sample`, n(a * 0.6)], [`${up(many)}, same as last time`, a], [`${up(many)}, by tomorrow`, n(b * 1.3)], [`${up(many)}, two kinds`, n(a * 1.9)], [`${up(many)}, every month`, n(b * 2.4)]];
   if (kind === 'shop' || kind === 'online') return some
-    ? [[`${up(one)} for a gift`, n(b * 0.9)], [`Two ${many}`, n(a * 1.9)], [`${up(one)}, special order`, n(b * 1.3)], [`${up(many)} for a school`, n(c * 1.4)], [`${up(one)}, like last time`, a]]
-    : [[`${up(many)}, for a gift`, n(b * 0.9)], [`${up(many)}, like last month`, a], [`${up(many)}, special order`, n(b * 1.3)], [`${up(many)} for a school`, n(c * 1.4)], [`${up(many)}, two kinds`, n(a * 1.9)]];
+    ? [[`${up(one)}, brought to the house`, n(a * 1.3)], [`Two ${many}`, n(a * 1.9)], [`${up(one)}, special order`, n(b * 1.3)], [`${up(many)} for a store`, n(c * 1.4)], [`${up(one)}, like last time`, a]]
+    : [[`${up(many)}, brought to the house`, n(a * 1.3)], [`${up(many)}, like last month`, a], [`${up(many)}, special order`, n(b * 1.3)], [`${up(many)} for a store`, n(c * 1.4)], [`${up(many)}, two kinds`, n(a * 1.9)]];
   return [];
 }

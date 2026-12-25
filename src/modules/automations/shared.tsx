@@ -20,7 +20,7 @@ export function Switch({ on, onChange, label, tour, disabled }: { on: boolean; o
   );
 }
 
-export interface MenuItem { label: string; icon?: LucideIcon; run: () => void; bad?: boolean; off?: boolean }
+export interface MenuItem { label: string; icon?: LucideIcon; run: () => void; bad?: boolean; off?: boolean; /** A line above it. */ line?: boolean }
 /** The three dots with a list behind them. */
 export function Dots({ items, label, className, up }: { items: MenuItem[]; label: string; className?: string; up?: boolean }) {
   const [open, setOpen] = useState(false), ref = useRef<HTMLSpanElement>(null);
@@ -29,9 +29,9 @@ export function Dots({ items, label, className, up }: { items: MenuItem[]; label
     <span ref={ref} className={cx('relative inline-block', className)} onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
       <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-[#f2f4f7] hover:text-ink"><MoreVertical size={16} /></button>
       {open && (
-        <span role="menu" className={cx('animate-in absolute right-0 z-30 block w-[200px] rounded-lg border border-line bg-surface p-1 shadow-pop', up ? 'bottom-full mb-1' : 'top-full mt-1')}>
+        <span role="menu" className={cx('animate-in absolute right-0 z-30 block w-max min-w-[200px] rounded-lg border border-line bg-surface p-1 shadow-pop', up ? 'bottom-full mb-1' : 'top-full mt-1')}>
           {items.map((i) => (
-            <button key={i.label} type="button" role="menuitem" disabled={i.off} onClick={() => { setOpen(false); i.run(); }} className={cx('flex h-[34px] w-full items-center gap-2 rounded-md px-2.5 text-left text-sm hover:bg-surface-sunken disabled:pointer-events-none disabled:text-ink-subtle', i.bad ? 'text-bad' : 'text-ink-strong')}>
+            <button key={i.label} type="button" role="menuitem" disabled={i.off} onClick={() => { setOpen(false); i.run(); }} className={cx('relative flex h-[34px] w-full items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-left text-sm hover:bg-surface-sunken disabled:pointer-events-none disabled:text-ink-subtle', i.bad ? 'text-bad' : 'text-ink-strong', i.line && 'mt-[9px] before:absolute before:-top-[5px] before:left-0 before:h-px before:w-full before:bg-line')}>
               {i.icon && <i.icon size={15} strokeWidth={1.8} />}{i.label}
             </button>
           ))}
@@ -54,11 +54,11 @@ export function MiniFlow({ workflow: w, most = 5, size = 24 }: { workflow: Pick<
 }
 
 /** A panel at the side of the builder: head with an X, a middle that scrolls, buttons at the foot. */
-export function Panel({ title, icon, onClose, children, foot, side = 'right', width = 'w-[380px]', tour }: { title: ReactNode; icon?: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; side?: 'left' | 'right'; width?: string; tour?: string }) {
+export function Panel({ title, line, tools, icon, onClose, children, foot, side = 'right', width = 'w-[380px]', tour }: { title: ReactNode; /** What it does, under the name. */ line?: string; /** Buttons before the X. */ tools?: ReactNode; icon?: ReactNode; onClose: () => void; children: ReactNode; foot?: ReactNode; side?: 'left' | 'right'; width?: string; tour?: string }) {
   return (
     <section aria-label={typeof title === 'string' ? title : undefined} data-tour={tour} className={cx('animate-side flex h-full max-w-full shrink-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card', width, side === 'left' && 'animate-in')}>
-      <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line pl-4 pr-3">
-        {icon}<h2 className="min-w-0 flex-1 truncate text-base font-semibold text-ink">{title}</h2>
+      <header className={cx('flex shrink-0 items-center gap-2.5 border-b border-line pl-4 pr-3', line ? 'h-[68px]' : 'h-14')}>
+        {icon}<div className="min-w-0 flex-1"><h2 className="truncate text-base font-semibold text-ink">{title}</h2>{line && <p className="truncate text-13 text-ink-gray">{line}</p>}</div>{tools}
         <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken hover:text-ink"><X size={18} /></button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>

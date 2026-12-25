@@ -4,7 +4,7 @@ import { Check, Copy, Mail, MessageSquare, Pause, Play, QrCode as Qr, RefreshCw,
 import type { ID, Review } from '@/types';
 import { useStore } from '@/store/useStore';
 import { nowIso } from '@/store/base';
-import { usePagePath } from '@/components/shell/useShell';
+import { usePagePath, useTab } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
 import { useFocus } from '@/utils/useFocus';
 import { Avatar, Button } from '@/components/ui/primitives';
@@ -20,7 +20,7 @@ import { usePref } from '@/modules/settings/usePref';
 
 const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'requests', label: 'Requests' }, { id: 'reviews', label: 'Reviews' }, { id: 'testimonials', label: 'Video Testimonials' }, { id: 'widgets', label: 'Widgets' }, { id: 'listings', label: 'Listings' }, { id: 'gbp', label: 'GBP Optimization' }, { id: 'settings', label: 'Settings' }];
 export function Reputation() {
-  const [tab, setTab] = useState('overview'), [ask, setAsk] = useState(false), [open, setOpen] = useState<ID | null>(null), waiting = useStore((s) => s.reviews.filter((r) => !r.replied).length);
+  const [tab, setTab] = useTab(TABS, 'overview'), [ask, setAsk] = useState(false), [open, setOpen] = useState<ID | null>(null), waiting = useStore((s) => s.reviews.filter((r) => !r.replied).length);
   usePagePath('Reputation', TABS, tab, setTab);
   useFocus('review', (id) => { setTab('reviews'); setOpen(id ?? null); });
   return (
@@ -34,7 +34,7 @@ export function Reputation() {
 }
 
 function Videos() {
-  const [part, setPart] = useState<'came' | 'pages'>('came'); return <><Parts label="Video testimonials" list={[['came', 'Responses'], ['pages', 'Video Collectors']]} at={part} set={setPart} />{part === 'came' ? <Clips /> : <Collectors />}</>;
+  const [part, setPart] = useState<'came' | 'pages'>('came'); return <><Parts label="Video testimonials" list={[['pages', 'Video Collectors'], ['came', 'Responses']]} at={part} set={setPart} />{part === 'came' ? <Clips /> : <Collectors />}</>;
 }
 function Overview({ go }: { go: (t: string) => void }) {
   const boxes = useSections(), [order, setOrder] = useState(false), put = (k: string) => ({ order: boxes.at(k), display: boxes.has(k) ? undefined : 'none' });
@@ -169,7 +169,7 @@ function Google() {
 function Settings() {
   const ai = useStore((s) => s.reviewAi), set = useStore((s) => s.setReviewAi), flows = useStore((s) => s.workflows), account = useStore((s) => s.account), go = useGo(), rule = flows.find((w) => /review/i.test(w.name) || w.steps?.some((x) => x.kind === 'review')), link = `${account.website}/review`;
   return <ReviewSettings link={link} ai={<>
-      <Box title="Reviews AI"><div className="space-y-4 p-4"><div className="grid gap-3 sm:grid-cols-3"><Choice on={ai.mode === 'off'} onClick={() => set({ mode: 'off' })} title="Off" text="You answer by hand." /><Choice on={ai.mode === 'suggest'} onClick={() => set({ mode: 'suggest' })} title="Suggested" text="The answer is written, you read it and press Post." /><Choice on={ai.mode === 'auto'} onClick={() => set({ mode: 'auto' })} title="By itself" text="It answers the moment a review comes in." /></div>{ai.mode === 'auto' && <label className="flex items-center justify-between gap-3 text-sm text-ink-strong">Three stars and less wait for a person<Switch label="Three stars and less wait for a person" on={ai.low} onChange={(low) => set({ low })} /></label>}<Field label="How it should answer"><textarea rows={2} value={ai.words} onChange={(e) => set({ words: e.target.value })} className={AREA} /></Field></div></Box>
+      <Box title="Reviews AI"><div className="space-y-4 p-4"><div className="grid gap-3 sm:grid-cols-3"><Choice on={ai.mode === 'off'} onClick={() => set({ mode: 'off' })} title="Off" text="You answer by hand." /><Choice on={ai.mode === 'suggest'} onClick={() => set({ mode: 'suggest' })} title="Suggestive" text="The answer is written, you read it and press Post." /><Choice on={ai.mode === 'auto'} onClick={() => set({ mode: 'auto' })} title="Auto Responses" text="It answers the moment a review comes in." /></div>{ai.mode === 'auto' && <label className="flex items-center justify-between gap-3 text-sm text-ink-strong">Three stars and less wait for a person<Switch label="Three stars and less wait for a person" on={ai.low} onChange={(low) => set({ low })} /></label>}<Field label="How it should answer"><textarea rows={2} value={ai.words} onChange={(e) => set({ words: e.target.value })} className={AREA} /></Field></div></Box>
       <Box title="Asking by itself"><div className="flex flex-wrap items-center gap-3 p-4"><p className="min-w-0 flex-1 text-sm text-ink-muted">{rule ? <>The automation <b className="text-ink">{rule.name}</b> asks every customer after the work, happy or not.</> : 'There is no automation yet that asks after the work.'}</p><Button variant="secondary" onClick={() => (rule ? go('/automations', ['workflow', rule.id]) : go('/automations'))}>{rule ? 'Open it' : 'To the automations'}</Button></div></Box>
 </>} />;
 }
