@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Banknote, Bell, Copy, FilePlus2, FileText, LayoutTemplate, Pencil, Repeat, Send, Settings, Smartphone, Split, Trash2, Upload } from 'lucide-react';
+import { Banknote, Bell, Copy, FilePlus2, FileText, LayoutTemplate, Pencil, ReceiptText, Repeat, Send, Settings, Smartphone, Split, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { cameIn, dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { ID, Invoice } from '@/types';
 import { cx } from '@/utils';
 import { cash, day, invoiceState, isLate, isOpen, nameOf } from '../lib/words';
-import { useKept } from '../lib/useKept';
+import { keep as keepThere, useKept } from '../lib/useKept';
+import { useGo } from '@/components/shell/useGo';
 import { copyInvoice, DeleteInvoice } from './InvoiceRecord';
 import { fromKept, ImportBills, keep, NewMenu, PickTemplate } from '../more/Open';
 import { Bar, CELL, Cents, Dates, Dots, Filters, Find, inside, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SaveList, SumCard, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
@@ -21,7 +22,7 @@ export const OWING: InvoiceView = { ...ALL, groups: ['due', 'late'], sort: { key
 interface Props { onOpen: (id: ID) => void; onNew: (o?: { every?: Invoice['recurring']; template?: ID }) => void; onEdit: (id: ID) => void; onSend: (id: ID) => void; onPay: (id: ID) => void; onPhone: (id: ID) => void; onSettings: () => void }
 
 export function InvoicesPage(on: Props) {
-  const invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>(), [win, setWin] = useState<'import' | 'template'>();
+  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>(), [win, setWin] = useState<'import' | 'template'>();
   const put = (p: Partial<InvoiceView>) => { setView({ ...view, only: undefined, ...p }); pages.toFirst(); };
 
   const rows = useMemo(() => {
@@ -74,7 +75,7 @@ export function InvoicesPage(on: Props) {
                 <td className="pr-2 text-right align-middle">
                   <Dots label={`More for ${v.number}`} up={i > 5 && i > pages.shown.length - 5} items={[
                     { label: 'Open', icon: FileText, onPress: () => on.onOpen(v.id) }, v.status !== 'paid' && { label: 'Edit', icon: Pencil, onPress: () => on.onEdit(v.id) }, v.status !== 'paid' && { label: v.status === 'draft' ? 'Send' : 'Send a reminder', icon: v.status === 'draft' ? Send : Bell, onPress: () => on.onSend(v.id) },
-                    v.status !== 'paid' && { label: 'Record a payment', icon: Banknote, onPress: () => on.onPay(v.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => on.onPhone(v.id) }, { label: 'Copy', icon: Copy, onPress: () => on.onOpen(copyInvoice(v).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('invoice', v.id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(v.id) },
+                    v.status !== 'paid' && { label: 'Record a payment', icon: Banknote, onPress: () => on.onPay(v.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => on.onPhone(v.id) }, { label: 'Clone', icon: Copy, onPress: () => on.onOpen(copyInvoice(v).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('invoice', v.id) }, v.status === 'paid' && { label: 'View transaction', icon: ReceiptText, onPress: () => { keepThere('transactions', v.number); go('/payments?tab=transactions'); } }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(v.id) },
                   ]} />
                 </td>
               </tr>

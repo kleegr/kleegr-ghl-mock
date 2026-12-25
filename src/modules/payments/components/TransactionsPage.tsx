@@ -7,11 +7,12 @@ import type { ID, Payment } from '@/types';
 import { cx } from '@/utils';
 import { cash, day, HOW, nameOf } from '../lib/words';
 import { processorOf } from '../lib/billing';
+import { useKept } from '../lib/useKept';
 import { Bar, CELL, Dates, Dots, Filters, Find, inside, Nothing, PageTop, Person, Pill, ROW, SaveList, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
 
 /** Every payment that came in, read out of the invoices. */
 export function TransactionsPage({ onOpen }: { onOpen: (invoice: ID) => void }) {
-  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), [find, setFind] = useState(''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [how, setHow] = useState<Payment['how'][]>([]), [sort, setSort] = useState<Sort>({ key: 'at', down: true });
+  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), [find, setFind] = useKept('transactions', ''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [how, setHow] = useState<Payment['how'][]>([]), [sort, setSort] = useState<Sort>({ key: 'at', down: true });
   const all = useMemo(() => invoices.flatMap((v) => paymentsOf(v).map((p) => ({ ...p, invoice: v.id, number: v.number, name: v.name ?? '', link: !!v.link, who: nameOf(contacts, v.contactId), contact: v.contactId }))), [invoices, contacts]);
   const rows = useMemo(() => {
     const q = find.trim().toLowerCase(), by = (p: (typeof all)[number]) => (sort.key === 'amount' ? p.amount : sort.key === 'who' ? p.who.toLowerCase() : +new Date(p.at));

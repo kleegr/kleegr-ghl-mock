@@ -6,7 +6,7 @@
 import type { Company, Contact, ListRow, OwnList, Product, Review, Ticket, User } from '@/types';
 import { mailOf, siteOf } from './addresses';
 import { overRest } from './hours';
-import { PEOPLE, SOURCES, STREETS, TOWNS } from './people';
+import { AROUND, PEOPLE, SOURCES, STREETS, TOWNS } from './people';
 import { chance, int, pick, roll } from './rand';
 
 /** What of an open business is needed for it. The store has all of it. */
@@ -38,8 +38,12 @@ function kindOf(s: Now, said = '', main = ''): Kind {
 const MORE = ['Wants a price first.', 'A text is better than a call.', 'Call after five.', 'Has a price from somebody else too.', 'Needs it this month.', 'Not in a hurry.', 'Call before noon.', 'Asked how soon.', 'Wants to see one we did before.', 'Decided already.', 'Asks at home first.', 'Was with somebody else until now.'];
 const things = (s: Now) => { const l = s.products.filter((p) => p.price > 0 && p.name.length < 34 && !/deposit|third|half|\bfee\b|gift card|plus an hour|free|look|estimate|\bcall\b|first (?:talk|meeting|visit)|same day|old one|\brush\b|express/i.test(p.name)), work = l.filter((p) => p.kind === 'service'); return (work.length > 2 ? work : l).map((p) => p.name); };
 
+/** "Ten customers in Monsey": the town he named, with its ZIP. Only one that's on the map or around it. */
+export const townIn = (words: string): [string, string, number?, number?] | undefined => [...TOWNS, ...AROUND].sort((a, b) => b[0].length - a[0].length).find((t) => new RegExp(`(?<![a-z])${t[0]}(?![a-z])`, 'i').test(words)) as [string, string, number?, number?] | undefined;
+
 /** So many new ones. `again` makes the second fifty different from the first. */
-export function madePeople(n: number, s: Now, x: { said?: string; main?: string; now?: number } = {}): Contact[] {
+export function madePeople(n: number, s: Now, x: { said?: string; main?: string; now?: number; /** "in Monsey" */ where?: string } = {}): Contact[] {
+  const here = townIn(`${x.where ?? ''} ${x.said ?? ''}`);
   const now = x.now ?? Date.now(), k = kindOf(s, x.said, x.main), say = /donor|parent|patient|student|family|member/.test(k.tag ?? '') ? MORE.filter((t) => !/price|somebody else|did before|decided/i.test(t)) : MORE, again = `${s.account.name}${s.contacts.length}`, have = new Set(s.contacts.map((c) => `${c.firstName} ${c.lastName}`)), firsts = new Set([...s.contacts.map((c) => c.firstName), ...s.users.map((u) => u.name.split(' ')[0]), ...PEOPLE.map(([f]) => f)]), lasts = new Set([...s.contacts.map((c) => c.lastName), ...PEOPLE.map(([, l]) => l)]), phones = new Set(s.contacts.map((c) => c.phone));
   const mixed = (l: string[], used: Set<string>, key: string) => { const all = [...l].sort((a, b) => roll(again + key + a) - roll(again + key + b)); return [...all.filter((v) => !used.has(v)), ...all.filter((v) => used.has(v))]; };
   const pools = [0, 1].map((g) => ({ her: mixed(HERS[g], firsts, 'h'), his: mixed(HIS[g], firsts, 'm'), last: mixed(NAMES[g], lasts, 'l'), at: [0, 0, 0] })), what = things(s), from = s.contacts.map((c) => c.source).filter(Boolean), office = s.users.filter((u) => !u.field), owners = office.length ? office : s.users, out: Contact[] = [];
@@ -47,7 +51,7 @@ export function madePeople(n: number, s: Now, x: { said?: string; main?: string;
     const key = `${again}${i}`, g = roll(`${key}g`) < 0.66 ? 0 : 1, p = pools[g], woman = roll(`${key}w`) < k.women, fl = woman ? p.her : p.his, fi = woman ? 0 : 1, firstName = fl[p.at[fi]++ % fl.length], lastName = p.last[(p.at[2] + Math.floor(p.at[2] / p.last.length)) % p.last.length]; p.at[2]++;
     if (have.has(`${firstName} ${lastName}`)) continue; have.add(`${firstName} ${lastName}`);
     let phone = ''; for (let t = 0; !phone || (phones.has(phone) && t < 40); t++) phone = `(${pick(`${key}c${t}`, t ? CODES : [845, 845, 845, 718, 347, 929, 201])}) 555-01${String(int(`${key}p${t}`, 0, 99)).padStart(2, '0')}`; phones.add(phone);
-    const town = pick(`${key}t`, TOWNS), at = new Date(now - out.length * 1000).toISOString(), ask = what.length ? pick(`${key}a`, what) : '', fields: Contact['customFields'] = { ...(k.type ? { type: k.type } : {}) }, source = pick(`${key}s`, from.length ? from : SOURCES);
+    const near = pick(`${key}t`, TOWNS), town = here ? ([here[0], here[1], here[2] ?? near[2], here[3] ?? near[3]] as const) : near, at = new Date(now - out.length * 1000).toISOString(), ask = what.length ? pick(`${key}a`, what) : '', fields: Contact['customFields'] = { ...(k.type ? { type: k.type } : {}) }, source = pick(`${key}s`, from.length ? from : SOURCES);
     for (const [name, l] of k.about) fields[name] = /knows? (?:us|me) from|came from/i.test(name) ? (l.includes(source) ? source : pick(`${key}f${name}`, l)) : pick(`${key}f${name}`, l);
     out.push({ id: `c_new_${now}_${i}`, firstName, lastName, email: mailOf(`${firstName} ${lastName}`), phone, tags: [k.tag!, 'new'].filter((v, j, l) => v && l.indexOf(v) === j), source, ownerId: pick(`${key}o`, owners)?.id ?? 'u_me', dnd: false, createdAt: at, lastActivityAt: at, customFields: fields,
       street: `${int(`${key}n`, 2, 148)} ${pick(`${key}r`, STREETS)}`, town: town[0], zip: town[1], spot: { x: town[2] + int(`${key}x`, -5, 5), y: town[3] + int(`${key}y`, -5, 5) },

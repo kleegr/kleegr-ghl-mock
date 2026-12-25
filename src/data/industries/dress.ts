@@ -4,7 +4,7 @@
  * name, his steps or his services later on.
  */
 import { madeOf } from './made/now';
-import { cameBy, heardOf, onto } from './onto';
+import { cameBy, everyMonth, heardOf, onto } from './onto';
 import type {
   Appointment, Call, Campaign, Company, DemoData, Estimate, FormDef, Invoice, InvoiceLineItem, Job, Message, Opportunity, Paper, Pipeline, Project, SitePage, Task, Ticket, TimeEntry, Visit, VisitStatus,
 } from '@/types';
@@ -252,5 +252,5 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
   }, d, trade, k, when, now);
   // what his own lists say stands on the customer too, and where each one heard of him (onto.ts)
   const people = heardOf(onto(done.contacts, done.lists), trade.key, madeOf(trade.key)?.pack.kind);
-  return { ...done, contacts: people, opportunities: cameBy(done.opportunities, people), leadSources: [...new Set(people.map((c) => c.source))].map((source) => ({ source, value: people.filter((c) => c.source === source).length })) };
+  return { ...done, contacts: people, invoices: everyMonth(done.invoices, done.lists, d.products, now), opportunities: cameBy(done.opportunities, people), leadSources: [...new Set(people.map((c) => c.source))].map((source) => ({ source, value: people.filter((c) => c.source === source).length })) };
 }
