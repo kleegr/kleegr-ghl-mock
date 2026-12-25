@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- The first look at a new screen: /test/. Stands alone and is written for very old browsers, so it can still say that one is too old. One thing at a time, one answer at the end. -->
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8"><meta name="google" content="notranslate"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials"><link rel="icon" href="/favicon.svg">
+<title>Kleegr, the screen test</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#fff;color:#16122b;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+body{font:500 20px/1.4 Inter,Roboto,"Segoe UI",system-ui,sans-serif}
+#a{position:absolute;left:0;top:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;padding:1.6em 1.4em 1.1em;text-align:center}
+#logo{height:2.3em;-webkit-flex:none;flex:none}
+#m{-webkit-flex:1;flex:1;min-height:0;width:100%;max-width:27em;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+h1{margin:0 0 .4em;font-size:2.1em;line-height:1.14;font-weight:700;letter-spacing:-.03em}
+p{margin:0 0 1.5em;color:#5d5673;font-size:1.05em}
+button{font:inherit;font-weight:650;min-height:3.3em;min-width:9em;padding:0 1.8em;border:0;border-radius:99em;background:#6938ef;color:#fff;font-size:1.15em;touch-action:manipulation}
+button:active{background:#5325cf}button.q{background:#f1ecfe;color:#4a1fb8}button.q:active{background:#e1d6fd}button.s{background:none;color:#7a7391;font-size:.95em;min-height:2.8em;font-weight:500}
+.r button{margin:.3em}
+.go{position:relative;width:100%;height:15em;margin-bottom:1.4em}.go .c{position:absolute;left:12%;top:0;width:76%;height:8em;border-radius:1.4em;background:#fff;box-shadow:0 .1em .2em rgba(16,24,40,.08),0 1.4em 3em -.8em rgba(60,30,120,.35)}.go canvas{position:absolute;left:50%;bottom:0;width:8em;height:8em;margin-left:-4em}
+.two{display:-webkit-flex;display:flex;width:100%;-webkit-justify-content:space-between;justify-content:space-between;margin:.6em 0 1.8em}
+.two i{width:8em;height:8em;border-radius:50%;border:.3em solid #6938ef;background:#f7f4ff}.two i.on{background:#6938ef}
+.mic{width:9em;height:9em;border-radius:50%;background:#6938ef;margin:0 0 1.8em;-webkit-transition:-webkit-transform .1s;transition:transform .1s}
+ul{list-style:none;margin:0 0 1.4em;padding:0;width:100%;text-align:left}li{display:-webkit-flex;display:flex;padding:.55em 0;border-top:1px solid #eeeaf6}li:first-child{border:0}
+li b{display:block;font-weight:650}li span{color:#5d5673;display:block;font-size:.92em}li>i{-webkit-flex:none;flex:none;width:1.1em;height:1.1em;border-radius:50%;margin:.18em .8em 0 0;background:#12a26a}li.w>i{background:#f0a02c}li.b>i{background:#d92d20}
+.big{width:5.4em;height:5.4em;border-radius:50%;background:#12a26a;margin:0 0 1.2em;display:block}.big.b{background:#d92d20}.big path{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+#f{-webkit-flex:none;flex:none;max-width:44em;color:#8d86a2;font-size:.66em;line-height:1.45;-webkit-user-select:text;user-select:text}
+@media (max-height:640px){.go{height:13em}h1{font-size:1.7em}}
+</style>
+</head>
+<body><div id="a"><img id="logo" src="/kleegr-logo.svg" alt="Kleegr"><div id="m"></div><div id="f"></div></div>
+<script>
+(function () {
+  var m = document.getElementById('m'), foot = document.getElementById('f'), root = document.body, ua = navigator.userAgent, facts = {}, seen = [], install = null, W = window;
+  var fit = function () { root.style.fontSize = Math.max(16, Math.min(innerWidth / 24, innerHeight / 40, 46)) + 'px'; }; fit(); addEventListener('resize', fit);
+  addEventListener('contextmenu', function (e) { e.preventDefault(); }); addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); install = e; });
+  var num = function (r) { var x = ua.match(r); return x ? +x[1] : 0; };
+  var chrome = num(/Chrom(?:e|ium)\/(\d+)/), inside = /; wv\)/.test(ua), android = /Android/.test(ua) || (/Linux/.test(navigator.platform || '') && (navigator.maxTouchPoints || 0) > 0);
+  facts.android = (ua.match(/Android ([\d.]+)/) || [])[1] || (android ? '?' : ''); facts.model = '';
+  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(['platformVersion', 'model']).then(function (x) { if (x.platformVersion && android) facts.android = x.platformVersion; facts.model = x.model || ''; }, function () {});
+  var say = function (html) { m.innerHTML = html; }, on = function (id, f) { var b = document.getElementById(id); b.onclick = f; return b; };
+  /** good: 'g' it's fine, 'w' it works but one should know, 'b' this has to be fixed first */
+  var note = function (good, name, words) { seen = seen.filter(function (x) { return x.n !== name; }); seen.push({ g: good, n: name, w: words }); };
+  var mid = function (l) { l = l.slice().sort(function (a, b) { return a - b; }); return l[l.length >> 1] || 0; };
+
+  function first() { say('<h1>Is this screen ready for Kleegr?</h1><p>Three small things to do, one minute.</p><button id="b">Start</button>'); foot.textContent = ''; seen = []; on('b', speed); }
+
+  // ── 1. by itself: how fast it draws, how old the browser is, the internet, the clock
+  function speed() {
+    say('<div class="go"><div class="c" id="c"></div><canvas id="o" width="300" height="300"></canvas></div><h1>Just looking</h1><p>Nothing to do for you.</p>');
+    var c = document.getElementById('c'), g = document.getElementById('o').getContext('2d'), t0 = 0, last = 0, gaps = [];
+    var ball = function (t) { g.clearRect(0, 0, 300, 300); for (var i = 0; i < 6; i++) { var x = 150 + Math.cos(t * (1 + i * 0.3) + i) * 45, y = 150 + Math.sin(t * (1.2 + i * 0.2) + i) * 45, q = g.createRadialGradient(x, y, 0, x, y, 100); q.addColorStop(0, ['rgba(124,58,237,.8)', 'rgba(37,99,235,.7)', 'rgba(34,211,238,.6)'][i % 3]); q.addColorStop(1, 'rgba(105,56,239,0)'); g.fillStyle = q; g.fillRect(0, 0, 300, 300); } };
+    var step = function (t) {
+      if (!t0) t0 = t; else gaps.push(t - last); last = t; var x = (t - t0) / 1000; c.style.transform = 'translate(' + Math.sin(x * 3) * 10 + '%,' + (0.5 - 0.5 * Math.cos(x * 2.4)) * 40 + '%) scale(' + (0.9 + 0.1 * Math.cos(x * 2)) + ')'; ball(x);
+      if (x < 3.6) { requestAnimationFrame(step); return; }
+      gaps = gaps.slice(3); var all = 0; for (var i = 0; i < gaps.length; i++) all += gaps[i]; facts.fps = Math.round(gaps.length / all * 1000); facts.worst = Math.round(Math.max.apply(null, gaps));
+      var a = performance.now(), s = 0, o = []; for (var k = 0; k < 60000; k++) o.push({ n: 'Row ' + k, v: k % 97 }); o = JSON.parse(JSON.stringify(o)); o.sort(function (p, q) { return p.v - q.v; }); for (k = 0; k < o.length; k++) s += o[k].v; facts.js = Math.round(performance.now() - a);
+      try { localStorage.setItem('kl.pace', String(facts.fps)); } catch (e) {}
+      line(function () { judge(); hands(); });
+    }; requestAnimationFrame(step);
+  }
+  function line(next) {
+    var took = [], n = 0, clock = 0, over = false, end = function (ok) { if (over) return; over = true; facts.net = ok ? Math.round(mid(took)) : 0; facts.clock = clock; next(); };
+    var one = function () { var t = performance.now(), wait = setTimeout(function () { end(false); }, 9000); fetch('/kleegr-logo.svg?net=' + Date.now() + n, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { clearTimeout(wait); if (!r.ok) throw 0; took.push(performance.now() - t); var d = r.headers.get('date'); if (d) clock = Math.round((Date.now() - Date.parse(d)) / 60000); if (++n < 5) one(); else end(true); })['catch'](function () { clearTimeout(wait); end(false); }); };
+    if (!W.fetch) end(false); else one();
+  }
+  function judge() {
+    var css = W.CSS && CSS.supports, can = css && CSS.supports('container-type', 'inline-size') && CSS.supports('selector(:has(a))'), talk = W.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && W.MediaRecorder, name = chrome ? 'Chrome ' + chrome : 'This browser';
+    if (!chrome) note('b', 'The browser', 'Please open this page in Chrome.');
+    else if (chrome < 105 || !can) note('b', 'The browser is too old', name + '. Kleegr needs 105 or newer. Open the Play Store, search for Chrome, press Update.' + (inside ? ' This is another app with a browser in it: update "Android System WebView" too.' : ''));
+    else if (!talk) note('b', 'The browser', name + ' can\'t open the microphone here. Please open this page in Chrome itself.');
+    else note('g', 'The browser', name + ', new enough.');
+    var f = facts.fps; if (f >= 40) note('g', 'Speed', 'Quick. Everything moves smoothly.'); else if (f >= 14) note('w', 'Speed', 'A little slow. Kleegr moves more calmly here by itself, nothing to do.'); else note('b', 'Speed', 'Very slow. Switch the screen off and on and try again. Still slow? Then use the laptop.');
+    var w = screen.width, h = screen.height; if (innerWidth > innerHeight) note(android ? 'b' : 'w', 'The picture lies on its side', android ? 'Android: Settings, Display, Rotation: 90 or 270.' : 'On a computer that\'s fine.'); else note('g', 'The picture', 'Upright.');
+    if (!facts.net) note('b', 'Internet', 'Nothing comes through. Android: Settings, Wi-Fi. Is there a page where the hall wants you to sign in?'); else if (facts.net > 700) note('w', 'Internet', 'It\'s slow. The voice may stop and start. Your phone\'s hotspot may be better.'); else note('g', 'Internet', 'Quick enough.');
+    if (facts.net && Math.abs(facts.clock) > 10) note('b', 'The clock is wrong', 'Android: Settings, System, Date and time, switch on "Automatic".');
+    facts.size = Math.round(w * (W.devicePixelRatio || 1)) + 'x' + Math.round(h * (W.devicePixelRatio || 1));
+  }
+
+  // ── 2. both hands
+  function hands() {
+    say('<h1>Put a finger of each hand on both circles.</h1><p>At the same time.</p><div class="two" id="t"><i id="l"></i><i id="r"></i></div><button class="s" id="b">It doesn\'t work</button>');
+    var box = m, down = {}, most = 0, one = {}, done = false, set = function () { var l = false, r = false, n = 0; for (var k in down) { n++; if (down[k] === 'l') l = true; if (down[k] === 'r') r = true; } most = Math.max(most, n); document.getElementById('l').className = l ? 'on' : ''; document.getElementById('r').className = r ? 'on' : ''; if (l) one.l = 1; if (r) one.r = 1; if (l && r && !done) { done = true; off(); note('g', 'Touch', 'Both hands at once.'); setTimeout(voice, 450); } };
+    var hit = function (e) { var r = 0, q = null, ids = ['l', 'r']; for (var i = 0; i < 2; i++) { var b = document.getElementById(ids[i]).getBoundingClientRect(); if (Math.hypot(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2) < b.width * 0.62) q = ids[i]; } return q || 'x'; };
+    var d = function (e) { if (e.target.id === 'b') return; down[e.pointerId] = hit(e); set(); }, u = function (e) { delete down[e.pointerId]; if (document.getElementById('l')) set(); }, off = function () { box.removeEventListener('pointerdown', d); box.removeEventListener('pointerup', u); box.removeEventListener('pointercancel', u); };
+    box.addEventListener('pointerdown', d); box.addEventListener('pointerup', u); box.addEventListener('pointercancel', u);
+    on('b', function () { done = true; off(); if (one.l && one.r) note('w', 'Touch', 'One finger works, two at once don\'t. That\'s enough for Kleegr.'); else note('b', 'Touch', most ? 'The finger lands beside the circle. Clean the frame and switch the screen off and on.' : 'No finger arrives. Is the small USB cable of the touch plugged in? Switch the screen off and on.'); voice(); });
+  }
+
+  // ── 3. say something, hear yourself
+  function voice() {
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { note('b', 'Microphone', 'It can only be tried in Chrome, on an address that starts with https.'); end(); return; }
+    say('<h1>Press, and say: one, two, three.</h1><p>Android asks for the microphone: press Allow. Then you hear yourself.</p><button id="b">Press and talk</button><br><button class="s" id="n">There is no microphone</button>');
+    on('n', function () { note('b', 'Microphone', 'Plug one in at the USB of the screen, then try again.'); end(); }); on('b', hear);
+  }
+  function hear() {
+    say('<div class="mic" id="i"></div><h1 id="h">One moment</h1><p id="p">Press Allow if it asks.</p>'); var top = 0, live = true, C = W.AudioContext || W.webkitAudioContext, ctx = new C(); if (ctx.resume) ctx.resume();
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (s) {
+      var tr = s.getAudioTracks()[0]; facts.mic = tr ? tr.label : ''; var an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(s).connect(an); var bits = new Uint8Array(512), i = document.getElementById('i'); document.getElementById('h').textContent = 'Talk now'; document.getElementById('p').textContent = 'One, two, three.';
+      var see = function () { if (!live) return; an.getByteTimeDomainData(bits); var x = 0; for (var k = 0; k < 512; k++) x = Math.max(x, Math.abs(bits[k] - 128)); top = Math.max(top, x); i.style.transform = 'scale(' + (1 + Math.min(0.5, x / 90)) + ')'; requestAnimationFrame(see); }; see();
+      var stop = function () { live = false; s.getTracks().forEach(function (t) { t.stop(); }); };
+      if (!W.MediaRecorder) { setTimeout(function () { stop(); ask(top); }, 3200); return; }
+      var parts = [], rec = new MediaRecorder(s); rec.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); }; rec.onstop = function () {
+        stop(); document.getElementById('h').textContent = 'Now you hear yourself'; document.getElementById('p').textContent = ''; i.style.transform = 'none'; var a = new Audio(URL.createObjectURL(new Blob(parts, { type: rec.mimeType }))), gone = false, on2 = function () { if (gone) return; gone = true; ask(top); }; a.onended = a.onerror = on2; var p = a.play(); if (p && p['catch']) p['catch'](on2); setTimeout(on2, 5500);
+      }; rec.start(); setTimeout(function () { rec.stop(); }, 3200);
+    }, function (e) { live = false; note('b', 'Microphone', e && e.name === 'NotAllowedError' ? 'It isn\'t allowed. Hold the Chrome picture on the home screen, App info, Permissions, Microphone, Allow. Then try again.' : e && e.name === 'NotFoundError' ? 'The screen has none, or it isn\'t plugged in. Plug one in at the USB, then try again.' : 'It doesn\'t open. Is another app using it? Switch the screen off and on.'); end(); });
+  }
+  function ask(top) {
+    facts.loud = top; say('<h1>Did you hear yourself?</h1><p>&nbsp;</p><div class="r"><button class="q" id="n">No</button><button id="b">Yes</button></div><button class="s" id="x">Once more</button>');
+    on('x', hear); on('b', function () { note('g', 'Microphone and sound', 'It hears you, and you hear it.'); end(); });
+    on('n', function () { if (top < 6) note('b', 'Microphone', 'It opened, but heard nothing. Is it switched on? Is it plugged in all the way?'); else note('b', 'Sound', 'The microphone heard you, but nothing came out. Turn the screen louder: the buttons at its side, or Settings, Sound, Media volume.'); end(); });
+  }
+
+  // ── one answer
+  function end() {
+    var bad = seen.filter(function (x) { return x.g === 'b'; }), soft = seen.filter(function (x) { return x.g === 'w'; }), show = bad.concat(soft), html = function (l) { return l.length ? '<ul>' + l.map(function (x) { return '<li class="' + x.g + '"><i></i><div><b>' + x.n + '</b><span>' + x.w + '</span></div></li>'; }).join('') + '</ul>' : ''; };
+    var tick = '<svg class="big" viewBox="0 0 100 100"><path d="M28 52l15 15 30-32"/></svg>', cross = '<svg class="big b" viewBox="0 0 100 100"><path d="M34 34l32 32M66 34L34 66"/></svg>';
+    if (!bad.length) say(tick + '<h1>All good</h1>' + (soft.length ? html(soft) : '<p>This screen is ready for Kleegr.</p>') + '<button id="b">' + (install ? 'Put Kleegr on this screen' : 'Go on') + '</button><button class="s" id="n">Test again</button>');
+    else say(cross + '<h1>' + (bad.length === 1 ? 'One thing first' : bad.length + ' things first') + '</h1>' + html(show) + '<button id="b">Try again</button>');
+    if (bad.length) on('b', first); else { on('n', first); on('b', function () { if (install) { var x = install; install = null; x.prompt(); x.userChoice.then(function (c) { if (c.outcome === 'accepted') { try { localStorage.setItem('kl.app', '1'); } catch (e) {} say(tick + '<h1>It\'s on the home screen</h1><p>Close Chrome and tap the purple picture with the K.</p>'); } else end(); }); } else location.href = '/check'; }); }
+    foot.innerHTML = ''; var words = ['Android ' + (facts.android || 'no'), facts.model, (chrome ? 'Chrome ' + chrome : 'no Chrome') + (inside ? ' inside an app' : ''), facts.size + ' at ' + (W.devicePixelRatio || 1), (navigator.deviceMemory || '?') + ' GB', (navigator.hardwareConcurrency || '?') + ' cores', facts.fps + ' pictures a second, longest ' + facts.worst + ' ms', 'work ' + facts.js + ' ms', 'line ' + (facts.net ? facts.net + ' ms' : 'off'), 'touch ' + (navigator.maxTouchPoints || 0), facts.mic ? 'mic ' + facts.mic + ', ' + facts.loud : 'no mic'].filter(function (x) { return x; });
+    foot.textContent = 'For Claude, please take a photo of this page: ' + words.join(' · ');
+  }
+  W.klTest = { seen: function () { return seen; }, facts: facts, end: end, judge: judge }; first();
+})();
+</script></body></html>

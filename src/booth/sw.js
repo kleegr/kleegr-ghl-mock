@@ -66,7 +66,7 @@ async function page(request, straight) {
 }
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || u.origin !== self.location.origin || /^\/(api|phone)(\/|$)/.test(u.pathname)) return; // the tall screen on a phone (/phone) is a page of its own
+  if (r.method !== 'GET' || u.origin !== self.location.origin || /^\/(api|phone|test)(\/|$)/.test(u.pathname)) return; // the tall screen on a phone (/phone) and the first look at a new screen (/test) are pages of their own
   const straight = u.searchParams.has('net'); // "really from the internet", for the /check page
   if (r.mode === 'navigate') { e.respondWith(page(r, straight)); return; }
   if (!straight) e.respondWith(kept(u.pathname).then(async (x) => x || (u.pathname.startsWith('/assets/') && (await before(u.pathname))) || fetch(r)));

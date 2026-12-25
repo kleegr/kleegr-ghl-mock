@@ -14,7 +14,8 @@ const plainFiles = (): Plugin => ({
   transformIndexHtml: (html) =>
     html
       .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, '<script defer src="$1"></script>')
-      .replace(/ crossorigin(?=[ >])/g, ''),
+      .replace(/ crossorigin(?=[ >])/g, '')
+      .replace(/\s*<link rel="manifest"[^>]*>/, ''),
 });
 
 /**

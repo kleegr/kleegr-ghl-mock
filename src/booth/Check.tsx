@@ -7,6 +7,7 @@ import { noFrame } from '@/frame/parts';
 import { sendCalls, takeOff, waiting } from '@/modules/close/later';
 import { phoneLook } from '@/modules/close/state';
 import { cx } from '@/utils';
+import { android, asApp, canPut, heard, here, onHome, putThere } from './device';
 import { byFinger, setBooth, setMouse, useBooth } from './flag';
 import { goFull } from './full';
 import { count, fill, takeNew, useKept } from './saved';
@@ -31,7 +32,7 @@ function Touch({ over }: { over: (r: Mark) => void }) {
       {wide && <i style={{ left: wide.x, top: wide.y }} />}
       <div><p>{mouse !== null ? 'That came from a mouse. Was it your finger?' : wide ? 'You touched where the dot is. If your finger was on a circle, the touch is off.' : `Press all five circles with your finger. ${hit.length} of 5`}</p><span>
         {mouse !== null && <B main on={() => { setMouse(true); add(mouse); setMouseSeen(null); }}>It was my finger</B>}
-        <B on={() => over(mouse !== null ? { good: false, say: 'There\'s only a mouse here, no touch. Is the thin cable (USB) from the screen in the computer? Pull it out and put it in again.' } : wide ? { good: false, say: 'The touch lands beside the finger. In Windows, search for "Calibrate the screen for pen or touch", press Setup and touch where it says.' } : { good: false, say: n ? 'Not all circles were hit. Try it once more.' : 'This computer sees no touch screen. Is the thin cable (USB) from the screen in the computer?' })}>{mouse !== null ? 'No, a mouse' : 'It doesn\'t work'}</B></span></div>
+        <B on={() => over(mouse !== null ? { good: false, say: here('There\'s only a mouse here, no touch. Is the thin cable (USB) from the screen in the computer? Pull it out and put it in again.', 'There\'s only a mouse here, no touch. Switch the screen off and on.') } : wide ? { good: false, say: here('The touch lands beside the finger. In Windows, search for "Calibrate the screen for pen or touch", press Setup and touch where it says.', 'The touch lands beside the finger. Clean the frame around the glass, then switch the screen off and on.') } : { good: false, say: n ? 'Not all circles were hit. Try it once more.' : here('This computer sees no touch screen. Is the thin cable (USB) from the screen in the computer?', 'No finger arrives. Switch the screen off and on.') })}>{mouse !== null ? 'No, a mouse' : 'It doesn\'t work'}</B></span></div>
     </div>);
 }
 
@@ -50,34 +51,35 @@ export function Check({ home, into }: { /** the address of the demo itself */ ho
   useEffect(() => { const f = () => setPic(picture()); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
   const ask = useCallback(async () => { if (busy.current) return; busy.current = true; setLooks(true); setLine(await net()); setMay(await mayTalk()); setLooks(false); busy.current = false; }, []);
   useEffect(() => { void ask(); const f = () => void ask(); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, [ask]);
+  const droid = android(), [, again] = useState(0), home2 = onHome(), put = canPut(); useEffect(() => heard(() => again((n) => n + 1)), []);
   useEffect(() => { void count(); void navigator.storage?.persist?.().catch(() => undefined); const t = setInterval(() => void count(), 1500); return () => clearInterval(t); }, []);
 
   const listen = async () => {
     setMic(null); setStep('opens'); const s = await Ear.open(); const l = await Ear.list().catch(() => []); setMics(l); setUsing(Ear.using?.label ?? '');
-    if (!s) { setStep(''); const p = await navigator.permissions?.query({ name: 'microphone' as PermissionName }).catch(() => null); setMic({ good: false, say: p?.state === 'denied' ? 'The microphone is not allowed. Press the sign at the left of the address, switch Microphone on, and try again.' : l.length ? 'The microphone didn\'t open. Is another program using it? Or pick another one.' : 'No microphone found. Plug one in and try again.' }); return; }
+    if (!s) { setStep(''); const p = await navigator.permissions?.query({ name: 'microphone' as PermissionName }).catch(() => null); setMic({ good: false, say: p?.state === 'denied' ? here('The microphone is not allowed. Press the sign at the left of the address, switch Microphone on, and try again.', 'The microphone is not allowed. On the home screen, hold the Kleegr picture (or Chrome), App info, Permissions, Microphone, Allow. Then try again.') : l.length ? 'The microphone didn\'t open. Is another program using it? Or pick another one.' : 'No microphone found. Plug one in and try again.' }); return; }
     Ear.force(true); setStep('hears'); let top = -90, on = true; const see = () => { if (!on) return; const n = Ear.now().level; top = Math.max(top, n); if (bar.current) bar.current.style.transform = `scaleX(${Math.max(0.02, Math.min(1, (n + 75) / 65))})`; requestAnimationFrame(see); }; see();
     const end = () => { on = false; Ear.force(false); s.getTracks().forEach((t) => t.stop()); Ear.close(); };
     try { const t = setTimeout(() => setStep('repeats'), 3000); await repeat(s); clearTimeout(t); } catch { end(); setStep(''); setMic({ good: false, say: 'The microphone opened, but nothing could be recorded. Pick another one.' }); return; }
     end(); if (top < -62) { setStep(''); setMic({ good: false, say: 'It heard nothing. Is it switched on, and is it the right one? Pick another one below.' }); return; } setStep('asks');
   };
   const take = async (d: { id: string; label: string }) => { await Ear.set({ ...(Ear.mic ?? { wake: false }), id: d.id, label: d.label, hand: isHand(d.label), voice: undefined }); setUsing(Ear.using?.label ?? d.label); Ear.close(); void listen(); };
-  const play = async () => { setSound(null); setPlays('plays'); try { await chime(); setPlays('asks'); } catch { setPlays(''); setSound({ good: false, say: 'This browser can\'t play a sound. Is a loudspeaker picked in Windows? Press the loudspeaker at the bottom right.' }); } };
+  const play = async () => { setSound(null); setPlays('plays'); try { await chime(); setPlays('asks'); } catch { setPlays(''); setSound({ good: false, say: here('This browser can\'t play a sound. Is a loudspeaker picked in Windows? Press the loudspeaker at the bottom right.', 'It can\'t play a sound. Switch the screen off and on.') }); } };
   const start = async () => {
     // opened by the file on the show computer: this window closes, and the file opens the real full screen, without anything of the browser. A window that can't close goes on right here
     if (new URLSearchParams(location.search).has('screen')) { setBooth(true); Ear.off(); window.close(); await new Promise((r) => setTimeout(r, 1200)); }
     const full = goFull(); home(); setBooth(true); await full; Ear.off(); into();
   };
 
-  const all = [touch, sound, mic, line && netSays(line), pic, keptSays(kept), thisBrowser(), may], left = all.filter((x) => !x?.good).length;
+  const all = [touch, sound, mic, line && netSays(line), pic, keptSays(kept), thisBrowser(), may, ...(droid ? [home2 ? { good: true, say: '' } : null] : [])], left = all.filter((x) => !x?.good).length;
   if (touching) return <Touch over={(r) => { setTouch(r); setTouching(false); }} />;
   return (
     <div className="ck">
       <header><img src={logo} alt="Kleegr" /><div><h1>Before the show</h1><p>{left ? `Press each row until all are green. ${left} to go.` : 'All green. Start the show.'}</p></div></header>
       <ol>
         <Row name="Touch" now={touch} say={touch ? undefined : 'Press five circles with your finger.'}><B on={() => setTouching(true)}>{touch ? 'Again' : 'Try it'}</B></Row>
-        <Row name="Sound" now={sound} runs={!!plays} say={plays === 'plays' ? 'Three notes, going up...' : plays === 'asks' ? 'Did you hear it?' : sound ? undefined : 'Three notes come out of the screen.'}>{plays === 'asks' ? <><B on={() => { setPlays(''); setSound({ good: false, say: 'Press the loudspeaker at the bottom right in Windows: pick the screen and turn it up. Then try again.' }); }}>No</B><B main on={() => { setPlays(''); setSound({ good: true, say: 'The sound works.' }); }}>Yes</B></> : <B off={plays === 'plays'} on={() => void play()}>{sound ? 'Again' : 'Try it'}</B>}</Row>
+        <Row name="Sound" now={sound} runs={!!plays} say={plays === 'plays' ? 'Three notes, going up...' : plays === 'asks' ? 'Did you hear it?' : sound ? undefined : 'Three notes come out of the screen.'}>{plays === 'asks' ? <><B on={() => { setPlays(''); setSound({ good: false, say: here('Press the loudspeaker at the bottom right in Windows: pick the screen and turn it up. Then try again.', 'Turn the screen louder: the buttons at its side, or Settings, Sound, Media volume. Then try again.') }); }}>No</B><B main on={() => { setPlays(''); setSound({ good: true, say: 'The sound works.' }); }}>Yes</B></> : <B off={plays === 'plays'} on={() => void play()}>{sound ? 'Again' : 'Try it'}</B>}</Row>
         <Row name="Microphone" now={mic} runs={!!step} say={step === 'opens' ? 'If the browser asks, press Allow.' : step === 'hears' ? 'Say something now, for three seconds.' : step === 'repeats' ? 'Now you hear yourself.' : step === 'asks' ? 'Did you hear yourself?' : mic ? undefined : 'You talk for three seconds, then you hear yourself.'}>
-          {step === 'asks' ? <><B on={() => { setStep(''); setMic({ good: false, say: 'Pick another microphone below, or turn it up in Windows: Settings, System, Sound.' }); }}>No</B><B main on={() => { setStep(''); setMic({ good: true, say: `It hears you, with "${using}".` }); }}>Yes</B></> : <B off={!!step} on={() => void listen()}>{mic ? 'Again' : 'Try it'}</B>}
+          {step === 'asks' ? <><B on={() => { setStep(''); setMic({ good: false, say: here('Pick another microphone below, or turn it up in Windows: Settings, System, Sound.', 'Go closer, pick another microphone below, or pull it out of the USB and put it in again.') }); }}>No</B><B main on={() => { setStep(''); setMic({ good: true, say: `It hears you, with "${using}".` }); }}>Yes</B></> : <B off={!!step} on={() => void listen()}>{mic ? 'Again' : 'Try it'}</B>}
           {step === 'hears' && <span className="ck-bar"><i ref={bar} /></span>}
           {!step && mics.length > 1 && <span className="ck-mics">{mics.map((d) => <button key={d.id} type="button" className="ck-b" aria-pressed={d.label === using} onClick={() => void take(d)}>{d.label}</button>)}</span>}
         </Row>
@@ -85,6 +87,7 @@ export function Check({ home, into }: { /** the address of the demo itself */ ho
         <Row name="Picture" now={pic}><B on={() => setPic(picture())}>Again</B></Row>
         <Row name="Saved for no internet" now={keptSays(kept)}>{kept.newer && <B on={takeNew}>Take the newer one</B>}{(kept.stuck || (kept.all > 0 && kept.have < kept.all)) && <B on={fill}>Again</B>}</Row>
         <Row name="Browser" now={thisBrowser()} />
+        {droid && <Row name="On the home screen" now={home2 ? { good: true, say: asApp() ? 'Opened from there, full screen.' : 'The purple picture with the K. One tap opens it, full screen.' } : { good: false, say: '' }} say={home2 ? undefined : put ? 'Then one tap opens it, full screen, also after a restart.' : 'Press the three dots at the top right, Add to home screen, Install.'}>{!home2 && put && <B main on={() => void putThere()}>Put it there</B>}</Row>}
         <Calls />
         <Row name="The assistant" now={may} runs={looks} say={looks ? 'Asking...' : undefined}><B off={looks} on={() => void ask()}>Again</B></Row>
       </ol>
