@@ -11,8 +11,10 @@ import { stepsNow } from './things/board';
 import { listMeant } from './things/made';
 import { thing, things } from './things';
 import type { Thing } from './types';
-import { choose, last, None, several } from './which';
+import { bald, choose, days, last, None, several } from './which';
 import { stepMeant } from './step';
+import { early, more } from './plain';
+import { stayed } from '@/modules/opportunities/more.commands';
 
 export interface Order { name: string; args: Args }
 /** Where he stands: the page (or the piece) in front of him says what "all of them" means. */
@@ -28,7 +30,12 @@ const PAGE: [RegExp, string][] = [[/^\/opportunities\?tab=pipelines/, 'board'], 
 export const onPage = (path: string): Thing | undefined => { const k = PAGE.find(([r]) => r.test(path))?.[1]; return k ? thing(k) : undefined; };
 const RANK = ['gift', 'answer', 'estimate', 'paper', 'bill', 'ticket', 'task', 'card', 'meeting', 'person', 'price', 'rule', 'coupon', 'review', 'tag', 'talk', 'calendar', 'project', 'visit', 'job', 'campaign', 'form', 'page', 'ad', 'post', 'company', 'staff', 'agent', 'office', 'step', 'board', 'file', 'doc', 'course', 'event', 'report', 'link', 'fact', 'list', 'line'];
 /** The thing in his words, or the one he has in front of him, or the one that was meant last. */
-function noun(words: string, c: Ctx, here: Here, ok: (t: Thing) => boolean = () => true): { t: Thing; said: boolean } | undefined {
+export function noun(words: string, c: Ctx, here: Here, ok: (t: Thing) => boolean = () => true): { t: Thing; said: boolean } | undefined {
+  // "all the jobs tomorrow": what stands on a day that comes is a visit, not a card on the board
+  const o = named(words, c, here, ok), d = o?.said && o.t.key === 'card' ? days(words.toLowerCase()) : undefined; if (d && d.to > Date.now()) { const s = c.store(), v = [thing('visit')!, thing('meeting')!].find((t) => ok(t) && (t.key === 'visit' ? s.visits : s.appointments).some((x) => +new Date(t.when!(x, c)!) >= d.from && +new Date(t.when!(x, c)!) < d.to)); if (v) return { t: v, said: true }; }
+  return o;
+}
+function named(words: string, c: Ctx, here: Here, ok: (t: Thing) => boolean): { t: Thing; said: boolean } | undefined {
   const front = onPage(here.path), card = thing('card')!; let w = words.toLowerCase();
   // "everything in New call": that's a step of the board, and "call" in it isn't a call
   const st = stepsNow(c).find((x) => x.name.length > 3 && w.includes(x.name.toLowerCase())); if (st) { if (ok(card)) return { t: card, said: true }; w = w.replace(st.name.toLowerCase(), ' '); }
@@ -42,28 +49,31 @@ function noun(words: string, c: Ctx, here: Here, ok: (t: Thing) => boolean = () 
 }
 let stands = '';
 /** Are there such ones? Then it's understood. */
-function fits(t: Thing, sel: string, c: Ctx): boolean {
+export function fits(t: Thing, sel: string, c: Ctx): boolean {
   if (!sel.trim()) return false; if (/^(it|that|this|that one|this one|him|her)$/i.test(sel.trim())) return last.key === t.key && last.ids[t.key]?.length === 1; try { if (several(t, sel, c)) return choose(t, sel, c).rows.length > 0; } catch (e) { return e instanceof None && (t.says.test(sel) || onPage(stands)?.key === t.key); }      // understood, only that there's none: then that's said
-  const w = sel.replace(/^(the|my|our|that|this)\s+/i, '').replace(new RegExp(`\\b(?:${t.says.source})\\b`, 'gi'), ' ').replace(/'s\b/g, '').replace(/\b(for|of|from|with|by|the|one)\b/gi, ' ').replace(/\s+/g, ' ').trim(); if (!w) return last.ids[t.key]?.length === 1; const s = c.store();
-  if (t.rows(c).some((r) => t.title(r, c).toLowerCase().includes(w.toLowerCase()))) return true; const p = look(bare(w), s.contacts); return !!p.hit && (t.key === 'person' ? p.sure : t.rows(c).some((r) => t.who?.(r, c) === p.hit!.id));
+  const w = sel.replace(/^(the|my|our|that|this)\s+/i, '').replace(new RegExp(`\\b(?:${t.says.source})\\b`, 'gi'), ' ').replace(/'s\b/g, '').replace(/\b(for|of|from|with|by|the|one|about)\b/gi, ' ').replace(/\s+/g, ' ').trim(); if (!w) return last.ids[t.key]?.length === 1; const s = c.store();
+  if (t.rows(c).some((r) => t.title(r, c).toLowerCase().includes(w.toLowerCase()) || bald(t.title(r, c)).includes(bald(w)))) return true; const p = look(bare(w), s.contacts); return !!p.hit && (t.key === 'person' ? p.sure : t.rows(c).some((r) => t.who?.(r, c) === p.hit!.id));
 }
 /** The words that say which, the way the command wants them: "them" and "all" stay, a name loses the noun beside it. */
-const who = (t: Thing, sel: string, c: Ctx) => { const w = sel.trim(); if (/^(it|him|her|that|this|that one|this one|them|those|these|both)$/i.test(w)) return w; if (several(t, w, c)) return w; const p = w.replace(/^(the|my|our)\s+/i, '').replace(new RegExp(`\\b(?:${t.says.source})\\b`, 'gi'), ' ').replace(/'s\b/g, '').replace(/\b(for|of|from|with|by)\b/gi, ' ').replace(/\s+/g, ' ').trim(); return p || w; };
-const person = (w: string, c: Ctx) => { const n = bare(w.replace(/^(?:over )?to /i, '')).toLowerCase(), u = c.store().users.find((x) => x.name.toLowerCase() === n || x.name.toLowerCase().split(' ')[0] === n); return u ?? (/^(me|myself)$/i.test(n) ? c.store().users.find((x) => x.isCurrentUser) : undefined); };
+export const who = (t: Thing, sel: string, c: Ctx) => { const w = sel.trim(); if (/^(it|him|her|that|this|that one|this one|them|those|these|both)$/i.test(w)) return w; if (several(t, w, c)) return w; const p = w.replace(/^(the|my|our)\s+/i, '').replace(new RegExp(`\\b(?:${t.says.source})\\b`, 'gi'), ' ').replace(/'s\b/g, '').replace(/\b(for|of|from|with|by|about|called|named)\b/gi, ' ').replace(/\s+/g, ' ').trim(); return p || w; };
+export const person = (w: string, c: Ctx) => { const n = bare(w.replace(/^(?:over )?to /i, '')).toLowerCase(), u = c.store().users.find((x) => x.name.toLowerCase() === n || x.name.toLowerCase().split(' ')[0] === n); return u ?? (/^(me|myself)$/i.test(n) ? c.store().users.find((x) => x.isCurrentUser) : undefined); };
 
 const COLUMN: [RegExp, string][] = [[/\bback ?log|later\b/i, 'Backlog'], [/\bto.?do\b|\bnot started\b/i, 'To Do'], [/\bin progress|started|doing|working\b/i, 'In Progress'], [/\bin review|review|check\b/i, 'In Review'], [/\bdone|finished|complete\b/i, 'Done']];
 const PLACE: [RegExp, string][] = [[/\bin progress|working\b/i, 'In Progress'], [/\bhold|waiting\b/i, 'On Hold'], [/\bresolved|solved|done|closed|settled|finished\b/i, 'Resolved'], [/\barchive/i, 'Archived'], [/\bopen\b/i, 'Open']];
 
 /** Somewhere else: another step, day, person, column. */
-function go(sel: string, to: string, c: Ctx, here: Here): Order | undefined {
-  const n = noun(sel, c, here), s = c.store(), w = to.replace(/^(?:the )?(?:step|stage|column|status|list) (?:called |named )?/i, '').trim(); if (!w) return undefined; const u = person(w, c), day = DAYISH.test(w) || HOURISH.test(w) || readDay(w) !== undefined;
+export function go(sel: string, to: string, c: Ctx, here: Here): Order | undefined {
+  const n = noun(sel, c, here), s = c.store(); let w = to.replace(/^(?:the )?(?:step|stage|column|status|list) (?:called |named )?/i, '').trim(), withh = '', about = ''; if (!w) return undefined;
+  // "Sunday with Pedro", "tomorrow at 2 for the attic": the day, who goes and what for are three things
+  if (readDay(w) || HOURISH.test(w)) { const a = w.match(/^(.+?)\s+for\s+(?!\w+ (?:hours?|minutes?|days?|weeks?)\b)(.+)$/i); if (a && (readDay(a[1]) || HOURISH.test(a[1]))) { w = a[1]; about = a[2]; } const b = w.match(/^(.+?)\s+with\s+(\w+)$/i); if (b && person(b[2], c)) { w = b[1]; withh = person(b[2], c)!.name; } }
+  const u = person(w, c), day = DAYISH.test(w) || HOURISH.test(w) || readDay(w) !== undefined;
   // the cards on the board, also when he says no noun at all: only a board has steps
   const card = thing('card')!, step = !u && !/\s(?:to|into)\s/i.test(w) && stepMeant(stepsNow(c), w), stepSure = step && (!day || step.name.toLowerCase() === w.toLowerCase());
   for (const t of [n?.t, n?.said ? undefined : card].filter((x): x is Thing => !!x)) {
     if (!fits(t, sel, c)) continue; const which = who(t, sel, c);
     if (t.key === 'card') { if (u) return { name: 'deal.change', args: { who: which, with: u.name } }; if (stepSure) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
-    if (t.key === 'meeting') { if (u) return { name: 'calendar.move', args: { who: which, with: u.name } }; if (day) return { name: 'calendar.move', args: { who: which, when: w } }; continue; }
-    if (t.key === 'visit' || t.key === 'job') { if (u) return { name: 'job.move', args: { who: which, with: u.name } }; if (day) return { name: 'job.move', args: { who: which, when: w } }; if (stepSure && !n?.said) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
+    if (t.key === 'meeting') { if (u) return { name: 'calendar.move', args: { who: which, with: u.name } }; if (day && !about) return { name: 'calendar.move', args: { who: which, when: w, ...(withh ? { with: withh } : {}) } }; continue; }
+    if (t.key === 'visit' || t.key === 'job') { if (u) return { name: 'job.move', args: { who: which, with: u.name } }; if (day && !about) return { name: 'job.move', args: { who: which, when: w, ...(withh ? { with: withh } : {}) } }; if (stepSure && !n?.said) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
     if (t.key === 'task') { if (u) return { name: 'task.give', args: { which, to: u.name } }; const k = COLUMN.find(([r]) => r.test(w)); if (day) return { name: 'task.change', args: { which, when: w } }; if (k) return { name: 'task.move', args: { which, to: k[1] } }; continue; }
     if (t.key === 'ticket') { if (u) return { name: 'ticket.give', args: { which, to: u.name } }; const k = PLACE.find(([r]) => r.test(w)); if (k) return { name: 'ticket.move', args: { which, to: k[1] } }; continue; }
     if (t.key === 'talk') { if (u) return { name: 'message.give', args: { who: which, to: u.name } }; continue; }
@@ -74,7 +84,7 @@ function go(sel: string, to: string, c: Ctx, here: Here): Order | undefined {
   return undefined;
 }
 /** "Won", "done", "paid", "urgent": what's true about them from now on. */
-function is(sel: string, state: string, c: Ctx, here: Here): Order | undefined {
+export function is(sel: string, state: string, c: Ctx, here: Here): Order | undefined {
   const w = state.toLowerCase().trim(), n = noun(sel, c, here), t = n?.t, card = thing('card')!, at = (x: Thing | undefined): x is Thing => !!x && fits(x, sel, c), W = (x: Thing) => who(x, sel, c);
   if (/^(not |no longer )?(urgent|important|a rush)( any ?more)?$/.test(w)) { const off = /^(not|no longer)/.test(w) || /any ?more/.test(w); if (t?.key === 'task' && at(t)) return { name: 'record.change', args: { what: 'task', who: W(t), field: 'priority', to: off ? 'medium' : 'urgent' } }; if (t?.key === 'ticket' && at(t)) return { name: 'record.change', args: { what: 'ticket', who: W(t), field: 'priority', to: off ? 'medium' : 'urgent' } }; return at(card) ? { name: 'deal.urgent', args: { who: W(card), ...(off ? { off: 'yes' } : {}) } } : undefined; }
   if (/^(won|sold|a yes|signed)$/.test(w)) return at(card) ? { name: 'deal.won', args: { who: W(card) } } : undefined;
@@ -89,7 +99,7 @@ function is(sel: string, state: string, c: Ctx, here: Here): Order | undefined {
   if (/^(high|low|medium)( priority)?$/.test(w) && (t?.key === 'task' || t?.key === 'ticket') && at(t)) return { name: 'record.change', args: { what: t.key, who: W(t), field: 'priority', to: w.split(' ')[0] } };
   return undefined;
 }
-function flip(sel: string, on: boolean, c: Ctx, here: Here): Order | undefined {
+export function flip(sel: string, on: boolean, c: Ctx, here: Here): Order | undefined {
   const n = noun(sel, c, here, (t) => ['rule', 'office', 'coupon', 'calendar', 'ad', 'page'].includes(t.key)), t = n?.t; if (!t || !fits(t, sel, c)) return undefined; const w = who(t, sel, c), v = on ? 'yes' : 'no';
   if (t.key === 'rule') return { name: 'automation.switch', args: { name: w, on: v } }; if (t.key === 'office') return { name: 'office.switch', args: { which: w, on: v } }; if (t.key === 'coupon') return { name: 'coupon.switch', args: { which: w, on: v } }; return { name: 'record.change', args: { what: t.key, who: w, field: 'on', to: on ? 'on' : 'off' } };
 }
@@ -97,26 +107,43 @@ function flip(sel: string, on: boolean, c: Ctx, here: Here): Order | undefined {
 function away(sel: string, c: Ctx, here: Here): Order | undefined {
   const s = c.store(), st = sel.match(/^(?:the )?(?:step|stage|column) (?:called |named )?(.+)$/i) ?? sel.match(/^(?:the )?(.+?) (?:step|stage|column)$/i); if (st) { const x = stepMeant(stepsNow(c), st[1]); return x ? { name: 'board.step', args: { do: 'remove', step: x.name } } : undefined; }
   if (/^(?:the |my |our |all )*(every(?:body|one)|people|customers?|clients?|contacts?)\b/i.test(sel) && onPage(here.path)?.key === 'card') { const p = thing('person')!; return fits(p, sel, c) ? { name: 'record.delete', args: { what: 'customer', who: who(p, sel, c) } } : undefined; }      // the cards aren't people
-  const own = listMeant(sel, s), n = noun(sel, c, here); if (own && !(n?.said && n.t.key !== 'line' && n.t.key !== 'list' && !new RegExp(own.many, 'i').test(sel))) { if (/^(?:the |my )?(?:whole |entire )?list\b|\blist$/i.test(sel)) return { name: 'record.delete', args: { what: 'list', who: own.many } }; const w = sel.replace(new RegExp(`\\b(?:${own.many}|${own.one})\\b`, 'i'), ' ').trim(); return { name: 'list.take', args: { list: own.many, which: /^(the|all|all the|every)?$/i.test(w) ? 'all' : w } }; }
+  const n = noun(sel, c, here), bare_ = bald(sel.replace(/^(?:the|my|our) /i, '')), there = n && !['line', 'list'].includes(n.t.key) && bare_.includes(' ') && n.t.rows(c).some((r) => bald(n.t.title(r, c)) === bare_), own = there ? undefined : listMeant(sel, s); if (own && !(n?.said && n.t.key !== 'line' && n.t.key !== 'list' && !new RegExp(own.many, 'i').test(sel))) { if (/^(?:the |my )?(?:whole |entire )?list\b|\blist$/i.test(sel)) return { name: 'record.delete', args: { what: 'list', who: own.many } }; const w = sel.replace(new RegExp(`\\b(?:${own.many}|${own.one})\\b`, 'i'), ' ').trim(); return { name: 'list.take', args: { list: own.many, which: /^(the|all|all the|every)?$/i.test(w) ? 'all' : w } }; }
   if (!n) { const p = look(bare(sel), s.contacts); return p.hit && p.sure && s.contacts.some((x) => fullName(x).toLowerCase() === sel.toLowerCase()) ? { name: 'record.delete', args: { what: 'customer', who: sel } } : undefined; }
   if (n.said && /^(?:the |my |our )?[\w ]{3,18}$/i.test(sel) && !several(n.t, sel, c) && !fits(n.t, sel, c)) return undefined; if (n.said && /^(?:the|my|our|those|these)?\s*\w+s$/i.test(sel) && !/\b(all|every)/i.test(sel) && !/^(those|these)/i.test(sel) && n.t.key !== onPage(here.path)?.key) return undefined;
   if (!fits(n.t, sel, c)) return undefined; if (n.t.key === 'meeting') return { name: 'calendar.cancel', args: { who: who(n.t, sel, c) } }; return { name: 'record.delete', args: { what: n.t.key === 'person' ? 'customer' : n.t.key, who: who(n.t, sel, c) } };
 }
 const MONEYED = /^(?:up |down )?(?:(?:by|to|at)\s+)?(\$?\s?[\d,.]+\s?(?:k|thousand|hundred|percent|%|dollars|bucks)?(?:\s+(?:more|less|off|higher|lower|cheaper))?|(?:a |an )?(?:half|double|twice|[a-z]+(?:[ -][a-z]+){0,3} (?:percent|dollars|bucks|thousand|hundred))(?:\s+(?:more|less|off|higher|lower|cheaper))?|double|half|in half|free)$/i;
 /** An amount: "to 40 thousand", "10% more". `up`: he said raise or lower. */
-function costs(sel: string, said: string, c: Ctx, here: Here, up?: boolean): Order | undefined {
+export function costs(sel: string, said: string, c: Ctx, here: Here, up?: boolean): Order | undefined {
   const m = said.trim().match(MONEYED); if (!m) return undefined; const rel = /%|percent|more|less|off|higher|lower|cheaper|double|half|twice|free/i.test(m[1]), v = up === undefined || /\b(to|at)\b/i.test(said) ? m[1] : `${m[1]} ${up ? 'more' : 'less'}`; if (!rel && num(m[1]) === undefined) return undefined;
   const n = noun(sel, c, here, (t) => ['card', 'price', 'bill', 'estimate'].includes(t.key)), t = n && fits(n.t, sel, c) ? n.t : [thing('price')!, thing('card')!].find((x) => !n?.said && fits(x, sel, c)); if (!t) return undefined; const w = who(t, sel, c);
   return t.key === 'price' ? { name: 'price.change', args: { what: w, price: v } } : t.key === 'card' ? { name: 'deal.change', args: { who: w, amount: v } } : t.key === 'bill' && !/%|percent/i.test(v) ? { name: 'invoice.change', args: /\b(off|less|lower|cheaper)\b/i.test(v) ? { who: w, off: m[1] } : /\bmore\b/i.test(v) ? { who: w, more: 'yes', what: 'Extra', amount: m[1] } : { who: w, amount: v } } : undefined;
 }
 /** Every place in the sentence where it could be cut in two: "move everything in New call | to Signed". The last one first. */
-function* cuts(w: string, at: RegExp): Generator<[string, string]> { const all = [...w.matchAll(new RegExp(at.source, 'gi'))].reverse(); for (const m of all) if (m.index! > 0) yield [w.slice(0, m.index).trim(), w.slice(m.index! + m[0].length).trim()]; }
+export function* cuts(w: string, at: RegExp): Generator<[string, string]> { const all = [...w.matchAll(new RegExp(at.source, 'gi'))].reverse(); for (const m of all) if (m.index! > 0) yield [w.slice(0, m.index).trim(), w.slice(m.index! + m[0].length).trim()]; }
 
-function one(w: string, c: Ctx, here: Here): Order | undefined {
+/** One order. What came out has to be whole: a verb left standing in the words that say which ones means half of it wasn't understood. */
+function one(said: string, c: Ctx, here: Here): Order | undefined { for (const w of [...new Set([said, straight(said, c)])]) for (const f of [early, base, more]) { const o = f(w, c, here); if (o && whole(o)) return o; } return undefined; }
+const DEEDS = 'move|put|make|change|turn|switch|delete|remove|give|send|open|take|mark|tag|label|add|create|write|text|tell|call|e-?mail|book|cancel|copy|rename|close|sort|sign|charge|bill|invoice|remind|ask|bring|push|let|pay';
+const HALF = new RegExp(`(?:\\b(?:and|then|but|also)|[,.;])\\s+(?:then |also |please )?(?:${DEEDS})\\b|\\b(?:goes?|gets?|bill all|and|then)$`, 'i'), HEADED = new RegExp(`^(?:${DEEDS})\\s+(?:all|the|every\\w*|my|them|it)\\b`, 'i');
+const WHICH = new Set(['who', 'which', 'step', 'to', 'name', 'with', 'when', 'tag', 'list']);
+const whole = (o: Order) => !Object.entries(o.args).some(([k, v]) => typeof v === 'string' && WHICH.has(k) && (HALF.test(v) || ((k === 'who' || k === 'which') && (HEADED.test(v) || /\s(?:to|as|is|are)$/i.test(v)))));
+/** Written in a hurry: "cancle all tommorow", "send invoce". Only words an order is made of, never one that stands in his Kleegr, and only when the sentence says nothing the way it stands. */
+const KNOWN = 'cancel delete remove change tomorrow today yesterday everything everybody everyone customers customer contacts invoice invoices estimate estimates appointment appointments calendar message messages automation automations reviews tickets tasks signed opportunities finished percent thousand hundred dollars sunday monday tuesday wednesday thursday friday saturday please biggest smallest oldest newest urgent label rename archive answer reminder conversation conversations'.split(' '), KNOWN_ = new Set(KNOWN);
+const slip = (a: string, b: string) => { if (a[0] !== b[0] || Math.abs(a.length - b.length) > 2) return 9; const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[a.length][b.length]; };
+function straight(w: string, c: Ctx): string {
+  return w.replace(/(?<![\p{L}'])[a-z]{5,}(?![\p{L}'])/gu, (x) => { if (KNOWN_.has(x) || KNOWN_.has(`${x}s`) || KNOWN_.has(x.replace(/(?:ed|ing|s|er|d)$/, ''))) return x; const hit = KNOWN.map((k) => ({ k, n: slip(x, k) })).filter((y) => y.n <= (y.k.length > 7 ? 2 : 1)).sort((a, b) => a.n - b.n)[0]; if (!hit) return x; const s = c.store(), his = `${s.contacts.map(fullName).join(' ')} ${s.users.map((u) => u.name).join(' ')} ${s.opportunities.map((o) => o.name).join(' ')} ${s.products.map((p) => p.name).join(' ')} ${s.pipelines.flatMap((p) => p.stages.map((y) => y.name)).join(' ')} ${s.workflows.map((y) => y.name).join(' ')}`.toLowerCase(); return his.includes(x) ? x : hit.k; });
+}
+function base(w: string, c: Ctx, here: Here): Order | undefined {
   let m: RegExpMatchArray | null;
   // back
   if (/^(?:undo|undo (?:it|that|this|the last (?:one|thing))|(?:take|put|bring|move|get|send|change) (?:it|that|this|them|those|everything|everybody|everyone|all of (?:it|them)|the (?:cards?|last one|customers?|jobs?|people)|it all|them all)(?: all)? back(?: (?:where|the way|how|to (?:where|how)).*)?|never ?mind(?: that)?|(?:that was|that's|this is) (?:wrong|not right|a mistake)|not that,? back|i didn'?t mean that|i want (?:it|them) back)$/i.test(w)) return { name: 'take.back', args: {} };
   if ((m = w.match(/^undo (?:the last )?(\w+)(?: things| steps| times)?$/i)) && num(m[1])) return { name: 'take.back', args: { steps: num(m[1]) } }; if (/^(?:undo|take back|put back) (?:everything|all(?: of (?:it|that))?|it all)$/i.test(w)) return { name: 'take.back', args: { steps: 8 } };
+  if (stayed.ids.length && /^(?:yes,? |and )*(?:those|them|these|that one|it|the lost(?: ones?)?|the rest|the others?)(?:,? (?:too|also|as well))$/i.test(w)) return { name: 'deal.move', args: { which: 'those too', step: stayed.step } };
+  // everything he has goes with somebody else
+  if ((m = w.match(/^(?:put|move|give|book|set)\s+(.+?)\s+(?:in\s+)?with\s+(\w+)$/i)) && person(m[2], c)) { const o = go(m[1], m[2], c, here); if (o) return o; }
+  // "Katz back one", "Weiss one further"
+  if ((m = w.match(/^(\p{L}[\p{L}' ]+?)\s+(?:(?:one|a) (?:step )?)?(back|further|forward|ahead|on)(?: (?:one|a) ?(?:step)?)?$/iu)) && !/^(?:move|put|bring|take|go|come|call|get|send|turn|give|text|open|write|start|we|i|you|show)\b/i.test(w) && fits(thing('card')!, m[1], c)) return { name: 'deal.move', args: { who: who(thing('card')!, m[1], c), step: /back/i.test(m[2]) ? 'back' : 'next' } };
   // somewhere else
   if ((m = w.match(/^(?:move|put|shift|bring|drag|push|send|take|throw|get|switch|slide|transfer|stick|set|pull|reschedule|change|place|drop|turn)\s+(?:me\s+|us\s+)?(.+)$/i))) {
     const rest = m[1].replace(/\s+(?:over|back|down|up|all|straight|right)\s+(?=(?:to|into|in|under|onto)\b)/i, ' '); for (const [sel, to] of cuts(rest, /\s+(?:to|into|in|under|onto|on|for)\s+/)) { const o = !/^(send|get|take|change|set|turn)/i.test(w) || /\s(?:to|into|under|onto|on)\s/i.test(rest) ? go(sel, to, c, here) : undefined; if (o) return o; }
@@ -170,6 +197,12 @@ function one(w: string, c: Ctx, here: Here): Order | undefined {
 }
 
 const ORDERS = /^(?:move|put|make|change|turn|switch|delete|remove|give|send|show|open|take|mark|tag|add|create|write|text|call|email|book|cancel|copy|rename|set|close|sort|build|connect|sign|pay|charge|remind|ask|find|bring|start|stop)\b/i;
+const PART = new RegExp(`\\s*(?:,|;|\\.)?\\s+(?:and then|then|and after that|and also|and)\\s+(?!(?:put|move|give|mark|take|close|send|delete)\\s+(?:them|it|those|these)\\b(?!.*\\b(?:and|then)\\b)(?<!\\bto\\b.*))(?=(?:${DEEDS})\\b)|\\s*[;.]\\s+`, 'i'), COMMA = new RegExp(`\\s*,\\s+(?=(?:${DEEDS})\\s)`, 'i'), LEAD = new RegExp(`^(?:${DEEDS})\\b`, 'i');
+/** "Move Coleman to Signed and send her a bill": in the second one "her" is Coleman. */
+function after(p: string, was: Order, c: Ctx): string {
+  const n = String(was.args.who ?? was.args.which ?? was.args.name ?? '').trim(); if (!n) return p; const one_ = look(bare(n), c.store().contacts).hit; if (!one_ || n.split(' ').length > 3) return p; const full = fullName(one_);
+  return p.replace(/\b(?:his|hers?)(?=\s+(?:(?!an?\b|the\b)\w+\s+)?(?:tasks?|to.?dos?|bills?|invoices?|jobs?|cards?|deals?|appointments?|visits?|chats?|tickets?|estimates?|papers?)\b)/i, `${full}'s`).replace(/\b(?:him|her|them|it)\b/i, full);
+}
 /** Everything he ordered in these words, when all of it is understood. */
 export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
   stands = here.path;
@@ -177,7 +210,9 @@ export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
   for (const x of [...new Set(tries)]) {
     const before = said.slice(0, Math.max(0, said.lastIndexOf(x))); if (before.trim() && before.split(/(?<=[.!?])\s+/).some((y) => ORDERS.test(plain(y)))) continue;      // he ordered something before it too: not only half of it
     const w = plain(x); if (!w || w.split(' ').length > 26) continue;
-    const parts = w.split(/\s*(?:,|;|\.)?\s+(?:and then|then|and after that|and also|and)\s+(?!(?:put|move|give|mark|take|close|send|delete)\s+(?:them|it|those|these)\b)(?=(?:move|put|delete|remove|mark|give|send|turn|switch|tag|close|cancel|copy|change|make|raise|lower|sort|rename|add|remind|take)\b)|\s*[;.]\s+/i).map(plain).filter(Boolean); if (parts.length > 1 && parts.length < 5) { const out: Order[] = []; for (const p of parts) { const y = one(p, c, here); if (!y) break; out.push(y); } if (out.length === parts.length) return out; }
+    const two = (cut: RegExp): Order[] | undefined | null => { const parts = w.split(cut).map(plain).filter(Boolean); if (parts.length < 2 || parts.length > 4) return undefined; const out: Order[] = []; for (const p of parts) { const y = one(out.length ? after(p, out[out.length - 1], c) : p, c, here); if (!y) break; out.push(y); } return out.length === parts.length ? out : parts.slice(1).every((p) => LEAD.test(p) && !/^\w+ (?:them|it|those|these|him|her)\b/i.test(p)) ? null : undefined; };
+    const both = two(PART) ; if (both) return both; if (both === null) continue;      // two orders, and one of them wasn't clear: then not only the other one
+    const more_ = two(COMMA); if (more_) return more_;
     const o = one(w, c, here) ?? turned(w, c, here); if (o) return [o];
   }
   return undefined;

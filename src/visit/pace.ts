@@ -39,7 +39,7 @@ async function bring(o: Offer): Promise<void> {
 }
 /** Faster, when no story runs: one after the other, as long as he likes. */
 async function run() {
-  if (get().runs) return; set({ runs: true }); for (let i = 0; i < 8 && get().runs; i++) { const [o] = offers(1); if (!o) break; await bring(o); const my = turn; canvas.ask('', ['Stop']); await sleep(2600 * speed); if (my !== turn) return; }
+  if (get().runs) return; set({ runs: true }); for (let i = 0; i < 8 && get().runs; i++) { const o = offers(4).find((x) => x.piece !== 'call'); /* a phone to pick up isn't something that runs by */ if (!o) break; await bring(o); const my = turn; canvas.ask('', ['Stop']); await sleep(2600 * speed); if (my !== turn) return; }
   if (get().runs) { set({ runs: false }); ask(); }
 }
 /** A story keeps its own customers: visit.stop() lets them go on again where they were, so they aren't stopped here before it. */
@@ -54,7 +54,7 @@ export const pace = {
   /** Does he steer, or did he pick one of the offers that stand there? Then what comes back goes to `do`. */
   hears(said: string): string | undefined {
     const w = said.trim().toLowerCase().replace(/[.!?]+$/, ''), o = get().offers.find((x) => x.pick.toLowerCase().replace(/[.!?]+$/, '') === w); if (o) return `offer ${o.piece}`;
-    const h = hears(said); /* "next", and nothing rests: he wants the next one, and that's never a no (CHECK 361) */ if (h?.way === 'on' && !pace.rests() && /^\W*(?:(?:ok(?:ay)?|yes|yeah|please|and)\W+)*next\b/i.test(said)) return 'more'; if (!h || (h.way === 'on' && !pace.rests())) return undefined; if (h.way === 'only' && !thing(h.what ?? '', lists())) return undefined; return h.what ? `${h.way} ${h.what}` : h.way;
+    const h = hears(said); /* "next", and nothing rests: he wants the next one, and that's never a no (CHECK 361) */ if (h?.way === 'on' && !pace.rests() && /^\W*(?:(?:ok(?:ay)?|yes|yeah|please|and)\W+)*(?:next|nu+|veiter|vaiter|weiter|and then|what then)\b/i.test(said)) return 'more'; if (!h || (h.way === 'on' && !pace.rests())) return undefined; if (h.way === 'only' && !thing(h.what ?? '', lists())) return undefined; return h.what ? `${h.way} ${h.what}` : h.way;
   },
   /** What he said behind it: "Stop. Show me my calendar." */
   left: (said: string): string | undefined => hears(said)?.rest,

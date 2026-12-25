@@ -132,6 +132,11 @@ export const commands: Command[] = [
   { name: 'job.move', does: 'moves a visit to another hour, or gives it to somebody else. The customer gets a text', needs: { who: 'customer', 'when?': 'new time in his words', 'with?': 'who goes now', 'day?': 'which visit, when there are several', 'tell?': 'no, when the customer should get no text' }, screen: SCHEDULE,
     async run(a, c) {
       const v = visit(c, { ...a, with: undefined }), p = customer(c, v), was = +D(v.start), minutes = (+D(v.end) - was) / MIN, user = a.with ? person(c, a.with) : c.store().users.find((u) => u.id === v.userIds[0]), j = c.store().jobs.find((x) => x.id === v.jobId)!; if (!a.when && !a.with) throw new Problem('To when, or to whom?');
+      // only somebody else goes: it stays at its hour. He said so, also when that one has something then; he hears it
+      if (a.with && !a.when && user && !user.daysOff?.includes(dayKey(was))) {
+        if (v.userIds[0] === user.id) throw Problem.already(`That's how it stands already: ${visitLine(c, v.id)}.`); const before = names(c, v), hit = clash(c.store(), user.id, was, was + minutes * MIN, v.id); c.store().moveVisit(v.id, { userId: user.id, tell: false }); await focus(c, 'visit', v.id, { text: fullName(p!) });
+        return { did: `${visitLine(c, v.id)}${before ? `, was with ${before}` : ''}${hit ? `. ${first(user)} has ${hit.visit ? nameFor(c, hit.visit) : 'something else'} at the same time` : ''}`, point: { id: v.id } };
+      }
       const x = place(c, 'job.move', a, { job: j, minutes, user, except: v.id, was }), n = c.store().messages.length, before = names(c, v); if (x.start === was && v.userIds[0] === x.userId) throw new Problem(`That's how it stands already: ${visitLine(c, v.id)}.`);
       c.store().moveVisit(v.id, { start: x.start, userId: x.userId, tell: !no(a.tell) }); await focus(c, 'visit', v.id, { text: fullName(p!) }); return { did: `${visitLine(c, v.id)}, was ${spoken(D(was))}${before && before !== names(c, c.store().visits.find((y) => y.id === v.id)!) ? ` with ${before}` : ''}${x.picked ? '. That hour was taken, so it is the nearest open one' : ''}${texted(c, p, n)}`, point: { id: v.id } };
     } },
@@ -149,7 +154,10 @@ export const commands: Command[] = [
   { name: 'job.note', does: 'writes on a job what the worker has to know: third floor, side door, a dog', needs: { who: 'customer', words: 'the note' }, screen: JOBS,
     async run(a, c) { const j = job(c, { who: a.who, which: a.which }, (x) => !x.closed); c.store().addJobNote(j.id, str(a.words)); await focus(c, 'job', j.id, { text: j.number }); return { did: `note on ${j.number}: "${c.store().jobs.find((x) => x.id === j.id)!.notes[0].body}". It stands on the worker's phone too`, point: 'field.job.notes' }; } },
   { name: 'job.cancel', does: 'cancels a job. What was done stays, what was coming goes off the schedule', needs: { who: 'customer', 'which?': '' }, screen: JOBS,
-    async run(a, c) { const j = job(c, a, (x) => !x.closed && jobStatus(c.store(), x) !== 'closed'); c.store().cancelJob(j.id); await focus(c, 'job', j.id, { text: j.number }); return { did: `${jobLine(c, j.id)}`, point: { id: j.id } }; } },
+    async run(a, c) { const v = meant(c.store().visits), j = v ? c.store().jobs.find((x) => x.id === v.jobId)! : job(c, a, (x) => !x.closed && jobStatus(c.store(), x) !== 'closed');
+      // only that day of it: the other days of the job stay
+      if (v && c.store().visits.some((x) => x.jobId === j.id && x.id !== v.id && !over(x))) { c.store().removeVisit(v.id); return { did: `${nameFor(c, v)}, ${v.title}, ${dayName(D(v.start))}, is off the schedule. The other days of the job stay`, point: { id: j.id } }; }
+      c.store().cancelJob(j.id); await focus(c, 'job', j.id, { text: j.number }); return { did: `${jobLine(c, j.id)}`, point: { id: j.id } }; } },
   { name: 'job.open', does: 'opens a job with everything about it', needs: { who: 'customer, or the number of the job', 'which?': 'when there are several' }, screen: JOBS, looks: true,
     async run(a, c) { const j = job(c, a), s = c.store(), m = money(s, j), l = s.visits.filter((v) => v.jobId === j.id && live(v)); await focus(c, 'job', j.id, { text: j.number }); return { did: `${fullName(s.contacts.find((x) => x.id === j.contactId)!)}: ${jobLine(c, j.id)}. ${l.length ? l.map((v) => `${spoken(D(v.start))} with ${names(c, v) || 'nobody yet'}, ${wordOf(rulesOf(s), v).toLowerCase()}`).join('; ') : 'No visit yet'}. ${m.invoiced ? `Billed ${cash(m.invoiced)}, ${m.out ? `${cash(m.out)} still open` : 'all paid'}` : 'Not billed'}`, point: { id: j.id } }; } },
   { name: 'job.waiting', does: 'which jobs have no day yet', screen: SCHEDULE, looks: true,
