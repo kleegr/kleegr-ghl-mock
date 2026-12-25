@@ -11,9 +11,9 @@ import { usePref } from '@/modules/settings/usePref';
 import { AREA, Box, copy, day, Drawer, Field, INPUT, Pill, say, Switch, Table } from '../office/kit';
 import { QrArt } from '../office/QrArt';
 import { Bars, Flip, Line, Parts, Pick, Word } from '../marketing/more/bits';
+import { ASK } from '../marketing/more/settings';
 import { Stars } from '../sites/SiteView';
 
-export const ASK = { sms: 'Hi {first}, how did we do? Two words from you help us a lot.', email: 'Hi {first},\n\nThank you for having us. Would you write two lines about how it went? It takes a minute, and it helps the next one who looks for us.', whatsapp: 'Hi {first}! How did we do? Two words here are enough: {link}' };
 type Part = 'ai' | 'sms' | 'email' | 'whatsapp' | 'link' | 'from' | 'spam' | 'talks';
 const PARTS: [Part, string][] = [['ai', 'Reviews AI'], ['sms', 'Requests by text'], ['email', 'Requests by email'], ['whatsapp', 'Requests by WhatsApp'], ['link', 'Link and QR code'], ['from', 'Where they come from'], ['spam', 'Spam reviews'], ['talks', 'Reviews in Conversations']];
 

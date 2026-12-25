@@ -14,6 +14,7 @@ import { spoken } from '@/store/base';
 import { mail, post } from '../office/write';
 import { colorOf } from '../sites/builder';
 import { isOut, PLACES } from './Social';
+import { commands as deeper } from './more/commands';
 import { ads, mailings, places, posts } from './those';
 
 const str = (v: unknown) => String(v ?? '').trim();
@@ -58,4 +59,5 @@ export const commands: Command[] = [
   ...rows<TriggerLink>({ area: 'clicks', kind: (s) => plainKind('trigger link', 'trigger links', s.links, (x) => x.name, { size: (x) => x.clicks.length }), screen: '/marketing/email?tab=trigger-links', like: '"the one nobody presses"', line: (x) => `"${x.name}", pressed ${x.clicks.length} times`, put: (c, id, p) => c.store().changeIn('links', id, p), drop: (c, id) => c.store().dropFrom('links', id), set: { name: ['', (v) => ({ name: Big(v) })], to: ['where it leads', (v, _x, c) => ({ to: leadsTo(c, v) })] }, copy: (c, x, name) => c.store().addTo('links', { ...x, name: name || `${x.name} (copy)`, clicks: [] }) }),
   { name: 'timer.make', does: 'makes a clock that runs down for an offer, in the email and on the website', needs: { name: 'the offer', 'until?': 'the last day' }, screen: '/marketing/email?tab=timers', run(a, c) { const x = c.store().addTo('timers', { name: Big(str(a.name)), ends: new Date(dayEnd(+new Date(whenFor(str(a.until) || 'in 4 days')))).toISOString(), color: c.store().account.color }); return { did: `the clock for "${x.name}" runs until ${onDay(x.ends)}`, point: { id: x.id } }; } },
   ...rows<Timer>({ area: 'timer', kind: (s) => plainKind('countdown', 'countdowns', s.timers, (x) => x.name), screen: '/marketing/email?tab=timers', like: 'by its name', line: (x) => `"${x.name}", until ${onDay(x.ends)}`, put: (c, id, p) => c.store().changeIn('timers', id, p), drop: (c, id) => c.store().dropFrom('timers', id), set: { name: ['', (v) => ({ name: Big(v) })], until: ['the last day', (v, x) => ({ ends: new Date(dayEnd(+new Date(whenFor(v, +new Date(x.ends))))).toISOString() })], color: ['', (v) => ({ color: colorOf(v) ?? '#155eef' })] } }),
+  ...deeper,
 ];
