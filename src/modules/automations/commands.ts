@@ -17,11 +17,11 @@ import { changeByWords, findPlace, findSteps, hearParts, hearSteps, type Remark 
 import { oneOnly, those } from './many';
 import { ask, eachOf, more, names } from './more.commands';
 import { count, endWeek, startWeek, stopWeek, useWeek } from './week';
-import { inWords } from './words';
+import { inWords, plain } from './words';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => /^(y|on|true|sure)/i.test(str(v)), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const again = (c: Ctx, id: string) => c.store().workflows.find((w) => w.id === id)!;
-const read = (c: Ctx, id: string) => { const w = again(c, id), h = hoursLine(w.hours); return `"${w.name}", ${w.status === 'published' ? "it's on" : 'a draft, not switched on yet'}: ${inWords(w, c.store())}${/not on/.test(h) ? `. It goes out ${h}` : ''}`; };
+const read = (c: Ctx, id: string) => { const w = again(c, id), h = hoursLine(w.hours); return `"${w.name}", ${w.status === 'published' ? "it's on" : 'a draft, not switched on yet'}: ${plain(inWords(w, c.store()))}${/not on/.test(h) ? `. It goes out ${h}` : ''}`; };
 const said = (l: Remark[]) => (l.length ? `. ${l.map((r) => r.text).join(' ')}` : '');
 
 /** The automation he means: by name, by what it's about, or the one that's open. */

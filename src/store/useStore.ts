@@ -19,6 +19,7 @@ import { officeSlice, type OfficeSlice } from './office';
 import { moneySlice, type MoneySlice } from './money';
 import { partsSlice, plainParts, type PartsSlice } from './parts';
 import { plainSettings, settingsSlice, type SettingsSlice } from './settings';
+import { watchStarts } from './starts';
 import { talkSlice, type TalkSlice } from './talk';
 import { waSlice, type WaSlice } from './wa';
 import { watchSlice, type WatchSlice } from './watch';
@@ -797,6 +798,8 @@ export const useStore = create<StoreState>((write, get, api) => {
 });
 });
 
+/** The rest of what an automation can start from: seen by looking at what changed. */
+useStore.subscribe(watchStarts);
 /** Once a second: whatever fell due happens (reminders, waits, late bills). */
 if (typeof window !== 'undefined') window.setInterval(() => useStore.getState().tick(), 1000);
 keepFirst(useStore.getState());

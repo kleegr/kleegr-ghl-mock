@@ -1,3 +1,4 @@
+import { hush } from '@/store/starts';
 import type { Store } from './types';
 
 /* "No, take that back": only what the last command changed, record by record. What a person did with a finger in between stays. */
@@ -22,6 +23,7 @@ export function changes(before: Record<string, Rec[]>, s: Store): (Change | Whol
   return out;
 }
 export function undo(list: (Change | Whole)[], s: Store): Partial<Store> {
+  hush.on = true; queueMicrotask(() => { hush.on = false; }); /* taken back is nothing that happens: no automation starts from it */
   const p: Record<string, unknown> = {};
   for (const c of list) {
     if ('whole' in c) { if ((s as unknown as Record<string, unknown>)[c.key] === c.to) p[c.key] = c.whole; continue; }
