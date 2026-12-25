@@ -11,6 +11,9 @@ w.faults=()=>[w.errs,(w.kleegrFaults||[]).length];
 w.go=async(n,a={})=>{const q=await w.klCanvas.show(n,a);await nap(1000);return JSON.stringify([q.ok,w.small(),...w.faults()])};
 /** press something on the front piece by its words or data-tour */
 w.tap=async(x,ms=900)=>{const f=[...document.querySelectorAll('.cv-win')].find(y=>y.dataset.deep==='0'),l=[...f.querySelectorAll('button,a,label,[role=button],[role=menuitem],input,[data-tap]')].filter(b=>(b.offsetWidth||b.getClientRects().length)&&(b.dataset.tour===x||(b.getAttribute('aria-label')||'')===x||(x instanceof RegExp?x.test(b.textContent)||x.test(b.getAttribute('aria-label')||''):b.textContent.trim()===x)));if(!l.length)return 'no '+x;l[0].click();await nap(ms);return JSON.stringify([w.small(),...w.faults()])};
-/** the point on the glass (client px) of an element, for a real click */
-w.where=(e)=>{const z=document.documentElement.getBoundingClientRect;const m=new DOMMatrix(getComputedStyle(document.documentElement).transform).a;return m};
+/** where it stands on the glass (the page's own answer is in its own points): asked through a clean window */
+const clean=document.createElement('iframe'); clean.style.display='none'; document.documentElement.append(clean); const rect0=clean.contentWindow.Element.prototype.getBoundingClientRect; w.glass=(e)=>rect0.call(e);
+/** his finger on one thing, pulled to another one (or by so many points of the glass) */
+w.front=()=>[...document.querySelectorAll('.cv-win')].find(x=>x.dataset.deep==='0');
+w.pull=async(a,b,o)=>{const q=glass(a),x=q.x+q.width*0.4,y=q.y+Math.min(q.height/2,12);if(Array.isArray(b))return finger(a,x,y,x+b[0],y+b[1],o);const r=glass(b);return finger(a,x,y,r.x+r.width*0.4,o?.keepY?y:r.y+r.height/2,o)};
 w.klCanvas.on(); await nap(500); return 'open';
