@@ -15,6 +15,8 @@ const HOW = { woman: 'A normal woman on the phone at home, warm, a little busy. 
 
 export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine()): void {
   talk.phone = line; let sound: AudioContext | null = null, playing: AudioBufferSourceNode | null = null, t: ReturnType<typeof setTimeout> | undefined;
+  // Read once, played once: a line that was got ready is there when its turn comes.
+  const got = new Map<string, Promise<ArrayBuffer | null>>(), sounds = (text: string, voice: keyof typeof VOICES) => { const k = `${voice} ${text}`, p = got.get(k) ?? fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: VOICES[voice], how: HOW[voice] }) }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); if (got.size > 40) got.clear(); got.set(k, p); void p.then((x) => { if (!x) got.delete(k); }); return p; };
   callVoice.use({
     async open(c) {
       await talk.away(who(), false); let bye = false, over = false, idle: ReturnType<typeof setTimeout> | undefined, leaving = false; const last = (s: string) => clean(s, 600);
@@ -27,10 +29,11 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
     },
     mic: (on) => line.mic(on), know: (x) => line.know(x), tell: (x) => line.tell(x),
     close: () => { clearTimeout(t); void line.close(); },
+    ready(text, voice) { void sounds(text, voice); },
     async say(text, voice) {
       try {
-        const r = await fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice: VOICES[voice], how: HOW[voice] }) }); if (!r.ok) return false;
-        sound ||= new AudioContext(); const b = await sound.decodeAudioData(await r.arrayBuffer()), s = sound.createBufferSource(); s.buffer = b; if (!('klEar' in globalThis)) s.connect(sound.destination); else { const g = sound.createGain(); g.gain.value = 0; s.connect(g).connect(sound.destination); } playing = s; await new Promise<void>((ok) => { s.onended = () => ok(); s.start(); }); return true;
+        const got = await sounds(text, voice); if (!got) return false;
+        sound ||= new AudioContext(); const b = await sound.decodeAudioData(got.slice(0)), s = sound.createBufferSource(); s.buffer = b; if (!('klEar' in globalThis)) s.connect(sound.destination); else { const g = sound.createGain(); g.gain.value = 0; s.connect(g).connect(sound.destination); } playing = s; await new Promise<void>((ok) => { s.onended = () => ok(); s.start(); }); return true;
       } catch { return false; }
     },
     hush: () => { try { playing?.stop(); } catch { /* it was over */ } playing = null; },
