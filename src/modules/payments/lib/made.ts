@@ -30,7 +30,7 @@ export function withOrders(d: DemoData, plan: BusinessPlan): DemoData {
   /** A customer who was one by then. */
   const buyer = (i: number, t: number): ID => { const l = buyers.filter((c) => +new Date(c.createdAt) < t); return (l[(i * 5 + 3) % Math.max(1, l.length)] ?? d.contacts[0]).id; };
 
-  const coupons: Coupon[] = away('coupons') ? [] : [
+  const coupons: Coupon[] = away('coupons') ? d.coupons : [
     { id: 'coup_1', name: 'First order', code: 'WELCOME10', kind: 'percent', off: 10, on: true, starts: iso(past('cp1', 60, 70)), once: true },
     { id: 'coup_2', name: 'Thank you for coming back', code: 'THANKYOU15', kind: 'percent', off: 15, on: true, starts: iso(past('cp2', 40, 50)), limit: 100 },
     { id: 'coup_3', name: 'Left in the cart', code: 'COMEBACK5', kind: 'percent', off: 5, on: true, starts: iso(past('cp3', 28, 34)) },
