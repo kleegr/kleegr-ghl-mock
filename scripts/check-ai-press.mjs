@@ -15,8 +15,8 @@ const clean = (what) => { const l = p.mistakes.filter((x) => !/\bRow\d* \(|<Row\
 
 // ── all knowledge bases ───────────────────────────────────────────────────
 ok('the list comes first', p.has('Knowledge base quota 1 / 15') && p.has('AI Search across your Knowledge Base') && p.has(S().account.name)); const known = S().knowledge.find((k) => /pay/i.test(k.q));
-await p.type('knowledge.search.words', known.q); await p.press('knowledge.search.go'); ok('the search finds it, and where', p.has(known.a) && p.has('From')); await p.press('knowledge.ask.open'); ok('and opens it in its base', p.has('Knowledge base - ') && p.find(`[data-id="${known.id}"]`) && !p.all('[role="dialog"]').length); await p.press('knowledge.back'); ok('back to the list', p.has('Knowledge base quota'));
-await p.type('knowledge.search.words', 'Do you sell bicycles?'); await p.press('knowledge.search.go'); ok('honest when nothing fits', p.has('this question')); await p.press('Close');
+await p.press('knowledge.search'); await p.type('knowledge.ask.words', known.q); await p.press('knowledge.ask.go'); ok('the search finds it, and where', p.has(known.a) && p.has('From')); await p.press('knowledge.ask.open'); ok('and opens it in its base', p.has('Knowledge base - ') && p.find(`[data-id="${known.id}"]`) && !p.all('[role="dialog"]').length); await p.press('knowledge.back'); ok('back to the list', p.has('Knowledge base quota'));
+await p.press('knowledge.search'); await p.type('knowledge.ask.words', 'Do you sell bicycles?'); await p.press('knowledge.ask.go'); ok('honest when nothing fits', p.has('this question')); await p.press('Close');
 await p.press('knowledge.create'); await p.type('knowledge.name', 'Front desk'); await p.press('knowledge.name.save'); const desk = () => S().bases.find((b) => b.name === 'Front desk'); ok('a new one opens', !!desk() && p.has('Knowledge base - Front desk')); clean('the list');
 
 // ── inside one ────────────────────────────────────────────────────────────
