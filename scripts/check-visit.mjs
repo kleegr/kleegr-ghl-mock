@@ -10,7 +10,7 @@ if (!process.env.T && !process.env.K && !process.env.SHOW && !process.env.PART) 
   for (const t of all) { const n = t.match(/(\d+) right, (\d+) wrong\s*$/); if (n) { sum[0] += +n[1]; sum[1] += +n[2]; } else { sum[1]++; console.log('  one part never finished'); } process.stdout.write(t.split('\n').filter((l) => /FAIL/.test(l)).map((l) => `${l}\n`).join('')); }
   console.log(`a visit without a voice: ${sum[0]} right, ${sum[1]} wrong`); process.exit(sum[1] ? 1 : 0);
 }
-const R = Date, off = +new R(2026, 11, 30, 11, 0, 0) - R.now();
+const R = Date, off = +new R(2026, 11, 30, +(process.env.HOUR ?? 11), 0, 0) - R.now();
 globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { app } = await import('./lib/app.mjs');
 const m = await app({ visit: '@/visit', useVisit: '@/visit', TROUBLES: '@/data/industries/troubles' });

@@ -3,6 +3,9 @@
  * The salesman's head (src/visit/offers.ts, src/data/sell.ts), tried in writing for every business: each question leads somewhere, each offer has its piece, a no counts and
  * nothing like it comes back, two noes and it's his turn, and by finger alone everybody gets from his business to the free demo. TRADE=<key> one of them, SHOW=1 prints it.
  */
+// the morning of the show, whatever day it is here: on a Friday afternoon the offices are closed and nobody answers
+const R = Date, off = +new R(2026, 11, 30, +(process.env.HOUR ?? 11), 0, 0) - R.now();
+globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
 const { app } = await import('./lib/app.mjs');
 const m = await app({ touch: '@/visit/touch', visit: '@/visit', useVisit: '@/visit', SELL: '@/data/sell', canvas: '@/canvas/state', useCanvas: '@/canvas/state', kit: '@/canvas/list', told: '@/canvas/list', pieces: '@/canvas/list', TROUBLES: '@/data/industries/troubles', INDUSTRIES: '@/data/industries', ask: '@/visit/offers', answer: '@/visit/offers', means: '@/visit/offers', next: '@/visit/offers', mind: '@/visit/offers', before: '@/visit/offers', comes: '@/visit/offers', WRONG: '@/visit/offers' }, { all: true });
 const show = !!process.env.SHOW, S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), words = (t) => t.trim().split(/\s+/).length; let right = 0, wrong = 0;
