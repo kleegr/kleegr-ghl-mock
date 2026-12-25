@@ -4,6 +4,7 @@
  */
 import { industryOf } from './index';
 import { madeOf } from './made/now';
+import { programsOf, type Program } from './programs';
 import type { TeamWay } from '../team';
 
 export interface Way { /** What splits it. */ ask: string; /** The two answers he can press. */ alone: string; team: string; one: string; many: string; /** They go out: a column for each one on the schedule. */ out?: boolean; /** They sit at appointments: a calendar for each one. */ days?: boolean; does: string[] }
@@ -45,7 +46,7 @@ const KIND: Record<string, Way> = {
 };
 
 /** The two ways of the trade with this key. */
-export const wayOf = (key = ''): Way => WAYS[key] ?? KIND[madeOf(key)?.pack.kind ?? ''] ?? KIND.out;
+export const wayOf = (key = ''): Way & { asks: string; programs: Program[] } => { const x = WAYS[key] ?? KIND[madeOf(key)?.pack.kind ?? ''] ?? KIND.out; return { ...x, asks: x.ask, programs: programsOf(key) }; };
 
 const ONE: Record<string, string> = { men: 'man', women: 'woman', people: 'person', girls: 'girl', guys: 'guy', crew: 'man on the crew', staff: 'person on the staff', employees: 'employee', secretaries: 'secretary', technicians: 'technician' };
 const single = (many: string) => { const l = many.trim().split(' '), i = l.findIndex((x) => x in ONE), k = i >= 0 ? i : l.length - 1, x = l[k]; return l.map((y, j) => (j === k ? ONE[x] ?? (/ies$/.test(x) ? x.replace(/ies$/, 'y') : /(ss|ch|sh)es$/.test(x) ? x.slice(0, -2) : x.replace(/s$/, '')) : y)).join(' '); };
