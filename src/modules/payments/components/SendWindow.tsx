@@ -4,6 +4,7 @@ import { Mail, MessageCircle, MessageSquare } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/primitives';
 import { estimateWords, invoiceWords, paperWords, dueOf, type SendBy } from '@/store/money';
+import { billVars, fillIn } from '@/store/moneyDeep';
 import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { cash, nameOf } from '../lib/words';
@@ -14,7 +15,7 @@ const BY = [{ id: 'sms', label: 'Text', icon: MessageSquare }, { id: 'email', la
 
 export function SendWindow({ kind, id, onClose }: { kind: BillKind; id: ID; onClose: () => void }) {
   const s = useStore.getState(), v = s.invoices.find((x) => x.id === id), e = s.estimates.find((x) => x.id === id), d = s.papers.find((x) => x.id === id), one = v ?? e ?? d, c = s.contacts.find((x) => x.id === one?.contactId);
-  const toast = useStore((x) => x.pushToast), again = one && one.status !== 'draft', chat = s.conversations.find((x) => x.contactId === c?.id)?.channel, [by, setBy] = useState<SendBy>(chat === 'email' || chat === 'whatsapp' ? chat : 'sms'), [words, setWords] = useState(() => (v ? invoiceWords(c, v) : e ? estimateWords(c, e) : d ? paperWords(c, d) : ''));
+  const toast = useStore((x) => x.pushToast), again = one && one.status !== 'draft', chat = s.conversations.find((x) => x.contactId === c?.id)?.channel, [by, setBy] = useState<SendBy>(chat === 'email' || chat === 'whatsapp' ? chat : 'sms'), [words, setWords] = useState(() => { const b = s.commerce.bills, own = v?.status === 'draft' ? b.invoice : e ? b.estimate : ''; return own.trim() && one ? fillIn(own, billVars(c, (v ?? e)!, s.account), s) : (v ? invoiceWords(c, v) : e ? estimateWords(c, e) : d ? paperWords(c, d) : ''); });
   if (!one || !c) return null;
   const name = nameOf(s.contacts, c.id), where = by === 'email' ? c.email : c.phone, press = v ? `View and pay ${cash(dueOf(v))}` : e ? 'View and answer' : 'Read and sign';
   const send = () => {

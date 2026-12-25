@@ -5,13 +5,15 @@ import type { Contact, FieldRequest, ID, Job, Visit } from '@/types';
 import type { Args, Kit, Piece } from '@/canvas/types';
 import { canvas } from '@/canvas/state';
 import { startOfDay } from '@/data/hours';
-import { findTimes, jobMinutes, jobStatus, jobTotal, servicesOf, type Slot } from '@/store/fieldMath';
+import { findTimes, isJob, jobMinutes, jobStatus, jobTotal, servicesOf, type Slot } from '@/store/fieldMath';
 import { look } from '@/assistant/people';
+import { some } from '@/assistant/which';
 import { Avatar } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { Dot, Face } from './bits';
 import { Big, customer, END, listEnd, NOBODY, next, open, S, SENT, Sent, str, t0, useSent, useTurn, type Store } from './cut';
 import { topTimes } from './FindTime';
+import { requestKind } from './more.commands';
 import { Ticks } from './Ticks';
 import { act, useField, useNow } from './useField';
 import { BigButton } from './WorkerPhone';
@@ -34,7 +36,7 @@ function Request({ id, who, name }: { id?: ID; who?: ID; name?: string }) {
     <div className="bg-surface p-4" data-tour="work.request">
       <p data-head className="flex items-center gap-3">{c ? <Avatar name={nameOf(c)} size="lg" /> : <span className="h-12 w-12 rounded-full bg-surface-sunken" />}<span className="min-w-0"><b className="block truncate font-semibold text-ink">{c ? nameOf(c) : name}</b><span className="block text-ink-muted">{r ? `${r.from ?? 'By hand'}, ${when(r.createdAt)}` : 'New request'}</span></span></p>
       <div className="mt-3.5 min-h-[104px] rounded-xl bg-surface-sunken px-4 py-3.5">{r && <div key={r.id} className="kl-in"><b className="block text-[17px] font-semibold leading-6 text-ink-muted">{r.title}</b>{r.about && <p className="mt-1 text-[21px] leading-[29px] text-ink">&ldquo;{calm(r.about)}&rdquo;</p>}</div>}</div>
-      <div className="pt-4">{job ? <p className="kl-in flex h-[58px] items-center justify-center gap-2.5 rounded-xl bg-good-soft text-[21px] font-semibold text-good"><Check size={24} strokeWidth={3} />It&apos;s a job now</p> : <Big tour="field.request.job" onClick={make}>Convert to job</Big>}</div>
+      <div className="pt-4">{job ? <p className="kl-in flex h-[58px] items-center justify-center gap-2.5 rounded-xl bg-good-soft text-[21px] font-semibold text-good"><Check size={24} strokeWidth={3} />It&apos;s a job now</p> : <><Big tour="field.request.job" onClick={make}>Convert to job</Big>{r && <div className="-mb-1.5 mt-1.5 grid grid-cols-2 divide-x divide-line text-[18px] font-semibold text-brand-link"><button type="button" data-tour="work.request.site" className="h-12" onClick={() => show('work.free', { who: r.contactId, request: r.id })}>Site visit</button><button type="button" data-tour="work.request.photos" className="h-12" onClick={() => show('work.photos', { who: r.contactId, request: r.id })}>{r.photos?.length ? `Photos (${r.photos.length})` : 'Photos'}</button></div>}</>}</div>
     </div>
   );
 }
@@ -45,18 +47,18 @@ const requestFor = (a: Args, k: Kit): Args => {
 
 /* ── a free time: who can go, the shortest drive on top, one press and he's in ── */
 const inFor = (n: number) => (n < 1 ? 'next door' : `${span(n)} drive`);
-function Free({ job: j0, visit: v0, who, name, service }: { job?: ID; visit?: ID; who?: ID; name?: string; service?: ID }) {
+function Free({ job: j0, visit: v0, who, name, service, request }: { job?: ID; visit?: ID; who?: ID; name?: string; service?: ID; /** somebody only goes and looks */ request?: ID }) {
   const d = useField(), [had] = useState(() => new Set(S().visits.map((v) => v.id))), c = d.contact(who) ?? byName(d.contacts, name), was = d.visit(v0), stood = (v?: Visit) => (v ? `${v.start}${v.userIds[0]}` : ''), [at0] = useState(() => stood(was)), text = useSent(c?.id), [took, setTook] = useState<Slot>();
-  const job: Job | undefined = d.job(j0) ?? d.jobs.find((j) => c && j.contactId === c.id && /unscheduled|action/.test(jobStatus(d, j))), done = (was && stood(was) !== at0 ? was : undefined) ?? d.visits.find((v) => !had.has(v.id) && v.userIds.length > 0 && !!c && d.customer(v.jobId)?.id === c.id);
-  const minutes = was ? between(was.start, was.end) : job ? jobMinutes(d, job) : d.product(service)?.minutes ?? 60, top = useMemo(() => (done || !c ? [] : topTimes(findTimes(d, { minutes, contactId: c.id, serviceIds: job ? servicesOf(job) : service ? [service] : [], days: 7, except: was?.id }))), [done?.id, c?.id, job?.id, minutes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ask = d.requests.find((r) => r.id === request), job: Job | undefined = ask ? undefined : d.job(j0) ?? d.jobs.find((j) => c && j.contactId === c.id && /unscheduled|action/.test(jobStatus(d, j))), done = (was && stood(was) !== at0 ? was : undefined) ?? d.visits.find((v) => !had.has(v.id) && v.userIds.length > 0 && !!c && d.customer(v.jobId)?.id === c.id);
+  const minutes = was ? between(was.start, was.end) : ask ? 45 : job ? jobMinutes(d, job) : d.product(service)?.minutes ?? 60, top = useMemo(() => (done || !c ? [] : topTimes(findTimes(d, { minutes, contactId: c.id, serviceIds: job ? servicesOf(job) : ask ? ask.serviceIds : service ? [service] : [], days: 7, except: was?.id }))), [done?.id, c?.id, job?.id, minutes]); // eslint-disable-line react-hooks/exhaustive-deps
   useTurn(done ? startOfDay(t0(done)) : 0);
   const book = (s: Slot) => {
-    if (!c) return; setTook(s); if (was) { act().moveVisit(was.id, { start: s.start, userId: s.userId, tell: true }); return; }
+    if (!c) return; setTook(s); if (ask) { act().bookSite({ requestId: ask.id, start: s.start, minutes, userIds: [s.userId], tell: true }); return; } if (was) { act().moveVisit(was.id, { start: s.start, userId: s.userId, tell: true }); return; }
     const p = d.product(service), j = job ?? act().addJob({ contactId: c.id, lines: p ? [{ productId: p.id, name: p.name }] : [] }); act().addVisit({ jobId: j.id, start: s.start, minutes, userIds: [s.userId], tell: true });
   };
   return (
     <div className="bg-surface pb-3" data-tour="work.free">
-      <p data-head className="px-4 pb-2.5 pt-4"><b className="block truncate font-semibold text-ink">{c ? nameOf(c) : name}</b><span className="block truncate text-ink-muted">{[job?.title ?? was?.title ?? d.product(service)?.name, c?.town].filter(Boolean).join(', ')}</span></p>
+      <p data-head className="px-4 pb-2.5 pt-4"><b className="block truncate font-semibold text-ink">{c ? nameOf(c) : name}</b><span className="block truncate text-ink-muted">{[ask ? 'Site visit' : job?.title ?? was?.title ?? d.product(service)?.name, c?.town].filter(Boolean).join(', ')}</span></p>
       {done && c ? <>
         <div className="kl-in mx-3 flex items-center gap-3 rounded-xl border border-[#a6f4c5] bg-[#f6fef9] px-4 py-3.5"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#12b76a] text-white"><Check size={24} strokeWidth={3} /></span><span className="min-w-0 flex-1"><b className="block text-[21px] font-semibold leading-7 text-ink">{shortDay(done.start)}, {clock(done.start)}</b><span className="flex items-center gap-2 text-[17px] leading-6 text-ink-muted"><Face user={d.user(done.userIds[0])} size={30} />{first(d.user(done.userIds[0]))}{took ? `, ${inFor(took.drive)}` : ''}</span></span></div>
         {text && <Sent c={c} text={text} />}</>
@@ -72,10 +74,12 @@ function Free({ job: j0, visit: v0, who, name, service }: { job?: ID; visit?: ID
 /** Somebody one can write a text to: not one who gets only emails. */
 const reads = (s: Store, id?: ID) => !s.contacts.find((c) => c.id === id)?.dnd && [...s.conversations].filter((c) => c.contactId === id && !c.group).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]?.channel !== 'email';
 /** The job without a day he means, a visit of his that can move, or somebody who waits for one. */
+const asked = (s: Store, w: string) => { try { return some(requestKind(s), w)[0]; } catch { return s.requests.find((r) => !r.jobId && r.contactId === look(w, s.contacts).hit?.id); } };
 function freeFor(a: Args, k: Kit): Args {
-  const s = k.s, n = named(a, k), w = str(a.what).toLowerCase(), off = (j: Job) => /unscheduled|action/.test(jobStatus(s, j)), fits = (j: Job) => jobMinutes(s, j) <= 360, said = s.jobs.find((j) => j.id === a.job), p = w ? s.products.find((x) => x.kind === 'service' && (x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase().split(',')[0]))) : undefined;
+  const s = k.s, ask = s.requests.find((r) => r.id === a.request) ?? (a.which ? asked(s, str(a.which)) : undefined); if (ask && !ask.jobId) { k.person(ask.contactId); return { he: ask.contactId, request: ask.id, visit: ask.siteVisitId && s.visits.some((v) => v.id === ask.siteVisitId && v.status === 'pending') ? ask.siteVisitId : undefined }; }
+  const n = named(a, k), w = str(a.what).toLowerCase(), off = (j: Job) => isJob(j) && /unscheduled|action/.test(jobStatus(s, j)), fits = (j: Job) => jobMinutes(s, j) <= 360, said = s.jobs.find((j) => j.id === a.job), p = w ? s.products.find((x) => x.kind === 'service' && (x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase().split(',')[0]))) : undefined;
   if (n.name) return { name: n.name, service: p?.id };
-  const mine = n.who ? s.jobs.filter((j) => j.contactId === n.who && !j.closed) : [], job = said ?? (w ? mine.find((j) => off(j) && j.title.toLowerCase().includes(w)) : mine.find(off)) ?? (n.who ? undefined : s.jobs.filter((j) => off(j) && fits(j)).find((j) => reads(s, j.contactId))), who = job?.contactId ?? n.who;
+  const mine = n.who ? s.jobs.filter((j) => isJob(j) && j.contactId === n.who && !j.closed) : [], job = said ?? (w ? mine.find((j) => off(j) && j.title.toLowerCase().includes(w)) : mine.find(off)) ?? (n.who ? undefined : s.jobs.filter((j) => off(j) && fits(j)).find((j) => reads(s, j.contactId))), who = job?.contactId ?? n.who;
   if (who) { k.person(who); const v = job || w ? undefined : open(s, who)[0]; return { he: who, job: job?.id, visit: v?.id, service: p?.id ?? (job || v ? undefined : short(s)?.id) }; }
   const c = k.person(); return { he: c.id, service: short(s)?.id };
 }
@@ -139,8 +143,8 @@ export const job: Piece[] = [
     ready: requestFor, draw: (a) => <Request key={`${str(a.request)}${str(a.he)}${str(a.name)}`} id={a.request as ID} who={(a.name ? undefined : a.he ?? a.who) as ID} name={a.name as string} />, look: HEAD,
     try: 'press Convert to job: the free times come at once', for: ['request.make', 'request.job'], next: ['work.free', 'talk'] },
   { name: 'work.free', shows: 'three free times for one job: who can go and how far he drives, the best one with a green star', needs: { 'who?': 'the customer', 'what?': 'what has to be done' }, at: '/field-services/schedule', wide: 372, end: END,
-    ready: freeFor, draw: (a) => <Free key={`${str(a.job)}${str(a.visit)}${str(a.he)}${str(a.name)}`} job={a.job as ID} visit={a.visit as ID} who={(a.name ? undefined : a.he ?? a.who) as ID} name={a.name as string} service={a.service as ID} />, look: { ...HEAD, ...SENT },
-    try: 'press Book: it stands on the schedule and the customer gets the text', for: ['job.find', 'job.plan', 'job.make'], next: ['work.day', 'work.onway', 'talk'] },
+    ready: freeFor, draw: (a) => <Free key={`${str(a.request)}${str(a.job)}${str(a.visit)}${str(a.he)}${str(a.name)}`} request={a.request as ID} job={a.job as ID} visit={a.visit as ID} who={(a.name ? undefined : a.he ?? a.who) as ID} name={a.name as string} service={a.service as ID} />, look: { ...HEAD, ...SENT },
+    try: 'press Book: it stands on the schedule and the customer gets the text', for: ['job.find', 'job.plan', 'job.make', 'request.visit'], next: ['work.day', 'work.onway', 'talk'] },
   { name: 'work.job', shows: "a worker at the customer's: the clock runs, and the things he has to do before he can press Done", needs: { 'who?': 'the customer, or the worker' }, at: '/field-services/schedule', wide: 372, end: END,
     ready: (a, k) => ({ visit: inside(k.s, there(a, k, (v) => pays(k.s, v)))?.id }), draw: (a) => (a.visit ? <OnJob key={str(a.visit)} id={str(a.visit)} list={str(a.name)} /> : NOBODY), look: TICKS,
     try: 'tick what is done, then press Done', for: ['field.checklist'], next: ['work.done', 'work.day'] },

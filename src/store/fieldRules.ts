@@ -28,6 +28,10 @@ export interface FieldRules {
   ahead: number;
   /** How many days ahead a customer can book. */
   bookAhead: number;
+  /** Date-based instead: only from this day to that one, "2027-01-04". Left out: range-based, so many days ahead. */
+  bookDates?: { from: string; to: string };
+  /** Somebody outside of every service area books: the office looks first, or he can't. */
+  outside?: 'review' | 'block';
   /** The customer hears "9:00 to 9:30": so many minutes. 0 = the exact time. */
   window: number;
   /** What a customer picks on the booking page. */
@@ -116,6 +120,11 @@ export const wordOf = (r: Pick<FieldRules, 'labels' | 'words'>, v: Pick<Visit, '
 export function fillNote(text: string, v: { when?: string; worker?: string; first?: string; service?: string }): string {
   const t = v.worker ? text : text.replace(/,?\s*\{worker\}(?![^,.!?]*\{when\})[^,.!?]*/g, '').replace(/([.!?])\s*\./g, '$1');
   return t.replace(/\{worker\}/g, v.worker || 'we').replace(/\{when\}/g, v.when ?? '').replace(/\{first\}/g, v.first ?? '').replace(/\{service\}/g, v.service ?? '').replace(/\s{2,}/g, ' ').trim();
+}
+
+// ── from when to when a customer can book ───────────────────────────────
+export function bookSpan(r: Pick<FieldRules, 'bookAhead' | 'bookDates'>, now = Date.now()): { from: number; to: number; days: number } {
+  const day = new Date(now).setHours(0, 0, 0, 0), b = r.bookDates, from = b ? Math.max(day, +new Date(`${b.from}T00:00`)) : day, to = b ? +new Date(`${b.to}T23:59`) : day + (r.bookAhead + 1) * 864e5; return { from, to, days: Math.max(0, Math.min(370, Math.ceil((to - day) / 864e5))) };
 }
 
 // ── checklists ──────────────────────────────────────────────────────────

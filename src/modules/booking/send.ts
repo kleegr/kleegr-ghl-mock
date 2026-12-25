@@ -42,7 +42,7 @@ export function sendBooking(x: { contact: Contact; thing: Thing; offer?: Offer; 
   }
   if (!offer) return undefined;
   if (!calendar && service) {
-    const j = S().addJob({ contactId: c.id, title: what, lines: [thing.look ? { name: what, rate: 0 } : { productId: service.id, name: service.name }] }); note.forEach((n) => S().addJobNote(j.id, n)); if (r.pay.how === 'file' && service.price && !thing.look) S().addJobNote(j.id, 'Card on file, nothing charged yet');
+    const j = S().addJob({ contactId: c.id, title: what, lines: [thing.look ? { name: what, rate: 0 } : { productId: service.id, name: service.name, ...(thing.size ? { rate: service.price, minutes: thing.minutes } : {}) }] }); note.forEach((n) => S().addJobNote(j.id, n)); if (r.pay.how === 'file' && service.price && !thing.look) S().addJobNote(j.id, 'Card on file, nothing charged yet');
     // a rule of his that starts with a booking takes over: then the usual text of field services stays home, unless that rule writes nothing
     const rule = booked(), v = S().addVisit({ jobId: j.id, start: offer.start, minutes: thing.minutes, userIds: offer.userId ? [offer.userId] : [], anytime: r.pick === 'date' || undefined, tell: !rule, said: r.pick === 'window' ? when : undefined }); S().updateVisit(v.id, { online: true }); if (r.pick !== 'time') S().addVisitNote(v.id, `The customer picked ${when}`);
     const worker = S().users.find((u) => u.id === offer.userId)?.name.split(' ')[0]; S().emit('appointment.booked', { contactId: c.id, ref: { kind: 'visit', id: v.id }, vars: { when, service: service.name, ...(worker ? { worker } : {}) } });

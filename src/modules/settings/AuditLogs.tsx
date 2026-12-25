@@ -11,14 +11,16 @@ import { clock, dayYear } from '@/components/talk/channels';
 import { cx } from '@/utils';
 import { saveTable } from '@/utils/saveFile';
 import { entries, MODULES, type Entry } from './log';
-import { BOX, Choose, Find, Grid, Head, Sheet, Sign, Tabs } from './ui';
+import { BOX, Choose, CopyIt, Find, Grid, Head, Sheet, Sign, Tabs } from './ui';
 
 const SIGN: Record<string, LucideIcon> = { Contact: BookUser, Opportunity: Target, Appointment: CalendarDays, Invoice: Receipt, Estimate: FileText, Document: FileText, Task: ListChecks, Ticket: Ticket, Automation: Workflow, Campaign: Mail, Job: Wrench, List: List, 'Page part': PlusSquare };
+/** The number of the record itself, as other pages show it. */
+const docOf = (e: Entry) => e.id.split('|')[1] ?? e.id;
 export function AuditLogs() {
   const [tab, setTab] = useState<'logs' | 'exports'>('logs'), [saved, setSaved] = useState<{ id: string; name: string; at: string; lines: number }[]>([]); usePagePath('Audit Logs', [{ id: 'logs', label: 'Audit Logs' }, { id: 'exports', label: 'Exports' }], tab, (t) => setTab(t as 'logs'));
-  const s = useStore(), go = useGo(), all = useMemo(() => entries(s), [s]), [q, setQ] = useState(''), [who, setWho] = useState(''), [module, setModule] = useState(''), [action, setAction] = useState(''), [from, setFrom] = useState(dayKey(Date.now() - 60 * 864e5)), [to, setTo] = useState(dayKey(Date.now())), [open, setOpen] = useState<Entry | null>(null);
+  const s = useStore(), go = useGo(), all = useMemo(() => entries(s), [s]), [q, setQ] = useState(''), [doc, setDoc] = useState(''), [who, setWho] = useState(''), [module, setModule] = useState(''), [action, setAction] = useState(''), [from, setFrom] = useState(dayKey(Date.now() - 60 * 864e5)), [to, setTo] = useState(dayKey(Date.now())), [open, setOpen] = useState<Entry | null>(null);
   const name = (by: string) => s.users.find((u) => u.id === by)?.name ?? by, role = (by: string) => (s.users.some((u) => u.id === by) ? 'Web user' : by === 'System' ? 'By itself' : 'Customer');
-  const rows = all.filter((e) => (!q || `${e.name} ${e.id}`.toLowerCase().includes(q.trim().toLowerCase())) && (!who || e.by === who) && (!module || e.module === module) && (!action || e.action === action) && dayKey(e.at) >= from && dayKey(e.at) <= to);
+  const rows = all.filter((e) => (!doc.trim() || docOf(e).toLowerCase().includes(doc.trim().toLowerCase())) && (!q || `${e.name} ${e.id}`.toLowerCase().includes(q.trim().toLowerCase())) && (!who || e.by === who) && (!module || e.module === module) && (!action || e.action === action) && dayKey(e.at) >= from && dayKey(e.at) <= to);
   const save = () => { const file = `audit-logs-${dayKey(Date.now())}.csv`; saveTable(file.replace('.csv', ''), [['Name', 'Module', 'Action', 'Done by', 'Date', 'Time'], ...rows.map((e) => [e.name, e.module, e.action, name(e.by), dayYear(e.at), clock(e.at)])]); setSaved([{ id: `x${Date.now()}`, name: file, at: new Date().toISOString(), lines: rows.length }, ...saved]); s.pushToast({ title: `${rows.length} lines saved`, variant: 'success' }); };
   const act = (a: Entry['action']) => { const I = a === 'Created' ? PlusSquare : SquarePen; return <span className={cx('inline-flex items-center gap-1.5 font-medium', a === 'Created' ? 'text-good' : 'text-brand-link')}><I size={16} />{a}</span>; };
   return (
@@ -29,6 +31,7 @@ export function AuditLogs() {
         <>
           <div className="my-4 flex flex-wrap items-center gap-3">
             <Find value={q} onChange={setQ} placeholder="Search by name" className="!h-10" />
+            <Find value={doc} onChange={setDoc} placeholder="Search by Document ID" className="!h-10" />
             <Choose label="Select users" className="w-48" value={who} onChange={setWho} options={[['', 'Select users'], ...s.users.map((u): [string, string] => [u.id, u.name]), ['System', 'By itself']]} />
             <Choose label="Module" className="w-48" value={module} onChange={setModule} options={[['', 'Module - All'], ...MODULES.map((m): [string, string] => [m, m])]} />
             <Choose label="Action" className="w-44" value={action} onChange={setAction} options={[['', 'Action - All'], ...['Created', 'Updated', 'Sent', 'Paid', 'Signed'].map((m): [string, string] => [m, m])]} />
@@ -41,7 +44,7 @@ export function AuditLogs() {
           ]; }} />
         </>
       )}
-      {open && <Modal open onClose={() => setOpen(null)} size="sm" title={open.name} footer={<><Button variant="secondary" onClick={() => setOpen(null)}>Close</Button><Button onClick={() => { const [path, kind, id] = open.open; setOpen(null); go(path, [kind, id]); }}>Open it</Button></>}><dl className="grid grid-cols-[110px_1fr] gap-y-3 text-sm">{([['Module', open.module], ['Action', open.action], ['Done by', name(open.by)], ['When', `${dayYear(open.at)}, ${clock(open.at)}`]] as const).map(([a, b]) => <span key={a} className="contents"><dt className="text-ink-gray">{a}</dt><dd className="font-medium text-ink">{b}</dd></span>)}</dl></Modal>}
+      {open && <Modal open onClose={() => setOpen(null)} size="sm" title={open.name} footer={<><Button variant="secondary" onClick={() => setOpen(null)}>Close</Button><Button onClick={() => { const [path, kind, id] = open.open; setOpen(null); go(path, [kind, id]); }}>Open it</Button></>}><dl className="grid grid-cols-[110px_1fr] gap-y-3 text-sm">{([['Document ID', <span key="id" className="flex items-center gap-2"><span className="truncate">{docOf(open)}</span><CopyIt text={docOf(open)} label="Copy the document ID" /></span>], ['Module', open.module], ['Action', open.action], ['Done by', name(open.by)], ['When', `${dayYear(open.at)}, ${clock(open.at)}`]] as const).map(([a, b]) => <span key={a} className="contents"><dt className="text-ink-gray">{a}</dt><dd className="font-medium text-ink">{b}</dd></span>)}</dl></Modal>}
     </Sheet>
   );
 }

@@ -2,7 +2,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { GripVertical, Search, User, Wrench, X } from 'lucide-react';
 import type { ID, Job } from '@/types';
 import { dayKey } from '@/data/hours';
-import { jobMinutes, jobStatus, jobTotal } from '@/store/fieldMath';
+import { isJob, jobMinutes, jobStatus, jobTotal } from '@/store/fieldMath';
 import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
@@ -10,7 +10,7 @@ import { useField, type FieldData } from '../useField';
 import { cash, date, many, nameOf, span } from '../words';
 import type { What } from './drag';
 
-export const waiting = (d: FieldData) => d.jobs.filter((j) => jobStatus(d, j) === 'unscheduled' || (!!j.action && !j.closed && !j.cancelled && !d.visits.some((v) => v.jobId === j.id && v.status === 'pending'))).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+export const waiting = (d: FieldData) => d.jobs.filter((j) => isJob(j) && (jobStatus(d, j) === 'unscheduled' || (!!j.action && !j.closed && !j.cancelled && !d.visits.some((v) => v.jobId === j.id && v.status === 'pending')))).sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 
 /** Jobs without a day. Pull one onto a worker's day, or let the system find the time. */
 export function JobsToSchedule({ onClose, onFind }: { onClose: () => void; onFind: (jobId: ID) => void }) {

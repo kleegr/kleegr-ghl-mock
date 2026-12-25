@@ -237,9 +237,9 @@ export const aiSlice = (set: Set, get: Get): AiSlice => {
     updateAskTalk: (id, patch) => set((s) => ({ askTalks: replace(s.askTalks, id, patch) })),
     removeAskTalk: (id) => set((s) => ({ askTalks: s.askTalks.filter((t) => t.id !== id) })),
     setAiLimit: (n) => set((s) => ({ aiUsage: { ...s.aiUsage, limit: Math.max(0, Math.round(n)) } })),
-
     agentTurn: (contactId, m) => {
       if (handsOff.has(contactId) || get().botStops.some((b) => b.contactId === contactId)) return;
+      if (get().contacts.find((c) => c.id === contactId)?.customFields.ai_off === true || get().conversations.some((v) => v.id === m.conversationId && v.aiOff)) return; /* a person took this talk over */
       const quiet = get().chatAgents.find((x) => x.mode !== 'off' && x.channels.includes(m.channel)); if (quiet && actsFor(get().agentActs, quiet.id, m.body).some((x) => x.kind === 'stop')) { doActs(get, contactId, quiet.id, actsFor(get().agentActs, quiet.id, m.body)); get().write(contactId, STOPS, { auto: quiet.name, channel: m.channel, draft: quiet.mode === 'suggest' }); log(quiet, contactId, m, 'Stopped, handed over to a person'); return; }
       // he writes about an order he has with us: that's written on it, and answered, the same as on the phone
       const own = ownThing.newHis?.(contactId) ? undefined : ownThing.of?.(contactId, m); if (own) return own();

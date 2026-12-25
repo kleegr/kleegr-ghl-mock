@@ -1,4 +1,5 @@
 /** The board, more of it: a job that's lost, and why, and what this month brings when they say yes. */
+import { BigClose, BigInsights, BigPaint } from './Big';
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import { canvas } from '@/canvas/state';
@@ -47,4 +48,7 @@ export const pieces: Piece[] = [
   { name: 'month', label: 'This month', shows: 'what comes in this month if they all say yes, and the three jobs behind it', at: '/opportunities', wide: 380, draw: () => <Month />, try: 'press a job: he said yes, and that part is sure', next: ['deal.board', 'invoice.owing'] },
   { name: 'deals', label: 'Jobs', shows: 'the jobs he asked for, one under the other, with their sum', needs: { 'which?': 'which ones, in his words: urgent, over 5000, everything in New' }, at: '/opportunities', wide: 380, draw: (a) => <Deals said={String(a.which ?? '')} />, try: 'press one, and it stands there alone', for: ['deal.list', 'deal.show', 'deal.sort'], next: ['deal.card', 'deal.board'] },
   { name: 'board.steps', label: 'The steps', shows: 'the steps of his board, and how many stand in each', at: '/opportunities', wide: 380, draw: () => <Steps />, try: 'press a step, and you see who stands in it', for: ['board.step', 'board.make', 'board.add', 'board.change', 'board.open'], next: ['deal.board', 'deals'] },
+  { name: 'board.colors', label: 'Stage colors', shows: 'the steps of his board, each in its own color', at: '/opportunities', wide: 370, draw: () => <BigPaint />, try: 'press a step, and it gets another color', for: ['board.color'], next: ['deal.all', 'board.said'] },
+  { name: 'board.said', label: 'Dashboard insights', shows: 'what the numbers of the board say: where jobs stand still, who closes the most, where the yeses come from', at: '/opportunities', wide: 388, draw: () => <BigInsights />, try: 'press a line, and you see which jobs it means', for: ['board.insights'], next: ['deals', 'month'] },
+  { name: 'deal.close', label: 'Expected close date', shows: 'one job and the day he expects a yes', needs: { 'who?': 'the customer, or a word on the card' }, at: '/opportunities', wide: 378, draw: (a, k) => { const o = k.deal(a.who ?? meant(k.s, a.which)[0]?.id); return <BigClose key={o.id} id={o.id} />; }, try: 'press another day, the forecast goes along', for: ['deal.change close'], next: ['month', 'deal.board'] },
 ];

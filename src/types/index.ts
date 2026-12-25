@@ -22,6 +22,12 @@ export interface User {
   serviceIds?: ID[];
   /** Where the day starts, on the drawn map (0 to 100). */
   home?: Spot;
+  /** Where it ends, when that's another place. */
+  ends?: Spot;
+  /** The most visits he gets in a day, a week or a month. */
+  limit?: { n: number; per: 'day' | 'week' | 'month' };
+  /** His picture: one out of Media Storage, or a small one that was put in. */
+  photo?: string;
   /** Off that day: "2026-12-31". */
   daysOff?: string[];
   /** What this person may open. None = everything. */
@@ -140,6 +146,8 @@ export interface Conversation {
   lastMessageAt: string;
   assignedTo?: ID;
   messageIds: ID[];
+  /** Only a person answers here, not the AI. */
+  aiOff?: boolean;
   /** A WhatsApp group: its name and who's in it. */
   group?: { name: string; members: string[]; about?: string };
   /** Only in the WhatsApp app: on top, silent, put away, among the favorites. */
@@ -167,11 +175,15 @@ export interface Stage {
   id: ID;
   name: string;
   order: number;
+  /** Its own color, when he picked one. */
+  color?: string;
 }
 export interface Pipeline {
   id: ID;
   name: string;
   stages: Stage[];
+  /** How the colors of its steps show on the board: a dot before the name, or the whole step tinted. */
+  paint?: 'dot' | 'tint';
 }
 
 export type OpportunityStatus = 'open' | 'won' | 'lost' | 'abandoned';
@@ -213,6 +225,10 @@ export interface Opportunity {
   lastActivityAt: string;
   /** When the next follow-up is due (set for the follow-up / appointment stages). */
   nextFollowUpAt?: string;
+  /** The day he expects a yes. '' = taken off by hand. Read it with closeOf (store/closes.ts). */
+  closeAt?: string;
+  /** How often that day was moved further away. */
+  pushed?: number;
   /** Who created the record — a user name or an automation label like “Workflow”. */
   createdBy: string;
   createdAt: string;
@@ -618,6 +634,18 @@ export interface Product {
   link?: boolean;
   /** How many are there. None = nobody counts them. */
   stock?: number;
+  /** His own number for it. */
+  sku?: string;
+  /** It's sold on when none is left. */
+  oversell?: boolean;
+  /** What was there when he switched the counting off. */
+  counted?: number;
+  /** A picture out of Media Storage. */
+  photo?: string;
+  /** Small, medium, large: each with its own price and length. */
+  sizes?: { id: ID; name: string; price: number; minutes?: number }[];
+  /** No tax goes on it. */
+  noTax?: boolean;
 }
 /** Money that came in. A bill can have several. */
 export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
@@ -672,11 +700,17 @@ export interface Invoice {
   /** Bought on the page of this product, not billed by hand. */
   link?: ID;
   /** It came as an order: from where, how it gets to the customer, and when it went out. */
-  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string };
+  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string; /** Which of his places it's picked up at. */ place?: string };
   /** The rate that `tax` was counted with. It's counted again when the items change. */
   taxed?: { name: string; rate: number };
   /** The coupon that was taken off. Its amount stands as a line of its own. */
   coupon?: ID;
+  /** What stands in the fields he made for his bills (billFields), by the field's id. */
+  fields?: Record<ID, string>;
+  /** No reminder goes out for this one. */
+  quiet?: boolean;
+  /** The card for it didn't go through: when, when it was tried again, and how it ended. */
+  fail?: { at: string; tries: string[]; over?: 'paid' | 'gave up'; /** The bill made for it by itself. */ bill?: ID };
 }
 
 /* ── the shop's side of Commerce ─────────────────────────────────────── */
@@ -701,14 +735,18 @@ export interface CommerceSettings {
   /** `auto`: it goes on every new invoice and estimate. */
   taxes: { id: ID; name: string; rate: number; auto: boolean }[];
   /** The first four ring the bell in the office, the last two write the customer. */
-  notify: { payment: boolean; order: boolean; estimate: boolean; document: boolean; ready: boolean; gift: boolean };
-  shipping: { on: boolean; rates: { id: ID; name: string; price: number; /** Nothing to pay from this sum on. */ freeFrom?: number }[] };
-  pickup: { on: boolean; words: string };
+  notify: { payment: boolean; order: boolean; estimate: boolean; document: boolean; ready: boolean; gift: boolean; /** To the customer: the order is in; the cart waits. */ thanks: boolean; cart: boolean };
+  /** What the customer gets, message by message. Empty words = the usual ones. */
+  says: Record<'thanks' | 'ready' | 'gift' | 'cart', { subject: string; words: string }> & { /** The cart is asked about after so many hours. */ after: number };
+  shipping: { on: boolean; rates: { id: ID; name: string; price: number; /** Nothing to pay from this sum on. */ freeFrom?: number }[]; /** Free from: counted with the tax in it. */ taxIn: boolean; /** Where no zone fits nothing is shipped. */ block: boolean; /** Where to, with which of the prices. None = everywhere, all of them. */ zones: { id: ID; name: string; states: string[]; rates: ID[] }[] };
+  pickup: { on: boolean; words: string; /** More than one place to come to. Empty = the business itself. */ places: { id: ID; name: string; street: string; town: string }[] };
   /** Empty = the business's own address. */
   origin: { name: string; street: string; town: string; zip: string };
-  repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean };
+  repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean; /** The card didn't go through: tried again so many days later, each time. */ tries: { id: ID; days: number }[]; /** None of them worked: it's cancelled. */ giveUp: boolean; /** A bill of its own goes out for what didn't come in. */ bill: boolean };
   charges: { id: ID; name: string; amount: number; percent: boolean }[];
-  link: { button: string; thanks: string; qty: boolean; code: boolean };
+  link: { button: string; thanks: string; qty: boolean; code: boolean; theme: 'plain' | 'soft' | 'dark' | 'bold'; /** Colors out of this look of the business. */ brand?: ID; ground?: string; color?: string };
+  /** How his bills go out, and what comes along from the price list. Empty words = the usual ones. */
+  bills: { fromName: string; fromEmail: string; subject: string; invoice: string; estimate: string; /** What stands about a product comes on the line. */ about: boolean; /** Its number too. */ sku: boolean; /** Something new on a bill comes into the price list. */ keep: boolean };
 }
 
 export interface Estimate {
@@ -737,6 +775,7 @@ export interface Estimate {
   /** Who made it. */
   by?: ID;
   taxed?: Invoice['taxed'];
+  fields?: Record<ID, string>;
 }
 
 /** A paper to sign. */
@@ -768,6 +807,10 @@ export interface Paper {
   values?: { name: string; value: string }[];
   /** The bill that came out of it by itself. */
   invoiceId?: ID;
+  /** It came out of this public one, signed by whoever opened the link. */
+  open?: ID;
+  /** Nobody signed it on the phone: the office marked it as completed. */
+  byHand?: boolean;
 }
 /** One piece of a paper, one under the other. "break" starts a new page. */
 export interface PaperPiece {
@@ -790,14 +833,17 @@ export interface PaperPiece {
 export type RequestStatus = 'new' | 'scheduled' | 'action' | 'converted' | 'archived';
 export interface FieldRequest {
   id: ID; number: string; title: string; contactId: ID; about: string; status: RequestStatus;
-  createdAt: string; serviceIds: ID[]; from?: string; siteVisitId?: ID; jobId?: ID; estimateId?: ID; reason?: string;
+  createdAt: string; serviceIds: ID[]; /** Products he wants with it. */ goodIds?: ID[]; /** Up to ten: what's to be seen on it, or one that was put in. */ photos?: string[]; /** Only the team sees them. */ notes?: Note[];
+  from?: string; /** Somebody comes and looks first. */ siteVisitId?: ID; jobId?: ID; estimateId?: ID; reason?: string;
 }
-export interface JobLine { id: ID; productId?: ID; name: string; kind: 'service' | 'product'; qty: number; rate: number }
+export interface JobLine { id: ID; productId?: ID; name: string; kind: 'service' | 'product'; qty: number; rate: number; /** Its size takes longer or shorter than the service says. */ minutes?: number }
 export interface Job {
   id: ID; number: string; title: string; contactId: ID; lines: JobLine[]; createdAt: string; createdBy?: ID;
   /** Only these two are said by a person; everything else the system works out itself. */
   closed?: boolean; cancelled?: boolean; action?: string;
   notes: Note[]; requestId?: ID; estimateId?: ID; invoiceIds: ID[];
+  /** Not a real job: what a site visit of this request hangs on. It stands in no list of jobs. */
+  siteOf?: ID;
   /** Checklists put on this job by hand, besides the ones its services bring. */
   lists?: ID[];
 }
@@ -811,7 +857,7 @@ export interface Visit {
   /** The customer picked it himself on the booking page. */ online?: boolean;
 }
 export interface TimeEntry { id: ID; visitId: ID; userId: ID; start: string; end?: string; note?: string; edited?: string }
-export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number }
+export interface ServiceArea { id: ID; name: string; radius: number; spot: Spot; towns: string[]; userIds: ID[]; fee?: number; /** These ZIP codes instead of the circle. */ zips?: string[]; /** Minutes kept free before each visit there, besides the drive. */ before?: number }
 
 /* ── AI ──────────────────────────────────────────────────────────────── */
 export interface ChatAgent {

@@ -87,7 +87,7 @@ export class Work {
   }
   back(): Result {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
-    this.host.patch(undo(l.list, this.host.store())); return { ok: true, name: 'take.back', did: `taken back: ${l.did}`, say: '', looks: false };
+    this.host.patch(undo(l.list, this.host.store())); return { ok: true, name: 'take.back', did: `taken back. It all stands the way it was before "${l.did.split(/(?<=\D)\.\s/)[0].replace(/\.$/, '')}"`, say: '', looks: false };
   }
   /** What he ordered, when it's plain enough to be done at once, without the brain (tools/order.ts). */
   order(words: string): Order[] | undefined { const o = orderOf(words, this.ctx(new AbortController().signal, { before: {}, stop: false, had: false }), { path: this.host.path() }); return o?.every((x) => this.has(x.name)) ? o : undefined; }
@@ -95,4 +95,15 @@ export class Work {
   async again(): Promise<boolean> { const l = this.last; if (!l || this.busy) return false; await this.open(l.path); return l.point ? Hand.ring(l.point) : true; }
   forget() { forgetThem(); this.past = []; this.last = undefined; this.missed = false; }
   has(name: string) { return name === 'take.back' || this.commands.has(name); }
+  /** The AI sometimes says a command's name a little wrong ("undo", "deal_move", "move.deal"). What's surely meant, or undefined: that one doesn't exist, and nothing about it may be said as done. */
+  real(name: string): string | undefined {
+    if (this.has(name)) return name; const p = name.toLowerCase().split(/[^a-z]+/).filter(Boolean), flat = p.join('.');
+    if (/^(undo|revert|(go|put|bring|take|step)(\.(it|that|them|this|all|one))*\.back)(\.(it|that|all|last|move|order|everything))*$/.test(flat)) return 'take.back';
+    const key = (n: string[]) => [...n].sort().join('.'), same = [...this.commands.keys()].filter((k) => key(k.toLowerCase().split(/[^a-z]+/).filter(Boolean)) === key(p)); return same.length === 1 ? same[0] : undefined;
+  }
+  /** For the AI alone: that command isn't there, and these come nearest. */
+  near(name: string): string {
+    const p = name.toLowerCase().split(/[^a-z]+/).filter((x) => x.length > 2), n = (k: string) => k.split(/[^a-z]+/).filter((x) => p.some((y) => x.startsWith(y.slice(0, 5)) || y.startsWith(x))).length;
+    const l = [...this.commands.keys()].map((k) => [k, n(k)] as const).filter((x) => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 8).map((x) => x[0]); return `there is no command "${name}"${l.length ? `. The nearest ones: ${l.join(', ')}` : ', take one out of COMMANDS'}`;
+  }
 }

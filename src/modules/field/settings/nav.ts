@@ -4,7 +4,7 @@ export interface Place { id: string; label: string; icon?: LucideIcon; /** What 
 /** The list at the left, as it stands in Field Services Settings. `inside` unfolds. */
 export const GROUPS: { name: string; items: Place[] }[] = [
   { name: 'Online booking', items: [
-    { id: 'rules', label: 'Booking rules', icon: CalendarCheck, words: 'date time window slots instant request available availability notice ahead soonest how far book' },
+    { id: 'rules', label: 'Booking rules', icon: CalendarCheck, words: 'date time window slots instant request available availability notice ahead soonest how far book range based date-based from until season' },
     { id: 'payments', label: 'Payments', icon: CreditCard, words: 'pay deposit card on file online in person price' },
     { id: 'form', label: 'Request form', icon: ClipboardList, words: 'questions address fields required name ask' },
   ] },

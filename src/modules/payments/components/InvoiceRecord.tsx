@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { Banknote, Bell, CirclePlus, Copy, Eye, Gift, Pencil, Send, Smartphone, TicketPercent, Trash2, X, Undo2 } from 'lucide-react';
+import { Banknote, Bell, CirclePlus, Copy, CreditCard, Eye, Gift, LayoutTemplate, Pencil, Send, Smartphone, TicketPercent, Trash2, Undo2, X } from 'lucide-react';
 import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
 import { couponState, giftLeft, giftState, offWords, withoutCoupon } from '@/store/commerce';
 import { cameIn, dueOf, nextBill, paymentsOf } from '@/store/money';
+import { fieldsOn } from '@/store/moneyDeep';
 import { useStore } from '@/store/useStore';
+import { Ahead } from '../more/Ahead';
 import type { ID, Invoice } from '@/types';
 import { cx } from '@/utils';
 import { cash, day, EVERY, HOW, invoiceState, isLate, daysTo } from '../lib/words';
+import { keep } from '../more/Open';
 import { Box, Cents, Dots, Pill, Sure } from './parts';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 import { Sheet } from './Sheet';
@@ -24,7 +27,7 @@ export function DeleteInvoice({ invoice, onDone, onNo }: { invoice: Invoice; onD
 export interface RecordProps { id: ID; narrow: boolean; onBack: () => void; onOpen: (id: ID) => void; onEdit: () => void; onSend: () => void; onPhone: () => void }
 
 export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPay, onPhone }: RecordProps & { onPay: () => void }) {
-  const invoices = useStore((s) => s.invoices), v = invoices.find((x) => x.id === id), account = useStore((s) => s.account), contact = useStore((s) => s.contacts.find((c) => c.id === v?.contactId)), sentBy = useSentBy(id), [gone, setGone] = useState(false);
+  const invoices = useStore((s) => s.invoices), v = invoices.find((x) => x.id === id), account = useStore((s) => s.account), contact = useStore((s) => s.contacts.find((c) => c.id === v?.contactId)), sentBy = useSentBy(id), billFields = useStore((s) => s.billFields), [gone, setGone] = useState(false);
   if (!v) return null;
   const due = dueOf(v), came = cameIn(v), open = v.status !== 'paid', pays = paymentsOf(v), parts = v.part ? invoices.filter((x) => x.part?.of === v.part!.of).sort((a, b) => a.part!.no - b.part!.no) : [];
   return (
@@ -34,11 +37,11 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
         {open && <Button variant="secondary" data-tour="payments.edit" onClick={onEdit}><Pencil size={15} />Edit</Button>}
         {open && <Button variant={v.status === 'draft' ? 'primary' : 'secondary'} data-tour="payments.send" onClick={onSend}>{v.status === 'draft' ? <Send size={15} /> : <Bell size={15} />}{v.status === 'draft' ? 'Send' : 'Remind'}</Button>}
         {open && <Button variant={v.status === 'draft' ? 'secondary' : 'primary'} data-tour="payments.recordPayment" onClick={onPay}><Banknote size={16} />Record a payment</Button>}
-        <Dots items={[{ label: 'Copy', icon: Copy, onPress: () => onOpen(copyInvoice(v).id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
+        <Dots items={[{ label: 'Copy', icon: Copy, onPress: () => onOpen(copyInvoice(v).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('invoice', id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
       </RecordTop>
       <Two
         narrow={narrow}
-        main={<Sheet live account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact, items: v.lineItems, subtotal: v.subtotal, tax: v.tax, taxed: v.taxed, total: v.total, issued: v.issuedAt, until: v.dueAt, note: v.note, late: v.late, lateFee: v.lateFee, tip: v.tip, files: v.files, came, stamp: v.status === 'paid' ? 'Paid' : undefined, stampAt: v.paidAt, part: v.part ? `Part ${v.part.no} of ${v.part.all}` : undefined }} />}
+        main={<Sheet live account={account} bill={{ kind: 'invoice', number: v.number, name: v.name ?? '', contact, items: v.lineItems, subtotal: v.subtotal, tax: v.tax, taxed: v.taxed, total: v.total, issued: v.issuedAt, until: v.dueAt, note: v.note, late: v.late, lateFee: v.lateFee, tip: v.tip, files: v.files, fields: fieldsOn(billFields, 'invoice', v.fields), came, stamp: v.status === 'paid' ? 'Paid' : undefined, stampAt: v.paidAt, part: v.part ? `Part ${v.part.no} of ${v.part.all}` : undefined }} />}
         side={<>
           <Box title="Payment" right={<Pill state={invoiceState(v)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink" data-tour="payments.due"><Cents words={cash(open ? due : v.total)} /></p>
@@ -53,10 +56,11 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
             </Box>
           )}
           {open && <Off invoice={v} />}
+          <Ahead id={id} />
           <Own on="invoices" id={id} />
           <Happened list={[
             { at: v.issuedAt, words: v.link ? 'Bought over a payment link' : 'Made', icon: CirclePlus }, { at: v.sentAt, words: `Sent${sentBy(v.sentAt)}`, icon: Send }, { at: v.seenAt, words: 'Customer opened it', icon: Eye },
-            ...(v.reminders ?? []).map((at) => ({ at, words: `Reminder sent${sentBy(at)}`, icon: Bell })), ...pays.flatMap((p) => (p.back ? [{ at: p.back.at, words: `${cash(p.back.amount)} went back to the customer`, icon: Undo2 }] : [])), ...pays.map((p) => ({ at: p.at, words: `${cash(p.amount)} paid by ${HOW[p.how].toLowerCase()}`, icon: Banknote, good: true })), { at: v.stoppedAt, words: 'Stopped repeating', icon: CirclePlus },
+            ...(v.reminders ?? []).map((at) => ({ at, words: `Reminder sent${sentBy(at)}`, icon: Bell })), ...pays.flatMap((p) => (p.back ? [{ at: p.back.at, words: `${cash(p.back.amount)} went back to the customer`, icon: Undo2 }] : [])), ...pays.map((p) => ({ at: p.at, words: `${cash(p.amount)} paid by ${HOW[p.how].toLowerCase()}`, icon: Banknote, good: true })), { at: v.stoppedAt, words: 'Stopped repeating', icon: CirclePlus }, { at: v.fail?.at, words: 'The card didn\'t go through', icon: CreditCard }, ...(v.fail?.tries ?? []).map((at, i, l) => ({ at, words: v.fail!.over === 'paid' && i === l.length - 1 ? 'The card was tried again, it went through' : 'The card was tried again, it didn\'t go through', icon: CreditCard })),
           ]} />
           <CustomerBox id={v.contactId} />
         </>}

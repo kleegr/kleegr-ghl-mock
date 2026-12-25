@@ -19,6 +19,7 @@ import { Dots } from '@/modules/office/kit';
 import { spoken } from '@/store/base';
 import { cx, moneyCents } from '@/utils';
 import { ownerOf } from '../deals';
+import { colorOf, lightOf } from '../paint';
 import type { Part } from './DealWindow';
 import { SIGN } from './FieldSide';
 import { Label } from './Label';
@@ -49,12 +50,13 @@ export function Board(p: BoardProps) {
 function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut: boolean; onShut: () => void }) {
   const { isOver, setNodeRef } = useDroppable({ id: stage.id });
   const mine = p.deals.filter((o) => o.stageId === stage.id);
+  const color = colorOf(p.pipeline, stage), tint = p.pipeline.paint === 'tint' && color ? { backgroundColor: lightOf(color), borderTopColor: color } : undefined, dot = p.pipeline.paint === 'dot' && color ? <i data-dot aria-hidden className="mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} /> : null;
   const sum = moneyCents(mine.reduce((n, o) => n + o.monetaryValue, 0));
-  if (shut) return <button ref={setNodeRef} data-id={stage.id} onClick={onShut} aria-label={`Open ${stage.name}`} className={cx('flex w-11 shrink-0 flex-col items-center gap-3 rounded border border-t-2 border-line border-t-[#e0e0e0] bg-surface py-3 text-ink hover:bg-surface-sunken', isOver && '!border-brand')}><ChevronRight size={16} /><span className="text-sm font-semibold [writing-mode:vertical-rl]">{stage.name}</span><span className="text-xs text-ink-gray">{mine.length}</span></button>;
+  if (shut) return <button ref={setNodeRef} data-id={stage.id} onClick={onShut} aria-label={`Open ${stage.name}`} className={cx('flex w-11 shrink-0 flex-col items-center gap-3 rounded border border-t-2 border-line border-t-[#e0e0e0] bg-surface py-3 text-ink hover:bg-surface-sunken', isOver && '!border-brand')}><ChevronRight size={16} />{color && <i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />}<span className="text-sm font-semibold [writing-mode:vertical-rl]">{stage.name}</span><span className="text-xs text-ink-gray">{mine.length}</span></button>;
   return (
     <section data-tour="opportunities.stageColumn" data-id={stage.id} aria-label={stage.name} className="flex w-[305px] shrink-0 flex-col">
-      <header className="mb-3 h-[58px] shrink-0 rounded-b border-x border-b border-t-2 border-line border-t-[#e0e0e0] bg-surface px-2 pt-2 shadow-xs">
-        <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button></p>
+      <header style={tint} className="mb-3 h-[58px] shrink-0 rounded-b border-x border-b border-t-2 border-line border-t-[#e0e0e0] bg-surface px-2 pt-2 shadow-xs">
+        <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{dot}{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button></p>
         <p className="text-xs text-ink-gray">{mine.length} <span data-word>{mine.length === 1 ? "opportunity" : "opportunities"}</span> <span data-sum className="ml-1.5 font-medium text-ink">{/\.00$/.test(sum) ? <>{sum.slice(0, -3)}<span data-cents>.00</span></> : sum}</span></p>
       </header>
       <div ref={setNodeRef} className={cx('min-h-0 flex-1 space-y-2 overflow-y-auto rounded-lg pb-2', isOver && 'bg-brand-soft ring-1 ring-inset ring-brand/40')}>
@@ -73,12 +75,12 @@ function Card(p: BoardProps & { deal: Opportunity }) {
   const o = p.deal, on = p.chosen.includes(o.id);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: o.id });
   // it just came in from the phone
-  const lit = useLit((x) => x.card === o.id), box = useRef<HTMLDivElement | null>(null);
+  const tint = p.pipeline.paint === 'tint' && o.status === 'open' ? colorOf(p.pipeline, p.pipeline.stages.find((x) => x.id === o.stageId) ?? p.pipeline.stages[0]) : undefined, lit = useLit((x) => x.card === o.id), box = useRef<HTMLDivElement | null>(null);
   useEffect(() => { if (lit) box.current?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, [lit, o.stageId]);
   return (
     <div
       ref={(e) => { setNodeRef(e); box.current = e; }} {...attributes} {...listeners} data-id={o.id} data-tour="opportunities.card" aria-label={`Open ${o.name}`}
-      onClick={() => p.onOpen(o.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) p.onOpen(o.id); }}
+      style={tint ? { backgroundColor: lightOf(tint, 0.07) } : undefined} onClick={() => p.onOpen(o.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) p.onOpen(o.id); }}
       className={cx('group relative cursor-pointer rounded-lg border shadow-[0_1px_3px_rgba(16,24,40,0.12)] outline-none focus-visible:border-brand', isDragging && 'opacity-40', lit && 'kl-come', on || lit ? 'border-brand' : 'border-line', o.status === 'won' ? 'bg-[#e8f5e9]' : o.status === 'lost' ? 'bg-[#fef3f2]' : 'bg-surface')}
     >
       <Body {...p} />

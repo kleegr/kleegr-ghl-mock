@@ -8,6 +8,7 @@ import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { cx } from '@/utils';
 import type { Contact, User } from '@/types';
+import { Picture } from './Pictures';
 import { nameOf, type Look } from './words';
 
 /** On a big standing screen the whole page is drawn larger. What the browser measures has to be divided by this. */
@@ -16,7 +17,7 @@ export const scale = () => { const b = document.body; return b.getBoundingClient
 export const Pill = ({ look, className }: { look: Look; className?: string }) => <span className={cx('inline-flex h-6 items-center whitespace-nowrap rounded-full px-2 text-13 font-medium', look.cls, className)}>{look.label}</span>;
 export const Dot = ({ color, className }: { color: string; className?: string }) => <i className={cx('inline-block h-2 w-2 shrink-0 rounded-full', className)} style={{ background: color }} />;
 /** A worker's round initials in his own color. */
-export const Face = ({ user, size = 24 }: { user?: User; size?: number }) => (
+export const Face = ({ user, size = 24 }: { user?: User; size?: number }) => user?.photo ? <span className="inline-grid shrink-0 rounded-full" style={{ boxShadow: `0 0 0 ${size > 40 ? 3 : 2}px ${user.avatarColor}` }}><Picture id={user.photo} size={size} round /></span> : (
   <span className="inline-grid shrink-0 place-items-center rounded-full font-semibold text-white" style={{ width: size, height: size, fontSize: size < 28 ? 10 : size < 30 ? 12 : 13, background: user?.avatarColor ?? '#98a2b3' }} aria-hidden>{user ? user.name.split(' ').map((w) => w[0]).slice(0, 2).join('') : '?'}</span>
 );
 

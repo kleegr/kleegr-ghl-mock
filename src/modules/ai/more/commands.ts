@@ -10,6 +10,7 @@ import { usedAi } from '@/store/ai';
 import type { StoreState } from '@/store/useStore';
 import type { Call, ChatAgent, FlowStep, VoiceAgent } from '@/types';
 import { fullName } from '@/utils';
+import { aiFor } from '@/modules/contacts/more/switches';
 import { nameOf } from '../askRead';
 import { askPrice } from '../pick';
 import { atHour, onDate } from '../parts';
@@ -131,6 +132,6 @@ const deeper: Command[] = [
     } },
   ...on('agent', (c) => chat(c), about('actions of the chat agent', rows<AgentAct>({ area: 'action', kind: acts, screen: CHATS, like: '"the tags", "the ones that are off"', line: (x, s) => `${actTitle(s, x)}, ${actWhen(x).replace(/^When: /, 'when ').replace(/^As/, 'as')}${x.on ? '' : ', off for now'}`, set: { when: ['', (v) => ({ when: caseOf(v) })], what: ['the field, automation, tag or to do', (v, x, c) => ({ what: actWhat(c.store(), x.kind, v) })], on: ['on or off', (v) => ({ on: !off(v) })] }, put: (c, id, p) => c.store().changeIn('agentActs', id, p), drop: (c, id) => c.store().dropFrom('agentActs', id) }))),
   { name: 'agent.quiet', does: 'the AI keeps quiet with one customer and a person answers, or may answer that customer again', needs: { who: 'the customer', 'again?': 'yes, to let it answer again' }, screen: CHATS,
-    async run(a, c) { const l = whom(c, str(a.who)), again = yes(a.again), g = chat(c); if (!l.length) throw new Problem('With whom?'); l.forEach((p) => { const s = c.store(), b = s.botStops.filter((x) => x.contactId === p.id); if (again) b.forEach((x) => s.dropFrom('botStops', x.id)); else if (!b.length) s.addTo('botStops', { contactId: p.id, agentId: g.id, at: nowIso(), why: 'You said so' }); }); await focus(c, 'agent', g.id, { text: g.name }); return { did: again ? `${g.name} answers ${people(l)} again` : `${g.name} keeps quiet with ${people(l)}, a person answers`, point: again ? 'ai.actions' : 'ai.quiet' }; } },
+    async run(a, c) { const l = whom(c, str(a.who)), again = yes(a.again), g = chat(c); if (!l.length) throw new Problem('With whom?'); if (again) aiFor(l.map((p) => p.id), true); l.forEach((p) => { const s = c.store(), b = s.botStops.filter((x) => x.contactId === p.id); if (again) b.forEach((x) => s.dropFrom('botStops', x.id)); else if (!b.length) s.addTo('botStops', { contactId: p.id, agentId: g.id, at: nowIso(), why: 'You said so' }); }); await focus(c, 'agent', g.id, { text: g.name }); return { did: again ? `${g.name} answers ${people(l)} again` : `${g.name} keeps quiet with ${people(l)}, a person answers`, point: again ? 'ai.actions' : 'ai.quiet' }; } },
 ];
 export const commands: Command[] = [...own(deeper), ...own(asks)];
