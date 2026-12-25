@@ -48,6 +48,7 @@ export function Low() {
         <button type="button" className="l4-btn" data-tour="frame.trade" style={{ top: wide ? (H - row) / 2 : foot, left: phone ? 50 : 70 }} {...byPress(() => setOpen(true))}>{mine?.short ?? 'my business'}<ChevronDown /></button>
         <button type="button" className="l4-btn l4-demo" data-tour="frame.demo" style={{ top: wide ? (H - row) / 2 : foot, right: phone ? 50 : 70 }} {...byPress(demo)}>{phone ? 'get a demo' : 'schedule a demo'}</button>
         {!wide && !talks() && <button type="button" className="l4-talk" aria-label="talk to me" style={{ top: (phone ? side + 75 : foot + row / 2) - 75, left: ball - 75 }} {...byPress(begin)} />}
+        {/* his word of Dec 25, 1:42 PM: "some text on it, like Talk to me". Only until the first press. */!wide && phase === 'first' && !talks() && !hears && <span className="l4-say" data-phone={phone || undefined} style={phone ? { top: side + 25, left: 226 } : { top: foot + row + 14, left: 340 }} {...(phone ? byPress(begin) : {})}>talk to me</span>}
       </>}
       {open && <div className="l4-pop" role="dialog" aria-label="my business" style={{ height: phone ? H - 60 : last }}>
         <h2>my business</h2><button type="button" aria-label="close" className="l4-shut" {...byPress(() => setOpen(false))}><X /></button>
