@@ -19,6 +19,14 @@
     if (on || was) { const n = h.now(); tell({ k: 'ear', on, level: n.level, talks: n.open }); } if (on !== was) tell({ k: 'talks', on }); was = on;
   }, 120);
 
+  /* ── design C draws its light, but nobody can press it there: a press on it, and holding it, goes to the assistant's own ball ── */
+  const css = document.createElement('style'); css.textContent = 'html.kl-frame:has(.fr-keys) .kl-says{opacity:0!important;pointer-events:none}#kl-tab.ph{position:fixed!important;inset:auto auto 0 330px!important;width:420px!important;height:190px!important;transform:none!important;border-radius:210px 210px 0 0!important;background:none!important;display:block!important;touch-action:none;cursor:pointer}html:has(.fr-keys) #kl-tab.ph,html:has(.fr-quiet) #kl-tab.ph,html:has(.kl-says) #kl-tab.ph{display:none!important}'; document.documentElement.append(css);
+  const light = setInterval(() => {
+    const orb = document.querySelector('#kl-ai .orb'); if (!orb || !talk()) return; if (document.querySelector('.fr-low:not(.ca-low)')) { clearInterval(light); return; } if (!document.querySelector('.ca-sun')) return; clearInterval(light);
+    const b = document.createElement('div'); b.id = 'kl-tab'; b.className = 'ph'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Talk'); document.documentElement.append(b);
+    b.onpointerdown = (e) => { try { b.setPointerCapture(e.pointerId); } catch { /* made by hand */ } orb.onpointerdown(e); }; b.onpointerup = b.onpointercancel = (e) => orb.onpointerup(e);
+  }, 200);
+
   /* ── signing up ── */
   const times = () => { const l = []; for (let d = 1; l.length < 40; d++) { const t = new Date(Date.now() + d * 864e5); if (t.getDay() < 1 || t.getDay() > 4) continue; for (const h of [10, 10.5, 11, 13, 13.5, 14, 15, 15.5]) { const x = new Date(t); x.setHours(Math.floor(h), h % 1 ? 30 : 0, 0, 0); l.push(x.toISOString()); } } return l; };
   const door2 = setInterval(() => { if (!window.kleegrClose) return; clearInterval(door2); window.kleegrClose.use(async (o) => { await new Promise((y) => setTimeout(y, 600)); if (o.do === 'times') return { ok: true, times: times() }; if (o.do === 'look') return { ok: false, why: 'off' }; tell({ k: 'nothing' }); return { ok: true, at: o.at }; }); }, 20);
@@ -33,7 +41,7 @@
   });
   // two fingers bring it closer. While it's closer, one finger moves the picture; a tap still presses, and a finger that holds the ball stays on it
   let two = null, one = null, moved = false;
-  const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); }, o = { capture: true, passive: false }, ball = (e) => e.target instanceof Element && !!e.target.closest('#kl-ai .orb');
+  const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); }, o = { capture: true, passive: false }, ball = (e) => e.target instanceof Element && !!e.target.closest('#kl-ai .orb,#kl-tab.ph');
   const both = (t) => ({ d: Math.hypot(t[0].screenX - t[1].screenX, t[0].screenY - t[1].screenY), x: (t[0].screenX + t[1].screenX) / 2, y: (t[0].screenY + t[1].screenY) / 2, cx: (t[0].clientX + t[1].clientX) / 2, cy: (t[0].clientY + t[1].clientY) / 2 });
   addEventListener('touchstart', (e) => { if (e.touches.length === 2) { two = both(e.touches); one = null; moved = true; tell({ k: 'two', x: two.cx, y: two.cy }); stop(e); } else if (e.touches.length === 1) { moved = false; one = closer && !ball(e) ? { x: e.touches[0].screenX, y: e.touches[0].screenY } : null; } }, o);
   addEventListener('touchmove', (e) => {
