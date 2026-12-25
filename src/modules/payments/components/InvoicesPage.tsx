@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Banknote, Bell, Copy, FilePlus2, FileText, LayoutTemplate, Pencil, ReceiptText, Repeat, Send, Settings, Smartphone, Split, Trash2, Upload } from 'lucide-react';
+import { Banknote, Bell, CircleDollarSign, CirclePercent, Copy, Download, FileText, LayoutTemplate, Pencil, ReceiptText, Repeat, Send, Settings, Smartphone, Split, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { cameIn, dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
@@ -9,7 +9,7 @@ import { cash, day, invoiceState, isLate, isOpen, nameOf } from '../lib/words';
 import { keep as keepThere, useKept } from '../lib/useKept';
 import { useGo } from '@/components/shell/useGo';
 import { copyInvoice, DeleteInvoice } from './InvoiceRecord';
-import { fromKept, ImportBills, keep, NewMenu, PickTemplate } from '../more/Open';
+import { ImportBills, keep, NewMenu } from '../more/Open';
 import { Bar, CELL, Cents, Dates, Dots, Filters, Find, inside, Nothing, PageTop, Person, Pill, RoundIcon, ROW, SaveList, SumCard, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
 
 type Group = 'draft' | 'due' | 'paid' | 'late';
@@ -22,7 +22,7 @@ export const OWING: InvoiceView = { ...ALL, groups: ['due', 'late'], sort: { key
 interface Props { onOpen: (id: ID) => void; onNew: (o?: { every?: Invoice['recurring']; template?: ID }) => void; onEdit: (id: ID) => void; onSend: (id: ID) => void; onPay: (id: ID) => void; onPhone: (id: ID) => void; onSettings: () => void }
 
 export function InvoicesPage(on: Props) {
-  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>(), [win, setWin] = useState<'import' | 'template'>();
+  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>(), [win, setWin] = useState<'import'>();
   const put = (p: Partial<InvoiceView>) => { setView({ ...view, only: undefined, ...p }); pages.toFirst(); };
 
   const rows = useMemo(() => {
@@ -43,7 +43,7 @@ export function InvoicesPage(on: Props) {
     <div className="space-y-6 p-4 md:p-6">
       <PageTop title="Invoices" line="Create and manage all invoices generated for your business">
         <Button variant="secondary" size="lg" onClick={on.onSettings} data-tour="payments.settings"><Settings size={17} />Settings</Button>
-        <NewMenu tour="payments.createInvoice" list={[{ name: 'New Invoice', line: 'Send a one-time invoice to the customer right away.', icon: FilePlus2, run: () => on.onNew(), tour: 'payments.newInvoice' }, { name: 'New Recurring Invoice', line: 'Send a recurring invoice to the customer at scheduled intervals.', icon: Repeat, run: () => on.onNew({ every: 'monthly' }), tour: 'payments.newRecurring' }, { name: 'Import Invoices using CSV', line: 'Import existing invoices from other softwares', icon: Upload, run: () => setWin('import'), tour: 'payments.importBills' }, fromKept('invoice', () => setWin('template'))]} />
+        <NewMenu tour="payments.createInvoice" list={[{ name: 'New Invoice', line: 'Send a one-time invoice to the customer right away.', icon: CircleDollarSign, run: () => on.onNew(), tour: 'payments.newInvoice' }, { name: 'New Recurring Invoice', line: 'Send a recurring invoice to the customer at scheduled intervals.', icon: CirclePercent, run: () => on.onNew({ every: 'monthly' }), tour: 'payments.newRecurring' }, { name: 'Import Invoices using CSV', line: 'Import existing invoices from other softwares', icon: Download, run: () => setWin('import'), tour: 'payments.importBills' }]} />
       </PageTop>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-tour="payments.summary">
         {cards.map((c) => { const alone = view.groups.length === 1 && view.groups[0] === c.id; return <SumCard key={c.id} id={c.id} label={c.label} value={cash(c.value)} on={alone} onPress={() => put({ groups: alone ? [] : [c.id] })} />; })}
@@ -51,7 +51,7 @@ export function InvoicesPage(on: Props) {
       <TableCard data-tour="payments.invoiceList">
         <Bar>
           <Dates value={view.span} onChange={(span) => put({ span })} />
-          <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-[320px]">
             <Find value={view.find} onChange={(find) => put({ find })} label="Search invoices" />
             <Filters count={count} onClear={() => put({ groups: [], modes: [], repeats: false, min: '', max: '' })}>
               <Ticks title="Invoice Status" options={[{ id: 'draft', label: 'Draft' }, { id: 'due', label: 'Due' }, { id: 'late', label: 'Overdue' }, { id: 'paid', label: 'Paid' }]} value={view.groups} onChange={(groups) => put({ groups })} />
@@ -61,12 +61,12 @@ export function InvoicesPage(on: Props) {
           </div>
         </Bar>
         <Table>
-          <thead><tr><Th by="name" {...th}>Invoice Name</Th><Th by="number" {...th} className="hidden md:table-cell">Invoice Number</Th><Th by="customer" {...th} className="hidden sm:table-cell">Customer</Th><Th by="issued" {...th} className="hidden lg:table-cell">Issue Date</Th><Th by="amount" {...th}>Amount</Th><Th by="status" {...th}>Status</Th><Th className="w-12 px-0" /></tr></thead>
+          <thead><tr><Th by="name" {...th}>Invoice Name</Th><Th by="number" {...th} className="hidden w-[15.2%] md:table-cell">Invoice Number</Th><Th by="customer" {...th} className="hidden w-[20.9%] sm:table-cell">Customer</Th><Th by="issued" {...th} className="hidden w-[11%] lg:table-cell">Issue Date</Th><Th by="amount" {...th} className="w-[12.3%]">Amount</Th><Th by="status" {...th} className="w-[12.3%]">Status</Th><Th className="w-12 px-0" /></tr></thead>
           <tbody>
             {!rows.length && <Nothing cols={7} title="No data found" line={invoices.length ? 'Nothing fits this search.' : 'Press New to make the first one.'} />}
             {pages.shown.map((v, i) => (
               <tr key={v.id} data-id={v.id} data-tour="payments.invoiceRow" onClick={() => on.onOpen(v.id)} className={cx(ROW)}>
-                <td className={cx(CELL, 'max-w-0 w-[34%]')}><span className="flex min-w-0 items-center gap-3"><RoundIcon /><span className="min-w-0"><button type="button" className="block max-w-full truncate text-left text-sm font-medium text-ink">{v.name}</button><span data-who className="flex items-center gap-1 text-xs text-ink-gray sm:hidden">{nameOf(contacts, v.contactId)}</span>{(v.part || v.recurring) && <span className="hidden items-center gap-1 text-xs text-ink-gray sm:flex">{v.part ? <><Split size={12} />{v.part.no} of {v.part.all}</> : <><Repeat size={12} />{v.stoppedAt ? 'Stopped' : v.recurring === 'weekly' ? 'Every week' : v.recurring === 'yearly' ? 'Every year' : 'Every month'}</>}</span>}</span></span></td>
+                <td className={cx(CELL, 'max-w-0 w-[28.3%]')}><span className="flex min-w-0 items-center gap-3"><RoundIcon /><span className="min-w-0"><button type="button" className="block max-w-full truncate text-left text-sm font-medium text-ink">{v.name}</button><span data-who className="flex items-center gap-1 text-xs text-ink-gray sm:hidden">{nameOf(contacts, v.contactId)}</span>{(v.part || v.recurring) && <span className="hidden items-center gap-1 text-xs text-ink-gray sm:flex">{v.part ? <><Split size={12} />{v.part.no} of {v.part.all}</> : <><Repeat size={12} />{v.stoppedAt ? 'Stopped' : v.recurring === 'weekly' ? 'Every week' : v.recurring === 'yearly' ? 'Every year' : 'Every month'}</>}</span>}</span></span></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{v.number}</td>
                 <td className={cx(CELL, 'hidden sm:table-cell')}><Person name={nameOf(contacts, v.contactId)} /></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted lg:table-cell')}>{day(v.issuedAt)}</td>
@@ -85,7 +85,6 @@ export function InvoicesPage(on: Props) {
         {pages.foot}
       </TableCard>
       {win === 'import' && <ImportBills onClose={() => setWin(undefined)} onDone={() => { setWin(undefined); setView({ ...ALL, sort: { key: 'number', down: true } }); pages.toFirst(); }} />}
-      {win === 'template' && <PickTemplate kind="invoice" onClose={() => setWin(undefined)} onPick={(template) => on.onNew({ template })} />}
       {del && <DeleteInvoice invoice={del} onNo={() => setGone(undefined)} onDone={() => setGone(undefined)} />}
     </div>
   );

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarRange, ChevronDown, ChevronRight, Clock, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
+import { CalendarRange, ChevronDown, ChevronRight, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, History, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Stars } from '@/components/shell/TopBar';
 import { Modal } from '@/components/ui/Modal';
@@ -28,7 +28,7 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
   const navigate = useNavigate(), workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
   const switchWorkflow = useStore((s) => s.switchWorkflow), copyWorkflow = useStore((s) => s.copyWorkflow), updateWorkflow = useStore((s) => s.updateWorkflow);
   const prefs = useStore((s) => s.prefs), all = useMemo(() => ({ prefs }), [prefs]), [ai] = usePref('automation.ai', true);
-  const kept = useKept(), { folder, show } = useListAt(), setFolder = (f: string) => useListAt.setState({ folder: f }), setShow = (x: Show) => useListAt.setState({ show: x }), [naming, setNaming] = useState<'folder' | null>(null), [order, setOrder] = useState<'new' | 'name'>('new'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
+  const kept = useKept(), { folder, show } = useListAt(), setFolder = (f: string) => useListAt.setState({ folder: f }), setShow = (x: Show) => useListAt.setState({ show: x }), [naming, setNaming] = useState<'folder' | null>(null), [order, setOrder] = useState<'new' | 'name'>('name'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
   const [words, setWords] = useState(''), [page, setPage] = useState(0), [side, setSide] = useState<'filter' | 'new' | 'list' | null>(null), [rules, setRules] = useState<FlowRule[]>([]), [listId, setListId] = useState(''), [moving, setMoving] = useState<ID[] | null>(null);
   const [making, setMaking] = useState<'new' | 'ai' | 'campaign' | null>(null), [menu, setMenu] = useState(false), [size, setSize] = useState(PAGE), own = useStore((s) => s.lists), campaigns = useStore((s) => s.campaigns), [renaming, setRenaming] = useState<{ id: ID; name: string } | null>(null), [deleting, setDeleting] = useState<Workflow | null>(null);
 
@@ -43,11 +43,11 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
   useShut(menu, () => setMenu(false));
   const tabs: [Show, string][] = [['all', 'All workflows'], ['review', `Needs review (${review.length})`], ['deleted', 'Deleted']];
   const drop = (w: Workflow) => putAway(w.id);
-  const big = 'h-10 rounded-lg px-4 text-[15px]';
+  const big = '!h-10 rounded-lg px-4 text-[15px]';
 
   return (
     <div className="flex h-full min-h-0">
-      <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-10 pt-6">
+      <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-10 pt-[31px]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <h1 className="mr-auto text-[28px] font-medium leading-9 text-ink">Workflows list</h1>
           <div className="flex flex-wrap items-center gap-2">
@@ -76,7 +76,7 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
             <button type="button" onClick={() => { workflows.filter((w) => sel.includes(w.id) && w.triggers?.length && w.steps?.length).forEach((w) => switchWorkflow(w.id, true)); setSel([]); }}><Power size={15} />Publish</button><button type="button" onClick={() => { sel.forEach((id) => switchWorkflow(id, false)); setSel([]); }}>Switch off</button><button type="button" className="!text-[#b42318]" onClick={() => { workflows.filter((w) => sel.includes(w.id)).forEach(drop); setSel([]); }}><Trash2 size={15} />Delete</button>
           </span>}
           <button type="button" onClick={() => void startWeek(null)} disabled={!on || !!week} data-tour="automations.week" aria-label="See a week go by" title="See a week go by" className="ml-auto grid h-9 w-10 place-items-center rounded-lg border border-line-strong text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle"><CalendarRange size={16} /></button>
-          <span className="flex overflow-hidden rounded-lg border border-line-strong">{([['new', Clock, 'Last changed first'], ['name', List, 'By name']] as const).map(([k, I, label]) => <button key={k} type="button" aria-label={label} title={label} aria-pressed={order === k} onClick={() => setOrder(k)} className={cx('grid h-[34px] w-10 place-items-center text-ink-strong', order === k && 'bg-surface-behind')}><I size={16} /></button>)}</span>
+          <span className="flex overflow-hidden rounded-lg border border-line-strong">{([['new', History, 'Last changed first'], ['name', List, 'By name']] as const).map(([k, I, label]) => <button key={k} type="button" aria-label={label} title={label} aria-pressed={order === k} onClick={() => setOrder(k)} className={cx('grid h-[34px] w-10 place-items-center text-ink-strong', order === k && 'bg-surface-behind')}><I size={16} /></button>)}</span>
           <label className="relative w-full max-w-[260px]">
             <span className="sr-only">Search workflows</span><Search size={16} className="pointer-events-none absolute left-3 top-2.5 text-ink-gray" />
             <input value={words} onChange={(e) => { setWords(e.target.value); setPage(0); }} placeholder="Search" className="h-9 w-full rounded-lg border border-line-strong bg-surface pl-9 pr-3 text-sm outline-none placeholder:text-ink-gray focus:border-brand focus:ring-2 focus:ring-brand/20" />
@@ -86,12 +86,12 @@ export function WorkflowsList({ onOpen, missing }: { onOpen: (id: ID, part?: str
         {show === 'all' && !asked && <p className="mb-1.5 mt-5 flex items-center gap-1.5 px-4 text-sm text-ink">{folder ? <><button type="button" onClick={() => setFolder('')} className="text-ink-gray hover:text-ink">Home</button><ChevronRight size={14} className="text-ink-subtle" />{folder}</> : 'Home'}</p>}
         <div className={cx('rounded-lg border border-line max-[760px]:overflow-x-auto', (show !== 'all' || asked > 0) && 'mt-4')} data-tour="automations.list">
           <table className="w-full table-fixed border-collapse text-sm max-[760px]:min-w-[720px]">
-            <colgroup><col className="w-[62px]" /><col /><col className="w-[108px]" /><col className="w-[96px] xl:w-[110px]" /><col className="w-[92px] xl:w-[110px]" /><col className={cx('hidden w-[120px] xl:w-[142px]', !week && 'md:table-column')} /><col className={cx('hidden w-[142px]', !week && 'lg:table-column')} /><col className="w-[72px]" /><col className="w-[52px]" /></colgroup>
+            <colgroup><col className="w-[62px]" /><col /><col className="w-[108px] xl:w-[110px]" /><col className="w-[96px] xl:w-[139px]" /><col className="w-[92px] xl:w-[139px]" /><col className={cx('hidden w-[120px] xl:w-[180px]', !week && 'md:table-column')} /><col className={cx('hidden w-[142px] xl:w-[180px]', !week && 'lg:table-column')} /><col className="w-[52px] xl:w-12" /><col className="w-[52px] xl:w-12" /></colgroup>
             <thead><tr className="border-b border-line text-left text-[13px] text-ink-muted [&>th]:bg-surface-sunken [&>th]:font-medium">
               <th className="h-10 rounded-tl-lg pl-5"><span className="flex items-center gap-2.5"><input type="checkbox" className="tick" aria-label="Choose all" checked={rows.length > 0 && rows.every((w) => sel.includes(w.id))} onChange={(e) => setSel(e.target.checked ? rows.map((w) => w.id) : [])} /><ChevronDown size={13} /></span></th><th className="px-3">Name</th><th className="px-3">Status</th><th className="px-3">Total enrolled</th><th className="px-3">Active enrolled</th><th className={cx('hidden px-3', !week && 'md:table-cell')}>Last updated</th><th className={cx('hidden px-3', !week && 'lg:table-cell')}>Created on</th><th className="px-1"><span className="flex items-center gap-1">Stats<Info size={13} /></span></th><th className="rounded-tr-lg"><span className="sr-only">More</span></th>
             </tr></thead>
             <tbody>
-              {folders.map((f) => <tr key={f} data-id={f} onClick={() => setFolder(f)} className="h-[56px] cursor-pointer border-b border-line hover:bg-surface-sunken"><td /><td colSpan={7} className="px-3"><span className="flex items-center gap-2 text-ink"><Folder size={17} className="text-ink-strong" />{f}<span className="text-13 text-ink-gray">{workflows.filter((w) => kept.of[w.id] === f).length}</span></span></td><td className="pr-2 text-right"><Dots label={`More for ${f}`} items={[{ label: 'Delete folder', icon: Trash2, bad: true, run: () => keep({ folders: kept.folders.filter((x) => x !== f), of: Object.fromEntries(Object.entries(kept.of).filter(([, v]) => v !== f)) }) }]} /></td></tr>)}
+              {folders.map((f) => { const inside = workflows.filter((w) => kept.of[w.id] === f), days = inside.map((w) => w.lastUpdatedAt ?? '').sort(), made = inside.map((w) => w.createdAt ?? w.lastUpdatedAt ?? '').sort(); return <tr key={f} data-id={f} onClick={() => setFolder(f)} className="h-[56px] cursor-pointer border-b border-line hover:bg-surface-sunken"><td /><td colSpan={4} className="px-3"><span className="flex items-center gap-2 text-ink"><Folder size={17} className="text-ink-strong" />{f}<span className="text-13 text-ink-gray">{inside.length}</span></span></td><td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'md:table-cell')}>{longDate(days[days.length - 1])}</td><td className={cx('hidden px-3 text-[13px] text-ink-gray', !week && 'lg:table-cell')}>{longDate(made[0])}</td><td /><td className="pr-2 text-right"><Dots label={`More for ${f}`} items={[{ label: 'Delete folder', icon: Trash2, bad: true, run: () => keep({ folders: kept.folders.filter((x) => x !== f), of: Object.fromEntries(Object.entries(kept.of).filter(([, v]) => v !== f)) }) }]} /></td></tr>; })}
               {rows.map((w, i) => {
                 const n = numbers.get(w.id) ?? { all: 0, now: 0 }, live = w.status === 'published', empty = !w.triggers?.length || !w.steps?.length, gone = show === 'deleted';
                 return [

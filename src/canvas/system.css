@@ -8,6 +8,8 @@ html.kl-sys [data-shell] *{scrollbar-width:none}
 /* the light on what's changing (Light.tsx): seen from a few steps away. On a phone the desktop is small, so its line is thicker */
 .sy-light{position:absolute;z-index:41;pointer-events:none;border-radius:12px;background:rgb(140 38 242/.05);box-shadow:0 0 0 var(--sy-line,4px) #8c26f2,0 12px 36px -8px rgb(76 29 149/.5);opacity:0;transition:opacity .35s ease}.sy-light[data-on]{opacity:1}html.kl-phone{--sy-line:7px}
 .sy-light u{position:absolute;inset:0;border-radius:inherit;animation:sy-wave .85s .3s ease-out 2 both}@keyframes sy-wave{from{box-shadow:0 0 0 0 rgb(140 38 242/.5)}to{box-shadow:0 0 0 46px rgb(140 38 242/0)}}html.kl-calm .sy-light u{animation-iteration-count:1}
+/* a slow screen: around the ball only its glow breathes (src/low) */
+html.kl-calm .lo-wave{display:none}html.kl-calm :is(.lo-bead,.lo-floor){animation:none}
 
 /* the talk, under it: src/low. What stands here is for a glass that's wider than high (low/Strip.tsx) */
 html.kl-frame.kl-sys{--fr-ball-z:.4}
