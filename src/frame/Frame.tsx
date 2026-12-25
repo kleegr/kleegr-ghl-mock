@@ -12,7 +12,7 @@ import { Low } from './Low';
 import { Pen } from './pen';
 import { Place } from './Place';
 import { Away } from './Away';
-import { canvas, useCanvas } from '@/canvas/state';
+import { canvas, stay, useCanvas } from '@/canvas/state';
 import { touch } from '@/visit/touch';
 import { Alone, useAlone } from './alone';
 import { Still } from './Still';
@@ -25,7 +25,7 @@ function Signs() {
   const signs = useFrame((s) => s.signs), { pathname } = useLocation(), who = useStore((s) => s.visitor);
   // he, or the AI, went on in Kleegr: then that's what he wants to see. A page that was on its way already when he pressed isn't that
   const since = useRef(0); useEffect(() => { if (signs) since.current = performance.now(); }, [signs]);
-  useEffect(() => () => { if (performance.now() - since.current > 2500) useFrame.setState({ signs: false }); }, [pathname, who]);
+  useEffect(() => () => { const left = stay.left ?? 0; if (left && left < since.current && performance.now() - left < 2500) return; useFrame.setState({ signs: false }); }, [pathname]); useEffect(() => () => { useFrame.setState({ signs: false }); }, [who]);
   return signs ? <Safe name="free demo"><Asks /></Safe> : null;
 }
 
