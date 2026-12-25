@@ -61,6 +61,13 @@
   // a mouse counts as a finger, so the big keys come up on a computer too
   const door = setInterval(() => { if (!window.kleegrDoor) return; clearInterval(door); window.kleegrDoor.setState({ mouse: true }); tell({ k: 'here' }); }, 200);
 
+  // on a computer his own keyboard writes too, where the big keys have no field of their own
+  addEventListener('keydown', (e) => {
+    const pad = document.querySelector('.fr-keys [data-tour="ai.pad"]'); if (!pad || e.ctrlKey || e.metaKey || document.activeElement?.matches?.('input,textarea')) return;
+    const w = e.key === 'Enter' ? 'send' : e.key === ' ' ? 'space' : e.key.toLowerCase(), k = [...pad.querySelectorAll('button')].find((b) => (e.key === 'Backspace' ? /delete|back|erase|away/i.test(b.getAttribute('aria-label') || '') : (b.innerText || '').trim().toLowerCase() === w));
+    if (k) { e.preventDefault(); k.click(); }
+  }, true);
+
   /* ── the cover ── */
   const tell = (m) => { if (parent !== window) parent.postMessage({ kleegr: 1, ...m }, '*'); };
   const at = Document.prototype.elementFromPoint; // before the demo changes it
