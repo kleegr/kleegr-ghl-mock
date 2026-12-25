@@ -30,6 +30,8 @@ export interface Crowd { ids: ID[]; words: string; channel: Channel; /** yes, ma
 interface LiveState {
   /** The phone that stands on the screen. n goes up with everything that happens on it. */
   phone: { contactId: ID; app: App; n: number } | null;
+  /** Whose talk a command opened last. */
+  asked?: { id: ID };
   /** The visitor holds this one himself: nobody answers for him. */
   mine: ID | null;
   small: boolean;
@@ -59,7 +61,7 @@ interface LiveState {
 export const useLive = create<LiveState>((set) => ({
   phone: null, mine: null, small: false, typing: {}, sheet: {}, crowd: null, story: {}, stage: false, own: false, beside: 0,
   setStory: (contactId, status) => set((s) => ({ story: { ...s.story, [contactId]: status } })),
-  show: (contactId, app) => set((s) => ({ phone: { contactId, app: app ?? (s.phone?.contactId === contactId ? s.phone.app : lastApp(contactId)), n: (s.phone?.n ?? 0) + 1 }, small: false })),
+  show: (contactId, app) => set((s) => ({ asked: { id: contactId }, phone: { contactId, app: app ?? (s.phone?.contactId === contactId ? s.phone.app : lastApp(contactId)), n: (s.phone?.n ?? 0) + 1 }, small: false })),
   hide: () => set({ phone: null, mine: null }),
   fold: (small) => set({ small }),
   setSheet: (contactId, sheet) => set((s) => ({ sheet: { ...s.sheet, [contactId]: sheet } })),

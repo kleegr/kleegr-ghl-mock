@@ -13,9 +13,11 @@ const bare = (w: string) => w.replace(/\b(the|group|our|my|to|with)\b/g, ' ').re
 const str = (v: unknown) => String(v ?? '').trim(), wa = () => useWa.getState(), rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The chat he means: a group by a word of its name, or a customer. */
 function chatOf(c: Ctx, who: string): Row {
-  const w = who.toLowerCase(), l = rowsOf(c.store()), g = l.filter((r) => r.c.group), hit = g.find((r) => w && bare(r.name.toLowerCase()).includes(bare(w) || '~')) ?? (/\b(group|team|everybody)\b/.test(w) ? g[0] : undefined); if (hit) return hit;
+  const w = who.toLowerCase(), l = rowsOf(c.store()), man = !/\b(group|team|everybody)\b/.test(w) && look(who, c.store().contacts), him = man && man.sure && man.hit && w.split(/\s+/).every((x) => fullName(man.hit!).toLowerCase().includes(x)) ? man.hit : undefined, /* his name is a person first, and only then the group of his job */ g = him ? [] : l.filter((r) => r.c.group), hit = g.find((r) => w && bare(r.name.toLowerCase()).includes(bare(w) || '~')) ?? (/\b(group|team|everybody)\b/.test(w) ? g[0] : undefined); if (hit) return hit;
   if (!w) { const open = l.find((r) => r.c.id === wa().open); if (open) return open; throw new Problem('Which chat?'); }
-  const p = c.find(who), id = c.store().waChatWith(p.id), r = rowsOf(c.store()).find((x) => x.c.id === id); if (!r) throw new Problem(`I can't open the chat with ${fullName(p)}.`); return r;
+  const p = c.find(who), id = c.store().waChatWith(p.id), s = c.store();
+  // nobody wrote on WhatsApp with him yet: the chat isn't in the list, it opens empty like with "New chat"
+  return rowsOf(s).find((x) => x.c.id === id) ?? { c: s.conversations.find((x) => x.id === id)!, who: p, name: fullName(p), last: undefined, at: new Date().toISOString(), unread: 0 };
 }
 const lastOf = (c: Ctx, id: ID, words = '', theirs?: boolean): Message => { const l = c.store().messages.filter((m) => m.conversationId === id && m.channel === 'whatsapp' && !m.deleted && !m.event && (theirs === undefined || (m.direction === 'inbound') === theirs)), k = words.toLowerCase(), m = (k ? l.filter((x) => x.body.toLowerCase().includes(k)) : l).pop() ?? l.pop(); if (!m) throw new Problem('There\'s nothing in that chat yet.'); return m; };
 const FACE: [RegExp, string][] = [[/heart|love/, '❤️'], [/laugh|funny/, '😂'], [/thank|pray/, '🙏'], [/sad|cry/, '😢'], [/wow|surpris/, '😮'], [/party|mazel|celebrat/, '🎉'], [/fire/, '🔥']];

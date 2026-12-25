@@ -1,11 +1,12 @@
 /** The phone sign on top: numbers, the last calls, the people. A press calls, and somebody picks up. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Delete, Phone as Handset, PhoneIncoming, PhoneMissed, PhoneOutgoing, Search, X } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
 import { phoneWords } from '@/components/talk/channels';
-import { callOut } from '@/people/call';
+import { callOut, useCall } from '@/people/call';
 import { cx, fullName, relativeTime } from '@/utils';
 
 const KEYS = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']];
@@ -19,6 +20,9 @@ export function Dialer() {
   const start = (c?: Contact) => { if (!c) return; close(); setN(''); void callOut(c.id); };
   // the phone sign beside a name calls that person right away
   useEffect(() => { if (!open || !prefill) return; const c = byNumber(contacts, prefill); if (c) start(c); else setN(prefill); }, [open, prefill]); // eslint-disable-line react-hooks/exhaustive-deps
+  // it never lies over a call, nor over the next page
+  const { pathname } = useLocation(), at = useRef(pathname); useEffect(() => useCall.subscribe((s, was) => { if (s.call && s.call.id !== was.call?.id) { close(); setN(''); } }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (at.current === pathname) return; at.current = pathname; close(); setN(''); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const found = useMemo(() => { const w = n.trim().toLowerCase(), d = digits(n); return contacts.filter((c) => !w || fullName(c).toLowerCase().includes(w) || (d.length > 1 && digits(c.phone).includes(d))); }, [contacts, n]);
   const last = useMemo(() => calls.filter((k, i) => calls.findIndex((x) => x.contactId === k.contactId) === i).slice(0, 12), [calls]);
   if (!open || (prefill && byNumber(contacts, prefill))) return null;

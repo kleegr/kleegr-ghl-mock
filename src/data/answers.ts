@@ -3,6 +3,7 @@
  * stands in the account (questions and answers, services, hours, free times) and says so when it doesn't.
  */
 import type { Account, Knowledge, Product } from '@/types';
+import { restIn } from '@/people/rest';
 import { either, timesIn } from '@/people/times';
 
 export interface Known { account: Account; knowledge: Knowledge[]; products: Product[]; /** The next free times, spoken. */ free: string[]; rules: string[]; /** When this customer is already in. */ his?: string; /** Only the answer, nothing around it. */ short?: boolean }
@@ -83,7 +84,7 @@ const cover = (w: string, name: string) => { const said = [...new Set(bits(w))].
 /** None of the times that were offered: he wants others. */
 /** Is there anything to answer? A yes, a thanks, a piece of news: no, and then nothing is suggested either. */
 export function wantsAnswer(words: string, before = ''): boolean {
-  const w = words.trim(); if (/\?/.test(w) || ROBOT.test(w)) return true; if (/flood|\bfire\b|smell gas|smoke|burst|emergency|water (is )?(coming|pouring|running)|terrible|lawyer|refund|not happy/i.test(w)) return true;
+  const w = words.trim(); if (/\?/.test(w) || ROBOT.test(w) || restIn(w)?.how === 'ask') return true; if (/flood|\bfire\b|smell gas|smoke|burst|emergency|water (is )?(coming|pouring|running)|terrible|lawyer|refund|not happy/i.test(w)) return true;
   if (/\bor\b.*\?/.test(before) && timesIn(before).length > 1 && (declines(w) || timesIn(w).length > 0 || /^(the )?(first|second|earlier|later|last)\b/i.test(w))) return true;
   if (/^(can|could|do|does|did|is|are|will|would|when|where|what|which|how|who|why)\b/i.test(w) && w.split(/\s+/).length > 2) return true;
   return /\b(i|we)( really| still| also)? (need|want|would like|am looking for|are looking for)\b|\b(i|we)('d| would) like\b|\bplease (send|call|tell|give|let me know)\b|\bcall me\b|\b(cancel|move|change) (my|the|our|it)\b|\blooking for (a|an|some|somebody|someone)\b/i.test(w) && !/\b(don'?t|didn'?t|no longer) (need|want)\b/i.test(w);

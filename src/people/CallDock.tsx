@@ -36,7 +36,7 @@ export function Sayable({ inside, big, row }: { inside?: boolean; big?: boolean;
 const Line = ({ o }: { o: string }) => <button type="button" className={cx('say', o.length > 46 && 'small')} {...usePress(() => void talk(o))}>{o}</button>;
 /** The tall screen has its control at the bottom, right at his hand: while he's on the phone the cards stand there, big, and the page above stays free. */
 export function SayPlace() {
-  const on = useFrame((s) => s.on), call = useCall((s) => s.call), account = useStore((s) => s.account.name), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), talks = on && document.documentElement.classList.contains('kl-on'), here = talks && !!call && !!contact && call.state !== 'over' && !call.voice && !call.wa && (call.by === 'you' || call.guest) && !(call.way === 'in' && !call.guest && call.state === 'rings');
+  const on = useFrame((s) => s.on), call = useCall((s) => s.call), account = useStore((s) => s.account.name), contact = useStore((s) => s.contacts.find((c) => c.id === call?.contactId)), talks = on && document.documentElement.classList.contains('kl-on'), here = talks && !document.documentElement.classList.contains('kl-build') /* on the empty middle they stand in the call itself */ && !!call && !!contact && call.state !== 'over' && !call.voice && !call.wa && (call.by === 'you' || call.guest) && !(call.way === 'in' && !call.guest && call.state === 'rings');
   useEffect(() => { if (!here) return; usePlaces.setState((s) => ({ n: s.n + 1 })); return () => usePlaces.setState((s) => ({ n: s.n - 1 })); }, [here]);
   const [t, setT] = useState(''), offer = here ? sayable() : [], fresh = useFresh(offer.join('|')); useEffect(() => { setT(''); }, [call?.id]);
   if (!here) return null;

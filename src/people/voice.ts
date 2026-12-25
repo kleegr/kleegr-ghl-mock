@@ -15,6 +15,8 @@ export interface CallVoice {
   /** Reads one line aloud, and comes back when it's spoken. For calls where nobody listens to the visitor. false = not now. */
   say?: (text: string, voice: 'woman' | 'man' | 'office') => Promise<boolean>;
   hush?: () => void;
+  /** One sentence in the middle of a call: she knows it from now on, or says it right now. */
+  know?: (words: string) => void; tell?: (words: string) => void;
 }
 export const callVoice = { now: null as CallVoice | null, use(v: CallVoice | null) { this.now = v; } };
 /** Opens the line for a call, and never lets a phone ring forever: a microphone nobody allowed or a dead net counts as no voice, and a line that comes too late is closed again. */

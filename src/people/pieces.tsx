@@ -1,15 +1,49 @@
-/** The talking, cut into pieces: one conversation, and the call while it goes on. Lane 8 owns these. */
-import type { Piece } from '@/canvas/types';
+/** Messages and calls, cut into pieces: one talk, one call, one voicemail, one Status. Lane 8 owns these. Each is 400 wide and just as high as the others: nothing jumps when one turns into the next. */
+import type { Message } from '@/types';
+import type { Args, Kit, Piece } from '@/canvas/types';
+import { last } from '@/canvas/list';
 import { canvas, useCanvas } from '@/canvas/state';
-import { TalkPane } from '@/components/talk/TalkPane';
-import { CallWindow } from './CallWindow';
+import { useStore } from '@/store/useStore';
+import { HIGH } from './BigCall';
+import { BigTalk } from './BigTalk';
+import { BigAsked, BigInbox, BigVoicemail, CallPiece, Missed, newCaller, Talk } from './BigMore';
 import { useCall } from './call';
+import { useLive } from './live';
 
+const str = (v: unknown) => String(v ?? '').trim(), size = { wide: 400, high: HIGH };
+/** The words that go out: they stand ready in the box, he presses Send or the AI does. */
+const draft = (a: Args) => str(a.draft ?? a.words ?? a.text) || undefined;
+/** Whose WhatsApp it is when nobody is named: the last one who wrote there, a voice note first when that's what it's about. */
+function onWhatsapp(a: Args, k: Kit, voice = false) {
+  if (str(a.who)) return k.person(a.who); const l = k.s.messages.filter((m) => m.channel === 'whatsapp' && m.direction === 'inbound' && !m.from && (!voice || m.voice)).sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt)), talk = l.length ? k.s.conversations.find((c) => c.id === l[0].conversationId && !c.group) : undefined; return k.person(talk?.contactId);
+}
+/** Whose email: one that waits for an answer and says something. */
+function mailFrom(k: Kit): string | undefined {
+  const last = new Map<string, Message>(); k.s.messages.forEach((m) => { if (m.channel === 'email' && !m.draft && !m.auto && !(last.get(m.conversationId)?.createdAt! > m.createdAt)) last.set(m.conversationId, m); });
+  const l = [...last.values()].filter((m) => m.direction === 'inbound').sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt)), good = l.find((m) => /\?/.test(m.body) && m.body.split(' ').length > 7) ?? l.find((m) => m.body.split(' ').length > 9) ?? l[0]; return k.s.conversations.find((x) => x.id === good?.conversationId)?.contactId;
+}
 export const pieces: Piece[] = [
-  { name: 'talk', shows: 'the texts with one customer, and the answers as they come', needs: { 'who?': 'the customer' }, at: '/conversations', wide: 400, high: 440, head: 'h2',
-    draw: (a, k) => <TalkPane key={k.person(a.who).id} contact={k.person(a.who)}/>,
-    try: 'write something, he answers', for: ['message.*', 'whatsapp.write', 'whatsapp.react', 'customer.says'], next: ['deal.card', 'deal.board', 'day', 'paper.sign'] },
-  { name: 'call', shows: 'the call, every word as it is spoken', at: '/phone', wide: 356, head: '[data-tour="phone.about"]', look: { '[data-tour="phone.lines"]': 'height:168px;min-height:168px;max-height:168px', '[data-tour="phone.lines"] .text-11': 'display:none' }, draw: () => <CallWindow className="!animate-none !rounded-none !border-0 !shadow-none" />, try: 'press End, or say something yourself', next: ['day', 'talk'] },
+  { name: 'call', shows: 'the phone. Nobody on it: his own office with a green button, he presses it and is the customer who calls. Somebody on it: who, what it\'s about and what\'s done already, while they talk', at: '/phone', ...size, head: '[data-tour="phone.about"]',
+    draw: (a) => <CallPiece who={str(a.who) || undefined} soon={!!(a.answered || a.about || a.talks || a.why)} />, try: 'press Call and talk as a customer, or Hang up', for: ['call.*', 'phone.*'], next: ['day', 'talk', 'voicemail', 'call.missed'] },
+  { name: 'call.missed', shows: 'the phone rings and nobody picks up: a second later the text is out by itself, and the customer answers', needs: { 'who?': 'who calls, nothing = somebody new', 'why?': 'what about, in the customer\'s words' }, at: '/phone', ...size, ready: (a, k) => { if (str(a.who)) k.person(a.who); else last.who = newCaller().id; },
+    draw: (a, k) => <Missed contact={k.person(a.who)} why={str(a.why) || undefined} />, try: 'press Decline, or let it ring', next: ['talk', 'call', 'voicemail', 'rule'] },
+  { name: 'voicemail', shows: 'a voicemail, written down word for word', needs: { 'who?': 'who left it' }, at: '/phone', ...size, ready: (a, k) => { const l = k.s.calls.filter((c) => c.voicemailTranscript), w = str(a.who) ? k.person(a.who).id : ''; k.person((l.find((c) => c.contactId === w) ?? l[0])?.contactId ?? w); },
+    draw: (a) => <BigVoicemail who={str(a.who)} />, try: 'press the play button, the words write themselves', next: ['call', 'talk', 'call.missed'] },
+  { name: 'talk', shows: 'the texts with one customer, and the answer as it comes', needs: { 'who?': 'the customer', 'words?': 'a text that stands ready to send', 'channel?': 'text, whatsapp or email' }, at: '/conversations', ...size, ready: (a, k) => { k.person(a.who); },
+    draw: (a, k) => <Talk contact={k.person(a.who)} channel={str(a.channel) || undefined} words={draft(a)} />, try: 'press Send, or write something: the customer answers', for: ['message.*', 'customer.*', 'paper.put-in'], next: ['deal.card', 'deal.board', 'day', 'paper.sign', 'call'] },
+  { name: 'whatsapp', shows: 'the WhatsApp with one customer, inside Kleegr', needs: { 'who?': 'the customer', 'words?': 'a message that stands ready to send' }, at: '/conversations?channel=whatsapp', ...size, ready: (a, k) => { onWhatsapp(a, k); },
+    draw: (a, k) => <BigTalk contact={k.person(a.who)} wa words={draft(a)} />, try: 'press the customer\'s message, it gets a heart. Or press Send', for: ['whatsapp.*'], next: ['talk', 'status.write', 'whatsapp.voice'] },
+  { name: 'whatsapp.voice', shows: 'a voice note a customer sent on WhatsApp, written down', needs: { 'who?': 'the customer' }, at: '/conversations?channel=whatsapp', ...size, ready: (a, k) => { onWhatsapp(a, k, true); },
+    draw: (a, k) => <BigTalk contact={k.person(a.who)} wa voice />, try: 'press the play button, the words write themselves', next: ['whatsapp', 'status.write', 'talk'] },
+  { name: 'email', shows: 'one email of a customer, and the answer to it', needs: { 'who?': 'the customer', 'words?': 'the answer that stands ready to send' }, at: '/conversations?channel=email', ...size, ready: (a, k) => { k.person(str(a.who) || mailFrom(k)); },
+    draw: (a, k) => <Talk contact={k.person(a.who)} channel="email" words={draft(a)} />, try: 'press Send, or Answer and write one', for: ['email.*'], next: ['talk', 'inbox'] },
+  { name: 'inbox', shows: 'who waits for an answer: texts, WhatsApp and email in one list', at: '/conversations', ...size,
+    draw: () => <BigInbox open={(who, channel) => void canvas.show(channel === 'whatsapp' ? 'whatsapp' : channel === 'email' ? 'email' : 'talk', { who })} />, try: 'press a name, the talk opens', for: ['message.waiting'], next: ['talk', 'whatsapp', 'email'] },
+  { name: 'asked', shows: 'eight people asked at once, and their answers coming in one after the other', at: '/conversations', ...size,
+    draw: () => <BigAsked />, try: 'press one who can, that\'s the one', for: ['crowd.ask', 'crowd.pick', 'crowd.close', 'shift.ask'], next: ['talk', 'deal.board'] },
 ];
+const on = () => { const c = useCanvas.getState(); return c.on && !c.whole ? c : null; }, big = () => on()?.stands.find((x) => x.where === 'big');
 /** Somebody calls, or is called: that's what one sees, whoever started it. */
-useCall.subscribe((s, was) => { if (s.call && s.call.id !== was.call?.id && useCanvas.getState().on && !useCanvas.getState().whole) void canvas.show('call').catch(() => undefined); });
+useCall.subscribe((s, was) => { if (s.call && s.call.id !== was.call?.id && on() && !/^call/.test(big()?.name ?? '')) void canvas.show('call', { who: s.call.contactId, answered: s.call.by }).catch(() => undefined); });
+/** A command opened somebody else's talk (somebody new writes): the piece goes along. */
+useLive.subscribe((s, was) => { if (!s.asked || s.asked === was.asked || useCall.getState().call) return; const b = big(), id = s.asked.id; if (!b || !/^(talk|whatsapp|email)$/.test(b.name) || b.args.who === id || useStore.getState().contacts.find((c) => c.id === id) === undefined) return; void canvas.show(b.name, { ...b.args, who: id, words: undefined }).catch(() => undefined); });
