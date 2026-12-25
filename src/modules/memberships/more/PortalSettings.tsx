@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/primitives';
 import { usePref } from '@/modules/settings/usePref';
 import { Box, copy, onColor, Pill, say } from '../../office/kit';
 import { Flip, Line, Parts, Pick, Word } from '../../marketing/more/bits';
+import { SHOWS } from '../../marketing/more/settings';
 
-export const SHOWS = [['bills', 'Bills and payments', 'See them, pay them, take them along as a file.', true], ['estimates', 'Estimates', 'Say yes or no to a price.', true], ['papers', 'Contracts', 'Read and sign with the finger.', true], ['times', 'Appointments', 'Pick a time, move it, cancel it.', true], ['work', 'Work', 'Where their job stands right now.', true], ['files', 'Shared files', 'Pictures and papers, both ways.', true], ['courses', 'Courses', 'What you teach, and how far they are.', true], ['subs', 'Subscriptions', 'What they pay every month, and stopping it.', true], ['group', 'Community', 'Your customers among themselves.', false], ['friend', 'Bring a friend', 'A link of their own. Whoever comes over it stands under their name.', false]] as const;
 export type Show = (typeof SHOWS)[number][0];
 /** Which parts he switched on, for the page itself and for the AI. */
 export const shown = (prefs: { id: string; value: unknown }[], k: Show) => (prefs.find((p) => p.id === `portal.show.${k}`)?.value ?? SHOWS.find((x) => x[0] === k)![3]) === true;
