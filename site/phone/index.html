@@ -68,7 +68,7 @@ const send = (m) => frame?.contentWindow?.postMessage({ kleegr: 1, ...m }, locat
 for (const x of ['N', 'B', 'C']) $('to' + x).onclick = () => { if (design !== x) show(x); };
 
 /* ── is there a newer page? Whoever comes back to an old one gets the new one by itself, only never in the middle of a talk. And one sees it: the hour below, and a line on top the first time ── */
-const MADE = 'Dec 25, 12:34 AM';      // make.sh writes the hour in here and into made.json
+const MADE = 'Dec 25, 12:39 AM';      // make.sh writes the hour in here and into made.json
 const tellIt = (t, ms) => { $('tell').textContent = t; $('tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('tell').hidden = true; }, ms); };
 async function newer() {
   if (on || document.visibilityState !== 'visible') return; const r = await fetch('made.json?' + Date.now(), { cache: 'no-store' }).then((x) => ((x.headers.get('content-type') || '').includes('json') ? x.json() : null), () => null);
