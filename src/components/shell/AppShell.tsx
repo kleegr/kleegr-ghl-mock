@@ -79,6 +79,6 @@ export function AppShell() {
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>
       {sys && <div ref={setLayer} className="sy-layer" {...{ [OPEN]: '' }} />}
-    </div></div></Home.Provider>
+    </div>{sys && <i className="nr-lens" aria-hidden />}</div></Home.Provider>
   </>);
 }

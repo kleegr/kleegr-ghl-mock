@@ -12,6 +12,14 @@ export function front(words: string): string {
   for (const m of w.matchAll(NEW)) { const behind = w.slice(m.index + m[0].length).trim().split(/\s+/).filter(Boolean); if (behind.length > 1) cut = m.index + (/^[.!?;,]/.test(m[0]) ? 1 : 0); }
   return w.slice(0, cut).trim();
 }
+/** He's in the middle of it: that last word needs another one behind it. "I do", and a second later "software" (his talk of Dec 25, 1:41 PM: "do" became the business). */
+const OPEN = /(?:^|\s)(?:a|an|the|my|our|your|his|her|their|this|these|some|any|and|or|but|so|because|for|of|with|from|to|in|on|at|by|about|like|i|we|i'm|we're|i've|we've|it's|is|are|am|do|does|have|has|run|own|sell|make|fix|build|got|want|need|can|could|will|would|really|very|mostly|mainly|also|then|when|if|how|what|called)$/i;
+export const hangs = (words: string): boolean => OPEN.test(words.replace(/[’`]/g, "'").trim().replace(/,$/, ''));
+/** What he goes on with right behind it, up to where something new begins: "software" after "I do", "supply store" after "I'm a plumbing". '' = he begins something new. */
+export function goesOn(rest: string): string {
+  const w = rest.replace(/[’`]/g, "'").replace(/^[\s,]+/, ''), m = w.search(NEW), one = (m < 0 ? w : w.slice(0, m)).replace(/[.!?;,\s]+$/, ''); NEW.lastIndex = 0;
+  return !one || one.split(/\s+/).length > 6 || /^(?:and|but|so|because|i|i'm|i've|we|we're|my|our|you|it|it's|that|this|show|can|could|what|how|who|why|where|when|yes|yeah|no|nope|nah|not|nobody|ok|okay|sure|please|hello|hi|just|only|me|wait|stop)\b/i.test(one) ? '' : one;
+}
 /** It's about somebody else, or about what was: that opens nothing. */
 export const others = (w: string): boolean => /\b(?:brother|father|son|daughter|wife|husband|friend|cousin|uncle|partner|neighbou?r|he|she)(?:'s|s)?\b.{0,16}\b(?:is|has|does|was|owns|runs)\b|\b(?:used to|was an? |were |ex-|former|looking for an?|need an?|know an?|not an? |isn't|ain't|if i)\b/i.test(w);
 /** What else may happen before he's done, by whoever hears it without thinking (team of so many, where his leads come from): add your own `hears` here. It has to be something that can be taken back. */

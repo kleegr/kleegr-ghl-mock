@@ -1,4 +1,5 @@
 /** Which cards he means, and to which step: the same words for every tool of the board (src/assistant/which.ts). */
+import { LOST } from '@/tools/step';
 import { rule as plain, type About } from '@/assistant/rules';
 import { some, type Kind } from '@/assistant/which';
 import { Problem, type Ctx } from '@/assistant/types';
@@ -31,7 +32,7 @@ const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 
 /** "The second column", "step 3", "the last one": which one that is. Never plain "one": that's all of them in one place. */
 function numbered(w: string, l: Stage[], bare = false): Stage | undefined {
   const m = w.match(/\b(?:step|column|stage|row|place)s? (?:number |no\.? |#)?(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/) ?? (bare ? w.match(/^(?:number |no\.? |#)?(\d+|two|three|four|five|six|seven|eight|nine|ten)$/) : null), o = w.match(/\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last)\b(?: (?:step|column|stage|place|one))?$/);
-  if (m) return l[(Number(m[1]) || CARD.indexOf(m[1]) + 1) - 1]; if (o && (bare || /step|column|stage/.test(w))) return o[1] === 'last' ? l[l.length - 1] : l[ORD.indexOf(o[1])]; if (bare && /\b(beginning|start|front|far left)\b/.test(w)) return l[0]; if (bare && /\b(end|finish|far right)\b/.test(w)) return l[l.length - 1]; return undefined;
+  if (m) return l[(Number(m[1]) || CARD.indexOf(m[1]) + 1) - 1]; if (o && (bare || /step|column|stage/.test(w))) return o[1] === 'last' ? [...l].reverse().find((x) => !LOST.test(x.name)) ?? l[l.length - 1] : l[ORD.indexOf(o[1])]; if (bare && /\b(beginning|start|front|far left)\b/.test(w)) return l[0]; if (bare && /\b(end|finish|far right)\b/.test(w)) return l[l.length - 1]; return undefined;
 }
 /** A step by its name, also half of it. */
 export function stepNamed(l: Stage[], words: string): Stage | undefined {

@@ -6,7 +6,7 @@ import type { Stage } from '@/types';
 const flat = (w: string) => w.toLowerCase().replace(/[\u2019`]/g, "'").replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim(), SMALL = /\b(the|a|an|to|into|in|on|under|step|stage|column|row|list|lane|spot|place|part|one called|called|named|number|no|please|now|again|over|it|them|all|just)\b/g;
 const NTH: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8 };
 /** Where the lost ones stand, in the words of every trade. */
-const LOST = /lost|else|\bno\b|cancel|stayed|didn'?t|doesn'?t|not this|fell/i;
+export const LOST = /lost|else|\bno\b|cancel|stayed|didn'?t|doesn'?t|not this|fell/i;
 const stem = (w: string) => w.replace(/(ing|ed|es|s)$/, '');
 export function stepMeant(all: Stage[], words: string, from?: string): Stage | undefined {
   const l = [...all].sort((a, b) => a.order - b.order), w = flat(words), i = l.findIndex((x) => x.id === from), id = all.find((x) => x.id === words); if (id) return id; if (!w) return undefined;
