@@ -1,12 +1,12 @@
 /** What the AI can do with the calendars themselves: make one, say what kind it is, ask for a deposit, fill a class. Booking, moving and cancelling stand in assistant/hands/office.ts. */
 import { meant } from '@/assistant/one';
-import type { Args, Command, Ctx } from '@/assistant/types';
+import type { Args, Command, Ctx, Done } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
 import { day, sameDay as onIt, worker } from '@/assistant/hands/office';
 import { num } from '@/assistant/num';
 import { readDay, readTime } from '@/assistant/time';
-import type { Calendar, CalendarKind, CalendarPay, ID } from '@/types';
+import type { Calendar, CalendarKind, CalendarPay, ID, User } from '@/types';
 import { spoken, usd } from '@/store/base';
 import { KINDS, and, classDays, classStart, inClass, kindName, kindOf, minutesOf, openWords, openings, pageOf, payWords, rests, seatsOf, teamOf } from '@/store/calendars';
 import { cardsOn } from '@/modules/payments/lib/billing';
@@ -15,6 +15,7 @@ import { at, clockWords, midnight, sameDay } from './time';
 import { forCustomers, onDay, threeFree } from './hours';
 import { Big, plainKind, rows, yes } from '@/assistant/rows';
 import { byUser, ruled } from '@/assistant/which';
+import { ahead, days } from '@/tools/which';
 import { colorOf } from '@/modules/sites/builder';
 import { booking } from './more/commands';
 
@@ -61,6 +62,18 @@ function tells(c: Ctx, id: ID): string {
   return `"${x.name}": ${how}${pay ? `. ${pay}${cardsOn(s.account) ? '' : ', but no card payments are connected yet'}` : ''}`;
 }
 
+/** Free in a longer stretch ("in March", "next week"), for one of his people, or in the evening: counted day by day, never guessed. */
+function freeIn(c: Ctx, w: string, far: { from: number; to: number } | undefined, man: User | undefined, which_: string, minutes?: number): Done {
+  const s = c.store(), today = midnight(+new Date()), from = Math.max(+today, far?.from ?? 0), to = Math.min(far?.to ?? +today + 14 * 864e5, from + 93 * 864e5), eve = /\b(?:nights?|evenings?|tonight)\b/.test(w), name = (d: number) => spoken(+at(new Date(d), 720)).replace(/ at .*/, ''), label = `${man ? `${man.name.replace(/^Dr\.? /, 'Dr. ').split(' ').slice(0, /^Dr/.test(man.name) ? 2 : 1).join(' ')} ` : ''}`;
+  const all: number[] = []; for (let d = new Date(from); +d < to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) if (d.getDay() !== 6 && !(eve && d.getDay() === 5)) all.push(+d); if (!all.length) throw new Problem('Those days are closed or over. Which other ones?');
+  if (eve) { // the evenings nothing stands on: the calendar, the trips, and a list of his own where every line has its day and hour (a hall's evenings)
+    const taken = new Set<string>(), put = (t: number) => { if (new Date(t).getHours() >= 17) taken.add(new Date(t).toDateString()); }; s.appointments.forEach((v) => { if (v.status !== 'cancelled' && (!man || v.userId === man.id)) put(+new Date(v.startTime)); }); s.visits.forEach((v) => { if (v.status !== 'cancelled' && (!man || v.userIds.includes(man.id))) put(+new Date(v.start)); });
+    if (!man) for (const l of s.lists) { const day_ = l.fields.find((f) => f.type === 'date' && /^(?:day|date|evening)$/i.test(f.name)), hour = l.fields.find((f) => /^(?:hour|time|from)$/i.test(f.name)); if (day_ && hour) for (const r of l.rows) { const t = readTime(`at ${String(r.values[hour.id] ?? '')}`); if (r.values[day_.id] && (t ?? 0) >= 16 * 60) taken.add(new Date(String(r.values[day_.id])).toDateString()); } }
+    const l = all.filter((d) => !taken.has(new Date(d).toDateString())); if (!l.length) throw new Problem(all.length > 1 ? 'Every evening has something on it then.' : `Something stands there ${name(all[0])} in the evening.`); if (all.length === 1) return { did: `${name(all[0])} in the evening is free` }; return { did: `${l.length} of ${all.length} evenings are free: ${and(l.slice(0, 4).map(name))}${l.length > 4 ? ` and ${l.length - 4} more` : ''}` };
+  }
+  const x = forCustomers(s, which_), l: number[] = []; for (const d of all) { if (l.length > 2) break; const o = man ? openings(s, { ...x, userIds: [man.id], kind: undefined }, { from: d, days: 0, lead: 45, step: 30, minutes }) : threeFree(s, x, d, minutes), o_ = o[0]; if (o_) l.push(o_.start); }
+  if (!l.length) throw new Problem(`${man ? `${label}isn't free then` : 'Nothing is free then'}. Which other days?`); return { did: `${label ? `${label}is ` : ''}free: ${and(l.map((t) => spoken(t)))}. One press books it` };
+}
 export const commands: Command[] = [
   { name: 'calendar.add', does: 'makes a new calendar that customers can book by themselves: first meeting, a class with 12 places, a consultation with everybody', needs: { name: 'what it is called', ...needs('kind', 'who', 'places', 'days', 'hour', 'minutes', 'price', 'deposit') }, screen: '/calendars?tab=settings',
     run(a, c) { const name = str(a.name); if (!name) throw new Problem('What should it be called?'); const p = shape(c, a), kind = p.kind ?? 'turn', pay = a.deposit ? payment(a, undefined, kind) : a.price && num(a.price) ? payment({ ...a, deposit: 'full' }, undefined, kind) : undefined, x = c.store().addCalendar({ ...p, name: name[0].toUpperCase() + name.slice(1), kind, online: true, pay }); return { did: `${tells(c, x.id)}. It stands on the booking page`, point: { id: x.id, text: x.name } }; } },
@@ -78,8 +91,9 @@ export const commands: Command[] = [
     } },
   { name: 'calendar.places', does: 'says who is in a class and how many places are left', needs: { 'which?': 'the class' }, screen: '/calendars', looks: true,
     run(a, c) { const x = which(c, a.which, 'class'), s = c.store(), l = openings(s, x, { days: 28, full: true }).slice(0, 4); return { did: `"${x.name}": ${l.map((o) => { const who = inClass(s, x, o.start).map((v) => s.contacts.find((p) => p.id === v.contactId)).filter((p) => !!p).map((p) => fullName(p!).trim()); return `${openWords(o)}${who.length ? ` (${who.slice(0, 6).join(', ')}${who.length > 6 ? ' and more' : ''})` : ''}`; }).join('; ') || 'nothing in the next weeks'}` }; } },
-  { name: 'calendar.free', does: 'when is there time: three hours that are really free, this week or on the day he says. "When are you free?"', needs: { 'when?': 'a day', 'minutes?': 'how long', 'which?': 'the calendar' }, screen: '/calendars', looks: true,
-    run(a, c) { const s = c.store(), x = forCustomers(s, a.which), d = str(a.when) ? readDay(str(a.when)) : undefined, long = a.minutes ? num(a.minutes) : undefined, l = threeFree(s, x, d && +d, long); if (d && d.getDay() === 6) throw new Problem('Saturday is closed. Another day?'); if (!l.length) { const other = threeFree(s, x, undefined, long); throw new Problem(d ? `Nothing is free ${spoken(+at(d, 720)).replace(/ at .*/, '')}.${other[0] ? ` The next one is ${spoken(other[0].start)}.` : ''}` : 'Nothing is free this week.'); } return { did: `free: ${and(l.map((o) => spoken(o.start)))}. One press books it` }; } },
+  { name: 'calendar.free', does: 'when is there time: three hours that are really free, this week, on the day or in the month he says, for one of his people too; "nights in March" says which are empty', needs: { 'when?': 'a day, "next week", "March", "nights in March"', 'who?': 'one of his people', 'minutes?': 'how long', 'which?': 'the calendar' }, screen: '/calendars', looks: true,
+    run(a, c) { const w = str(a.when).toLowerCase(), one = w ? days(w) ?? days(`in ${w}`) : undefined, far = one && (ahead(one, w) ?? one), man = str(a.who) ? worker(c, str(a.who), true) : c.store().users.find((u) => new RegExp(`(?<!\\p{L})${u.name.replace(/^Dr\.? /, '').split(' ')[0].toLowerCase()}(?!\\p{L})`, 'u').test(`${w} ${str(a.which).toLowerCase()}`)); if (man || (far && far.to - far.from > 1.2 * 864e5) || /\b(?:nights?|evenings?|tonight)\b/.test(w)) return freeIn(c, w, far, man, man ? '' : str(a.which), a.minutes ? num(a.minutes) : undefined);
+      const s = c.store(), x = forCustomers(s, a.which), d = str(a.when) ? readDay(str(a.when)) : undefined, long = a.minutes ? num(a.minutes) : undefined, l = threeFree(s, x, d && +d, long); if (d && d.getDay() === 6) throw new Problem('Saturday is closed. Another day?'); if (!l.length) { const other = threeFree(s, x, undefined, long); throw new Problem(d ? `Nothing is free ${spoken(+at(d, 720)).replace(/ at .*/, '')}.${other[0] ? ` The next one is ${spoken(other[0].start)}.` : ''}` : 'Nothing is free this week.'); } return { did: `free: ${and(l.map((o) => spoken(o.start)))}. One press books it` }; } },
   { name: 'calendar.move-day', does: 'moves everybody from one day to another, each customer gets a text, or cancels a whole day. First without sure', needs: { from: 'the day', 'to?': 'the other day, none means cancel', 'sure?': 'yes, only after he heard the number and said yes' }, screen: '/calendars',
     run(a, c) {
       const s = c.store(), from = day(c, str(a.from)), to = str(a.to) ? readDay(str(a.to)) : undefined, l = str(a.to) ? onDay(s, +from) : onIt(c, from).filter((v) => +new Date(v.endTime) > Date.now()), who = (id: ID) => { const p = s.contacts.find((x) => x.id === id); return p ? p.lastName || p.firstName : ''; }, dayOf = (d: Date) => spoken(+at(d, 720)).replace(/ at .*/, ''), all = and(l.slice(0, 6).map((v) => who(v.contactId)).concat(l.length > 6 ? [`${l.length - 6} more`] : []));

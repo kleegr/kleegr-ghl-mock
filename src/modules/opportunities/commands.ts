@@ -59,7 +59,7 @@ export const commands: Command[] = [
     } },
   { name: 'deal.show', does: 'filters the board in his words: "what\'s urgent", "over ten thousand", "standing more than a week", "only Moshe\'s", "without a task", "from Google", two of them with and or or. "all" shows everything again', needs: { what: 'his words', 'save?': 'a name, when he wants to keep it as a list of its own' }, screen: '/opportunities',
     run(a, c) {
-      const s = c.store(), x = facts(c), said = str(a.what), h = hear(said, x), now = list(c), before = JSON.stringify([s.boardView[0], now]);
+      const s = c.store(), x = facts(c), top = str(a.what).match(/^(?:(?:show|only|just|me|the|my) )*(?:(?:top|biggest|largest) (\w+)|(\w+) (?:top|biggest|largest))(?: (?:ones|jobs|cards|deals|orders|cases|matters))?$/i), n = top ? num(top[1] ?? top[2]) ?? 0 : 0, sizes = n > 1 ? shown(c).map((o) => o.monetaryValue).sort((p, q) => q - p) : [], said = sizes.length > n ? `over ${sizes[n - 1] - 1}` : str(a.what) /* "the top three" */, h = hear(said, x), now = list(c), before = JSON.stringify([s.boardView[0], now]);
       if (h.pipeline && !h.conds.length && !h.status) { s.showAllDeals(h.pipeline); const l = shown(c); return { did: `the board "${s.pipelines.find((p) => p.id === h.pipeline)!.name}" is open: ${count(c, l)}`, point: l[0] && { id: l[0].id } }; }
       if (h.pipeline) s.setBoard({ pipeline: h.pipeline });
       if (h.all || !said) { s.showAllDeals(); const l = shown(c); return { did: `everything stands there again: ${count(c, l)}` }; }
