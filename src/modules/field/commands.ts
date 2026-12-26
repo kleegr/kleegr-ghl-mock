@@ -1,3 +1,4 @@
+import { core, mate } from '@/assistant/mean';
 import { meant } from '@/assistant/one';
 import type { Contact, ID, Job, User, Visit, VisitStatus } from '@/types';
 import { addDays, at, dayKey, MIN, startOfDay, workday } from '@/data/hours';
@@ -33,9 +34,10 @@ const jobLine = (c: Ctx, id: ID) => { const s = c.store(), j = s.jobs.find((x) =
 const visitLine = (c: Ctx, id: ID) => { const v = c.store().visits.find((x) => x.id === id)!; return `${nameFor(c, v)}, ${v.anytime ? `${dayName(D(v.start))}, any time` : spoken(D(v.start))}, ${v.title}, ${v.userIds.length ? `with ${names(c, v)}` : 'nobody goes yet'}`; };
 
 /** One of his people. A new name works here from now on, and somebody from the office can be sent too. */
-function person(c: Ctx, name: unknown): User {
-  const n = bare(str(name)), w = n.toLowerCase().split(' ')[0], all = c.store().users.filter((u) => u.status !== 'disabled'); if (!n) throw new Problem('Who goes?');
+function person(c: Ctx, name: unknown, /** only one who's there */ there = false): User {
+  const n = bare(core(str(name)) || str(name)), w = n.toLowerCase().split(' ')[0], all = c.store().users.filter((u) => u.status !== 'disabled'); if (!n) throw new Problem('Who goes?');
   const hit = all.find((u) => u.name.toLowerCase().split(' ').includes(w)) ?? all.find((u) => sound(u.name.split(' ')[0]) === sound(w)) ?? (/^(me|myself|i)$/i.test(n) ? all.find((u) => u.isCurrentUser) : undefined);
+  if (!hit && (there || !mate(n))) throw new Problem(`There's nobody called ${str(name)} here. On the team: ${all.map((u) => u.name.split(' ')[0]).join(', ')}.`);
   if (!hit) return c.store().addStaff({ name: n.replace(/\b\p{L}/gu, (x) => x.toUpperCase()), title: 'Field', field: true });
   if (!hit.field) c.store().putOnSchedule(hit.id, true); return c.store().users.find((u) => u.id === hit.id)!;
 }
@@ -81,6 +83,7 @@ function place(c: Ctx, cmd: string, a: Args, o: { job: Job; minutes: number; use
   if (fixed) {
     const minute = said ?? D(o.was!).getHours() * 60 + D(o.was!).getMinutes(), base = day ? startOfDay(+day) : o.was !== undefined ? startOfDay(o.was) : at(startOfDay(Date.now()), minute) > Date.now() && s.account.hours[new Date().getDay()] ? startOfDay(Date.now()) : workday(1, Date.now(), s.account.hours), start = at(base, minute), end = start + o.minutes * MIN;
     const near = (users?: ID[]) => findTimes(s, { ...ask, userIds: users ?? ask.userIds, from: base, days: 7 }).sort((x, y) => Math.abs(x.start - start) - Math.abs(y.start - start))[0], shut = closed(s, start, end) || (start < Date.now() - 5 * MIN ? 'That time is over already.' : '');
+    if (shut && said === undefined) { const n = near(); if (n && dayKey(n.start) === dayKey(start)) return { ...n, picked: true }; }      // "move Weiss to Monday", and eight o'clock isn't open then: the first good hour of that day
     if (shut) { const n = near(); throw new Problem(`${shut}${n ? ` ${say(n).replace(/^./, (x) => x.toUpperCase())}?` : ''}`, n && again(n.start, n.userId)); }
     const free = people.filter((u) => !u.daysOff?.includes(dayKey(start)) && !load(s, u, start, o.except)?.full && !clash(s, u.id, start, end, o.except) && (o.user || does(u, services))).map((u) => ({ u, d: road(u, start) })).sort((x, y) => x.d - y.d); if (free[0]) return { start, userId: free[0].u.id, drive: free[0].d, picked: false };
     if (said === undefined) { const n = near(); if (n && dayKey(n.start) === dayKey(start)) return { ...n, picked: true }; }
@@ -138,7 +141,7 @@ export const commands: Command[] = [
         return { did: `${visitLine(c, v.id)}${before ? `, was with ${before}` : ''}${hit ? `. ${first(user)} has ${hit.visit ? nameFor(c, hit.visit) : 'something else'} at the same time` : ''}`, point: { id: v.id } };
       }
       const x = place(c, 'job.move', a, { job: j, minutes, user, except: v.id, was }), n = c.store().messages.length, before = names(c, v); if (x.start === was && v.userIds[0] === x.userId) throw new Problem(`That's how it stands already: ${visitLine(c, v.id)}.`);
-      c.store().moveVisit(v.id, { start: x.start, userId: x.userId, tell: !no(a.tell) }); await focus(c, 'visit', v.id, { text: fullName(p!) }); return { did: `${visitLine(c, v.id)}, was ${spoken(D(was))}${before && before !== names(c, c.store().visits.find((y) => y.id === v.id)!) ? ` with ${before}` : ''}${x.picked ? '. That hour was taken, so it is the nearest open one' : ''}${texted(c, p, n)}`, point: { id: v.id } };
+      c.store().moveVisit(v.id, { start: x.start, userId: x.userId, tell: !no(a.tell) }); await focus(c, 'visit', v.id, { text: fullName(p!) }); return { did: `${visitLine(c, v.id)}, was ${spoken(D(was))}${before && before !== names(c, c.store().visits.find((y) => y.id === v.id)!) ? ` with ${before}` : ''}${x.picked ? '. The old hour doesn\'t go that day, so it is the nearest open one' : ''}${texted(c, p, n)}`, point: { id: v.id } };
     } },
   { name: 'job.status', does: 'a worker is on the way, is there, is done, or nobody was home. "On the way" texts the customer', needs: { who: 'customer', is: 'on the way, there, done, no show, cancelled or not started', 'with?': 'who' }, screen: SCHEDULE,
     run(a, c) { const w = str(a.is || a.status), to = STATUS.find(([r]) => r.test(w))?.[1]; if (!to) throw new Problem('Is it on the way, there, or done?'); return status(c, a, to); } },
@@ -199,12 +202,12 @@ export const commands: Command[] = [
       return { did: `${first(u)} is off ${day}${done.length ? `. ${done.filter((x) => x.userId).map((x) => { const v = now.visits.find((y) => y.id === x.visitId)!; return `${nameFor(c, v)}: ${names(c, v)}, ${x.sameDay ? clock(D(v.start)) : spoken(D(v.start))}`; }).join('; ')}. ${sent ? `${many(sent, 'text')} went out` : 'Nobody had to be told'}${left ? `, ${many(left, 'visit')} still without anybody` : ''}` : ', nothing stood there'}` };
     } },
   { name: 'crew.back', does: 'somebody who was off that day comes after all', needs: { who: 'the worker', 'when?': '' }, screen: SCHEDULE,
-    async run(a, c) { const u = person(c, a.who), d = dayOf(c, a.when), k = dayKey(d); c.store().updateStaff(u.id, { daysOff: (u.daysOff ?? []).filter((x) => x !== k) }); await focus(c, 'day', k, { text: '' }); return { did: `${first(u)} works ${dayName(D(d))}`, point: { id: u.id } }; } },
+    async run(a, c) { const u = person(c, a.who, true), d = dayOf(c, a.when), k = dayKey(d); c.store().updateStaff(u.id, { daysOff: (u.daysOff ?? []).filter((x) => x !== k) }); await focus(c, 'day', k, { text: '' }); return { did: `${first(u)} works ${dayName(D(d))}`, point: { id: u.id } }; } },
   { name: 'crew.phone', does: "shows what a worker has on the phone: that day's visits, on my way, check in, done. No prices", needs: { 'who?': 'the worker', 'when?': '' }, screen: SCHEDULE, looks: true,
     async run(a, c) { const all = crew(c), d = dayOf(c, a.when), u = (a.who && staff(c, a.who)) || all.find((x) => visitsOn(c.store(), d, x.id).some((v) => !over(v))) || all[0]; await focus(c, 'worker', `${u.id}|${dayKey(d)}`, 'field.phone'); const l = visitsOn(c.store(), d, u.id); return { did: `${first(u)}'s phone, ${dayName(D(d))}: ${l.length ? l.map((v) => `${clock(D(v.start))} ${nameFor(c, v)}`).join(', ') : 'nothing that day'}. The staff sees the work and the address, never a price`, point: 'field.phone' }; } },
   { name: 'route.best', does: 'puts one worker\'s day in the order with the shortest drive. First without sure: he sees before and after, and how many customers get another time', needs: { 'who?': 'the worker, none means the one who can save the most', 'when?': 'a day', 'sure?': 'yes, only after he heard it and said yes' }, screen: SCHEDULE,
     async run(a, c) {
-      const s = c.store(), all = a.who ? [person(c, a.who)] : crew(c), free = (u: User, d: number) => visitsOn(s, d, u.id).filter((v) => v.status === 'pending' && v.userIds.length === 1).map((v) => v.id), first0 = dayOf(c, a.when), days = a.when ? [first0] : Array.from({ length: 6 }, (_, i) => addDays(first0, i));
+      const s = c.store(), all = a.who ? [person(c, a.who, true)] : crew(c), free = (u: User, d: number) => visitsOn(s, d, u.id).filter((v) => v.status === 'pending' && v.userIds.length === 1).map((v) => v.id), first0 = dayOf(c, a.when), days = a.when ? [first0] : Array.from({ length: 6 }, (_, i) => addDays(first0, i));
       const tries = days.flatMap((d) => all.filter((u) => free(u, d).length > 1).map((u) => ({ u, d, p: s.planRoute(u.id, d, free(u, d))! }))), win = (x: (typeof tries)[number]) => (x.p.moves.length ? x.p.before.drive - x.p.after.drive : 0), best = (a.who || a.when ? tries.filter((x) => x.d === (tries[0]?.d ?? 0)) : tries).sort((x, y) => win(y) - win(x))[0];
       if (!best) throw new Problem(`${a.who ? `${first(all[0])} has` : 'Nobody has'} two visits that could change places${a.when ? ` ${dayName(D(first0))}` : ''}.`); const { u, d, p } = best, day = dayName(D(d)); await focus(c, 'route', `${u.id}|${dayKey(d)}`, 'field.route');
       if (win(best) <= 0) return { did: `${first(u)}'s way ${day} is the shortest already: ${long(p.before.drive)} on the road`, point: 'field.route.map' }; const texts = p.moves.filter((m) => !customer(c, s.visits.find((v) => v.id === m.visitId))?.dnd).length, sum = `${long(p.before.drive)} on the road now, ${long(p.after.drive)} in the better order, ${miles(p.before.km - p.after.km)} miles less, home by ${clock(D(p.after.home))} instead of ${clock(D(p.before.home))}`;

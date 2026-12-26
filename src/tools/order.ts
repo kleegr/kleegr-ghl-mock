@@ -3,6 +3,7 @@
  * once, without the brain: which thing, which ones, what with them, where to. Only when all of it is understood; anything else goes to the brain, as always. What it needs
  * to know stands in things/ (his words for each thing), which.ts (which ones) and step.ts (which step).
  */
+import { toThem } from '@/parts/these';
 import { bare, fullName, look } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
 import { num } from '@/assistant/num';
@@ -79,8 +80,9 @@ export function go(sel: string, to: string, c: Ctx, here: Here): Order | undefin
     if (t.key === 'talk') { if (u) return { name: 'message.give', args: { who: which, to: u.name } }; continue; }
     if (t.key === 'person') { if (u) return { name: 'contact.owner', args: { who: which, to: u.name } }; if (stepSure && fits(card, sel, c)) return { name: 'deal.move', args: { who: who(card, sel, c), step: w } }; continue; }
     if (t.key === 'bill' && day) return { name: 'invoice.change', args: { who: which, due: w } };
-    void s;
   }
+  // "move Klein to Thursday": what he has ahead goes there, a visit or an appointment, whatever comes first
+  const p = !n?.said && day && !u && !stepSure && !about ? look(bare(sel), s.contacts) : undefined; if (p?.hit && p.sure) { const id = p.hit.id, ahead = (l: { at: string }[]) => Math.min(...l.map((x) => +new Date(x.at)).filter((x) => x > Date.now())), v = ahead(s.visits.filter((x) => x.status === 'pending' && s.jobs.find((j) => j.id === x.jobId)?.contactId === id).map((x) => ({ at: x.start }))), a = ahead(s.appointments.filter((x) => x.contactId === id && x.status !== 'cancelled').map((x) => ({ at: x.startTime }))); if (v < Infinity || a < Infinity) return { name: v < a ? 'job.move' : 'calendar.move', args: { who: fullName(p.hit), when: w, ...(withh ? { with: withh } : {}) } }; }
   return undefined;
 }
 /** "Won", "done", "paid", "urgent": what's true about them from now on. */
@@ -206,6 +208,7 @@ function after(p: string, was: Order, c: Ctx): string {
 }
 /** Everything he ordered in these words, when all of it is understood. */
 export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
+  { const t = toThem(said); if (t) return [{ name: 'message.these', args: t.words ? { words: t.words } : {} }]; } // "Text all of them": the ones his last question was about
   stands = here.path;
   const all = said.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean), last_ = all.slice(-2), tries = [said, last_.join(' '), all[all.length - 1] ?? '']; if (/\?\s*$/.test(said) && !/^(?:can|could|would|will) (?:you|we)\b/i.test(plain(said.replace(/\?\s*$/, '')) === said ? '' : said.trim())) return undefined;
   for (const x of [...new Set(tries)]) {

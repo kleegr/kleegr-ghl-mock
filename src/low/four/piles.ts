@@ -72,8 +72,9 @@ const sick: Make = () => {
     const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + d); const noon = +t, key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`, on = d === 0 ? 'today' : d === 1 ? 'tomorrow' : names[t.getDay()], n = new Map<ID, number>();
     if (field) s.users.forEach((u) => { const l = visitsOn(s, noon, u.id).filter((v) => v.status === 'pending' && +new Date(v.start) > Date.now()); if (l.length) n.set(u.id, l.length); });
     else s.appointments.filter((v) => v.status !== 'cancelled' && !v.blocked && +new Date(v.startTime) > Date.now() && new Date(v.startTime).toDateString() === t.toDateString()).forEach((v) => v.userId && n.set(v.userId, (n.get(v.userId) ?? 0) + 1));
-    const [id, c] = [...n].filter(([x]) => !s.users.find((u) => u.id === x)?.isCurrentUser).sort((a, b) => b[1] - a[1])[0] ?? []; if (!id || !c || c < 2) continue;
+    const [id, found] = [...n].filter(([x]) => !s.users.find((u) => u.id === x)?.isCurrentUser).sort((a, b) => b[1] - a[1])[0] ?? []; if (!id || !found || found < 2) continue;
     const u = s.users.find((x) => x.id === id)!, him = u.name.split(' ')[0], path = field ? '/field-services/schedule' : '/calendars', plan = field ? coverFor(s, id, noon) : []; if (field && plan.some((x) => !x.slot)) continue; // nobody is free for one of them: then it isn't said
+    const c = field ? plan.length : found; // the one from this morning that nobody began goes along
     return { key: 'sick', n: c, line: [`${him} is sick${d < 2 ? ` ${on}` : ` on ${on}`}.`, `${c} ${field ? 'jobs' : COMES[kit()] ?? 'appointments'} are waiting.`], press: `cover ${all(c)}`, show: () => at(path, 'day', key),
       async go(tick) {
         if (!field) { const r = await order('staff.away', { who: u.name, from: on, to: on, instead: 'whoever is free' }); at(path, 'day', key); if (!r.ok || /nobody else is free/i.test(r.did)) return undefined; tick(c); return [`${all(c)} are covered.`, 'you made no calls.']; }

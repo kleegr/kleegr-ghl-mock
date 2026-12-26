@@ -19,6 +19,7 @@ import { near } from './trades';
 import { askHead, Hands, plainSay } from './ask/head';
 import { waBrain } from '@/modules/whatsapp/app/brain';
 import { watch } from '@/booth/away';
+import { booth } from '@/booth/flag';
 import { Lines } from '@/visit/lines';
 import { Leads } from '@/visit/leads';
 import { canvas } from '@/canvas/state';
@@ -42,8 +43,8 @@ export function Assistant() {
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
         { trade: near, there: stand ? undefined : async () => { await Server.look(); return Server.there; }, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { Alone.fresh(); useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: !framed(), searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
-      // the visit starts blank and leads from there; until Chaim has seen it, only with #visit behind the address
-      const visit = new Leads(talk); talk.lead = visit; talk.work.finger(); visit.log = (w, d) => { stand?.log?.(`visit ${w}`, d); if (!stand) (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), `visit ${w}`, d]); }; if (stand) Lines.use(stand.lines); else void Server.lines().then((l) => Lines.use(l)); visit.follows(ideaFor(idea)); Object.assign(window, { klLeads: visit }); if (/\bvisit\b/.test(location.hash)) setTimeout(() => { Show.allow(false); visit.begin(); }, 0);
+      // the visit starts blank and leads from there: on the screen at the show always, everywhere else only with #visit behind the address
+      const visit = new Leads(talk); talk.lead = visit; talk.work.finger(); visit.log = (w, d) => { stand?.log?.(`visit ${w}`, d); if (!stand) (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), `visit ${w}`, d]); }; if (stand) Lines.use(stand.lines); else void Server.lines().then((l) => Lines.use(l)); visit.follows(ideaFor(idea)); Object.assign(window, { klLeads: visit }); if (/\bvisit\b/.test(location.hash) || booth()) setTimeout(() => { Show.allow(false); visit.begin(); }, 0);
       Hands.talk = () => talk.memory.turns.filter((t) => t.who !== 'screen' || t.text.startsWith('asked: ')).slice(-8).map((t) => ({ who: t.who === 'he' ? 'he' as const : 'you' as const, text: t.text.slice(0, 500) })); Hands.commands = () => [...talk.work.commands.values()]; Hands.run = (name, args) => talk.work.run(name, args, new AbortController().signal);
       waBrain.use(async (w) => { try { const x = await askHead(w, { before: [] }); return { say: [`*${plainSay(x)}*`, ...x.points.map((p) => `• ${p}`)].join('\n'), go: x.table?.path ? { path: x.table.path } : undefined }; } catch { return null; } });
       Ear.voice = () => { if (Ear.mic?.wake && talk.get().state === 'rest' && !talk.get().call && !document.getElementById('kl-team')) void talk.start(); }; void Ear.stay();

@@ -11,6 +11,8 @@ import { usedAi } from '@/store/ai';
 import { daysAgo, nameOf, plain, read, spanIn, within, type Read, type Span, type State } from './askRead';
 import { hisWords } from '@/store/parts';
 import { TRADE_ASKS } from './askTrade';
+import { OWN, ownAsk } from './askOwn';
+import { anyAsk } from './askAny';
 
 type Out = Omit<Answer, 'topic' | 'next'> & { next?: string[] };
 interface Topic { id: string; says: [RegExp, number][]; plus?: (r: Read, s: State) => number; run: (r: Read, s: State) => Out }
@@ -273,6 +275,7 @@ const inWords = (w: string) => plain(w).trim().split(' ');
 const wordsOf = (re: RegExp) => (re.source.replace(/\\[a-z]/gi, ' ').match(/[a-z][a-z']+\??/g) ?? []).flatMap((w) => (w.endsWith('?') ? [w.slice(0, -1), w.slice(0, -2)] : [w]));
 /** The words of a question that an answer paid no attention to: "with a forklift", "isn't", "this winter". One of them, and it answered something else. */
 export function unheard(question: string, topic: string, s: State): string[] {
+  if (topic === 'own') return [];
   const t = TOPICS.find((x) => x.id === topic), r = read(own(question, s), s), uses = USES[topic] ?? '', has = (k: string) => uses.split(' ').includes(k), l = topic === 'list' ? ownList(r, s)?.list : undefined;
   const known = new Set([...(t?.says ?? []).flatMap(([re]) => wordsOf(re)), ...(l ? [l.one, l.many, ...l.fields.flatMap((f) => [f.name, ...(f.options ?? [])])].flatMap(inWords) : []), ...(has('who') && r.who ? inWords(nameOf(s, r.who.id)) : []), ...(has('who') && r.guessed ? inWords(r.guessed) : []), ...(has('without') && r.without ? ['without', 'except', ...inWords(nameOf(s, r.without.id))] : []), ...(has('staff') && r.staff ? inWords(r.staff.name) : []), ...(has('town') && r.town ? inWords(r.town) : []), ...(has('source') && r.source ? [...inWords(r.source), 'website', 'referrals'] : []), ...(has('tag') && r.tag ? [...inWords(r.tag), `${r.tag}s`] : []), ...(has('service') && r.service ? inWords(r.service.name) : []), ...(has('over') && r.over ? ['over', 'than', 'longer', 'older', 'least', 'above', 'days', 'day', 'week', 'weeks', 'month', 'months', 'thirty', 'sixty', 'ninety', 'two', 'three'] : []), ...(has('top') && r.top ? ['top', 'three', 'five', 'ten'] : [])]);
   const one = (w: string) => w.replace(/(es|s)$/, ''), stems = new Set([...known].map(one));
@@ -302,8 +305,16 @@ const NOT_MINE = / (weather|rain|snow|game|games|score|joke|news|president|elect
 /** His own word for a piece of work counts as "job", whatever it is. */
 const own = (words: string, s: State) => { const l = [s.account.work.one, s.account.work.many, hisWords(s).Opportunities].filter((w): w is string => !!w && !/^(jobs?|deals?|opportunit)/i.test(w)); return l.reduce((w, x) => w.replace(new RegExp(`\\b${x.replace(/[^\w ]/g, '')}\\b`, 'gi'), /s$/i.test(x) ? 'jobs' : 'job'), words); };
 
+/** Money that came in and counting people is the same in every trade. */
+const MONEY = /\bhow much (?:money )?(?:did|do|have|has) (?:i|we)\b(?!.*\b(?:spen[dt]|get|parts?)\b)|\bhow much (?:money )?(?:came|comes)\b|\bhow many (?:customers|clients|calls|people (?:called|wrote))\b|^\W*(?:text|write|send|make|add|remind|call|tell|move|book|cancel|delete|put|change)\b(?! me (?:who|what|which|how|when|where|if))/i;
+/** What only his trade asks, out of his own lists: the lines it speaks of, in the right order. */
+function ownAnswer(question: string, s: State): Answer | undefined {
+  const x = anyAsk(question, s)?.topic === 'free' ? undefined : ownAsk(question, s); if (!x) return undefined; const show = x.list.fields.filter((f) => f.type !== 'picture' && f.type !== 'signature' && f.type !== 'sum'), f = [...show.slice(0, 4), ...show.slice(4).filter((y) => x.own.by === y.name || x.own.by === `-${y.name}` || y.name === 'Stands at')].slice(0, 6), cell = (y: (typeof f)[number], v: unknown) => (y.type === 'customer' ? nameOf(s, String(v ?? '')) : y.type === 'date' ? (v ? date(String(v)) : '') : y.type === 'money' ? usd(Number(v ?? 0)) : y.type === 'yesno' ? (v ? 'Yes' : 'No') : String(v ?? '')), rows = x.ids.map((id) => x.list.rows.find((r) => r.id === id)!), path = `/lists/${x.list.id}`;
+  return { topic: 'own', aloud: x.say, say: x.say, table: rows.length ? { head: f.map((y) => y.name), right: f.flatMap((y, i) => (y.type === 'money' || y.type === 'number' ? [i] : [])), rows: rows.map((r) => ({ id: r.id, cells: f.map((y) => cell(y, r.values[y.id])), go: { path, focus: ['row', r.id] as [FocusKind, ID] } })) } : undefined, open: { label: `Open ${low(x.list.many)}`, path }, next: OWN[s.plan.kit ?? ''].filter((o) => o !== x.own).slice(0, 3).map((o) => o.q) };
+}
 /** Counts the answer out of the data as it stands now. `before` = the question just before, for "and last week?" or "only over 30 days". `page` = the topics of a page that was added to the question. */
 export function answer(question: string, s: State, before?: string, page?: string[]): Answer {
+  const his = MONEY.test(question) ? undefined : ownAnswer(question, s); if (his) return his; if (!page && !MONEY.test(question)) { const x = anyAsk(question, s); if (x && (/^(?:late|next|job|most)$/.test(x.topic) || (x.topic === 'first' && /\b(?:call|text|write)\b/i.test(question)) || (x.topic === 'works' && /\boff\b/i.test(question)) || (x.topic === 'free' && !/\bi\b/i.test(question)))) { const [path, tab] = [x.path, x.path.match(/tab=(\w+)/)?.[1]]; return { topic: 'own', aloud: x.say, say: x.say, open: { label: x.who ? `Open ${nameOf(s, x.who)}` : `Open ${tab === 'documents' ? 'documents' : tab ?? path.split('/').pop()}`, path: x.who ? '/contacts' : path, ...(x.who ? { focus: ['contact', x.who] as [FocusKind, ID] } : {}) }, next: CAN.slice(0, 3) }; } }
   const said = own(question.trim(), s), r = read(said, s), best = NOT_MINE.test(r.q) ? undefined : score(r, s, page), pick = Math.floor(plain(question).length / 3) % 3;
   if (best && best.n >= 3 && !(before && /^(and|only|without|what about|how about|not)\b/i.test(said) && best.n < 5)) return done(best.t, r, s);
   if (before) {

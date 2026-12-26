@@ -1,7 +1,7 @@
 /**
  * Does the WHOLE sentence say it? (CHECK MIND, Dec 25: of 94 things that happened in the same second, 39 were wrong, all of them for one reason: one word was heard and the rest
  * wasn't.) Something happens in the same second only when every word of his is used up by it, he says it of himself in the right direction ("I pay three girls" owes him nothing), and
- * it's no question, no refusal and no word about us. Anything else goes to the thinking part, half a second later: too late is better than wrong. `node scripts/check-whole.mjs`.
+ * it's no question, no refusal and no word about us. Anything else goes to the thinking part, half a second later: too late is better than wrong. `node scripts/check-fits.mjs`.
  */
 import { explains, type Sensed } from './senses';
 import type { Place } from './walk.hears';

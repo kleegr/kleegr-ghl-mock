@@ -48,7 +48,8 @@ export function which<T extends { id: string }>(k: Kind<T>, said: unknown): T[] 
 export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   let w = plain(said); if (!w.trim()) return [];
   if (/^ (them|those|these|it|that one|this one|the same( ones?)?)( (two|three|four|five|ones?))? $/.test(w)) { const was = (k.pool.some((x) => fresh.includes(x.id)) ? fresh : last.get(k.many) ?? []).map((id) => k.pool.find((x) => x.id === id)).filter((x): x is T => !!x); if (was.length) return was; }
-  if (/ half (of )?(the |my |them|those|it|of)/.test(w) || / half $/.test(w)) return k.shown.slice(0, Math.ceil(k.shown.length / 2));
+  // "half of them", "half of the late ones": what stands behind it has to be a kind of them, every word. "Half of them want to cancel anyway" is something he tells
+  const half = w.match(/^ (?:(?:just|only|about|like|the (?:first|other)|the) )?half(?: (?:of )?(.+?))? $/); if (half) { const x = (half[1] ?? 'them').trim(), l = /^(them|those|these|it)( all)?$/.test(x) ? k.shown : some(k, x); return l.slice(0, Math.ceil(l.length / 2)); }
   const spots = places(w, [k.one, k.many, ...(k.nouns ?? '').split('|').filter((x) => /^[\w -]+$/.test(x))], /appointment|visit|event/.test(k.one)); if (spots && !k.pool.some((x) => plain(k.name(x)) === w)) { const l = standing(k.shown.length ? k.shown : k.pool, spots, fresh); if (l.length) return [...new Set(l)]; }
   const exact = w.trim().length > 3 ? k.pool.filter((x) => plain(k.name(x)) === w) : []; if (exact.length === 1) return exact; // its own name, word for word, before any rule
   // all but these

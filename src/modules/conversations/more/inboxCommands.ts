@@ -6,11 +6,12 @@ import { Problem } from '@/assistant/types';
 import type { InboxRule } from '@/data/more/people';
 import { fieldOf, LOOKS, lookName, lookNow, ruleSaid, sayToTeam, setLook, setRules, type Look } from './inbox';
 
-const SCREEN = '/conversations', near = (l: [string, string][], w: string) => { const x = w.toLowerCase().trim(); return l.find(([, n]) => n.toLowerCase() === x) ?? l.find(([, n]) => n.toLowerCase().includes(x) || x.includes(n.toLowerCase())) ?? l.find(([, n]) => n.toLowerCase().split(' ')[0] === x.split(' ')[0]); };
+const SCREEN = '/conversations', near = (l: [string, string][], w: string) => { const x = w.toLowerCase().trim(); return l.find(([, n]) => n.toLowerCase() === x) ?? l.find(([, n]) => n.toLowerCase().includes(x) || x.includes(n.toLowerCase())) ?? l.find(([, n]) => n.toLowerCase().split(' ')[0] === x.split(' ')[0] && !/^(the|that|this|my|our|a|an|all|every|no)$/.test(x.split(' ')[0])); };
 
 export const inboxCommands: Command[] = [
   { name: 'inbox.show', does: 'whose talks stand in the inbox: "show me only mine", "what Rivky takes care of" is inbox.filter, "the team\'s chat", "everybody\'s", or a list he made himself, by its name', needs: { which: 'team, mine, assigned to me, followed by me, internal chat, or the name of his own view' }, screen: SCREEN, looks: true, run(a, c) {
     const w = str(a.which).toLowerCase(), s = c.store(), v = near(s.inboxViews.map((x) => [x.id, x.name]), w), l: Look = v ? `view:${v[0]}` : /internal|chat|among/.test(w) ? 'chat' : /assign|given/.test(w) ? 'assigned' : /follow/.test(w) ? 'followed' : /\b(my|mine|me)\b/.test(w) ? 'mine' : 'team';
+    if (l === 'team' && w && !/team|office|every|all|unassigned|nobody|whole|inbox|talks?|open|unread|everything/.test(w)) throw new Problem(`Whose talks: the team's, yours, or one of these: ${s.inboxViews.map((x) => x.name).slice(0, 4).join(', ')}?`);
     setLook(l); return { did: `the inbox shows "${lookName(s, l)}" now` };
   } },
   { name: 'inbox.filter', does: 'only some of the talks in the inbox: the ones of one of his people, where the customer had the last word, on one channel, with a tag, on a step of the board, the late ones. With save_as it stays as a list of its own at the left. off = everything stands there again', needs: { 'who?': 'who takes care of it', 'last?': 'customer or us, who wrote last', 'channel?': 'text, WhatsApp, email, Facebook, Instagram, website', 'tag?': '', 'type?': 'kind of contact', 'stage?': 'a step of the board', 'status?': 'open, won, lost', 'call?': 'answered, missed, voicemail', 'late?': 'yes', 'save_as?': 'a name for it', 'off?': 'yes' }, screen: SCREEN, looks: true, run(a, c) {
