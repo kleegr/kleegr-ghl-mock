@@ -6,6 +6,8 @@
 import { near } from '@/canvas/near';
 import { HOME_PLAN } from '@/data/business';
 import { isLate } from '@/modules/payments/lib/words';
+import { AI, useWa } from '@/modules/whatsapp/app/state';
+import { breath, pieces } from '@/power/said';
 import { coverFor, jobStatus, jobTotal, visitsOn } from '@/store/fieldMath';
 import { dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
@@ -178,10 +180,17 @@ const papers: Make = () => {
     ...(came ? { async then() { S().updateRow(list.id, rows[0].id, { [stands]: came }); at(`/lists/${list.id}`); return [`the ${low(String(rows[0].values[what]))} came.`, `from ${first(String(rows[0].values[who]))}.`] as Line; } } : {}) };
 };
 
+/** What he carries in his head when he can't write: one voice note to his own assistant on WhatsApp, it comes apart in the Kleegr above (src/power, "one breath") and every piece is really done. The button counts along. */
+const head: Make = () => {
+  const words = breath(), n = pieces(words).length; if (n < 3) return;
+  return { key: 'head', n, line: ["you're in the car.", `${n} things in your head.`], press: 'say it', show: () => { page('/whatsapp'); useWa.getState().go(AI); },
+    async go(tick) { const had = new Set(S().waNotes.map((x) => x.id)), done = () => S().waNotes.filter((x) => !x.me && x.state === 'done' && !had.has(x.id)).length, un = useStore.subscribe((s, was) => { if (s.waNotes !== was.waNotes) tick(done()); }); try { const r = await order('whatsapp.ask', { words }); return r.ok && done() === n ? [`${all(n)} are done.`, 'you said it once.'] : undefined; } finally { un(); } } };
+};
+
 /* First a WhatsApp in the words of his own customer, and it gets the answer he would have given. Then what he carries in his head, then the money, then a whole day that moves over. */
 const STORE = /^(retail|e-commerce|restaurant)$/, LAST = /^(home|home-services|medical-dental|auto-repair|salon-spa|restaurant|retail|e-commerce)$/, NO_LIST = /^(insurance|real-estate|mortgage)$/;
 /** The ones that stand in his Kleegr right now, the best one first. */
 export function piles(): Pile[] {
   const k = kit(), l: Make[] = k === 'mortgage' ? [papers, waiting, rates, owe, sick] : [waiting, ...(READY[k] ? [ready] : []), ...(STORE.test(k) || k === 'salon-spa' ? [] : [stuck]), owe, ...(STORE.test(k) ? [] : [sick]), ...(S().jobs.length ? [bills] : []), quotes, ...(NO_LIST.test(k) ? [] : [prices]), LAST.test(k) ? stars : closed];
-  return l.flatMap((f) => { try { return f() ?? []; } catch { return []; } });
+  const is = (f: Make) => { try { return f() ?? []; } catch { return []; } }, out = l.flatMap(is); out.splice(2, 0, ...[is(head)].flat()); return out; // the voice note is always the third press: first what hurts everybody, then what nobody expects
 }

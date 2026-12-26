@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+/** A business nobody prepared, and then the way people talk (Chaim, 11:48 AM: "you cannot get stuck in one particular example I gave you"): he says what he does, and the same half sentences, names and complaints
+ * have to do the right thing there too. SHOW=1 prints each one, AT=i/n takes a part, B="I rent out tables" plays one business. */
+globalThis.asLibrary = true; process.env.ONLY ??= 'nothing at all'; const { start, says, m, S, seen, wait } = await import('./check-senses.mjs'), show = !!process.env.SHOW;
+const BUSINESS = process.env.B ? [process.env.B] : ['I rent out tables and chairs for weddings', 'I fix sewing machines', 'I import tiles from Turkey', 'I make custom closets', 'I have a car service', 'I print menus and signs', 'I do bookkeeping for stores', 'We clean carpets', 'I sell mattresses', 'I have a moving company', 'I run a day camp', 'I do sheetrock', 'I bake cakes for parties', 'We translate documents', 'I sharpen knives for restaurants', 'I have a lice removal salon', 'I sell used phones', 'I repair elevators'];
+const SAYS = [['The phones, the phones', 'night'], ['Nobody pays me on time', 'owe'], ['WHO', 'who'], ['It\'s all in my head', 'tasks'], ['My wife does the bills', 'person'], ['They ask for a price and then I never hear from them', 'price own'], ['I\'m all day in the car', 'helper night'], ['What\'s with NAME', 'who'], ['Everybody writes me on WhatsApp', 'talk'], ['One big balagan', 'stand'], ['The guy didn\'t come in today', 'sick day'], ['Nu, what else', 'more'], ['It\'s very hot in here', '-'], ['Keyner tsolt mir nisht', 'owe']];
+const [i, n] = (process.env.AT ?? '0/1').split('/').map(Number); let right = 0, left = 0, wrong = 0;
+for (const b of BUSINESS.filter((_, k) => k % n === i)) {
+  m.walk.end(); for (let k = 0; k < 100 && m.walk.at.busy; k++) await wait(10); let x = await start(''); x.v.follows({ business: (k) => { if (S().plan.kit !== k) m.openIndustry(k); }, more: () => { x.more = true; } }); const f = await says(x, b); for (let k = 0; k < 60 && !S().plan.kit; k++) await wait(20); const kit = S().plan.kit; if (show) console.log(`\n${b} > ${kit} (${S().plan.name ?? ''}) ${f.said.join(' | ')}`); if (!kit) { wrong++; console.log(`  FAIL ${b}: no Kleegr of his`); continue; }
+  for (const [w0, want] of SAYS) {
+    const c = S().contacts.find((y) => y.lastName && S().opportunities.some((o) => o.contactId === y.id && o.status === 'open')), w = w0 === 'WHO' ? `Where is ${c?.lastName} holding?` : w0.replace('NAME', c?.lastName ?? 'Klein'); x.more = false; const l = x.log.length, r = await says(x, w), about = x.log.slice(l).find(([k]) => k === 'asks about somebody');
+    const good = want === '-' ? !r.place && !r.pages.length : want === 'more' ? x.more : want === 'who' ? !!about && r.said.some((y) => y.includes(c.lastName)) : want.split(' ').includes(r.place), later = !good && !r.took && want !== '-'; if (good) right++; else if (later) left++; else wrong++;
+    if (show || (!good && !later)) console.log(`${good ? '  ' : later ? '- ' : 'X '} ${b.slice(0, 26).padEnd(26)} ${w.padEnd(50)} ${r.place || r.pages[0] || '.'} "${r.said.join(' | ')}"`);
+  }
+}
+console.log(`a business nobody prepared: ${right} right at once, ${left} left to the thinking part, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

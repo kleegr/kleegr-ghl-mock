@@ -7,7 +7,7 @@ const p = await page('/calendars'), S = p.useStore.getState; let trade = '';
 const LISTS = ['rentals', 'rented', 'extras', 'rentalFees', 'plans', 'calendarLinks', 'meetPlaces', 'appointments', 'invoices', 'calendars', 'products', 'users'], key = () => JSON.stringify(LISTS.map((k) => S()[k]));
 async function say(cmd, args, right = () => true, want = true) {
   const was = key(), mark = S(); let r; try { r = await p.run(cmd, args); } catch (e) { r = { ok: false, say: `BROKE ${e.stack}` }; } let good = false; try { good = r.ok === want && (!want || !!right(mark)); } catch (e) { r.say = `${r.say ?? ''} ${e.message}`; }
-  ok(`${trade}: ${cmd} ${JSON.stringify(args)}`, good && !/undefined|NaN|\[object/.test(`${r.did ?? ''}${r.say ?? ''}`), r.did || r.say || 'nothing said'); if (process.env.SHOW) console.log(`${r.ok ? '' : '✗ '}${cmd} ${JSON.stringify(args)}\n     ${r.did || r.say}`);
+  ok(`${trade}: ${cmd} ${JSON.stringify(args)}`, good && !/undefined|\bNaN\b|\[object/.test(`${r.did ?? ''}${r.say ?? ''}`), r.did || r.say || 'nothing said'); if (process.env.SHOW) console.log(`${r.ok ? '' : '✗ '}${cmd} ${JSON.stringify(args)}\n     ${r.did || r.say}`);
   if (r.ok && want && key() !== was) { const b = await p.back(), same = key() === was; ok(`${trade}: taken back: ${cmd} ${JSON.stringify(args)}`, b.ok && same, `${b.did || b.say} ${LISTS.filter((k) => JSON.stringify(S()[k]) !== JSON.stringify(mark[k]))}`); await p.run(cmd, args); }
 }
 const shabbos = (l) => l.filter((x) => { const a = new Date(x.start), b = new Date(x.end); return a.getDay() === 6 || b.getDay() === 6 || (a.getDay() === 5 && a.getHours() >= 13); });

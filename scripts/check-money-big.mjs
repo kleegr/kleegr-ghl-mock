@@ -8,7 +8,7 @@ const plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(
 const show = (name, args = {}) => { const p = a.pieces.find((x) => x.name === name), k = a.kit(), more = p.ready?.(args, k) ?? {}, full = { ...more, ...args, ...(a.last.who ? { who: a.last.who } : {}) }; return { args: full, text: plain(a.renderToStaticMarkup(p.draw(full, a.kit()))) }; };
 for (const t of TRADES) {
   a.openIndustry(t); a.last.who = '';
-  for (const p of a.pieces) { a.last.who = ''; const { text } = show(p.name); ok(`${t}: ${p.name}`, text.length > 25 && text.length < 330 && !/undefined|NaN|\.00|Saturday|No customer|\$0\b/.test(text), text.slice(0, 200)); if (process.env.SEE) console.log(t, p.name, '|', text); }
+  for (const p of a.pieces) { a.last.who = ''; const { text } = show(p.name); ok(`${t}: ${p.name}`, text.length > 25 && text.length < 330 && !/undefined|\bNaN\b|\.00|Saturday|No customer|\$0\b/.test(text), text.slice(0, 200)); if (process.env.SEE) console.log(t, p.name, '|', text); }
 }
 /** The same customer goes on from one to the other. */
 a.openIndustry('construction'); a.last.who = ''; const diane = S().contacts.find((c) => c.lastName === 'Coleman'); a.last.who = diane.id; ok('it goes on with the same customer', show('invoice.thirds').text.includes('Diane Coleman'), show('invoice.thirds').text);

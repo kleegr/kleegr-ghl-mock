@@ -33,7 +33,7 @@ let box, root; const bring = async (name, args = {}) => {
 let Ev; { const e = document.createElement('i'); e.addEventListener('look', (x) => { Ev = x.constructor; }); e.dispatchEvent(new Event('look')); } // the kind of event this small page knows
 const words = () => p.words(box), find = (w) => typeof w !== 'string' ? w : /^[a-z]+\.[\w.]+$/i.test(w) ? box.querySelectorAll(`[data-tour="${w}"]`)[0] : box.querySelectorAll('button').find((b) => (b.getAttribute('aria-label') ?? p.words(b)).includes(w));
 const press = async (w) => { const e = find(w); if (!e) throw new Error(`"${w}" isn't there: ${words()}`); if (e.disabled || 'disabled' in e.attrs) throw new Error(`"${w}" can't be pressed: ${words()}`); await p.press(e); await p.wait(15); };
-const BAD = /undefined|NaN|\[object|Invalid Date|\$0(?![\d.])|\.00\b|\b[Dd]emo\b|[Ss]ample\b(?!s)|[Nn]othing here|coming soon|!/, look = (t, name, w = words()) => { if (show) console.log(`${t} · ${name}: ${w}`); ok(`${t}, ${name}`, w.length > 12 && !BAD.test(w), w); return w; };
+const BAD = /undefined|\bNaN\b|\[object|Invalid Date|\$0(?![\d.])|\.00\b|\b[Dd]emo\b|[Ss]ample\b(?!s)|[Nn]othing here|coming soon|!/, look = (t, name, w = words()) => { if (show) console.log(`${t} · ${name}: ${w}`); ok(`${t}, ${name}`, w.length > 12 && !BAD.test(w), w); return w; };
 const texts = () => S().messages.filter((m) => m.direction === 'outbound' && !m.event).length, tried = async (name, fn) => { try { await fn(); } catch (e) { ok(name, false, e.stack); } };
 
 for (const { key: t } of p.INDUSTRIES.filter((x) => !process.env.ONLY || x.key === process.env.ONLY)) {

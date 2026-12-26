@@ -26,6 +26,7 @@ import { meets, type Meets } from './meets';
 import { pace } from './pace';
 import { stand, walk } from './walk';
 import { page, type Page } from './walk.pages';
+import { called } from './called';
 import { told, wishes, type Wish } from './wishes';
 import { team } from './walk.asks';
 import { manner } from './best';
@@ -35,7 +36,8 @@ import { senses, type Sensed } from './senses';
 import { whose } from './whose';
 import { leans } from './leans';
 import { finds } from './finds';
-import { whereIs, type Where } from './where';
+import { newsOf, type News } from './news';
+import { standsWith, whereIs, type Where } from './where';
 import { english } from './yiddish';
 import { bestOf } from './best';
 import { connects, places, type Place } from './walk.hears';
@@ -83,11 +85,17 @@ early.hears.push((w) => walk.at.on && team(w));
 type Now = 'off' | /** His Kleegr stands there, and it's shown to him, place by place (walk.ts). */ 'walk' | 'want' | 'business' | 'story' | 'phone' | 'call' | 'close' | 'form' | 'his' | 'free';
 
 /** He talks about what he does himself. */
-const CLAIMS = /^(?:(?:i|we)(?:'m| am|'re| are) (?:an? |in (?:the )?|plumbers|electricians|contractors)|(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|install|teach|deliver|cater|print|import|(?:have|got|opened|manage) (?:an? |my |our |the )?|work (?:in|as|with) )\b|(?:it'?s|this is) (?:an? |my |our )|my (?:business|company|store|office|shop)\b)/i;
+const CLAIMS = /^(?:(?:i|we)(?:'m| am|'re| are) (?:an? |in (?:the )?|plumbers|electricians|contractors)|(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|install|teach|deliver|cater|print|import|bake|cook|sharpen|sew|paint|design|translate|haul|tow|wash|photograph|film|weld|engrave|frame|pave|plant|exterminate|inspect|appraise|train|tutor|groom|supply|distribute|export|lease|manufacture|produce|assemble|upholster|restore|refinish|decorate|service|wholesale|embroider|laminate|bind|knit|carve|(?:have|got|opened|manage) (?:an? |my |our |the )?|work (?:in|as|with) )\b|(?:it'?s|this is) (?:an? |my |our )|my (?:business|company|store|office|shop)\b)/i;
+/** "Yanky, take a picture", "Moishe, come here": that's to the one beside him. */
+const BESIDE = /^(?:(?:hey|nu|wait|oh)[, ]+)?(?!Kleegr\b)\p{Lu}[\p{L}'-]+,? (?:come|look|take a|see this|see that|hold|bring|wait|listen|sit|hear|give me|did you|you (?:see|hear|want|know|should))\b|\bwhat'?s my name\b/u;
 /** So he makes something, or it's a place: then a business nobody prepared may come out of it. "I have an idea" makes none. */
-const MAKES = /^(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|install|teach|deliver|cater|print|import) (?!it\b|that\b|this\b|not\b|everything\b|nothing\b|all\b|too\b|so\b|my\b|myself\b|me\b|mistakes?\b|money\b|sense\b|sure\b|calls\b)|\b(?:store|shop|business|company|factory|office|practice|warehouse|agency|school|farm|studio|bakery|clinic|salon|service|firm|wholesale)\b/i;
+const MAKES = /^(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|install|teach|deliver|cater|print|import|bake|cook|sharpen|sew|paint|design|translate|haul|tow|wash|photograph|film|weld|engrave|frame|pave|plant|exterminate|inspect|appraise|train|tutor|groom|supply|distribute|export|lease|manufacture|produce|assemble|upholster|restore|refinish|decorate|service|wholesale|embroider|laminate|bind|knit|carve) (?!it\b|that\b|this\b|not\b|everything\b|nothing\b|all\b|too\b|so\b|my\b|myself\b|me\b|mistakes?\b|money\b|sense\b|sure\b|calls\b)|\b(?:store|shop|business|company|factory|office|practice|warehouse|agency|school|farm|studio|bakery|clinic|salon|service|firm|wholesale)\b/i;
 /** What an idea under the desktop gives her when it leads itself (follows). */
-export interface Follow { /** He said what he does: his trade, and how he calls himself. */ business: (key: string, word: string) => void; /** "More", "next", "what else?". false: the idea has nothing for that. */ more?: () => boolean | void; /** What he needs, understood out of a half sentence: the idea shows it itself (true), or it happens above. */ needs?: (place: Place, words: string) => boolean; /** His words first. true: the idea did it itself. */ hears?: (words: string) => boolean; /** An order or a page that isn't the idea's: what the idea was in the middle of ends. */ other?: () => void }
+export interface Follow { /** He said what he does: his trade, and how he calls himself. */ business: (key: string, word: string) => void; /** "More", "next", "what else?". false: the idea has nothing for that. */ more?: () => boolean | void; /** What he needs, understood out of a half sentence: the idea shows it itself (true), or it happens above. */ needs?: (place: Place, words: string) => boolean; /** His words first. true: the idea did it itself. */ hears?: (words: string) => boolean; /** An order or a page that isn't the idea's: what the idea was in the middle of ends. */ other?: () => void; /** When it did something last that "take that back" can take back (performance.now()). His own order after it goes back first. */ did?: () => number }
+/** A question about what is: it's answered with the real page, whatever the idea would do about it. */
+const FACT = /^(?:(?:and|so|ok(?:ay)?|now|nu|hey|tell me|show me|let me see|i want to (?:see|know))[, ]+)*(?:who|whom|who's|which|how (?:much|many))\b/i;
+/** He wants the last thing undone. "No, put them back" too: until Dec 25, 7 PM that opened a page called "Put in". */
+const UNDO = /^(?:(?:no+|nope|nah|wait|stop|ok(?:ay)?|so|please|actually|oops|sorry|hey)[,.! ]+)*(?:(?:take|put|bring|move|get|turn) (?:it|that|this|them|those|everything|everybody|it all|that all|them all|all of (?:it|them|that)|the last one) back|undo(?: (?:it|that|this|them|everything|the last one))?)(?: (?:please|again|now))*[.! ]*$/i;
 export class Leads implements Lead {
   now_: Now = 'off'; log: (what: string, data?: unknown) => void = () => undefined; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** The link by text is switched on in the real Kleegr. */ sends = false;
   private talk: Talk; private picks: string[] = []; private want: Want | '' = ''; private his = ''; private trade = ''; private here: Record<string, unknown> | undefined; private kept = ''; private no = 0; private first = true; private get ways() { return this.sends ? ['Text me', 'Right here', 'Scan'] : ['Right here', 'Scan', ELSE]; } /** words that were handed over already, and words that were no answer */ private over = ''; private heardIt = ''; /** since when the voice may talk by itself, because he asked something */ private own = 0; private takenAt = -1e9; private hi = ''; private saying = false; private hushed = false; private calm = 0; private when = ''; private later = '';
@@ -96,7 +104,7 @@ export class Leads implements Lead {
   private got = ''; private saidAt = 0; private all = ''; private used = ''; private words = ''; private wordsAt = -1e9; private taken = ''; private id: string | null = null; private finger = false; private began = 0;
 
   constructor(talk: Talk) {
-    this.talk = talk; this.hands(); talk.typed = (w) => touch.business(w);      // also when only the finger leads
+    this.talk = talk; this.hands(); talk.typed = (w) => (this.led ? this.writes_(w) : touch.business(w));      // also when only the finger leads
     useCall.subscribe((s, was) => { if (this.now_ === 'call' && was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) void this.hungUp(); });
     // his own finger on the offer: he fills it in now, so she's quiet. And when he closes it again, the three ways stand there as before
     useClose.subscribe((s, was) => { if (this.now_ === 'close' && s.step !== was.step && (s.step === 'who' || s.step === 'about' || s.step === 'when')) { this.begins('form'); this.offered = true; } });
@@ -162,8 +170,11 @@ export class Leads implements Lead {
   /** What he says while an idea leads. undefined: like always. */
   private follow(w: string, words: string, id: string | null): boolean | undefined {
     const f = this.led!, way = pace.hears(w)?.split(' ')[0]; this.stop_(); if (this.trade !== (nowIndustry()?.key ?? '')) { this.trade = nowIndustry()?.key ?? ''; walk.end(); } if (this.now_ !== 'his' && this.now_ !== 'walk' && this.now_ !== 'close') { this.begins('his'); this.nudged = 1; }
+    const un = UNDO.test(w), b = un || (way === 'back' && !pace.left(w)) ? this.talk.work.stands : undefined, mine = !!b && (un ? b.at > (f.did?.() ?? -1) : !b.finger && now() - b.at < 45_000 * this.pace && (/^\W*(?:no+|nope|wait|stop|oops|sorry)\b/i.test(w) || (b.path === nav.path() && !/\bgo\b/i.test(w))));
+    if (mine || (un && this.talk.atWork)) { this.real = now(); this.log('takes his order back', w); this.took(words, id); this.undoes_(); return true; }
     if (f.hears?.(w)) { this.real = now(); this.log('the idea has it', w); this.took(words, id); return true; }
-    if (aside(w)) { this.log('says it to somebody beside him', w); this.took(words, id); return true; }
+    if (un) { this.real = now(); this.log('nothing to take back', w); this.took(words, id); this.undoes_(); return true; }
+    if (aside(w)) { this.log('says it to somebody beside him', w); this.took(words, id); if (/^(?:(?:ok(?:ay)?|so|now|please|kleegr|can you|could you)[, ]+)*(?:call|text|ask|tell) my\b/i.test(w)) this.tell('That one I leave to you.', null); return true; }      // "Call my wife" is said to her: silence would look broken
     if (way && (way !== 'faster' || /\b(?:fast\w*|quick\w*|hurry|speed)\b/i.test(w)) && ['more', 'on', 'faster'].includes(way) && !pace.left(w)) { this.real = now(); this.log('more', w); this.took(words, id); this.more_(); return true; }
     if (way === 'faster' && !pace.left(w) && !this.sense(w)) { this.took(words, id); return true; }      // "I don't have time": a remark, and nothing is shown for it
     if (way === 'back' && !pace.left(w)) { this.real = now(); this.log('back', w); this.took(words, id); this.backs_(); return true; }
@@ -174,15 +185,33 @@ export class Leads implements Lead {
     if (wishes(w) || ORDER.test(w)) f.other?.(); if (this.trade && !walk.at.on) walk.begins({}); return undefined;
   }
   /** The customer it was about last: "and what does he owe?" */ private whom: string | undefined;
+  /** "Klein paid", "tell him yes" (news.ts): it's done, what follows from it too, and one sentence says what came of it. */
+  private happens(x: News) { this.real = now(); this.led?.other?.(); walk.begins_(); this.puts_(x); this.walks(); }
+  private puts_(x: News) { this.whom = x.who.id; const who = `${x.who.firstName} ${x.who.lastName}`.trim(), open: [string, Record<string, string>] = ['contact.open', { who }], says = () => standsWith(x.who, x.asks); walk.finds({ path: x.path, line: '', n: 9, does: x.runs.length ? { runs: x.runs, says: x.says, half: x.half, or: { open, says } } : { runs: [open], says: x.says } }); }
   /** "Where is Klein holding?": that page, and one sentence about it (where.ts). */
-  private answers(q: Where) { this.whom = q.who ?? this.whom; if (q.who) leans.to(q.asks === 'money' ? 'owe' : q.asks === 'when' ? 'day' : q.asks === 'said' ? 'talk' : 'stand', 2); this.led?.other?.(); walk.begins_(); walk.finds({ path: q.path, line: q.line, n: 9, ...(q.first ? { first: q.first } : {}), ...(q.who ? { opens: [q.asks === 'said' ? 'message.read' : 'contact.open', { who: q.name }] as [string, Record<string, string>] } : {}) }); this.walks(); }
+  private answers(q: Where) { this.real = now(); this.whom = q.who ?? this.whom; if (q.who) leans.to(q.asks === 'money' ? 'owe' : q.asks === 'when' ? 'day' : q.asks === 'said' ? 'talk' : 'stand', 2); this.led?.other?.(); walk.begins_(); walk.finds({ path: q.path, line: q.line, n: 9, ...(q.first ? { first: q.first } : {}), ...(q.who ? { opens: [q.asks === 'said' ? 'message.read' : 'contact.open', { who: q.name }] as [string, Record<string, string>] } : {}) }); this.walks(); }
   /** The same for an idea's own paper, by finger too: his words, the page opens, and the sentence comes back. She says it when she's on. '' = nobody is asked about. */
   async where(words: string): Promise<string> { const q = whereIs(words, this.whom); if (!q) return ''; if (this.on && this.voice()) { this.stir = now(); this.answers(q); return q.line; } this.whom = q.who ?? this.whom; await canvas.system(q.path); if (q.who) { const c = this.talk.work.commands.get(q.asks === 'said' ? 'message.read' : 'contact.open'); if (c) await this.talk.work.run(c.name, { who: q.name }, new AbortController().signal).catch(() => undefined); } return q.line; }
+  /** He wrote it and nobody talks: the same as if he had said it, and the one sentence comes back for the idea's own big line. '' = that's for the thinking part. */
+  async reads(words: string): Promise<string> { const f = this.written(words); return f ? f() : ''; }
+  private writes_(words: string): boolean { const f = this.written(words); if (f) void f(); return !!f; }
+  private written(words: string): (() => Promise<string>) | undefined {
+    const h = words.trim().slice(-220), w = english(h) ?? h, led = this.led; if (!w || !led) return undefined; if (this.on && this.voice()) return async () => { this.talk.type(words); return ''; };
+    const t = tradeOf(w), own = whose(w), q = own ? undefined : whereIs(w, this.whom), x = q || own ? undefined : newsOf(w, this.whom), biz = !q && !x && !own && (t && (CLAIMS.test(w) || w.split(/\s+/).length < 4) ? t.key : CLAIMS.test(w) && MAKES.test(w) && saysBusiness(w) && !TROUBLE.test(w) ? tradeFrom(w).key : '');
+    if (q) return () => this.where(w); if (biz) return async () => { led.business(biz, cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[biz] ?? '')); return ''; };
+    const s = x || own ? undefined : this.sense(w), f = x || own || s?.now ? undefined : finds(w); if (!x && !own && !s?.now && !f) return undefined; if (s?.now && led.needs?.(s.place, w)) return async () => '';
+    return async () => {
+      let line = ''; led.other?.(); walk.use({ say: async (l) => { line = l; }, ask: () => undefined }); if (!walk.at.on) walk.begins(nowIndustry() ? {} : { guest: true, places: [] }); walk.begins_();
+      if (x) this.puts_(x); else if (own) { walk.about('person', w); walk.first(['person']); } else if (s?.now) { leans.to(s.place, 3); if (s.place === 'talk' || s.place === 'day') walk.about(s.place, w); if (!walk.first([s.place])) walk.wants([s.place]); } else if (f) walk.finds(f);
+      await walk.next(); return line;
+    };
+  }
   /** What his words come to, with his own people and customers known by name. */ private sense(w: string): Sensed | undefined { const s = S(); return senses(w, { men: s.users.filter((u) => !u.isCurrentUser).map((u) => u.name.split(' ')[0]), customers: s.contacts.flatMap((c) => [c.lastName, c.firstName]).filter((n) => n && new RegExp(`\\b${n.replace(/[^A-Za-z' -]/g, '')}\\b`).test(w)) }); }
   /** Half a sentence, or a word: what he means by it (senses.ts), and that place is there in the same second. When it isn't plain, the thinking part has it, and hears what it sounds like. */
   private means_(w: string, words: string, id: string | null): boolean {
-    this.sounds = undefined; const own = whose(w); if (own) { this.log('somebody of his', own.name); this.took(words, id); if (!this.trade) { this.guest = true; this.trade = 'any'; if (!walk.at.on || !walk.at.guest) walk.begins({ guest: true, places: [] }); } else walk.begins_(); walk.about('person', w); walk.first(['person']); this.walks(); return true; }
-    if (!this.trade && (tradeOf(w) || (CLAIMS.test(w) && MAKES.test(w)))) return false; const n = w.split(/\s+/).length, f = this.trade && !asksPrice(w) && !team(w) ? finds(w) : undefined, has = (x: NonNullable<typeof f>) => { this.log('his own word', x.path || x.does?.place); this.took(words, id); this.led?.other?.(); walk.begins_(); walk.finds(x); this.walks(); return true; };
+    this.sounds = undefined; if (BESIDE.test(w)) return false; const own = whose(w); if (own) { this.log('somebody of his', own.name); this.took(words, id); if (!this.trade) { this.guest = true; this.trade = 'any'; if (!walk.at.on || !walk.at.guest) walk.begins({ guest: true, places: [] }); } else walk.begins_(); walk.about('person', w); walk.first(['person']); this.walks(); return true; }
+    if (/^(?:(?:ok(?:ay)?|so|now|and|please|then|can you|could you)[, ]+)*(?:text|e-?mail|message|write|remind|call|send)\s+(?:to )?(?:them|all|every\w*|each|both|him|her|these|those)\b/i.test(w) && w.split(/\s+/).length < 8) return false;      // "Text all of them" is an order, and the thinking part knows who "them" is
+    if (!this.trade && (tradeOf(w) || (CLAIMS.test(w) && MAKES.test(w)))) return false; const n = w.split(/\s+/).length, f = this.trade && !asksPrice(w) && !team(w) && !meets(w) && !pace.hears(w) ? finds(w) : undefined, has = (x: NonNullable<typeof f>) => { this.log('his own word', x.path || x.does?.place); this.took(words, id); this.led?.other?.(); walk.begins_(); walk.finds(x); this.walks(); return true; };
     const s0 = this.sense(w); if (f && f.n >= (n < 4 ? 0.8 : 0.9) && n < 5 && (f.list || !s0?.now)) return has(f); const y = s0 && n > 3 && !/\b(?:show\w*|see|you|here|screen|open)\b/i.test(w) ? undefined : wishes(w); if ((y && (y.kind !== 'places' || n < 3 || /\b(?:show|see|open|go to|take me)\b/i.test(w))) || team(w) || (page(w) && n < 5) || (this.talk.work.order(w) && n > 2)) return false; const s = s0; if (f && n < 12 && ((n < 5 && !s?.now) || (f.n >= 0.9 && f.list)) && !(s?.now && s.sure >= 3 && n > 3)) return has(f); if (!s) return false;
     if (CLAIMS.test(w) && !!tradeOf(w) && (tradeOf(w)?.key ?? '') !== this.trade) return false; if (!s.now) { this.sounds = s; this.log('sounds like', s.place); return false; } this.log('means', `${s.place} ${s.sure.toFixed(1)}`); this.took(words, id); this.needs(s.place, w); return true;
   }
@@ -190,13 +219,15 @@ export class Leads implements Lead {
   /** What his words sounded like, when that wasn't plain. */ private sounds: Sensed | undefined;
   /** What he needs, by its place in his Kleegr: the idea shows it, or it happens above. Also for the thinking part (shows.need). */
   needs(k: Place, w = '') {
-    leans.to(k, 3); if (this.led?.needs?.(k, w)) return; this.led?.other?.(); if (!this.trade) { this.tours([k]); return; } if (!walk.at.on) walk.begins({}); if (k === 'talk' || k === 'day' || k === 'person') walk.about(k, w); /* only how it's shown: what he said about his people is never guessed */ if (k === 'program' && walk.connects(connects(w)?.name)) { this.walks(); return; } if (!walk.first([k])) walk.wants([k]); this.walks();
+    this.real = now(); leans.to(k, 3); if (!(k !== 'night' && FACT.test(w)) && this.led?.needs?.(k, w)) return; /* "who is late with paying?" wants the list, not that reminders go out */ this.led?.other?.(); if (!this.trade) { this.tours([k]); return; } if (!walk.at.on) walk.begins({}); if (k === 'talk' || k === 'day' || k === 'person') walk.about(k, w); /* only how it's shown: what he said about his people is never guessed */ if (k === 'program' && walk.connects(connects(w)?.name)) { this.walks(); return; } if (!walk.first([k])) walk.wants([k]); this.walks();
   }
   /** "Nu?", "what else", "you tell me": the idea's own next thing. It has none: the next of the best things of his trade, the nearest to what he cared for first. */
   private more_() {
     if (this.led?.more && this.led.more() !== false) return; const l = bestOf(this.trade || undefined).map((b) => b.key), left = l.filter((k) => !walk.at.on || !walk.at.seen.includes(k)), k = leans.next(left.length ? left : l); if (!k) return; if (!this.trade) { this.tours([k]); return; } if (!walk.at.on) walk.begins({}); walk.first([k]); this.walks();
   }
   /** "Go back": the page that stood there before. */ private pages_: string[] = [];
+  /** His last order goes back, also one that's still in the middle. And one sentence that's true. */
+  private undoes_() { const my = this.begins('his'); this.nudged = 1; this.deal = null; void this.talk.drops().then(async (x) => { if (my !== this.turn) return; if (x === 'cut') { this.tell('Okay, I won\'t do it.', null); return; } const r = await this.talk.work.run('take.back', {}, new AbortController().signal); if (my !== this.turn) return; if (r.ok) this.did(r.did, null); else this.tell(r.say.split(/(?<=\.)\s/)[0], null); }).catch(() => undefined); }
   private backs_() { const l = this.pages_, here = nav.path(); while (l.length && l[l.length - 1] === here) l.pop(); const to = l.pop() ?? '/'; walk.halt(); this.begins('his'); this.nudged = 1; if (to !== here) void canvas.system(to); }
   /** One of the businesses under the desktop (src/low): his whole Kleegr is that one at once, and it's shown to him. */
   business(key: string, name: string) {
@@ -352,7 +383,7 @@ export class Leads implements Lead {
     /** It ends here or he looks by himself: nothing comes any more before he wants something. */
     const calm = (key: string, picks: string[], then?: () => void) => { walk.halt(); const my = this.begins('his'); this.deal = null; this.to = null; this.nudged = 1; this.ask('', picks); this.id = id; void this.say(key, my).then(() => { if (my === this.turn) { this.asked = now(); then?.(); } }); return true; };
     switch (m) {
-      case 'goes': { this.stops(); const first = !this.offered && seen; if (first) { this.offered = true; closing.open({ way: 'code' }); } return calm(first ? (Lines.has('close.leave') ? 'close.leave' : 'leave') : Lines.has('close.bye') ? 'close.bye' : 'bye', [DEMO], () => { this.nudged = 9; this.left = now(); }); }
+      case 'goes': { if (this.led) { this.stops(); if (!this.offered) { this.offered = true; closing.open({ way: 'code' }); } const my = this.begins('his'); this.id = id; this.nudged = 9; void this.speak('Scan the code on top, and take it with you.', my).then(() => { if (my === this.turn) this.left = now(); }); return true; } this.stops(); const first = !this.offered && seen; if (first) { this.offered = true; closing.open({ way: 'code' }); } return calm(first ? (Lines.has('close.leave') ? 'close.leave' : 'leave') : Lines.has('close.bye') ? 'close.bye' : 'bye', [DEMO], () => { this.nudged = 9; this.left = now(); }); }
       case 'thanks': return n === 'want' || n === 'business' ? quiet() : calm('thanks', this.more());
       case 'looks': { const empty = !useCanvas.getState().stands.length; if (n === 'want') { this.nudged = 2; this.id = id; void this.say('looks.empty', this.turn); return true; } if (story) { this.nudged = 1; this.id = id; void this.say('looks', this.turn); return true; } return calm(empty ? 'looks.empty' : 'looks', this.more()); }
       case 'polite': { if (walk.at.on && this.trade && n !== 'close') { if (id) this.talk.line.quiet(id); this.deal = null; this.walks(); return true; } if (!offered) return n === 'phone' || n === 'close' ? false : quiet(); const q = this.trade ? mind.mine(this.trade) : undefined; if (story) this.stops(); if (q) this.asksHim({ ...q, says: Lines.take('polite') || SAYS.polite[0] }); else { this.deal = null; this.begins('his'); this.whatElse(SAYS.okay[0]); } return true; }
@@ -372,9 +403,10 @@ export class Leads implements Lead {
   /** What he said since his last answer. */
   private fresher(all: string) { return plain(this.used && all.startsWith(this.used) ? all.slice(this.used.length) : all); }
   private take(words: string, id: string | null): boolean {
-    const heard = words.trim().slice(-220), yid = heard && this.now_ !== 'form' && this.now_ !== 'call' && !pace.hears(heard) ? english(heard) : undefined, w = yid ?? heard, walks = this.now_ === 'walk'; this.yid = yid; if (yid) this.log('in Yiddish', yid); if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q = whereIs(w, this.whom); if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } }
-    if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !(this.led && !/\b(?:mean|understand|clear|(?:are|r) you|explain|get it)\b/i.test(w) && (this.sense(w)?.sure ?? 0) >= 1.6) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(false, this.led && asksHow(w) ? HOW[idea] : ''); return true; }
+    const heard = words.trim().slice(-220), yid = heard && this.now_ !== 'form' && this.now_ !== 'call' && !pace.hears(heard) ? english(heard) : undefined, w = yid ?? heard, walks = this.now_ === 'walk'; this.yid = yid; if (yid) this.log('in Yiddish', yid); if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q_ = whereIs(w, this.whom), q = q_?.first && page(w) ? undefined : q_; /* a page's name with a big letter is nobody's name */ if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } const x = !q && this.led && this.trade ? newsOf(w, this.whom) : undefined; if (x) { this.log('news about somebody', `${x.kind} ${x.who.firstName} ${x.who.lastName}`); this.took(words, id); this.happens(x); return true; } }
+    if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !(this.led && !asksHow(w) && !/\b(?:mean|understand|clear|(?:are|r) you|explain|get it|for me|confus\w+|lost me)\b|^(?:it'?s|this is|that'?s|it is)(?: \w+){0,2} complicated\W*$/i.test(w) && (this.sense(w)?.sure ?? 0) >= 1.6) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(false, this.led && asksHow(w) ? HOW[idea] : ''); return true; }
     if (w && HOME.test(w) && !NOT.test(w) && !/\bdemo\b.{0,12}\b(?:data|system|version)\b/i.test(w) && (walks || this.now_ === 'his') && walk.at.on) { this.took(words, id); void this.close(); return true; }
+    if (w && (this.led || (walk.at.on && this.trade)) && (this.led || walks || this.now_ === 'his') && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close' && called(w)) { const g = page(w); if (g && !g.place) { this.log('the page by its name', g.path); this.real = now(); this.took(words, id); if (!this.trade) { this.guest = true; this.trade = 'any'; if (!walk.at.on || !walk.at.guest) walk.begins({ guest: true, places: [] }); } this.led?.other?.(); this.opens_(g); return true; } }
     if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; if (this.claims_(w, words, id)) return true; }
     if (w && this.guest && !this.led && this.nowKnown(words, id)) return true;
     if (w && this.since && this.puts(words, id)) return true;

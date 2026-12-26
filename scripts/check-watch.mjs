@@ -1,6 +1,7 @@
 /** Starts every automation that can be watched, in the real store, and looks whether everything it sets off really stands there. */
 import { execFile } from 'node:child_process';
 import { load, ok, end } from './lib/load.mjs';
+const R = Date, off = +new R(2026, 11, 30, 10, 20, 0) - R.now(); globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };      // the show's day, whatever day the test runs on
 const say = process.env.SHOW, one = (n) => load(`export const copy = '${n}'; export { useStore } from '@/store/useStore'; export * from '@/modules/watch/director';`), H = 36e5;
 /** The page isn't there, so the clock's second tick isn't either: here it's done by hand. */
 const beat = (m) => setInterval(() => m.useStore.getState().tick(), 1000);

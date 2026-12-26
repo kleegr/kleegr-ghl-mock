@@ -10,7 +10,7 @@ import { pick } from './rand';
 
 type Line = { me?: boolean; words: string; voice?: number; auto?: string; by?: ID; from?: string; face?: string; file?: string; ref?: Message['ref']; star?: boolean };
 const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-const low = (w: string) => (/^[A-Z][a-z]/.test(w) ? w[0].toLowerCase() + w.slice(1) : w);
+const low = (w: string) => (/^[A-Z][a-z]/.test(w) && !/^[A-Z][a-z]+ [A-Z][a-z]/.test(w) /* a name stays one: Northern Mutual */ ? w[0].toLowerCase() + w.slice(1) : w);
 /** "Stern, bathroom" is about the bathroom. */
 /** "Boiler" is the boiler, "Union Road 3L" stays, and "Before it sells" is no thing at all. */
 const theThing = (x: string) => (/\d|^\w+ [A-Z]/.test(x) ? x : /^(before|after|in|on|at|until|next|when|for|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(x) ? 'the job' : `the ${low(x).replace(/^(an?|the|my|our) /, '')}`);

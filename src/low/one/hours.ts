@@ -1,78 +1,61 @@
 /**
- * Direction A, "your day" (Chaim, Dec 25, 3:37 PM: "Everyone should strategize a different idea for how to fill up the bottom"). His day from the first coffee to the night, hour by hour, and all of it is ONE
- * customer: writes in the morning, somebody has it before lunch, it's done and paid in the afternoon, and at supper everything about that customer stands on one page. `say` is what he knows from his own day, `did`
- * is what came of it in the Kleegr above, by real orders on real pages. Short enough to be read while walking by. What happens to the customer: tales.ts, trade by trade.
+ * Direction A, "your day" (Chaim, Dec 25, 3:37 PM: "Everyone should strategize a different idea for how to fill up the bottom"). HIM and the clock: all the hours in which he can't answer. He's on a ladder and the phone rings,
+ * he drives and a WhatsApp comes, then a text, then an email, and at night the phone again; every time somebody else, and everybody gets an answer that he'd have given himself. At supper all of them stand in one
+ * inbox, one under the other. `say` is what he knows from his own day, `did` is what came of it in the Kleegr above. Short enough to be read while walking by. The words: tales.ts, trade by trade.
  * scripts/check-day.mjs plays all of them.
  */
-import { exampleOf, type Step } from '@/data/industries/example';
-import { useStore } from '@/store/useStore';
 import type { Args } from '@/assistant/types';
+import { dueOf } from '@/store/money';
+import { useStore } from '@/store/useStore';
 import type { Contact } from '@/types';
-import { ANY, TALES, type Bit, type Order } from './tales';
+import type { Ring } from './rings';
+import { ANY, TALES } from './tales';
 
+export type Order = [name: string, args: Args];
 export interface Hour {
   /** Minutes since midnight. */ at: number; say: string; did: string; path: string;
   /** What really happens, one after the other. A list in it: whichever works first. */ does: (Order | Order[])[];
   /** Said better once it's done, from what the orders answered. */ better?: (did: string[]) => string | undefined;
-  /** It belongs to the one customer: whoever jumps to a later hour finds it done. */ part?: boolean;
-  /** The talk on WhatsApp: what they wrote, and the words of the answer that show it understands. */ talk?: { asks: string; smart: string };
-  /** What has to stand right before its orders, without a word: a paper that came is not missing any more. */ before?: () => void;
-  /** On the customer's page: which part of it stands open beside the talk. */ beside?: () => string | undefined;
+  /** Somebody who wanted him: whoever jumps to supper finds them all there. */ part?: boolean;
+  /** What they said, and the words of the answer that show it understands. `ends`: the answer goes small and what came of it stands big. */ talk?: { who: string; asks: string; smart: string; ends?: boolean };
+  /** They call. `after`: what's left of it besides the call itself. */ ring?: Ring; after?: () => void;
+  /** What has to stand right before its orders, without a word. */ before?: () => void;
   /** Once more to the same hour: nothing happens twice, one only sees it again. */ again?: Order;
 }
 
-const S = useStore.getState, name = (c?: Contact) => (c ? `${c.firstName} ${c.lastName}`.trim() : ''), first = (n = '') => n.split(' ')[0], at = (h: number, m = 0) => h * 60 + m, words = (x: string) => x.split(/\s+/).length;
-const CHAT = '/conversations', TASKS = '/productivity?tab=tasks', FIELD = '/field-services/schedule', DAYS = '/calendars';
+const S = useStore.getState, name = (c?: Contact) => (c ? `${c.firstName} ${c.lastName}`.trim() : ''), first = (n = '') => n.split(' ')[0], at = (h: number, m = 0) => h * 60 + m, quoted = (x: string) => `\u201C${x}\u201D`;
+const CHAT = '/conversations', FIELD = '/field-services/schedule';
 export const outside = () => S().users.some((u) => u.field) && S().visits.length > 0;
-/** Somebody nothing is going on with. */
-const calm = (not: string) => { const s = S(), busy = new Set(s.conversations.map((v) => v.contactId)), l = s.contacts.filter((c) => c.firstName && c.lastName && !c.dnd && name(c) !== not); return name(l.find((c) => !busy.has(c.id)) ?? l[l.length - 1]); };
-/** What they wrote, so short that one reads it in passing. */
-const asked = (line: string) => { let out = ''; for (const x of line.replace(/^>\s*/, '').replace(/^(hi|hello)[,.!]?\s+/i, '').split(/(?<=[.?!])\s+/)) { if (out && words(`${out} ${x}`) > 10) break; out = `${out} ${x}`.trim(); } return out.replace(/[.,]$/, ''); };
-/** The sentence of the answer that asks back. */
-const clever = (line = '') => { const l = line.split(/(?<=[.?!])\s+/); const q = l.find((x) => x.endsWith('?')) ?? '', half = q.replace(/,? (?:and|or) .*$/, '?'); return q && words(q) < 10 ? q : words(half) > 2 && words(half) < 10 ? half : l[0] ?? ''; };
-const dollars = (who: string) => { const s = S(), c = s.contacts.find((x) => name(x) === who), v = s.invoices.filter((i) => i.contactId === c?.id && i.status === 'paid').sort((a, b) => +new Date(b.paidAt ?? 0) - +new Date(a.paidAt ?? 0))[0]; return v ? `$${Math.round(v.total).toLocaleString('en-US')}` : ''; };
+const hour = (t: Date) => { const h = t.getHours() % 12 || 12, m = t.getMinutes(); return `${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`; };
+/** "today", "tomorrow", "on Sunday": as it stands on his calendar now. */
+const day = (t: Date) => { const n = Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return n < 1 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? `on ${t.toLocaleDateString('en-US', { weekday: 'long' })}` : `on ${t.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`; };
+const cap = (x: string) => x[0].toUpperCase() + x.slice(1), usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
-/** What comes after the talk in his trade's own example. */
-function own(s: Step | undefined, who: string, say: string): Bit | undefined {
-  if (!s) return undefined; const [order, a] = s.run, w = first(who);
-  if (order === 'job.plan') { const alone = S().users.filter((u) => u.field).length < 2; return { say: alone ? 'You look for an hour.' : 'Somebody has to go there.', did: alone ? `It's on your day. ${w} knows.` : `Somebody has it. ${w} knows.`, path: FIELD, does: [[['job.plan', { ...a, when: 'today' }], s.run as Order]] }; }
-  if (order === 'calendar.book') return { say: 'You look for a time.', did: `${w} has a time.`, path: DAYS, does: [s.run as Order] };
-  if (order === 'task.add') return { say, did: a.who === 'me' ? 'It\'s on your list.' : `${a.who} has it already.`, path: TASKS, does: [s.run as Order] };
-  const l = (s.say ?? '').split(/(?<=[.?!])\s+/).pop()!.replace(/^And (\w)/, (_, x: string) => x.toUpperCase()); return { say, did: l || 'It\'s taken care of.', path: s.path, does: [s.run as Order] };
-}
-/** The papers of his loan: this one is here, and that's how it stands in the customer's file at supper. */
-function here(who: string, paper: RegExp): void {
-  const s = S(), c = s.contacts.find((x) => name(x) === who)?.id; if (!c) return; const is = (l: (typeof s.lists)[number], v: Record<string, unknown>) => l.fields.some((f) => f.type === 'customer' && v[f.id] === c) && l.fields.some((f) => f.type === 'text' && paper.test(String(v[f.id])));
-  useStore.setState({ lists: s.lists.map((l) => { const at = l.fields.find((f) => f.type === 'choice' && f.options?.includes('OK') && f.options.includes('Missing')); return at && l.rows.some((r) => is(l, r.values)) ? { ...l, rows: l.rows.map((r) => (is(l, r.values) ? { ...r, values: { ...r.values, [at.id]: 'OK' } } : r)) } : l; }) }); for (const t of S().tasks) if (t.contactId === c && t.status === 'open' && paper.test(t.title) && !/pay stub/i.test(t.title)) S().updateTask(t.id, { status: 'completed' });
-}
-/** Their page has room for one part beside the talk. Nothing stands on the board for them: then it's the bill, the paper or the hour, never an empty one. */
-function beside(who: string): string | undefined { const s = S(), c = s.contacts.find((x) => name(x) === who)?.id, has = (l: { contactId?: string }[]) => l.some((x) => x.contactId === c); if (!c || has(s.opportunities.filter((o) => o.status === 'open' || o.status === 'won')) || s.lists.some((l) => l.rows.some((r) => Object.values(r.values).includes(c)))) return undefined; return has(s.invoices) ? 'Payments' : has(s.papers) ? 'Documents' : has(s.appointments) ? 'Appointments' : has(s.tasks) ? 'Tasks' : undefined; }
-/** The one customer, from the first word to the last. */
-function story(kit: string): { who: string; hours: Hour[] } {
-  const x = exampleOf(kit), t = TALES[kit] ?? ANY, who = x?.who ?? calm(''), w = first(who), steps = x?.steps ?? [], i = steps.findIndex((s) => s.run[0] === 'message.talk'), next = steps.slice(i + 1).find((s) => s.run[1].who === who || s.run[1].about === who), by = (n: string) => steps.find((s) => s.run[0] === n);
-  const men = S().users.filter((u) => u.field), team = S().users.slice(1), staff = by('task.add')?.run[1].who ?? by('task.list')?.run[1].who, T = first(staff && staff !== 'me' ? staff : (men[0] ?? team[0] ?? S().users[0]).name), when = /for a showing, (.+)$/.exec(by('whatsapp.ask')?.run[1].words ?? '')?.[1] ?? 'tomorrow at 4';
-  const put = (v: string) => v.replace(/\{W\}/g, who).replace(/\{w\}/g, w).replace(/\{T\}/g, T).replace(/\{when\}/g, when), order = ([n, a]: Order): Order => [n, Object.fromEntries(Object.entries(a).map(([k, v]) => [k, typeof v === 'string' ? put(v) : v]))];
-  const lines = (t.lines ?? String(i >= 0 ? steps[i].run[1].lines : '> Hi, can somebody call me today? | Of course. At what time is it good for you? | > At 4 | Good, it\'s written down.').split(' | ')).map((l) => put(t.swap ? l.replace(t.swap[0], t.swap[1]) : l)), smart = t.smart || clever(lines.find((l) => !l.startsWith('>'))), says = (l: string[]): Order => ['message.talk', { who, lines: l.join(' | ') }];
-  const bits = t.then.map((b): Bit | undefined => {
-    if (b === 'time' || 'task' in b) { const say = b === 'time' ? '' : b.task; if (kit !== 'mortgage') return own(next, who, say); const d = by('task.done'); return { say, did: staff === 'me' || !staff ? 'Checked, and off your list.' : `${T} has it, and it's good.`, path: TASKS, does: d ? [d.run as Order] : [] }; }
-    if (kit === 'mortgage' && !b.does.length) { const m = by('deal.move'), step = m?.run[1].step ?? ''; return { ...b, did: /clear to close/i.test(step) ? b.did : '{w}\'s loan moves on.', does: [...(m ? [m.run as Order] : []), ['message.answered', { who, words: /clear to close/i.test(step) ? 'Good news: the bank said yes. We\'re clear to close!' : 'Good news: your loan moved on today. You hear from us tomorrow.' }]] }; }
-    if ((b.does[0] as unknown) === 'order') { const o = by('order.make'); return o && { ...b, does: [o.run as Order] }; } return b;
-  }).filter((b): b is Bit => !!b);
-  let man = T, sure = men.length < 2; const hours = bits.map((b, n): Hour => {
-    const all = (o: Order | Order[]): Order | Order[] => (typeof o[0] === 'string' ? order(o as Order) : (o as Order[]).map(order)), last = [b.does[b.does.length - 1]].flat(2).find((o) => typeof o === 'string') as string | undefined;
-    return { at: [at(11, 45), at(16), at(17, 15)][n], say: put(b.say), did: put(b.did), path: b.path, does: b.does.map(all), part: true, ...(kit === 'mortgage' && !n ? { before: () => here(who, /pay stub/i) } : {}),
-      better: (did) => { const m = /, with ([A-Z][\w'-]+)/.exec(did[0] ?? '')?.[1]; if (last === 'job.plan' && m) { man = m; sure = true; if (men.length > 1) return `${m} has it. ${w} knows.`; } return b.did.includes('{$}') ? put(b.did).replace(/ \{\$\}/, dollars(who) && ` ${dollars(who)}`) : undefined; },
-      again: last === 'job.plan' || last === 'job.done' ? ['job.open', { who }] : last === 'job.invoice' || last === 'invoice.open' ? ['invoice.open', { who }] : last === 'message.answered' || last === 'message.talk' ? ['message.read', { who }] : undefined };
-  });
-  // who has it is known once it's on the schedule: the sentence takes the name when it's said
-  for (const h of hours) if (/\{t\}/.test(h.say + h.did)) for (const k of ['say', 'did'] as const) { const v = h[k]; if (v.includes('{t}')) Object.defineProperty(h, k, { get: () => (sure ? v : v.replace('{t} is done there', 'The job is done') /* nobody has it yet: no name that's another one a moment later */).replace(/\{t\}/g, man), enumerable: true }); }
-  return { who, hours: [{ at: at(10, 20), say: put(`${t.busy} {w} writes.`), did: `\u201C${smart}\u201D`, path: CHAT, ...(kit === 'mortgage' ? { before: () => here(who, /insurance/i) } : {}), does: [says(lines.slice(0, 1)), says(lines.slice(1, 2)), ...(lines.length > 2 ? [says(lines.slice(2))] : [])], part: true, talk: { asks: `\u201C${asked(lines[0])}\u201D`, smart: `\u201C${smart}\u201D` }, again: ['message.read', { who }] }, ...hours] };
-}
 /** His whole day, as his Kleegr stands there now. The second hour is where it hurts, and where his day begins to run. */
 export function hoursOf(kit = String(S().plan.kit ?? '')): Hour[] {
-  const key = kit || 'home-services', { who, hours } = story(key), late = calm(who), field = outside();
+  const s = S(), t = TALES[kit || 'home-services'] ?? ANY, field = outside(), me = s.users.find((u) => u.isCurrentUser) ?? s.users[0], now = Date.now(), used = new Set<string>(), all = s.contacts.filter((c) => c.firstName && c.lastName && !c.dnd && c.firstName !== 'Naftuli' /* one name less, on purpose */ && s.contacts.filter((x) => name(x) === name(c)).length === 1), by = (id?: string) => all.find((c) => c.id === id && !used.has(first(name(c)))), take = <T extends Contact | undefined>(c: T): T => { if (c) used.add(first(name(c))); return c; };
+  /** Somebody nothing is going on with. */ const busy = new Set(s.conversations.map((v) => v.contactId)), calm = () => take(all.find((c) => !busy.has(c.id) && !used.has(first(name(c)))) ?? all.find((c) => !used.has(first(name(c)))) ?? all[0]), office = s.users.find((u) => u.id !== me.id && !u.field) ?? me, men = s.users.filter((u) => u.field), T = office.id === me.id ? '' : first(office.name);
+  // whose bill is open, the clearest one: one bill, not a big one
+  const owes = s.invoices.filter((v) => (v.status === 'sent' || v.status === 'overdue') && dueOf(v) > 0 && s.invoices.filter((x) => x.contactId === v.contactId && x.status !== 'paid' && x.status !== 'draft').length === 1).map((v) => ({ due: dueOf(v), c: by(v.contactId) })).filter((x) => x.c).sort((a, b) => a.due - b.due), bill = owes.find((x) => x.due >= 100) ?? owes[0]; take(bill?.c);
+  // who stands at that step of the board, with one of his people if there is one
+  const b = s.pipelines[0], step = (id: string) => b?.stages.find((x) => x.id === id)?.name ?? '', cards = s.opportunities.filter((o) => o.pipelineId === b?.id && o.status === 'open' && by(o.contactId)), at_ = cards.filter((o) => t.mail[1].test(step(o.stageId))), card = at_.find((o) => o.ownerId && o.ownerId !== me.id) ?? at_[0] ?? cards.find((o) => o.ownerId !== me.id) ?? cards[0], fits = !!card && t.mail[1].test(step(card.stageId)), mailer = take(by(card?.contactId)) ?? calm(), hands = s.users.find((u) => u.id === card?.ownerId), holds = !hands || hands.id === me.id ? '' : first(hands.name);
+  const mail = ((fits ? t : ANY).mail[2]).replace(/(?<=[.?!]) \{o\} has it\./, (x) => (holds ? x : '')).replace(/\{o\} (is|has)/, (_, x: string) => (holds ? `${holds} ${x}` : x === 'is' ? 'we\'re' : 'we have')).replace(/(^|[.?!] )we/g, '$1We');
+  // when: out of the schedule, the calendar, or the hours on the door. At half past twelve nobody asks about eleven
+  const later = (x: string) => { const d = new Date(x); return +d > now + 12e5 && (d.toDateString() !== new Date().toDateString() || d.getHours() * 60 + d.getMinutes() >= 795); };
+  const visit = s.visits.filter((v) => v.status === 'pending' && later(v.start)).sort((x, y) => +new Date(x.start) - +new Date(y.start)).map((v) => ({ v, c: by(s.jobs.find((j) => j.id === v.jobId)?.contactId), man: s.users.find((u) => u.id === v.userIds[0]) })).find((x) => x.c), meets = s.appointments.filter((a) => a.status === 'confirmed' && !a.blocked && later(a.startTime)).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime)).map((a) => ({ a, c: by(a.contactId) })).find((x) => x.c), open = s.account.hours?.[0], door = (m: number) => hour(new Date(2026, 0, 4, 0, m));
+  const [asker, when, says] = t.open && open ? [calm(), 'Are you open on Sunday?', `We are, from ${door(open[0])} to ${door(open[1])}.`] as const : field && visit ? [take(visit.c), 'What time are you coming?', `${men.length < 2 || !visit.man ? 'We\'re' : `${first(visit.man.name)} is`} with you ${day(new Date(visit.v.start))} at ${hour(new Date(visit.v.start))}.`] as const : meets ? [take(meets.c), 'What time did we say?', `${cap(day(new Date(meets.a.startTime)))} at ${hour(new Date(meets.a.startTime))}. See you then.`] as const : [calm(), 'Is anybody there on Sunday?', open ? `Of course, from ${door(open[0])} to ${door(open[1])}.` : 'Of course. What do you need?'] as const;
+  const caller = calm(), late = calm(), debtor = bill?.c, owe = t.owe ?? 'How much do I still owe you?';
+
+  const talk = (when_: number, place: string, way: string, channel: string, c: Contact | undefined, asks: string, smart: string, more: Partial<Hour> & { extra?: Order[][] } = {}): Hour[] => { if (!c) return []; const { extra = [], ...rest } = more; return [{ at: when_, say: `${place} ${way} from ${c.firstName}.`, did: quoted(smart), path: CHAT, does: [['message.talk', { who: name(c), channel, lines: `> ${asks}` }], ['message.talk', { who: name(c), channel, lines: smart }], ...extra], part: true, talk: { who: c.id, asks: quoted(asks), smart: quoted(smart) }, again: ['message.read', { who: name(c) }], ...rest }]; };
+  const call = (when_: number, place: string, c: Contact, [asks, smart, reply]: readonly [string, string, string], end: string, back: () => void, list: string, part: boolean): Hour => ({ at: when_, say: `${place} The phone rings.`, did: quoted(smart), path: '/', does: [], part, talk: { who: c.id, asks: quoted(asks), smart: quoted(smart) }, ring: { id: c.id, about: `${c.firstName} called: ${asks}`, did: [list], lines: [{ who: 'caller', text: asks }, { who: 'us', text: smart }, { who: 'caller', text: reply }, { who: 'us', text: end }] }, after: back, again: ['message.read', { who: name(c) }] });
+  const todo = (c: Contact, asks: string) => S().addTask({ title: `${name(c)}: ${asks.replace(/[.!]$/, '')}`, contactId: c.id, assigneeId: office.id, dueDate: new Date(now).toISOString(), priority: 'high' }), list = T ? `On ${T}'s list` : 'On your list';
+  const four = [caller, asker, debtor, mailer].filter(Boolean).length;
   return [
-    { at: at(7), say: 'Good morning.', did: field ? 'Everyone\'s day is set.' : 'You see where everything stands.', path: field ? FIELD : '/opportunities', does: [field ? ['field.day', { when: 'today' }] : ['board.open', { which: S().pipelines[0].name }]] }, ...hours,
-    { at: at(18, 30), say: 'You\'re home. Supper.', did: `All about ${first(who)}, on one page.`, path: '/contacts', does: [['contact.open', { who }]], beside: () => beside(who), again: ['contact.open', { who }] },
-    { at: at(23, 10), say: 'You sleep. The phone rings.', did: 'Kleegr answered. You read every word.', path: '/ai/voice', does: [['phone.answer', { who: late, words: 'Hi, can I get an appointment for tomorrow?' }]], better: (did) => (/booked/i.test(did[0] ?? '') ? `Kleegr answered. ${first(late)} has a time.` : undefined) }];
+    { at: at(7), say: 'Good morning.', did: field ? 'Everyone\'s day is set.' : 'You see where everything stands.', path: field ? FIELD : '/opportunities', does: [field ? ['field.day', { when: 'today' }] : ['board.open', { which: b.name }]] },
+    call(at(10, 20), t.call[0], caller, [t.call[1], t.call[2], t.call[3]], 'Good. You\'ll get a text in a minute.', () => { todo(caller, t.call[1]); S().write(caller.id, `Hi ${caller.firstName}, thanks for calling. ${T || 'We'} will call you back today with everything.`, { channel: 'sms', auto: 'AI on the phone' }); }, list, true),
+    ...talk(at(12, 30), 'You\'re driving.', 'A WhatsApp', 'whatsapp', asker, when, says),
+    ...(bill ? talk(at(14, 45), t.there ?? 'You\'re with a customer.', 'A text', 'text', debtor, owe, `${usd(bill.due)}. You can pay right here.`, { extra: [[['invoice.paid', { who: name(debtor) }], ['invoice.open', { who: name(debtor) }]]], did: `${debtor!.firstName} just paid.`, talk: { who: debtor!.id, asks: quoted(owe), smart: quoted(`${usd(bill.due)}. You can pay right here.`), ends: true } }) : []),
+    ...talk(at(17), 'You\'re in traffic.', 'An email', 'email', mailer, fits ? t.mail[0] : ANY.mail[0], mail),
+    { at: at(18, 30), say: `You're home. ${cap(['no', 'one', 'two', 'three', 'four'][four])} people wanted you today.`, did: 'All of them have an answer.', path: CHAT, does: [['message.read', { who: name(mailer) }]], before: () => useStore.setState((x) => ({ conversations: x.conversations.map((v) => (v.unread ? { ...v, unread: false } : v)) })), again: ['message.read', { who: name(mailer) }] },
+    call(at(23, 10), 'You sleep.', late, t.night, field && men.length > 1 ? `Good. I'm calling ${first(men[0].name)} right now.` : 'Good. You\'ll hear from us first thing in the morning.', () => { todo(late, t.night[0]); }, field && men.length > 1 ? `${first(men[0].name)} knows` : list, false)];
 }

@@ -5,6 +5,7 @@
  * `klWhere('Goldberg wants to know where his loan is holding')` opens the page and gives the sentence back. `node scripts/check-where.mjs`.
  */
 import { alike } from '@/parts/near';
+import { isPage } from './called';
 import { nowIndustry } from '@/store/industry';
 import { dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
@@ -33,14 +34,14 @@ const THING = /^(?:it|that|this|he|she|him|her|them|they|you|we|us|me|i|everythi
 const strip = (t: string) => t.trim().replace(/^(?:my (?:customer|client|tenant|borrower)|customer|client|mr|mrs|miss|ms|dr|reb|rabbi|the)\.? /i, '').replace(/(?:'s|s')?(?: (?:job|loan|order|file|case|car|deal|project|kitchen|repair|quote|return|status|family|thing|guy|matter|trip|box|wig|account|payment|bill|invoice|papers?|application|house|apartment))+$/i, '').replace(/'s$/i, '').replace(/^(?:with|of|on|at) /i, '').trim();
 const full = (c: Contact) => `${c.firstName} ${c.lastName}`.trim(), low = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
 const num = (n: number) => ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);
-const day = (t: string | number) => { const d = new Date(t), n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 && n < 7 ? `on ${d.toLocaleDateString('en-US', { weekday: 'long' })}` : `on ${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`; };
-const at = (t: string) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', ''), usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+export const day = (t: string | number) => { const d = new Date(t), n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 && n < 7 ? `on ${d.toLocaleDateString('en-US', { weekday: 'long' })}` : `on ${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`; };
+export const at = (t: string) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', ''), usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 /** So much is going on with somebody: of three Kleins it's the one he's asking about. */
 const goes = (c: Contact): number => { const s = S(); return s.opportunities.filter((o) => o.contactId === c.id && o.status === 'open').length * 3 + s.visits.filter((v) => v.status === 'pending' && s.jobs.find((j) => j.id === v.jobId)?.contactId === c.id).length * 2 + s.appointments.filter((a) => a.contactId === c.id && +new Date(a.startTime) > Date.now()).length + s.invoices.filter((i) => i.contactId === c.id && i.status !== 'draft' && dueOf(i) > 0).length; };
 const best = (l: Contact[]) => [...l].sort((a, b) => goes(b) - goes(a))[0];
 /** The customer he means, also when the hall made the name a little wrong. */
-function customer(name: string): Contact | undefined {
+export function customer(name: string): Contact | undefined {
   const l = S().contacts.filter((c) => c.firstName || c.lastName), n = low(name); if (!n) return undefined;
   const exact = l.filter((c) => low(full(c)) === n); if (exact.length) return best(exact); const last = l.filter((c) => low(c.lastName) === n); if (last.length) return best(last); const co = S().companies.find((x) => low(x.name) === n || low(x.name).startsWith(`${n} `)); if (co) { const c = best(l.filter((x) => co.contactIds.includes(x.id))); if (c) return c; }
   const first = l.filter((c) => low(c.firstName) === n); if (first.length) return best(first); const near = n.length > 3 ? l.filter((c) => (n.includes(' ') ? alike(full(c), name) > 0.74 : alike(c.lastName, name) > 0.79 && low(c.lastName)[0] === n[0] && Math.abs(c.lastName.length - name.length) < 3)) : []; return best(near);
@@ -71,14 +72,14 @@ function standsMan(u: User, asks: Asks): { path: string; line: string } {
 }
 /** Is it a question about somebody, and who is it? Nothing: then it's something else he said. */
 export function whereIs(words: string, /** Who was it about just now: "and what does he owe?" */ last?: string): Where | undefined {
-  let w = plain(words).replace(LEAD, '').trim(); if (!w || w.split(' ').length > 18) return undefined; let asks: Asks | undefined, name = '';
+  let w = plain(words).replace(LEAD, '').replace(/^((?:where|what|when|who|how|did|is|does|has)\b.{6,40}?),? (?:if you|if it|since|because|you know|right|for example|for instance|let'?s say)\b.*$/i, '$1').trim(); if (!w || w.split(' ').length > 18) return undefined; let asks: Asks | undefined, name = '';
   if (/^(?:who|when|where|what|is|did|does|has) /i.test(w)) w = w.replace(/ (?:today|tomorrow|tonight|now|this (?:morning|week)|next week|on (?:sun|mon|tues|wednes|thurs|fri)day)(?= (?:to|at|with|by|for|in) )/i, ''); /* "Who goes tomorrow to Klein?" */
   const t = w.match(THEY); if (t && !/^(?:he|she|they|everybody|everyone|people|customers?|i|we|you|nobody)$/i.test(t[1].trim())) { name = strip(t[1]); asks = /how much|owe|pay|paid/i.test(t[2] + t[3]) ? 'money' : /^when/i.test(t[2]) || /\bcom(?:e|ing)\b/i.test(t[3]) ? 'when' : /^who/i.test(t[2]) ? 'who' : 'where'; }
   else { w = w.replace(/,? (?:please|already|yet|now|right now|again|at all|anyway|for me|exactly|guys)$/i, ''); for (const [k, r] of ASK) { const m = w.match(r); if (m?.[1]) { asks = k; name = strip(m[1]); break; } } }
   if (!asks) { const one = strip(w); if (one.split(' ').length < 3 && one === one.replace(/[^\p{L}' -]/gu, '') && /^\p{Lu}/u.test(one) && !THING.test(one)) { const c = customer(one); if (c && [low(c.lastName), low(full(c))].includes(low(one))) return about(c, 'where', name_(one, c)); } return undefined; }
   if (/^(?:he|she|him|her|they|them|it|that|that one|this one)$/i.test(name) && last) { const c = S().contacts.find((x) => x.id === last); if (c) return about(c, asks, c.lastName || c.firstName); }
   if (!name || name.split(' ').length > 3) return undefined; const u = man(name), c = customer(name); if (u && (!c || low(c.lastName) !== low(name))) { const x = standsMan(u, asks); return { man: u.id, name: u.name, asks, ...x }; } if (c) return about(c, asks, name_(name, c));
-  if (THING.test(name) || THING.test(plain(name)) || !/^\p{Lu}/u.test(name) || !nowIndustry()) return undefined;      // a name nobody has in here: he sees how it would be
+  if (THING.test(name) || THING.test(plain(name)) || !/^\p{Lu}/u.test(name) || !nowIndustry() || isPage(name)) return undefined;      // a name nobody has in here: he sees how it would be
   const like = best(S().contacts.filter((x) => x.lastName && S().opportunities.some((o) => o.contactId === x.id && o.status === 'open'))); return like ? { ...about(like, asks), first: `${name} isn't in this demo, so take ${like.lastName}.` } : undefined;
 }
 const name_ = (said: string, c: Contact) => (low(said) === low(c.firstName) ? c.firstName : c.lastName || c.firstName);

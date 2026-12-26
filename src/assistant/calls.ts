@@ -1,4 +1,5 @@
 import { callVoice, people, useCall, useLive } from '@/people';
+import { onlyShown } from '@/people/call';
 import { comeBack, wroteBack } from '@/people/came';
 import { asCall, useHis } from '@/people/his';
 import { inTurn } from '@/people/inturn';
@@ -46,6 +47,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   /** Who hung up a moment ago: his text stands on the screen, and she has just asked something. */
   let hung = { id: '', at: 0 };
   useCall.subscribe((s, was) => {
+    if (onlyShown(s.call ?? was.call)) return;
     if (was.call && was.call.state !== 'over' && s.call?.state === 'over') hung = { id: s.call.contactId, at: Date.now() };
     if (s.call && !was.call) void talk.away(who(), s.call.by !== 'you' && !s.call.guest, s.call.guest ? store().account.name : '');
     if (s.call?.guest && s.call.state !== 'over') { const x = s.call.now?.who === 'us' ? s.call.now.text : [...s.call.lines].reverse().find((l) => l.who === 'us')?.text ?? ''; talk.other(x); }

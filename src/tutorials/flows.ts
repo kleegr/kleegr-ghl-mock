@@ -543,13 +543,6 @@ export const TUTORIAL_FLOWS: TutorialFlow[] = [
         placement: 'top',
       },
       {
-        id: 'summary',
-        target: 'reporting.aiSummary',
-        title: 'The highlights in plain language',
-        body: 'The summary reads your data and calls out the most important changes for you, so you don\u2019t have to dig for them.',
-        placement: 'bottom',
-      },
-      {
         id: 'export',
         target: 'reporting.export',
         title: 'Share it',
