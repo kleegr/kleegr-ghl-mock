@@ -52,5 +52,5 @@ const L: [RegExp, Can][] = [
   [/\btickets?\b|\bcomplaints?\b|\bcomplain\b/i, { path: '/tickets', line: 'Yes, and every complaint has somebody who takes care.', has: ['Ticket'] }],
 ];
 /** What he asks for, when Kleegr has it. null: it's a question that no page may answer by the sound of it. Nothing: it's no such question. */
-export function can(words: string): Can | null | undefined { const w = words.replace(/[’`]/g, "'").trim(); if (!ASKS.test(w) || w.split(/\s+/).length > 22) return undefined; if (LEAVE.test(w)) return null; return L.find(([r]) => r.test(w))?.[1]; }
+export function can(words: string): Can | null | undefined { const w = words.replace(/[’`]/g, "'").trim(); if (!ASKS.test(w) || w.split(/\s+/).length > 22) return undefined; if (/\bwhat if (?:i|we) (?:already |just )?(?:have|had|use|did)\b/i.test(w)) return undefined; /* he has one: no answer to "can I have one" */ if (LEAVE.test(w)) return null; return L.find(([r]) => r.test(w))?.[1]; }
 export const allCan = L.map(([, c]) => c);
