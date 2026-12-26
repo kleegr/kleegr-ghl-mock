@@ -5,6 +5,7 @@
  */
 import { toThem } from '@/parts/these';
 import { dayOrder } from './day';
+import { usualOrder } from './usual';
 import { bare, fullName, look } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
 import { num } from '@/assistant/num';
@@ -215,8 +216,8 @@ export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
   const all = said.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean), last_ = all.slice(-2), tries = [said, last_.join(' '), all[all.length - 1] ?? '']; if (/\?\s*$/.test(said) && !/^(?:can|could|would|will) (?:you|we)\b/i.test(plain(said.replace(/\?\s*$/, '')) === said ? '' : said.trim())) return undefined;
   for (const x of [...new Set(tries)]) {
     const before = said.slice(0, Math.max(0, said.lastIndexOf(x))); if (before.trim() && before.split(/(?<=[.!?])\s+/).some((y) => ORDERS.test(plain(y)))) continue;      // he ordered something before it too: not only half of it
-    const w = plain(x); if (!w || w.split(' ').length > 26) continue;
-    const two = (cut: RegExp): Order[] | undefined | null => { const parts = w.split(cut).map(plain).filter(Boolean); if (parts.length < 2 || parts.length > 4) return undefined; const out: Order[] = []; for (const p of parts) { const y = one(out.length ? after(p, out[out.length - 1], c) : p, c, here); if (!y) break; out.push(y); } return out.length === parts.length ? out : parts.slice(1).every((p) => LEAD.test(p) && !/^\w+ (?:them|it|those|these|him|her)\b/i.test(p)) ? null : undefined; };
+    const w = plain(x); if (!w || w.split(' ').length > 26) continue; const u = usualOrder(w, c); if (u) return u; // "send Klein a bill for $400" (usual.ts)
+    const two = (cut: RegExp): Order[] | undefined | null => { const parts = w.split(cut).map(plain).filter(Boolean); if (parts.length < 2 || parts.length > 4) return undefined; const out: Order[] = []; let done = 0; for (const p of parts) { const q = out.length ? after(p, out[out.length - 1], c) : p, y = usualOrder(q, c) ?? one(q, c, here); if (!y) break; out.push(...(Array.isArray(y) ? y : [y])); done++; } return done === parts.length ? out : parts.slice(1).every((p) => LEAD.test(p) && !/^\w+ (?:them|it|those|these|him|her)\b/i.test(p)) ? null : undefined; };
     const both = two(PART) ; if (both) return both; if (both === null) continue;      // two orders, and one of them wasn't clear: then not only the other one
     const more_ = two(COMMA); if (more_) return more_;
     const o = one(w, c, here) ?? turned(w, c, here); if (o) return [o];

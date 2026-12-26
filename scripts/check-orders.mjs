@@ -191,7 +191,7 @@ let right = 0, wrong = 0; const only = process.env.ONLY?.split(',').map(Number),
 for (const [t, l] of Object.entries(ORDERS)) { if (trades.length && !trades.some((x) => t.startsWith(x))) continue; await open(t);
   for (const [i, [does, words, may, test, no]] of l.entries()) { if (only && !only.includes(i + 1)) continue; const was = structuredClone(Object.fromEntries(Object.entries(S()).filter(([, v]) => typeof v !== 'function'))), before = shot(), out = []; let bad = '', said = false;
     for (const [name, args] of does) { const r = await run(name, args); out.push(`${name} ${JSON.stringify(args)} = ${r.did || r.say}`); if (r.ok) continue; if (no?.test(r.say)) said = true; else bad ||= 'not done'; }
-    const d = diff(before, shot()), much = may ? d.filter((k) => !may.includes(k) && !SIDE.has(k)) : []; let ok = said; if (!said) try { ok = !!test(helpers(was)); } catch (e) { bad ||= `the test: ${e.message.slice(0, 60)}`; }
+    const d = diff(before, shot()), much = may ? d.filter((k) => !may.includes(k) && !SIDE.has(k) && !(k === 'visits' && may.includes('appointments')) /* the same hour in Field Services goes along */) : []; let ok = said; if (!said) try { ok = !!test(helpers(was)); } catch (e) { bad ||= `the test: ${e.message.slice(0, 60)}`; }
     const why = [bad, !ok && 'not what he asked', much.length && `also changed ${much.join(', ')}`].filter(Boolean).join('; '); if (why) { wrong++; console.log(`  FAIL  ${t}, "${words}": ${why}\n        ${out.join('\n        ').slice(0, 700)}`); } else { right++; if (process.env.SHOW) console.log(`${t}, "${words}"\n        ${out.join('\n        ').slice(0, 500)}`); }
   } }
 console.log(`orders nobody prepared: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
