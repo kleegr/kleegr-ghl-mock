@@ -74,7 +74,7 @@ const TALKS = {
     await he('Can it work with QuickBooks?', { brain: 'DO: program.connect {"name":"QuickBooks"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /quickbooks|that one connects/i.test(x)) && pages.some((x) => /integrations/.test(x))), what: 'a true answer, and it is shown' });
     await he('Stop', { still: true }); { const n = seen.length, a = photo(); await wait(1500); ok('"Stop": nothing goes on by itself', seen.length === n && !moved(a).length, `${seen.slice(n)} ${moved(a)}`); }
     await he('Go on, faster', { still: process.env.IDEA === '2',}); let c = S().contacts.length;
-    await he('Make me ten customers in Monsey', { brain: 'DO: record.make {"what":"customers in Monsey","how_many":"10"}', is: () => S().contacts.length >= c + 10 && S().contacts.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 10).every((x) => /monsey/i.test(x.town ?? '')), what: 'ten new ones, all in Monsey' });
+    const had = new Set(S().contacts.map((x) => x.id)); await he('Make me ten customers in Monsey', { brain: 'DO: record.make {"what":"customers in Monsey","how_many":"10"}', is: () => S().contacts.length >= c + 10 && S().contacts.filter((x) => !had.has(x.id)).filter((x) => /monsey/i.test(x.town ?? '')).length >= 10, what: 'ten new ones, all in Monsey' });
     await he('Call my wife', { still: true, brain: 'TELL: That one I leave to you.', is: ({ said, did }) => said.length > 0 && !did.some((x) => x.ok !== false && /call/.test(x.name)), what: 'one honest sentence, no call' });
   },
   alone: async () => {
