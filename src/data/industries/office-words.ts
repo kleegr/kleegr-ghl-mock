@@ -176,7 +176,7 @@ export const OFFICE_WORDS: Record<string, OfficeWords> = {
     group: ['The new shoes are here, sizes 4 to 13. Whoever writes today gets them put away.', 'Who had the matching sets? Do they wash well?', 'Ours went through the wash ten times, and they still match.'],
     clips: ['The size was sold out everywhere. They ordered it, and I had it before the wedding.', 'I only write "a coat for the big one", and they know which one.'],
     shop: { note: 'Pick it up here, or we send it.', only: ['Pleated dress', 'Boy\'s suit', 'Winter coat', 'Patent shoes', 'White shirt', 'Tights', 'Gift card'] },
-    quiz: { when: 'When do you need it?', times: ['This week', 'For a wedding', 'For Yom Tov', 'I\'m only looking'], yes: 'Do we have your sizes already?', most: ['A dress', 'A suit', 'Shoes', 'Matching for everybody'], thanks: 'Thank you! We write you what\'s here in your size.' },
+    quiz: { when: 'When do you need it?', times: ['This week', 'For a wedding', 'For a holiday', 'I\'m only looking'], yes: 'Do we have your sizes already?', most: ['A dress', 'A suit', 'Shoes', 'Matching for everybody'], thanks: 'Thank you! We write you what\'s here in your size.' },
     kept: 'Did we have your size?',
   },
   'salon-spa': {

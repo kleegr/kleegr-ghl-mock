@@ -127,6 +127,11 @@ const OWN: Record<string, string | ((a: Args) => string)> = {
 };
 const all = (a: Args) => /^(all|every(body|one|thing)|them all|the whole)\b/i.test(String(a.which ?? a.who ?? a.what ?? '')), first = (x: unknown) => { const w = String(x ?? '').trim(); return !w || /^(all|every|him|her|them|the|my|that|this|\d)/i.test(w) || w.split(/\s+/).length > 3 ? '' : w.split(/\s+/)[0]; };
 const nice = (x: unknown) => { const w = String(x ?? '').trim(); return w && w.split(/\s+/).length <= 2 ? ` ${w[0].toUpperCase()}${w.slice(1)}.` : ''; };
+/** An idea leads, and he sees what happens. Only what can't be anything else is said before it, with the name he said; "I'm changing that worker", "It's on." and "Here it is." are a machine's words, and a lie when nothing comes of it (CHECK MIND). */
+export function coming(tool: string, a: Args = {}): string {
+  const w = String(a.who ?? '').trim().split(/\s+/)[0], who = /^\p{Lu}\p{L}+$/u.test(w) && !/^(?:All|Every\w*|The|My|Him|Her|Them|That|This|Both)$/.test(w) ? w : ''; if (!who) return '';
+  return { 'message.send': `Texting ${who}.`, 'email.send': `Writing to ${who}.`, 'phone.call': `Calling ${who}.`, 'invoice.make': `A bill for ${who}.`, 'estimate.make': `A price for ${who}.`, 'invoice.remind': `Asking ${who} for it.`, 'staff.tell': `Telling ${who}.` }[tool] ?? '';
+}
 /** Never more than five words, and never "one second": it says what comes. The tool's name and what it gets, nothing else. */
 export function before(tool: string, a: Args = {}): string {
   const own = OWN[tool]; if (own) return typeof own === 'function' ? own(a) : own;

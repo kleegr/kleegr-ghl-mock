@@ -32,7 +32,7 @@ export const settingsData = (): SettingsData => ({
   customValues: ([['Business name', 'Business', 'name'], ['Phone', 'Business', 'phone'], ['Email', 'Business', 'email'], ['Address', 'Business', 'address'], ['Hours', 'Business', 'hours'], ['Website', 'Business', 'website'], ["Owner's name", 'Business', 'owner']] as const).map(([name, folder, of], i): CustomValue => ({ id: `cv_${i + 1}`, name, folder, value: '', of })).concat([
     { id: 'cv_8', name: 'Booking link', folder: 'Links', value: 'www.{site}/book' }, { id: 'cv_9', name: 'Review link', folder: 'Links', value: 'www.{site}/review' }, { id: 'cv_10', name: 'Promotion', folder: 'Marketing', value: '10% off for a friend you send us' },
   ]),
-  subscriptions: [{ id: 'sub_1', name: 'Offers', about: 'Discounts and new things, about once a month', on: true }, { id: 'sub_2', name: 'Tips and news', about: 'A short letter now and then', on: true }, { id: 'sub_3', name: 'Before the holidays', about: 'Hours and early orders before Yom Tov', on: true }],
+  subscriptions: [{ id: 'sub_1', name: 'Offers', about: 'Discounts and new things, about once a month', on: true }, { id: 'sub_2', name: 'Tips and news', about: 'A short letter now and then', on: true }, { id: 'sub_3', name: 'Before the holidays', about: 'Hours and early orders before a holiday', on: true }],
 });
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
