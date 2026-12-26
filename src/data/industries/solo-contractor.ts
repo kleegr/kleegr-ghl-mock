@@ -46,6 +46,7 @@ const plan = (t: When): KitPlan => {
     askBack: ['does he bring the parts?', 'does it cost if he only looks?', 'can he do two small things more?'],
     statuses: ['Before and after: a door that didn\'t close for nine years. Took me an hour.', 'Tuesday from 2 I\'m in Airmont. Anybody on the way with something small?', 'The most expensive leak is the one you hear and leave.', 'Eleven things on her list. Eleven done by five.', 'Hanging a TV on brick. Yes, it holds.'],
     reviews: [{ stars: 5, words: 'He wrote when he left, he came when he said, and he took the old faucet with him.' }, { stars: 5, words: 'I gave him a list with nine things that bothered me for years. By four they were gone.' }, { stars: 5, words: 'I asked for a panel, he said it\'s not for him and sent me to somebody good.' }, { stars: 5, words: 'I called while he was on a ladder and still had a time in two minutes.' }, { stars: 4, words: 'Great work. Booked out for a week, so call early.' }, { stars: 4, words: 'Fair price, and I knew it before he started.' }],
+    asks: 'Hi, can you put up a TV? The wall is brick',
     rules: [
       { name: 'You\'re on a ladder, water is coming', when: 'Somebody writes that water is coming', kind: 'message.in', says: 'water, leak, leaking, burst, flood, dripping, drips, wet, overflow, ceiling, pipe', always: true, steps: [
         'Text: Hi {first}, Motty is on a job right now, and I can help. Close the valve: under the sink, or the big one where the pipe comes into the house. Is water coming in this minute?',

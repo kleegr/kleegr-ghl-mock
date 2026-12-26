@@ -187,7 +187,7 @@ const REPLIES: Record<string, Row[]> = {
     ["You're an angel", 'With pleasure, Gitty.'],
   ],
   restaurant: [
-    ['Wednesday, January 6', 'The upstairs room is free that evening, it holds all 70. I keep it for you, and the sheet is in your mail.', { to: ['Goldie', 'Send Rachel the sheet: engagement, 70 people, upstairs'], big: ['a room for 70 people?', 'upstairs is free. I hold it for you.'] }],
+    ['in the evening, if it', 'The upstairs room is free that evening, it holds all 70. I keep it for you, and the sheet is in your mail.', { to: ['Goldie', 'Send Rachel the sheet: engagement, 70 people, upstairs'], big: ['a room for 70 people?', 'upstairs is free. I hold it for you.'] }],
     ['One more thing, we', '90 it is, Miriam! The room holds it, and the kitchen knows.', { to: ['Lazer', "Miriam's engagement is 90 people now"], big: ["one more thing, we're 90 now", '90 it is. the kitchen knows.'] }],
     ['$900 for a dessert', "I'm sorry, Avrumy. {boss} goes over the sheet with you today.", { you: 'Call Avrumy: the $900 for the dessert table', big: ['nobody told me dessert is extra!', "I'm sorry. {boss} calls you today."] }],
     ['Thanks!', 'See you at 7, Steven.'],
@@ -238,6 +238,6 @@ function plain(words: string, first: string): Reply {
 }
 /** What he gets back, by the trade that stands there and his last words. `own`: written for exactly this message. */
 export function replyTo(kit: string, words: string, first: string): Reply & { own: boolean } {
-  const w = low(words), row = (kit === 'home' ? HOME : REPLIES[kit] ?? MADE).filter(([b]) => (b.length < 7 ? w.replace(/[.!?\s]+$/, '') === low(b).replace(/[.!?\s]+$/, '') : w.startsWith(low(b)))).sort((a, b) => b[0].length - a[0].length)[0];
+  const w = low(words).replace(/^(?:sun|mon|tues|wednes|thurs|fri|satur)day, [a-z]+ \d+, /, '') /* the day moves on with the calendar */, row = (kit === 'home' ? HOME : REPLIES[kit] ?? MADE).filter(([b]) => (b.length < 7 ? w.replace(/[.!?\s]+$/, '') === low(b).replace(/[.!?\s]+$/, '') : w.startsWith(low(b)))).sort((a, b) => b[0].length - a[0].length)[0];
   return row ? { say: row[1], ...row[2], own: true } : { ...plain(words, first), own: false };
 }

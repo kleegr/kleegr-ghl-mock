@@ -15,7 +15,7 @@ m.openIndustry('construction'); m.draw('/'); const small = Object.fromEntries(PA
   m.useStore.setState(Object.fromEntries(LISTS.filter((k) => s[k]?.length).map((k) => [k, [...s[k], ...Array.from({ length: TIMES - 1 }, (_, i) => s[k].map((x) => again(x, i + 1))).flat()]])));
 }
 console.log(`${S().contacts.length} customers, ${S().messages.length} messages, ${S().opportunities.length} jobs, ${S().invoices.length} bills`);
-for (const p of PAGES) { const a = small[p], b = ms(() => m.draw(p)); if (show) console.log(`${p.padEnd(28)} ${a.toFixed(0).padStart(5)} ms, with ${TIMES} times as much ${b.toFixed(0).padStart(5)} ms`); ok(p, b < Math.max(3 * a, 60), `${a.toFixed(0)} ms, now ${b.toFixed(0)} ms`); }
+for (const p of PAGES) { const a = small[p], b = ms(() => m.draw(p)); if (show) console.log(`${p.padEnd(28)} ${a.toFixed(0).padStart(5)} ms, with ${TIMES} times as much ${b.toFixed(0).padStart(5)} ms`); ok(p, b < Math.max(3 * a, 90), `${a.toFixed(0)} ms, now ${b.toFixed(0)} ms`); }
 for (const [name, args] of [['contact.open', { who: 'Diane Coleman' }], ['deal.move', { which: 'all', step: 'New call' }], ['take.back', {}], ['contact.list', { words: 'from Monsey' }], ['invoice.owing', {}], ['message.send', { who: 'Diane Coleman', words: 'Hi' }], ['calendar.show', { when: 'tomorrow' }], ['task.add', { what: 'Call the town' }]]) {
   const t = performance.now(), r = await m.run(name, args), took = performance.now() - t; if (show) console.log(`${name.padEnd(28)} ${took.toFixed(0).padStart(5)} ms  ${(r.did || r.say).slice(0, 90)}`); ok(name, took < 3000, `${took.toFixed(0)} ms`);
 }

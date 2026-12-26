@@ -55,6 +55,7 @@ const plan = (t: When): KitPlan => {
     askBack: ['what does it cost with one rental?', 'what papers do I bring?', 'can I send it by WhatsApp?'],
     statuses: ['A picture by WhatsApp is enough. Really.', `Next payment: ${q.say}. If you\'re not sure if you have one, ask us.`, 'Buying a truck? Call before you sign, not after.', 'Shoebox season is open. We like shoeboxes.', 'If a letter from the IRS came: don\'t pay, don\'t panic, take a picture.'],
     reviews: [{ stars: 5, words: 'They told me exactly which two papers were missing. Not "some documents".' }, { stars: 5, words: 'The IRS wrote that I owe $3,800. They answered it. I owed nothing.' }, { stars: 5, words: 'Three companies and my own return, and for the first time I know what\'s going on.' }, { stars: 5, words: 'I sent everything by WhatsApp from my couch.' }, { stars: 4, words: 'Good people. In April you wait a little.' }, { stars: 4, words: 'They call before the payment is due, not after.' }],
+    asks: 'Hi, how much is a return for my company? We opened this year',
     rules: [
       { name: 'A letter from the IRS', when: 'Somebody writes that a letter came', kind: 'message.in', says: 'irs, letter from, letter came, notice, state sent, i owe, audit, penalty', always: true, steps: [
         'Text: Hi {first}, don\'t pay anything and don\'t call them yet. Take a picture of every page, front and back, and send it here. Most of these letters are a question, not a bill.',
