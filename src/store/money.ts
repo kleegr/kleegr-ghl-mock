@@ -138,9 +138,10 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     ...commerceSlice(set, get),
     addInvoice: (x) => {
       const now = Date.now(), v: Invoice = { id: newId('inv'), number: nextInvoice(get().invoices), name: x.name ?? x.items[0]?.name ?? 'Invoice', contactId: x.contactId, status: x.status ?? 'draft', issuedAt: nowIso(), dueAt: new Date(weekday(now + (x.dueInDays ?? get().account.billing?.dueDays ?? 14) * DAY)).toISOString(), ...taxed(lines(dressed(x)), x.tax === undefined ? taxNow(get().commerce, stateIn(get().contacts.find((c) => c.id === x.contactId)?.town)) : x.tax), jobId: x.jobId, recurring: x.recurring, part: x.part, note: x.note, link: x.link, order: x.order, ...(x.link || x.order ? {} : { late: get().account.billing?.late, tips: get().account.billing?.tips }) };
+      if (v.status === 'sent' && v.total <= 0 && !x.order) Object.assign(v, { status: 'paid', paidAt: nowIso() });      // nothing to pay is never open, and never late
       set((s) => ({ invoices: [v, ...s.invoices], ...(orderFrom(v) && v.order?.from !== 'gift' && x.status !== 'paid' ? ((products) => (products === s.products ? {} : { products }))(takenOff(s.products, v.lineItems)) : {}), jobs: x.jobId ? s.jobs.map((j) => (j.id === x.jobId ? { ...j, invoiceIds: [...j.invoiceIds, v.id] } : j)) : s.jobs })); return v;
     },
-    updateInvoice: (id, { items, tax, ...patch }) => set((s) => ({ invoices: s.invoices.map((v) => (v.id === id ? { ...v, ...(items && v.coupon && !items.some((l) => COUPON.test(l.name)) ? { coupon: undefined } : {}), ...patch, ...(items || tax !== undefined ? ((n) => ({ ...n, total: cents(n.total + onTop({ ...v, ...patch })) }))(again(v, items, tax)) : {}), id: v.id } : v)) })),
+    updateInvoice: (id, { items, tax, ...patch }) => set((s) => ({ invoices: s.invoices.map((v) => (v.id === id ? { ...v, ...(items && v.coupon && !items.some((l) => COUPON.test(l.name)) ? { coupon: undefined } : {}), ...patch, ...(items || tax !== undefined ? ((n) => ({ ...n, total: cents(n.total + onTop({ ...v, ...patch })) }))(again(v, items, tax)) : {}), id: v.id } : v)).map((v) => (v.id === id && (v.status === 'sent' || v.status === 'overdue') && v.total <= 0 ? { ...v, status: 'paid' as const, paidAt: nowIso() } : v)) })),
     splitInvoice: ({ contactId, name, total: all, parts, jobId }) => {
       const part = cut(all, parts.map((p) => p.share)), of = newId('split');
       const made = part.map((c, i) => get().addInvoice({ contactId, name: `${name}, ${parts[i].label ?? `part ${i + 1} of ${part.length}`}`, items: [{ name: `${name}, ${parts[i].label ?? `part ${i + 1} of ${part.length}`}`, unitPrice: c }], dueInDays: parts[i].inDays ?? (i + 1) * 14, jobId, part: { of, no: i + 1, all: part.length, label: parts[i].label } }));
@@ -148,7 +149,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     },
     sendInvoice: (id, o) => {
       const v = get().invoices.find((x) => x.id === id); if (!v) return; const first = v.status === 'draft', own = get().commerce.bills.invoice, words = signed(o?.words ?? (first && own.trim() ? fillIn(own, billVars(person(v.contactId), v, get().account), get()) : invoiceWords(person(v.contactId), v)), o);
-      set((s) => ({ invoices: replace(s.invoices, id, first ? { status: 'sent', sentAt: nowIso() } : { reminders: [...(v.reminders ?? []), nowIso()] }) }));
+      set((s) => ({ invoices: replace(s.invoices, id, first ? (v.total > 0 ? { status: 'sent', sentAt: nowIso() } : { status: 'paid', sentAt: nowIso(), paidAt: nowIso() }) : { reminders: [...(v.reminders ?? []), nowIso()] }) }));
       get().write(v.contactId, words, { channel: o?.channel, auto: o?.auto, subject: subject(o, `Invoice ${v.number}`, v), ref: { kind: 'invoice', id } });
       if (first) get().emit('invoice.sent', { contactId: v.contactId, ref: { kind: 'invoice', id }, vars: { amount: usd(v.total) } });
     },

@@ -69,10 +69,10 @@ export function findTime(words: string, busy: Slot[], minutes = 60, except?: str
   const put = (d: Date, m: number) => { const s = new Date(d); s.setHours(0, m, 0, 0); return { s, e: new Date(+s + minutes * 6e4) }; };
   const free = (d: Date) => { const out: number[] = []; for (let m = 480; m + minutes <= Math.min(closes(d) === 18 * 60 ? until : closes(d), 23 * 60); m += 30) { const { s, e } = put(d, m); if (+s > +now + 9e5 && !taken(s, e)) out.push(m); } return out; };
   const near = (l: number[], m: number) => [...l].sort((a, b) => Math.abs(a - m) - Math.abs(b - m))[0];
-  const w = first.getDay(), { s, e } = put(first, want);
+  const w = first.getDay(), late = Math.max(21 * 60, until), whole = put(first, want), s = whole.s, /** A job of six hours that he puts at four begins at four and goes on until the evening, it isn't refused. */ e = want + Math.min(minutes, 60) <= late ? new Date(Math.min(+whole.e, +put(first, late).s)) : whole.e;
   let why = '';
   if (w === 6) why = 'Saturday is closed.';
-  else if (time !== undefined) { if (+s < +now) why = 'That time is over already.'; else if (w === 5 && want + minutes > closes(first)) why = 'Friday is only until one.'; else if (want < 420 || want + minutes > Math.max(21 * 60, until)) why = 'That\'s outside working hours.'; else if (taken(s, e)) why = `${dayName(first, now)} at ${clock(s)} is taken.`.replace(/^./, (x) => x.toUpperCase()); }
+  else if (time !== undefined) { if (+s < +now) why = 'That time is over already.'; else if (w === 5 && want + minutes > closes(first)) why = 'Friday is only until one.'; else if (want < 420 || want + Math.min(minutes, 60) > late) why = 'That\'s outside working hours.'; else if (taken(s, e)) why = `${dayName(first, now)} at ${clock(s)} is taken.`.replace(/^./, (x) => x.toUpperCase()); }
   if (!why && (time !== undefined || (was && w !== 6 && +s > +now && want + minutes <= closes(first) && !taken(s, e)))) return { start: s, end: e, offers: [] };
   const offers: Date[] = [];
   for (let i = 0; i < 21 && offers.length < 2; i++) { const d = add(first, i), l = free(d); if (!l.length) continue; const m = near(l, want); offers.push(put(d, m).s); if (offers.length < 2) { const m2 = near(l.filter((x) => Math.abs(x - m) >= 60), want); if (m2 !== undefined && !(w === 5 && !i)) offers.push(put(d, m2).s); } }
