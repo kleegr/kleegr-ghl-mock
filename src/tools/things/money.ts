@@ -3,7 +3,7 @@ import type { Coupon, Estimate, GiftCard, Invoice, Paper, Product } from '@/type
 import type { Thing } from '../types';
 import { out, put, twin } from './put';
 
-const left = (v: Invoice) => v.total - (v.payments ?? []).reduce((n, p) => n + p.amount, 0), open = (v: Invoice) => v.status === 'sent' || v.status === 'overdue', late = (v: Invoice) => open(v) && +new Date(v.dueAt) < Date.now();
+const left = (v: Invoice) => v.total - (v.payments ?? []).reduce((n, p) => n + p.amount, 0), open = (v: Invoice) => (v.status === 'sent' || v.status === 'overdue') && v.total > 0, late = (v: Invoice) => open(v) && +new Date(v.dueAt) < Date.now();
 const day = (v: unknown) => new Date(String(v)).toISOString();
 /** Another sum on a paper: every line goes along with it. */
 const scaled = <T extends { lineItems: Invoice['lineItems']; subtotal: number; tax: number; total: number }>(v: T, to: number) => { const k = v.total ? to / v.total : 1, r = (n: number) => Math.round(n * k * 100) / 100; return { lineItems: v.lineItems.map((l) => ({ ...l, unitPrice: r(l.unitPrice) })), subtotal: r(v.subtotal), tax: r(v.tax), total: to }; };

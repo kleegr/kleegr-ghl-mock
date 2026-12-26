@@ -11,7 +11,7 @@ import { clashes, couldTake, leaves, say } from './gone';
 const str = (v: unknown) => String(v ?? '').trim();
 const ME = /^(me|mine|myself|my own|the owner|back|i)$/i;
 export function person(c: Ctx, words: string): User {
-  const all = c.store().users.filter((u) => !u.isCurrentUser), w = words.replace(/^(my|the|our)\s+/i, ''), hit = sameWords(all, w, (u) => u.name, 0.6) ?? all.find((u) => u.name.toLowerCase().split(' ').includes(w.toLowerCase())) ?? all.find((u) => alike(w, u.title ?? '') > 0.5) ?? (/driver|worker|technician|crew|guys?|team|people|helper/i.test(w) ? all.find((u) => u.field && u.role !== 'admin') : /secretary|office|girl|desk/i.test(w) ? all.find((u) => !u.field && u.role !== 'admin') : undefined);
+  const all = c.store().users.filter((u) => !u.isCurrentUser), w = words.replace(/^(my|the|our)\s+/i, ''), hit = sameWords(all, w, (u) => u.name, 0.6) ?? all.find((u) => u.name.toLowerCase().split(' ').includes(w.toLowerCase())) ?? all.find((u) => alike(w, u.title ?? '') > 0.5) ?? (/^(?:[a-z]+ )?(?:drivers?|workers?|technicians?|crew|guys?|team|people|helpers?)$/.test(w) ? all.find((u) => u.field && u.role !== 'admin') : /^(?:[a-z]+ )?(?:secretary|office|girl|desk)$/.test(w) ? all.find((u) => !u.field && u.role !== 'admin') : undefined);
   if (!hit) throw new Problem(`There's nobody called ${words}. On the team: ${all.map((u) => u.name.split(' ')[0]).join(', ')}.`); return hit;
 }
 /** One, some, everybody, everybody but her. He himself always sees everything. */

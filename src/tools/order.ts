@@ -79,8 +79,9 @@ export function go(sel: string, to: string, c: Ctx, here: Here): Order | undefin
     if (t.key === 'talk') { if (u) return { name: 'message.give', args: { who: which, to: u.name } }; continue; }
     if (t.key === 'person') { if (u) return { name: 'contact.owner', args: { who: which, to: u.name } }; if (stepSure && fits(card, sel, c)) return { name: 'deal.move', args: { who: who(card, sel, c), step: w } }; continue; }
     if (t.key === 'bill' && day) return { name: 'invoice.change', args: { who: which, due: w } };
-    void s;
   }
+  // "move Klein to Thursday": what he has ahead goes there, a visit or an appointment, whatever comes first
+  const p = !n?.said && day && !u && !stepSure && !about ? look(bare(sel), s.contacts) : undefined; if (p?.hit && p.sure) { const id = p.hit.id, ahead = (l: { at: string }[]) => Math.min(...l.map((x) => +new Date(x.at)).filter((x) => x > Date.now())), v = ahead(s.visits.filter((x) => x.status === 'pending' && s.jobs.find((j) => j.id === x.jobId)?.contactId === id).map((x) => ({ at: x.start }))), a = ahead(s.appointments.filter((x) => x.contactId === id && x.status !== 'cancelled').map((x) => ({ at: x.startTime }))); if (v < Infinity || a < Infinity) return { name: v < a ? 'job.move' : 'calendar.move', args: { who: fullName(p.hit), when: w, ...(withh ? { with: withh } : {}) } }; }
   return undefined;
 }
 /** "Won", "done", "paid", "urgent": what's true about them from now on. */

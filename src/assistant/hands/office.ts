@@ -1,3 +1,4 @@
+import { mate } from '../mean';
 import { Meant, meant } from '../one';
 import { thing } from '@/tools/things';
 import { choose, None } from '@/tools/which';
@@ -46,8 +47,8 @@ function deal(c: Ctx, a: Args): Opportunity {
 const dealLine = (c: Ctx, id: string) => { const s = c.store(), o = s.opportunities.find((x) => x.id === id)!, p = s.pipelines.find((x) => x.id === o.pipelineId); return `${o.name}, ${o.monetaryValue ? dollars(o.monetaryValue) + ", " : ""}${p?.stages.find((x) => x.id === o.stageId)?.name || ''}${o.status === 'open' || new RegExp(o.status, 'i').test(p?.stages.find((x) => x.id === o.stageId)?.name || '') ? '' : ', ' + o.status}`; };
 const person = (c: Ctx, name: string) => c.store().users.find((u) => u.name.toLowerCase().split(' ').some((x) => x === bare(name).toLowerCase().split(' ')[0])) || (/^(me|myself|i|mine)$/i.test(name) ? c.store().users.find((u) => u.isCurrentUser) : undefined);
 /** "Give it to Shloimy": then Shloimy works here now. */
-export function worker(c: Ctx, name: string) {
-  const u = person(c, name); if (u) return u; if (!bare(name) || /^(every\w*|all|any\w*|some\w*|no ?one|nobody|the (team|office|others?)|them|they|both|us)\b/i.test(name.trim())) throw new Problem(`Who of your people? There's ${c.store().users.slice(0, 5).map((x) => x.name.split(' ')[0]).join(', ')}.`); const n = bare(name).replace(/\b\p{L}/gu, (x) => x.toUpperCase()), s = c.store(), id = `u_new_${Date.now()}`;
+export function worker(c: Ctx, name: string, /** only one who's there */ there = false) {
+  const u = person(c, name); if (u) return u; if (!bare(name) || /^(every\w*|all|any\w*|some\w*|no ?one|nobody|the (team|office|others?)|them|they|both|us)\b/i.test(name.trim())) throw new Problem(`Who of your people? There's ${c.store().users.slice(0, 5).map((x) => x.name.split(' ')[0]).join(', ')}.`); const new_ = there ? '' : mate(name); if (!new_) throw new Problem(`Who of your people? There's ${c.store().users.slice(0, 5).map((x) => x.name.split(' ')[0]).join(', ')}.`); const n = new_.replace(/(?<![\p{L}'])\p{L}/gu, (x) => x.toUpperCase()), s = c.store(), id = `u_new_${Date.now()}`;
   c.patch({ users: [...s.users, { id, name: n, email: workMailOf(n, s.account.name), avatarColor: '#7c3aed', role: 'user', status: 'active' }] }); return c.store().users.find((x) => x.id === id)!;
 }
 
@@ -66,7 +67,7 @@ export const commands: Command[] = [
     async run(a, c) {
       const said = str(a.name || a.who), n = bare(said); if (!n) throw new Problem('What\'s the name?'); const l = look(n, c.store().contacts); if (l.hit && l.sure) { await focus(c, 'contact', l.hit.id, { text: fullName(l.hit) }); return { did: `${fullName(l.hit)} was in here already, open now` }; }
       const p = c.make(said, true); if (a.phone || a.from || a.note || a.email || a.city) c.store().updateContact(p.id, { ...(a.phone ? { phone: str(a.phone) } : {}), ...(a.email ? { email: str(a.email) } : {}), ...(a.city ? { town: str(a.city) } : {}), ...(a.from ? { source: str(a.from) } : {}), ...(a.note ? { customFields: { ...p.customFields, Note: str(a.note) } } : {}) });
-      return { did: `${fullName(p)} is in${a.city ? ', from ' + a.city : ''}${a.phone ? ', ' + a.phone : ''}${a.from ? ', came from ' + a.from : ''}${a.note ? ', wants: ' + a.note : ''}`, point: { text: fullName(p) } };
+      return { did: `${fullName(p)} is in${a.city ? ', from ' + a.city : ''}${a.phone ? ', ' + a.phone : ''}${a.from ? ', came from ' + a.from : ''}${a.note ? ', wants: ' + str(a.note).replace(/^(?:he |she |they )?wants? /i, '') : ''}`, point: { text: fullName(p) } };
     } },
   { name: 'contact.bring', does: 'shows how the people from his old system or his spreadsheet come over: the file goes in, every column finds its field, and they stand in the list. Also "make me fifty customers", "add ten customers": so many made-up ones really come', needs: { 'how_many?': 'the number he said' }, screen: '/contacts',
     async run(a, c) {
