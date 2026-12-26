@@ -122,7 +122,7 @@ const kit = (t: When): Kit => {
       { name: 'An empty apartment', thanks: 'Thank you. You get one price for everything in two days.', fields: [{ name: 'Name', type: 'text', must: true }, { name: 'Phone', type: 'text', must: true }, { name: 'Address and apartment', type: 'text' }, { name: 'Ready until', type: 'date' }, { name: 'Pictures', type: 'picture' }], rows: [['Wolf', 21, 'Linden Court 2A', '', ''], ['Shloime', 4, 'Union Road 40, 3L', '', '']] },
     ],
     campaigns: [
-      { how: 'sms', name: 'Before Pesach', status: 'draft', to: 'Everybody', day: 40, words: 'Hi {first}, everybody remembers the closet door a week before Pesach. Write me now what has to be done, then you\'re on the list. Motty' },
+      { how: 'sms', name: 'Before the spring', status: 'draft', to: 'Everybody', day: 40, words: 'Hi {first}, everybody remembers the closet door when spring comes. Write me now what has to be done, then you\'re on the list. Motty' },
       { how: 'sms', name: 'Your list for the winter', status: 'sent', to: 'good customer', day: -9, words: 'Hi {first}, it\'s Motty. Something that doesn\'t close, drips or hangs? Send me the list, I\'m in your street next week.' }, { how: 'email', name: 'Three apartments in one week', status: 'sent', to: 'apartments', day: -16, subject: 'Empty on the 1st, ready on the 5th', words: 'Hi {first},\n\nif something gets empty in January, send me pictures now. You get one price for doors, holes and everything that drips.\n\nMotty' }, { how: 'sms', name: 'I\'m in Airmont on Tuesday', status: 'scheduled', to: 'Everybody', day: 4, words: 'Hi {first}, I\'m in Airmont on Tuesday afternoon. A small thing on the way is $40. Just answer with what it is. Motty' },
     ],
     jobs: [
