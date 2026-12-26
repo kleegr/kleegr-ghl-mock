@@ -119,9 +119,17 @@ export interface OwnSays { own: Own; list: OwnList; ids: ID[]; say: string; /** 
 function told(own: Own, list: OwnList, rows: V[], s: StoreState): OwnSays['to'] {
   const f = list.fields.find((x) => x.type === 'customer'), out = new Map<ID, string>(); if (!f) return []; for (const v of rows) { const id = String(list.rows.find((r) => r.id === v.$)?.values[f.id] ?? ''), c = s.contacts.find((x) => x.id === id); if (c && !out.has(id)) out.set(id, `Hi ${c.firstName || c.lastName}, ${own.text!(v)}`); } return [...out].slice(0, 60).map(([id, words]) => ({ id, words }));
 }
+/** "How many places are left in first grade?", "who signed up for the summer?": what stands at the end of it picks the lines, and what stands on no line of that list (null) is another question. */
+const GENERAL = /^(?:(?:the|this|next|last|a|an|my|our|all|each|every|right|any|one|\d+)\b ?)*(?:now|today|tonight|tomorrow|yesterday|day|week|month|year|time|moment|morning|afternoon|evening|night|lunch|weekend|winter|season|closing|visit|appointments?|(?:sun|mon|tues|wednes|thurs|fri|satur)day|january|february|march|april|may|june|july|august|september|october|november|december|me|us|him|her|them|it|that|customers?|clients?|work|money|list|lists|system|computer|screen|office|business|there|here|people|everybody|years?|months?|weeks?|days?|\d+)\b/i;
+function narrow(w: string, l: V[], known: string): V[] | undefined | null {
+  const m = w.replace(/[?.!\s]+$/, '').match(/\b(?:in|for|from|at|on|about|with) (?:the |my |our |a )?([a-z\d][\w'-]*(?: [\w'-]+){0,2})$/i), t = m?.[1].toLowerCase().replace(/'s$/, ''); if (!t || GENERAL.test(m![1]) || t.length < 3) return undefined;
+  const stem = (x: string) => x.replace(/(?:es|s)$/, ''), words = t.split(' ').filter((x) => x.length > 2).map(stem); if (!words.length || words.every((x) => known.toLowerCase().includes(x))) return undefined;
+  const hit = l.filter((v) => { const all = Object.entries(v).filter(([k, y]) => k !== '$' && typeof y === 'string').map(([, y]) => String(y)).join(' ').toLowerCase(); return words.every((x) => all.includes(x)); }); return hit.length ? hit : null;
+}
 /** The question he asked, when his own lists know it. */
 export function ownAsk(words: string, s: StoreState): OwnSays | undefined {
   const w_ = words.replace(/[’`]/g, '\'').trim(), own = (OWN[s.plan.kit ?? ''] ?? []).find((x) => x.ask.test(w_)); if (!own) return undefined; const list = s.lists.find((l) => l.many === own.list); if (!list) return undefined;
   const l = read(s, list), x: Ctx = { l, w: w_, day: spanIn(plain(w_), 'ahead'), of: (many) => { const o = s.lists.find((y) => y.many === many); return o ? read(s, o) : []; } }, num = (v: V) => { const n = typeof own.by === 'function' ? own.by(v) : own.by?.startsWith('-') ? -v[own.by.slice(1)] : own.by ? v[own.by] : 0; return typeof n === 'number' ? (Number.isNaN(n) ? 9e15 : n) : 0; };
-  let rows = l; try { rows = l.filter((v) => !own.keep || own.keep(v, x)); if (own.by) rows = [...rows].sort((a, b) => num(a) - num(b)); const say = rows.length ? own.say(rows, x) : own.none; return say ? { own, list, ids: rows.map((v) => v.$), say, to: own.text ? told(own, list, rows, s) : [] } : undefined; } catch { return undefined; }
+  const only = narrow(w_, l, `${own.q} ${own.list} ${list.fields.map((f) => f.name).join(' ')}`); if (only === null) return undefined;
+  let rows = l; try { rows = (only ?? l).filter((v) => !own.keep || own.keep(v, x)); if (own.by) rows = [...rows].sort((a, b) => num(a) - num(b)); const say = rows.length ? own.say(rows, x) : own.none; return say ? { own, list, ids: rows.map((v) => v.$), say, to: own.text ? told(own, list, rows, s) : [] } : undefined; } catch { return undefined; }
 }
