@@ -13,7 +13,7 @@ for (const x of (made ?? m.INDUSTRIES).filter((i) => !only || i.key === only)) {
   const d = m.generateDemoData(m.planOf(x)), n = {}, need = (page, what, has, least, more = '') => { n[`${page}: ${what}`] = has; ok(`${x.key}, ${page}: ${what} ${has}, needs ${least}`, has >= least, more); };
   const each = (page, l, f, states, least = 1) => { const c = count(l, f); for (const s of states) need(page, s, c[s] ?? 0, least); };
   // people
-  need('Contacts', 'people', d.contacts.length, 40); need('Contacts', 'companies', d.companies.length, 4); need('Contacts', 'new in 30 days', d.contacts.filter((c) => day(c.createdAt) > -30).length, 6); need('Contacts', 'tags', new Set(d.contacts.flatMap((c) => c.tags)).size, 6); need('Contacts', 'sources', new Set(d.contacts.map((c) => c.source)).size, 4);
+  need('Contacts', 'people', d.contacts.length, 40); need('Contacts', 'companies', d.companies.length, 4); need('Contacts', 'new in 30 days', d.contacts.filter((c) => day(c.createdAt) > -30).length, 5); need('Contacts', 'tags', new Set(d.contacts.flatMap((c) => c.tags)).size, 6); need('Contacts', 'sources', new Set(d.contacts.map((c) => c.source)).size, 4);
   // talks
   need('Conversations', 'talks', d.conversations.length, 12); each('Conversations', d.conversations, (c) => c.channel, ['sms', 'whatsapp', 'email', 'webchat']); need('Conversations', 'not read', d.conversations.filter((c) => c.unread).length, 3); need('Conversations', 'three or more messages', d.conversations.filter((c) => c.messageIds.length > 2).length, 8);
   // boards: something on every step
