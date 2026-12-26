@@ -99,6 +99,8 @@ function mine(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   // what this thing understands by itself: the board's own filters
   const own = by_ ? undefined : t.hears?.(said, c); if (own) { rows = own.rows; w = ` ${flat(own.left)} `; used = true; }
   w = w.replace(new RegExp(t.says.source, 'gi'), ' ');
+  // "bus 2", "room 5", "building four": the number is its name and no count. "Two of them" and "the last two" are
+  for (const [all_, word, n] of [...w.matchAll(UNIT)].filter((m) => !COUNTS.test(m[1]))) { const x = /^\d/.test(n) ? n : num(n) ?? n, near = new RegExp(` ${esc(word)} (?:[a-z]+ )?${x} `), here_ = (r: RegExp) => rows.filter((y) => r.test(plainRow(t, y, c))); let l = here_(near); if (!l.length && /^\d+[a-z]$/.test(n)) l = here_(new RegExp(` ${x} `)); if (!l.length) throw new None(`I don't see "${all_.trim()}" on any of the ${here.length} ${called(t, here.length, c)}.`); rows = l; eat(new RegExp(esc(all_))); }
   // how many, and from which end
   let take = 0, from: 'first' | 'last' | undefined, by: ((r: Row) => number) | undefined; const much = (r: Row) => t.amount?.(r, c) ?? 0, when = (r: Row) => +new Date(t.when?.(r, c) ?? r.createdAt ?? 0);
   const most = w.match(new RegExp(`\\b(?:the )?(?:${N} )?(?:ones? |people )?(?:who |that |what )?(?:owes?|spent|spends?|paid|costs?)(?: (?:me|us))?(?: the)? (most|least)\\b`));
@@ -145,6 +147,9 @@ function mine(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   // one name and several of them: he said one, so the one that moved last; "all of Weiss's" takes them all
   return { rows, all: whole && !used, asked };
 }
+
+const UNIT = new RegExp(`\\b([a-z]{2,})\\.? (\\d{1,4}[a-z]?|${WORDS})(?= |$)(?! (?:dollars|bucks|percent|%|days?|weeks?|months?|years?|o'?clock|am|pm|minutes?|hours?|thousand|hundred|${WORDS})\\b)`, 'g');
+const COUNTS = /^(?:the|these|those|them|my|our|his|her|their|your|any|others?|first|last|next|top|bottom|newest|latest|recent|oldest|earliest|soonest|biggest|largest|smallest|cheapest|expensive|highest|lowest|all|of|only|just|about|around|for|to|with|without|and|or|but|not|like|maybe|me|us|you|take|move|give|show|send|text|call|delete|cancel|at|least|most|from|in|on|by|than|over|under|above|below|more|less|past|after|before|until|till|since|is|are|was|were|has|have|had|which|that|who|some|every|each|no|between|up|be|then|now|here|there|please|exactly|other|same|paid|owes?|late|open|one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)$/;
 
 /** His people by what they have or did: a visit today, a paper that isn't signed, a bill they paid this month, a review they didn't leave. */
 const VIA: [string, RegExp, string?][] = [

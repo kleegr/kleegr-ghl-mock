@@ -1,3 +1,4 @@
+import { mate } from '../mean';
 import { Meant, meant } from '../one';
 import { thing } from '@/tools/things';
 import { choose, None } from '@/tools/which';
@@ -46,8 +47,8 @@ function deal(c: Ctx, a: Args): Opportunity {
 const dealLine = (c: Ctx, id: string) => { const s = c.store(), o = s.opportunities.find((x) => x.id === id)!, p = s.pipelines.find((x) => x.id === o.pipelineId); return `${o.name}, ${o.monetaryValue ? dollars(o.monetaryValue) + ", " : ""}${p?.stages.find((x) => x.id === o.stageId)?.name || ''}${o.status === 'open' || new RegExp(o.status, 'i').test(p?.stages.find((x) => x.id === o.stageId)?.name || '') ? '' : ', ' + o.status}`; };
 const person = (c: Ctx, name: string) => c.store().users.find((u) => u.name.toLowerCase().split(' ').some((x) => x === bare(name).toLowerCase().split(' ')[0])) || (/^(me|myself|i|mine)$/i.test(name) ? c.store().users.find((u) => u.isCurrentUser) : undefined);
 /** "Give it to Shloimy": then Shloimy works here now. */
-export function worker(c: Ctx, name: string) {
-  const u = person(c, name); if (u) return u; if (!bare(name) || /^(every\w*|all|any\w*|some\w*|no ?one|nobody|the (team|office|others?)|them|they|both|us)\b/i.test(name.trim())) throw new Problem(`Who of your people? There's ${c.store().users.slice(0, 5).map((x) => x.name.split(' ')[0]).join(', ')}.`); const n = bare(name).replace(/\b\p{L}/gu, (x) => x.toUpperCase()), s = c.store(), id = `u_new_${Date.now()}`;
+export function worker(c: Ctx, name: string, /** only one who's there */ there = false) {
+  const u = person(c, name); if (u) return u; if (!bare(name) || /^(every\w*|all|any\w*|some\w*|no ?one|nobody|the (team|office|others?)|them|they|both|us)\b/i.test(name.trim())) throw new Problem(`Who of your people? There's ${c.store().users.slice(0, 5).map((x) => x.name.split(' ')[0]).join(', ')}.`); const new_ = there ? '' : mate(name); if (!new_) throw new Problem(`Who of your people? There's ${c.store().users.slice(0, 5).map((x) => x.name.split(' ')[0]).join(', ')}.`); const n = new_.replace(/(?<![\p{L}'])\p{L}/gu, (x) => x.toUpperCase()), s = c.store(), id = `u_new_${Date.now()}`;
   c.patch({ users: [...s.users, { id, name: n, email: workMailOf(n, s.account.name), avatarColor: '#7c3aed', role: 'user', status: 'active' }] }); return c.store().users.find((x) => x.id === id)!;
 }
 

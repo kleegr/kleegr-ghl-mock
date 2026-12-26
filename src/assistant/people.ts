@@ -1,11 +1,12 @@
 import type { Contact, User } from '@/types';
+import { byHis, core, inside, isName, plainThing } from './mean';
 import { Meant } from './one';
 import { Problem } from './types';
 
 /* "Cline" isn't a new customer, it's Klein said out loud. */
 /** "The Rubin family", "Mr. and Mrs. Adler", "the Perlmutters": it's their last name that counts. */
 const COUPLE = /^(?:mr\.?|dr\.?|rabbi) ?(?:and|&|\/|\+) ?mrs\.?\s+/i, HOUSE = /^(?:the )?(\p{L}[\p{L}'-]+(?: \p{L}[\p{L}'-]+)?) family$/iu, THEM = /^the (\p{L}{3,}[^s\W])s$/iu;
-export const isHouse = (n: string) => HOUSE.test(String(n || '').trim()) || THEM.test(String(n || '').trim());
+export const isHouse = (n: string) => !plainThing(String(n || '')) && (HOUSE.test(String(n || '').trim()) || THEM.test(String(n || '').trim()));
 export const bare = (n: string) => String(n || '').trim().replace(HOUSE, '$1').replace(THEM, '$1').replace(COUPLE, '').replace(/^(mr|mrs|ms|miss|dr|rabbi|reb)\.?\s+/i, '').replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
 const low = (n: string) => bare(n).toLowerCase();
 /** "Mrs. Green": the title, when only the last name comes with it. */
@@ -31,6 +32,9 @@ export function look(name: string, all: Contact[]): { hit?: Contact; sure: boole
   const full = all.filter((c) => low(fullName(c)) === q); if (full.length) return { hit: full[0], sure: full.length === 1, more: full.slice(1) };
   const some = all.filter((c) => parts.length === 1 ? low(c.lastName) === q || low(c.firstName) === q : low(c.lastName) === last && low(c.firstName)[0] === parts[0][0]);
   if (some.length) return { hit: some[0], sure: some.length === 1, more: some.slice(1) };
+  const said = inside(name, all); if (said.length) return { hit: said[0], sure: said.length === 1, more: said.slice(1) };      // "the Weiss lady", "Weiss from the bakery"
+  const door = byHis(name, all); if (door.length) return { hit: door[0], sure: door.length === 1, more: door.slice(1) };      // "text 3B", "tell the Honda it's ready"
+  const his = core(name); if (his) return look(his, all); if (parts.length > 3 || /^(?:the|that|this|my|our|a|an|some) /i.test(name.trim()) || !isName(name)) return { sure: false, more: [] };      // "that Kline guy" is Kline. A whole sentence sounds like nobody
   const near = all.map((c) => { const n = low(c.lastName); return { c, d: sound(n) === sound(last) ? 0.5 : off(n, last) }; }).filter((x) => x.d <= (last.length > 5 ? 2 : 1) && low(x.c.lastName).length > 2).sort((a, b) => a.d - b.d).map((x) => x.c);
   return { hit: near[0], sure: false, more: near.slice(1, 3) };
 }
@@ -39,9 +43,9 @@ export function mateOf(n: string, s: { users: User[]; contacts: Contact[] }): Us
   const q = low(n); if (q.length < 3 || titled(n)) return undefined; const u = s.users.find((x) => !x.isCurrentUser && (low(x.name) === q || low(x.name.split(' ')[0]) === q)); return u && !look(n, s.contacts).sure ? u : undefined;
 }
 export function findPerson(name: string, all: Contact[]): Contact {
-  const r = look(name, all), n = bare(name);
+  const r = look(name, all), his = core(name), n = bare(/^\p{Lu}/u.test(his) ? his : name);
   if (r.hit && r.sure) return r.hit;
   if (r.hit && r.more.length) throw new Problem(`I see ${[r.hit, ...r.more].slice(0, 3).map(fullName).join(', and ')}. Which one?`);
-  if (r.hit) throw new Problem(`I don't see a ${n}. Do you mean ${fullName(r.hit)}?`);
-  throw new Problem(n ? `I don't see a ${n} in here. Should I put them in?` : 'Who do you mean?');
+  if (r.hit) throw new Problem(`I don't see ${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n}. Do you mean ${fullName(r.hit)}?`);
+  throw new Problem(!n || !isName(name) ? 'Who do you mean? Say the name.' : `I don't see ${/^(the|that|this|my|our|his|her|a|an) /i.test(n) ? n : `${/^[aeiou]/i.test(n) ? 'an' : 'a'} ${n}`} in here. Should I put them in?`);
 }
