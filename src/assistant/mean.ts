@@ -28,9 +28,12 @@ export function core(words: string): string { const w = words.trim().replace(/[.
 const WORDY = /^(?:green|rose|long|price|stern|law|may|june|mark|bill|will|grant|gold|silver|young|black|white|brown|gray|grey|king|hall|stone|wood|woods|fields?|parker|baker|cook|carter|miller|mason|porter|walker|west|day|rich|good|best|sharp|small|little|wolf|faith|hope|grace|joy|chase|frank|pat|sue|art|gene|guy|dean|rob|drew|lane|reed|page|church|cross|post|wells|ford|field|love|sweet|moon|snow|frost|summer|winter|berry|bush|banks|bridges|brooks|rivers|waters|hill|hills)$/;
 /** "The Weiss lady", "that guy Weiss", "Weiss from the bakery", "old man Weiss": whose name stands in it. Only the names that stand in his Kleegr, whole words. */
 export function inside(words: string, all: Contact[]): Contact[] {
-  const parts = words.replace(/[\u2019`]/g, "'").replace(/'s\b/g, '').split(/[^\p{L}'-]+/u).filter(Boolean); if (parts.length < 2) return []; const caps = /[^\s.!?]\s+\p{Lu}/u.test(words);
-  const l = parts.map((x) => ({ w: x.toLowerCase(), up: /^\p{Lu}/u.test(x) })).filter((x) => !SMALL.test(x.w) && (x.up || (!caps && !WORDY.test(x.w)))).map((x) => x.w), hit = l.map((x) => ({ last: all.filter((c) => c.lastName.toLowerCase() === x), first: all.filter((c) => c.firstName.toLowerCase() === x) }));
-  const both = all.filter((c) => l.some((x, i) => c.firstName.toLowerCase() === x && c.lastName.toLowerCase() === l[i + 1])); if (both.length) return both; const last = hit.flatMap((x) => x.last); return [...new Set(last.length ? last : hit.flatMap((x) => x.first))];
+  const l = [...words.replace(/[\u2019`]/g, "'").replace(/'s\b/g, '').matchAll(/(\p{L}[\p{L}'-]*)([^\p{L}]*)/gu)].map(([, w, after]) => ({ w: w.toLowerCase(), up: /^\p{Lu}/u.test(w), end: /[^\s]/.test(after) })); if (l.length < 2) return [];
+  const caps = l.slice(1).some((x) => x.up), led = /^\W*(?:the|that|this|my|our|a|an|some)\s/i.test(words), said = (i: number) => { const x = l[i]; return !!x && !SMALL.test(x.w) && (x.up || (!caps && !WORDY.test(x.w))); };
+  /* a word beside it that's a name too makes it somebody else: "Moshe Weiss" isn't Shmuel Weiss, "Lipa Stein" isn't Lipa Grunwald */
+  const other = (i: number, mine: string) => { const x = l[i]; return !!x && !SMALL.test(x.w) && !PLAIN.test(x.w) && x.w !== mine && (x.up || (!caps && !led)); }, out: Contact[] = [], first: Contact[] = [];
+  l.forEach((x, i) => { if (!said(i)) return; for (const c of all) { const f = c.firstName.toLowerCase(), n = c.lastName.toLowerCase(); if (x.w === n && !(i && !l[i - 1].end && other(i - 1, f)) && !(!x.end && other(i + 1, f) && l[i + 1].up)) out.push(c); else if (x.w === f && !(!x.end && other(i + 1, n))) first.push(c); } });
+  const both = out.filter((c) => l.some((x, i) => x.w === c.firstName.toLowerCase() && l[i + 1]?.w === c.lastName.toLowerCase())); return [...new Set(both.length ? both : out.length ? out : first)];
 }
 /** "3B", "apartment 3B", "Highview 4", "the Honda": the one whose door, bus or car that is. Only when it says so on exactly one, or on a few of them. */
 export function byHis(words: string, all: Contact[]): Contact[] {

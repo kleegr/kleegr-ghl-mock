@@ -22,6 +22,8 @@ function off(a: string, b: string): number {
   for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } }
   return d[b.length];
 }
+/** "Shmiel" is Shmuel, "S." too. Shloime isn't. */
+const kin = (a: string, b: string) => a[0] === b[0] && (a.length === 1 || b.startsWith(a) || a.startsWith(b) || sound(a) === sound(b) || off(a, b) <= (Math.min(a.length, b.length) > 4 ? 2 : 1));
 export const fullName = (c: Contact) => `${c.firstName} ${c.lastName}`.trim();
 
 /** The same name first, then one that sounds alike. `sure` is false for "sounds alike". */
@@ -30,7 +32,7 @@ export function look(name: string, all: Contact[]): { hit?: Contact; sure: boole
   const that = all.find((c) => c.id === name) ?? (Meant.ids.length ? all.find((c) => Meant.ids.includes(c.id) && low(fullName(c)) === q) : undefined); if (that) return { hit: that, sure: true, more: [] };
   const t = titled(name), mine = t ? all.find((c) => c.firstName.toLowerCase().replace(/\./g, '') === t && low(c.lastName) === q) : undefined; if (mine) return { hit: mine, sure: true, more: [] };
   const full = all.filter((c) => low(fullName(c)) === q); if (full.length) return { hit: full[0], sure: full.length === 1, more: full.slice(1) };
-  const some = all.filter((c) => parts.length === 1 ? low(c.lastName) === q || low(c.firstName) === q : low(c.lastName) === last && low(c.firstName)[0] === parts[0][0]);
+  const some = all.filter((c) => parts.length === 1 ? low(c.lastName) === q || low(c.firstName) === q : low(c.lastName) === last && kin(parts[0], low(c.firstName)));
   if (some.length) return { hit: some[0], sure: some.length === 1, more: some.slice(1) };
   const said = inside(name, all); if (said.length) return { hit: said[0], sure: said.length === 1, more: said.slice(1) };      // "the Weiss lady", "Weiss from the bakery"
   const door = byHis(name, all); if (door.length) return { hit: door[0], sure: door.length === 1, more: door.slice(1) };      // "text 3B", "tell the Honda it's ready"

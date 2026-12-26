@@ -29,7 +29,7 @@ import { commands as setup } from './setup';
 import { thing, things } from './things';
 import { put } from './things/put';
 import type { Field, Row, Thing } from './types';
-import { called, choose } from './which';
+import { called, choose, remember } from './which';
 import { stepMeant } from './step';
 import { nearest } from './nearest';
 import { travel } from './travel';
@@ -119,7 +119,7 @@ export const commands: Command[] = [
   ...people, ...time, ...office, ...selling, ...pages, ...more, ...small, ...setup,
   { name: 'record.show', does: `puts any list in front of him, only the ones he wants and in the order he wants: "sort them by who owes most", "cheapest first", "the worst reviews on top", "customers by a b c", "only the ones without a phone"`, needs: { what: KINDS(), 'which?': 'which ones, his words. None = all', 'by?': 'the order: who owes most, name, biggest, cheapest first, newest, oldest first, most urgent' }, screen: (a) => thing(kindOf(a.what) ?? '')?.page ?? '', looks: true,
     async run(a, c) { if (!kindOf(a.what) && !kindOf(a.which) && !kindOf(a.who)) { const x = await nearest(str(a.what) || str(a.which) || str(a.who), c); if (x) return x; throw new Problem(`I don't see anything called "${str(a.what) || str(a.which) || 'that'}" here.`); }      // "the Honda"
-      const { t, rows, by } = listed(a, c); if (!rows.length) throw new Problem(`There are no ${called(t, 2, c)} here.`); return { ids: rows.flatMap((r) => [r.id, t.who?.(r, c) ?? '']), did: `${rows.length} ${called(t, rows.length, c)}${by ? ` by ${by.by}` : ''}: ${rows.slice(0, 5).map((r) => `${t.title(r, c)}${by?.shows(r) ? ` (${by.shows(r)})` : ''}`).join('; ')}${rows.length > 5 ? ` and ${rows.length - 5} more` : ''}` }; } },
+      const { t, rows, by } = listed(a, c); if (!rows.length) throw new Problem(`There are no ${called(t, 2, c)} here.`); remember(t, rows); /* "text them": these */ return { ids: rows.flatMap((r) => [r.id, t.who?.(r, c) ?? '']), did: `${rows.length} ${called(t, rows.length, c)}${by ? ` by ${by.by}` : ''}: ${rows.slice(0, 5).map((r) => `${t.title(r, c)}${by?.shows(r) ? ` (${by.shows(r)})` : ''}`).join('; ')}${rows.length > 5 ? ` and ${rows.length - 5} more` : ''}` }; } },
   { name: 'record.delete', does: `takes away any thing, one, some or all: "delete the two late tasks", "all the drafts", "everybody from Monsey". It can always come back with take.back`, needs: { what: KINDS(), who: 'which: a name, words out of it, or "all", "the late ones", "all but Weiss"' }, screen: (a) => thing(kindOf(a.what) ?? '')?.page ?? '',
     of: (a) => kindOf(a.what) ?? kindOf(a.who), by: 'who', now: 'gone',
     run(a, c) {
