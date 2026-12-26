@@ -26,6 +26,8 @@ import { meets, type Meets } from './meets';
 import { pace } from './pace';
 import { stand, walk } from './walk';
 import { page, type Page } from './walk.pages';
+import { called } from './called';
+import { can } from './can';
 import { told, wishes, type Wish } from './wishes';
 import { team } from './walk.asks';
 import { manner } from './best';
@@ -403,9 +405,11 @@ export class Leads implements Lead {
   /** What he said since his last answer. */
   private fresher(all: string) { return plain(this.used && all.startsWith(this.used) ? all.slice(this.used.length) : all); }
   private take(words: string, id: string | null): boolean {
-    const heard = words.trim().slice(-220), yid = heard && this.now_ !== 'form' && this.now_ !== 'call' && !pace.hears(heard) ? english(heard) : undefined, w = yid ?? heard, walks = this.now_ === 'walk'; this.yid = yid; if (yid) this.log('in Yiddish', yid); if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q = whereIs(w, this.whom); if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } const x = !q && this.led && this.trade ? newsOf(w, this.whom) : undefined; if (x) { this.log('news about somebody', `${x.kind} ${x.who.firstName} ${x.who.lastName}`); this.took(words, id); this.happens(x); return true; } }
+    const heard = words.trim().slice(-220), yid = heard && this.now_ !== 'form' && this.now_ !== 'call' && !pace.hears(heard) ? english(heard) : undefined, w = yid ?? heard, walks = this.now_ === 'walk'; this.yid = yid; if (yid) this.log('in Yiddish', yid); if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q_ = whereIs(w, this.whom), q = q_?.first && page(w) ? undefined : q_; /* a page's name with a big letter is nobody's name */ if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } const x = !q && this.led && this.trade ? newsOf(w, this.whom) : undefined; if (x) { this.log('news about somebody', `${x.kind} ${x.who.firstName} ${x.who.lastName}`); this.took(words, id); this.happens(x); return true; } }
     if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !(this.led && !asksHow(w) && !/\b(?:mean|understand|clear|(?:are|r) you|explain|get it|for me|confus\w+|lost me)\b|^(?:it'?s|this is|that'?s|it is)(?: \w+){0,2} complicated\W*$/i.test(w) && (this.sense(w)?.sure ?? 0) >= 1.6) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(false, this.led && asksHow(w) ? HOW[idea] : ''); return true; }
     if (w && HOME.test(w) && !NOT.test(w) && !/\bdemo\b.{0,12}\b(?:data|system|version)\b/i.test(w) && (walks || this.now_ === 'his') && walk.at.on) { this.took(words, id); void this.close(); return true; }
+    if (w && (this.led || (walk.at.on && this.trade)) && (this.led || walks || this.now_ === 'his') && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const g = can(w); if (g === null) { this.log('asks what it can', w); this.heardIt = words; return false; } if (g) { this.log('asks what it can', g.path); this.real = now(); this.took(words, id); if (!this.trade) { this.guest = true; this.trade = 'any'; if (!walk.at.on || !walk.at.guest) walk.begins({ guest: true, places: [] }); } if (g.pref) S().setPref(...g.pref); this.led?.other?.(); this.opens_({ path: g.path, line: g.line }); return true; } }
+    if (w && (this.led || (walk.at.on && this.trade)) && (this.led || walks || this.now_ === 'his') && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close' && called(w)) { const g = page(w); if (g && !g.place) { this.log('the page by its name', g.path); this.real = now(); this.took(words, id); if (!this.trade) { this.guest = true; this.trade = 'any'; if (!walk.at.on || !walk.at.guest) walk.begins({ guest: true, places: [] }); } this.led?.other?.(); this.opens_(g); return true; } }
     if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; if (this.claims_(w, words, id)) return true; }
     if (w && this.guest && !this.led && this.nowKnown(words, id)) return true;
     if (w && this.since && this.puts(words, id)) return true;

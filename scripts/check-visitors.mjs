@@ -67,13 +67,13 @@ const TALKS = {
   plumber: async () => {
     await he("I'm a plumber", { is: () => /home-services|solo/.test(S().plan.kit ?? ''), what: 'it is a plumber\'s now' }); let u = 0;
     await wait(900); u = S().users.filter((x) => x.field).length; await he('Me and four guys', { brain: 'DO: team.set {"people":"five","what":"guys"}', is: () => S().users.filter((x) => x.field).length >= 4 && (S().users.filter((x) => x.field).length !== u || done.some((x) => x.name === 'team.set' && x.ok !== false)), what: 'four or five go out, by name' });
-    await he('Who answers at night? Nobody', { brain: 'DO: canvas.show {"what":"call.night"}' });
+    await he('Who answers at night? Nobody', { still: /[12]/.test(process.env.IDEA ?? ''), brain: 'DO: canvas.show {"what":"call.night"}' });
     await he('Show me scheduling, invoicing, billing', { is: ({ pages }) => pages.some((p) => day.test(p)) && pages.some((p) => money.test(p)), what: 'the schedule and the invoices both come', ms: 9000 });
     await he('Move all the cards to the last step', { brain: 'DO: deal.move {"which":"all","to":"the last step"}', is: () => steps() === 1, what: 'one step holds them all' });
     await he('No, put them back', { brain: 'DO: take.back {}', is: () => steps() > 2, what: 'they stand where they were' });
     await he('Can it work with QuickBooks?', { brain: 'DO: program.connect {"name":"QuickBooks"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /quickbooks|that one connects/i.test(x)) && pages.some((x) => /integrations/.test(x))), what: 'a true answer, and it is shown' });
     await he('Stop', { still: true }); { const n = seen.length, a = photo(); await wait(1500); ok('"Stop": nothing goes on by itself', seen.length === n && !moved(a).length, `${seen.slice(n)} ${moved(a)}`); }
-    await he('Go on, faster', { still: process.env.IDEA === '2',}); let c = S().contacts.length;
+    await he('Go on, faster', { still: /[12]/.test(process.env.IDEA ?? ''),}); let c = S().contacts.length;
     const had = new Set(S().contacts.map((x) => x.id)); await he('Make me ten customers in Monsey', { brain: 'DO: record.make {"what":"customers in Monsey","how_many":"10"}', is: () => S().contacts.length >= c + 10 && S().contacts.filter((x) => !had.has(x.id)).filter((x) => /monsey/i.test(x.town ?? '')).length >= 10, what: 'ten new ones, all in Monsey' });
     await he('Call my wife', { still: true, brain: 'TELL: That one I leave to you.', is: ({ said, did }) => said.length > 0 && !did.some((x) => x.ok !== false && /call/.test(x.name)), what: 'one honest sentence, no call' });
   },

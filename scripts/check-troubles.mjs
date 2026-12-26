@@ -38,7 +38,7 @@ function there(x) {
   if ('onway' in x) return S().jobs.some((j) => j.contactId === who(x.onway)?.id);
   if ('thing' in x) { try { return !!m.aCard({ what: x.thing }).x; } catch { return false; } }
   if ('lines' in x) return x.lines.every((h) => m.pageNow()?.below?.some((p) => p.head.startsWith(h)));
-  if ('piece' in x) return !x.args?.who || !!who(x.args.who);
+  if ('piece' in x) return !x.args?.who || !!who(x.args.who) || S().users.some((u) => u.name.split(' ')[0] === x.args.who || u.name === x.args.who);
   if ('rule' in x) return S().workflows.some((w) => w.name === x.rule);
   return 'day' in x;
 }
