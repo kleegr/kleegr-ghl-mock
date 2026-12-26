@@ -1,7 +1,7 @@
 /**
  * His whole day in one sentence: "move everything tomorrow to Monday", "cancel everything today, I'm sick", "I'm running an hour late", "push everybody back half an hour", "remind
  * everybody about tomorrow", "move my nine o'clock to eleven", "give everything Yossi has tomorrow to Luis". Every owner says one of them every week. The commands for it stood there
- * already (calendar.move-day, calendar.shift, job.move, message.send), only nobody led his words to them. `node scripts/check-day.mjs`, 24 trades.
+ * already (calendar.move-day, calendar.shift, job.move, message.send), only nobody led his words to them. `node scripts/check-whole-day.mjs`, 24 trades.
  */
 import { useStore } from '@/store/useStore';
 
