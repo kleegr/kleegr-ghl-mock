@@ -140,7 +140,7 @@ const ORDERS = {
     [[["estimate.change", {"who": "George Pappas", "amount": "950"}]], 'Pappas, seven rooms, make it nine fifty', [D, 'estimates', C], (h) => h.deal('Pappas').monetaryValue === 950],
     [[["task.done", {"which": "Order piano wire"}]], 'the wire came, cross that off', [T], (h) => h.task('piano wire').status === 'completed'],
     [[["shop.set", {"hide": "humidity box"}]], 'humidity box, throw it out of the shop, nobody buys it', [P, 'shop'], () => true],
-    [[["calendar.move", {"who": "Carlos Rivera", "when": "tomorrow at 9:30 AM", "which": "Tuning before a concert"}]], 'Rivera has a concert, he needs me an hour earlier', [A, M, V], (h) => h.hour(h.appt('Rivera')) === 9],
+    [[["calendar.move", {"who": "Carlos Rivera", "when": "tomorrow at 9:30 AM", "which": "Tuning before a concert"}]], 'Rivera has a concert, he needs me an hour earlier', [A, 'visits' /* it goes along */, M, V], (h) => h.hour(h.appt('Rivera')) === 9],
     [[["message.send", {"who": "Sarah Hirsch", "words": "Hi Sarah, thank you so much for giving me the school. It means a lot to me!"}]], 'write Sarah a thank you, she gave me the school', [M, V], (h) => h.sent().length === 1 && /thank/i.test(h.sent()[0].body)],
     [[["part.remove", {"what": "Companies"}]], 'don\'t show me the companies board, I don\'t need it', ['pipelines', 'prefs', D, 'menu', 'account', 'boardView'], () => true],
     [[["ask.numbers", {"question": "How many pianos did we do this month and what did it bring in?"}]], 'how many pianos did we do this month and what did it bring in', [], () => true],
