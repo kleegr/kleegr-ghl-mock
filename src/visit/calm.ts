@@ -3,6 +3,7 @@
  * says what he's looking at. Nothing is changed, nothing is asked, and it goes on only when he says or presses something. `node scripts/check-calm.mjs`.
  */
 import { idea, type Idea } from '@/low/idea';
+import { carries } from './whole';
 
 /** "What is Kleegr?" Until Dec 25, 7 PM that opened Kleegr Mail. */
 const WHAT = /\bwhat(?:'?s| is) (?:this |the )?kleegr(?: for| about| exactly| anyway| all about)?\W*$|\btell me about kleegr\b|\bwhat (?:does|do|can) (?:kleegr|it) do(?: for (?:me|us|you))?\W*$/i;
@@ -10,7 +11,7 @@ const LOST = /\b(?:what do you mean|what does (?:it|that|this) mean|(?:i )?(?:do
 /** He wants to know what Kleegr is, before he saw anything of his: that has its own answer. */
 /** "What do I do?", "what do I press?", "where do I start?": the one thing there is to do here. Until Dec 25 that opened the page Ask AI. "What do I do with late payers?" is something else. */
 const DO = /\b(?:(?:so|now|and|okay|ok),? )?(?:what (?:do|should|can|must|am) (?:i|we) (?:supposed to |have to |need to |got to )?(?:do|press|touch|push|click|tap|say)|where (?:do|should|can) (?:i|we) (?:start|begin|press|touch|push|click|tap)|how (?:do|can|should) (?:i|we) (?:start|begin|use (?:it|this|that)|do (?:it|this|that))|what now)(?: (?:here|now|first|next|exactly|with (?:it|this|that)|on (?:it|this|here)))*\W*$/i;
-export const asksHow = (words: string): boolean => { const w = words.replace(/[’`]/g, '\'').trim(); return DO.test(w) || /^(?:(?:so|but|and|sorry|well)[, ]+)*(?:i|we) (?:don'?t|do not|have no idea|got no idea|didn'?t) (?:(?:really |even )?know )?(?:what|where|how|which one)(?: (?:to|(?:i|we) (?:should|have to|can|need to|do))) (?:do|press|touch|push|click|tap|say|start|begin|use (?:it|this|that))(?: (?:here|now|first|next))?[.! ]*$/i.test(w); };
+export const asksHow = (words: string): boolean => { const w = words.replace(/[’`]/g, '\'').trim(); return (DO.test(w) && !carries(w.replace(DO, ' ')).length) || /^(?:(?:so|but|and|sorry|well)[, ]+)*(?:i|we) (?:don'?t|do not|have no idea|got no idea|didn'?t) (?:(?:really |even )?know )?(?:what|where|how|which one)(?: (?:to|(?:i|we) (?:should|have to|can|need to|do))) (?:do|press|touch|push|click|tap|say|start|begin|use (?:it|this|that))(?: (?:here|now|first|next))?[.! ]*$/i.test(w); };
 export const HOW: Record<Idea, string> = { 1: 'Press the sun, and see what happens in your day.', 2: 'Press one switch, and look up.', 3: 'Press any paper, and look up.', 4: 'Press the big button, and look up.' };
 export const asksWhat = (words: string): boolean => WHAT.test(words.replace(/[’`]/g, '\'').trim());
 export const lost = (words: string): boolean => { const w = words.replace(/[’`]/g, '\'').trim(); return asksHow(w) || w.split(/\s+/).length < 24 && (WHAT.test(w) || LOST.test(w)) && !/\bwhat(?:'?s| is) (?:this|that|it|a|the) (?:cost|price|number|address|phone|name)\b/i.test(w); };

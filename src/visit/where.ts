@@ -24,6 +24,7 @@ const ASK: [Asks, RegExp][] = [
   ['when', /^when (?:is|are|does|do|did|will) (?:we |they |i |somebody |the guys? )?(?:(?:go(?:ing)?|com(?:e|ing)|be|get) (?:to |at )?)?(.+?)(?: (?:com\w+|scheduled|booked|set|done|ready|finished|go\w*|get\w*))?$/i], ['when', /^(?:is|are) (.+?) (?:scheduled|booked|on the calendar|coming)\b/i],
   ['who', /^who (?:has|is on|is doing|does|takes care of|goes to|is going to|is at|is with|works on|is handling)(?: the)? (.+?)(?: (?:job|now))?$/i],
   ['done', /^(?:is|are|did|was|has|have) (.+?) (?:already |all )?(?:done|finish\w*|ready|closed|through|sign\w*|picked up)\b/i],
+  ['where', /^what(?:'?s| is| are) (.+?) (?:doing|up to|working on)(?: (?:now|today|right now))?$/i],
   ['where', /^where(?:'s| is| are|'re| does| do)? (?:we )?(?:with )?(.+?)(?: (?:hold\w*|stand\w*|at|up to|now|right now|with|today|holding at|holding now|stuck))*$/i], ['where', /^(?:what'?s|what is|vos iz|vus iz)(?: (?:going on|happening|new|doing|up|the (?:status|story|situation|update|progress)))? (?:with|of|on|about|by|mit) (.+?)$/i], ['where', /^(?:the )?(?:status|update|progress|news) (?:of|on|about|for|with) (.+?)$/i], ['where', /^(?:how'?s|how is|how are|how far(?: along)? (?:is|are))(?: we with)? (.+?)(?: (?:doing|going|coming(?: along)?|holding|moving))?$/i],
   ['where', /^(?:tell me about|what do (?:you|we) (?:know|have) (?:about|on)|everything (?:about|on)|anything (?:about|on|new with)|what about|how about|open|pull up|find|look up|show me|see) (.+?)$/i],
 ];
