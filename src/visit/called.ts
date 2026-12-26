@@ -1,5 +1,5 @@
 // Every page of Kleegr by the very name it has in the menu: "show me Funnels", "Agent Templates", "open the Affiliate Manager". That page opens and no other one, with one sentence about
-// what it's good for. Until Dec 25, 8 PM "Websites" opened Forms, "Agent Health" the AI that answers, and "Show me Funnels" with a big F was somebody called Funnels.
+// what it's good for. Until Dec 25, 7 PM "Websites" opened Forms, "Agent Health" the AI that answers, and "Show me Funnels" with a big F was somebody called Funnels.
 // `node scripts/check-by-name.mjs` asks for all of them. What the four ideas show in their own way when he only says a word ("invoices", "calendar") stays with walk.hears.ts.
 import { NAV, SETTINGS_NAV, type NavPage } from '@/components/shell/nav';
 

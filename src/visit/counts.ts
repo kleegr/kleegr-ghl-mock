@@ -1,0 +1,28 @@
+// "How much did I make this week?", "how many calls did I miss?", "who is my best customer?": he wants a number, and it stands in his Kleegr. It's counted there in the same second
+// (modules/ai/ask.ts, what Ask AI writes without its head), one sentence, and the page the number comes from. Until Dec 25, 8 PM "How many calls did I miss today?" was answered with "Here
+// you read and answer every customer". Only questions that the counting surely reads right are in here; every other one goes on as before.
+import { asking } from '@/assistant/asks';
+import { answer } from '@/modules/ai/ask';
+import { useStore } from '@/store/useStore';
+
+export interface Count { /** What was asked, for "and last week?" */ q: string; path: string; line: string; /** A customer it's about: his page opens. */ who?: string }
+/** What he asks, what the counting may have understood, how it's asked there (his own words when nothing stands here), and the page. */
+const L: [RegExp, string, string?, string?][] = [
+  [/\bbest customer\b|\b(?:who|which customer|what customer)\b.*\b(?:pays?|paid|spends?|spent|buys?|bought)\b.*\b(?:most|best|biggest)\b/i, 'best', 'Who is my best customer?'],
+  [/\bwhat did i miss\b|\bmiss(?:ed)?\b.*\bcalls?\b|\bcalls?\b.*\bmiss(?:ed)?\b/i, 'calls'], [/\bhow many (?:phone )?calls\b|\bwho called\b|\b(?:did|has) (?:any(?:body|one)|some(?:body|one)) call(?:ed)?\b|\bany calls\b/i, 'calls'],
+  [/\bhow much (?:money )?(?:did|do|have|has|am|are|is) (?:i|we|came|come|coming)\b.*\b(?:ma(?:k(?:e|ing)|de)|earn\w*|took|take|in|sold|sell)\b|\bhow much (?:money )?(?:came|comes|is coming) in\b|\bhow much (?:money )?(?:did|do) (?:i|we) (?:make|sell|earn|take in)\b/i, 'income', undefined, '/reporting'],
+  [/\bwhat (?:did|do) (?:i|we) sell\b.*\bmost\b|\bbest ?seller\b|\bwhat sells (?:the )?(?:most|best)\b/i, 'sells'], [/\b(?:how many|any) new (?:customers|clients|leads|people)\b|\bnew (?:customers|leads) (?:this|today|last)\b/i, 'new'],
+  [/\bhow much\b.*\b(?:owes?|outstanding|open bills)\b/i, 'owe'], [/\bhow many (?:customers|clients|contacts|people) (?:do|have) (?:i|we)\b/i, 'which', 'How many customers do I have?'], [/\bhow many jobs\b/i, 'jobs'],
+  [/\bhow(?:'s| is| was) (?:the |my )?business\b|\bhow (?:are|did) (?:we|i) do(?:ing)?\b/i, 'how', 'How is business?'], [/\bcame (?:in )?from (?:google|facebook|instagram|the website|my website|yelp)\b/i, 'source'], [/\bnext appointment\b|\bhow many appointments\b/i, 'appointments'],
+  [/\bwho (?:works|worked|did|does|sells|sold) (?:the )?most\b/i, 'team'], [/\bwho (?:didn'?t|did not|hasn'?t|never) (?:come|came|been) back\b|\bwho haven'?t (?:i|we) seen\b/i, 'quiet'], [/\bhow many\b.*\bwait(?:s|ing)?\b/i, 'waiting'],
+];
+/** The same number the way somebody says it. */
+const SAID: [RegExp, string][] = [[/^1 call missed (.+?)\.$/, 'You missed one call $1.'], [/^(\d+) calls missed (.+?)\.$/, 'You missed $1 calls $2.'], [/^(\d+) calls? (.+?), (\d+) missed\.$/, 'You had $1 calls $2, and missed $3.'], [/^(\d+ appointments? .+)$/, 'You have $1'], [/^(\d+ customers in all\.)$/, 'You have $1'], [/^(\d+ new customers? .+)$/, 'You got $1'], [/^(\d+) customers were quiet for (\d+) days\.$/, '$1 customers haven\'t been here for $2 days.'], [/, 0 new customers\.$/, '.'], [/, 0 appointments and visits done/, ''], [/^([^ ,]+)[^,]*, in the last (\d+) days: .*done, (\$[\d,]+) won\.$/, '$1 brought in the most, $3 in the last $2 days.'], [/^([^ ,]+)[^,]*, in the last (\d+) days: (\d+) .*done\.$/, '$1 did the most, $3 in the last $2 days.'], [/^(.+) brings in the most: (\$[\d,.]+?)\.?$/, '$1 brings in the most, $2.']];
+let last: { q: string; topic: string; path?: string; at: number } | undefined;
+/** The number he asked for. Nothing: it's no such question, or it isn't sure what he means. */
+export function counts(words: string): Count | undefined {
+  const w = words.replace(/[’`]/g, "'").trim(), hit = L.find(([r]) => r.test(w)), again = !hit && last && Date.now() - last.at < 90_000 ? last : undefined; if (!hit && !again) return undefined; const q = asking(w, !!again); if (!q) return undefined;
+  const s = useStore.getState(), topic = hit?.[1] ?? again!.topic, a = answer(hit?.[2] ?? (/\bwhat did i miss\b/i.test(w) ? 'How many calls did I miss today?' : q), s, again?.q); if (a.topic !== topic || !a.open) return undefined; if (again && !/\b(?:week|month|year|today|yesterday|sunday|monday|tuesday|wednesday|thursday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(w)) return undefined;
+  const one = SAID.reduce((t, [r, to]) => t.replace(r, to), a.say.split(/(?<=[.!])\s+(?=[A-Z0-9$])/)[0]), c = a.open.focus?.[0] === 'contact' ? s.contacts.find((x) => x.id === a.open!.focus![1]) : undefined, line = topic === 'best' && c ? `Your best customer is ${one.replace(/\.$/, '').replace(/\.\d\d(?= )/, '')}.` : one; if (line.split(' ').length > 16 || !/\d|\bone\b|Nobody|No |Nothing/.test(line)) return undefined;
+  const path = hit?.[3] ?? again?.path ?? a.open.path; last = { q: again ? `${again.q} ${w}` : q, topic, path, at: Date.now() }; return { q, path, line, ...(c ? { who: `${c.firstName} ${c.lastName}`.trim() } : {}) };
+}
