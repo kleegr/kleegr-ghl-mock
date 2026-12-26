@@ -5,6 +5,7 @@
 import { NAV } from '@/components/shell/nav';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
+import { called } from './called';
 import { listLine } from './finds';
 import { places, type Place } from './walk.hears';
 
@@ -31,10 +32,10 @@ const SEES = /^\W*(?:(?:ok(?:ay)?|so|and|now|no|yes|yeah|well|please|but|just|ca
 
 /** The page he means, or nothing: then it's for the brain. Only when he wants to see something, or says nothing but its name. */
 export function page(words: string): Page | undefined {
-  const w = words.replace(/[’`]/g, "'").trim(), mine = bag(w), show = SEES.test(w); if (/^(?:no|not|nah)\b/i.test(w) || !mine.length || mine.length > (show ? 4 : 2) || (!show && w.split(/\s+/).length > 4) || /\b(?:how (?:many|much)|don'?t|never|add|make|new|delete|send|move|change)\b/i.test(w)) return undefined;
+  const w = words.replace(/[’`]/g, "'").trim(), mine = bag(w), show = SEES.test(w), c = called(w); if (!c && (/^(?:no|not|nah)\b/i.test(w) || !mine.length || mine.length > (show ? 4 : 2) || (!show && w.split(/\s+/).length > 4) || /\b(?:how (?:many|much)|don'?t|never|add|make|new|delete|send|move|change)\b/i.test(w))) return undefined;
   for (const [r, k] of HIS[nowIndustry()?.key ?? ''] ?? []) if (r.test(w)) return { path: '', line: '', place: k };
   const lists = useStore.getState().lists.map((l) => ({ l, n: bag(l.many) })).map((x) => ({ ...x, hits: mine.filter((y) => x.n.includes(y)).length })).filter((x) => x.hits && x.hits === mine.length).sort((a, b) => a.n.length - b.n.length)[0]?.l;
   if (lists) return { path: `/lists/${lists.id}`, line: listLine(lists.many, lists.rows.length) };
-  const x = LINES.find(([r]) => r.test(w)); if (x) return { path: x[1], line: x[2] }; if (places(w).length) return undefined;
+  if (c) return c; const x = LINES.find(([r]) => r.test(w)); if (x) return { path: x[1], line: x[2] }; if (places(w).length) return undefined;
   const all = NAV.flatMap((g) => [...(g.path ? [{ label: g.label, path: g.path }] : []), ...g.pages]), hit = all.find((p) => { const n = bag(p.label); return n.length > 0 && mine.every((y) => n.includes(y)); }); return hit ? { path: hit.path, line: `${hit.label} is right in here, a part of Kleegr.` } : undefined;
 }
