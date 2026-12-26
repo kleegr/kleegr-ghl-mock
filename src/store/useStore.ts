@@ -15,7 +15,7 @@ import { calendarSlice, minutesOf, whoTakes, type CalendarSlice } from './calend
 import { cardsFor, cardsSlice, type CardsSlice, statusAt } from './cards';
 import { deskSlice, type DeskSlice } from './desk';
 import { phoneSlice, type PhoneSlice } from './phone';
-import { fieldSlice, type FieldSlice } from './field';
+import { along, fieldSlice, type FieldSlice } from './field';
 import { officeSlice, type OfficeSlice } from './office';
 import { moneySlice, type MoneySlice } from './money';
 import { partsSlice, plainParts, type PartsSlice } from './parts';
@@ -739,6 +739,7 @@ export const useStore = create<StoreState>((write, get, api) => {
           appointment.id === id ? { ...appointment, ...patch, ...(patch.startTime && patch.startTime !== was.startTime && !was.blocked ? { moved: [...(was.moved ?? []), { from: was.startTime, at: new Date().toISOString() }] } : {}), id: appointment.id } : appointment,
         )
         .sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)),
+      visits: along(s, was, patch),
     }));
     if (was.blocked) return;
     const ref = { kind: 'appointment' as const, id }, vars = { when: spoken(patch.startTime ?? was.startTime), service: patch.title ?? was.title };

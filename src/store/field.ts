@@ -1,4 +1,4 @@
-import type { FieldRequest, ID, Invoice, Job, JobLine, ServiceArea, TimeEntry, Visit, VisitStatus } from '@/types';
+import type { Appointment, FieldRequest, ID, Invoice, Job, JobLine, ServiceArea, TimeEntry, Visit, VisitStatus } from '@/types';
 import { dayKey, MIN, nextOpen } from '@/data/hours';
 import { MOST_PHOTOS, nextShot, SITE_LIST, siteJob } from '@/data/more/field';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
@@ -8,6 +8,12 @@ import { fillNote, labelsOf, onJob, PLAIN_RULES, rulesOf, STATUSES, usualLabel, 
 export { VISIT_WORDS };
 
 type Line = { productId?: ID; name: string; qty?: number; rate?: number; minutes?: number; kind?: JobLine['kind'] };
+/** The same hour stands in his calendar and in Field Services. Moved or cancelled in the calendar, the visit goes along: until Dec 25 "Move Katz to Sunday" was answered with "Luis sees Katz tomorrow at 9 AM". */
+export function along(s: { visits: Visit[]; jobs: Job[] }, was: Appointment, now: { startTime?: string; endTime?: string; userId?: ID; status?: Appointment['status'] }): Visit[] {
+  if (was.blocked || !was.userId || (!now.startTime && !now.userId && !now.status)) return s.visits; const twin = s.visits.find((v) => v.start === was.startTime && v.userIds.includes(was.userId!) && (v.status === 'pending' || v.status === 'onway') && s.jobs.find((j) => j.id === v.jobId)?.contactId === was.contactId); if (!twin) return s.visits;
+  const start = now.startTime ?? twin.start, len = +new Date(twin.end) - +new Date(twin.start), status = now.status === 'cancelled' ? 'cancelled' as const : now.status === 'no_show' ? 'noshow' as const : now.startTime && twin.status === 'onway' ? 'pending' as const : twin.status;
+  return s.visits.map((v) => (v.id === twin.id ? { ...v, start, end: new Date(+new Date(start) + len).toISOString(), status, ...(now.userId ? { userIds: [now.userId, ...v.userIds.filter((u) => u !== was.userId && u !== now.userId)] } : {}) } : v));
+}
 export interface FieldSlice {
   addRequest: (x: { contactId: ID; title: string; about?: string; serviceIds?: ID[]; goodIds?: ID[]; photos?: string[]; notes?: FieldRequest['notes']; from?: string }) => FieldRequest;
   updateRequest: (id: ID, patch: Partial<FieldRequest>) => void;
@@ -138,7 +144,7 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
     },
     tellVisit: (id) => { const v = get().visits.find((x) => x.id === id), j = jobOf(v), note = rulesOf(get()).notes.moved; if (!v || !j || !note.on || !wants(j.contactId)) return false; get().write(j.contactId, fillNote(note.text, { when: v.anytime ? day(+new Date(v.start)) : promised(+new Date(v.start)), worker: names(v.userIds), service: v.title, first: get().contacts.find((c) => c.id === j.contactId)?.firstName }), { auto: 'Field services', channel: note.by, subject: `Your visit: ${v.title}` }); return true; },
     setVisitStatus: (id, status, word) => {
-      const v = get().visits.find((x) => x.id === id), j = jobOf(v), rules = rulesOf(get()), label = word && word !== usualLabel(rules, status).id ? word : undefined; if (!v || (v.status === status && v.label === label)) return; set((s) => ({ visits: replace(s.visits, id, { status, label }) })); if (v.status === status) return;
+      const v = get().visits.find((x) => x.id === id), j = jobOf(v), rules = rulesOf(get()), label = word && word !== usualLabel(rules, status).id ? word : undefined; if (!v || (v.status === status && v.label === label)) return; set((s) => ({ visits: replace(s.visits, id, { status, label }), ...(status === 'cancelled' && j ? { appointments: s.appointments.map((a) => (a.startTime === v.start && a.contactId === j.contactId && a.status === 'confirmed' && !!a.userId && v.userIds.includes(a.userId) ? { ...a, status: 'cancelled' as const } : a)) } : {}) })); if (v.status === status) return;
       if (status === 'checkedin' && rules.clock) v.userIds.forEach((u) => get().startTimer(id, u)); if (status === 'completed' || status === 'noshow') v.userIds.forEach((u) => get().stopTimer(id, u));
       if (j) { if (status === 'completed') get().happened(j.contactId, 'job', `${v.title}: done`, { kind: 'visit', id }); get().emit('visit.status', { contactId: j.contactId, only: status, ref: { kind: 'visit', id }, vars: { worker: names(v.userIds), when: spoken(v.start), service: v.title } }); if (status === 'completed') get().emit('appointment.done', { contactId: j.contactId, ref: { kind: 'visit', id } }); }
       if (j?.siteOf) { const r = get().requests.find((x) => x.id === j.siteOf); if (r && (r.status === 'scheduled' || r.status === 'new' || r.status === 'action')) set((s) => ({ requests: replace(s.requests, r.id, { status: over({ ...v, status }) ? 'action' : 'scheduled' }) })); if (status !== 'onway') return; } // he looked: now it needs a price

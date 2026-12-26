@@ -246,7 +246,7 @@ export const SELL: Record<string, Sell> = {
   restaurant: {
     asks: {
       open: { says: 'What do you want more of, tables or catering?', picks: { Tables: 'call', Catering: 'cater' } },
-      more: { says: 'Somebody asks for a kiddush for sixty. Who writes it up?', picks: { 'I do, at night': 'cater', 'Nobody has time': 'cater' } },
+      more: { says: 'Somebody asks for a party for sixty. Who writes it up?', picks: { 'I do, at night': 'cater', 'Nobody has time': 'cater' } },
     },
     offers: [
       { key: 'cater', hears: 'cater|kiddush|simcha|party|event|people|quote|price', says: 'Should I write up a price while you watch?', yes: 'Yes, do it', word: 'Writing it up.', what: { piece: 'estimate.card', args: { who: 'Miriam Spitzer' }, before: [{ do: 'estimate.make', with: { who: 'Miriam Spitzer', lines: 'Family style for forty 1920, dessert table 360' } }] }, kind: 'bill' },
@@ -261,7 +261,7 @@ export const SELL: Record<string, Sell> = {
   'salon-spa': {
     asks: {
       open: { says: 'What\'s harder, the phone while you work, or people who don\'t come?', picks: { 'The phone': 'call', 'They don\'t come': 'remind' } },
-      more: { says: 'Before Yom Tov, how do you keep everybody apart?', picks: { 'A book': 'book', 'In my head': 'book' } },
+      more: { says: 'Before the holidays, how do you keep everybody apart?', picks: { 'A book': 'book', 'In my head': 'book' } },
     },
     offers: [
       { key: 'call', hears: 'phone|calls?|hands|pick up', says: 'Want to hear who picks up while you work? You call.', yes: 'Yes, I call', word: 'Go ahead, call.', what: { piece: 'call' }, kind: 'phone' },
