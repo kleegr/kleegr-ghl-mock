@@ -72,6 +72,8 @@ export interface AutomationSlice {
 /** What days going by can change. */
 const MOVES = ['contacts', 'conversations', 'messages', 'opportunities', 'appointments', 'runs', 'tasks', 'tickets', 'invoices', 'estimates', 'papers', 'reviews', 'reviewRequests', 'calls', 'notifications', 'campaigns', 'requests', 'jobs', 'visits', 'timeEntries', 'forms', 'lists', 'sessions', 'gaps', 'crowds'] as const;
 
+/** What somebody writes for a rule that has no words of its own to show: a whole sentence, the way people write. */
+const SAMPLES: Record<string, string> = { certificate: 'Hi, I need a certificate of insurance for a job. Can I get it today?', hurts: 'Hi, my tooth hurts since last night. Can I come in?', 'need help': 'Hi, we need a little help this month', 'where is my': 'Hi, where is my order?' };
 const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 /** "Hi, we need 2 packers for Thursday at 7. Can you?" gives "2 packers for Thursday at 7". */
 export const gist = (words: string): string => {
@@ -318,7 +320,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   }
 
   /** What somebody could have written, so that this one starts. */
-  const sample = (w: Workflow): string => { const t = w.triggers?.[0], word = t?.says?.split(/,\s*/)[0]; return !word ? 'Hi, can somebody help me today?' : word === 'price' ? 'Hi, what\'s the price?' : /^(not|un|up|ang)/.test(word) ? `Hi, I'm ${word} with how it went.` : `Hi, I have a question about ${word}.`; };
+  const sample = (w: Workflow): string => { const t = w.triggers?.[0], word = t?.says?.split(/,\s*/)[0], asks = get().plan.asks; if (t?.kind === 'message.in' && w.show?.words) return w.show.words; if (asks && w.steps?.some((x) => x.kind === 'deal.add')) return asks; const own = SAMPLES[word ?? '']; if (own) return own; if (word && /^(?:need|looking|price|help|want\w*|how much|interested)$/.test(word)) { const p = get().products.find((x) => x.price > 0); if (asks || p) return asks ?? `Hi, how much is ${low(p!.name)}?`; } if (word && word.split(' ').length > 2) return `Hi, ${/^(?:is|do|does|can|could|what|when|where|how|are)\b/.test(word) ? `${word}?` : `${word}.`}`; return !word ? 'Hi, can somebody help me today?' : word === 'price' ? 'Hi, what\'s the price?' : /^(not|un|up|ang)/.test(word) ? `Hi, I'm ${word} with how it went.` : `Hi, I have a question about ${word}.`; };
   /** What a try is about: the customer's own bill, appointment or deal, as if it had just happened. */
   function about(w: Workflow, contactId: ID): Pick<Happening, 'ref' | 'vars'> {
     const s = get(), kind = w.triggers?.[0]?.kind ?? '', mine = <T extends { contactId: ID }>(l: T[]) => l.filter((x) => x.contactId === contactId), price = s.products.find((p) => p.price > 0)?.price ?? 100;
