@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { Bell, CalendarCheck, ChevronUp, CircleDollarSign, FileText, ListChecks, MapPin, MessageCircle, Package, PhoneMissed, RefreshCw, Sparkles, Star, Tag, Truck, X, type LucideIcon } from 'lucide-react';
 import { small } from '@/frame/pen';
 import { useStore } from '@/store/useStore';
-import { business, demo, fits, Note, Space, templates, useBall, useHears, useSpace, useTrade, useVoice } from '../shared';
+import { business, demo, fits, Note, Space, templates, useBall, useHears, useHisWord, useSpace, useTrade, useVoice } from '../shared';
 import { board, useBoard, wakes } from './board';
 import { boards, type Sign, type Switch } from './switches';
 import './two.css';
@@ -23,7 +23,7 @@ function where(last: number, phone: boolean) {
   return { ...g, caps, cap, words: caps + cap + gap, waysAt: ways, y: ways + g.ways / 2, foot: ways + g.ways + gap };
 }
 export function Low() {
-  const { last, phone, wide } = useSpace(), at = where(last, phone), kit = useTrade(), v = useVoice(), visitor = useStore((s) => s.visitor), { side, on, did, waits, line, by, busy } = useBoard(), [pop, setPop] = useState(false), [writes, setWrites] = useState(false), set = boards()[side], name = templates().find((t) => t.key === kit || t.also?.some((a) => a.key === kit))?.short;
+  const { last, phone, wide } = useSpace(), at = where(last, phone), kit = useTrade(), v = useVoice(), visitor = useStore((s) => s.visitor), { side, on, did, waits, line, by, busy } = useBoard(), [pop, setPop] = useState(false), [writes, setWrites] = useState(false), set = boards()[side], word = useHisWord(17), name = word || templates().find((t) => t.key === kit || t.also?.some((a) => a.key === kit))?.short;
   useBall(wide || pop || writes ? null : { x: 540, y: at.y, z: at.ball }); useEffect(wakes, []); useEffect(() => { const l = document.documentElement.classList; l.add('l2-on'); return () => l.remove('l2-on'); }, []); useEffect(() => { setPop(false); setWrites(false); }, [visitor]);
   const up = !!v && v.state !== 'rest'; useEffect(() => { if (up && !useBoard.getState().busy) useBoard.setState({ line: '', by: '' }); }, [up]); // he pressed the ball: the last sentence goes
   const says = useHears(v), hears = says === 'I\u2019m listening.' || says === 'one second.', show = says && !hears ? says : line, px = (n: number) => `${Math.round(n)}px`, next = busy || up ? -1 : set.findIndex((x) => !on[x.key]);
