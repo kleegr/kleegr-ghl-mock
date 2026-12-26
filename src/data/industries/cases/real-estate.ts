@@ -60,7 +60,7 @@ export const CASES: Case[] = [
     facts: '9 Maple Lane closes in about a week. George Pappas, the owner, asked yesterday who gets the certificate from the town. Teresa Lopez left a voicemail today: without it nobody closes. The ticket is with Surie, the office.',
     steps: [
       { offer: 'One paper is missing for next week\'s closing. Want to see it?', sight: { piece: 'ticket', args: { which: 'Paper from the town' } }, then: 'George asked who gets it. Everybody thought somebody else does.' },
-      { offer: 'Should Surie have it on the list, for today?', sight: { piece: 'tasks', args: { who: 'Surie' } }, moves: [{ rest: 1 }, { do: 'task.add', with: { what: 'Certificate from the town, 9 Maple Lane', who: 'Surie', about: 'George Pappas', when: 'today' } }], then: 'Now it has a name and a day.' },
+      { offer: 'Should Surie have it on the list, for today?', sight: { piece: 'tasks', args: { who: 'Surie', what: 'certificate' } }, moves: [{ rest: 1 }, { do: 'task.add', with: { what: 'Certificate from the town, 9 Maple Lane', who: 'Surie', about: 'George Pappas', when: 'today' } }], then: 'Now it has a name and a day.' },
       { offer: 'Should Teresa hear that it\'s coming?', sight: { talk: 'Teresa Lopez' }, moves: [{ says: 'Teresa Lopez', words: 'Good. Then the closing stays as it is.' }, { do: 'message.send', with: { who: 'Teresa Lopez', channel: 'email', words: 'Hi Teresa, Surie gets the certificate from the town today. You have it before the closing.' } }, { until: 'stays as it is' }], then: 'The closing stays where it is.' },
     ] },
 ];
