@@ -59,6 +59,7 @@ const plan = (t: When): KitPlan => {
     askBack: ['how long does it take?', 'can I bring my son too?', 'do I need new pictures?'],
     statuses: ['Something hurts? We keep one time free every day.', 'Your insurance starts over on January 1. What\'s left is gone.', 'Sunday is children\'s day. Yes, the train set is back.', 'Can\'t come? Write us. Somebody else is waiting for that time.', 'Half a year goes fast. When were you here last?'],
     reviews: [{ stars: 5, words: 'I asked for something earlier and got a text the next morning. In the chair by two.' }, { stars: 5, words: 'They told me before I came what my insurance pays. To the dollar.' }, { stars: 5, words: 'Four children in one hour, and nobody cried.' }, { stars: 5, words: 'Broke a tooth in the morning, was home by five with a new one.' }, { stars: 4, words: 'Very good doctor. The parking is a bit tight.' }, { stars: 4, words: 'I like that they don\'t write in the text what it\'s about.' }],
+    asks: 'Hi, I need a cleaning. Do you take new patients?',
     rules: [
       { name: 'Can\'t come', when: 'A patient writes that he can\'t come', kind: 'message.in', says: 'can\'t come, cant come, can\'t make it, cancel my, not coming, have to cancel, need to cancel, something came up', always: true, steps: [
         'Cancel the appointment', 'Text: No problem, {first}, thank you for telling us. Feel good! We write you next week with a new time.', { kind: 'list', list: 'Visits', set: { 'Stands at': '=Can\'t come' } },
