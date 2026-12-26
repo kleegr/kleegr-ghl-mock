@@ -3,5 +3,5 @@
  *   TZ=America/New_York NODE_OPTIONS="--import $PWD/scripts/lib/showday.mjs" node scripts/check-hands.mjs
  * A test that sets a day of its own still does.
  */
-const R = Date, off = +new R(process.env.DAY ?? '2026-12-30T10:20:00-05:00') - R.now();
+const R = Date, off = +new R(process.env.SHOWDAY ?? '2026-12-30T10:20:00-05:00') - R.now();
 globalThis.Date = class Date extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
