@@ -267,7 +267,7 @@ export class Leads implements Lead {
   /** "Send her the bill", "mark it paid", "call him": whoever it was about last, by name, so no order takes the place's own example. */
   byName(w: string): string {
     const id = this.whom ?? this.shown, c = id && S().contacts.find((x) => x.id === id); if (!c || S().contacts.some((x) => x.lastName && x.lastName.length > 2 && new RegExp(`\\b${x.lastName.replace(/[^A-Za-z' -]/g, '')}\\b`).test(w))) return w; const who = `${c.firstName} ${c.lastName}`.trim();
-    return w.replace(/\b(?:mark|put|make|set) (?:it|that|this)(?: one)?(?: as| to| down as)? paid\b/i, `mark ${who} paid`).replace(/\b(send|text|call|write|e-?mail|remind|tell|ask|bill|charge|book|move|cancel|give|thank|answer|show|open|invite|follow up with|get back to|to|for|with|from|about) (?:him|her|that (?:customer|one|lady|guy|man)|the (?:lady|guy|customer|man))\b(?! (?:own|\w+ (?:is|to))\b)/i, `$1 ${who}`);
+    return w.replace(/\b(?:mark|put|make|set) (?:it|that|this)(?: one)?(?: as| to| down as)? paid\b/i, `mark ${who} paid`).replace(/\b(send|text|call|write|e-?mail|remind|tell|ask|bill|charge|book|move|cancel|give|thank|answer|show|open|invite|follow up with|get back to|to|for|with|from|about) (?:him|her|that (?:customer|one|lady|guy|man)|the (?:lady|guy|customer|man))\b(?! (?:own|\w+ (?:is|to))\b)/i, `$1 ${who}`).replace(/\b(put|get|squeeze) (?:him|her) (in|down|on)\b/i, `$1 ${who} $2`);
   }
   /** His words in English, when he said them in Yiddish. */ private yid: string | undefined;
   /** What his words sounded like, when that wasn't plain. */ private sounds: Sensed | undefined;
