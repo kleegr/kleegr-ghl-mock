@@ -187,7 +187,7 @@ export class Leads implements Lead {
   /** He says something: what she was still saying ends. */ private stop_() { if (this.now_ === 'walk' && walk.at.busy) walk.halt(); }
   /** What he says while an idea leads. undefined: like always. */
   private follow(w: string, words: string, id: string | null): boolean | undefined {
-    const f = this.led!, way = steers(w) ? pace.hears(w)?.split(' ')[0] : undefined; this.stop_(); if (this.trade !== (nowIndustry()?.key ?? '')) { this.trade = nowIndustry()?.key ?? ''; walk.end(); } if (this.now_ !== 'his' && this.now_ !== 'walk' && this.now_ !== 'close') { this.begins('his'); this.nudged = 1; }
+    const f = this.led!, way = steers(w) || /\b(?:no|have|got) (?:much |any )?time\b/i.test(w) ? pace.hears(w)?.split(' ')[0] : undefined; this.stop_(); if (this.trade !== (nowIndustry()?.key ?? '')) { this.trade = nowIndustry()?.key ?? ''; walk.end(); } if (this.now_ !== 'his' && this.now_ !== 'walk' && this.now_ !== 'close') { this.begins('his'); this.nudged = 1; }
     const un = UNDO.test(w), b = un || (way === 'back' && !pace.left(w)) ? this.talk.work.stands : undefined, mine = !!b && (un ? b.at > (f.did?.() ?? -1) : !b.finger && now() - b.at < 45_000 * this.pace && (/^\W*(?:no+|nope|wait|stop|oops|sorry)\b/i.test(w) || (b.path === nav.path() && !/\bgo\b/i.test(w))));
     if (SAME.test(w)) { this.log('only a saying', w); this.took(words, id); return true; }
     if (mine || (un && this.talk.atWork)) { this.real = now(); this.log('takes his order back', w); this.took(words, id); this.undoes_(); return true; }
