@@ -38,7 +38,7 @@ if (one === 'kept') {
     for (const m of s.matchAll(/(?:\bsrc=["'{]?|url\(["']?|fetch\(["'`]|import\(["'`]|src:\s?["'`]|new Worker\(["'`]|<link[^>]+href=["'])((?:https?:|wss?:)?\/\/[\w.-]+[^"'`)\s]*)/g)) if (!/^(?:https?:|wss?:)?\/\/[\w.-]+\.example\b/.test(m[1])) outside.add(m[1]) /* .example is an address nobody can have: words to copy on a page, nothing it asks for */;
     for (const m of s.matchAll(/(?:https?|wss?):\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)) if (!/(^|\.)(w3\.org|reactjs\.org|github\.com|fb\.me|kleegr\.com|example)$/.test(m[1])) outside.add(m[0]);
   }
-  ok('every address it asks for is kept', [...asks].every((a) => kept.has(a) || OWN.has(a)), [...asks].filter((a) => !kept.has(a) && !OWN.has(a))); ok('it does ask for some', asks.size >= 8, [...asks]); ok('nothing comes from another address', !outside.size, [...outside]);
+  ok('every address it asks for is kept', [...asks].every((a) => kept.has(a) || OWN.has(a)), [...asks].filter((a) => !kept.has(a) && !OWN.has(a))); ok('it does ask for some', asks.size >= 8, [...asks]); ok('the screen at the show begins with the visit, whatever stands behind the address', /\|\| booth\(\)\) setTimeout\(\(\) => \{ Show\.allow\(false\); visit\.begin\(\)/.test(readFileSync('src/assistant/Assistant.tsx', 'utf8'))); ok('nothing comes from another address', !outside.size, [...outside]);
 
   /* a made-up internet and made-up boxes: the real sw.js in them */
   const site = new Map(files.map((f) => [f, readFileSync(join(out, f))])), TYPE = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', ttf: 'font/ttf' };
