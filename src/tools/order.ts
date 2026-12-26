@@ -3,6 +3,7 @@
  * once, without the brain: which thing, which ones, what with them, where to. Only when all of it is understood; anything else goes to the brain, as always. What it needs
  * to know stands in things/ (his words for each thing), which.ts (which ones) and step.ts (which step).
  */
+import { toThem } from '@/parts/these';
 import { bare, fullName, look } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
 import { num } from '@/assistant/num';
@@ -206,6 +207,7 @@ function after(p: string, was: Order, c: Ctx): string {
 }
 /** Everything he ordered in these words, when all of it is understood. */
 export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
+  { const t = toThem(said); if (t) return [{ name: 'message.these', args: t.words ? { words: t.words } : {} }]; } // "Text all of them": the ones his last question was about
   stands = here.path;
   const all = said.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean), last_ = all.slice(-2), tries = [said, last_.join(' '), all[all.length - 1] ?? '']; if (/\?\s*$/.test(said) && !/^(?:can|could|would|will) (?:you|we)\b/i.test(plain(said.replace(/\?\s*$/, '')) === said ? '' : said.trim())) return undefined;
   for (const x of [...new Set(tries)]) {
