@@ -59,7 +59,7 @@ export function Calendars() {
     setPart('calendar');
     const a = useStore.getState().appointments.find((x) => x.id === id);
     if (a) { setAnchor(midnight(+new Date(a.startTime))); setOpen(a.id); }
-    else if (what === 'day' && id && /^\d{4}-\d\d-\d\d/.test(id)) setAnchor(midnight(+new Date(`${id.slice(0, 10)}T12:00`)));
+    else if (what === 'day' && id && /^\d{4}-\d\d-\d\d/.test(id)) { setAnchor(midnight(+new Date(`${id.slice(0, 10)}T12:00`))); if (/ month$/.test(id)) setView('month'); else if (view === 'month') setView('week'); }
     else if (id === 'book') setBook({});
   });
 

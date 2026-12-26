@@ -1,7 +1,7 @@
 import { mate } from '../mean';
 import { Meant, meant } from '../one';
 import { thing } from '@/tools/things';
-import { choose, None } from '@/tools/which';
+import { ahead, choose, days, None } from '@/tools/which';
 import { useStore } from '@/store/useStore';
 import { stepMeant } from '@/tools/step';
 import { newAmount } from '@/tools/amount';
@@ -136,8 +136,12 @@ export const commands: Command[] = [
     run(a, c) { const [p, v] = visit(c, a); c.store().updateAppointment(v.id, { status: 'cancelled' }); return { did: `${fullName(p)}, ${spoken(new Date(v.startTime))}, is cancelled` }; } },
   { name: 'calendar.swap', does: 'two appointments change places: "switch Klein with Sullivan"', needs: { who: 'the one', with: 'the other' }, screen: '/calendars',
     async run(a, c) { const [p, v] = visit(c, { who: a.who }), [q, x] = visit(c, { who: a.with }); if (v.id === x.id) throw new Problem('Which two?'); const len = (y: Appointment) => +new Date(y.endTime) - +new Date(y.startTime), put = (y: Appointment, start: string) => c.store().updateAppointment(y.id, { startTime: start, endTime: new Date(+new Date(start) + len(y)).toISOString() }); put(v, x.startTime); put(x, v.startTime); return { did: `${fullName(p)} is ${spoken(new Date(x.startTime))} now, ${fullName(q)} ${spoken(new Date(v.startTime))}`, point: { id: v.id, text: v.title } }; } },
-  { name: 'calendar.show', does: 'reads what stands on a day', needs: { 'when?': 'a day, today when he said none' }, screen: '/calendars', looks: true,
-    async run(a, c) { const d = day(c, str(a.when) || 'today'), l = on(c, d); await focus(c, 'day', key(d), { text: String(d.getDate()) }); return { ids: l.flatMap((x) => [x.id, x.contactId]), did: `${dayName(d)}: ${l.length ? l.map((x) => { const p = c.store().contacts.find((y) => y.id === x.contactId); return `${clock(new Date(x.startTime))} ${p ? fullName(p) : ''}, ${x.title}`; }).join('; ') : 'nothing'}` }; } },
+  { name: 'calendar.show', does: 'reads what stands on a day, in a week or in a month', needs: { 'when?': 'a day, "next week", "January", "the next two weeks"; today when he said none' }, screen: '/calendars', looks: true,
+    async run(a, c) { const said = (str(a.when) || 'today').toLowerCase(), one = days(said), far = one && (ahead(one, said) ?? one);
+      // more than a day: how many, and the first ones; a month opens the page of the month
+      if (far && far.to - far.from > 1.2 * 864e5) { const from = new Date(Math.max(far.from, /\b(last|past|since|yesterday)\b/.test(said) || far.to < Date.now() ? far.from || +new Date(new Date().getFullYear(), 0, 1) : new Date().setHours(0, 0, 0, 0))), l = c.store().appointments.filter((x) => x.status !== 'cancelled' && !x.blocked && +new Date(x.startTime) >= +from && +new Date(x.startTime) < far.to).sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime)), month = far.to - far.from > 27 * 864e5 && new Date(far.from).getDate() === 1, first = month ? new Date(far.from) : from, name = month ? new Date(far.from).toLocaleDateString('en-US', { month: 'long' }) : `${dayName(from)}${far.to < 8e15 ? ` until ${dayName(new Date(far.to - 36e5 - (new Date(far.to - 36e5).getDay() === 6 ? 864e5 : 0)))}` : ' and after'}`;
+        await focus(c, 'day', `${key(first)}${month ? ' month' : ''}`, { text: String(first.getDate()) }); return { ids: l.flatMap((x) => [x.id, x.contactId]), did: `${name}: ${l.length ? `${l.length} appointment${l.length === 1 ? '' : 's'}. ${l.slice(0, 4).map((x) => { const p = c.store().contacts.find((y) => y.id === x.contactId); return `${spoken(new Date(x.startTime))} ${p ? fullName(p) : ''}, ${x.title}`; }).join('; ')}${l.length > 4 ? `; and ${l.length - 4} more` : ''}` : 'nothing'}` }; }
+      const d = far && !/today|tomorrow|now/.test(said) ? new Date(far.from + 432e5) : day(c, str(a.when) || 'today'), l = on(c, d); await focus(c, 'day', key(d), { text: String(d.getDate()) }); return { ids: l.flatMap((x) => [x.id, x.contactId]), did: `${dayName(d)}: ${l.length ? l.map((x) => { const p = c.store().contacts.find((y) => y.id === x.contactId); return `${clock(new Date(x.startTime))} ${p ? fullName(p) : ''}, ${x.title}`; }).join('; ') : 'nothing'}` }; } },
   // free hours, a whole day that moves: src/modules/calendars/commands.ts
 
   // deals and the board: src/modules/opportunities/more.commands.ts

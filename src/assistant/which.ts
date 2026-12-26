@@ -2,6 +2,8 @@
  * Which ones he means. One tool takes one, some or all: "all", "Klein", "Klein; Weiss", "Luis's", "late", "over 5,000",
  * "the three biggest", "all but Klein", "these". Every kind of thing says once what it is (Kind), the rest is the same everywhere.
  */
+import { RANGE, range } from '@/tools/range';
+import { ahead, days } from '@/tools/which';
 import { at as standing, places } from '@/tools/nth';
 import { num } from './num';
 import { meantAll } from './one';
@@ -111,9 +113,11 @@ export function ruled<T>(l: T[], words: string, rules: Rule<T>[], text: (x: T) =
   const both = hit.filter((x) => { const t = text(x).toLowerCase(); return more.every((w) => t.includes(w)); }); return both.length ? both : undefined;
 }
 const DAY = 864e5, dawn = (t = Date.now()) => new Date(t).setHours(0, 0, 0, 0), WEEK = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const IN_MONTH = /\b(?:from|of|in|during|last|next|this) (january|february|march|april|may|june|july|august|september|october|november|december)\b(?! \d)/;
 /** "Today", "this week", "on Monday", "last month", "older than 30 days": from when to when. Weeks begin on Sunday. */
 export function span(w: string): [number, number, string] | undefined {
   const d0 = dawn(), week = dawn(d0 - new Date(d0).getDay() * DAY), n = (x?: string) => (!x ? 1 : num(x) ?? 1), D = new Date(d0), first = (m: number) => +new Date(D.getFullYear(), D.getMonth() + m, 1); let m: RegExpMatchArray | null;
+  const far = range(w); if (far) return [far.from, far.to, w.match(far.words)?.[0] ?? w]; const mon = w.match(IN_MONTH); if (mon) { const y = days(`in ${mon[1]}`)!, z = /last/.test(mon[0]) ? undefined : ahead(y, w), at = z && z.from - Date.now() < 60 * DAY ? z : y; return [at.from, at.to, mon[0]]; }
   if ((m = w.match(/\btoday\b/))) return [d0, d0 + DAY, m[0]]; if ((m = w.match(/\btomorrow\b/))) return [d0 + DAY, dawn(d0 + 1.5 * DAY) + DAY, m[0]]; if ((m = w.match(/\byesterday\b/))) return [dawn(d0 - DAY / 2), d0, m[0]];
   if ((m = w.match(/\b(this|next|last) (week|month|year)\b/))) { const k = m[1] === 'next' ? 1 : m[1] === 'last' ? -1 : 0; return m[2] === 'week' ? [dawn(week + k * 7 * DAY + 36e5 * 3), dawn(week + (k + 1) * 7 * DAY + 36e5 * 3), m[0]] : m[2] === 'month' ? [first(k), first(k + 1), m[0]] : [+new Date(D.getFullYear() + k, 0, 1), +new Date(D.getFullYear() + k + 1, 0, 1), m[0]]; }
   if ((m = w.match(/\b(?:the )?(?:last|past) (\w+) (day|week|month)s?\b/))) return [d0 - n(m[1]) * ({ day: 1, week: 7, month: 30 } as Record<string, number>)[m[2]] * DAY, Date.now() + DAY, m[0]];
@@ -122,7 +126,7 @@ export function span(w: string): [number, number, string] | undefined {
   return undefined;
 }
 /** The rule for a day of theirs. */
-export const byDay = <T>(of: (x: T) => string | undefined, words = ''): Rule<T> => [new RegExp(`${words}\\b(?:today|tomorrow|yesterday|(?:this|next|last) (?:week|month|year)|(?:the )?(?:last|past) \\w+ (?:day|week|month)s?|(?:older|longer|more) than (?:an? )?(?:\\w+ )?(?:day|week|month|year)s?|(?:next )?(?:sun|mon|tues?|wednes|thurs|fri|satur)day)s?\\b`), (m) => { const s = span(m[0]); return s && ((x) => { const v = of(x), t = v ? +new Date(v) : NaN; return t >= s[0] && t < s[1]; }); }];
+export const byDay = <T>(of: (x: T) => string | undefined, words = ''): Rule<T> => [new RegExp(`${words}(?:${RANGE.source}|${IN_MONTH.source}|\\b(?:today|tomorrow|yesterday|(?:this|next|last) (?:week|month|year)|(?:the )?(?:last|past) \\w+ (?:day|week|month)s?|(?:older|longer|more) than (?:an? )?(?:\\w+ )?(?:day|week|month|year)s?|(?:next )?(?:sun|mon|tues?|wednes|thurs|fri|satur)day)s?\\b)`), (m) => { const s = span(m[0]); return s && ((x) => { const v = of(x), t = v ? +new Date(v) : NaN; return t >= s[0] && t < s[1]; }); }];
 /** The rule for one of his people: "Rivky's", "the ones Moshe has", "mine", "nobody's". */
 export const byUser = <T>(users: { id: string; name: string; isCurrentUser?: boolean }[], of: (x: T) => string | undefined): Rule<T>[] => [
   [/\b(nobody|no one|noone)('s)?( has)?\b|\bwithout (a person|an? owner|somebody|anybody)\b|\bunassigned\b/, () => (x) => !of(x) || !users.some((u) => u.id === of(x))], [/\b(mine|my own|i have)\b/, () => { const me = users.find((u) => u.isCurrentUser); return me && ((x) => of(x) === me.id); }],
