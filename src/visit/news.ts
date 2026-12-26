@@ -55,9 +55,10 @@ function made(kind: string, c: Contact, rest: string, n: string): News {
 /** "Sunday at three" for somebody: moved when there's an hour already, else put in. */
 function puts(c: Contact, rest: string, n: string): News | undefined {
   const t = rest.match(/\b(?:on |for )?((?:next )?(?:sunday|monday|tuesday|wednesday|thursday)|tomorrow|today|next week)\b(.*)$/i); if (!t) return undefined; const day = `${t[1]}${/\bat\b|\d|morning|afternoon|noon/i.test(t[2]) ? t[2] : ''}`.trim(), h = readDeed(`${next(c) ? 'Move' : 'Book'} ${full(c)} ${next(c) ? 'to' : 'for'} ${day}`, S()), x = h?.deed ?? (h?.picks?.[0] ? readDeed(h.picks[0], S())?.deed : undefined);
-  return x?.at ? hour(c, n, x.kind, x.at) : undefined;
+  return x?.at ? hour(c, n, x.kind, x.at, day === t[1] ? t[1] : undefined) : undefined;
 }
-function hour(c: Contact, n: string, kind: string, t: string): News { const who = full(c), v = !next(c) && visit(c), line = () => standsWith(c, 'when', n); return { who: c, kind: 'when', path: v ? '/field-services/schedule' : '/calendars', runs: [v ? ['job.move', { who, when: when(t) }] : [kind === 'move' ? 'calendar.move' : 'calendar.book', { who, when: when(t) }]], says: line, asks: 'when' }; }
+/** `day`: he named no hour, so a visit keeps its own, or gets the first one that man has. */
+function hour(c: Contact, n: string, kind: string, t: string, day?: string): News { const who = full(c), v = !next(c) && visit(c), line = () => standsWith(c, 'when', n); return { who: c, kind: 'when', path: v ? '/field-services/schedule' : '/calendars', runs: [v ? ['job.move', { who, when: day ?? when(t) }] : [kind === 'move' ? 'calendar.move' : 'calendar.book', { who, when: when(t) }]], says: line, asks: 'when' }; }
 
 /** What it's for stands on his card. Nothing stands there: his page, and that he didn't get one yet. */
 function bill(c: Contact, n: string): News { const d = deal(c), who = full(c), b = made('paid', c, '', n); return d && d.monetaryValue > 0 && d.monetaryValue < 60_000 ? { ...b, kind: 'done', path: '/payments?tab=invoices', runs: [['invoice.make', { who, what: d.name, amount: String(d.monetaryValue), send: 'yes' }]], says: () => `${n} has your bill now, with a button to pay.` } : b; }
