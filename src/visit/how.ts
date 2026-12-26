@@ -3,6 +3,7 @@
  * and one sentence says it: what to press, or what he can just say instead. What it tells him to say really works when he says it (`node scripts/check-how.mjs` says every one of them,
  * in all 24 trades). Until Dec 25, 9 PM "How do I send an invoice?" was answered with "The job is done, and Joel already paid the bill."
  */
+import { THEY, unused } from './whole';
 import { near, reveal } from '@/canvas/near';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
@@ -59,12 +60,14 @@ const L: [RegExp, () => How][] = [
   [/\b(?:undo|take (?:it|that|something) back|go back|mistake|wrong)\b/i, () => ({ path: '', line: 'Just say: take it back. Everything stands like before.' })],
 ];
 const LEAD = '^(?:(?:ok(?:ay)?|so|and|but|now|wait|listen|tell me|show me|can you show me|i want to (?:see|know)|i don\'?t know|let me see)[, ]+)*', ASKS = new RegExp(`${LEAD}(?:(?:how (?:exactly )?(?:do|can|could|would|should|will|does)(?: (?:i|we|you|one))?|how (?:to|am i|are we|would)|where (?:do|can|would) (?:i|we)|what do i (?:do|press|say) (?:to|if i want to|when i want to)))\\b\\s*(.*)$`, 'i');
+/** Words that go along with any of it, and change nothing: every other word of his has to be in the line it finds (whole.ts). "How do I get rid of a bad worker?" was answered with "Press Add user". */
+const GO = new RegExp(`^(?:${THEY}|jobs?|work|easily|quick(?:ly)?|fast|own|phones?|button|press|exactly|system|send|sends|write|open|set|change|add|use|happens?|next|by|myself|himself|papers?|ai|yossi|luis)$`, 'i');
 /** How that's done here. Nothing: he asks no such thing, or it isn't sure what. */
 export function how(words: string): How | undefined {
   const w = words.replace(/[’`]/g, '\'').replace(/\s+/g, ' ').trim(), m = w.match(ASKS); if (!m || w.split(' ').length > 20 || !nowIndustry()) return undefined; const r = m[1].replace(/[?.!]+$/, '').trim();
   if (!r || /^(?:know|be sure|trust|feel)\b(?! (?:who|whose|which|what|when|where|how)\b)/i.test(r) /* "how do I know it won't text the wrong person" is a worry, and no page answers it */ || /\b(?:kleegr|this|it) (?:work|cost|help|different|better)\b|\b(?:sign up|get (?:it|this|kleegr|started)|start|buy|try it)\b|^\W*(?:\w+ )?how (?:many|much|long|often|old|far)\b|\b(?:stop|cancel) (?:it|this|kleegr|any ?time)\b|\bi (?:know|feel|find) (?:my|customers|more|new)\b|\b(?:get|find) (?:more|new) (?:customers|clients|leads|work|business)\b|\bmy (?:wife|kids)\b/i.test(w)) return undefined;
   if (/^(?:see|know|find out|check|tell)\s+(?:who|whose|which|what|how much|if)\b/i.test(r) && !/\bhours?\b|\bleads?\b|\bwhere\b/i.test(r)) return undefined; /* "How do I see who didn't pay?" wants the answer itself (counts.ts) */ if (/\b(?:sleep\w*|at night|when i'?m (?:busy|not there|driving|closed)|after hours)\b/i.test(r)) return undefined;
-  const g = L.find(([x]) => x.test(r))?.[1](); return g && !/undefined|NaN/.test(g.line) ? g : undefined;
+  if (/\bget (?:rid|out|away|back at)\b|\bget (?:me )?(?:more|new|better|another|enough) (?!reviews?\b|stars\b)|\b(?:you|your|yours)\b/i.test(r)) return undefined; /* he wants more work, or it's about us */ const g = L.find(([x]) => x.test(r) && !unused(r, x, (y) => GO.test(y)).length)?.[1](); return g && !/undefined|NaN/.test(g.line) ? g : undefined;
 }
 /** The button it speaks of, as soon as it stands there: the light goes to it, and it glows once. */
 export function lightUp(tour?: string): void {

@@ -30,6 +30,11 @@ const OWN_WRITE = /\b(?:i|we) (?:[\w']+ )?(?:write|wrote|text|texted|message|mes
 export function whole(words: string, s: Sensed, has: { /** a customer of his is named, or "him": then it's about that one */ who?: boolean } = {}): boolean {
   const w = plain(words), n = new Set(w.split(' ')).size; if (has.who || refused(words) && s.place !== 'team') return false; const { left, by, idiom } = explains(words, s.place), open = left.filter((x) => !small(x, s.place));
   if (open.length || /^\W*(?:\w+ ){0,2}how (?:do|would|can|could|should) (?:i|we|you)\b/.test(w) && !idiom || s.place === 'week' && /\b(?:he|she|they|\w+) (?:still )?ow(?:e|es|ed)\b/.test(w)) return false; if (n > 3 && by < 2 && !idiom && !(n < 9 && WRONG.test(w))) return false; if (isAsked(words) && n > 3 && by < 2 && !idiom && !['owe', 'stand', 'day', 'team', 'week', 'program'].includes(s.place)) return false;
+  // "What if I want to do it myself?", "what about people who pay by check?": he thinks out loud about himself or asks about a kind of people, nothing goes wrong in it
+  if (/^(?:(?:so|and|but|ok(?:ay)?) )*(?:what if (?:i|we|my \w+) (?:already |just |only |still )?(?:want|need|have|like|do|am|are|use|work)\b|what about \w+ (?:who|that|with|from|in)\b)/.test(w) || s.place === 'own' && !idiom && /\bwhat (?:if|happens)\b/.test(w)) return false;
+  // "Can it make my workers come on time?", "can my customers see my prices?", "can I send a bill from the car?": a yes or a no is what he wants, and that's can.ts, or she says it
+  if (/^(?:(?:so|and|but|ok(?:ay)?) )*(?:can|could|will|would) (?:i|we|it|you|they|he|she|my|the|two|people|somebody|kleegr) /.test(w) && n > 4 && !idiom && s.place !== 'program') return false;
+  if (/^(?:(?:so|and|but|ok(?:ay)?) )*how (?:many|much|long|often|far|old)\b/.test(w) && !idiom) return false; // a number he asks for: counts.ts has it, or nobody
   // "who is sick", "who didn't file yet": he wants names, and a scene with somebody else's name in it is no answer. "Nobody can read IT": that's about what he said before
   if (/^(?:who|whose|which)\b/.test(w.replace(START, '')) && n > 2 && !idiom && s.place !== 'owe' && !(s.place === 'night' && by > 1) && !/^who(?:se|'s)? \w+ (?:what|where)\b/.test(w.replace(START, ''))) return false; if (n > 2 && by < 2 && !idiom && /\b(?:it|that|them)$/.test(w) && !/^(?:can|does|could|will) it\b/.test(w)) return false;
   if ((s.place === 'night' || s.place === 'talk') && OWN_CALL.test(w) || s.place === 'owe' && OWN_PAY.test(w) || s.place === 'talk' && OWN_WRITE.test(w)) return false; return true;
@@ -63,3 +68,12 @@ const MINDS = [
   /\b(?:not (?:a |so |very |that )?(?:good with|technical|computer)|computers?|technolog\w+|robots?|machines? (?:talk|answer|call)\w*|a machine|a\.?i\.? (?:is|will|can|talk)|(?:real|live) person|replace)\b/, /\b(?:does|do|will|would|can|is|are) US\b/,
 ].map((r) => new RegExp(r.source.replace(/US/g, US)));
 export const minds = (words: string): boolean => { const w = plain(words); return MINDS.some((r) => r.test(w)); };
+
+/** The words a line knows, out of its own pattern: "cancel\w*" is cancel, cancels, cancelled. */
+const KNOWS = new Map<RegExp, string[]>();
+const knows = (x: RegExp) => { let l = KNOWS.get(x); if (!l) KNOWS.set(x, l = [...new Set(x.source.replace(/\\[a-z][*+?]?/gi, ' ').replace(/ \?/g, '').replace(/['?]/g, '').split(/[^a-z]+/i).filter((y) => y.length > 2))]); return l; };
+const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) > 2 && Math.abs(a.length - b.length) < 4 && (a.startsWith(b) || b.startsWith(a)));
+/** Who comes to him, whatever his trade calls them. */
+export const THEY = 'customers?|clients?|tenants?|patients?|parents?|students?|borrowers?|donors?|brides?|couples?|famil(?:y|ies)|members?|guests?|buyers?|sellers?|landlords?|shoppers?';
+/** What of his words that pattern doesn't use: `also` are the ones that go along with it. Nothing left: the whole sentence is about it ("What if ...?", "How do I ...?"). */
+export const unused = (words: string, x: RegExp, also: (w: string) => boolean = () => false): string[] => { const l = knows(x); return carries(words, (y) => also(y) || l.some((z) => same(y.replace(/'/g, ''), z))); };
