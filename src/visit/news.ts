@@ -9,10 +9,11 @@ import { readDeed } from '@/modules/ai/deeds';
 import { dueOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type { Contact } from '@/types';
+import type { Claim } from './gate';
 import { customer, standsWith, type Asks } from './where';
 
 export type Order = [name: string, args: Record<string, string>];
-export interface News { who: Contact; /** What kind it is, for the log. */ kind: string; path: string; runs: Order[]; /** One true sentence, when all of it happened. */ says: () => string; /** The first of them happened, and what follows from it can't be: "There's no price on that job yet". */ half?: () => string; /** It can't be done with this one: his page, and what stands there. */ asks: Asks }
+export interface News { who: Contact; /** What kind it is, for the log. */ kind: string; path: string; runs: Order[]; /** One true sentence, when all of it happened. */ says: () => string; /** The first of them happened, and what follows from it can't be: "There's no price on that job yet". */ half?: () => string; /** It can't be done with this one: his page, and what stands there. */ asks: Asks; claim?: Claim }
 const S = useStore.getState, full = (c: Contact) => `${c.firstName} ${c.lastName}`.trim();
 const PRON = /\b(?:him|her|them|this one|that one|this guy|that guy|this customer|that customer|this lady|that lady)\b/i, SUBJ = /^(?:he|she|they|this one|that one|this guy|that guy|this customer|that customer)\b/i;
 const LEAD = /^(?:(?:ok(?:ay)?|so|and|now|hey|please|well|listen|nu|oh|good news|by the way|guess what|also|then|just|can you|could you|you can|go ahead and|baruch hashem|b'?h)[,.!]? +)+/i;
@@ -65,11 +66,16 @@ function bill(c: Contact, n: string): News { const d = deal(c), who = full(c), b
 
 /** Nothing: that's no news about anybody in here. `last`: the one it was about just now. */
 export function newsOf(words: string, last?: string): News | undefined {
+  by = undefined; const x = read_(words, last); return x && { ...x, claim: { knows: [LEAD, by, DO], also: ALONG, who: [full(x.who)], him: true, says: x.runs.map(([, a]) => Object.values(a).join(' ')).join(' '), when: x.kind === 'when' ? 'day' : undefined } };
+}
+let by: RegExp | undefined;
+/** What should happen with him: the thing in it was read, or it isn't here. */ const DO = /\b(?:tell|text|write|let|ask|call|move|book|put|schedule|remind|message|whatsapp|send|make|give)\b|\b(?:the|a|an|his|her|my) (?:bill|invoice|price|quote|estimate|reminder|text|message|word)\b|\bcall back\b|\bknow\b/i, ALONG = /^(?:me|us|already|finally|just|today|now|customer|client|mr|mrs|miss|ms|dr|reb|everything|all|job|loan|order|file|case|car|deal|project|kitchen|repair|family|back|please|that|o'clock|am|pm)$/;
+function read_(words: string, last?: string): News | undefined {
   const w = words.replace(/[’`]/g, '\'').replace(/["“”.!;]+/g, ' ').replace(/\s+/g, ' ').trim().replace(LEAD, ''); if (!w || /\?/.test(w) || w.split(' ').length > 16 || /^(?:where|when|what|who|how|why|is|are|did|does|do|has|have|was|if)\b/i.test(w)) return undefined;
   const him = last ? S().contacts.find((c) => c.id === last) : undefined, of = (t: string): Contact | undefined => { const x = t.trim().replace(/^(?:my (?:customer|client)|customer|client|mr|mrs|miss|ms|dr|reb|the)\.? /i, '').replace(/(?:'s)?(?: (?:job|loan|order|file|case|car|deal|project|kitchen|repair|family))*$/i, '').replace(/'s$/i, ''); return /^\p{Lu}/u.test(x) && x.split(' ').length < 4 ? customer(x) : undefined; };
   // somebody, and what's with him
   const s = SUBJ.test(w) && him ? { c: him, rest: w.replace(SUBJ, '').trim(), n: him.lastName || him.firstName } : (() => { const l = w.split(' '); for (let k = Math.min(4, l.length - 1); k > 0; k--) { const c = of(l.slice(0, k).join(' ')); if (c) return { c, rest: l.slice(k).join(' '), n: c.lastName || c.firstName }; } return undefined; })();
-  if (s) { const rest = s.rest.replace(/^(?:'s|has|have) (?=(?:paid|signed|cancel|agreed|approved|already|just|finally|not))/i, ''); const k = KINDS.find(([, r]) => r.test(rest))?.[0]; if (k === 'when') return puts(s.c, rest, s.n); return k ? made(k, s.c, rest, s.n) : undefined; }
+  if (s) { const rest = s.rest.replace(/^(?:'s|has|have) (?=(?:paid|signed|cancel|agreed|approved|already|just|finally|not))/i, ''); const f = KINDS.find(([, r]) => r.test(rest)), k = f?.[0]; by = f?.[1]; if (k === 'when') return puts(s.c, rest, s.n); return k ? made(k, s.c, rest, s.n) : undefined; }
   // what should happen with him
   const m = PRON.test(w) && him ? w.replace(PRON, full(him)) : w, c = PRON.test(w) && him ? him : (() => { const y = m.match(/^\w+(?: (?:to|an?|the|money))? ((?:\p{Lu}[\p{L}'-]+ ?){1,3})/u); return y ? of(y[1]) : undefined; })(); if (!c || /\b(?:and|then) (?:send|text|call|tell|move|make|book|put|write|give|add)\b/i.test(m)) return undefined; const n = c.lastName || c.firstName, who = full(c);
   if (/^(?:send|write|make|give) .*\b(?:bill|invoice)\b/i.test(m)) return visit(c) ? made('done', c, '', n) : owes(c).length ? made('owes', c, '', n) : bill(c, n); if (/^(?:send|write|make|give) .*\b(?:price|quote|estimate)\b/i.test(m) && !/\d/.test(m)) return made('price', c, '', n);

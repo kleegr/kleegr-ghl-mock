@@ -4,6 +4,7 @@
  * about whom (a customer, one of his own people, or a name nobody has in here). Everything in the answer is counted from what stands there now. For the ideas under the desktop:
  * `klWhere('Goldberg wants to know where his loan is holding')` opens the page and gives the sentence back. `node scripts/check-where.mjs`.
  */
+import type { Claim } from './gate';
 import { alike } from '@/parts/near';
 import { isPage } from './called';
 import { nowIndustry } from '@/store/industry';
@@ -12,7 +13,7 @@ import { useStore } from '@/store/useStore';
 import type { Contact, User } from '@/types';
 
 export type Asks = 'where' | 'money' | 'paid' | 'when' | 'said' | 'who' | 'done' | 'lives' | 'number' | 'last' | 'bought' | 'is' | 'since' | 'signed';
-export interface Where { /** Whose page: a customer's id, or one of his own people. */ who?: string; man?: string; name: string; asks: Asks; path: string; /** One true sentence. */ line: string; /** Said before it: that name isn't in here. */ first?: string }
+export interface Where { /** Whose page: a customer's id, or one of his own people. */ who?: string; man?: string; name: string; asks: Asks; path: string; /** One true sentence. */ line: string; /** Said before it: that name isn't in here. */ first?: string; claim?: Claim }
 const S = useStore.getState, plain = (t: string) => t.replace(/[’`]/g, '\'').replace(/["“”.!?;]+/g, ' ').replace(/\s+/g, ' ').trim();
 const LEAD = /^(?:(?:ok(?:ay)?|so|and|now|hey|please|well|tell me(?! about)|show me(?= (?:where|what|how|when|who))|can you (?:tell|show) me|do you know|i (?:want|need) to know|i'?d like to know|let me (?:know|see)|let'?s see|quick|listen|nu|but|what about this|look)[, ]+)+/i;
 /** Each kind of question, and where in it the name stands. */
@@ -89,10 +90,15 @@ function standsMan(u: User, asks: Asks): { path: string; line: string } {
 }
 /** Is it a question about somebody, and who is it? Nothing: then it's something else he said. */
 export function whereIs(words: string, /** Who was it about just now: "and what does he owe?" */ last?: string): Where | undefined {
+  by = undefined; const q = asked(words, last); return q && { ...q, claim: { knows: [LEAD, by], also: OF, who: [q.name], says: `${q.first ?? ''} ${q.line}`, him: true, when: q.asks === 'when' && !q.man ? 'day' : q.man ? 'this' : undefined } };
+}
+let by: RegExp | undefined;
+/** The thing of somebody, and what stands around a question. */ const OF = /^(?:job|loan|order|file|case|car|deal|project|kitchen|repair|quote|return|status|family|thing|guy|matter|trip|box|wig|account|payment|bill|invoice|papers?|application|house|apartment|customer|client|tenant|borrower|mr|mrs|miss|ms|dr|reb|rabbi|already|yet|now|again|exactly|anyway|ever|finally|still|today|if|because|since|example|instance|say|lady|and|what|where|when|how|who|holding|standing|doing|happening|going|come|comes|coming|come over|ready|done|much|far|along|owes?|pay|paid)$/;
+function asked(words: string, last?: string): Where | undefined {
   let w = plain(words).replace(LEAD, '').replace(/^((?:where|what|when|who|how|did|is|does|has)\b.{6,40}?),? (?:if you|if it|since|because|you know|right|for example|for instance|let'?s say)\b.*$/i, '$1').trim(); if (!w || w.split(' ').length > 18) return undefined; let asks: Asks | undefined, name = '';
   if (/^(?:who|when|where|what|is|did|does|has) /i.test(w)) w = w.replace(/ (?:today|tomorrow|tonight|now|this (?:morning|week)|next week|on (?:sun|mon|tues|wednes|thurs|fri)day)(?= (?:to|at|with|by|for|in) )/i, ''); /* "Who goes tomorrow to Klein?" */
-  const t = w.match(THEY); if (t && !/^(?:he|she|they|everybody|everyone|people|customers?|i|we|you|nobody)$/i.test(t[1].trim())) { name = strip(t[1]); asks = /how much|owe|pay|paid/i.test(t[2] + t[3]) ? 'money' : /^when/i.test(t[2]) || /\bcom(?:e|ing)\b/i.test(t[3]) ? 'when' : /^who/i.test(t[2]) ? 'who' : 'where'; }
-  else { w = w.replace(/,? (?:please|already|yet|now|right now|again|at all|anyway|for me|exactly|guys)$/i, ''); for (const [k, r] of ASK) { const m = w.match(r); if (m?.[1]) { asks = k; name = strip(m[1]); break; } } }
+  const t = w.match(THEY); if (t && !/^(?:he|she|they|everybody|everyone|people|customers?|i|we|you|nobody)$/i.test(t[1].trim())) { by = THEY; name = strip(t[1]); asks = /how much|owe|pay|paid/i.test(t[2] + t[3]) ? 'money' : /^when/i.test(t[2]) || /\bcom(?:e|ing)\b/i.test(t[3]) ? 'when' : /^who/i.test(t[2]) ? 'who' : 'where'; }
+  else { w = w.replace(/,? (?:please|already|yet|now|right now|again|at all|anyway|for me|exactly|guys)$/i, ''); for (const [k, r] of ASK) { const m = w.match(r); if (m?.[1]) { asks = k; by = r; name = strip(m[1]); break; } } }
   if (!asks) { const one = strip(w); if (one.split(' ').length < 3 && one === one.replace(/[^\p{L}' -]/gu, '') && /^\p{Lu}/u.test(one) && !THING.test(one)) { const c = customer(one); if (c && [low(c.lastName), low(full(c))].includes(low(one))) return about(c, 'where', name_(one, c)); } return undefined; }
   if (/^(?:he|she|him|her|they|them|it|that|that one|this one)$/i.test(name) && last) { const c = S().contacts.find((x) => x.id === last); if (c) return about(c, asks, c.lastName || c.firstName); }
   if (!name || name.split(' ').length > 3) return undefined; const u = man(name), c = customer(name); if (u && (!c || low(c.lastName) !== low(name))) { const x = standsMan(u, asks); return { man: u.id, name: u.name, asks, ...x }; } if (c && (!FACT.has(asks) || [low(c.lastName), low(c.firstName), low(full(c))].includes(low(name)))) { const x = about(c, asks, name_(name, c)), d = asks === 'when' && /^\W*(?:(?:so|and|ok|okay|now)\W+)*(?:is|are|does|will|do)\b/i.test(words) ? words.toLowerCase().match(/\b(?:today|tomorrow|(?:sun|mon|tues|wednes|thurs|fri|satur)day)\b/)?.[0] : undefined; if (d) x.line = x.line.toLowerCase().includes(d) ? `Yes, ${x.line}` : `Not ${/day$/.test(d) && d !== 'today' ? `on ${d[0].toUpperCase()}${d.slice(1)}` : d}. ${x.line}`; return x; } if (FACT.has(asks)) return undefined; /* "Who is Shaya?": nobody in here, so it's no question about his customers */

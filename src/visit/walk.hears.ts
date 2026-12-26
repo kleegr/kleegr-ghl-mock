@@ -12,11 +12,15 @@ const HEARS: [Place, RegExp][] = [
 ];
 export function places(words: string): Place[] { const w = words.replace(/[’`]/g, "'").replace(/\b(?:customers?|clients?|people|tenants|patients|members|everybody) (?=who (?:still )?(?:owes?|didn'?t pay|hasn'?t paid|haven'?t paid))/gi, ''); return HEARS.flatMap(([k, r]) => { r.lastIndex = 0; const m = r.exec(w); return m ? [{ k, i: m.index }] : []; }).sort((a, b) => a.i - b.i).flatMap((x) => (x.k === 'bill' && /\binvoic/i.test(w) && /\bbill(?:s|ing)?\b/i.test(w) && !/\bow(?:e|es|ing)\b/i.test(w) ? ['bill', 'owe'] as Place[] : [x.k])); /* "invoicing, billing" are two for him: the bill goes out, and who still owes */ }
 
+/** The patterns of these places, for the gate. */
+places.of = (l: Place[]): RegExp[] => HEARS.filter(([k]) => l.includes(k) || (k === 'bill' && l.includes('owe'))).map(([, r]) => r);
 /** The words themselves that name a place. */
 places.words = (t: string): string[] => HEARS.flatMap(([, r]) => { r.lastIndex = 0; return t.match(r) ?? []; }).sort((a, b) => b.length - a.length);
 
 /** Programs people work with, said any way. */
 const KNOWN = /\b(quick ?books|encompass|calyx|lending ?pad|byte|xero|service ?titan|house ?call ?pro|jobber|build ?ertrend|co ?construct|app ?folio|build ?ium|yardi|sales ?force|hub ?spot|excel|google (?:calendar|sheets|drive)|outlook|zapier|shopify|woo ?commerce|clio|my ?case|dentrix|open ?dental|eagle ?soft|ezlynx|applied epic|hawksoft|mind ?body|stripe|square|clover|toast|mail ?chimp|monday|trello|asana|slack|whats ?app|facebook|instagram|zillow|zoho|drake|lacerte|pro ?series|ultra ?tax)\b/i;
+/** What a question like that is made of, for the gate. */
+export const CONNECTS = [KNOWN, /\b(?:integrat\w*|sync\w*|hook(?:ed)?|plug(?:s|ged)?|connect\w*|link(?:ed)?|works?|together|talks?|goes?|go|come|over|import|take|everything|system|software|program|crm|app|have|use|already|what about|how about|can|could|does|do|will|you guys|kleegr|my|also|with|it|this|that|online|desktop|account|books?|keep|still)\b/i];
 /** "Can I connect it to my system?", "does it work with QuickBooks?": he wants to keep what he has. `name`: which one, when he says it. */
 export function connects(said: string): { name?: string } | undefined {
   const w = said.replace(/[’`]/g, "'").trim(), name = w.match(KNOWN)?.[1]; if (w.split(/\s+/).length > 26) return undefined;

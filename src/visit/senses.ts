@@ -83,3 +83,5 @@ export function explains(words: string, place: Place): { left: string[]; by: num
   let rest = ` ${w} `; const cut = (r: RegExp) => { rest = rest.replace(new RegExp(r.source, 'g'), (x) => (x.trim() ? ' ' : x)); }; let idiom = false; for (const [r, p] of PLAIN) if (near.has(p) && r.test(w)) { idiom = true; }
   for (const k of speaks) cut(WORDS[k]); if (idiom) for (const [r, p] of PLAIN) if (near.has(p) && !/\.\*/.test(r.source)) cut(r); return { left: rest.split(/\s+/).filter(Boolean), by: speaks.length, idiom };
 }
+/** The patterns that say that place, for the gate. */
+export function provenBy(words: string, place: Place): RegExp[] { const near = new Set<Place>([place, ...(BESIDE[place] ?? [])]), w = plain(words), on = (Object.keys(WORDS) as Sense[]).filter((k) => WORDS[k].test(w)), sets = new Set(on); return [...on.filter((k) => (Object.entries(SAYS[k] ?? {}) as [Place, number][]).some(([p, x]) => near.has(p) && x >= 0.7) || PAIRS.some(([a, b, p]) => near.has(p) && (a === k || b === k) && sets.has(a) && sets.has(b))).map((k) => WORDS[k]), ...PLAIN.filter(([r, p]) => near.has(p) && r.test(w)).map(([r]) => r)]; }

@@ -3,7 +3,8 @@
  * wasn't.) Something happens in the same second only when every word of his is used up by it, he says it of himself in the right direction ("I pay three girls" owes him nothing), and
  * it's no question, no refusal and no word about us. Anything else goes to the thinking part, half a second later: too late is better than wrong. `node scripts/check-fits.mjs`.
  */
-import { explains, type Sensed } from './senses';
+import type { Claim } from './gate';
+import { explains, provenBy, type Sensed } from './senses';
 import type { Place } from './walk.hears';
 
 /** Small words that carry nothing by themselves. A word that does something to somebody ("broke", "fight", "changes", "sold") isn't one of them. */
@@ -50,6 +51,8 @@ const GOES: Partial<Record<Place, RegExp>> = { night: /^(?:hear|hears|stop|stops
 /** He needs it, or it goes wrong: then one word of it is enough in a short sentence. "Everybody pays me cash" has nothing wrong in it. */
 const WRONG = /\b(?:i (?:need|want|hate|never|can'?t|don'?t|didn'?t)|(?:he|she|they) (?:wants?|needs?|never|don'?t|doesn'?t|didn'?t)|nobody|never|no one|crazy|mess|too (?:many|much)|not|all (?:day|night|week|morning|sunday|the time)|(?:the )?whole (?:day|night|week|morning)|every (?:single )?(?:day|night|week|morning)|again and again)\b/;
 export const carries = (words: string, known: (w: string) => boolean = () => false): string[] => plain(words).split(' ').filter((x) => x && !SMALL.has(x) && !/^\d+$/.test(x) && !known(x));
+/** What it understood, for the gate: the words of that place, and the ones that go with it. */
+export const proves = (words: string, place: Place): Claim => ({ knows: provenBy(words, place), also: GOES[place], always: true });
 /** What of his words nothing here knows, for the check. */
 export const open = (words: string, s: Sensed): string[] => explains(words, s.place).left.filter((x) => !small(x, s.place));
 

@@ -1,7 +1,9 @@
 // "Can it record my calls?", "do you do deposits?", "can my customers see their bills?": he asks what Kleegr can do. A straight yes, the page where it stands, and one sentence. Until Dec 25,
 // 7 PM a word in the question was enough: "can I see who opened my email" brought a WhatsApp, "can it send a birthday message" too. Only what really stands in Kleegr is in here, and `has` are
 // words that are on that page (scripts/check-can.mjs looks). What isn't in here goes to the thinking part, never to a page that only sounds like it.
-export interface Can { path: string; line: string; /** Words that stand on that page: the proof. */ has: string[]; /** How that page has to stand for it. */ pref?: [string, boolean | string] }
+import type { Claim } from './gate';
+
+export interface Can { claim?: Claim;  path: string; line: string; /** Words that stand on that page: the proof. */ has: string[]; /** How that page has to stand for it. */ pref?: [string, boolean | string] }
 /** He asks, he doesn't order: "can you text Klein" is an order, "can it text my customers" is a question. */
 const ASKS = /^(?:(?:ok(?:ay)?|so|and|but|now|wait|hey|nu|tell me|also)[, ]+)*(?:(?:can|could|will|would|does|do|is|are|did|has) (?:it|i|we|they|kleegr|the system|the ai|this|my|your|there|people|customers?|clients?|everybody|somebody|anybody|two|three|more|all)\b|do you (?:guys )?(?:have|do|make|also|track|take|support|offer|record|count|show)\b|do you\b(?=.*\?)|are you able|is it possible|what if|how (?:do|can|does|would) (?:i|we|it|they|my)\b|(?:can|could) you (?:guys )?(?:also )?(?:record|track|connect|bring over|import|see)\b|i (?:need|want) (?:it |something |a system |a way |to be able )?(?:to|that)\b)/i;
 const LEAVE = /\b(?:print|spanish|yiddish|hebrew|russian|french|languages?|cancel (?:it|this|anytime|any time)|cost|price of (?:it|this|kleegr)|how much is|trial|guarantee|safe|secure|hack\w*|payroll|fax|internet|wi-?fi|electricity|breaks? down|crash\w*)\b/i;
@@ -52,5 +54,6 @@ const L: [RegExp, Can][] = [
   [/\btickets?\b|\bcomplaints?\b|\bcomplain\b/i, { path: '/tickets', line: 'Yes, and every complaint has somebody who takes care.', has: ['Ticket'] }],
 ];
 /** What he asks for, when Kleegr has it. null: it's a question that no page may answer by the sound of it. Nothing: it's no such question. */
-export function can(words: string): Can | null | undefined { const w = words.replace(/[’`]/g, "'").trim(); if (!ASKS.test(w) || w.split(/\s+/).length > 22) return undefined; if (/\bwhat if (?:i|we) (?:already |just )?(?:have|had|use|did)\b/i.test(w)) return undefined; /* he has one: no answer to "can I have one" */ if (LEAVE.test(w)) return null; return L.find(([r]) => r.test(w))?.[1]; }
+export function can(words: string): Can | null | undefined { const w = words.replace(/[’`]/g, "'").trim(); if (!ASKS.test(w) || w.split(/\s+/).length > 22) return undefined; if (/\bwhat if (?:i|we) (?:already |just )?(?:have|had|use|did)\b/i.test(w)) return undefined; /* he has one: no answer to "can I have one" */ if (LEAVE.test(w)) return null; const f = L.find(([r]) => r.test(w)); return f && { ...f[1], claim: { knows: [ASKS, f[0]], also: GOES, always: true } }; }
+/** Words that go along with a question like that. */ const GOES = /^(?:customers?|clients?|people|everybody|everyone|kleegr|system|use|see|get|gets|make|makes|do|does|come|comes|go|goes|want|need|know|also|even|own|new|by|itself|automatically|then|when|if|or|like|work|works|all|any|some|more|same|time|back|out|up|in|every|each)$/;
 export const allCan = L.map(([, c]) => c);

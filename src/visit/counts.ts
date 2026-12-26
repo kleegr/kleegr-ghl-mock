@@ -7,9 +7,10 @@ import { anyAsk } from '@/modules/ai/askAny';
 import { ownAsk } from '@/modules/ai/askOwn';
 import { onlyThese } from '@/parts/these';
 import { useStore } from '@/store/useStore';
+import { names_, type Claim } from './gate';
 import { carries } from './whole';
 
-export interface Count { /** What was asked, for "and last week?" */ q: string; path: string; line: string; /** A customer it's about: his page opens. */ who?: string; /** His own list: only the lines it speaks of stand there. */ these?: () => void }
+export interface Count { claim?: Claim;  /** What was asked, for "and last week?" */ q: string; path: string; line: string; /** A customer it's about: his page opens. */ who?: string; /** His own list: only the lines it speaks of stand there. */ these?: () => void }
 /** What he asks, what the counting may have understood, how it's asked there (his own words when nothing stands here), and the page. */
 const L: [RegExp, string, string?, string?][] = [
   [/\bbest customer\b|\b(?:who|which customer|what customer)\b.*\b(?:pays?|paid|spends?|spent|buys?|bought)\b.*\b(?:most|best|biggest)\b/i, 'best', 'Who is my best customer?'],
@@ -29,8 +30,12 @@ const SUM = /\bhow much (?:money )?(?:did|do|have|has) (?:i|we)\b(?!.*\b(?:spen[
 const LOOKS = /^(?:(?:ok(?:ay)?|so|and|now|nu)[, ]+)*(?:how (?:busy|full) (?:am i|are we|is)\b|(?:how|what) (?:does|is|will|do) (?:my |the )?(?:(?:this|next) )?(?:week|month|today|tomorrow|day|(?:sun|mon|tues|wednes|thurs|fri|satur)day)\b|(?:is|was) (?:it|this) a (?:good|bad) (?:week|month)\b|(?:am i|are we) (?:making|losing|open|closed)\b)/i;
 function names(words: string): Count | undefined {
   const w = words.replace(/[’`]/g, "'").trim(), q = asking(w) || (SHORT.test(w) || LOOKS.test(w) ? w : '') || (SEES.test(w) && w.split(' ').length < 12 && /\b(?:who|whose|which|what|where|when)\b/i.test(w) ? w : ''); if (!q || /^\W*(?:(?:and|so|but) )?(?:is|does|can|will|would|could) (?:it|this|that|kleegr)\b(?! (?:a )?(?:good|bad) (?:week|month)\b)|\bwho can sign\b|\byou\b|\bus(?:e|es|ing|ed) (?:it|this|that|kleegr)\b|\bhow many \w+ (?:already )?us(?:e|es|ing)\b/i.test(w) || SUM.test(q) || w.split(/\s+/).length > 16) return undefined; const s = useStore.getState(), a = anyAsk(q, s), x = a?.topic === 'free' ? undefined : ownAsk(q, s); /* "Is Yossi free?" is about him, not about a room */
-  if (x) return { q, path: `/lists/${x.list.id}`, line: x.say, these: () => onlyThese(x.list.id, x.ids, x.own.q.replace(/\?$/, ''), x.to) }; return a ? { q, path: a.path, line: a.say, these: () => onlyThese(undefined, [], '', a.to ?? []) } : undefined;
+  const about = { knows: [ASK], says: `${a?.say ?? ''}` };
+  if (x) return { q, claim: { knows: [ASK, x.own.ask], says: `${x.say} ${x.list.many} ${x.list.one}`, when: names_(w, x.say) }, path: `/lists/${x.list.id}`, line: x.say, these: () => onlyThese(x.list.id, x.ids, x.own.q.replace(/\?$/, ''), x.to) }; return a ? { q, claim: { ...about, knows: [ASK, a.by], when: LOOKS_[a.topic] }, path: a.path, line: a.say, these: () => onlyThese(undefined, [], '', a.to ?? []) } : undefined;
 }
+/** How he begins a question. */ const ASK = /^(?:(?:ok(?:ay)?|so|and|but|now|please|yes|nu|tell me|show me|let me see|i want to (?:see|know)|can (?:i|you) (?:see|tell me)|give me|do you know|how (?:do|can|could|would|will) (?:i|we) (?:see|know|find out|check|tell)|where (?:do|can) (?:i|we) (?:see|know|find out|check)|can (?:i|we) (?:see|know|find out|check))[, ]+)*(?:who|whose|which|what|when|where|how many|how much|how)?\b/;
+/** Which days each of those answers really looks at. What isn't in here knows no days, and a day in the question sends it to the thinking part. `free` knows one day: a whole week is another question. */
+const LOOKS_: Record<string, Claim['when']> = { day: 'span', busy: 'span', coming: 'day', free: 'day', works: 'day', hours: 'day', cancelled: 'span', paid: 'span', sofar: 'this', making: 'this' };
 let last: { q: string; topic: string; path?: string; at: number } | undefined;
 /** The number he asked for. Nothing: it's no such question, or it isn't sure what he means. */
 /** "How do I see whose lock ends?" is the question behind it, "how do I know how much I made?" too. */
@@ -45,5 +50,5 @@ function count(said: string): Count | undefined {
   const w = words.replace(/[’`]/g, "'").trim(), hit = L.find(([r]) => r.test(w)), again = !hit && last && Date.now() - last.at < 90_000 ? last : undefined; if (!hit && !again) return undefined; if (/\b(?:i|we) (?:still )?owe\b/i.test(w) || (again && (w.split(/\s+/).length > 5 || !/^(?:(?:and|or|but|what about|how about|only|just|for|in|on|from|since|last|this|next)\b|\w+[?.]*$)/i.test(w))) || (hit && carries(w, (x) => KNOWN.test(x)).length)) return undefined; /* "how much do I owe the girls", "how many customers do I have in Monsey": a word this doesn't count with, so the head looks */ const q = asking(w, !!again); if (!q) return undefined;
   const s = useStore.getState(), topic = hit?.[1] ?? again!.topic, a = answer(hit?.[2] ?? (/\bwhat did i miss\b/i.test(w) ? 'How many calls did I miss today?' : q), s, again?.q); if (a.topic !== topic || !a.open) return undefined; if (again && !/\b(?:week|month|year|today|yesterday|sunday|monday|tuesday|wednesday|thursday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(w)) return undefined;
   const one = SAID.reduce((t, [r, to]) => t.replace(r, to), a.say.split(/(?<=[.!])\s+(?=[A-Z0-9$])/)[0]), c = a.open.focus?.[0] === 'contact' ? s.contacts.find((x) => x.id === a.open!.focus![1]) : undefined, line = topic === 'best' && c ? `Your best customer is ${one.replace(/\.$/, '').replace(/\.\d\d(?= )/, '')}.` : one; if (line.split(' ').length > 16 || !/\d|\bone\b|Nobody|No |Nothing/.test(line)) return undefined;
-  const path = hit?.[3] ?? again?.path ?? a.open.path; last = { q: again ? `${again.q} ${w}` : q, topic, path, at: Date.now() }; return { q, path, line, ...(c ? { who: `${c.firstName} ${c.lastName}`.trim() } : {}) };
+  const path = hit?.[3] ?? again?.path ?? a.open.path; last = { q: again ? `${again.q} ${w}` : q, topic, path, at: Date.now() }; return { q, claim: { knows: [ASK, hit?.[0]], also: KNOWN, says: line, when: names_(w, `${line} ${a.say}`) }, path, line, ...(c ? { who: `${c.firstName} ${c.lastName}`.trim() } : {}) };
 }

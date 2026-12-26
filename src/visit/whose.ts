@@ -18,6 +18,8 @@ export const SEES: Record<Part, { hide: string; show: string; says: string }> = 
   papers: { show: 'customers; tasks', hide: 'money; reports; marketing; website; automation; settings', says: 'sees no money' },
   everything: { show: 'money; customers; calendar; chats; board; tasks', hide: '', says: 'sees what you see' },
 };
+/** What it understood of it, for the gate: who, that he does something, and what. */
+export const WHOSE = [new RegExp(`\\b(?:${KIN}|${JOB})\\b|\\b(?:always|only|usually|still|does|do|makes?|writes?|sends?|handles?|takes? care of|answers?|picks?(?: up)?|runs?|doing|in charge of|responsible for|works?|keeps?|manages?|sits|full ?time|part ?time|good|one|just|has|down|over|out|all|girl|lady|office)\\b`), ...PARTS.map(([, r]) => r)];
 export function whose(words: string): Whose | undefined {
   const w = words.toLowerCase().replace(/[’`]/g, '\'').replace(/[.!?,;]+/g, ' ').replace(/\s+/g, ' ').trim(); if (w.split(' ').length > 16 || /\b(?:should|wants? to see|look|come|is a|was a|has a|called me|told me|used to|need an?|looking for|computer)\b/.test(w)) return undefined;
   const cap = (t: string) => t[0].toUpperCase() + t.slice(1), made = (who: string, part: Part): Whose => { const n = who.replace(/ in the office/, '').replace(/bookkeeper|book keeper/, 'bookkeeper'); return { name: `My ${n}`, your: `Your ${n}`, title: new RegExp(`^(?:${JOB})$`).test(who) ? cap(n) : { bills: 'Bills', messages: 'Messages', schedule: 'Schedule', papers: 'Papers', everything: 'Partner' }[part], part }; };

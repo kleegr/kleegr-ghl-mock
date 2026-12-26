@@ -11,8 +11,8 @@ import { MORE } from './askMore';
 import { and, are, days, her, N, nn, on, since, $, sum, T, DAY, low } from './askOwnWords';
 import { plain, spanIn } from './askRead';
 
-export interface Any { say: string; path: string; /** The customer it's about. */ who?: ID; topic: string; /** "Text them all" right after it: whom, and what. */ to?: { id: ID; words: string }[] }
-type Say = Omit<Any, 'topic'> | undefined;
+export interface Any { /** The pattern that found it, for the gate (visit/gate.ts). */ by?: RegExp; say: string; path: string; /** The customer it's about. */ who?: ID; topic: string; /** "Text them all" right after it: whom, and what. */ to?: { id: ID; words: string }[] }
+type Say = Omit<Any, 'topic' | 'by'> | undefined;
 export type Day = { from: number; to: number; label: string } | undefined;
 /** What the people he works for are called. */
 export const PEOPLE: Record<string, [string, string]> = { mortgage: ['borrower', 'borrowers'], 'medical-dental': ['patient', 'patients'], gym: ['member', 'members'], school: ['family', 'families'], nonprofit: ['donor', 'donors'], accounting: ['client', 'clients'], 'law-firm': ['client', 'clients'], coaching: ['client', 'clients'], 'marketing-agency': ['client', 'clients'], insurance: ['client', 'clients'], 'property-management': ['tenant', 'tenants'] };
@@ -58,5 +58,5 @@ const ASKS: Ask[] = [
 ];
 /** The answer to what he just asked. Nothing: it's no such question, or it isn't sure. */
 export function anyAsk(words: string, s: StoreState): Any | undefined {
-  const w = words.replace(/[’`]/g, '\'').replace(/\s+/g, ' ').trim(); for (const [topic, r, f] of [MORE[0], ...ASKS, ...MORE]) { /* "What do I have after lunch?" goes before "What do I have today?" */ if (!r.test(w)) continue; const x = f(s, w, spanIn(plain(w), 'ahead')); if (x && !/undefined|NaN|Invalid|  /.test(x.say)) return { ...x, topic }; } return undefined;
+  const w = words.replace(/[’`]/g, '\'').replace(/\s+/g, ' ').trim(); for (const [topic, r, f] of [MORE[0], ...ASKS, ...MORE]) { /* "What do I have after lunch?" goes before "What do I have today?" */ if (!r.test(w)) continue; const x = f(s, w, spanIn(plain(w), 'ahead')); if (x && !/undefined|NaN|Invalid|  /.test(x.say)) return { ...x, topic, by: r }; } return undefined;
 }

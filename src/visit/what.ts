@@ -6,11 +6,12 @@
  */
 import { allSteps } from '@/data/rules';
 import { THEY, unused } from './whole';
+import type { Claim } from './gate';
 import type { Place } from './walk.hears';
 import { useStore } from '@/store/useStore';
 import type { TriggerKind, Workflow } from '@/types';
 
-export interface What { path: string; line: string; /** His own rule that runs in front of him. */ rule?: string; /** What he can say instead: an order that works. */ say?: string; /** A place of the walk where it happens already. */ place?: Place }
+export interface What { path: string; line: string; /** His own rule that runs in front of him. */ rule?: string; /** What he can say instead: an order that works. */ say?: string; /** A place of the walk where it happens already. */ place?: Place; claim?: Claim }
 const S = useStore.getState, RULES = '/automations?tab=workflows';
 const rules = () => S().workflows.filter((w) => w.status === 'published' && w.steps?.length);
 const by = (name: RegExp) => rules().find((w) => name.test(w.name)), on = (kind: TriggerKind) => rules().find((w) => w.triggers?.some((t) => t.kind === kind));
@@ -79,5 +80,5 @@ function says(r: string, x: RegExp, k = '', go?: RegExp): boolean {
 }
 export function what(words: string): What | undefined {
   const w = words.replace(/[’`]/g, "'").trim(); if (!ASKS.test(w) || w.split(/\s+/).length > 24) return undefined; const r = w.replace(ASKS, '').trim(); if (OURS.test(r)) return undefined;
-  said = r; const g = L.find(([x, , k, go]) => x.test(r) && says(r, x, k, go)); return g?.[1]();
+  said = r; const g = L.find(([x, , k, go]) => x.test(r) && says(r, x, k, go)); const y = g?.[1](); return y && { ...y, claim: { knows: [ASKS, g![0], g![3]], also: NEUTRAL, always: true } };
 }

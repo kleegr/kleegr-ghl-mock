@@ -3,12 +3,13 @@
  * and one sentence says it: what to press, or what he can just say instead. What it tells him to say really works when he says it (`node scripts/check-how.mjs` says every one of them,
  * in all 24 trades). Until Dec 25, 9 PM "How do I send an invoice?" was answered with "The job is done, and Joel already paid the bill."
  */
+import type { Claim } from './gate';
 import { THEY, unused } from './whole';
 import { near, reveal } from '@/canvas/near';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 
-export interface How { path: string; line: string; /** The button it speaks of. */ light?: string; /** What he can say instead: an order that works. */ say?: string }
+export interface How { path: string; line: string; /** The button it speaks of. */ light?: string; /** What he can say instead: an order that works. */ say?: string; claim?: Claim }
 const S = useStore.getState;
 /** Somebody of his whose job is open; somebody who stands on the calendar in the next days. */
 const open_ = () => { const s = S(), n = new Map<string, number>(); for (const c of s.contacts) n.set(c.lastName, (n.get(c.lastName) ?? 0) + 1); const good = (id?: string) => { const c = s.contacts.find((x) => x.id === id); return c && c.lastName && n.get(c.lastName) === 1 && !c.dnd && /^\p{L}+$/u.test(c.lastName) ? c.lastName : ''; }; return good; };
@@ -67,7 +68,7 @@ export function how(words: string): How | undefined {
   const w = words.replace(/[’`]/g, '\'').replace(/\s+/g, ' ').trim(), m = w.match(ASKS); if (!m || w.split(' ').length > 20 || !nowIndustry()) return undefined; const r = m[1].replace(/[?.!]+$/, '').trim();
   if (!r || /^(?:know|be sure|trust|feel)\b(?! (?:who|whose|which|what|when|where|how)\b)/i.test(r) /* "how do I know it won't text the wrong person" is a worry, and no page answers it */ || /\b(?:kleegr|this|it) (?:work|cost|help|different|better)\b|\b(?:sign up|get (?:it|this|kleegr|started)|start|buy|try it)\b|^\W*(?:\w+ )?how (?:many|much|long|often|old|far)\b|\b(?:stop|cancel) (?:it|this|kleegr|any ?time)\b|\bi (?:know|feel|find) (?:my|customers|more|new)\b|\b(?:get|find) (?:more|new) (?:customers|clients|leads|work|business)\b|\bmy (?:wife|kids)\b/i.test(w)) return undefined;
   if (/^(?:see|know|find out|check|tell)\s+(?:who|whose|which|what|how much|if)\b/i.test(r) && !/\bhours?\b|\bleads?\b|\bwhere\b/i.test(r)) return undefined; /* "How do I see who didn't pay?" wants the answer itself (counts.ts) */ if (/\b(?:sleep\w*|at night|when i'?m (?:busy|not there|driving|closed)|after hours)\b/i.test(r)) return undefined;
-  if (/\bget (?:rid|out|away|back at)\b|\bget (?:me )?(?:more|new|better|another|enough) (?!reviews?\b|stars\b)|\b(?:you|your|yours)\b/i.test(r)) return undefined; /* he wants more work, or it's about us */ const g = L.find(([x]) => x.test(r) && !unused(r, x, (y) => GO.test(y)).length)?.[1](); return g && !/undefined|NaN/.test(g.line) ? g : undefined;
+  if (/\bget (?:rid|out|away|back at)\b|\bget (?:me )?(?:more|new|better|another|enough) (?!reviews?\b|stars\b)|\b(?:you|your|yours)\b/i.test(r)) return undefined; /* he wants more work, or it's about us */ const f = L.find(([x]) => x.test(r) && !unused(r, x, (y) => GO.test(y)).length), g = f?.[1](); return g && !/undefined|NaN/.test(g.line) ? { ...g, claim: { knows: [ASKS, f![0]], also: GO, always: true } } : undefined;
 }
 /** The button it speaks of, as soon as it stands there: the light goes to it, and it glows once. */
 export function lightUp(tour?: string): void {
