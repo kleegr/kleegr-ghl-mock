@@ -14,6 +14,8 @@ const NO = [
   'Two guys called in sick', 'Five tenants moved out', 'Three teachers are out tomorrow', 'Two of them paid cash', 'Half my people left', 'Five people called today and I called nobody', 'We were closed two days last week', 'Two came broken', 'The customer pays for ten', 'Eight people for tonight and I have five', 'Two sinks broke this week', 'Everybody paid', 'Everything is lost', 'My business is slow in the winter', 'Yesterday I did nine, today two', 'I called K yesterday', 'K closed on his house',
   // his trade, with money or orders in it
   'I get people the money for a house', 'I collect for other companies', 'We take the money and send it on', 'People send me their bills and I fight them', 'I pay the rent and the phone company', 'I lend to contractors',
+  // a trade in it, and it isn't his: a known business stays
+  'My brother is a plumber', 'Is there a plumber coming?', 'The accountant called',
   // it goes on with what was said before
   'With delivery', 'Since when?', 'Till when?', 'For two hours', 'Not the lawyer', 'Tell the lawyer', 'Take it off', 'Only the big ones',
   // it sounds like an order and is none, or it's more than one

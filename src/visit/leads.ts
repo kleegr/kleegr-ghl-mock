@@ -8,6 +8,7 @@ import { num } from '@/assistant/num';
 import type { Args } from '@/assistant/types';
 import { saysBusiness, signs, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
 import { nowIndustry } from '@/store/industry';
+import { industryOf } from '@/data/industries';
 import { spoken } from '@/assistant/time';
 import { early, employs, front, goesOn as rest_, hangs, others } from './early';
 import type { Lead, Talk } from '@/assistant/talk';
@@ -188,6 +189,8 @@ export class Leads implements Lead {
     if ((!this.trade || this.trade === 'any') && !nowIndustry()) { const d = does(w), t = d && !ORDER.test(d.said) && !NOT.test(d.said) && !(minds(d.said) && d.list) ? tradeOf(d.said)?.key : ''; if (t) { this.took(words, id); this.log('his business', d!.said); this.trade = t; this.word = cap(d!.said.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? ''); this.into(); return true; } }
     for (const c of [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)].map((x) => x.trim().replace(/^(?:(?:so|well|no|actually|hi|hello|yeah|yes|and|but|look|listen|okay|ok|um+|uh+)[, ]+)+/i, ''))) {
       if (!c || asksIt(c) || NOT.test(c) || others(c) || (ORDER.test(c) && !WORK.test(c))) continue; const n = c.split(/\s+/).length, his = CLAIMS.test(c), t = tradeOf(c)?.key;
+      // one or two words with a trade in them say his own only when there's nothing else in them: "tell the lawyer" and "not the plumber" made his Kleegr a law office. And a known business gives way only to another one he plainly names
+      if (!his && (asVerb(c) || goesOn(c) || /\b(?:the|this|that|these|those|his|her|their|not)\b/i.test(c))) continue; const known = !!this.led && !!this.trade && this.trade !== 'any'; if (known && (!t || (!his && open_(c, { knows: [CALLS], also: new RegExp(`^(?:${(industryOf(t)?.label.toLowerCase().match(/[a-z]{3,}/g) ?? ['x']).join('|')}|business|company|store|shop|office|firm|work)s?$`) }).length))) continue;
       const k = t && (his || n < 4) ? t : !t && this.trade && /^(?:i|we) (?:make|do|have|got|work)\b/i.test(c) && (this.sense(c)?.sure ?? 0) >= 1.6 ? '' : !t && his && n < 14 && MAKES.test(c) && saysBusiness(c) && !TROUBLE.test(c) && !pace.hears(c) && !wishes(c) && !page(c) && !meets(c) ? tradeFrom(c).key : ''; if (!k) continue; const all = w.split(/\s+/).length; if (this.trade && k === (nowIndustry()?.key ?? '') && (all > n + 2 || n > 6 || (!his && this.told === k))) return false; /* "I have three stores and I don't know what each one made": he says something about it */ if (this.trade && !NEWBIZ.test(w) && (!t || n > 6 || (!his && !!finds(c)))) continue; /* his business is known: "we make a dinner every year" is no other one */
       this.took(words, id); if (k === (nowIndustry()?.key ?? '')) { if (this.told !== k) { this.told = k; this.plain_(false, `Good, that's you. ${HOW[idea]}`); } return true; } this.log('his business', c); this.trade = k; this.word = cap(c.match(CALLS)?.[0].toLowerCase() ?? HIS[k] ?? ''); this.into(); return true;
     } return false;
