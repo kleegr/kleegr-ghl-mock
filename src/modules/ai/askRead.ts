@@ -4,6 +4,7 @@ import { num } from '@/assistant/num';
 import { look, sound } from '@/assistant/people';
 import { addDays, DAY, startOfDay } from '@/data/hours';
 import type { StoreState } from '@/store/useStore';
+import { range } from '@/tools/range';
 
 export type State = StoreState;
 export interface Span { from: number; to: number; /** "this week" */ label: string }
@@ -41,6 +42,9 @@ export function spanIn(q: string, dir: 'back' | 'ahead' = 'ahead', now = Date.no
   const month = (n: number, label: string): Span => { const d = new Date(today); return { from: +new Date(d.getFullYear(), d.getMonth() + n, 1), to: +new Date(d.getFullYear(), d.getMonth() + n + 1, 1), label }; };
   let m: RegExpMatchArray | null;
   if (/ (last|yesterday) (night|evening) | overnight | during the night /.test(q)) return { from: addDays(today, -1) + 18 * 36e5, to: today + 9 * 36e5, label: 'last night' };
+  // a date, or a day with "by", "before", "after", "since": "on January 5", "after the 5th", "by Friday"
+  const far = range(q.trim()), said = far ? (q.match(far.words)?.[0] ?? '').trim() : '';
+  if (far && (/\d(?:st|nd|rd|th)?(?: on)?$|\d(?:st|nd|rd|th)? (?:to|and|until|till|through|of) /.test(said) || /^(?:before|by|until|till|after|since) (?:the end of |(?:\w+day|tomorrow|next (?:week|month))$)/.test(said))) return { from: far.from || (dir === 'ahead' ? today : 0), to: far.to > 8e15 ? (dir === 'back' ? now : addDays(Math.max(far.from, today), 60)) : far.to, label: `${/^(?:on|before|by|until|till|after|since|from|between|for|of)\b/.test(said) ? '' : 'on '}${said.replace(new RegExp(`\\b(?:${[...MONTHS, ...WEEKDAYS].join('|')})\\b`, 'g'), Cap)}` };
   if (/ day after tomorrow /.test(q)) return day(2, 'the day after tomorrow');
   if (/ tomorrow /.test(q)) return day(1, 'tomorrow');
   if (/ day before yesterday /.test(q)) return day(-2, 'the day before yesterday');
