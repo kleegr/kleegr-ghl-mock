@@ -3,7 +3,7 @@
 import { app } from './lib/app.mjs';
 const a = await app({ commands: '@/assistant/commands', kindOf: '@/modules/payments/kinds', whatOf: '@/modules/payments/kinds', cameIn: '@/store/money', wentBack: '@/store/money', dueOf: '@/store/money', repeating: '@/store/money', giftLeft: '@/store/commerce', couponState: '@/store/commerce', ordersOf: '@/store/commerce' });
 globalThis.location ??= { pathname: '/payments', hash: '', search: '' }; const S = () => a.useStore.getState();
-let good = 0, bad = 0; const ok = (what, yes, more = '') => { if (yes) good++; else { bad++; console.log(`  FAIL  ${what}  ${String(more).slice(0, 300)}`); } }, ODD = /undefined|NaN|\[object|\{\w+\}|Invalid|null|\$0(?!\.\d*[1-9])\b/;
+let good = 0, bad = 0; const ok = (what, yes, more = '') => { if (yes) good++; else { bad++; console.log(`  FAIL  ${what}  ${String(more).slice(0, 300)}`); } }, ODD = /undefined|\bNaN\b|\[object|\{\w+\}|Invalid|null|\$0(?!\.\d*[1-9])\b/;
 const trades = process.argv[2] ? process.argv[2].split(',') : ['construction'];
 const { more } = { more: 'money.show money.delete money.copy invoice.refund invoice.repeat estimate.again paper.change paper.send price.set coupon.change coupon.put giftcard.change order.make order.out checkout.finish money.rules'.split(' ') };
 

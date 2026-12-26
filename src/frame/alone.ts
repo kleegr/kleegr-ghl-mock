@@ -14,7 +14,7 @@ import { canvas, goQuiet, useCanvas } from '@/canvas/state';
 import { system } from '@/canvas/system';
 import { Hand } from '@/assistant/hand';
 import { closing } from '@/modules/close';
-import { useCall } from '@/people/call';
+import { onlyShown, useCall } from '@/people/call';
 import { answersWith, useLive } from '@/people/live';
 import { people } from '@/people/think';
 import { HOME_PLAN } from '@/data/business';
@@ -88,7 +88,7 @@ export const Alone = {
 };
 function tick() {
   const m = get().mode; if (m === 'off') return;
-  const call = useCall.getState().call; if (talks() || (call && call.state !== 'over')) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
+  const call = useCall.getState().call; if (talks() || (call && call.state !== 'over' && !onlyShown(call))) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
   if (m === 'his' && (useVisit.getState().busy || Alone.shows()) && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
   const idle = (now() - since) / 1000;
   if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one

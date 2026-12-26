@@ -8,6 +8,6 @@ const plain = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(
 const show = (p, args = {}) => { const k = a.kit(), more = p.ready?.(args, k) ?? {}; return plain(a.renderToStaticMarkup(p.draw({ ...more, ...args }, a.kit()))); };
 for (const t of TRADES) {
   a.openIndustry(t); await a.run('column.make', { asks: 'what do they want next?' }); await a.run('tint.make', { who: 'more than 10 points', color: 'green' }); await a.run('board.color', {});
-  for (const p of all) { a.last.who = ''; const text = show(p); ok(`${t}: ${p.name}`, text.length > 25 && text.length < 420 && !/undefined|NaN|\.00|Saturday|object Object/.test(text), text.slice(0, 220)); if (process.env.SEE) console.log(t, p.name, '|', text); }
+  for (const p of all) { a.last.who = ''; const text = show(p); ok(`${t}: ${p.name}`, text.length > 25 && text.length < 420 && !/undefined|\bNaN\b|\.00|Saturday|object Object/.test(text), text.slice(0, 220)); if (process.env.SEE) console.log(t, p.name, '|', text); }
 }
 end('the big pieces of customers, talks and deals');

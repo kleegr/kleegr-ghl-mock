@@ -23,7 +23,7 @@ const seen = []; m.canvas.show = async (n, a) => { seen.push(`${n} ${JSON.string
 S().resetDemo(); for (const c of m.commands) if (!c.bare) { const r = c.run; c.bare = true; c.run = (a, x) => r(a, { ...x, hand: { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} } }); }
 const done = []; m.visit.tools(m.commands, PACE); const t = new m.Talk({ store: m.useStore.getState, patch: (p) => m.useStore.setState(p), go: (p) => { path = p; seen.push(`PAGE ${p}`); }, path: () => path, root: () => document.body }, m.commands, l, { fresh: () => S().resetDemo(), log: (w, d) => { if (w === 'do') done.push(d); } });
 const v = new m.Leads(t); v.pace = PACE; v.log = (w, d) => { if (show && !/^(says|once more)$/.test(w)) console.log(`      (${w} ${d === undefined ? '' : JSON.stringify(d).slice(0, 160)})`); }; t.lead = v; v.begin();
-if (process.env.IDEA) { globalThis.klDay = m.day; globalThis.klBig = m.big; globalThis.klSwitch = m.board.say; globalThis.klBoard = m.board; v.follows(m.ideaFor(+process.env.IDEA)); }
+if (process.env.IDEA) { globalThis.klTalk = t; globalThis.klDay = m.day; globalThis.klBig = m.big; globalThis.klSwitch = m.board.say; globalThis.klBoard = m.board; v.follows(m.ideaFor(+process.env.IDEA)); }
 let next = '', asked = ''; m.Brain.think = async (now, o) => { if (o.kind !== 'steer') return 'NOTHING'; asked = now; const x = next || 'NOTHING'; next = ''; o.onText?.(x); await wait(5); return x; };
 const picks = () => m.useCanvas.getState().picks, LISTS = ['contacts', 'opportunities', 'appointments', 'visits', 'jobs', 'invoices', 'estimates', 'messages', 'workflows', 'users', 'tasks', 'calls', 'calendars', 'lists', 'papers', 'reviews', 'products', 'tags'];
 const photo = () => { const s = S(); return Object.fromEntries(LISTS.filter((k) => Array.isArray(s[k])).map((k) => [k, s[k]])); }, moved = (a) => { const b = photo(); return LISTS.filter((k) => a[k] && a[k] !== b[k]).map((k) => `${k} ${a[k].length}${a[k].length === b[k].length ? ' changed' : ` to ${b[k].length}`}`); };
@@ -73,7 +73,7 @@ const TALKS = {
     await he('No, put them back', { brain: 'DO: take.back {}', is: () => steps() > 2, what: 'they stand where they were' });
     await he('Can it work with QuickBooks?', { brain: 'DO: program.connect {"name":"QuickBooks"}', is: ({ did, said, pages }) => did.some((x) => x.name === 'program.connect' && x.ok !== false) || (said.some((x) => /quickbooks|that one connects/i.test(x)) && pages.some((x) => /integrations/.test(x))), what: 'a true answer, and it is shown' });
     await he('Stop', { still: true }); { const n = seen.length, a = photo(); await wait(1500); ok('"Stop": nothing goes on by itself', seen.length === n && !moved(a).length, `${seen.slice(n)} ${moved(a)}`); }
-    await he('Go on, faster', {}); let c = S().contacts.length;
+    await he('Go on, faster', { still: process.env.IDEA === '2',}); let c = S().contacts.length;
     await he('Make me ten customers in Monsey', { brain: 'DO: record.make {"what":"customers in Monsey","how_many":"10"}', is: () => S().contacts.length >= c + 10 && S().contacts.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 10).every((x) => /monsey/i.test(x.town ?? '')), what: 'ten new ones, all in Monsey' });
     await he('Call my wife', { still: true, brain: 'TELL: That one I leave to you.', is: ({ said, did }) => said.length > 0 && !did.some((x) => x.ok !== false && /call/.test(x.name)), what: 'one honest sentence, no call' });
   },
