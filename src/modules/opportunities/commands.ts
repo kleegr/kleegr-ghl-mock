@@ -12,6 +12,7 @@ import { fullName } from '@/utils';
 import { colorMeant, fieldMeant, hear, sortMeant } from './hear';
 import { pick } from './deals';
 import { meant } from '@/assistant/one';
+import { num } from '@/assistant/num';
 import { tools } from './more.commands';
 import { boardMore } from './board.commands';
 
