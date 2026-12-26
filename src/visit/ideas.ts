@@ -10,7 +10,7 @@ import type { Place } from './walk.hears';
 
 interface Hour { at: number; path: string; talk?: unknown; did: string }
 interface Day { hours?(): Hour[]; drops?(t: number): void; trade(key: string): void; at(words: string): boolean; more?(): void; leaves?(): void }
-interface Big { bring?(keys: string[]): boolean; press(): void; other(): void; back(): void }
+interface Big { bring?(keys: string[]): boolean; press(): void; other(): void; back(): boolean; did(): number }
 interface Desk { up(words: string): boolean; more?(): void }
 type There = { klDay?: Day; klSwitch?: (words: string) => string; klBoard?: { turns(): void; takes?(keys: string[]): boolean }; klDesk?: Desk; klBig?: Big };
 const there = (): There => globalThis as There, has = (r: RegExp, w: string) => r.test(w);
@@ -34,9 +34,9 @@ const IDEAS: Record<Idea, Follow> = {
   // his desk: he takes the paper himself
   3: { business: his, more: () => { const d = there().klDesk; if (!d?.more) return false; d.more(); return true; }, needs: (k) => !!PAPER[k] && !!there().klDesk?.up(PAPER[k]!), hears: (w) => !!there().klDesk?.up(w) },
   // one big button: yes and go press it, "skip" brings another one
-  4: { business: his, more: () => { const b = there().klBig; if (!b) return false; b.press(); return true; }, needs: (k) => !!PILE[k] && !!there().klBig?.bring?.(PILE[k]!), hears: (w) => {
+  4: { business: his, did: () => there().klBig?.did() ?? -1, more: () => { const b = there().klBig; if (!b) return false; b.press(); return true; }, needs: (k) => !!PILE[k] && !!there().klBig?.bring?.(PILE[k]!), hears: (w) => {
     const b = there().klBig; if (!b || !short(w, 6)) return false;
-    if (has(/^(?:(?:ok(?:ay)?|so|please)[, ]+)*(?:take (?:it|that) back|undo(?: (?:it|that))?|put (?:it|that|them) back)[.! ]*$/i, w)) { b.back(); return true; }
+    if (has(/^(?:(?:ok(?:ay)?|so|please)[, ]+)*(?:take (?:it|that) back|undo(?: (?:it|that))?|put (?:it|that|them) back)[.! ]*$/i, w)) return b.back();
     if (has(/^(?:(?:no+|nope|nah)[,. ]*)*(?:skip(?: (?:it|this|that)(?: one)?)?|not (?:that|this)(?: one)?|another one|something else|a different one|no+|nope|nah)[.! ]*$/i, w)) { b.other(); return true; }
     if (has(/^(?:(?:ok(?:ay)?|yes|yeah|yep|sure|avade|so|and|now|please)[,. ]*)*(?:do (?:it|that|them|all of (?:it|them)|this|all)|go(?: ahead| on| for it)?|press(?: (?:it|the button|me))?|next(?: one)?|what else|yes|yeah|yep|sure|ok(?:ay)?|all of them|show me)[.!? ]*$/i, w)) { b.press(); return true; } return false; } },
 };

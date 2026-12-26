@@ -33,7 +33,7 @@ export function named(args: Args, needs: Record<string, string> = {}): Args {
   return out;
 }
 export class Work {
-  busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string }[] = []; /** The last order that changed nothing: "take that back" doesn't reach for the one before it without a word. */ private missed = false; private host: Host; commands: Map<string, Command>;
+  busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string; at: number }[] = []; /** What "take that back" would take back now: when that was, on which page, and whether his own finger did it. */ get stands() { const l = this.past[this.past.length - 1]; return l && { at: l.at, path: l.path, finger: l.name === 'finger' }; } /** The last order that changed nothing: "take that back" doesn't reach for the one before it without a word. */ private missed = false; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
 
   async open(path: string) { path = realPath(path); if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
@@ -107,7 +107,7 @@ export class Work {
       return no.length ? bad(no[0].say) : e instanceof Problem ? bad(e.say, e.yes, !!c.looks) : bad("That one didn't work.");
     } finally { ended?.(point); this.busy = signs.hand = false; if (Sane.into === no) Sane.into = null; if (this.now === step) this.now = null; }
   }
-  private keep(x: { name: string; did: string; list: ReturnType<typeof changes>; path: string }) { this.missed = false; this.past.push(x); if (this.past.length > 20) this.past.shift(); }
+  private keep(x: { name: string; did: string; list: ReturnType<typeof changes>; path: string }) { this.missed = false; this.past.push({ ...x, path: this.host.path(), at: performance.now() }); if (this.past.length > 20) this.past.shift(); }
   /** What he did with his own finger can be taken back like an order: from the moment it goes down until the page has done it. What came in meanwhile by itself (somebody wrote) isn't his. */
   finger(root: Document | HTMLElement = document) {
     let before: ReturnType<typeof picture> | null = null, path = '', visitor: unknown, t: ReturnType<typeof setTimeout> | undefined; const h = this.host;
