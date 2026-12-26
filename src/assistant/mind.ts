@@ -1,4 +1,5 @@
 import { dayName, clock } from './time';
+import { knows, lists } from './knows';
 import { fullName } from './people';
 import type { Command, Store } from './types';
 
@@ -45,21 +46,23 @@ export function listing(all: Command[]): string {
     ...(c.some(late) ? ['More, asked for less often:', ...c.filter(late).map(line)] : [])].join('\n');
 }
 
-export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string }
+export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string; /** who "him" and "it" are, by id */ means?: (string | undefined)[] }
+/** All that stands about whoever and whatever his last words name: the answer is there, and nobody has to look first. */
+const named = (last: string, o: Now) => { const k = knows(last, o.store, o.means); return k ? `WHAT HIS WORDS NAME, all that stands about it:\n${k}\n` : ''; };
 export function now(o: Now): string {
   const m = o.memory, last = o.last || [...m.turns].reverse().find((t) => t.who === 'he')?.text || '', talk = m.turns.slice(-30).map((t) => (t.who === 'he' ? 'He: ' : t.who === 'you' ? 'The voice: ' : '[screen] ') + t.text).join('\n');
   return `THIS MOMENT
 It's ${new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.
 His business: ${m.biz || 'he hasn\'t said its name'}. What it does: ${m.does || 'not known yet, the system isn\'t his yet'}.${m.notes.length ? '\nKnown about him: ' + m.notes.join('; ') : ''}${o.trade ? '\nHow people in a trade near his talk (only a help): ' + o.trade : ''}${o.ready ? '\n' + o.ready : ''}
 IN THE SYSTEM NOW
-${tell(o.store)}
+${tell(o.store)}${o.steer && o.store.lists.length ? `\nHis own lists (the columns in brackets): ${lists(o.store)}` : ''}
 ON THE SCREEN NOW (${o.path})
 ${o.screen}
 UNDER WAY: ${o.under.join(' | ') || 'nothing'}
 THE TALK
 ${talk || '(nothing yet)'}
 
-${o.steer ? o.steer + '\n\n' : ''}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
+${o.steer ? o.steer + '\n' + named(last, o) + '\n' : ''}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
 }
 
 type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK';

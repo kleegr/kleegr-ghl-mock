@@ -46,9 +46,9 @@ export function offersNow(): string {
   return `His trade stands ready: ${x.label}. What you can offer him here, one at a time, the one that fits what he said, in your own words:\n${x.offers.map((o) => `- ${o.say} Afterwards: ${o.then}`).join('\n')}\nCareful: ${x.careful}`;
 }
 /** For the brain: the same, with what really happens and where it stands. */
-export function tradeNow(): string {
+export function tradeNow(/** he leads and nothing is offered: then the offers are only in the way */ led = false): string {
   const x = nowIndustry(); if (!x) return ''; const o = orders();
-  return [`HIS TRADE: ${x.label}. What the voice may have offered, and what to do then:`, ...x.offers.map((f) => `- "${f.say}" ${f.does} Page: ${f.opens === 'special' ? '/special' : f.opens}`), `The quiet one: ${x.quiet.facts}`, `The argument: ${x.argument.facts} Proof: ${x.argument.proof}`, ...sticksOut().map((f) => `Doesn't go together right now: ${f}`), ...(o.length ? [`Orders with people on them: ${o.map((r) => `${r.no}, ${r.client}, ${r.when}, has ${r.has} of ${r.asks} (${r.names.join(', ')})`).join('; ')}`] : [])].join('\n');
+  return [...(led ? [`HIS TRADE: ${x.label}`] : [`HIS TRADE: ${x.label}. What the voice may have offered, and what to do then:`, ...x.offers.map((f) => `- "${f.say}" ${f.does} Page: ${f.opens === 'special' ? '/special' : f.opens}`)]), `The quiet one: ${x.quiet.facts}`, `The argument: ${x.argument.facts} Proof: ${x.argument.proof}`, ...sticksOut().map((f) => `Doesn't go together right now: ${f}`), ...(o.length ? [`Orders with people on them: ${o.map((r) => `${r.no}, ${r.client}, ${r.when}, has ${r.has} of ${r.asks} (${r.names.join(', ')})`).join('; ')}`] : [])].join('\n');
 }
 
 export interface OrderNow { no: string; day: string; client: string; when: string; has: number; asks: number; names: string[]; ids: string[]; /** asked, and nothing settled yet */ asked: string[] }
