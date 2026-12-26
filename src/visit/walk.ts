@@ -156,6 +156,7 @@ const STOPS: Record<Place, Stop> = {
     has: () => !!now.found, at: () => now.found?.path ?? '/', does: async ({ run, good }) => {
       const f = now.found; if (!f) return; if (f.opens) await run(...f.opens); if (f.first) { await say(f.first); await sleep(300 * pace); } const a = f.does?.asks; if (f.ring) void import('@/assistant/hand').then(({ Hand }) => Hand.ring(f.ring!)).catch(() => undefined);
       if (a) { const c = calm(4); handsOff.add(c.id); if (!(await good('message.comes-in', { who: name(c), words: a.q, channel: 'whatsapp' }))) return; await sleep(1100 * pace); return (await good('message.send', { who: name(c), words: a.a })) ? `${first(c)} ${f.line}` : `${first(c)} just wrote you on WhatsApp.`; }
+      if (f.does?.runs) { const x = f.does; for (const [i, r] of x.runs!.entries()) if (!(await good(...r))) { if (i && x.half) return x.half(); if (!x.or) return undefined; await run(...x.or.open); return x.or.says(); } return x.says?.() ?? f.line; }
       if (f.does?.rule) { await run('automation.open', { name: f.does.rule }); await run('automation.try', { name: f.does.rule }); } return f.line;
     },
   },
