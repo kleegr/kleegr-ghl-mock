@@ -14,13 +14,14 @@ export interface Claim {
   /** "Him", "her", "it", "that one" is somebody it knows. */ him?: boolean;
   /** Which days it really looks at: one day, from one day to another, or only the week and the month that's on now. Nothing: it has no idea of days. */ when?: 'day' | 'span' | 'this';
   /** It's about how things go by him, always ("every night", "they", "three phones"): days, people and numbers in it are no certain ones. */ always?: boolean;
+  /** How many people there are is what it understood: "two secretaries and a driver". */ many?: boolean;
   /** Words that go along with it and change nothing. */ also?: RegExp;
 }
 /** What no one has to understand: it has no meaning of its own. Everything that does something, turns something around or says how many is not in here, and it never comes in. */
 const EMPTY = new Set(('a an the my our your i we you me us am is are was were be been being i\'m we\'re i\'ve we\'ve i\'ll we\'ll i\'d we\'d you\'re do does did have has had having got to of for in on at by with from and so ok okay yeah yes oh oy nu well hey hi listen look please '
   + 'just really very actually basically here there there\'s it\'s that\'s like um uh s').split(' '));
 /** So he begins or ends a sentence, and it's no part of it. */
-const ROUND = [/^(?:(?:ok(?:ay)?|so|and|but|now|nu|hey|hi|hello|well|listen|look|wait|please|yeah|yes|oh|oy|then|also|actually|tell me|you know|i mean|basically|honestly|let me ask you something|can you tell me|do you know|i want to know|i need to know|let me know)[, ]+)+/, /(?:[, ]+(?:please|you know|right|okay|ok|you see|you understand|already|for me|right now|now))+$/];
+const ROUND = [/^(?:(?:ok(?:ay)?|so|and|but|now|nu|hey|hi|hello|well|listen|look|wait|please|yeah|yes|oh|oy|then|also|actually|tell me|you know|i mean|basically|honestly|let me ask you something|can you tell me|do you know|i want to know|i need to know|let me know)[, ]+)+/, /(?:[, ]+(?:please|you know|right|okay|ok|you see|you understand|already|for me|right now|now|if you(?:'re| are) (?:so |that )?(?:smart|good|clever)|if you (?:can|know)))+$/];
 /** Said about every day, and no certain one. */
 const ALWAYS = /\b(?:(?:all|every|each|half the|half my|the whole|my whole|a whole|the entire|whole) (?:single )?(?:day|night|week|month|year|time|morning|evening|sunday|friday|monday|afternoon)|all the time|at night|by night|nights?|in the (?:morning|evening|middle(?: of (?:the (?:night|day)|a job))?)|weekends?|after (?:hours|work|five|six|seven|eight|\d)|on (?:sundays?|fridays?)|again and again|on time|in time|twice|three times|ten times|a day|a week|a month|a year|always|usually|sometimes|still|again|already|never|most of the time)\b/g;
 const DAYS = '(?:sun|mon|tues|wednes|thurs|fri|satur)days?', MONTHS = '(?:january|february|march|april|may(?! (?:i|we|he|she|they|be)\\b)|june|july|august|september|october|november|december)';
@@ -51,6 +52,7 @@ export function left(words: string, c: Claim): string[] {
   // the days: one of them, and one that is really looked at
   const at = (m: RegExpMatchArray) => { const y = said.includes(core(m[0])) && !!c.when; if (y) mark(m.index!, m.index! + m[0].length); return !y; }; /* it stands in what it does, word for word */
   const spans = [...p.matchAll(SPAN)].filter(at), days = [...p.replace(SPAN, (x) => ' '.repeat(x.length)).matchAll(DAY)].filter(at), n = spans.length + days.length; if (n === 1 && (c.when === 'span' || (c.when === 'day' && !spans.length) || (c.when === 'this' && /^(?:in |for )?(?:the )?(?:this (?:week|month|year)|today)$/.test([...spans, ...days][0][0])))) for (const m of [...spans, ...days]) mark(m.index, m.index + m[0].length); else if (n) { for (const m of [...spans, ...days]) { if (done.subarray(m.index, m.index + m[0].length).every(Boolean) && !c.when) continue; /* its own pattern has that very day */ out.push(m[0]); } for (const m of [...spans, ...days]) mark(m.index, m.index + m[0].length); }
+  if (c.always && !c.many) { const m = p.replace(ROUND[0], '').match(/^(?:only |just |about )?(?:\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a hundred|hundred)\b(?= \w)/); if (m) out.push(m[0]); } /* "Two guys called in sick" is today, and not how it always is */
   // how many and how much: "four hundred" is 400 in what it does
   if (said) for (const m of p.matchAll(NUMBER)) { const x = num(m[0].trim()); if (x !== undefined && [...has].some((y) => Number(y.replace(/[$,%]/g, '')) === x)) mark(m.index, m.index + m[0].length); }
   // somebody by name: he's the one it's about, or he stands in what comes of it
@@ -58,8 +60,8 @@ export function left(words: string, c: Claim): string[] {
   const l = [...p.matchAll(/\S+/g)]; for (const [i, m] of l.entries()) {
     const x = m[0], bare = x.replace(/'s?$/, ''), name = big.get(bare); if (name !== undefined) { if (who.has(bare) || has.has(bare) || has.has(x) || (!name && done[m.index])) continue; out.push(bare); continue; }
     if (/^(?:him|her)$/.test(x)) { if (!c.him) out.push(x); continue; } if (done[m.index] && done[m.index + x.length - 1]) continue; if (EMPTY.has(x)) continue;
-    if (HIM.test(x)) { if (c.him || (has.has(x) && !/^(?:he|she|his|hers|he's|she's|he'll|she'll)$/.test(x)) || (c.always && !/^(?:one|ones|this|these|those)$/.test(x) && (/^the/.test(x) || l.slice(0, i).some((y) => { const z = y[0].replace(/'s?$/, ''); return z.length > 2 && !EMPTY.has(y[0]) && !HIM.test(y[0]) && !ASKS.test(y[0]) && !MANY.test(y[0]); })))) continue; out.push(x); continue; }
-    const of = l[i + 1]?.[0]; if (/^\$?\d/.test(x)) { if ((c.always && of && !EMPTY.has(of) && !HIM.test(of)) || [...has].some((y) => y.replace(/[$,]/g, '') === x.replace(/[$,]/g, ''))) continue; out.push(x); continue; }
+    if (HIM.test(x)) { if (c.him || (has.has(x) && !/^(?:he|she|his|hers|he's|she's|he'll|she'll)$/.test(x)) || (c.always && !/^(?:one|ones|this|these|those)$/.test(x) && (/^they|^theirs?$/.test(x) || l.slice(0, i).some((y) => { const z = y[0].replace(/'s?$/, ''); return z.length > 2 && !EMPTY.has(y[0]) && !HIM.test(y[0]) && !ASKS.test(y[0]) && !MANY.test(y[0]); })))) continue; out.push(x); continue; }
+    const of = l[i + 1]?.[0]; if (c.always && /^(?:every|each|all)$/.test(x)) continue; if (/^\$?\d/.test(x)) { if ((c.always && of && !EMPTY.has(of) && !HIM.test(of)) || [...has].some((y) => y.replace(/[$,]/g, '') === x.replace(/[$,]/g, ''))) continue; out.push(x); continue; }
     if ((c.always && MANY.test(x) && of && (!EMPTY.has(of) || of === 'of')) || c.also?.test(x) || has.has(x) || (x.length > 4 && (has.has(x.replace(/s$/, '')) || has.has(`${x}s`)))) continue; out.push(x);
   }
   if (!l.some((m) => !EMPTY.has(m[0]) && !HIM.test(m[0]) && !ASKS.test(m[0]))) out.push('nothing by itself'); /* "Why?", "and he?": it's about what was said before */

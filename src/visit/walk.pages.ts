@@ -36,6 +36,6 @@ export function page(words: string): Page | undefined {
   for (const [r, k] of HIS[nowIndustry()?.key ?? ''] ?? []) if (r.test(w)) return { path: '', line: '', place: k, by: r };
   const lists = useStore.getState().lists.map((l) => ({ l, n: bag(l.many) })).map((x) => ({ ...x, hits: mine.filter((y) => x.n.includes(y)).length })).filter((x) => x.hits && x.hits === mine.length).sort((a, b) => a.n.length - b.n.length)[0]?.l;
   if (lists) return { path: `/lists/${lists.id}`, line: listLine(lists.many, lists.rows.length), of: `${lists.many} ${lists.one}` };
-  if (c) return { ...c, of: w /* exactly that name, or nothing (called.ts) */ }; const x = LINES.find(([r]) => r.test(w)); if (x) return { path: x[1], line: x[2], by: x[0] }; if (places(w).length) return undefined;
+  if (c) return { ...c, of: w /* exactly that name, or nothing (called.ts) */ }; const x = LINES.find(([r]) => r.test(w)); if (x) return { path: x[1], line: x[2], by: x[0], of: NAV.flatMap((g) => g.pages).filter((p) => p.path === x[1]).map((p) => p.label).join(' ') }; if (places(w).length) return undefined;
   const all = NAV.flatMap((g) => [...(g.path ? [{ label: g.label, path: g.path }] : []), ...g.pages]), hit = all.find((p) => { const n = bag(p.label); return n.length > 0 && mine.every((y) => n.includes(y)); }); return hit ? { path: hit.path, line: `${hit.label} is right in here, a part of Kleegr.`, of: hit.label } : undefined;
 }

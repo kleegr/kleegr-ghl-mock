@@ -40,6 +40,7 @@ export function whole(words: string, s: Sensed, has: { /** a customer of his is 
   if (/^(?:(?:so|and|but|ok(?:ay)?) )*how (?:many|much|long|often|far|old)\b/.test(w) && !idiom) return false; // a number he asks for: counts.ts has it, or nobody
   // "who is sick", "who didn't file yet": he wants names, and a scene with somebody else's name in it is no answer. "Nobody can read IT": that's about what he said before
   if (/^(?:who|whose|which)\b/.test(w.replace(START, '')) && n > 2 && !idiom && s.place !== 'owe' && !(s.place === 'night' && by > 1) && !/^who(?:se|'s)? \w+ (?:what|where)\b/.test(w.replace(START, ''))) return false; if (n > 2 && by < 2 && !idiom && /\b(?:it|that|them)$/.test(w) && !/^(?:can|does|could|will) it\b/.test(w)) return false;
+  if (s.place === 'owe' && !idiom && /\b(?:pays?|paid|paying)\b/.test(w) && !/\b(?:not|never|nobody|no one|who|late|slow|slowly|owes?|owed|wait|waiting|chase|chasing|half|some|months?|after|until|when|how|want|need|remind|forget|forgets|hard|\w+n't)\b/.test(w)) return false; // "everybody paid": nobody owes him
   if ((s.place === 'night' || s.place === 'talk') && OWN_CALL.test(w) || s.place === 'owe' && OWN_PAY.test(w) || s.place === 'talk' && OWN_WRITE.test(w)) return false; return true;
 }
 /** "Four hundred kids", "thirty two buildings": he tells how big he is, and a made-up list with 46 on it is no answer to that. */ const MANY = /^(?:(?:we have|i have|about|around|maybe|over|almost) )*(?:\d+|(?:a |one |two |three |four |five |six |seven |eight |nine |ten |twenty |thirty |forty |fifty |sixty )*(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|hundred|hundreds|thousand|dozen))(?: of)? \w+/;
@@ -52,7 +53,7 @@ const GOES: Partial<Record<Place, RegExp>> = { night: /^(?:hear|hears|stop|stops
 const WRONG = /\b(?:i (?:need|want|hate|never|can'?t|don'?t|didn'?t)|(?:he|she|they) (?:wants?|needs?|never|don'?t|doesn'?t|didn'?t)|nobody|never|no one|crazy|mess|too (?:many|much)|not|all (?:day|night|week|morning|sunday|the time)|(?:the )?whole (?:day|night|week|morning)|every (?:single )?(?:day|night|week|morning)|again and again)\b/;
 export const carries = (words: string, known: (w: string) => boolean = () => false): string[] => plain(words).split(' ').filter((x) => x && !SMALL.has(x) && !/^\d+$/.test(x) && !known(x));
 /** What it understood, for the gate: the words of that place, and the ones that go with it. */
-export const proves = (words: string, place: Place): Claim => ({ knows: provenBy(words, place), also: GOES[place], always: true });
+export const proves = (words: string, place: Place): Claim => ({ knows: [...provenBy(words, place), ...(place === 'owe' ? [/^who(?: still| else)?\b/i] : [])], also: GOES[place], always: true });
 /** What of his words nothing here knows, for the check. */
 export const open = (words: string, s: Sensed): string[] => explains(words, s.place).left.filter((x) => !small(x, s.place));
 

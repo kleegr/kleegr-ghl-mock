@@ -5,6 +5,7 @@
  */
 import { useStore } from '@/store/useStore';
 import { things } from '@/tools/things';
+import { num } from '@/assistant/num';
 import { stepMeant } from '@/tools/step';
 import { left, names, names_, type Claim } from './gate';
 
@@ -40,7 +41,8 @@ function whom(order: Order, key: string, v: string, words: string, k: Known): st
 }
 /** Words he dictates: they're his own, as they are. But "WHO is late", "IN the Elm Street building" and "and make the other one urgent" are no part of it. */
 function text(order: Order, v: string): string[] {
-  const t = v.replace(/^Hi(?: \p{Lu}[\p{L}'-]*)?, /u, '').trim(), a = t.match(/^(?:who|which|whose|but|except|and|or|nor|nicely|in the|at the|from the|with the|of the|instead|not)\b/i); if (a) return [a[0].toLowerCase()];
+  const t = v.replace(/^Hi(?: \p{Lu}[\p{L}'-]*)?, /u, '').trim(), a = t.match(/^(?:who|which|whose|but|except|and|or|nor|nicely|in the|at the|from the|with the|of the|instead|not|what|whatever|how|if|because)\b/i); if (a) return [a[0].toLowerCase()];
+  if (/, no,? /i.test(t)) return ['no'];
   const b = t.match(/(?:, ?(?:and |then )?|\band (?:then )?)(?:make|move|delete|remove|cancel|mark|bill|invoice|book|open|show|put)\b/i); if (b) return [b[0].toLowerCase().trim()]; return /^(?:price|record|estimate|invoice)\./.test(order.name) && DAY.test(t) ? [t.match(DAY)![0].toLowerCase()] : [];
 }
 /** A name is written big: "my business is slow in the winter" has none. */
@@ -54,8 +56,10 @@ export function parts(words: string, order: Order, k: Known): string[] {
     if (key === 'who' || key === 'for' || key === 'with' || (key === 'which' && /^(?:deal|invoice|estimate|record|contact)\./.test(order.name))) out.push(...whom(order, key, x, words, k));
     else if (key === 'step') { const l = S().pipelines?.flatMap((p) => p.stages) ?? []; if (!stepMeant(l, x, l[1]?.id)) out.push(x); else { const n = new Set(l.flatMap((s) => words_(s.name))); out.push(...words_(x).filter((y) => !n.has(y) && !STEP.test(y) && !SMALL.test(y))); } }
     else if (['when', 'day', 'from', 'to', 'by', 'until'].includes(key) && /^(?:calendar|task|deal|record)\./.test(order.name)) out.push(...words_(x).filter((y) => !TIME.test(y) && !(key === 'to' && /^(?:yes|no)$/.test(y))));
-    else if (key === 'name') out.push(...name(x, words)); else if (['words', 'what', 'title', 'why', 'note', 'line'].includes(key)) out.push(...text(order, x));
+    else if (key === 'amount' || key === 'price') { if (!/\d/.test(x) && num(x.trim()) === undefined && !/percent|double|more|less|off|up|down/i.test(x)) out.push(x); } else if (key === 'name') out.push(...name(x, words)); else if (['words', 'what', 'title', 'why', 'note', 'line'].includes(key)) out.push(...text(order, x));
   }
+  // "a price for a hundred and fifty PEOPLE": that's how many, and no money
+  if (/^(?:price|invoice|estimate|deal)\./.test(order.name) && (order.args.price || order.args.amount) && /\bfor (?:an? )?(?:\d+|(?:hundred|thousand|\w+ty|one|two|three|four|five|six|seven|eight|nine|ten|and| )+) (?:people|men|guests|boys|girls|kids|children|students|ladies|families|hours|days|pieces|boxes|doors|units|rooms|seats)\b/i.test(words)) out.push('how many');
   if (order.name === 'message.send' && !/\b(?:text|tell|write|message|whatsapp|e-?mail|send (?!me\b)|ask|remind|say|answer|reply|thank|invite|let [\w' ]{2,30} know)\b/i.test(words)) out.push('send');
   // "everybody at Valley Packing to bring the card": two big words beside each other are one name, and half of it isn't enough
   const args = Object.values(order.args).filter((x): x is string => typeof x === 'string').map((x) => new Set(words_(x))); for (const m of words.matchAll(/(?<=[\p{L}\p{N}] )(\p{Lu}[\p{L}'-]+) (\p{Lu}[\p{L}'-]+)/gu)) { const [a, b] = [m[1], m[2]]; if (TIME.test(a.toLowerCase()) || TIME.test(b.toLowerCase()) || all.has(b.replace(/'s$/, '')) || /^(?:I|I'm|WhatsApp|Google)$/.test(b)) continue; const p = a.toLowerCase(), q = b.toLowerCase(); if (args.some((x) => x.has(p)) && !args.some((x) => x.has(p) && x.has(q))) out.push(q); }
