@@ -1,7 +1,7 @@
 /**
- * Idea 2: SWITCH IT ON. Four big light switches, like the ones at home, each one a thing the owner is tired of doing himself. He flips one: it lights up, and it happens in the Kleegr above.
- * The four are one customer's way through his business (story.ts), so what's left under the lights reads like his day: "answered Sam, Luis has it, Sam knows, $190 is in". All four on: that
- * customer's own page, and then the next one runs through without a finger (board.ts). No question, no order, nothing that counts (Chaim, Dec 25: "Don't box in the user").
+ * Idea 2: SWITCH IT ON. Four big light switches, like the ones at home, each one a thing the owner is tired of doing himself. Off is felt: somebody writes in the Kleegr above, and it lies
+ * there, nobody answers. He flips it, and that second it's answered, and the next ones too, without him. Off again, and the next one lies there. He tries it with his own hand (board.ts).
+ * No question, no order, nothing that counts how far he is (Chaim, Dec 25: "Don't box in the user"). The small number on a dark light is what waits there, like on his phone.
  * "My business" makes the switches his trade's. The AI's ball stands under them, silent until he presses it.
  */
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
@@ -23,7 +23,7 @@ function where(last: number, phone: boolean) {
   return { ...g, caps, cap, words: caps + cap + gap, waysAt: ways, y: ways + g.ways / 2, foot: ways + g.ways + gap };
 }
 export function Low() {
-  const { last, phone, wide } = useSpace(), at = where(last, phone), kit = useTrade(), v = useVoice(), visitor = useStore((s) => s.visitor), { side, on, did, line, by, busy } = useBoard(), [pop, setPop] = useState(false), [writes, setWrites] = useState(false), set = boards()[side], name = templates().find((t) => t.key === kit || t.also?.some((a) => a.key === kit))?.short;
+  const { last, phone, wide } = useSpace(), at = where(last, phone), kit = useTrade(), v = useVoice(), visitor = useStore((s) => s.visitor), { side, on, did, waits, line, by, busy } = useBoard(), [pop, setPop] = useState(false), [writes, setWrites] = useState(false), set = boards()[side], name = templates().find((t) => t.key === kit || t.also?.some((a) => a.key === kit))?.short;
   useBall(wide || pop || writes ? null : { x: 540, y: at.y, z: at.ball }); useEffect(wakes, []); useEffect(() => { const l = document.documentElement.classList; l.add('l2-on'); return () => l.remove('l2-on'); }, []); useEffect(() => { setPop(false); setWrites(false); }, [visitor]);
   const up = !!v && v.state !== 'rest'; useEffect(() => { if (up && !useBoard.getState().busy) useBoard.setState({ line: '', by: '' }); }, [up]); // he pressed the ball: the last sentence goes
   const says = useHears(v), hears = says === 'I\u2019m listening.' || says === 'one second.', show = says && !hears ? says : line, px = (n: number) => `${Math.round(n)}px`, next = busy || up ? -1 : set.findIndex((x) => !on[x.key]);
@@ -31,7 +31,7 @@ export function Low() {
     <Space className="l2">
       <div className="l2-in" data-wide={wide || undefined} data-low={(phone && last < 1540) || undefined} style={{ '--l2-top': px(at.top), '--l2-line': px(at.line), '--l2-caps': px(at.caps), '--l2-cap': px(at.cap), '--l2-words': px(at.words - at.caps - at.cap), '--l2-text': px(at.text), '--l2-ball': px(at.ball * 266), '--l2-ways': px(at.waysAt + (at.ways - at.way) / 2), '--l2-way': px(at.way), '--l2-foot': px(at.foot), '--l2-demo': px(at.demo) } as React.CSSProperties}>
         <p className="l2-line" key={hears ? says : show || 'start'} data-start={hears || !show || undefined} data-hears={hears || undefined} data-by={(!hears && by) || undefined}>{hears ? small(says) : show ? (by ? show : small(show)) : <>switch it on. <br /><b>sit back.</b></>}</p>
-        <div className="l2-board" key={`${kit ?? ''} ${side}`}>{set.map((x, i) => <Light key={x.key} x={x} i={i} on={!!on[x.key]} busy={busy === x.key} did={did[x.key]} next={i === next} />)}</div>
+        <div className="l2-board" key={`${kit ?? ''} ${side}`}>{set.map((x, i) => <Light key={x.key} x={x} i={i} on={!!on[x.key]} busy={busy === x.key} did={did[x.key]} waits={on[x.key] ? 0 : waits[x.key] ?? 0} next={waits[x.key] ? !on[x.key] : i === next && !set.some((y) => waits[y.key] && !on[y.key])} />)}</div>
         <div className="l2-ways">
           <button type="button" className="l2-btn" aria-expanded={pop} data-tour="two.business" data-long={(name ?? '').length > 13 || undefined} {...tap(() => setPop(!pop))}><span>{name ?? 'My business'}</span><ChevronUp aria-hidden /></button>
           <button type="button" className="l2-btn" data-tour="two.more" aria-label="More switches" {...tap(() => board.turns())}>More<RefreshCw aria-hidden /></button>
@@ -42,12 +42,12 @@ export function Low() {
       {writes && <Note hint="what do you do?" press="Show me" done={(x) => { setWrites(false); void fits(x); }} />}
     </Space>);
 }
-/** One light. Off: what it takes off his hands. On: what it just did, in two or three words. */
-function Light({ x, i, on, busy, did, next }: { x: Switch; i: number; on: boolean; busy: boolean; did?: string; next: boolean }) {
+/** One light. Off: what it takes off his hands, and how many wait for it. On: what it just did, in two or three words. */
+function Light({ x, i, on, busy, did, waits, next }: { x: Switch; i: number; on: boolean; busy: boolean; did?: string; waits: number; next: boolean }) {
   const Icon = SIGN[x.sign], done = on && did && !busy ? small(did) : '';
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={x.name} data-tour={`two.${x.key}`} data-i={i} data-on={on || undefined} data-busy={busy || undefined} data-next={next || undefined} className="l2-light" {...tap(() => board.press(x))}>
-      <i className="l2-cap" aria-hidden><i className="l2-knob"><Icon /></i></i><b key={done || x.name} data-done={!!done || undefined}>{done || x.name}</b>
+      <i className="l2-cap" aria-hidden><i className="l2-knob"><Icon />{waits > 0 && <i className="l2-waits" key={waits}>{waits}</i>}</i></i><b key={done || x.name} data-done={!!done || undefined}>{done || x.name}</b>
     </button>);
 }
 /** The sixteen kinds of business, over the switches, never over Kleegr. One press and all of it is his. */
