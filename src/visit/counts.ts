@@ -29,7 +29,10 @@ function names(words: string): Count | undefined {
 }
 let last: { q: string; topic: string; path?: string; at: number } | undefined;
 /** The number he asked for. Nothing: it's no such question, or it isn't sure what he means. */
-export function counts(words: string): Count | undefined {
+/** "How do I see whose lock ends?" is the question behind it, "how do I know how much I made?" too. */
+const INSIDE = /^(?:(?:ok(?:ay)?|so|and|but|now)[, ]+)*(?:how (?:do|can|could|would|will) (?:i|we)|where (?:do|can) (?:i|we)|can (?:i|we)) (?:see|know|find out|check|tell)\s+((?:who|whose|which|what|how much|how many)\b.*)$/i;
+export function counts(said: string): Count | undefined {
+  const inside = said.replace(/[’`]/g, "'").trim().match(INSIDE)?.[1], words = inside ? `${inside[0].toUpperCase()}${inside.slice(1)}`.replace(/^How much (?:money )?(?:i|we) (?:made|make|took in|earned|sold)\b/i, 'How much did I make').replace(/^How much did I make\W*$/, 'How much did I make this week?').replace(/^What my (\w+) (?:did|do|are doing)\b/i, 'What did my $1 do') : said;
   { const x = names(words); if (x) return x; }
   const w = words.replace(/[’`]/g, "'").trim(), hit = L.find(([r]) => r.test(w)), again = !hit && last && Date.now() - last.at < 90_000 ? last : undefined; if (!hit && !again) return undefined; const q = asking(w, !!again); if (!q) return undefined;
   const s = useStore.getState(), topic = hit?.[1] ?? again!.topic, a = answer(hit?.[2] ?? (/\bwhat did i miss\b/i.test(w) ? 'How many calls did I miss today?' : q), s, again?.q); if (a.topic !== topic || !a.open) return undefined; if (again && !/\b(?:week|month|year|today|yesterday|sunday|monday|tuesday|wednesday|thursday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(w)) return undefined;
