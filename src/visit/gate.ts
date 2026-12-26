@@ -38,7 +38,9 @@ export const names = () => { const s = useStore.getState(), n = new Set<string>(
 const NONAME = /^(?:I|Kleegr|WhatsApp|Google|Facebook|Instagram|Yelp|QuickBooks|Zelle|Excel|AI|CRM|OK|TV|PDF|IRS|(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)days?|January|February|March|April|May|June|July|August|September|October|November|December)$/;
 const HIM = /^(?:him|her|he|she|his|hers|it|its|this|that|these|those|them|they|their|theirs|one|ones|he's|she's|they're|they've|they'll|he'll|she'll)$/, MANY = /^(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|hundreds|thousand|few|many|lot|lots|couple)$/;
 
-const ASKS = /^(?:who|what|when|where|why|how|which|whose|not|no|too|also|then|now)(?:'s)?$/;
+const ASKS = /^(?:who|what|when|where|why|how|which|whose|not|no|too|also|then|now|since|till|until|before|after|without|than|same|only|more|because|or|else|again|already|still|yet|enough|okay)(?:'s)?$/;
+/** It begins in the middle: "with delivery", "for two hours", "not the lawyer", "till when". It goes on with what was said before, so nobody can take it by itself. */
+export const goesOn = (words: string): boolean => { const w = plain(words).replace(/^(?:(?:and|so|but|ok|okay) )+/, ''), n = w.split(' ').length; return n < 6 && /^(?:with|without|for|from|after|before|by|until|till|since|because|or|than|only|same|plus|except|not|instead)\b/.test(w) && !/^(?:after hours|by night|for free)\b/.test(w); };
 const core = (t: string) => t.replace(/^(?:in|for|on|over|since|until|by|from) /, '').replace(/^the /, '').replace(/^this (?=\w+day)/, '');
 const NUMBER = /\b(?:(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|half)\b ?(?:and (?=(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b))?)+(?:dollars|bucks|percent)?/g;
 /** The day he named stands in that sentence too: so it was looked at. */
