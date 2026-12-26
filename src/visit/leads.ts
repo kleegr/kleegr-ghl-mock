@@ -104,7 +104,7 @@ export class Leads implements Lead {
   private got = ''; private saidAt = 0; private all = ''; private used = ''; private words = ''; private wordsAt = -1e9; private taken = ''; private id: string | null = null; private finger = false; private began = 0;
 
   constructor(talk: Talk) {
-    this.talk = talk; this.hands(); talk.typed = (w) => touch.business(w);      // also when only the finger leads
+    this.talk = talk; this.hands(); talk.typed = (w) => (this.led ? this.writes_(w) : touch.business(w));      // also when only the finger leads
     useCall.subscribe((s, was) => { if (this.now_ === 'call' && was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) void this.hungUp(); });
     // his own finger on the offer: he fills it in now, so she's quiet. And when he closes it again, the three ways stand there as before
     useClose.subscribe((s, was) => { if (this.now_ === 'close' && s.step !== was.step && (s.step === 'who' || s.step === 'about' || s.step === 'when')) { this.begins('form'); this.offered = true; } });
@@ -186,11 +186,26 @@ export class Leads implements Lead {
   }
   /** The customer it was about last: "and what does he owe?" */ private whom: string | undefined;
   /** "Klein paid", "tell him yes" (news.ts): it's done, what follows from it too, and one sentence says what came of it. */
-  private happens(x: News) { this.real = now(); this.whom = x.who.id; const who = `${x.who.firstName} ${x.who.lastName}`.trim(), open: [string, Record<string, string>] = ['contact.open', { who }], says = () => standsWith(x.who, x.asks); this.led?.other?.(); walk.begins_(); walk.finds({ path: x.path, line: '', n: 9, does: x.runs.length ? { runs: x.runs, says: x.says, half: x.half, or: { open, says } } : { runs: [open], says: x.says } }); this.walks(); }
+  private happens(x: News) { this.real = now(); this.led?.other?.(); walk.begins_(); this.puts_(x); this.walks(); }
+  private puts_(x: News) { this.whom = x.who.id; const who = `${x.who.firstName} ${x.who.lastName}`.trim(), open: [string, Record<string, string>] = ['contact.open', { who }], says = () => standsWith(x.who, x.asks); walk.finds({ path: x.path, line: '', n: 9, does: x.runs.length ? { runs: x.runs, says: x.says, half: x.half, or: { open, says } } : { runs: [open], says: x.says } }); }
   /** "Where is Klein holding?": that page, and one sentence about it (where.ts). */
   private answers(q: Where) { this.real = now(); this.whom = q.who ?? this.whom; if (q.who) leans.to(q.asks === 'money' ? 'owe' : q.asks === 'when' ? 'day' : q.asks === 'said' ? 'talk' : 'stand', 2); this.led?.other?.(); walk.begins_(); walk.finds({ path: q.path, line: q.line, n: 9, ...(q.first ? { first: q.first } : {}), ...(q.who ? { opens: [q.asks === 'said' ? 'message.read' : 'contact.open', { who: q.name }] as [string, Record<string, string>] } : {}) }); this.walks(); }
   /** The same for an idea's own paper, by finger too: his words, the page opens, and the sentence comes back. She says it when she's on. '' = nobody is asked about. */
   async where(words: string): Promise<string> { const q = whereIs(words, this.whom); if (!q) return ''; if (this.on && this.voice()) { this.stir = now(); this.answers(q); return q.line; } this.whom = q.who ?? this.whom; await canvas.system(q.path); if (q.who) { const c = this.talk.work.commands.get(q.asks === 'said' ? 'message.read' : 'contact.open'); if (c) await this.talk.work.run(c.name, { who: q.name }, new AbortController().signal).catch(() => undefined); } return q.line; }
+  /** He wrote it and nobody talks: the same as if he had said it, and the one sentence comes back for the idea's own big line. '' = that's for the thinking part. */
+  async reads(words: string): Promise<string> { const f = this.written(words); return f ? f() : ''; }
+  private writes_(words: string): boolean { const f = this.written(words); if (f) void f(); return !!f; }
+  private written(words: string): (() => Promise<string>) | undefined {
+    const h = words.trim().slice(-220), w = english(h) ?? h, led = this.led; if (!w || !led) return undefined; if (this.on && this.voice()) return async () => { this.talk.type(words); return ''; };
+    const t = tradeOf(w), own = whose(w), q = own ? undefined : whereIs(w, this.whom), x = q || own ? undefined : newsOf(w, this.whom), biz = !q && !x && !own && (t && (CLAIMS.test(w) || w.split(/\s+/).length < 4) ? t.key : CLAIMS.test(w) && MAKES.test(w) && saysBusiness(w) && !TROUBLE.test(w) ? tradeFrom(w).key : '');
+    if (q) return () => this.where(w); if (biz) return async () => { led.business(biz, cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[biz] ?? '')); return ''; };
+    const s = x || own ? undefined : this.sense(w), f = x || own || s?.now ? undefined : finds(w); if (!x && !own && !s?.now && !f) return undefined; if (s?.now && led.needs?.(s.place, w)) return async () => '';
+    return async () => {
+      let line = ''; led.other?.(); walk.use({ say: async (l) => { line = l; }, ask: () => undefined }); if (!walk.at.on) walk.begins(nowIndustry() ? {} : { guest: true, places: [] }); walk.begins_();
+      if (x) this.puts_(x); else if (own) { walk.about('person', w); walk.first(['person']); } else if (s?.now) { leans.to(s.place, 3); if (s.place === 'talk' || s.place === 'day') walk.about(s.place, w); if (!walk.first([s.place])) walk.wants([s.place]); } else if (f) walk.finds(f);
+      await walk.next(); return line;
+    };
+  }
   /** What his words come to, with his own people and customers known by name. */ private sense(w: string): Sensed | undefined { const s = S(); return senses(w, { men: s.users.filter((u) => !u.isCurrentUser).map((u) => u.name.split(' ')[0]), customers: s.contacts.flatMap((c) => [c.lastName, c.firstName]).filter((n) => n && new RegExp(`\\b${n.replace(/[^A-Za-z' -]/g, '')}\\b`).test(w)) }); }
   /** Half a sentence, or a word: what he means by it (senses.ts), and that place is there in the same second. When it isn't plain, the thinking part has it, and hears what it sounds like. */
   private means_(w: string, words: string, id: string | null): boolean {

@@ -35,8 +35,8 @@ if (one === 'kept') {
     const s = readFileSync(join(out, f), 'utf8'), at = f.slice(0, f.lastIndexOf('/') + 1);
     for (const m of s.matchAll(/(?:"|'|`|url\(["']?)(\/(?:assets\/)?[\w.-]+\.(?:js|css|ttf|woff2?|svg|png|jpe?g|webp|mp3|mp4|json|wasm))(?=["'`)?])/g)) asks.add(m[1]); for (const m of s.matchAll(/(?:from|import)\s*\(?["'](\.\/[\w.-]+\.js)["']/g)) asks.add(at + m[1].slice(2));
     // what would fetch from somewhere else: src=, url(), fetch(), import of a whole address. Links one presses and names of formats aren't that
-    for (const m of s.matchAll(/(?:\bsrc=["'{]?|url\(["']?|fetch\(["'`]|import\(["'`]|src:\s?["'`]|new Worker\(["'`]|<link[^>]+href=["'])((?:https?:|wss?:)?\/\/[\w.-]+[^"'`)\s]*)/g)) outside.add(m[1]);
-    for (const m of s.matchAll(/(?:https?|wss?):\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)) if (!/(^|\.)(w3\.org|reactjs\.org|github\.com|fb\.me|kleegr\.com)$/.test(m[1])) outside.add(m[0]);
+    for (const m of s.matchAll(/(?:\bsrc=["'{]?|url\(["']?|fetch\(["'`]|import\(["'`]|src:\s?["'`]|new Worker\(["'`]|<link[^>]+href=["'])((?:https?:|wss?:)?\/\/[\w.-]+[^"'`)\s]*)/g)) if (!/^(?:https?:|wss?:)?\/\/[\w.-]+\.example\b/.test(m[1])) outside.add(m[1]) /* .example is an address nobody can have: words to copy on a page, nothing it asks for */;
+    for (const m of s.matchAll(/(?:https?|wss?):\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi)) if (!/(^|\.)(w3\.org|reactjs\.org|github\.com|fb\.me|kleegr\.com|example)$/.test(m[1])) outside.add(m[0]);
   }
   ok('every address it asks for is kept', [...asks].every((a) => kept.has(a) || OWN.has(a)), [...asks].filter((a) => !kept.has(a) && !OWN.has(a))); ok('it does ask for some', asks.size >= 8, [...asks]); ok('nothing comes from another address', !outside.size, [...outside]);
 
