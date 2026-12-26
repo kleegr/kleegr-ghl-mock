@@ -18,7 +18,7 @@ import { small } from '@/frame/pen';
 import { dropCall } from '@/people/call';
 import { useLive } from '@/people/live';
 import { useStore } from '@/store/useStore';
-import { business, byPress, demo, fits, Note, page, say, Space, templates, useBall, useHears, useSpace, useVoice } from '../shared';
+import { business, byPress, demo, fits, Note, page, say, Space, templates, useBall, useHears, useHisWord, useSpace, useVoice } from '../shared';
 import { deskOf, hisOwn, keyNow, nameOf, type Look, type Paper } from './desk';
 import { Goes } from './goes';
 import './three.css';
@@ -43,7 +43,7 @@ async function flies(e: HTMLElement, lands: Promise<unknown>): Promise<void> {
 
 export function Low() {
   const hears = useHears(useVoice()), room = useSpace(), signs = useFrame((s) => s.signs), kit = useStore((s) => s.plan.kit ?? ''), visitor = useStore((s) => s.visitor), rev = useStore((s) => s.demoRevision), mode = useAlone((s) => s.mode), empty = mode === 'empty';
-  const [off, setOff] = useState<string[]>([]), [own, setOwn] = useState<Paper[]>([]), [says, setSays] = useState(''), /** Whose turn it is, beside the ball, while what happens stands big where the paper lay. */ [title, setTitle] = useState(''), /** A moment longer than the paper is on its way. */ [told, setTold] = useState(false), [open, setOpen] = useState(false), [writes, setWrites] = useState<'' | 'note' | 'trade'>(''), /** Papers on their way: until the last one has landed nothing new is offered. */ [flying, setFlying] = useState(0), /** He picked it, or said it: only then his business has a name down there. */ [mine_, setMine] = useState(false);
+  const word = useHisWord(17), [off, setOff] = useState<string[]>([]), [own, setOwn] = useState<Paper[]>([]), [says, setSays] = useState(''), /** Whose turn it is, beside the ball, while what happens stands big where the paper lay. */ [title, setTitle] = useState(''), /** A moment longer than the paper is on its way. */ [told, setTold] = useState(false), [open, setOpen] = useState(false), [writes, setWrites] = useState<'' | 'note' | 'trade'>(''), /** Papers on their way: until the last one has landed nothing new is offered. */ [flying, setFlying] = useState(0), /** He picked it, or said it: only then his business has a name down there. */ [mine_, setMine] = useState(false);
   const desk = useRef<HTMLDivElement>(null), /** When his finger was last in the Kleegr above: then no page opens under it by itself. */ above = useRef(0), turn = useRef(0), /** What flew up while nobody was there. */ showed = useRef<string[]>([]);
   // the papers are made once for a desk: what he throws up changes his Kleegr, not what still lies here. `more`: what came in the place of one that's gone
   const base = useMemo(() => deskOf(kit), [kit, visitor, rev]), [more, setMore] = useState<{ base: Paper[]; by: Partial<Record<Look, Paper>> }>({ base: [], by: {} }); // eslint-disable-line react-hooks/exhaustive-deps
@@ -120,7 +120,7 @@ export function Low() {
           <div className="l3-back">{REST.map((l) => { const p = lies(l); return p ? <Sheet key={p.id} p={p} go={() => void up(p)} /> : <i key={l} />; })}</div>
         </div>
         <div className="l3-foot">
-          <button type="button" data-tour="frame.industry" aria-expanded={open} className="l3-btn" {...byPress(() => setOpen(!open))}>{(mine_ && nameOf(kit)) || 'My business'}<ChevronUp aria-hidden /></button>
+          <button type="button" data-tour="frame.industry" aria-expanded={open} className="l3-btn" {...byPress(() => setOpen(!open))}>{word || (mine_ && nameOf(kit)) || 'My business'}<ChevronUp aria-hidden /></button>
           <button type="button" data-tour="frame.demo" className="l3-btn l3-demo" {...byPress(demo)}>Schedule a demo</button>
         </div>
         {writes && <Note key={writes} hint={writes === 'note' ? 'where is Klein holding?' : 'what do you do?'} press={writes === 'note' ? 'Throw it up' : 'Show me'} done={(x) => void (writes === 'note' ? mine(x) : other(x))} />}

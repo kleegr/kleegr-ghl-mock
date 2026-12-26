@@ -9,7 +9,7 @@ import { useFrame } from '@/frame/parts';
 import { Pen, small } from '@/frame/pen';
 import { TEMPLATES } from '@/data/industries/templates';
 import { useStore } from '@/store/useStore';
-import { begin, byPress, demo, fits, Note, Space, templates, useHears, useVoice, type Room } from '../shared';
+import { begin, byPress, demo, fits, Note, Space, templates, useHears, useHisWord, useVoice, type Room } from '../shared';
 import { day, useDay } from './goes';
 import { Pop } from './Pop';
 import { clock, light, skyOf, timeAt, xOf, yOf } from './sky';
@@ -46,7 +46,7 @@ export function Day({ room }: { room: Room }) {
     return () => { removeEventListener('pointerdown', down, true); removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); removeEventListener('click', no, true); };
   }, [signs, s, room.top, draw]);
 
-  const trade = /* his own only once he has picked one: "Electricians" there from the start says to a mortgage man that it isn't for him (STRATEGY 7.6) */ (own && TEMPLATES.find((x) => x.key === kit || x.also?.some((a) => a.key === kit))?.short) || 'My business', items = [...templates().map((x) => ({ key: x.key, name: x.short, on: own && x.key === kit, go: () => { const { knows: k } = useDay.getState(); day.holds(); useDay.setState({ held: false, knows: k }); day.trade(x.key); } })), { key: 'else', name: 'Something else', go: () => setWrites(true) }];
+  const word = useHisWord(17), trade = word || /* his own only once he has picked one: "Electricians" there from the start says to a mortgage man that it isn't for him (STRATEGY 7.6) */ (own && TEMPLATES.find((x) => x.key === kit || x.also?.some((a) => a.key === kit))?.short) || 'My business', items = [...templates().map((x) => ({ key: x.key, name: x.short, on: own && x.key === kit, go: () => { const { knows: k } = useDay.getState(); day.holds(); useDay.setState({ held: false, knows: k }); day.trade(x.key); } })), { key: 'else', name: 'Something else', go: () => setWrites(true) }];
   return (
     <Space className="dy">
       <i className="dy-day" /><i className="dy-dawn" ref={dawn} /><i className="dy-dusk" ref={dusk} /><i className="dy-night" ref={night}>{STARS.map(([x, y, w], i) => <u key={i} style={{ left: `${x}%`, top: `${y}%`, width: w, height: w }} />)}</i>
