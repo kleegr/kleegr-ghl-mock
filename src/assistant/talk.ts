@@ -36,6 +36,8 @@ export interface Lead {
 export interface Options { trade?: (does: string) => string | undefined; fresh: () => void; log?: (what: string, data?: unknown) => void; /** what played on the screen by itself until he came, '' when nothing did */ seen?: () => string; /** does our server answer? Then the internet is only slow, not away */ there?: () => Promise<boolean> }
 
 /** What stands on the card when the voice can't be reached. The only ready sentences in here. */
+/** What couldn't be done, for somebody who gets asked nothing: the first true sentence of it, without the question behind it. */
+const plainNo = (say: string): string => { const s = say.split(/(?<=[.!?])\s+/).map((y) => y.trim()).find((y) => y && !/\?$/.test(y) && !/[{}"]|\b(?:command|field|record|args?)\b/i.test(y)) ?? ''; return s && s.split(' ').length < 14 ? s : "That one I can't do here. Say it another way."; };
 const TALE = /^\W*(?:(?:and|so|but|nu|oy|listen)[, ]+)*(?:i|we|he|she|they|my \w+) (?:just |once |always |even |really )*(?:lost|had|paid|sold|told|gave|sent|took|broke|quit|made|left|forgot|missed|lose|losing|used to|didn'?t|never)\b(?!.*\b(?:put it|mark it|so (?:move|text|call|send|make|cancel|put))\b)/i;
 const WHY: Record<string, string> = { mic: 'The microphone is closed. Allow it, then press again.', off: "The voice isn't on right now. Everything here works by hand.", device: "The voice isn't on right now. Everything here works by hand.", day: "That's all the talking for today. Everything here works by hand.", money: "The voice isn't on right now. Everything here works by hand.", voice: "The voice didn't come. Press once more.", net: 'The line is slow. Press once more.' };
 /** Nobody talks and nobody presses: after this the line closes, and after the second one the next person can come. */
@@ -233,7 +235,7 @@ export class Talk {
         this.set({ hand: false }); if (ok) { me.over = true; if (done.length) { if (led?.on) { led.did(done.join('. '), id || null); led.settled(false); } else this.line.tell(`Done: ${done.join('. ')}`, id); } this.settle(); return; } if (done.length) did.push(...done);
       }
     }
-    const twice = (name: string, args: Record<string, unknown>) => performance.now() - (this.just.get(keyOf(name, args)) ?? -1e9) < 25_000 && !this.says(/\b(again|once more|another|one more)\b/i); let told = ''; const said_ = () => [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || ''; let play = false, case_ = false, again = '', open = false; const tried = new Set<string>();
+    const twice = (name: string, args: Record<string, unknown>) => performance.now() - (this.just.get(keyOf(name, args)) ?? -1e9) < 25_000 && !this.says(/\b(again|once more|another|one more)\b/i); let told = ''; const said_ = () => [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || ''; let play = false, case_ = false, again = '', open = false; const tried = new Set<string>(); let nope = '';
     for (let round = 0; round < 3; round++) {
       const part = new AbortController(), stops = () => part.abort(); me.ctl.signal.addEventListener('abort', stops, { once: true }); if (me.ctl.signal.aborted) stops(); let mine_ = true; if (again) me.queue.length = 0;
       const store = this.host.store(), screen = see(), under = this.turns.flatMap((x) => (x === me ? [] : x.jobs.filter((j) => j.state !== 'over' && !j.dropped).map((j) => j.text))), known = `${tell(store)} ${screen} ${this.memory.turns.slice(-40).map((x) => x.text).join(' ')}`;
@@ -279,9 +281,9 @@ export class Talk {
         }
         if (r.unseen) this.o.log?.('unseen', `${x.name}: ${r.unseen}`);
         if ((line[0] as { stood?: boolean } | undefined)?.stood) { this.o.log?.('untold', `${line.shift()!.text} (it isn't there)`); }
-        if (r.looks && !r.unseen) { this.memory.turns.push({ who: 'screen', text: `that doesn't stand on the screen: ${JSON.stringify(x.args)}` }); continue; }
+        if (r.looks && !r.unseen) { nope ||= r.say || ' '; this.memory.turns.push({ who: 'screen', text: `that doesn't stand on the screen: ${JSON.stringify(x.args)}` }); continue; }
         // It didn't work: another way first, with other words or another command. Only then he hears it
-        const how = `${x.name} ${r.say}`; if (led?.on && round < 2 && !r.yes && !tried.has(how)) { tried.add(how); this.just.delete(key); const left = line.splice(0).filter((y) => y.kind === 'DO').map((y) => y.text); this.memory.turns.push({ who: 'screen', text: `NOT done: ${x.text}. ${r.say || 'It can\'t be done that way.'}` }); again = `"${x.text}" did NOT work, the system says: "${r.say || (r.unseen ? `NOT SHOWN, ${r.unseen}` : real ? 'not possible that way' : this.work.near(x.name))}"${told ? `. You said "${told}" already and it isn't so yet: never say it again before it is` : ''}${left.length ? `. Not done either: ${left.join(' | ')}` : ''}. ANOTHER WAY NOW.`; this.o.log?.('another way', { was: x.text, say: r.say }); break; }
+        const how = `${x.name} ${r.say}`; if (led?.on && round < 2 && !r.yes && !tried.has(how)) { tried.add(how); nope = r.say || ' '; this.just.delete(key); const left = line.splice(0).filter((y) => y.kind === 'DO').map((y) => y.text); this.memory.turns.push({ who: 'screen', text: `NOT done: ${x.text}. ${r.say || 'It can\'t be done that way.'}` }); again = `"${x.text}" did NOT work, the system says: "${r.say || (r.unseen ? `NOT SHOWN, ${r.unseen}` : real ? 'not possible that way' : this.work.near(x.name))}"${told ? `. You said "${told}" already and it isn't so yet: never say it again before it is` : ''}${left.length ? `. Not done either: ${left.join(' | ')}` : ''}. ANOTHER WAY NOW.`; this.o.log?.('another way', { was: x.text, say: r.say }); break; }
         // What stands after it hangs on it, so nothing of that happens, and he hears the truth and a way on.
         const rest = line.splice(0).filter((y) => y.kind === 'DO').map((y) => y.text), say = r.say || "That one can't be done here."; this.memory.turns.push({ who: 'screen', text: `NOT done: ${x.text}. ${say}` }); for (const y of rest) this.memory.turns.push({ who: 'screen', text: `NOT done either: ${y}` });
         if (r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), yes: async () => { const z = await this.work.run(y.name, y.args, new AbortController().signal); return z.ok ? z.did : `It did NOT happen. ${z.say}`; } }; }
@@ -296,7 +298,7 @@ export class Talk {
     }
     if (did.length) { const o = offerOf(`${this.memory.turns.slice(-6).map((x) => x.text).join(' ')} ${did.join(' ')}`); if (o) this.over.add(o); }
     me.over = true; if (!this.line.on) return; const place = this.where();
-    if (led?.on) { if (did.length && !me.cut) led.did(did.slice(-5).join('. '), id); if (bad.length) out(bad[0]); if (!did.length && !bad.length && !spoke && id) this.line.quiet(id); led.settled(open, spoke || !!did.length || !!bad.length); }
+    if (led?.on) { if (did.length && !me.cut) led.did(did.slice(-5).join('. '), id); if (bad.length) out(plainNo(bad[0])); /* it couldn't be done, and the second try had nothing either: he hears it, never silence */ const no = !did.length && !bad.length && !spoke && !shown.length && !me.cut && nope ? plainNo(nope) : ''; if (no) out(no); else if (!did.length && !bad.length && !spoke && id) this.line.quiet(id); led.settled(open, spoke || !!did.length || !!bad.length || !!no); }
     else if (bad.length) this.line.tell(`${did.length ? `Done: ${did.join('. ')}. But the rest did NOT happen: ` : 'It did NOT happen. '}${bad[0]}`, id);
     else if (did.length && me.cut) this.line.know(`This was done before he cut in, and it's being changed now: ${did.join('. ')}`, id);
     else if (did.length) this.line.tell(did.slice(-5).join('. '), id);
