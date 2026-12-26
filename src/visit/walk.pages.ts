@@ -5,6 +5,7 @@
 import { NAV } from '@/components/shell/nav';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
+import { called } from './called';
 import { listLine } from './finds';
 import { places, type Place } from './walk.hears';
 
@@ -25,16 +26,16 @@ const HIS: Record<string, [RegExp, Place][]> = {
   insurance: [[/\brenewals?\b|\bpolic(?:y|ies)\b|\bmy book\b/i, 'own']], school: [[/\btuition\b/i, 'owe'], [/\bteachers?\b/i, 'team']], 'property-management': [[/\blate rent\b/i, 'owe'], [/\bmaintenance\b/i, 'own']], nonprofit: [[/\bdonat\w+\b|\bgifts?\b/i, 'bill'], [/\bpledges?\b/i, 'owe']],
   construction: [[/\bhouses?\b|\binspections?\b|\bsub(?:s|contractors?)\b/i, 'own']], 'home-services': [[/\bwarrant(?:y|ies)\b|\bboilers?\b/i, 'own']], mortgage: [[/\blocks?\b|\bclosings?\b/i, 'own']], 'law-firm': [[/\bdeadlines?\b|\bcourt dates?\b|\bhearings?\b/i, 'own']], retail: [[/\bspecial orders?\b|\borders?\b.{0,20}\b(?:come|came) in\b/i, 'own']],
 };
-const SMALL = new Set('a an the my our your his some any all and or of from to for with in on at it this that them me i we you they show see look open want wanna would like can could do does have has is are be how what about where which when who also too just only now then next please okay ok so yes yeah no well um uh let lets go give got get part side page thing things stuff else more there here up what\'s whats'.split(' '));
+const SMALL = new Set('kleegr a an the my our your his some any all and or of from to for with in on at it this that them me i we you they show see look open want wanna would like can could do does have has is are be how what about where which when who also too just only now then next please okay ok so yes yeah no well um uh let lets go give got get part side page thing things stuff else more there here up what\'s whats'.split(' '));
 const stem = (w: string) => w.replace(/'s$/, '').replace(/ies$/, 'y').replace(/(?:ses|xes)$/, (x) => x.slice(0, -2)).replace(/s$/, ''), bag = (t: string) => (t.toLowerCase().replace(/[’`]/g, "'").match(/[a-z']{2,}/g) ?? []).filter((w) => !SMALL.has(w)).map(stem);
 const SEES = /^\W*(?:(?:ok(?:ay)?|so|and|now|no|yes|yeah|well|please|but|just|can you|could you)\W+)*(?:show(?: me| us)?|open|let me see|let'?s see|i(?:'d| would)? (?:want|like) to see|go to|give me|what about|how about|where(?: is| are|'s)|do you have|you have|is there)\b/i;
 
 /** The page he means, or nothing: then it's for the brain. Only when he wants to see something, or says nothing but its name. */
 export function page(words: string): Page | undefined {
-  const w = words.replace(/[’`]/g, "'").trim(), mine = bag(w), show = SEES.test(w); if (/^(?:no|not|nah)\b/i.test(w) || !mine.length || mine.length > (show ? 4 : 2) || (!show && w.split(/\s+/).length > 4) || /\b(?:how (?:many|much)|don'?t|never|add|make|new|delete|send|move|change)\b/i.test(w)) return undefined;
+  const w = words.replace(/[’`]/g, "'").trim(), mine = bag(w), show = SEES.test(w), c = called(w); if (!c && (/^(?:no|not|nah)\b/i.test(w) || !mine.length || mine.length > (show ? 4 : 2) || (!show && w.split(/\s+/).length > 4) || /\b(?:how (?:many|much)|don'?t|never|add|make|new|delete|send|move|change)\b/i.test(w))) return undefined;
   for (const [r, k] of HIS[nowIndustry()?.key ?? ''] ?? []) if (r.test(w)) return { path: '', line: '', place: k };
   const lists = useStore.getState().lists.map((l) => ({ l, n: bag(l.many) })).map((x) => ({ ...x, hits: mine.filter((y) => x.n.includes(y)).length })).filter((x) => x.hits && x.hits === mine.length).sort((a, b) => a.n.length - b.n.length)[0]?.l;
   if (lists) return { path: `/lists/${lists.id}`, line: listLine(lists.many, lists.rows.length) };
-  const x = LINES.find(([r]) => r.test(w)); if (x) return { path: x[1], line: x[2] }; if (places(w).length) return undefined;
+  if (c) return c; const x = LINES.find(([r]) => r.test(w)); if (x) return { path: x[1], line: x[2] }; if (places(w).length) return undefined;
   const all = NAV.flatMap((g) => [...(g.path ? [{ label: g.label, path: g.path }] : []), ...g.pages]), hit = all.find((p) => { const n = bag(p.label); return n.length > 0 && mine.every((y) => n.includes(y)); }); return hit ? { path: hit.path, line: `${hit.label} is right in here, a part of Kleegr.` } : undefined;
 }
