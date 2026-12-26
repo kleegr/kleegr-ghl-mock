@@ -10,12 +10,13 @@ import { useAlone, Alone } from '@/frame/alone';
 import { useStore } from '@/store/useStore';
 import { forget } from './one';
 import { boards, forgets, type Act, type Step, type Switch } from './switches';
+import { onPhone, pause } from '../hold';
 
 export interface Board { /** The first four, or the other four. */ side: 0 | 1; on: Record<string, true>; /** What each one did last, in two or three words. */ did: Record<string, string>; /** How many lie there and wait for this light. */ waits: Record<string, number>; /** The sentence on top. Nothing: "switch it on. sit back." */ line: string; /** Whose words these are, when somebody writes: the customer's or Kleegr's. */ by: '' | 'them' | 'us'; /** This one is at it right now. */ busy: string; /** Nobody stands there, it plays by itself. */ alone: boolean }
 const EMPTY: Board = { side: 0, on: {}, did: {}, waits: {}, line: '', by: '', busy: '', alone: false };
 export const useBoard = create<Board>()(() => EMPTY);
 export const ALLON = 'it all runs. go home early.', OFF = 'off. that one\u2019s yours again.', GOES = 'it goes on like that. without you.';
-const get = useBoard.getState, put = useBoard.setState, S = useStore.getState, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), talk = () => (window as unknown as { klTalk?: Talk }).klTalk, all = () => boards().flat();
+const get = useBoard.getState, put = useBoard.setState, S = useStore.getState, sleep = pause, talk = () => (window as unknown as { klTalk?: Talk }).klTalk, all = () => boards().flat();
 const say = (line: string, by: Board['by'] = '') => put({ line, by }), quote = (t: string) => `\u201c${t.replace(/'/g, '\u2019')}\u201d`, hears = () => (talk()?.get().state ?? 'rest') !== 'rest';
 export const four = (): Switch[] => boards()[get().side];
 const allOn = () => four().every((x) => get().on[x.key]);
@@ -60,7 +61,7 @@ async function flips(x: Switch, my: number) {
 /** One more comes, and it's taken care of, nobody pressed anything. */
 async function keeps(x: Switch, my: number): Promise<boolean> { put({ busy: x.key }); const a = await comes(x, my, true); if (a?.lies) await rest(a.them ? 1300 : 500, 400); if (my === turn && a?.lies && !get().on[x.key]) { counts(x); again = again.filter((y) => y.x !== x); put({ busy: '' }); await rest(1700); if (my === turn && !get().on[x.key] && a.first && !owed.length) say(a.first); return false; } /* off in between: that one lies there now */ const ok = !!a && my === turn && (await does(x, a, my, true)); if (my === turn) put({ busy: '' }); return ok; }
 /** His finger was on Kleegr itself, or the AI listens: nothing comes by itself then. */
-const elsewhere = () => hears() || performance.now() - his_ < 25_000 || useAlone.getState().mode !== 'his' || !!document.querySelector('.l2-pop, .sp-note');
+const elsewhere = () => hears() || onPhone() || performance.now() - his_ < 25_000 || useAlone.getState().mode !== 'his' || !!document.querySelector('.l2-pop, .sp-note');
 async function lives() {
   const my = turn; if (alive === my) return; alive = my;
   while (my === turn) {

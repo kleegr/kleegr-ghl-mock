@@ -4,6 +4,7 @@
  * after. Nothing he threw up is ever lost, and what came of it stands there long enough to be read, also when the next paper is on its way already.
  */
 import { finishTalk, outcome, play, type Paper } from './desk';
+import { pause } from '../hold';
 
 /** What a check puts something else in place of: the page above, the big words, and whoever stands there. */
 export interface Stage {
@@ -15,7 +16,7 @@ export interface Stage {
 }
 /** So long what came of a paper stands at least before anything but his own next press takes it away; and a moment of it when the next one waits already: a question he asked needs longer. */
 export const READ = 6000, ALONE = 2200, NEXT = 900, ASKED = 2600;
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), now = () => performance.now();
+const wait = pause, now = () => performance.now();
 
 export class Goes {
   /** Another business, or another visitor: what was on its way belongs to nobody. */ life = 0; /** So many wait for their turn. */ waits = 0; /** What's on its way right now, or was the last, the show threw by itself. */ itself = false;

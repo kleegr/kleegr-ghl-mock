@@ -20,10 +20,11 @@ import { hoursOf, type Hour, type Order } from './hours';
 import { quietRing, rings, wasCalled } from './rings';
 import { FROM, TO } from './sky';
 import { WHOSE } from './tales';
+import { onPhone, pause } from '../hold';
 
 interface Now { /** Where the sun is going, in minutes; `ms`: how long it takes. */ to: number; ms: number; say: string; did: string; /** He moved it himself, in the day that stands there. */ his: boolean; /** He knows how: "push the sun" stays away until somebody else comes, also when he takes another trade. */ knows: boolean; /** His finger is on it. */ held: boolean; /** He said which business is his. */ own: boolean; /** The day is over, the next morning stands there. */ over: boolean }
 export const useDay = create<Now>()(() => ({ to: FROM, ms: 0, say: '', did: '', his: false, knows: false, held: false, own: false, over: false }));
-const set = useDay.setState, get = useDay.getState, S = useStore.getState, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const set = useDay.setState, get = useDay.getState, S = useStore.getState, sleep = pause;
 const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, leads = () => { const l = (window as unknown as { klLeads?: Leads }).klLeads; return l?.on ? l : undefined; };
 /** The trades that go by on the empty screen, the ones that come most to the show first. */
 const ROUND = ['electricians', 'mortgage', 'home-services', 'insurance', 'retail', 'construction', 'real-estate', 'property-management', 'accounting', 'restaurant'];
@@ -35,7 +36,7 @@ const FIRST = 1;
 /** What of an hour has happened already: so many of its orders, what they answered, and the words that stand there since. */
 interface Ran { n: number; out: string[]; words?: string }
 let /** Since when this hour goes on. */ since = 0, /** Until then he's busy in the Kleegr above. */ calm = 0, hours: Hour[] = [], ran: Ran[] = [], on = -1, turn = 0, stop = new AbortController(), timer: ReturnType<typeof setTimeout> | undefined, alive = false, whose = '', /** The next trade of the empty screen, not one he picked. */ round = false;
-const free = () => !get().held && !useFrame.getState().signs && !document.querySelector('.lo-pop'), voice = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
+const free = () => !get().held && !onPhone() && !useFrame.getState().signs && !document.querySelector('.lo-pop'), voice = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
 /** Behind the page: the same orders, but no hand moves and no page opens. For what has to be true before the hour he jumped to. */
 let still: Work | undefined;
 function quiet(): Work | undefined {

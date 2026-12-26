@@ -1,4 +1,5 @@
 /** What the AI can do in the deeper parts: emails one after the other, folders, accounts, a yes for posts, the brand, offers and news of the courses, chat boxes, authors, and every small setting by its name. One, some or all. */
+import { remark } from '@/assistant/mean';
 import { focus } from '@/assistant/hands/screen';
 import { num } from '@/assistant/num';
 import { Big, cut, onDay, own, plainKind, rows, str, tiny, yes } from '@/assistant/rows';
@@ -124,7 +125,7 @@ export const deeper: Command[] = [
 
   { name: 'setting.change', does: 'turns or changes any setting of marketing, emails, posts, reviews, the blog, the client portal and the courses: "ask for a review the next morning", "the portal in Yiddish", "hide the bills in the portal", "somebody has to say yes to posts first"', needs: { what: 'the setting in his words', to: 'on, off, or the new value' },
     async run(a, c) {
-      const s = c.store(), v = str(a.to), fits = meant(knobs(s), str(a.what), (k) => (k.of ? k.of.some((o) => near(o, v)) : typeof k.usual === 'boolean' ? /^(on|off|yes|no|true|false|show|hide)\b/i.test(v) : !/^(on|off|yes|no)$/i.test(v))); if (!fits.length) throw new Problem(`I don't find a setting like "${str(a.what)}".`); if (fits.length > 1) throw new Problem(`Which one: ${names(fits.slice(0, 4).map((k) => k.title), 4)}?`);
+      const s = c.store(), v = str(a.to), fits = meant(knobs(s), str(a.what), (k) => (k.of ? k.of.some((o) => near(o, v)) : typeof k.usual === 'boolean' ? /^(on|off|yes|no|true|false|show|hide)\b/i.test(v) : !/^(on|off|yes|no)$/i.test(v))); /* a sentence about people is no setting, unless one is really called nearly that: "somebody has to say yes first" */ const l = str(a.what).toLowerCase().split(/[^a-z']+/).filter(Boolean), called = (k: (typeof fits)[number]) => l.filter((x) => ` ${k.title} ${k.also ?? ''} `.toLowerCase().includes(` ${x} `)).length * 2 >= l.length; if (!fits.length || (remark(str(a.what)) && !fits.some(called))) throw new Problem(`I don't find a setting like "${str(a.what)}".`); if (fits.length > 1) throw new Problem(`Which one: ${names(fits.slice(0, 4).map((k) => k.title), 4)}?`);
       const k = fits[0]; let to: string | boolean; if (typeof k.usual === 'boolean') to = yes(v) && !/hide|stop|out/i.test(v); else if (k.of) { const o = k.of.find((x) => x.toLowerCase() === v.toLowerCase()) ?? k.of.find((x) => near(x, v)); if (!o) throw new Problem(`"${k.title}" can be: ${k.of.join('; ')}.`); to = o; } else { if (!v || /^(?:on|off|yes|no|true|false)$/i.test(v)) throw new Problem(`What should "${k.title}" say?`); to = v; }
       if (valueOf(s, k) === to) throw new Problem(`"${k.title}" stands on ${reads(to)} already.`); await stand(c, k.screen, ...k.press); c.store().setPref(k.id, to); await c.hand.ring({ text: k.title }); return { did: `"${k.title}" is ${typeof to === 'boolean' ? reads(to) : `now ${reads(to)}`}`, point: { text: k.title } };
     } },

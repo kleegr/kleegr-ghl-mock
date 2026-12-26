@@ -18,12 +18,13 @@ import { leans } from '@/visit/leans';
 import type { Place } from '@/visit/walk.hears';
 import { demo, page } from '../shared';
 import { pace, piles, type Line, type Pair, type Pile } from './piles';
+import { pause } from '../hold';
 
 export type Phase = 'first' | 'wait' | 'works' | 'done' | 'end';
 interface State { phase: Phase; line: Line; pile?: Pile; /** While it works: one of them, what he wants and what he gets. */ pair?: Pair | null; /** How many of the pile are gone. */ gone: number; /** Counts the presses that did something: the rings around the button begin anew. */ hit: number; /** The button goes down by itself. */ down: boolean }
 const FIRST: Line = ["a whole day's work.", 'one press.'], END: Line = ['nothing left to do.', 'go home.'];
 export const useBig = create<State>(() => ({ phase: 'first', line: FIRST, gone: 0, hit: 0, down: false }));
-const set = useBig.setState, get = useBig.getState, S = useStore.getState, rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const set = useBig.setState, get = useBig.getState, S = useStore.getState, rest = pause;
 const ABOUT: Record<string, Place> = { bills: 'bill', owe: 'owe', sick: 'sick', waiting: 'talk', stuck: 'stand', ready: 'own', quotes: 'price', prices: 'price', stars: 'stars', papers: 'paper', head: 'helper' };
 let at = -1, turn = 0, solved = new Set<string>(), seen = new Set<string>(), was: ReturnType<typeof picture> | null = null;
 

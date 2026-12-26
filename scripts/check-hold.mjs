@@ -1,0 +1,12 @@
+// He's on the phone himself: nothing below goes on until he hung up (src/low/hold.ts), what came of it stands there, and a call he walked away from ends by itself (frame/alone.ts).
+import { ok, end } from './lib/load.mjs';
+let more = 0; const real = performance.now.bind(performance); performance.now = () => real() + more;
+globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16);
+const { app } = await import('./lib/app.mjs'), quiet = console.error; console.error = () => {}; console.warn = () => {};
+const m = await app({ onPhone: '@/low/hold', pause: '@/low/hold', useCall: '@/people/call', callIn: '@/people/call', hangUp: '@/people/call', guest: '@/people/live', Alone: '@/frame/alone', useAlone: '@/frame/alone', piles: '@/low/four/piles', pace: '@/low/four/piles', people: '@/people/think' }, { all: true });
+const S = m.useStore.getState, wait = (ms) => new Promise((r) => setTimeout(r, ms)), call = () => m.useCall.getState().call; m.people.pace = 0.02; m.openIndustry('electricians');
+const live = () => { const p = m.guest('You'); void m.callIn(p.id, { guest: true, answered: 'ai', straight: true }); };
+{ ok('nobody is on the phone', !m.onPhone()); let went = false; live(); await wait(300); ok('he is', m.onPhone(), call()); void m.pause(50).then(() => { went = true; }); await wait(500); ok('and nothing goes on', !went); m.hangUp(); await wait(400); ok('he hung up: it goes on', went && !m.onPhone(), call()); }
+{ m.useCall.setState({ call: { id: 'day_1', guest: false, by: 'ai', state: 'talks', lines: [] } }); ok("a call that's only shown holds nothing", !m.onPhone()); m.useCall.setState({ call: { id: 'live_9', guest: false, by: 'ai', state: 'talks', lines: [] } }); ok('one that the AI has with a customer neither', !m.onPhone()); m.useCall.setState({ call: null }); }
+{ const stop = m.Alone.begin?.(); await wait(1200); m.Alone.here(); live(); await wait(1400); ok('his call: the screen is his', m.useAlone.getState().mode === 'his' && m.onPhone(), m.useAlone.getState()); more += 40_000; await wait(1300); ok('forty seconds without a word: still there', m.onPhone()); more += 25_000; await wait(1300); ok('a minute: he walked away, the call is over', !m.onPhone(), call()); more += 300_000; await wait(1300); more += 60_000; await wait(2500); ok('and the screen is empty for the next one', ['empty', 'plays', 'asks'].includes(m.useAlone.getState().mode) && !call(), m.useAlone.getState()); stop?.(); }
+console.error = quiet; end('his own call'); process.exit();

@@ -14,6 +14,7 @@ import { useStore } from '@/store/useStore';
 import type { FocusKind, ID } from '@/types';
 import { order, page } from '../shared';
 import { replyTo, type Reply } from './replies';
+import { onPhone } from '../hold';
 
 export type Line = [string, string];
 type Tick = (n: number) => void;
@@ -36,7 +37,7 @@ const at = (path: string, kind?: FocusKind, id?: ID) => { page(path); if (kind) 
 const BILLS = '/payments?tab=invoices', TALKS = '/conversations';
 /** So that the eye can follow and a slow screen too: at most fourteen steps, about two seconds in all. In a check without a glass (node) nothing waits. `hurry`: he pressed again while it works, then the rest goes at once. */
 export const pace = { on: true, hurry: false };
-const rest = async (ms: number) => { for (const till = Date.now() + ms; pace.on && !pace.hurry && Date.now() < till; ) await new Promise<void>((r) => setTimeout(r, 40)); };
+const rest = async (ms: number) => { for (const till = Date.now() + ms; pace.on && (onPhone() || (!pace.hurry && Date.now() < till)); ) await new Promise<void>((r) => setTimeout(r, 40)); };
 async function flow<T>(l: T[], does: (x: T) => void, tick: Tick, after?: (x: T) => void, from = 0): Promise<void> {
   const by = Math.max(1, Math.ceil(l.length / 14)), gap = l.length < 5 ? 380 : l.length < 10 ? 240 : 170; await rest(260);
   for (let i = 0; i < l.length; i += by) { const some = l.slice(i, i + by); some.forEach(does); after?.(some[some.length - 1]); tick(from + Math.min(l.length, i + by)); await rest(gap); }

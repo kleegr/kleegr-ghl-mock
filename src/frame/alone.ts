@@ -14,7 +14,7 @@ import { canvas, goQuiet, useCanvas } from '@/canvas/state';
 import { system } from '@/canvas/system';
 import { Hand } from '@/assistant/hand';
 import { closing } from '@/modules/close';
-import { onlyShown, useCall } from '@/people/call';
+import { hangUp, onlyShown, useCall } from '@/people/call';
 import { answersWith, useLive } from '@/people/live';
 import { people } from '@/people/think';
 import { HOME_PLAN } from '@/data/business';
@@ -86,8 +86,11 @@ export const Alone = {
   /** What stands under the desktop says here that it still goes on by itself (low/one/goes.ts). */
   shows: (): boolean => false,
 };
+/** A call in which nobody says or presses anything any more: he walked away in the middle of it, and the next one would find it still open. */
+const SILENT = 60; let line = '', lineAt = 0;
 function tick() {
   const m = get().mode; if (m === 'off') return;
+  { const c = useCall.getState().call, l = c && c.state !== 'over' && !onlyShown(c) ? `${c.id} ${c.state} ${c.lines.length} ${c.now?.text.length ?? 0}` : ''; if (l !== line) { line = l; lineAt = now(); } else if (l && now() - Math.max(lineAt, finger) > SILENT * 1000) { line = ''; since = now(); hangUp(); return; } }
   const call = useCall.getState().call; if (talks() || (call && call.state !== 'over' && !onlyShown(call))) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
   if (m === 'his' && (useVisit.getState().busy || Alone.shows()) && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
   const idle = (now() - since) / 1000;
