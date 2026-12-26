@@ -7,6 +7,7 @@ import type { Idea } from '@/low/idea';
 import { nowIndustry, openIndustry } from '@/store/industry';
 import type { Follow } from './leads';
 import type { Place } from './walk.hears';
+import { carries } from './whole';
 
 interface Hour { at: number; path: string; talk?: unknown; did: string }
 interface Day { hours?(): Hour[]; drops?(t: number): void; trade(key: string): void; at(words: string): boolean; more?(): void; leaves?(): void }
@@ -28,7 +29,7 @@ const PILE: Partial<Record<Place, string[]>> = { talk: ['waiting'], owe: ['owe']
 const IDEAS: Record<Idea, Follow> = {
   // his day: "what happens at night?", "show me the evening", "at two o'clock"
   1: { business: (k) => { const d = there().klDay; if (d && nowIndustry()?.key !== k) d.trade(k); else his(k); }, more: () => { const d = there().klDay; if (!d?.more) return false; d.more(); return true; }, other: () => there().klDay?.leaves?.(), needs: (k) => { const d = there().klDay, f = HOUR[k], h = f && d?.hours?.().find(f); if (!h || !d?.drops) return false; d.drops(h.at); return true; },
-    hears: (w) => short(w, 9) && has(/\b(?:(?:at|in the|this|every|by|to) (?:night|evening|morning|afternoon|noon|lunch(?: ?time)?|supper(?: ?time)?)|tonight|(?:at|to) (?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?::\d\d)?(?: ?(?:[ap]\.?m|o'?clock))?(?=[.?! ]*$)|\d{1,2} ?(?:[ap]\.?m|o'?clock)|when i (?:sleep|'?m asleep|'?m home)|while i sleep|after (?:hours|work))\b/i, w) && !has(/\b(?:book|put|move|make|add|call|text|send|set|change|appointment|remind)\b/i, w) && !!there().klDay?.at(w) },
+    hears: (w) => short(w, 9) && !carries(w, (x) => /^(?:happens?|happening|sleep(?:ing)?|asleep|noon|lunch|supper|afternoon|tonight|o'?clock|am|pm|a|p|m|eleven|twelve|work|clock|jump|sun|bring|open|closed?|\d+(?:am|pm)?)$/.test(x)).length && has(/\b(?:(?:at|in the|this|every|by|to) (?:night|evening|morning|afternoon|noon|lunch(?: ?time)?|supper(?: ?time)?)|tonight|(?:at|to) (?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?::\d\d)?(?: ?(?:[ap]\.?m|o'?clock))?(?=[.?! ]*$)|\d{1,2} ?(?:[ap]\.?m|o'?clock)|when i (?:sleep|'?m asleep|'?m home)|while i sleep|after (?:hours|work))\b/i, w) && !has(/\b(?:book|put|move|make|add|call|text|send|set|change|appointment|remind)\b/i, w) && !!there().klDay?.at(w) },
   // the switches: "switch on the bills", "turn everything off"
   2: { business: his, more: () => { const b = there().klBoard; if (!b) return false; b.turns(); return true; }, needs: (k) => !!SWITCH[k] && !!there().klBoard?.takes?.(SWITCH[k]!), hears: (w) => short(w, 8) && has(/\b(?:switch|turn|flip|shut|put)\b.*\b(?:on|off)\b|^(?:(?:ok(?:ay)?|now|and|please|so)[, ]+)*(?:switch|turn|flip)\b|\b(?:on|off)[.! ]*$/i, w) && !!there().klSwitch?.(w) },
   // his desk: he takes the paper himself
