@@ -6,11 +6,11 @@
 import type { ID, OwnList } from '@/types';
 import type { StoreState } from '@/store/useStore';
 import { $, DAY, N, T, all, and, are, by, days, her, low, nn, on, past, since, soon, sum, w, type V } from './askOwnWords';
-import { spanIn, plain } from './askRead';
+import { known, lost, timed, watched } from './askTime';
 import { TRADE2 } from './askOwn2'; // the rest of the trades, so that no file gets too long
 
 export interface Ctx { l: V[]; /** Another list of his. */ of: (many: string) => V[]; /** The day or days he said. */ day?: { from: number; to: number; label: string }; w: string }
-export interface Own { /** The question the way he'd say it, for the first page of Ask AI. */ q: string; ask: RegExp; list: string; keep?: (v: V, x: Ctx) => unknown; /** The column it goes by, "-" in front: the most first. */ by?: string | ((v: V) => number); say: (l: V[], x: Ctx) => string; /** When there's nothing. */ none?: string; /** "Text all of them" right after it: what each one gets, after "Hi Sara, ". */ text?: (v: V) => string }
+export interface Own { /** Counts one day only. */ one?: true; /** The question the way he'd say it, for the first page of Ask AI. */ q: string; ask: RegExp; list: string; keep?: (v: V, x: Ctx) => unknown; /** The column it goes by, "-" in front: the most first. */ by?: string | ((v: V) => number); say: (l: V[], x: Ctx) => string; /** When there's nothing. */ none?: string; /** "Text all of them" right after it: what each one gets, after "Hi Sara, ". */ text?: (v: V) => string }
 
 const TRADE: Record<string, Own[]> = {
   staffing: [
@@ -114,22 +114,27 @@ const TRADE: Record<string, Own[]> = {
 export const OWN: Record<string, Own[]> = { ...TRADE, ...TRADE2 };
 
 const read = (s: StoreState, l: OwnList, full = false): V[] => l.rows.map((r) => Object.assign(Object.fromEntries(l.fields.map((f) => { const v = r.values[f.id] as unknown; if (f.type === 'customer') { const c = s.contacts.find((x) => x.id === v); return [f.name, c ? (full ? `${c.firstName} ${c.lastName}` : c.lastName || c.firstName) : '']; } return [f.name, f.type === 'date' ? (v ? +new Date(String(v)) : NaN) : f.type === 'money' || f.type === 'number' ? Number(v ?? 0) : f.type === 'yesno' ? !!v : String(v ?? '')]; })), { $: r.id }) as V);
-export interface OwnSays { own: Own; list: OwnList; ids: ID[]; say: string; /** Whom it's about, each once, and the words for him. */ to: { id: ID; words: string }[] }
+export interface OwnSays { /** "first grade": what he named, and the lines were picked by it. */ narrowed?: string; own: Own; list: OwnList; ids: ID[]; say: string; /** Whom it's about, each once, and the words for him. */ to: { id: ID; words: string }[] }
 /** One text to each, also when three papers of his are missing. */
 function told(own: Own, list: OwnList, rows: V[], s: StoreState): OwnSays['to'] {
   const f = list.fields.find((x) => x.type === 'customer'), out = new Map<ID, string>(); if (!f) return []; for (const v of rows) { const id = String(list.rows.find((r) => r.id === v.$)?.values[f.id] ?? ''), c = s.contacts.find((x) => x.id === id); if (c && !out.has(id)) out.set(id, `Hi ${c.firstName || c.lastName}, ${own.text!(v)}`); } return [...out].slice(0, 60).map(([id, words]) => ({ id, words }));
 }
 /** "How many places are left in first grade?", "who signed up for the summer?": what stands at the end of it picks the lines, and what stands on no line of that list (null) is another question. */
 const GENERAL = /^(?:(?:the|this|next|last|a|an|my|our|all|each|every|right|any|one|\d+)\b ?)*(?:now|today|tonight|tomorrow|yesterday|day|week|month|year|time|moment|morning|afternoon|evening|night|lunch|weekend|winter|season|closing|visit|appointments?|(?:sun|mon|tues|wednes|thurs|fri|satur)day|january|february|march|april|may|june|july|august|september|october|november|december|me|us|him|her|them|it|that|customers?|clients?|work|money|list|lists|system|computer|screen|office|business|there|here|people|everybody|years?|months?|weeks?|days?|\d+)\b/i;
-function narrow(w: string, l: V[], known: string): V[] | undefined | null {
-  const m = w.replace(/[?.!\s]+$/, '').match(/\b(?:in|for|from|at|on|about|with) (?:the |my |our |a )?([a-z\d][\w'-]*(?: [\w'-]+){0,2})$/i), t = m?.[1].toLowerCase().replace(/'s$/, ''); if (!t || GENERAL.test(m![1]) || t.length < 3) return undefined;
+function narrow(w: string, l: V[], known: string): { rows: V[]; by: string } | undefined | null {
+  const m = w.replace(/[?.!\s]+$/, '').match(/\b(?:in|for|from|at|on|about|with) (?:(?:in|for|from|at|on|about|with|the|my|our|a) )*([a-z\d][\w'-]*(?: [\w'-]+){0,2})$/i), t = m?.[1].toLowerCase().replace(/'s$/, ''); if (!t || GENERAL.test(m![1]) || t.length < 3) return undefined;
   const stem = (x: string) => x.replace(/(?:es|s)$/, ''), words = t.split(' ').filter((x) => x.length > 2).map(stem); if (!words.length || words.every((x) => known.toLowerCase().includes(x))) return undefined;
-  const hit = l.filter((v) => { const all = Object.entries(v).filter(([k, y]) => k !== '$' && typeof y === 'string').map(([, y]) => String(y)).join(' ').toLowerCase(); return words.every((x) => all.includes(x)); }); return hit.length ? hit : null;
+  const hit = l.filter((v) => { const all = Object.entries(v).filter(([k, y]) => k !== '$' && typeof y === 'string').map(([, y]) => String(y)).join(' ').toLowerCase(); return words.every((x) => all.includes(x)); }); return hit.length ? { rows: hit, by: t } : null;
 }
+/** The door of his place, and no list. */
+const DOOR = /\b(?:are|am|is|do|does|will|did) (?:we|i|the (?:store|shop|office|place|building|hall)) (?:still )?(?:open|clos(?:e|ed|ing))\b/i;
+/** Is it a question for his own lists? Then nobody else answers it, not even when they can't: "What's coming in on Thursday?" is the goods and not the calendar. */
+export const ownRow = (words: string, s: StoreState): Own | undefined => ((w_) => (DOOR.test(w_) ? undefined : (OWN[s.plan.kit ?? ''] ?? []).find((x) => x.ask.test(w_))))(words.replace(/[’`]/g, '\'').trim());
 /** The question he asked, when his own lists know it. */
 export function ownAsk(words: string, s: StoreState): OwnSays | undefined {
-  const w_ = words.replace(/[’`]/g, '\'').trim(), own = (OWN[s.plan.kit ?? ''] ?? []).find((x) => x.ask.test(w_)); if (!own) return undefined; const list = s.lists.find((l) => l.many === own.list); if (!list) return undefined;
-  const l = read(s, list), x: Ctx = { l, w: w_, day: spanIn(plain(w_), 'ahead'), of: (many) => { const o = s.lists.find((y) => y.many === many); return o ? read(s, o) : []; } }, num = (v: V) => { const n = typeof own.by === 'function' ? own.by(v) : own.by?.startsWith('-') ? -v[own.by.slice(1)] : own.by ? v[own.by] : 0; return typeof n === 'number' ? (Number.isNaN(n) ? 9e15 : n) : 0; };
-  const only = narrow(w_, l, `${own.q} ${own.list} ${list.fields.map((f) => f.name).join(' ')}`); if (only === null) return undefined;
-  let rows = l; try { rows = (only ?? l).filter((v) => !own.keep || own.keep(v, x)); if (own.by) rows = [...rows].sort((a, b) => num(a) - num(b)); const say = rows.length ? own.say(rows, x) : own.none; return say ? { own, list, ids: rows.map((v) => v.$), say, to: own.text ? told(own, list, rows, s) : [] } : undefined; } catch { return undefined; }
+  const w_ = words.replace(/[’`]/g, '\'').trim(), own = ownRow(words, s); if (!own) return undefined; const list = s.lists.find((l) => l.many === own.list); if (!list) return undefined;
+  const time = timed(w_, 'ahead'), seen = watched(time.d) , back = time.d && time.d.to <= T() && !/\b(?:did|didn't|was|were|had|came|went)\b/i.test(w_), long = time.d ? time.d.to - time.d.from : 0;
+  const l = read(s, list), x: Ctx = { l, w: w_, day: seen.d, of: (many) => { const o = s.lists.find((y) => y.many === many); return o ? read(s, o) : []; } }, num = (v: V) => { const n = typeof own.by === 'function' ? own.by(v) : own.by?.startsWith('-') ? -v[own.by.slice(1)] : own.by ? v[own.by] : 0; return typeof n === 'number' ? (Number.isNaN(n) ? 9e15 : n) : 0; };
+  const only = narrow(w_, l, `${own.q} ${own.list} ${list.fields.map((f) => f.name).join(' ')}`); if (only === null || back || (own.one && long > DAY + 36e5) || lost(only ? time.rest.replace(/ (?:in|for|from|at|on|about|with) (?:the |my |our |a )?[^ ]+(?: [^ ]+){0,2} $/, ' ') : time.rest, known(own.q))) return undefined; /* a time it doesn't count */
+  let rows = l; try { rows = (only?.rows ?? l).filter((v) => !own.keep || own.keep(v, x)); if (own.by) rows = [...rows].sort((a, b) => num(a) - num(b)); const say = rows.length ? own.say(rows, x) : own.none; if (say && (!seen.fair(own.q) || (!rows.length && time.d && long > 8 * DAY && time.d.from < T() - DAY))) return undefined; return say ? { own, list, ...(only ? { narrowed: only.by } : {}), ids: rows.map((v) => v.$), say, to: own.text ? told(own, list, rows, s) : [] } : undefined; } catch { return undefined; }
 }
