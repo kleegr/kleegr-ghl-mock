@@ -14,7 +14,7 @@ const REMARK = [
   new RegExp(`^${LEAD}(?:all|everything|what|the only thing|the problem|the thing|the trouble) (?:i|we|they|he|she|you|it|is)\\b.* (?:is|are|was)\\b`), /^(?:it's|that's|there's|they're|we're|i'm|you're|he's|she's) /,
 ];
 /** Is it something he tells about them, and not which ones? "Half of them want to cancel anyway". */
-export const remark = (words: unknown): boolean => { const w = low(words); return w.split(' ').length > 2 && !/^\S+ (?:who|that|which|whose)\b/.test(w) && REMARK.some((r) => r.test(w)); };
+export const remark = (words: unknown): boolean => { const w = low(words); return w.split(' ').length > 2 && !/^\S+ (?:who|that|which|whose)\b/.test(w) && !/^(?:nobody|no one) (?!answers|calls|wants|comes)\S+ (?:yet|back)(?: yet)?$/.test(w) /* "nobody asked yet", "nobody called back": that's which ones */ && REMARK.some((r) => r.test(w)); };
 
 const NOUN = 'customer|client|patient|tenant|guest|member|student|parent|donor|volunteer|person|guy|lady|man|woman|kid|family|appointment|meeting|visit|job|card|deal|lead|order|bill|invoice|payment|estimate|quote|price|task|to do|ticket|message|text|chat|call|review|paper|contract|file|thing|worker|rule|automation|post|page|form|booking|reservation|class|lesson|trip|house|car|loan|shift|party|event|contact';
 /** "The appointments", "my customers": things, and nobody's name. */

@@ -68,11 +68,12 @@ export class Work {
 
   private line: Promise<unknown> = Promise.resolve();
   /** One after the other, also when he cuts in while one is still at it. */
+  /** Somebody wants to know what was done, and for whom. */ ran?: (name: string, args: Args) => void;
   run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> {
     const dropped: Result = { ok: false, name: 'dropped', did: '', say: '', looks: false };
     // one after the other. But one that was called off, or whose business isn't here any more, may wait for an answer that never comes: it doesn't hold up the next ones
     const r = this.line.then(() => { if (!still()) return dropped; const who = this.host.store().visitor; let i: ReturnType<typeof setInterval> | undefined; const over = new Promise<Result>((ok) => { let n = 0; i = setInterval(() => { if ((signal.aborted || this.host.store().visitor !== who) && ++n > 2) ok(dropped); }, 200); }); return Promise.race([this.one(name, args, signal), over]).finally(() => clearInterval(i)); });
-    this.line = r.catch(() => undefined); return r;
+    this.line = r.catch(() => undefined); void r.then((x) => { if (x.ok) this.ran?.(name, args); }, () => undefined); return r;
   }
   private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
     if (name === 'record.delete' && /^(the |a |my |our |his |her |their |last |latest )*(message|text|text message|whatsapp|voice note|answer)$/i.test(String(given.what ?? '').trim()) && !/^(all|every\w*|both|\d+)\b/i.test(String(given.who ?? '')) && this.commands.has('message.delete')) return this.one('message.delete', { who: given.who ?? given.which, side: /\b(his|her|their)\b/i.test(String(given.what)) ? 'theirs' : undefined }, signal);      // one message, not the whole chat
