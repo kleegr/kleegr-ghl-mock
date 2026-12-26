@@ -10,7 +10,7 @@ import { ODD, SAID } from './lib/made.mjs';
 const names = readdirSync(new URL('../src/data/industries/made/shelf', import.meta.url)).map((f) => `own-${f.replace('.ts', '')}`), every = process.env.ODD ? ODD : [...SAID, ...names];
 const list = process.env.SAID ? [process.env.SAID] : process.env.TO ? every.slice(Number(process.env.FROM ?? 0), Number(process.env.TO)) : every.filter((_, i) => i % 7 === new Date().getDate() % 7);
 if (!process.env.PART && !process.env.SAID) {
-  const N = Math.min(14, list.length), outs = await Promise.all([...Array(N).keys()].map((i) => new Promise((done) => execFile(process.execPath, [process.argv[1]], { env: { ...process.env, PART: `${i}/${N}` }, maxBuffer: 1 << 26 }, (e, o) => done(o))))); let r = 0, w = 0;
+  const N = Math.min(14, list.length), outs = []; let nr = 0; /* six at a time: fourteen don't fit in the memory */ const run = async () => { while (nr < N) { const i = nr++; outs[i] = await one(i); } }, one = (i) => new Promise((done) => execFile(process.execPath, [process.argv[1]], { env: { ...process.env, PART: `${i}/${N}` }, maxBuffer: 1 << 26 }, (e, o) => done(o))); await Promise.all(Array.from({ length: 6 }, run)); let r = 0, w = 0;
   for (const o of outs) { const m = o.match(/made: (\d+) right, (\d+) wrong/); r += Number(m?.[1] ?? 0); w += Number(m?.[2] ?? 1); process.stdout.write(o.split('\n').filter((l) => !/^made:/.test(l) && l).map((l) => l + '\n').join('')); } console.log(`businesses made on the spot: ${r} right, ${w} wrong`); process.exit(w ? 1 : 0);
 }
 const R = Date, off = +new R(2026, 11, 30, 11, 0, 0) - R.now();
