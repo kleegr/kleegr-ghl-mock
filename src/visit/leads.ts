@@ -45,7 +45,8 @@ import { leans } from './leans';
 import { finds } from './finds';
 import { newsOf, type News } from './news';
 import { left as open_, names_, type Claim } from './gate';
-import { things } from '@/tools/things';
+import { AROUND, orderLeft } from './orders';
+import { last } from '@/tools/which';
 import { customer, standsWith, whereIs, type Where } from './where';
 import { english } from './yiddish';
 import { bestOf } from './best';
@@ -112,15 +113,9 @@ const MAKES = /^(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|ins
 export interface Follow { /** He said what he does: his trade, and how he calls himself. */ business: (key: string, word: string) => void; /** "More", "next", "what else?". false: the idea has nothing for that. */ more?: () => boolean | void; /** What he needs, understood out of a half sentence: the idea shows it itself (true), or it happens above. */ needs?: (place: Place, words: string) => boolean; /** His words first. true: the idea did it itself. */ hears?: (words: string) => boolean; /** An order or a page that isn't the idea's: what the idea was in the middle of ends. */ other?: () => void; /** When it did something last that "take that back" can take back (performance.now()). His own order after it goes back first. */ did?: () => number }
 /** A question about what is: it's answered with the real page, whatever the idea would do about it. */
 /** He wants to see something, and what goes along with that. */
-const SHOWS = /\b(?:show(?:s|ing)?(?: me| us)?|see|open(?: up)?|go(?: over)? to|take me to|bring(?: me| up)?|pull up|look(?:ing)?(?: at| like)?|give me|let me|let's|want|need|would like|like|can (?:i|you|we)|could (?:i|you|we)|what about|how about|what is|what's|where is|where are|where's|do you (?:guys )?(?:have|do|make)|you have|is there|does (?:it|kleegr)|where do i)\b/i, AROUND = /^(?:page|screen|part|side|section|tab|thing|things|stuff|all|everything|also|too|first|next|then|now|again|back|only|it|that|this|them|one|ones|whole|full|list|more|some|any|or|other|new|kleegr|system|software|work|works|manage|managing|handle|handling|run|running|organize|tell|about|better|good|quick|little|here|which|what|where|how|when|who|they|he|she|you|your)$/;
+const SHOWS = /\b(?:show(?:s|ing)?(?: me| us)?|see|open(?: up)?|go(?: over)? to|take me to|bring(?: me| up)?|pull up|look(?:ing)?(?: at| like)?|give me|let me|let's|want|need|would like|like|can (?:i|you|we)|could (?:i|you|we)|what about|how about|what is|what's|where is|where are|where's|do you (?:guys )?(?:have|do|make)|you have|is there|does (?:it|kleegr)|where do i)\b/i;
 /** What people in his trade are called, and the trade itself: "a mortgage broker with six loan officers". */
 const TRADES_ = (): RegExp[] => { const l = `${nowIndustry()?.label ?? ''} ${Object.values(HIS).join(' ')}`.toLowerCase().match(/[a-z]{4,}/g) ?? []; return [new RegExp(`\\b(?:${[...new Set(l)].join('|')})s?\\b`, 'i'), CALLS]; };
-/** What orders are made of (tools/order.ts), and his words for the things in there. */
-const DOES = /\b(?:move|put|make|change|turn|switch|delete|remove|give|send|open|take|mark|tag|label|add|create|write|text|tell|call|e-?mail|book|cancel|copy|rename|close|sort|sign|charge|bill|invoice|remind|ask|bring|push|let|pay|paid|won|lost|done|finish(?:ed)?|show|clear|hire|as|owes?|unread|swap|find)\b/i;
-/** Why he wants it, said in one breath with it. And how a message is put: "tell him THAT I'm late". */ const WHY = /\b(?:because )?i(?:'m| am) (?:sick|not feeling (?:good|well)|not coming in|stuck)\b|\b(?:at once|gonna|dollars|bucks|percent|nice|right away|quickly|out|off|down|up)\b/i, LATE_ = /\b(?:late|later|behind|running|gonna be|stuck|earlier|back)\b/i, SAYS_ = /\b(?:that|to say|saying|it's|know)\b/i;
-export const orderClaim = (words: string, l: { name: string; args: Record<string, unknown> }[]): Claim => { const says = l.map((o) => Object.values(o.args).join(' ')).join(' '); return { knows: [DOES, SHOWS, WHY, ...things.map((x) => x.says), ...(/^message\./.test(l[0]?.name ?? '') ? [SAYS_] : []), ...(l[0]?.name === 'calendar.shift' ? [LATE_] : [])], also: AROUND, says: `${says} ${l.map((o) => o.name.replace(/[.-]/g, ' ')).join(' ')}`, who: [says], when: names_(words, says), him: /^(?:take\.back|business\.look)$/.test(l[0]?.name ?? '') || named(says, words) }; };
-/** Somebody he named himself stands in it: then "her bill" is hers. */
-const named = (says: string, words: string) => S().contacts.some((c) => [c.lastName, c.firstName].some((n) => n && n.length > 2 && says.includes(n) && words.includes(n))) || S().users.some((u) => says.includes(u.name.split(' ')[0]) && words.includes(u.name.split(' ')[0]));
 const NEWBIZ = /\b(?:business|company|store|shop|for a living|factory|office)\b|^\W*(?:no|not|actually|i also|we also|my other)\b|\bi (?:don'?t|do not) (?:do|have|sell|fix)\b/i;
 const FACT = /^(?:(?:and|so|ok(?:ay)?|now|nu|hey|tell me|show me|let me see|i want to (?:see|know))[, ]+)*(?:who|whom|who's|which|how (?:much|many))\b/i;
 /** He wants the last thing undone. "No, put them back" too: until Dec 25, 7 PM that opened a page called "Put in". */
@@ -263,7 +258,7 @@ export class Leads implements Lead {
     return words.replace(/^(\W*(?:(?:and|so|but|nu|okay)[, ]+)*)((?:what|where)(?:'?s| is|'?re) )(?:he|she)\b/i, `$1$2${this.man}`).replace(/^(\W*(?:(?:and|so|but|okay|please|now)[, ]+)*(?:give|send|text|tell|call|ask|put|move|let|remind) )(?:him|her)\b/i, `$1${this.man}`);
   }
   /** An order he gives: whom, which, when and how much stand in what it will do, and every other word belongs to orders. "Put Klein by Yossi instead" with Luis in it isn't his order. */
-  sure(words: string, l: { name: string; args: Record<string, unknown> }[]): boolean { return this.sure_('order', words, orderClaim(words, l)); }
+  sure(words: string, l: { name: string; args: Record<string, unknown> }[]): boolean { const a = !!(this.whom ?? this.shown ?? this.man), l_ = orderLeft(words, l, { it: a || last.ids[last.key]?.length === 1, them: them().length > 0 || (last.ids[last.key]?.length ?? 0) > 1 }); if (l_.length && this.led) this.log('not sure', `order: ${l_.join(', ')}`); return !this.led || !l_.length; }
   /** "Send her the bill", "mark it paid", "call him": whoever it was about last, by name, so no order takes the place's own example. */
   byName(w: string): string {
     const id = this.whom ?? this.shown, c = id && S().contacts.find((x) => x.id === id); if (!c || S().contacts.some((x) => x.lastName && x.lastName.length > 2 && new RegExp(`\\b${x.lastName.replace(/[^A-Za-z' -]/g, '')}\\b`).test(w))) return w; const who = `${c.firstName} ${c.lastName}`.trim();
