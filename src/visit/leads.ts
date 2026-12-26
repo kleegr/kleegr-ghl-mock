@@ -35,7 +35,8 @@ import { senses, type Sensed } from './senses';
 import { whose } from './whose';
 import { leans } from './leans';
 import { finds } from './finds';
-import { whereIs, type Where } from './where';
+import { newsOf, type News } from './news';
+import { standsWith, whereIs, type Where } from './where';
 import { english } from './yiddish';
 import { bestOf } from './best';
 import { connects, places, type Place } from './walk.hears';
@@ -176,6 +177,8 @@ export class Leads implements Lead {
     if (wishes(w) || ORDER.test(w)) f.other?.(); if (this.trade && !walk.at.on) walk.begins({}); return undefined;
   }
   /** The customer it was about last: "and what does he owe?" */ private whom: string | undefined;
+  /** "Klein paid", "tell him yes" (news.ts): it's done, what follows from it too, and one sentence says what came of it. */
+  private happens(x: News) { this.real = now(); this.whom = x.who.id; const who = `${x.who.firstName} ${x.who.lastName}`.trim(), open: [string, Record<string, string>] = ['contact.open', { who }], says = () => standsWith(x.who, x.asks); this.led?.other?.(); walk.begins_(); walk.finds({ path: x.path, line: '', n: 9, does: x.runs.length ? { runs: x.runs, says: x.says, half: x.half, or: { open, says } } : { runs: [open], says: x.says } }); this.walks(); }
   /** "Where is Klein holding?": that page, and one sentence about it (where.ts). */
   private answers(q: Where) { this.real = now(); this.whom = q.who ?? this.whom; if (q.who) leans.to(q.asks === 'money' ? 'owe' : q.asks === 'when' ? 'day' : q.asks === 'said' ? 'talk' : 'stand', 2); this.led?.other?.(); walk.begins_(); walk.finds({ path: q.path, line: q.line, n: 9, ...(q.first ? { first: q.first } : {}), ...(q.who ? { opens: [q.asks === 'said' ? 'message.read' : 'contact.open', { who: q.name }] as [string, Record<string, string>] } : {}) }); this.walks(); }
   /** The same for an idea's own paper, by finger too: his words, the page opens, and the sentence comes back. She says it when she's on. '' = nobody is asked about. */
@@ -374,7 +377,7 @@ export class Leads implements Lead {
   /** What he said since his last answer. */
   private fresher(all: string) { return plain(this.used && all.startsWith(this.used) ? all.slice(this.used.length) : all); }
   private take(words: string, id: string | null): boolean {
-    const heard = words.trim().slice(-220), yid = heard && this.now_ !== 'form' && this.now_ !== 'call' && !pace.hears(heard) ? english(heard) : undefined, w = yid ?? heard, walks = this.now_ === 'walk'; this.yid = yid; if (yid) this.log('in Yiddish', yid); if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q = whereIs(w, this.whom); if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } }
+    const heard = words.trim().slice(-220), yid = heard && this.now_ !== 'form' && this.now_ !== 'call' && !pace.hears(heard) ? english(heard) : undefined, w = yid ?? heard, walks = this.now_ === 'walk'; this.yid = yid; if (yid) this.log('in Yiddish', yid); if (w && this.now_ !== 'form' && this.now_ !== 'call' && this.now_ !== 'close') { const q = whereIs(w, this.whom); if (q && (this.led || walk.at.on)) { this.log('asks about somebody', `${q.name} ${q.asks}`); this.took(words, id); this.answers(q); return true; } const x = !q && this.led && this.trade ? newsOf(w, this.whom) : undefined; if (x) { this.log('news about somebody', `${x.kind} ${x.who.firstName} ${x.who.lastName}`); this.took(words, id); this.happens(x); return true; } }
     if (w && this.now_ !== 'form' && this.now_ !== 'call' && lost(w) && !(this.led && !asksHow(w) && !/\b(?:mean|understand|clear|(?:are|r) you|explain|get it|for me|confus\w+|lost me)\b|^(?:it'?s|this is|that'?s|it is)(?: \w+){0,2} complicated\W*$/i.test(w) && (this.sense(w)?.sure ?? 0) >= 1.6) && !wishes(w) && !(walk.at.on && page(w))) { this.took(words, id); this.plain_(false, this.led && asksHow(w) ? HOW[idea] : ''); return true; }
     if (w && HOME.test(w) && !NOT.test(w) && !/\bdemo\b.{0,12}\b(?:data|system|version)\b/i.test(w) && (walks || this.now_ === 'his') && walk.at.on) { this.took(words, id); void this.close(); return true; }
     if (w && this.led && this.now_ !== 'form' && this.now_ !== 'call') { const y = this.follow(w, words, id); if (y !== undefined) return y; if (this.claims_(w, words, id)) return true; }

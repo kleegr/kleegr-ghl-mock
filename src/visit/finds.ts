@@ -8,7 +8,7 @@ import { useStore } from '@/store/useStore';
 import { OWN } from './walk.own';
 import type { Place } from './walk.hears';
 
-export interface Found { path: string; /** The order that opens it there. */ opens?: [string, Record<string, string>]; /** Said before it. */ first?: string; /** What happens there first: a customer asks exactly that, the rule of his runs, or it's a place of the walk. */ does?: { asks?: { q: string; a: string }; rule?: string; place?: Place }; /** One true sentence, at most ten words. */ line: string; /** What lights up on that page. */ ring?: { id: string; text: string }; /** How well it fits: 1 and more is his own word. */ n: number; /** One of the lists or answers of his own trade, and no name of ours that only has the same word in it. */ list?: boolean }
+export interface Found { path: string; /** The order that opens it there. */ opens?: [string, Record<string, string>]; /** Said before it. */ first?: string; /** What happens there first: a customer asks exactly that, the rule of his runs, or it's a place of the walk. */ does?: { asks?: { q: string; a: string }; rule?: string; place?: Place; /** Orders with somebody's name (news.ts): what they came to is asked afterwards, and when one can't be done his page opens. */ runs?: [string, Record<string, string>][]; says?: () => string; half?: () => string; or?: { open: [string, Record<string, string>]; says: () => string } }; /** One true sentence, at most ten words. */ line: string; /** What lights up on that page. */ ring?: { id: string; text: string }; /** How well it fits: 1 and more is his own word. */ n: number; /** One of the lists or answers of his own trade, and no name of ours that only has the same word in it. */ list?: boolean }
 /** Different words for one thing: what he says, and what it's called in there. */
 const SAME: string[][] = [
   ['coi', 'certificate'], ['renewal', 'policy'], ['claim', 'accident'], ['audit', 'letter'], ['rate', 'lock'], ['appraisal', 'appraiser'], ['preapproval', 'approval', 'letter'], ['processor', 'processing', 'bank'], ['realtor', 'agent'],
@@ -36,7 +36,7 @@ export const listLine = (many: string, n: number): string => (ODD.test(many) || 
 const IS = /(?:er|or|ist|ant|ian|ic|man|lady|super|secretary|nurse|coach|agent|boss|driver|helper)$/i;
 /** Where it stands in his Kleegr, the best one. */
 export function finds(words: string): Found | undefined {
-  if (/\b(?:don'?t|do not|didn'?t|not) (?:really )?(?:need|want|like|care)\b/i.test(words.replace(/[’`]/g, '\'')) || /^\W*(?:good|have a) (?:good |nice |great )?(?:night|morning|day|evening|afternoon|week)\b/i.test(words)) return undefined;
+  if (/\b(?:don'?t|do not|didn'?t|not) (?:really )?(?:need|want|like|care)\b|^(?:i'?m|we'?re|it'?s|that'?s|i am|this is) not (?:an?|the)\b/i.test(words.replace(/[’`]/g, '\'')) || /^\W*(?:good|have a) (?:good |nice |great )?(?:night|morning|day|evening|afternoon|week)\b/i.test(words)) return undefined;
   const s = S(), k = nowIndustry()?.key ?? s.plan.kit ?? '', mine = [...new Set(bag(words))].filter((w) => !COMMON.has(w)); if (!k || !mine.length || mine.length > 6) return undefined;
   const l: { n: number; f: () => Omit<Found, 'n'> }[] = [], add = (n: number, f: () => Omit<Found, 'n'>, name: string) => { const x = fits(mine, name); if (x > 0) l.push({ n: x + n, f }); };
   const o = OWN[k]; if (o) add(0.25, () => ({ path: '', does: { place: 'own' }, line: '', list: true }), `${o.name} ${o.rule}`);
