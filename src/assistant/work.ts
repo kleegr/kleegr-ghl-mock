@@ -35,6 +35,8 @@ export function named(args: Args, needs: Record<string, string> = {}): Args {
 }
 /** Here his words are the thing itself, not which one: a new task may be called "They want a second key". */
 const MAKES = /\.(make|add|new|write|start|try|import|ask|note|talk)$|^(ask|business|screen|page|lead|knowledge|fact|canvas|demo|brand|word|program|theme|calc|message\.comes-in|customer|call)\b/;
+/** "Everybody wants to be first" isn't "Everybody to First": what somebody wants, needs or has to do is told, and nothing moves for it. "I want", "we need to" and "you have to" stay orders. */
+const WANTS = /^\W*(?:(?:and|so|but|nu|oy|listen|yes|no)[, ]+)*(?!(?:i|we|you|please|can|could|tell|remind|text|call|send|write|ask|move|put|mark|give|make|cancel|show|book|delete|take|find|email|message|what|who|which|if|when)\b)(?:[\w'.-]+ ){1,4}?(?:wants?|needs?|has|have|likes?|loves?|hates?|tries|try|refuses?|promised|forgets?|forgot|used|is supposed|are supposed|got) to (?:be|go|get|have|do|know|come|pay|see|wait|sign|work|talk|take|buy|sell|call|eat|sit|stay|leave)\b/i;
 /** "The third one", said on one of his lists, is a line of THAT list. "A line" alone counted through all the lists there are, and the first one lost its third line (Dec 25, `node scripts/check-lines.mjs`). */
 const lineOf = (name: string, given: Args, path: string, lists: { id: string; many: string }[]) => (/^record\.(delete|change)$/.test(name) && (given.who || given.which) && kindOf(given.what) === 'line' ? lists.find((l) => path.startsWith(`/lists/${l.id}`)) : undefined);
 export class Work {
@@ -137,7 +139,7 @@ export class Work {
     this.host.patch(undo(l.list, this.host.store())); built.back(l.list); plan.back(l.list); return { ok: true, name: 'take.back', did: `taken back. It all stands the way it was before "${l.did.split(/(?<=\D)\.\s/)[0].replace(/\.$/, '')}"`, say: '', looks: false };
   }
   /** What he ordered, when it's plain enough to be done at once, without the brain (tools/order.ts). */
-  order(words: string): Order[] | undefined { const o = orderOf(words, this.ctx(new AbortController().signal, { before: {}, stop: false, had: false }), { path: this.host.path() }); return o?.every((x) => this.has(x.name)) ? o : undefined; }
+  order(words: string): Order[] | undefined { if (WANTS.test(words)) return undefined; const o = orderOf(words, this.ctx(new AbortController().signal, { before: {}, stop: false, had: false }), { path: this.host.path() }); return o?.every((x) => this.has(x.name)) ? o : undefined; }
   /** Goes there once more and circles it. Nothing is done twice, nobody gets the same text again. */
   async again(): Promise<boolean> { const l = this.last; if (!l || this.busy) return false; await this.open(l.path); return l.point ? Hand.ring(l.point) : true; }
   forget() { forgetThem(); this.past = []; this.last = undefined; this.missed = false; }
