@@ -1,3 +1,4 @@
+import { question } from './mean';
 import { Ear } from './ear';
 import { ask, Brain, type AskFail } from './brain';
 import { asking, whatIf } from './asks';
@@ -38,6 +39,8 @@ export interface Options { trade?: (does: string) => string | undefined; fresh: 
 /** What stands on the card when the voice can't be reached. The only ready sentences in here. */
 /** What couldn't be done, for somebody who gets asked nothing: the first true sentence of it, without the question behind it. */
 const plainNo = (say: string): string => { const s = say.split(/(?<=[.!?])\s+/).map((y) => y.trim()).find((y) => y && !/\?$/.test(y) && !/[{}"]|\b(?:command|field|record|args?)\b/i.test(y)) ?? ''; return s && s.split(' ').length < 14 ? s : "That one I can't do here. Say it another way."; };
+/** Commands that take something away from him. */
+const TAKES = /^(?!canvas|turn|take)[a-z]+\.(?:delete|lost|cancel|take|remove|void|refund|stop|take-down|move-day|merge|drop)$/;
 const TALE = /^\W*(?:(?:and|so|but|nu|oy|listen)[, ]+)*(?:i|we|he|she|they|my \w+) (?:just |once |always |even |really )*(?:lost|had|paid|sold|told|gave|sent|took|broke|quit|made|left|forgot|missed|lose|losing|used to|didn'?t|never)\b(?!.*\b(?:put it|mark it|so (?:move|text|call|send|make|cancel|put))\b)/i;
 const WHY: Record<string, string> = { mic: 'The microphone is closed. Allow it, then press again.', off: "The voice isn't on right now. Everything here works by hand.", device: "The voice isn't on right now. Everything here works by hand.", day: "That's all the talking for today. Everything here works by hand.", money: "The voice isn't on right now. Everything here works by hand.", voice: "The voice didn't come. Press once more.", net: 'The line is slow. Press once more.' };
 /** Nobody talks and nobody presses: after this the line closes, and after the second one the next person can come. */
@@ -272,7 +275,7 @@ export class Talk {
         if (x.name === 'crowd.ask' && me.jobs.some((j) => j.name === 'special.do')) { job.state = 'over'; continue; }        // that button asked them already
         if (/^message\./.test(x.name) && !x.args.channel && /whats ?app/i.test(said)) x.args.channel = 'whatsapp';
         this.amounts(x.args, `${known} ${did.join(' ')}`, x.name === 'house.change'); if (x.name === 'business.fit' && x.args.name && this.hisOwn(String(x.args.name))) delete x.args.name;
-        this.before?.(x.name); this.set({ hand: true }); const r = await this.work.run(x.name, x.args, me.ctl.signal, () => { if (job.dropped) return false; job.state = 'runs'; return true; }); job.state = 'over'; this.set({ hand: this.turns.some((y) => y.jobs.some((j) => j.state === 'runs')) }); if (my !== this.run) return; if (r.name === 'dropped') continue; this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say });
+        this.before?.(x.name); this.set({ hand: true }); /* he asked, and the thinking part wants to take something away for it: he's asked first */ const only = TAKES.test(x.name) && !x.args.sure && question(said.replace(/(?<=[a-z])(?=[A-Z][a-z']* )/g, '. ').split(/(?<=[.!?])\s+/).filter((y) => /\w/.test(y)).pop() ?? ''), r = only ? { ok: false, name: x.name, did: '', say: 'Nothing was changed. Should I do it?', yes: { name: x.name, args: x.args }, looks: false } as Awaited<ReturnType<typeof this.work.run>> : await this.work.run(x.name, x.args, me.ctl.signal, () => { if (job.dropped) return false; job.state = 'runs'; return true; }); job.state = 'over'; this.set({ hand: this.turns.some((y) => y.jobs.some((j) => j.state === 'runs')) }); if (my !== this.run) return; if (r.name === 'dropped') continue; this.o.log?.('do', { name: x.name, args: x.args, ok: r.ok, did: r.did || r.say });
         if (r.ok) {
           if (x.name === 'business.fit') { if (/before stays/.test(r.did)) this.memory.notes = []; this.memory.biz = Biz.name || this.memory.biz; this.memory.does = Biz.does; }
           this.memory.turns.push({ who: 'screen', text: `done: ${r.did}${r.unseen ? `. But he can't see it, ${r.unseen}: SHOW it now` : ''}` }); if (r.unseen) this.o.log?.('unseen', `${x.name}: ${r.unseen}`); if (!r.looks && x.name !== 'business.fit') { this.lastDone = performance.now(); this.set({ doing: r.did }); }

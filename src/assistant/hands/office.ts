@@ -4,6 +4,7 @@ import { thing } from '@/tools/things';
 import { ahead, choose, days, None } from '@/tools/which';
 import { useStore } from '@/store/useStore';
 import { stepMeant } from '@/tools/step';
+import { peopleIn } from '@/tools/inLists';
 import { newAmount } from '@/tools/amount';
 import { useCanvas } from '@/canvas/state';
 import { excel } from '@/modules/contacts/excel';
@@ -79,7 +80,7 @@ export const commands: Command[] = [
       await press('Close').catch(() => {}); return said(c.store().contacts.length - was);
     } },
   { name: 'contact.open', does: 'opens one customer with everything about him', needs: { who: 'name' }, screen: '/contacts', looks: true,
-    async run(a, c) { const p = c.find(str(a.who)); await focus(c, 'contact', p.id, { text: fullName(p) }); const v = visits(c, p)[0], o = c.store().opportunities.find((x) => x.contactId === p.id && x.status === 'open'); return { did: `${fullName(p)} is open. Came from ${p.source}. ${v ? `Next: ${v.title}, ${at(v.startTime)}. ` : 'Nothing on the calendar. '}${o ? `Deal: ${dealLine(c, o.id)}` : 'No open deal'}` }; } },
+    async run(a, c) { let p: Contact; try { p = c.find(str(a.who)); } catch (e) { const l = peopleIn(str(a.who), c); if (l.length !== 1) throw e; p = l[0]; } /* "Ridgeline Warehouse": the one who asked for it, his own lists know */ await focus(c, 'contact', p.id, { text: fullName(p) }); const v = visits(c, p)[0], o = c.store().opportunities.find((x) => x.contactId === p.id && x.status === 'open'); return { did: `${fullName(p)} is open. Came from ${p.source}. ${v ? `Next: ${v.title}, ${at(v.startTime)}. ` : 'Nothing on the calendar. '}${o ? `Deal: ${dealLine(c, o.id)}` : 'No open deal'}` }; } },
   { name: 'contact.change', does: 'changes what stands about a customer', needs: { who: 'name', 'name?': 'new name', 'phone?': '', 'email?': '', 'city?': '', 'note?': '', 'messages?': 'no, when he should never get one again', 'reach?': 'how he wants it: only calls, by email, WhatsApp, no texts' }, screen: '/contacts',
     async run(a, c) {
       const p = c.find(str(a.who)), n = bare(str(a.name)).split(' '), extra: Record<string, string> = a.city && p.customFields.City !== undefined ? { City: str(a.city) } : {}, note = str(a.note);

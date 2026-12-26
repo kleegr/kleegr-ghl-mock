@@ -6,6 +6,7 @@ import { RANGE, range } from '@/tools/range';
 import { ahead, days } from '@/tools/which';
 import { at as standing, places } from '@/tools/nth';
 import { num } from './num';
+import { single } from './mean';
 import { meantAll } from './one';
 import { Problem } from './types';
 
@@ -47,7 +48,8 @@ export function which<T extends { id: string }>(k: Kind<T>, said: unknown): T[] 
   throw new Problem(!w ? `Which ${k.one}?` : got && k.pool.length ? `Right now there's no ${k.one} like that, all ${k.pool.length} ${k.many} looked at.` : /^\W*(all|every\w*|them|these|those)\W*$/i.test(w) ? `There are no ${k.many} here.` : k.size && k.pool.length && /\b(over|under|above|below|more than|less than|at least)\b[ $]*[\d,.]+/i.test(w) ? `None of the ${k.pool.length} ${k.many} is ${w.match(/\b(over|under|above|below|more than|less than|at least)\b[ $]*[\d,.]+ ?k?/i)![0].trim()}.` : `I don't see ${/\b(all|every\w*)\b/i.test(w) ? 'any like that' : `"${w}"`} in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`);
 }
 /** The same, but nothing is a good answer too. */
-export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] {
+export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] { const l = found(k, said); if (l.length > 1 && single(said)) throw new Problem(`Which one? There's ${l.slice(0, 3).map((x) => k.name(x)).join('; ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}.`); return l; }
+function found<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   let w = plain(said); if (!w.trim()) return [];
   if (/^ (them|those|these|it|that one|this one|the same( ones?)?)( (two|three|four|five|ones?))? $/.test(w)) { const was = (k.pool.some((x) => fresh.includes(x.id)) ? fresh : last.get(k.many) ?? []).map((id) => k.pool.find((x) => x.id === id)).filter((x): x is T => !!x); if (was.length) return was; }
   // "half of them", "half of the late ones": what stands behind it has to be a kind of them, every word. "Half of them want to cancel anyway" is something he tells
