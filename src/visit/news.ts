@@ -37,6 +37,8 @@ const visit = (c: Contact) => { const s = S(); return s.visits.filter((v) => (v.
 const deal = (c: Contact) => S().opportunities.find((o) => o.contactId === c.id && o.status === 'open'), owes = (c: Contact) => S().invoices.filter((i) => i.contactId === c.id && i.status !== 'draft' && !i.voidAt && i.status !== 'paid' && dueOf(i) > 0);
 const when = (t: string) => `${dayName(new Date(t))} at ${clock(new Date(t))}`;
 
+/** "Klein paid me $500", and he owes 245, or nothing: that isn't all of his bills. A part of a bill is for the thinking part. */
+function fitsSum(c: Contact, rest: string): boolean { const m = rest.match(/\$ ?([\d,]+(?:\.\d\d)?)|\b([\d,]+(?:\.\d\d)?|(?:a |one |two |three |four |five |six |seven |eight |nine |ten |twelve |fifteen |twenty |thirty |fifty )?(?:hundred|thousand|grand))\b/i); if (!m) return true; const n = Number((m[1] ?? m[2]).replace(/,/g, '')), due = owes(c).reduce((t, v) => t + dueOf(v), 0); return due > 0 && Math.abs(due - n) < 1; }
 function made(kind: string, c: Contact, rest: string, n: string): News {
   const who = full(c), f = c.firstName || n, v = visit(c), a = next(c), d = deal(c), due = owes(c), base = { who: c, kind, path: '/contacts', runs: [] as Order[], says: () => standsWith(c, 'where', n), asks: 'where' as Asks };
   switch (kind) {
@@ -75,7 +77,7 @@ function read_(words: string, last?: string): News | undefined {
   const him = last ? S().contacts.find((c) => c.id === last) : undefined, of = (t: string): Contact | undefined => { const x = t.trim().replace(/^(?:my (?:customer|client)|customer|client|mr|mrs|miss|ms|dr|reb|the)\.? /i, '').replace(/(?:'s)?(?: (?:job|loan|order|file|case|car|deal|project|kitchen|repair|family))*$/i, '').replace(/'s$/i, ''); return /^\p{Lu}/u.test(x) && x.split(' ').length < 4 ? customer(x) : undefined; };
   // somebody, and what's with him
   const s = SUBJ.test(w) && him ? { c: him, rest: w.replace(SUBJ, '').trim(), n: him.lastName || him.firstName } : (() => { const l = w.split(' '); for (let k = Math.min(4, l.length - 1); k > 0; k--) { const c = of(l.slice(0, k).join(' ')); if (c) return { c, rest: l.slice(k).join(' '), n: c.lastName || c.firstName }; } return undefined; })();
-  if (s) { const rest = s.rest.replace(/^(?:'s|has|have) (?=(?:paid|signed|cancel|agreed|approved|already|just|finally|not))/i, ''); const f = KINDS.find(([, r]) => r.test(rest)), k = f?.[0]; by = f?.[1]; if (k === 'when') return puts(s.c, rest, s.n); return k ? made(k, s.c, rest, s.n) : undefined; }
+  if (s) { const rest = s.rest.replace(/^(?:'s|has|have) (?=(?:paid|signed|cancel|agreed|approved|already|just|finally|not))/i, ''); const f = KINDS.find(([, r]) => r.test(rest)), k = f?.[0]; by = f?.[1]; if (k === 'when') return puts(s.c, rest, s.n); if (k === 'paid' && !fitsSum(s.c, rest)) return undefined; return k ? made(k, s.c, rest, s.n) : undefined; }
   // what should happen with him
   const m = PRON.test(w) && him ? w.replace(PRON, full(him)) : w, c = PRON.test(w) && him ? him : (() => { const y = m.match(/^\w+(?: (?:to|an?|the|money))? ((?:\p{Lu}[\p{L}'-]+ ?){1,3})/u); return y ? of(y[1]) : undefined; })(); if (!c || /\b(?:and|then) (?:send|text|call|tell|move|make|book|put|write|give|add)\b/i.test(m)) return undefined; const n = c.lastName || c.firstName, who = full(c);
   if (/^(?:send|write|make|give) .*\b(?:bill|invoice)\b/i.test(m)) return visit(c) ? made('done', c, '', n) : owes(c).length ? made('owes', c, '', n) : bill(c, n); if (/^(?:send|write|make|give) .*\b(?:price|quote|estimate)\b/i.test(m) && !/\d/.test(m)) return made('price', c, '', n);
