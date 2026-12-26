@@ -49,7 +49,7 @@ const top = () => Math.max(1500, high.deal ?? 0, high.bill ?? 0, high.paper ?? 0
 
 /** [asked back above this, never above this] */
 function bounds(kind: string): [number, number] {
-  const h = high[kind] ?? 0;
+  const h = kind === 'paper' ? Math.max(high.paper ?? 0, high.deal ?? 0, high.bill ?? 0) : high[kind] ?? 0; // a contract is as big as the price or the deal it's for
   if (kind === 'hours') return [Math.max(12, h * 1.5), Math.max(14, h * 1.5)];
   if (kind.startsWith('count:')) return h ? [Math.max(12, h * 3), Math.max(40, h * 8)] : [1e5, 1e5]; // a list he made himself has no usual number yet
   if (kind === 'ad') return [Math.max(150, h * 3), Math.max(1000, h * 10)];
