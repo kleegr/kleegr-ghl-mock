@@ -12,6 +12,8 @@ const NO = [
   'So tell him', 'Tell her', 'Tell them already', 'Call him back', 'He paid', 'She said yes', 'She can\'t this Friday', 'He quit', 'Send it to him', 'Move him over', 'Is it ready?', 'Why?', 'And the other one?',
   // what happened, and no order: a number of people, and something about them
   'Two guys called in sick', 'Five tenants moved out', 'Three teachers are out tomorrow', 'Two of them paid cash', 'Half my people left', 'Five people called today and I called nobody', 'We were closed two days last week', 'Two came broken', 'The customer pays for ten', 'Eight people for tonight and I have five', 'Two sinks broke this week', 'Everybody paid', 'Everything is lost', 'My business is slow in the winter', 'Yesterday I did nine, today two', 'I called K yesterday', 'K closed on his house',
+  // a whole sentence where a name belongs
+  'Text K that the bank said yes', 'Tell W that K paid', 'Make a price for K, eighteen hundred dollars',
   // his trade, with money or orders in it
   'I get people the money for a house', 'I collect for other companies', 'We take the money and send it on', 'People send me their bills and I fight them', 'I pay the rent and the phone company', 'I lend to contractors',
   // a trade in it, and it isn't his: a known business stays
