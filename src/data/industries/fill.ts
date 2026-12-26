@@ -22,14 +22,14 @@ const MORE: Record<string, More> = {
   'medical-dental': { off: ['Half a year again', 'half a year', 'Hi {first}, it\'s half a year again. What\'s better this time, morning or afternoon?'], coupon: ['New here, first visit', 'FIRST40', 'amount', 40], review: [3, 'Nice people. I sat there forty minutes before somebody called me in.'] },
   'real-estate': { off: ['A year in the house', 'a year in', 'Hi {first}, a year in the house already! Do you want to know what it\'s worth today?'], month: ['We look after your rental, a month', 185], coupon: ['Sell with us, the pictures are on us', 'PICTURES', 'amount', 350], review: [3, 'We got the house. But I heard about the other offer only in the evening.'] },
   retail: { off: ['New season, new size', 'last season', 'Hi {first}, new season, and they grew. Should we put the next size aside for you?'], month: ['White shirts for the school, a month', 336, 'Patricia'], review: [2, 'They said Tuesday, it came on Thursday, and nobody called me.'] },
-  'salon-spa': { off: ['Three months', 'quiet', 'Hi {first}, it\'s three months since the last wash. Bring it in until Tuesday, and it\'s ready before Shabbos.'], month: ['Wash and set, four times a month', 240], review: [3, 'It came out nice, but two days later than they told me.'] },
+  'salon-spa': { off: ['Three months', 'quiet', 'Hi {first}, it\'s three months since the last wash. Bring it in until Tuesday, and it\'s ready before the weekend.'], month: ['Wash and set, four times a month', 240], review: [3, 'It came out nice, but two days later than they told me.'] },
   'auto-repair': { off: ['Winter tires', 'winter tires', 'Hi {first}, they say snow next week, and your winter tires lie here. Which morning is good?'], review: [3, 'It\'s fixed. But the bill was $60 more than what I heard on the phone.'] },
   'law-firm': { off: ['Five years since the will', 'will', 'Hi {first}, five years since we wrote your will. A new house, a new grandchild? Then we should look at it once more.'], month: ['Questions all month, for the business', 500, 'Joel', 'Burich'], review: [3, 'Good lawyer. But until he calls back, that takes two days.'] },
   mortgage: { off: ['Rates came down', 'high rate', 'Hi {first}, the rates came down. With yours it could pay to look again. Should I run the numbers?'], month: ['We watch your credit report, a month', 19], review: [3, 'We closed. But I sent the same three papers twice.'] },
   restaurant: { off: ['Birthday next month', 'birthday', 'Hi {first}, somebody has a birthday next month! A table or a room? The cake is on us.'], month: ['Office lunch every Tuesday, a month', 1360, 'Joel', 'Patricia'], review: [3, 'The food is very good. But our table was for 7, and we sat down at half past.'] },
   'e-commerce': { off: ['Must be empty by now', 'refill', 'Hi {first}, the soap must be empty by now. The same again? Write "yes", and it goes out today.'], month: ['Soap, refill every month', 42], review: [2, 'One candle came broken. The new one is here now, but I had to write twice.'] },
   'marketing-agency': { coupon: ['Your first month', 'START200', 'amount', 200] },
-  'travel-agency': { coupon: ['Booked before Purim', 'PURIM50', 'amount', 50] },
+  'travel-agency': { coupon: ['Booked before March', 'EARLY50', 'amount', 50] },
 };
 
 export const moreOf = (x: Industry): More => x.more ?? MORE[x.key] ?? {};

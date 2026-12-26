@@ -24,6 +24,7 @@ const ASK: [Asks, RegExp][] = [
   ['when', /^when (?:is|are|does|do|did|will) (?:we |they |i |somebody |the guys? )?(?:(?:go(?:ing)?|com(?:e|ing)|be|get) (?:to |at )?)?(.+?)(?: (?:com\w+|scheduled|booked|set|done|ready|finished|go\w*|get\w*))?$/i], ['when', /^(?:is|are) (.+?) (?:scheduled|booked|on the calendar|coming)\b/i],
   ['who', /^who (?:has|is on|is doing|does|takes care of|goes to|is going to|is at|is with|works on|is handling)(?: the)? (.+?)(?: (?:job|now))?$/i],
   ['done', /^(?:is|are|did|was|has|have) (.+?) (?:already |all )?(?:done|finish\w*|ready|closed|through|sign\w*|picked up)\b/i],
+  ['where', /^what(?:'?s| is| are) (.+?) (?:doing|up to|working on)(?: (?:now|today|right now))?$/i],
   ['where', /^where(?:'s| is| are|'re| does| do)? (?:we )?(?:with )?(.+?)(?: (?:hold\w*|stand\w*|at|up to|now|right now|with|today|holding at|holding now|stuck))*$/i], ['where', /^(?:what'?s|what is|vos iz|vus iz)(?: (?:going on|happening|new|doing|up|the (?:status|story|situation|update|progress)))? (?:with|of|on|about|by|mit) (.+?)$/i], ['where', /^(?:the )?(?:status|update|progress|news) (?:of|on|about|for|with) (.+?)$/i], ['where', /^(?:how'?s|how is|how are|how far(?: along)? (?:is|are))(?: we with)? (.+?)(?: (?:doing|going|coming(?: along)?|holding|moving))?$/i],
   ['where', /^(?:tell me about|what do (?:you|we) (?:know|have) (?:about|on)|everything (?:about|on)|anything (?:about|on|new with)|what about|how about|open|pull up|find|look up|show me|see) (.+?)$/i],
 ];
@@ -80,7 +81,7 @@ export function whereIs(words: string, /** Who was it about just now: "and what 
   if (!asks) { const one = strip(w); if (one.split(' ').length < 3 && one === one.replace(/[^\p{L}' -]/gu, '') && /^\p{Lu}/u.test(one) && !THING.test(one)) { const c = customer(one); if (c && [low(c.lastName), low(full(c))].includes(low(one))) return about(c, 'where', name_(one, c)); } return undefined; }
   if (/^(?:he|she|him|her|they|them|it|that|that one|this one)$/i.test(name) && last) { const c = S().contacts.find((x) => x.id === last); if (c) return about(c, asks, c.lastName || c.firstName); }
   if (!name || name.split(' ').length > 3) return undefined; const u = man(name), c = customer(name); if (u && (!c || low(c.lastName) !== low(name))) { const x = standsMan(u, asks); return { man: u.id, name: u.name, asks, ...x }; } if (c) return about(c, asks, name_(name, c));
-  if (THING.test(name) || THING.test(plain(name)) || !/^\p{Lu}/u.test(name) || !nowIndustry() || isPage(name)) return undefined;      // a name nobody has in here: he sees how it would be
+  if (new RegExp(`\\bthe ${name.replace(/[^\p{L}' -]/gu, '')}\\b(?! (?:family|lady|job|house))`, 'iu').test(words) || THING.test(name) || THING.test(plain(name)) || !/^\p{Lu}/u.test(name) || !nowIndustry() || isPage(name)) return undefined;      // a name nobody has in here: he sees how it would be
   const like = best(S().contacts.filter((x) => x.lastName && S().opportunities.some((o) => o.contactId === x.id && o.status === 'open'))); return like ? { ...about(like, asks), first: `${name} isn't in this demo, so take ${like.lastName}.` } : undefined;
 }
 const name_ = (said: string, c: Contact) => (low(said) === low(c.firstName) ? c.firstName : c.lastName || c.firstName);

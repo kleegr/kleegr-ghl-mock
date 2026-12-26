@@ -188,6 +188,7 @@ const next = (): Place | undefined => { while (now.queue.length) { const p = now
 /** What he named last, and when. */ let wanted: Place[] = [], wantedAt = -1e9;
 /** So long a page he asked for stands there by itself, before anything happens on it. */ const LOOKS = 2600;
 /** Office people don't drive out and have no borrowers: "I have one bookkeeper" makes nobody an electrician. */ const OFFICE = /\b(?:book ?keeper|secretar\w+|accountant|receptionist|office manager|cleaning lady)\b/i;
+let mine = '';
 export const walk = {
   /** He saw the six best of his trade. */
   get built(): boolean { return !now.guest && now.seen.length > 1 && bestOf().every((b) => now.seen.includes(b.key) || now.no.includes(b.key)); },
@@ -204,7 +205,7 @@ export const walk = {
     named = now.named.includes(k); now.his = named; now.named = now.named.filter((x) => x !== k); const to = (named ? s.page?.() : undefined) ?? s.at(); if (to) await stand(to); if (my !== turn) return true; now.seen.push(k);
     // he asked for that page: it stands there by itself first, and he hears what it is. What happens on it comes after
     const alone = named && now.row < 2; if (alone && manner.goes /* an idea under the desktop leads: one sentence, about what happens there */) { await Promise.all([silent ? undefined : say(plainly(to)), sleep(LOOKS * pace)]); if (my !== turn) return true; }
-    const did = await s.does?.(hands(my)).catch(() => undefined); if (my !== turn) return true; if (now.row > 0) now.row--; now.busy = false; const line = did || ((alone && manner.goes) || !to ? '' : plainly(to)); useBest.setState({ line, busy: false }); if (line && !silent) await say(line); return true;
+    const did = await s.does?.(hands(my)).catch(() => undefined); if (my !== turn) return true; if (now.row > 0) now.row--; now.busy = false; const his_ = did ? mine : ''; mine = ''; const line = his_ || did || ((alone && manner.goes) || !to ? '' : plainly(to)); useBest.setState({ line, busy: false }); if (line && !silent) await say(line); return true;
   },
   /** Any other page of his Kleegr, by its address: it stands there, and one sentence says what it is. */
   async page(path: string, line: string): Promise<boolean> { const my = ++turn; Object.assign(now, { on: true, busy: true, rests: false }); const ok = await stand(path); if (my !== turn) return true; now.busy = false; useBest.setState({ key: undefined, line, busy: false }); if (ok) await say(line); return ok; },
@@ -213,6 +214,8 @@ export const walk = {
     if (!now.on || now.guest) return false; const g = (k: Place) => { now.given[k] = words; return walk.first([k]); };
     if (knows('team.set') && team(words) && !OFFICE.test(words) && !now.given.team) return g('team'); if (!(plain && has) && stepsIn(words).length > 1 && knows('board.step')) return g('steps'); const t = todayIn(words); if (t && !(plain && !t.sheets && !t.few && !t.whatsapp)) return g('today'); if (plain) return false; const h = hurts(words); return !!h && walk.first([h]);
   },
+  /** The sentence for what comes now, when the thinking part has one that ends HIS trouble in his own words. Something really has to happen there, else nobody says it. */
+  says(t: string) { mine = t.length < 110 && t.split(/\s+/).length < 15 && !/[?\d]|\b(?:always|never|guarante\w*|every time|100)\b/i.test(t) ? t.trim() : ''; },
   /** His own word stands in there: that comes now. */
   finds(f: Found) { now.found = f; walk.first([f.does?.place ?? 'found']); },
   /** It's on, whoever began it. */
