@@ -49,8 +49,9 @@ export function usePage(): Page {
   // what a pressed button is for, and why it can't talk or hear: for a while
   const [tap, setTap] = useState(''); useEffect(() => { if (!tap) return; const t = setTimeout(() => setTap(''), 8000); return () => clearTimeout(t); }, [tap]); useEffect(() => { setTap(''); }, [at.line, show.line]);
   const [why, setWhy] = useState(''); useEffect(() => { setWhy(at.note); if (!at.note || /^(?:mic|loud|device)$/.test(at.why)) return; const t = setTimeout(() => setWhy(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
+  /* a long one of an act is read sentence by sentence: the one that's on */ const told = show.line.length > 120 ? (at.line && show.line.includes(at.line) ? at.line : '') : show.line;
   const said = useRef(''); if (show.line) said.current = show.line; /* what the act said is no answer */
-  const quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || show.line || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== why && at.line !== said.current ? at.line : '');
+  const quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || told || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== why && !said.current.includes(at.line) ? at.line : '');
   const line = words || (signs ? 'Take your time. I\u2019m right here.' : show.state === 'off' && !talking ? 'Hi! What do you want to see?' : show.state !== 'plays' ? why : '');
   // nobody hears it: it moves as long as one reads
   const spoke = useRef(0), [reads, setReads] = useState(false); useEffect(() => { const ms = words ? 500 + words.split(/\s+/).length * 230 : 0; spoke.current = performance.now() + ms; setReads(!!ms); if (!ms) return; const t = setTimeout(() => setReads(false), ms); return () => clearTimeout(t); }, [words]);
