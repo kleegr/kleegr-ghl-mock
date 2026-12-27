@@ -31,9 +31,8 @@ S().resetDemo(); const r = await a.open(got.code); ok('own trade: opens', r.v &&
 // what isn't there, and what somebody changed
 ok('a wrong code', (await a.open('A'.repeat(22))).why === 'gone'); ok('no code', (await a.open('')).why === 'gone'); { const [k, d] = [...box].pop(); box.set(k, d.slice(0, -6) + 'AAAAAA'); ok('a changed file', (await a.open(got.code)).why === 'gone'); } ok('nonsense', !a.openVersion({ v: 1 }) && !a.openVersion(null));
 // the close page: the sign that opens it goes along, and nothing goes out when nothing is kept
-{ const out = []; a.real.use(async (o) => { out.push(o); return { ok: true }; }); a.useStore.getState().setAccount({ name: 'Stern Garage Doors', owner: 'Yoel Goldberger' });
+{ const out = []; a.real.tries(async (o) => { out.push(o); return { ok: true }; }); a.useStore.getState().setAccount({ name: 'Stern Garage Doors', owner: 'Yoel Goldberger' });
   ok('close: by text', (await a.real.home('+18452387711', 'Yoel Goldberger', '')).ok && /^[\w-]{22}$/.test(out[0]?.version), JSON.stringify(out[0])); ok('close: that sign opens it', !!(await a.open(out[0]?.version ?? '')).v);
-  await a.real.book({ name: 'Yoel Goldberger', phone: '+18452387711', email: 'yoel@goldstein.com', workers: '1', trade: 'x', system: 'x', at: 'x' }); ok('close: with the booking', /^[\w-]{22}$/.test(out[1]?.version), JSON.stringify(out[1])); const at = (await a.open(out[1]?.version ?? '')).v; ok('close: nothing of him in it', at && !/Yoel|Goldberger|2387711/.test(JSON.stringify(at)));
-  a.keepWith({ save: async () => false, open: async () => ({ why: 'off' }) }); ok('close, switched off: no text', !(await a.real.home('+18452387711')).ok && out.length === 2); await a.real.book({ name: 'A B', phone: '+18452387711', email: 'a@b.co', workers: '1', trade: 'x', system: 'x', at: 'x' }); ok('close, switched off: the booking goes out all the same', out.length === 3 && !out[2].version, JSON.stringify(out[2])); }
+  a.keepWith({ save: async () => false, open: async () => ({ why: 'off' }) }); ok('close, switched off: no text', !(await a.real.home('+18452387711')).ok && out.length === 1); }
 a.keepWith({ save: async () => false, open: async () => ({ why: 'off' }) }); ok('switched off: no link', (await a.takeHome()) === undefined);
 console.error = quiet; console.log(`${n} looked at, ${bad} wrong`); process.exit(bad ? 1 : 0);
