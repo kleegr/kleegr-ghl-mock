@@ -23,4 +23,8 @@ export const BIG = [
   // offices, making, hauling
   ['Six doctors, two offices', 'office.doctors'], ['They should come back after six months for a cleaning', 'office.recall'], ['Who has the file, that\'s all day long in my law office', 'office.cases'], ['We make kitchens, I don\'t know what\'s in cutting and what\'s in finishing', 'factory.steps'],
   ['The parts didn\'t come and the men are already in the house', 'factory.parts'], ['Only I can make a price, it goes by size', 'factory.price'], ['All day long, where\'s my load', 'haul.loads'],
+  // what they ask next
+  ['We do commercial insurance, renewals are killing us', 'office.insurance'], ['A client needs a certificate in ten minutes', 'office.certificates'], ['I am a CPA, half of them don\'t send me their papers', 'office.tax'], ['We\'re a law firm, does it do billable hours', 'office.law'],
+  ['Two hundred calls a day, they sit on hold', 'office.phones'], ['I have eleven drivers', 'whole.drivers'], ['Every store orders the same thing every week and we call them all', 'whole.standing'], ['We\'re short two cases and he yells at the driver', 'whole.short'],
+  ['A year later she calls about the warranty', 'build.warranty'], ['I never know on which site my excavator is', 'build.machines'], ['The school buys on account and pays at the end of the month', 'shops.house-account'], ['We have fifty thousand customers in the old system', 'big.old-data'], ['Every change costs me money by the other company', 'big.changes'],
 ];
