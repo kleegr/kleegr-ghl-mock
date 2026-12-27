@@ -82,7 +82,16 @@ function ownOf(n: Notes, usual = small(n)): Choice[] {
   return deep ? [...(wide ? usual.filter((c) => (c.kind === 'pipeline' || c.kind === 'object') && !its.some((y) => y.id === c.id)) : []), ...its] : usual.filter((c) => c.kind !== 'object' || !usual.some((y) => y.kind === 'pipeline' && y.name === c.name));
 }
 
-export function decide(n: Notes): Decision {
+/** What goes wrong by him, also when nobody wrote it down for him yet: "the subs change the price and nobody tells me" is said once, and it counts. A question to us, an order and what he does aren't troubles. */
+const WRONG = /\b(?:nobody|no ?one|never|always|all (?:day|night)|every (?:day|time|night|week)|too (?:much|many|late|long)|(?:do|does|did|is|are|was|were|ca|wo|have|has)n'?t|not|forg[eo]t\w*|los(?:e|es|ing|t)|late|miss\w*|wait\w*|chas\w*|problems?|mess\w*|crazy|hard|headaches?|without|twice|by hand|hate|wrong|mistakes?|end(?:s|ed)? up|on paper|in my head|owe[sd]?|runs? out|expire\w*|chang(?:e|es|ing))\b/i, ASKS = /\?\s*$|^\W*(?:(?:ok|so|and|but|well|yes|no)[\s,]+)*(?:can|could|does|do|how|what|when|where|why|who|is|are|show|open|build|make|give|tell|let|go|put|add|take|no|i don'?t (?:need|want)|we don'?t (?:need|want|have))\b/i;
+export function troubles(n: Notes): string[] {
+  const out = [...n.hurts]; for (const t of his(n)) for (const x of t.split(/(?<=[.!?])\s+|,\s+(?=(?:and |but |then )?(?:the|my|nobody|they|he|she|i|we|it|people|customers|everybody)\b)/i).length < 4 ? t.split(/(?<=[.!?])\s+/) : [t]) {
+    const w = x.trim().replace(/[.!]+$/, ''), s = stems(w); if (w.split(/\s+/).length < 4 || w.length > 150 || ASKS.test(x) || !WRONG.test(w) || (n.does && (n.does.includes(w) || w.includes(n.does))) || !HELPS.some((h) => h.hurt.test(w))) continue;
+    if (!out.some((o) => { const l = stems(o); return l.filter((y) => s.includes(y)).length >= Math.min(2, l.length, s.length); })) out.push(w);
+  } return out.slice(0, 6);
+}
+export function decide(n0: Notes): Decision {
+  const n: Notes = { ...n0, hurts: troubles(n0) };
   const deep = !!nowIndustry()?.deep, alone = n.size.people === 1, ids_ = new Set(ownOf(n).map((c) => c.id));
   const has = everyOf(n).filter((c) => !n.no.some((w) => meant(c, w))), own = has.filter((c) => ids_.has(c.id));
   // his own sentences first: each one gets the piece that answers it best, and each piece answers only one of them
