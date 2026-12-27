@@ -137,6 +137,8 @@ export interface Industry {
   size?: Size;
   /** How many stores or offices he has, when he said it. */
   places?: number;
+  /** He makes his things himself, or sells them by the case: then the big one looks like that. */
+  how?: 'makes' | 'cases' | 'drives';
   /** All of its money hangs together to the cent: nothing gets made up beside it. */
   exact?: boolean;
   /** What makes it big: what gets shown and built, in this order, and what's left out for him. */

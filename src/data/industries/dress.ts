@@ -30,7 +30,7 @@ const pad = (x: number) => String(x).padStart(6, '0');
 export const wantsOf = (kit?: string) => industryOf(kit)?.kit(whenFrom(Date.now())).wants;
 
 export function dress(d: DemoData, plan: BusinessPlan): DemoData {
-  const trade = industryOf(plan.kit, plan.size ?? '', plan.told?.places); if (!trade) return d;
+  const trade = industryOf(plan.kit, plan.size ?? '', plan.told?.places, plan.told?.how); if (!trade) return d;
   if (plan.kit === 'solo-contractor') d = { ...d, users: d.users.map((u) => (u.isCurrentUser ? { ...u, field: true } : u)), areas: d.areas.map((a) => (a.userIds.length ? a : { ...a, userIds: d.users.filter((u) => u.isCurrentUser).map((u) => u.id) })) }; // one man alone goes out himself: his day stands on the schedule, and he drives to every town
   const now = Date.now(), today = startOfDay(now), when = whenFrom(now), k = trade.kit(when), me = d.account; if (k.jobs) d = { ...d, products: d.products.map((p) => ((p.minutes ?? 0) > 540 ? { ...p, minutes: 480 } : p)) }; // a foundation takes days, and it starts with one whole day: longer than a day never fits anywhere
   const C = (first: string) => d.contacts[P(first)], id = (first: string) => C(first).id, whole = (first: string) => `${C(first).firstName} ${C(first).lastName}`;
