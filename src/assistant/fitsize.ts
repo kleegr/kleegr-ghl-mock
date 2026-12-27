@@ -1,18 +1,20 @@
 /**
- * His Kleegr becomes as big as he is, the moment he said how big that is (size.ts asks and counts, store/sized.ts has the deep ones). Only when it changes something: a trade that has a big one, and he is big.
+ * His Kleegr becomes as big as he is, the moment he said how big that is (size.ts asks and counts, store/sized.ts has the deep ones). Only when it changes something: a trade that has a big one, and he is big; or he's so small that most of it isn't for him.
  * It starts his Kleegr new, so never in the middle of a show: `him` does it in an open talk, act 3 before its first part.
  */
 import { industryOf } from '@/data/industries';
 import { nowIndustry } from '@/store/industry';
-import { openSized, partsNow } from '@/store/sized';
+import { openSized, partsNow, sizedAs, type Told } from '@/store/sized';
+import { useStore } from '@/store/useStore';
 import type { Part } from './plan';
 import { sizeOf } from './size';
 
 const n = (x: number) => (Number.isNaN(x) ? undefined : Math.round(x)), told = (k: Record<string, string>) => { const s = sizeOf(k); return { people: n(s.people), places: n(s.places), jobs: n(s.jobs) }; };
-/** What came of it, in one sentence for the voice. undefined = nothing changed. */
+/** What came of it, in one sentence for the voice. undefined = nothing changed. A man alone loses what he'd never open, a wholesaler with fifteen people is no store with a counter (store/sized.ts, sizedAs). */
 export function makesSize(knows: Record<string, string>): string | undefined {
-  const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || s.size !== 'big' || x.deep || !industryOf(x.key, 'big')?.deep) return undefined;
-  const t = told(knows); if ((t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
+  const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || x.deep) return undefined; const small = useStore.getState().plan.size === 'small';
+  const t: Told = { ...told(knows), trade: knows.does, size: s.size }; if (s.size !== 'small' && (t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
+  const as = sizedAs(t); if (as.size === 'middle' || (as.size === 'small' ? small : !industryOf(x.key, 'big')?.deep)) return undefined;
   return openSized({ ...t, ...(knows.name ? { name: knows.name } : {}), runs: knows.runs, sees: knows.sees, said: (knows.hurts ?? '').replace(/ \/ /g, '. ') })?.why;
 }
 /** Why it looks like this, when the big one stands there. */

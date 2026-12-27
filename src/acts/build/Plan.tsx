@@ -8,23 +8,24 @@ import { create } from 'zustand';
 import { calledOf } from '@/assistant/along';
 import type { Part } from '@/assistant/plan';
 import type { Act } from '@/director/types';
-import { real } from '@/frame/eyes';
 
 /** `shown`: so many of them were named. `said`: his own words. */
 export const usePlanView = create<{ parts: Part[]; shown: number; said: string[]; name: string }>()(() => ({ parts: [], shown: 0, said: [], name: '' }));
 const ICON: Record<Part['kind'], LucideIcon> = { pipeline: Columns3, object: HardHat, automation: Workflow, calendar: CalendarDays, form: ClipboardList, agent: Bot, bill: ReceiptText, sees: Eye, report: BarChart3 };
 const WHAT: Record<Part['kind'], string> = { pipeline: 'where each one stands', object: 'a page only you have', automation: 'runs by itself', calendar: 'who goes where, and when', form: 'on the phone, no paper', agent: 'when nobody picks up', bill: 'nobody has to chase', sees: 'everybody his own work', report: 'one page for the boss' };
 const unit = () => parseFloat(document.documentElement.style.getPropertyValue('--fr-k')) || 1, number = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0;
+/** Where it stands, in units: by the layout, so also right while it's on its way or the whole glass is shown smaller. */
+const topOf = (e: HTMLElement | null): number => { let y = 0; for (; e; e = e.offsetParent as HTMLElement | null) y += e.offsetTop; return y; };
 /** Where there's room under or over the light, in units. */
 function heightOf(): number {
   const k = unit(), foot = number('--fr-below-y'), H = innerHeight / k, low = document.getElementById('kl-light'), room = 150; if (!low) return H - 90;
-  const tops = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-line,.l6-ask,.l6-answers')].map((e) => real.rect(e).top / k), ends = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-sign')].map((e) => real.rect(e).bottom / k), first = Math.min(...tops), last = Math.max(...ends);
+  const tops = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-line,.l6-ask,.l6-answers')].map(topOf), ends = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-sign')].map((e) => topOf(e) + e.offsetHeight), first = Math.min(...tops), last = Math.max(...ends);
   return H - last >= room ? last + (H - last) / 2 - 40 : first - foot >= room ? foot + (first - foot) / 2 : foot + 66;
 }
 
 export const Own: NonNullable<Act['Own']> = ({ stop, done, view }) => {
   const { parts, shown, said, name } = usePlanView(), [y, setY] = useState(0), box = useRef<HTMLDivElement>(null), big = view === 'own', n = parts.length;
-  useLayoutEffect(() => { const f = () => setY(heightOf()); f(); const a = requestAnimationFrame(() => requestAnimationFrame(f)); addEventListener('resize', f); return () => { cancelAnimationFrame(a); removeEventListener('resize', f); }; }, [stop, view]);
+  useLayoutEffect(() => { const f = () => { const n = heightOf(); setY((y) => (Math.abs(n - y) > 6 ? n : y)); }; f(); const a = requestAnimationFrame(() => requestAnimationFrame(f)), t = setInterval(f, 400); /* the light takes a moment to get to its place, and its questions change */ addEventListener('resize', f); return () => { cancelAnimationFrame(a); clearInterval(t); removeEventListener('resize', f); }; }, [stop, view]);
   if (!n) return null; const top = number('--fr-page-y'), high = number('--fr-page-h'), row = Math.min(168, (high - 330) / n), step = n > 1 ? (1080 - 2 * 150) / (n - 1) : 0, over = stop === 'whole';
   return <div ref={box} className="pn" aria-hidden>
     {big && <div className="pn-big" style={{ top, height: high }}>
