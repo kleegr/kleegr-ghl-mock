@@ -21,6 +21,7 @@ for (const k of kits) {
     let r; r = await p.player.play(steps, { title: s.title, did: s.did({}), keep: false }); const now = LISTS();
     ok(`${k} ${s.key}`, r.ok, `step ${r.at + 1} of ${r.of}, "${r.missing}" isn't there${r.missing ? `. There: ${(p.all('[role="dialog"]').at(-1) ?? document.body).querySelectorAll('button,input,textarea,select').map((e) => (e.getAttribute('aria-label') || p.words(e) || e.getAttribute('placeholder') || '').trim().slice(0, 28)).filter(Boolean).slice(-24).join(' | ')}` : ''}`);
     if (r.ok && s.key !== 'move' && !s.only) ok(`${k} ${s.key}: something came of it`, Object.keys(now).some((x) => now[x] !== was[x]), JSON.stringify(was).slice(0, 60));
+    if (/^(?:email|broadcast)$/.test(s.key)) ok(`${k} ${s.key}: it went out`, S().campaigns.some((c) => !was.ids?.includes(c.id) && c.status === 'sent' && +new Date(c.sentAt ?? c.at ?? 0) > Date.now() - 6e5), S().campaigns.slice(0, 2).map((c) => `${c.status} ${c.sentAt ?? c.at ?? ''}`).join(' | '));
     await p.do(() => p.clears()); await p.wait(10); const after = LISTS(); ok(`${k} ${s.key}: the example is gone again`, Object.keys(was).every((x) => was[x] === after[x]), Object.keys(was).filter((x) => was[x] !== after[x]).map((x) => `${x} ${was[x]} > ${after[x]}`).join(', '));
     await p.go('/launchpad'); await p.wait(10);
   }
