@@ -53,6 +53,9 @@ export const hourWords = (h: number) => `${String(h % 12 || 12).padStart(2, '0')
 export const clockWords = (t: string | number | Date) => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 export const rangeWords = (a: { startTime: string; endTime: string }) => `${clockWords(a.startTime)} \u2013 ${clockWords(a.endTime)}`;
 
+/** The same in a narrow column: AM or PM once, when both are the same half of the day. */
+export const shortRange = (a: { startTime: string; endTime: string }) => { const x = clockWords(a.startTime), y = clockWords(a.endTime); return `${x.slice(-2) === y.slice(-2) ? x.replace(/ [AP]M$/, '') : x.replace(/:00 /, ' ')} \u2013 ${y}`; };
+
 /** Appointments that overlap stand next to each other. */
 export function lanes(list: Block[]): { a: Block; lane: number; of: number }[] {
   const sorted = [...list].sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime));
