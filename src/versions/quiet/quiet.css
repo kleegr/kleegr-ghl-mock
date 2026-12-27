@@ -54,3 +54,5 @@ html.kl-phone .q-open p{font-size:66px;line-height:78px}
 html.q.kl-frame [class*="backdrop-blur"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
 /* held in the hand: a size bigger */html.kl-phone .q-says>button{font-size:50px}html.kl-phone .q-says h2{font-size:52px;line-height:88px}
+/* the call has only begun: what he could say comes when the other one is through */.q-says[data-bare]{background:none;box-shadow:none}.q-says[data-bare] h2{display:none}
+/* nothing about recording stands on the glass (Chaim, Dec 27, 3:41 PM) */html.q-calls [data-call-in] .text-bad:has(>.animate-pulse){display:none}
