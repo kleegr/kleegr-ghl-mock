@@ -1,6 +1,6 @@
 /** What the acts draw themselves, in the look of version 3. Units: 1080 is the whole width of the glass. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Bell, CalendarCheck, Columns3, Mail, MessageSquare, Phone, Star, UserRound, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Columns3, Mail, MessageSquare, Phone, Star, UserRound, type LucideIcon } from 'lucide-react';
 import { usePlanView } from '@/acts/build/Plan';
 import { FLIGHT, spotOf, useSigns, type Flies, type Flight } from '@/acts/tour/signs';
 import { calledOf } from '@/assistant/along';
@@ -12,26 +12,22 @@ import { byPress } from '@/frame/steady';
 import { CREDIT, LINK, valid } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 import { OneLine } from './Drawn';
+import { STORY } from './idle';
 import { line } from './line';
 import { choose, placed, placeOfPart, type Place } from './stops';
 
 interface P { stop: string; done: string[]; held: boolean; view: string }
 const css = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0, pace = () => (globalThis as { kleegrPace?: number }).kleegrPace ?? 1;
 
-// ── nobody there: an owner's day in one line. It runs as long as Kleegr doesn't stand there ──
-/** [what the line is, what stands under it, so long] */
-export const STORY: [pic: string, words: string, ms: number][] = [['', 'Hey. You.', 3000], ['phone', 'The phone rings.', 2600], ['ai', 'You\u2019re busy. I pick up.', 2600], ['calendar', 'Booked for 8:00.', 2400], ['truck', 'Your guys know where to go.', 2700], ['paper', 'The bill went out.', 2300], ['money', 'Paid.', 2300], ['star', 'Five stars.', 2200], ['laughs', 'And you? You had lunch.', 3600], ['', 'What do you do?', 3400]];
-export function Idle({ view }: P) {
-  const [i, set] = useState(0), on = view !== 'kleegr', [pic, words, ms] = STORY[i];
-  useEffect(() => { if (!on) { line.ring(); return; } if (!pic || pic === 'laughs') { line.ring(); if (pic) line.laughs(ms); else if (!i) line.hops(); } else line.draws(pic, 2.25); const t = setTimeout(() => set((x) => (x + 1) % STORY.length), ms * pace()); return () => clearTimeout(t); }, [i, on]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => line.ring(), []);
-  return on ? <h2 key={i} className="v3-words" data-long={words.length > 16 || undefined}>{words}</h2> : null;
+// ── nobody there: an owner's day, drawn in one line (idle.ts says what comes when) ──
+export function Idle({ stop, view }: P) {
+  const t = STORY.find((x) => x.id === stop); useEffect(() => { if (view === 'kleegr' || !t?.pic) { line.ring(); if (t?.laughs) line.laughs(t.ms); else if (stop === 'hey') line.hops(); } else line.draws(t.pic, 2.25); }, [stop, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => line.ring(), []); return t && view !== 'kleegr' ? <h2 key={stop} className="v3-words" data-long={t.words.length > 16 || undefined}>{t.words}</h2> : null;
 }
 
 // ── the tour: one customer rides along, and whatever comes in or goes out flies between the line and the very spot in Kleegr ──
 const Whats = () => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a9.900 9.900 0 0 0-8.500 15L2 22l5.200-1.400A10 10 0 1 0 12 2Zm4.500 12.100c-.2-.1-1.500-.7-1.700-.8s-.4-.1-.6.1-.6.800-.8 1-.3.200-.5.100a6.700 6.700 0 0 1-3.300-2.900c-.3-.4.300-.4.700-1.300a.5.500 0 0 0 0-.4l-.8-1.800c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.300A3 3 0 0 0 6.800 10c0 1.300 1 2.600 1.100 2.800s1.900 3 4.700 4.200c1.700.7 2.400.8 3.300.7.500-.1 1.500-.6 1.700-1.200s.2-1.100.2-1.200-.3-.1-.5-.2Z" /></svg>;
 const LOOK: Record<Flies, [Icon: LucideIcon | (() => JSX.Element), color: string]> = { call: [Phone, '#7a3cf0'], sms: [MessageSquare, '#4f7cf7'], whatsapp: [Whats, '#1fa855'], email: [Mail, '#d4537e'], day: [CalendarCheck, '#2f9fe0'], coin: [() => <b>$</b>, '#12a150'], star: [Star, '#f0a000'], person: [UserRound, '#7a3cf0'], card: [Columns3, '#4f7cf7'] };
-void Bell;
 function Chip({ f }: { f: Flight }) {
   const chip = useRef<HTMLSpanElement>(null), [Icon, color] = LOOK[f.what];
   useLayoutEffect(() => {
