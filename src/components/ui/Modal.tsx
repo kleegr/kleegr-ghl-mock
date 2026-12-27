@@ -3,6 +3,7 @@ import { out } from '@/canvas/home';
 import { X, CheckCircle2, Info } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
+import { Wrote } from '@/channels/Notice';
 
 /* ---------------- Modal ---------------- */
 export function Modal({
@@ -53,7 +54,7 @@ export function Toaster() {
   return out(
     <div data-toasts className="pointer-events-none fixed right-4 top-4 z-[60] flex w-[340px] max-w-[92%] flex-col gap-2">
       {toasts.map((t) => {
-        const Icon = icon[t.variant];
+        const Icon = icon[t.variant]; if (t.wrote) return <Wrote key={t.id} id={t.id} {...t.wrote} />;
         return (
           <div key={t.id} className="animate-in pointer-events-auto flex items-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-pop">
             <Icon size={18} className={cx('mt-0.5 shrink-0', t.variant === 'success' ? 'text-[#12b76a]' : 'text-brand')} />

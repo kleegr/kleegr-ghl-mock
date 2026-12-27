@@ -3,8 +3,10 @@ import { siteName } from '@/modules/sites/build/site';
 import { useStore, type StoreState } from '@/store/useStore';
 import type { ID, ListField, PageBlock, Product, SitePage } from '@/types';
 import { num } from '@/assistant/num';
-import { MIN } from '@/data/hours';
-import { knownAs } from '@/store/base';
+import { dayEnd, MIN, workday } from '@/data/hours';
+import { readDay } from '@/assistant/time';
+import { newRow } from '@/data/bits';
+import { knownAs, newId } from '@/store/base';
 
 type Block = Omit<PageBlock, 'id'>;
 type Kind = PageBlock['kind'];
@@ -32,6 +34,16 @@ const COLORS: [RegExp, string, string][] = [
 ];
 const colorIn = (w: string) => COLORS.find(([re]) => re.test(w));
 const partsIn = (w: string) => PARTS.filter(([, re]) => re.test(w)).map(([k]) => k);
+
+// ── a clock that runs out ─────────────────────────────────────────────────
+const CLOCK = /\bcount(?:ing)?[- ]?downs?\b|\b(?:ticking |running )clock\b|\bclock (?:that|which) (?:runs|counts|ticks)\b|\b(?:a|the|with) (?:clock|timer)\b/;
+/** When it's over: the day he says, so many hours or days from now, tonight, or else four working days on. */
+function overAt(w: string): number {
+  const n = w.match(/\b(\d{1,3}) ?(hours?|days?)\b(?! ?(?:a|per) )/); if (/\b(tonight|midnight|today)\b/.test(w)) { const d = new Date(); d.setHours(23, 59, 0, 0); return +d; } if (n) return Date.now() + Number(n[1]) * (n[2][0] === 'h' ? 36e5 : 864e5);
+  const part = w.match(/\b(?:until|till|through|ends?|over|by|before|to)\b (?:on )?(.+)/)?.[1], d = readDay(part ?? w) ?? readDay(w); return dayEnd(d && +d > Date.now() ? +d : workday(4));
+}
+const clockRow = (name: string, color: string, w: string): Block => { const at = overAt(w), t = useStore.getState().addTo('timers', { name: name.slice(0, 40), ends: new Date(at).toISOString(), color, top: `Only until ${new Date(at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}`, after: 'It\'s over. Call us, there\'s always a next one.' }); return { kind: 'rows', rows: [newRow(1, [{ id: newId('bit'), kind: 'timer', of: t.id, align: 'center' }])] }; };
+const hasClock = (b: PageBlock) => b.kind === 'rows' && (b.rows ?? []).some((r) => r.cols.flat().some((x) => x.kind === 'timer'));
 
 const NUMWORD = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|and)\\b';
 /** "199", "$1,200", "one ninety-nine", "forty dollars". Not "30 days", not "January 5". */
@@ -61,7 +73,7 @@ const askedIn = (w: string) => [...[...w.matchAll(/\bwhen (?:the|their|his|her) 
 const formOf = (services: Product[], more: ListField[]): ListField[] => [f('Name', { must: true }), f('Phone', { must: true }), ...(services.length > 1 && !more.some((x) => x.name === 'What broke?') ? [f('What do you need?', { type: 'choice', options: services.slice(0, 8).map((x) => x.name) })] : []), ...more, f('Tell us more')];
 
 // ── a new page ────────────────────────────────────────────────────────────
-export interface Plan { name: string; blocks: Block[]; color?: string; dark?: boolean; say: string }
+export interface Plan { /** What he said about the clock, when he wants one. */ clock?: string; name: string; blocks: Block[]; color?: string; dark?: boolean; say: string }
 const KINDWORD = /^(landing|web|home|main|nice|simple|small|new|one|good|beautiful|short|little|booking|contact|price|prices|sales?|special|reviews?|quote|form|whole|full|my|our|own|single|quick|big|modern|clean|professional|dark|first|second|about|info|front|sign ?up)$/;
 const STOPAT = /\s+(?:before|with|where|so|that|which|including|plus|only|just|until|till|through|in (?:blue|green|red|black|purple|dark|our|white|pink|orange|gold|navy)|and (?:a|an|let|the|they|people|customers|with|put|make|our|my|show|also|it|then)|they|people can)\b|[,.;:!?]|\s+(?:for |at |is |it's )?\$?\d[\d,]*(?![\d,]|\s*(?:days?|hours?|minutes?|%|percent|th\b|st\b|nd\b|rd\b))|\s+on (?:sunday|monday|tuesday|wednesday|thursday|friday|january|february|march|april|may|june|july|august|september|october|november|december|the \d)|\s+(?:for|at) (?:one|two|three|four|five|six|seven|eight|nine|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b/;
 /** What the page is about: "for my boiler special, 199" → "Boiler special". */
@@ -106,8 +118,8 @@ export function plan(words: string, s: StoreState): Plan | { ask: string } {
   if (parts.has('booking')) blocks.push({ kind: 'booking', title: 'Pick a time', ...(ids ? { serviceIds: ids } : {}) });
   if (parts.has('form')) blocks.push({ kind: 'form', title: NAMES.form, fields: formOf(some, forms) });
   const added: string[] = []; if (goodReviews(s) > 1) { if (!parts.has('reviews')) added.push('your reviews'); blocks.push({ kind: 'reviews', title: 'What people say' }); } if (!parts.has('hours')) added.push('your hours'); blocks.push({ kind: 'hours', title: 'When we\'re open' }, { kind: 'foot' });
-  const has = [parts.has('booking') ? 'times to pick, straight on your calendar' : '', parts.has('form') ? `a form that asks ${list(blocks.find((b) => b.kind === 'form')!.fields!.filter((x) => x.name !== 'Tell us more').map((x) => x.name.replace(/\?$/, '').toLowerCase()))}` : '', parts.has('services') ? 'your services with the prices' : '', parts.has('photo') ? 'a place for a picture' : ''].filter(Boolean);
-  return { name: home || blank ? (home ? 'Home page' : 'New page') : title.slice(0, 48), blocks, color: paint ? undefined : color?.[1], dark: /\bdark\b(?! (blue|green|red))/.test(q) || undefined, say: `Here it is: ${title}${blocks[0].price !== undefined ? `, ${usd(blocks[0].price)}` : ''}${has.length ? `, with ${list(has)}` : ''}.${added.length ? ` I put in ${list(added)} too.` : ''}${NOTHERE.test(q) ? ' It\'s a page: apps and calculators I don\'t build.' : ''} Nobody sees it until you press Publish.` };
+  const has = [CLOCK.test(q) ? 'a clock that counts down' : '', parts.has('booking') ? 'times to pick, straight on your calendar' : '', parts.has('form') ? `a form that asks ${list(blocks.find((b) => b.kind === 'form')!.fields!.filter((x) => x.name !== 'Tell us more').map((x) => x.name.replace(/\?$/, '').toLowerCase()))}` : '', parts.has('services') ? 'your services with the prices' : '', parts.has('photo') ? 'a place for a picture' : ''].filter(Boolean);
+  return { clock: CLOCK.test(q) ? q : undefined, name: home || blank ? (home ? 'Home page' : 'New page') : title.slice(0, 48), blocks, color: paint ? undefined : color?.[1], dark: /\bdark\b(?! (blue|green|red))/.test(q) || undefined, say: `Here it is: ${title}${blocks[0].price !== undefined ? `, ${usd(blocks[0].price)}` : ''}${has.length ? `, with ${list(has)}` : ''}.${added.length ? ` I put in ${list(added)} too.` : ''}${NOTHERE.test(q) ? ' It\'s a page: apps and calculators I don\'t build.' : ''} Nobody sees it until you press Publish.` };
 }
 
 const born = new Map<ID, number>();
@@ -118,7 +130,7 @@ const talked = (id: ID, turns: { who: 'you' | 'ai'; text: string }[]) => { const
 /** A page out of his words. Without an id back, `say` asks what's missing. */
 export function makePage(words: string): Said {
   const st = useStore.getState(), p = plan(words, st); if ('ask' in p) return { say: p.ask };
-  const blocks = p.blocks.map((b) => (b.kind === 'form' ? { ...b, formId: st.addForm({ name: p.name, fields: b.fields! }).id } : b)), page = st.addPage({ name: p.name, blocks, color: p.color, dark: p.dark, site: siteName(st.pages, p.name) });
+  const blocks = p.blocks.map((b) => (b.kind === 'form' ? { ...b, formId: st.addForm({ name: p.name, fields: b.fields! }).id } : b)); if (p.clock) blocks.splice(1, 0, clockRow(p.name, p.color ?? st.account.color, p.clock)); const page = st.addPage({ name: p.name, blocks, color: p.color, dark: p.dark, site: siteName(st.pages, p.name) });
   const taken = st.pages.map((x) => x.slug); if (taken.includes(page.slug)) { let n = 2; while (taken.includes(`${page.slug}-${n}`)) n++; st.changePage(page.id, { slug: `${page.slug}-${n}` }); }
   born.set(page.id, performance.now()); talked(page.id, [{ who: 'you', text: clean(words) }, { who: 'ai', text: p.say }]); return { id: page.id, say: p.say };
 }
@@ -153,6 +165,13 @@ function one(raw: string, w: Work): Got | undefined {
   if (/\b(go|put it|take it|take that|bring it) back\b(?! (to |on )?(the )?(top|in))|\bundo\b|\blike (it was )?before\b|\bthe way it was\b|\bchange it back\b/.test(q)) return { back: true, say: '' };
   if (/\b(unpublish|take it (offline|down)|not public|off the internet)\b/.test(q)) return { page: { ...p, published: false }, say: 'It\'s off the web again. Only you see it.', ok: true };
   if (/\bpublish|\bput it (live|online|on the (web|internet))|\bgo live\b|\bmake it (live|public)\b|\bput it out\b/.test(q)) return { publish: true, page: { ...p, published: true }, say: `It's live at ${addressOf(p, w.s)}.`, ok: true };
+
+  if (CLOCK.test(q)) {
+    const at = p.blocks.find(hasClock), t = at && w.s.timers.find((x) => x.id === at.rows!.flatMap((r) => r.cols.flat()).find((x) => x.kind === 'timer')!.of);
+    if (no) return at ? { page: { ...p, blocks: p.blocks.filter((b) => b !== at) }, say: 'The clock is out.', ok: true } : { say: 'There\'s no clock on this page.' };
+    if (t) { const over = overAt(q); useStore.getState().changeIn('timers', t.id, { ends: new Date(over).toISOString(), top: `Only until ${new Date(over).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}` }); return { page: { ...p }, say: `The clock runs until ${new Date(over).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} now.`, ok: true }; }
+    return { page: add(w, clockRow(p.name, p.color, q), / (bottom|end) /.test(q) ? q : 'on top'), say: 'A clock counts down on it now.', ok: true };
+  }
 
   // two parts change places
   if (/\b(swap|switch|exchange|change places|trade places)\b/.test(q)) { const l = partsIn(q).map((k) => p.blocks.find((b) => b.kind === k && k !== 'top' && k !== 'foot')).filter(Boolean) as PageBlock[]; if (l.length === 2) { const [a, b] = l; return { page: { ...p, blocks: p.blocks.map((x) => (x === a ? b : x === b ? a : x)) }, say: `${Cap(own(a))} and ${own(b)} changed places.`, ok: true }; } }

@@ -6,14 +6,20 @@ import { money, P, whoIs, type First, type Industry, type Kit, type KitList, typ
 import { BUYERS, NEW_BUYERS, type Buyer } from './accounts.model';
 import { add, cent, luck, pick, working } from './make';
 
+/** On a tall screen six columns are there at once. So what decides stands first: what it is, where it stands, the sum that counts. The rest comes after it, in its order. */
+const FIRST = ['What', 'Firm', 'Shop', 'Building', 'Patient', 'Stands at', 'Good ones', 'Still to make', 'Still open', 'Still missing', 'Still free', 'Left to spend', 'Stays with us', 'Goes to the owner', 'Left to sell', 'Left over', 'Over the goal', 'Together', 'All together', 'Worth', 'Bill', 'Amount', 'Price', 'Room left'];
+export function front(l: KitList): KitList {
+  if (l.fields.length < 8) return l; const at = l.fields.map((_, i) => i), rank = (i: number) => { const n = FIRST.indexOf(l.fields[i].name); return n < 0 ? 99 : n; }, lead = at.slice(1).filter((i) => rank(i) < 99).sort((a, b) => rank(a) - rank(b)).slice(0, 4), order = [0, ...lead, ...at.slice(1).filter((i) => !lead.includes(i))];
+  return { ...l, fields: order.map((i) => l.fields[i]), rows: l.rows.map((r) => order.map((i) => r[i] ?? '')) };
+}
 export const planOn = (base: KitPlan, m: Partial<KitPlan>): KitPlan => ({
   ...base, ...m, chats: [...(m.chats ?? []), ...base.chats], rules: [...(m.rules ?? []), ...base.rules], faq: [...base.faq, ...(m.faq ?? [])], calendars: [...base.calendars, ...(m.calendars ?? [])], gaps: [...base.gaps.slice(0, 1), ...(m.gaps ?? base.gaps.slice(1))],
-  lists: m.lists ? [...(m.lists.some((q) => q.many === base.lists[0].many) ? [] : [base.lists[0]]), ...m.lists, ...base.lists.slice(1).filter((l) => !m.lists!.some((q) => q.many === l.many))] : base.lists, projects: [...base.projects.slice(0, 2), ...(m.projects ?? [])],
+  lists: m.lists ? [...(m.lists.some((q) => q.many === base.lists[0].many) ? [] : [base.lists[0]]), ...m.lists.map(front), ...base.lists.slice(1).filter((l) => !m.lists!.some((q) => q.many === l.many))] : base.lists, projects: [...base.projects.slice(0, 2), ...(m.projects ?? [])],
 });
 export const kitOn = (base: Kit, m: Partial<Kit>, projects = 0): Kit => ({
   ...base, ...m, roles: [...base.roles, ...(m.roles ?? []).filter((r) => !base.roles.includes(r))], companies: [...base.companies, ...(m.companies ?? []).filter(([n], i, l) => !base.companies.some(([c]) => c === n) && l.findIndex(([c]) => c === n) === i)], people: { ...base.people, ...(m.people ?? {}) },
   boards: [...base.boards, ...(m.boards ?? [])], dates: [...base.dates, ...(m.dates ?? [])], bills: [...base.bills, ...(m.bills ?? [])], prices: [...base.prices, ...(m.prices ?? [])], papers: [...base.papers, ...(m.papers ?? [])], calls: [...base.calls, ...(m.calls ?? [])], tickets: [...base.tickets, ...(m.tickets ?? [])],
-  tasks: [...(m.tasks ?? []).filter((q) => q[2] < 0), ...base.tasks.filter((q) => q[2] < projects), ...(m.tasks ?? []).filter((q) => q[2] >= 0)], projects: [...(base.projects ?? []).slice(0, 2), ...(m.projects ?? [])], forms: [...base.forms, ...(m.forms ?? [])], snippets: [...base.snippets, ...(m.snippets ?? [])], wants: { ...base.wants, ...(m.wants ?? {}) }, says: { ...base.says, ...(m.says ?? {}) },
+  tasks: [...(m.tasks ?? []).filter((q) => q[2] < 0), ...base.tasks.filter((q) => q[2] < projects), ...(m.tasks ?? []).filter((q) => q[2] >= 0)], projects: [...(base.projects ?? []).slice(0, 2), ...(m.projects ?? [])], forms: [...base.forms, ...(m.forms ?? [])], ...(m.jobs || base.jobs ? { jobs: [...(base.jobs ?? []), ...(m.jobs ?? [])] } : {}), snippets: [...base.snippets, ...(m.snippets ?? [])], wants: { ...base.wants, ...(m.wants ?? {}) }, says: { ...base.says, ...(m.says ?? {}) },
 });
 
 /** Who's still free in that trade: nobody knows him there yet, he's only a name in the contacts. */
@@ -31,7 +37,8 @@ export const big = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 export const short = (n: string) => n.split(',')[0];
 
 /** What he sells, for the big sums: his own things with a price, without fees and small service. */
-export const goodsOf = (p: KitPlan, n = 8) => [...p.services, ...p.products].filter((g) => g.price > 0 && !/fee|deposit|gift card|deliver|a month|\ba visit|tip\b|late\b|rush/i.test(g.name)).slice(0, n);
+export const enough = <T extends { name: string; price: number }>(l: T[], n: number, what: string): T[] => { const more = [['for stores', 0.9], ['small', 0.45], ['big', 1.7], ['mixed', 1.1], ['special', 1.35]] as const, a = l[0] ?? ({ name: what, price: 60 } as T), out = l.length ? [...l] : [a]; for (let i = 0; out.length < n; i++) out.push({ ...a, name: `${short(a.name)}, ${more[i % 5][0]}`, price: cent(a.price * more[i % 5][1]) }); return out; };
+export const goodsOf = (p: KitPlan, n = 8) => [...p.services, ...p.products].filter((g) => g.price > 0 && !/fee\b|deposit|gift card|deliver|a month|\bvisit\b|tip\b|late\b|rush|gift wrap|wrapped|bring it|upstairs|at your place|second coat|lift gate|name on it|sample|same as last|by tomorrow|taped|broken open|help carry|taking|take away|\baway\b|dormitory|repair|pick ?up/i.test(g.name)).slice(0, n);
 
 const HIS = 'Yanky Mendel Ari Chesky Motty Nachman Lazer Hershel Binyomin Gershon Akiva Yechiel Feivel Daniel Luis Marco Kevin Jorge Andre Tyler'.split(' '), HERS = 'Chaya Suri Shaindy Goldie Frimet Zissy Dobby Baila Gella Henny Breindy Libby Laura Gail Denise Paula Donna Ana Lucia Tina'.split(' '), LAST = 'Adler Bloom Deutsch Ehrlich Fogel Glick Hoffman Kohn Landau Nussbaum Pollak Rand Teller Vogel Beck Eisen Hecht Lopez Rivera Santos Brown Diaz Ortiz Allen'.split(' ');
 /** `men`: out in the field, on the truck, on the machines. */

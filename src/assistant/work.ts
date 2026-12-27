@@ -60,7 +60,7 @@ export class Work {
       make: (n, anew) => {
         const his = core(n); if (/^\p{Lu}/u.test(his) && !isHouse(n)) n = `${/\b(lady|woman|girl)\b/i.test(n) && !his.includes(' ') && !look(his, s().contacts).hit ? 'Mrs. ' : ''}${his}`;      // "the Pomerantz lady" is put in as Mrs. Pomerantz
         const name = bare(n); if (!name) throw new Problem('Who is it for?'); const m = mateOf(n, s()); if (m && !anew) throw new Problem(`${m.name} is one of your people, not a customer.`); const r = look(n, s().contacts), other = !!titled(n) && !!r.hit && bare(r.hit.lastName).toLowerCase() === name.toLowerCase() && !/^(mrs|mr|ms|dr)\b/i.test(r.hit.firstName);      // "Mrs. Green" isn't Avrumy Green
-        if (r.hit && r.sure && !other) return r.hit; if (r.hit && !anew && !other) return findPerson(n, s().contacts); if (!isName(n)) throw new Problem('Who do you mean? Say the name.');
+        if (r.hit && r.sure && !other && anew !== 'new') return r.hit; if (r.hit && !anew && !other) return findPerson(n, s().contacts); if (!isName(n)) throw new Problem('Who do you mean? Say the name.');
         const p = name.split(' ').map((x) => x[0].toUpperCase() + x.slice(1)), title = titled(n) || (n.trim().match(/^(mrs|mr|ms|dr)\b/i) || [])[1], first = p.length > 1 ? p.slice(0, -1).join(' ') : title === 'mr and mrs' ? 'Mr. and Mrs.' : title ? title[0].toUpperCase() + title.slice(1).toLowerCase() + '.' : isHouse(n) ? 'The' : '', last = p[p.length - 1] + (isHouse(n) ? ' family' : '');
         const c = s().addContact({ firstName: first, lastName: last, email: mailOf(`${first} ${last}`), phone: `(845) 555-01${String(10 + (s().contacts.length % 89)).padStart(2, '0')}`, source: 'Phone call', tags: ['new'] });
         return s().contacts.find((x) => x.id === c.id) || c;

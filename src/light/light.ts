@@ -91,7 +91,7 @@ export class Light {
     Object.assign(F, { c, q: c.pts, born: this.now, what: name, stay: true, size: o.size ?? 0 }); F.on.set(0); F.pic = { cut: c, corners: new Float32Array(c.thing.parts.length * 12), alphas: new Float32Array(c.thing.parts.length), on: 0, wipe: 9, shine: -1 }; F.ms = c.thing.parts.map(() => ({ x: 0, y: 0, turn: 0, size: 1, alpha: 1 })); this.base = { is: 'shape', form: f }; this.full.to = 0; this.r.to = this.spotFor().r; this.puff.v -= 2.4;
     const writes = !!c.thing.writes, side = Math.random() < .5 ? -1 : 1;
     for (let i = 0; i < this.N; i++) { if (this.mem[i] === DUST) { if (this.r1[i] !== DUST) this.to(i, DUST, 0, 0, 0, 0, 0, .1, .8, .3, 0); continue; } if (this.r1[i] === PAGE || this.r1[i] === SPOT) continue; const X = c.pts[i * 4], Y = c.pts[i * 4 + 1], s = this.seed[i * 4 + 3], d = writes ? (X / c.wide + .5) * .62 + s * .1 : .02 + .2 * fract(Math.atan2(Y, X) / TAU + .25) + s * .14; this.toShape(i, f, d, writes ? .5 : .58, side * (writes ? .16 : .34)); }
-    this.later(writes ? .3 : .42, () => { F.on.to = 1; if (!writes) this.puff.v += 1.8; }); return this.when(writes ? 1.25 : .9);
+    this.later(writes ? .3 : .42, () => { if (this.base.is !== 'shape' || this.forms[this.base.form] !== F) return; /* something else came meanwhile: it would stay behind for good */ F.on.to = 1; if (!writes) this.puff.v += 1.8; }); return this.when(writes ? 1.25 : .9);
   }
   /** It bursts and becomes this page or piece: the points fly to where its words and pictures are, then it stands there for real. Show the element in the same moment, it stays unseen until the light is there. */
   open(el: Element, o: { /** it stays where it is instead of going aside */ stay?: boolean } = {}): Promise<boolean> {

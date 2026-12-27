@@ -5,6 +5,7 @@
 import { ALL_PEOPLE } from '../../people';
 import { h, ids, money, P, whoIs, type First, type Industry, type Kit, type KitList, type KitPlan, type KitRule, type Rows, type When } from '../kit';
 import { accounts, BUYERS, NEW_BUYERS, ordersOf, type Good } from './accounts.model';
+import { front, goodsOf } from './grow';
 import { add, cent, line, luck, pick, working } from './make';
 import { LIMITS, stores, type Dept, type Maker } from './stores.model';
 
@@ -20,13 +21,13 @@ const FIRMS: [First, string][] = [['Nathan', 'Northfield Supply'], ['Stuart', 'H
 function shop(x: Industry, t: When): Shop {
   const base = x.plan(t), k = x.kit(t), towns = TOWNS.slice(0, Math.min(6, Math.max(2, x.places ?? 4))); let depts = CLOTHES, makers = CLOTHES_BY;
   if (x.key !== 'retail') { // his own things: each one is a department of its own, with its bigger and its smaller brother
-    const own = [...base.services, ...base.products].filter((g) => g.price > 0 && !/fee|deposit|gift card|deliver|a month|repair|\brush\b/i.test(`${g.name}`)).slice(0, 6), short = (n: string) => n.split(',')[0]; depts = own.map((g, i) => ({ name: short(g.name), who: i % 2 ? 'Hudy' : 'Bella', goods: [[short(g.name), g.price], [`${short(g.name)}, big one`, cent(g.price * 1.6)], [`${short(g.name)}, small one`, cent(g.price * 0.6)]] }));
+    const own = goodsOf(base, 8).filter((g, i, l) => l.findIndex((q) => q.name.split(',')[0] === g.name.split(',')[0]) === i).slice(0, 6), parts = ['Small things', 'New this season', 'Last pieces', 'For the house'], short = (n: string) => n.split(',')[0]; while (own.length < 4) own.push({ ...(own[0] ?? base.products[0] ?? { name: 'Store', price: 80 }), name: parts[own.length % 4], price: cent((own[0]?.price ?? 80) * [0.1, 0.9, 0.5, 0.2][own.length % 4]) }); depts = own.map((g, i) => ({ name: short(g.name), who: i % 2 ? 'Hudy' : 'Bella', goods: [[short(g.name), g.price], [`${short(g.name)}, big one`, cent(g.price * 1.6)], [`${short(g.name)}, small one`, cent(g.price * 0.6)]] }));
     makers = depts.map((d, i) => ({ who: FIRMS[i % 6][0], firm: FIRMS[i % 6][1], dept: d.name }));
   }
   const buys = ALL_PEOPLE.map(([n]) => n).filter((n) => !BUYERS.some((b) => b.who === n) && !NEW_BUYERS.some((b) => b[0] === n) && !makers.some((m) => m.who === n) && whoIs(k, n)[0] === k.roles[0] && !k.says[n]);
   return { towns, depts, makers, goods: depts.flatMap((d) => d.goods.map(([name, price]) => ({ name, price: cent(price * 0.52), dept: d.name }))), first: ['Oscar', 'Shimmy', 'Dennis'], key: x.key, buys };
 }
-const model = (x: Industry, t: When) => { const s = shop(x, t), n = s.towns.length, m = stores(t, { key: x.key, towns: s.towns, runs: RUNS.slice(0, n), people: PEOPLE.slice(0, n), size: SIZE.slice(0, n), depts: s.depts, makers: s.makers }), average = add(s.goods, (g) => g.price) / s.goods.length, acc = accounts(t, { goods: s.goods, first: x.kit(t).bills.length, size: average > 200 ? [6, 18] : average > 60 ? [6, 36] : [12, 96], from: ['Warehouse', 'Warehouse', s.towns[0]], limit: average > 200 ? 24000 : 12000, key: x.key }); return { s, m, acc, orders: ordersOf(acc) }; };
+const model = (x: Industry, t: When) => { const s = shop(x, t), n = s.towns.length, m = stores(t, { key: x.key, towns: s.towns, runs: RUNS.slice(0, n), people: PEOPLE.slice(0, n), size: SIZE.slice(0, n), depts: s.depts, makers: s.makers }), average = add(s.goods, (g) => g.price) / s.goods.length, acc = accounts(t, { goods: s.goods, first: x.kit(t).bills.length, size: average > 700 ? [1, 4] : average > 200 ? [6, 18] : average > 60 ? [6, 36] : [12, 96], from: ['Warehouse', 'Warehouse', s.towns[0]], limit: average > 700 ? 40000 : average > 200 ? 24000 : 12000, key: x.key }); return { s, m, acc, orders: ordersOf(acc) }; };
 
 const REASONS = ['Wrong size', 'Something is wrong with it', 'Changed the mind', 'Got it twice'];
 /** What comes back, with the name on it and who decided. */
@@ -74,7 +75,7 @@ const plan = (x: Industry) => (t: When): KitPlan => {
     rules,
     faq: [...base.faq, { q: 'Can I bring it back in another store?', a: `Yes, in any of our ${n} stores, with the receipt, within 14 days.` }, { q: 'Do you sell wholesale?', a: 'Yes. You open an account in five minutes, and see your own prices. The first order is paid when you order, after that you get 30 days.' }],
     lists: [
-      withStore,
+      withStore, ...[
       { one: 'Store', many: 'Stores', icon: 'store', fields: [{ name: 'Store' }, { name: 'Who runs it' }, { name: 'People', type: 'number' }, { name: 'Last 4 weeks', type: 'money' }, { name: 'Goal', type: 'money' }, { name: 'Over the goal', type: 'sum', sum: '[Last 4 weeks] - [Goal]' }, { name: 'Four weeks before', type: 'money' }, { name: 'More than before', type: 'sum', sum: '[Last 4 weeks] - [Four weeks before]' }, { name: 'Given back', type: 'money' }], rows: m.rows.map((r) => [r.store, r.runs, r.people, r.now, r.goal, '', r.before, '', r.back]) },
       { one: 'Closing', many: 'Day by day', icon: 'calendar', fields: [{ name: 'Store', type: 'choice', options: T }, { name: 'Day', type: 'date' }, { name: 'Cash', type: 'money' }, { name: 'Cards', type: 'money' }, { name: 'Gift cards', type: 'money' }, { name: 'Given back', type: 'money' }, { name: 'All together', type: 'sum', sum: '[Cash] + [Cards] + [Gift cards] - [Given back]' }, { name: 'Customers', type: 'number' }, { name: 'Drawer is off by', type: 'money' }, { name: 'Who closed' }], rows: m.closings.map((c) => [c.store, c.day, c.cash, c.cards, c.gift, c.back, '', c.people, c.off, c.who]) },
       { one: 'Department', many: 'Departments', icon: 'tag', fields: [{ name: 'Department', type: 'choice', options: s.depts.map((d) => d.name) }, { name: 'Store', type: 'choice', options: T }, { name: 'Last 4 weeks', type: 'money' }, { name: 'Goal', type: 'money' }, { name: 'Over the goal', type: 'sum', sum: '[Last 4 weeks] - [Goal]' }], rows: m.depts.map((d) => [d.dept, d.store, d.now, d.goal, '']) },
@@ -88,6 +89,7 @@ const plan = (x: Industry) => (t: When): KitPlan => {
       { one: 'Bill from a maker', many: 'Bills from makers', icon: 'receipt', fields: [{ name: 'Number' }, { name: 'Maker' }, { name: 'Who', type: 'customer' }, { name: 'Our order' }, { name: 'Amount', type: 'money' }, { name: 'Pay by', type: 'date' }, { name: 'Stands at', type: 'choice', options: ['Came in', "Doesn't match", 'Needs your yes', 'Ready to pay', 'Paid'] }, { name: 'Good to know' }], rows: m.bills.map((b) => [b.no, b.maker.firm, P(b.maker.who), b.po, b.amount, b.due, b.stands, b.note]) },
       { one: 'Day in a store', many: 'Who opens, who closes', icon: 'clock', fields: [{ name: 'Store', type: 'choice', options: T }, { name: 'Day', type: 'date' }, { name: 'Opens' }, { name: 'Closes' }, { name: 'On the floor', type: 'number' }, { name: 'Missing', type: 'number' }, { name: 'Stands at', type: 'choice', options: ['Covered', 'Somebody is missing'] }], rows: (() => { const all = crew(s, t); return T.flatMap((town, i) => [0, 1, 2, 3, 4].map((d) => { const here = all.filter((c) => c.store === town), miss = luck(`${s.key}${town}${d}miss`) > 0.82 ? 1 : 0; return [town, w(d), here[(d + 1) % here.length].name, here[(d * 2 + 3) % here.length].name, Math.round(PEOPLE[i] * 0.55) - miss, miss, miss ? 'Somebody is missing' : 'Covered']; })); })() },
       { one: 'Person', many: 'Everybody who works here', icon: 'users', fields: [{ name: 'Name' }, { name: 'Store', type: 'choice', options: [...T, 'Warehouse'] }, { name: 'Does' }, { name: 'Hours a week', type: 'number' }, { name: 'Since', type: 'date' }], rows: crew(s, t).map((c) => [c.name, c.store, c.does, c.hours, c.since]) },
+      ].map((l) => front(l as KitList)),
       ...rest,
     ],
     projects: [...base.projects.slice(0, 2), `One price list for all ${n} stores`, 'Shops order by themselves'],

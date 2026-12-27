@@ -23,6 +23,7 @@ import { atOnce } from '@/utils/atOnce';
 import { useVisit, visit } from '@/visit';
 import { touch } from '@/visit/touch';
 import { stage } from '@/shows/stage';
+import { useDirector } from '@/director/director';
 import { useFrame } from './parts';
 
 /** COMES: longer than that nothing comes by itself, then it hangs. */
@@ -89,11 +90,13 @@ export const Alone = {
 };
 /** A call in which nobody says or presses anything any more: he walked away in the middle of it, and the next one would find it still open. */
 const SILENT = 60; let line = '', lineAt = 0;
+/** A part of the show plays (the tour, the building): he watches, and has nothing to press. */
+const acts = () => { const s = useDirector.getState(); return s.state === 'plays' && !!s.act && s.act !== 'idle'; };
 function tick() {
   const m = get().mode; if (m === 'off') return;
   { const c = useCall.getState().call, l = c && c.state !== 'over' && !onlyShown(c) ? `${c.id} ${c.state} ${c.lines.length} ${c.now?.text.length ?? 0}` : ''; if (l !== line) { line = l; lineAt = now(); } else if (l && now() - Math.max(lineAt, finger) > SILENT * 1000) { line = ''; since = now(); hangUp(); return; } }
   const call = useCall.getState().call; if (talks() || (call && call.state !== 'over' && !onlyShown(call))) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
-  if (m === 'his' && (useVisit.getState().busy || Alone.shows() || stage.on /* he's showing something, and nobody presses while he looks */) && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
+  if (m === 'his' && (useVisit.getState().busy || Alone.shows() || acts() || stage.on /* he's showing something, and nobody presses while he looks */) && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
   const idle = (now() - since) / 1000;
   if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one
   else if (m === 'his' && idle > ASK && Alone.plain()) waits(); // nothing stands there: nothing to ask, the small story goes on
