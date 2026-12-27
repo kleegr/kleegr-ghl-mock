@@ -2,13 +2,13 @@
  * Lane DATA. What every big one is built with: the trade's own file stays as it is, and this puts the rest around it. New chats, rules and tasks come first, the rest comes after his own.
  */
 import { ALL_PEOPLE } from '../../people';
-import { money, whoIs, type First, type Industry, type Kit, type KitPlan, type Rows, type When } from '../kit';
-import { BUYERS, NEW_BUYERS } from './accounts.model';
+import { money, P, whoIs, type First, type Industry, type Kit, type KitList, type KitPlan, type KitRule, type Rows, type When } from '../kit';
+import { BUYERS, NEW_BUYERS, type Buyer } from './accounts.model';
 import { add, cent, luck, pick, working } from './make';
 
 export const planOn = (base: KitPlan, m: Partial<KitPlan>): KitPlan => ({
   ...base, ...m, chats: [...(m.chats ?? []), ...base.chats], rules: [...(m.rules ?? []), ...base.rules], faq: [...base.faq, ...(m.faq ?? [])], calendars: [...base.calendars, ...(m.calendars ?? [])], gaps: [...base.gaps.slice(0, 1), ...(m.gaps ?? base.gaps.slice(1))],
-  lists: m.lists ? [base.lists[0], ...m.lists, ...base.lists.slice(1).filter((l) => !m.lists!.some((q) => q.many === l.many))] : base.lists, projects: [...base.projects.slice(0, 2), ...(m.projects ?? [])],
+  lists: m.lists ? [...(m.lists.some((q) => q.many === base.lists[0].many) ? [] : [base.lists[0]]), ...m.lists, ...base.lists.slice(1).filter((l) => !m.lists!.some((q) => q.many === l.many))] : base.lists, projects: [...base.projects.slice(0, 2), ...(m.projects ?? [])],
 });
 export const kitOn = (base: Kit, m: Partial<Kit>, projects = 0): Kit => ({
   ...base, ...m, roles: [...base.roles, ...(m.roles ?? []).filter((r) => !base.roles.includes(r))], companies: [...base.companies, ...(m.companies ?? []).filter(([n], i, l) => !base.companies.some(([c]) => c === n) && l.findIndex(([c]) => c === n) === i)], people: { ...base.people, ...(m.people ?? {}) },
@@ -68,3 +68,53 @@ export const waiting = (d: Rows, lists: string[]) => lists.flatMap((l) => d.rows
 export const wrongBills = (d: Rows) => d.rows('Bills from makers').filter((b) => b['Stands at'] === "Doesn't match").map((b) => ({ facts: `The bill ${b.Number} from ${b.Maker} doesn't match the order ${b['Our order']}: ${String(b['Good to know']).charAt(0).toLowerCase()}${String(b['Good to know']).slice(1)}.`, records: [{ kind: 'row' as const, id: String(b.id) }] }));
 export const about = (t: { people?: number; places?: number; jobs?: number }, places: string, jobs = 'jobs at once') => [t.places && t.places > 1 ? `${COUNT[t.places] ?? t.places} ${places}` : '', t.people ? `${t.people} people` : '', t.jobs ? `${t.jobs} ${jobs}` : ''].filter(Boolean).join(' and ').replace(/^./, (c) => c.toUpperCase());
 export type Big = (x: Industry) => Industry;
+
+// ── fields, shorter to write ──
+type Field = KitList['fields'][0];
+export const F = { t: (name: string): Field => ({ name }), who: (name: string): Field => ({ name, type: 'customer' }), $: (name: string): Field => ({ name, type: 'money' }), n: (name: string): Field => ({ name, type: 'number' }), d: (name: string): Field => ({ name, type: 'date' }), yn: (name: string): Field => ({ name, type: 'yesno' }), one: (name: string, options: string[]): Field => ({ name, type: 'choice', options }), sum: (name: string, sum: string): Field => ({ name, type: 'sum', sum }) };
+export const list = (one: string, many: string, icon: KitList['icon'], fields: Field[], rows: KitList['rows']): KitList => ({ one, many, icon, fields, rows });
+
+// ── what waits for his yes ──
+export interface Ask { no: string; what: string; by: string; who?: First; firm: string; amount: number; why: string; day: number; stands: 'Needs your yes' | 'You said yes' | 'You said no' }
+export const YES = 'Needs your yes';
+export function asks(t: When, key: string, by: string[], items: [what: string, amount: number, why: string][], who: { who: First; firm: string }[]): Ask[] {
+  const near = working(t); return items.map(([what, amount, why], i) => { const q = who[(i * 3 + 1) % who.length]; return { no: `Y-${210 + i}`, what, by: by[i % by.length], who: q?.who, firm: q?.firm ?? '', amount, why, day: near(-Math.floor(i / 2) - (i > 3 ? 3 : 0)), stands: i < 4 ? YES : i % 5 === 1 ? 'You said no' : 'You said yes' }; });
+}
+export const askList = (l: Ask[]): KitList => list('Question', YES, 'check', [F.t('Number'), F.t('What'), F.t('Who asks'), F.who('Customer'), F.$('Amount'), F.t('Why'), F.d('Came'), F.one('Stands at', [YES, 'You said yes', 'You said no'])], l.map((a) => [a.no, a.what, a.by, a.who ? P(a.who) : '', a.amount, a.why, a.day, a.stands]));
+export const askBoard = (l: Ask[]): Kit['boards'][0] => ({ name: YES, steps: [YES, 'You said yes', 'You said no'], cards: l.filter((a) => a.who).map((a) => [a.who!, a.what, a.amount, a.stands === YES ? 1 : a.stands === 'You said yes' ? 2 : 3, Math.max(0, -a.day), `${YES}/${a.no}`]) });
+export const yesRule = (boss: string): KitRule => ({ name: 'Big sums need your yes', when: 'Something moves to Needs your yes', kind: 'deal.stage', only: YES, always: true, steps: [`Tell ${boss}: {deal} waits for your yes`, 'Wait 1 day', 'Make a task: {deal} still waits for a yes'] });
+export const lateRule = (money: string, waits: string): KitRule => ({ name: 'A bill is late', when: 'An invoice is late', kind: 'invoice.overdue', steps: ['Email: Hi {first}, a small thing: one bill is open longer than we said, {amount}. Can you send it this week?', `Tell ${money}: {name} is late${waits}`, 'Wait 3 days', "If he didn't answer, make a task: Call {name} about the open bill"] });
+
+// ── firms that pay every month ──
+export interface Monthly { no: string; label: string; ago: number; amount: number; stands: 'Paid' | 'Sent' | 'Late' }
+export interface Contract extends Buyer { what: string; amount: number; unit: string; renews: number; since: number; bills: Monthly[]; billed: number; open: number; late: number }
+/** `first`: how many bills stand before these in his Payments. */
+export function contracts(t: When, o: { key: string; first: number; firms: Buyer[]; what: (i: number) => string; amount: (i: number) => number; units: string[]; months?: number }): Contract[] {
+  const now = new Date(+new Date() + 0), months = o.months ?? 3, all = o.firms.map((b, i): Contract => ({ ...b, what: o.what(i), amount: o.amount(i), unit: o.units[i % o.units.length], renews: working(t)(20 + Math.round(luck(`${o.key}${b.firm}r`) * 320)), since: -200 - Math.round(luck(`${o.key}${b.firm}s`) * 1500), bills: [], billed: 0, open: 0, late: 0 })); let no = 1000 + o.first;
+  for (let back = months - 1; back >= 0; back--) { const first = new Date(now.getFullYear(), now.getMonth() - back, 1), ago = Math.max(0, Math.round((+new Date(now.getFullYear(), now.getMonth(), now.getDate()) - +first) / 864e5)); all.forEach((c, i) => { const stands = i === 3 && back < 2 ? 'Late' : i === 9 && back === 1 ? 'Late' : back === 0 && i % 3 === 1 ? 'Sent' : 'Paid'; c.bills.push({ no: `INV-${++no}`, label: first.toLocaleDateString('en-US', { month: 'long' }), ago, amount: c.amount, stands: stands === 'Late' && ago < 8 ? 'Sent' : stands }); }); }
+  for (const c of all) { c.billed = add(c.bills, (b) => b.amount); c.open = add(c.bills.filter((b) => b.stands !== 'Paid'), (b) => b.amount); c.late = add(c.bills.filter((b) => b.stands === 'Late'), (b) => b.amount); } return all;
+}
+/** In the order in which they got their numbers. */
+export const monthlyBills = (l: Contract[]): Kit['bills'] => l.flatMap((c) => c.bills.map((b) => ({ c, b }))).sort((p, q) => Number(p.b.no.slice(4)) - Number(q.b.no.slice(4))).map(({ c, b }) => [c.who, [[c.what, 1, b.amount]], b.stands === 'Paid' ? 'paid' : b.stands === 'Late' ? 'overdue' : 'sent', b.ago, { name: `${b.label}, ${c.firm}` }]);
+export const contractList = (l: Contract[], many: string, unit: string, units: string[]): KitList => list(many.replace(/s$/, ''), many, 'building', [F.t('Firm'), F.who('Who'), F.t('Town'), F.t('What'), F.one(unit, units), F.$('Every month'), F.$('Billed in 3 months'), F.$('Open'), F.$('Late'), F.d('Runs until'), F.d('With us since')], l.map((c) => [c.firm, P(c.who), c.town, c.what, c.unit, c.amount, c.billed, c.open, c.late, c.renews, c.since]));
+
+// ── one part of the company beside the other: branches, offices, teams ──
+export interface Unit { name: string; runs: string; people: number; weeks: { from: number; done: number; billed: number; came: number }[]; now: number; came: number; before: number; goal: number; done: number }
+/** Eight whole weeks for each, four of them are "now". `each`: what one of his jobs costs on average. */
+export function units(t: When, key: string, names: string[], people: number[], o: { each: number; week: number[]; runs?: string[] }): Unit[] {
+  return names.map((name, i) => {
+    const weeks = Array.from({ length: 8 }, (_, k) => { const r = (w: string) => luck(`${key}${name}${k}${w}`), done = Math.max(1, Math.round((o.week[i % o.week.length] / o.each) * (0.8 + r('d') * 0.4))), billed = cent(done * o.each * (0.92 + r('b') * 0.18)); return { from: t.last - k * 7, done, billed, came: cent(billed * (0.8 + r('c') * 0.22)) }; }), four = weeks.slice(0, 4), now = add(four, (w) => w.billed);
+    return { name, runs: (o.runs ?? RUNS)[i], people: people[i], weeks, now, came: add(four, (w) => w.came), before: add(weeks.slice(4), (w) => w.billed), goal: Math.round((now * (0.92 + luck(`${key}${name}g`) * 0.17)) / 500) * 500, done: add(four, (w) => w.done) };
+  });
+}
+export const unitList = (l: Unit[], one: string, many: string, done: string, icon: KitList['icon'] = 'building'): KitList => list(one, many, icon, [F.t(one), F.t('Who runs it'), F.n('People'), F.n(done), F.$('Billed in 4 weeks'), F.$('Goal'), F.sum('Over the goal', '[Billed in 4 weeks] - [Goal]'), F.$('Came in'), F.$('4 weeks before'), F.sum('More than before', '[Billed in 4 weeks] - [4 weeks before]')], l.map((u) => [u.name, u.runs, u.people, u.done, u.now, u.goal, '', u.came, u.before, '']));
+export const weekList = (l: Unit[], one: string, done: string): KitList => list('Week', 'Week by week', 'calendar', [F.one(one, l.map((u) => u.name)), F.d('Week from'), F.n(done), F.$('Billed'), F.$('Came in')], l.flatMap((u) => u.weeks.map((w) => [u.name, w.from, w.done, w.billed, w.came])));
+export const PEOPLE_AT = (key: string, l: Unit[], does: string[], o: { men?: boolean; many: string; office?: number }): KitList => { const all = crewOf(key, [...l.map((u) => ({ place: u.name, n: u.people, runs: u.runs, does, men: o.men })), ...(o.office ? [{ place: 'Main office', n: o.office, does: ['Bills', 'Phone and WhatsApp', 'Books', 'Buying'] }] : [])]); return list('Person', 'Everybody who works here', 'users', [F.t('Name'), F.one('Where', [...l.map((u) => u.name), 'Main office']), F.t('Does'), F.n('Hours a week'), F.d('Since')], all.map((c) => [c.name, c.place, c.does, c.hours, c.since])); };
+/** What belongs to every one of them: buying and the bills of those he buys from. */
+export const buyLists = (b: ReturnType<typeof buying>, to: string[]): KitList[] => [
+  list('Order to a maker', 'Buying', 'cart', [F.t('Number'), F.t('Maker'), F.who('Who'), F.t('What'), F.n('How many'), F.$('Each'), F.$('Amount'), F.$('Paid down'), F.one('Goes to', to), F.d('Comes'), F.one('Stands at', ['We plan it', YES, 'Sent', 'On the way', 'Late', 'Here'])], b.pos.map((p) => [p.no, p.firm, P(p.who), p.what, p.qty, p.cost, p.amount, p.down, p.to, p.comes, p.stands])),
+  list('Bill from a maker', 'Bills from makers', 'receipt', [F.t('Number'), F.t('Maker'), F.who('Who'), F.t('Our order'), F.$('Amount'), F.d('Pay by'), F.one('Stands at', ['Came in', "Doesn't match", YES, 'Ready to pay', 'Paid']), F.t('Good to know')], b.bills.map((q) => [q.no, q.firm, P(q.who), q.po, q.amount, q.due, q.stands, q.note])),
+];
+export const buyBoard = (b: ReturnType<typeof buying>): Kit['boards'][0] => ({ name: 'Buying', steps: ['We plan it', YES, 'Sent to the maker', 'On the way', 'Here', 'Called off'], cards: b.pos.map((p) => [p.who, `${p.firm}, ${p.no}`, p.amount, PO_STEP[p.stands], p.stands === 'Here' ? Math.max(0, -p.comes) : 2, `Buying/${p.no}`]) });
+export const makers = (role: string): Kit['people'] => Object.fromEntries(FIRMS.map(([who, firm]) => [who, [role, firm, {}, []]]));
+export const newFirms = (what: string): Kit['boards'][0] => ({ name: what, steps: ['Asked', 'We talked', 'Price is out', 'Tries it', 'With us', 'Not now'], cards: NEW_BUYERS.map(([who, firm, step, worth], i) => [who, firm, worth, step, i * 3]) });
