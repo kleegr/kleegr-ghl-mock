@@ -44,7 +44,7 @@ async function look(): Promise<void> {
   const r = await find.find(l.map(({ p, w, h, gain }) => ({ p, w, h, gain }))); if (!cam) return; sums.looks++; sums.ms = sums.ms ? sums.ms * 0.9 + (r.ms / l.length) * 0.1 : r.ms / l.length;
   let faces: Face[]; if (up.sure) faces = r.faces[0]; else { const best = r.faces.map((f) => Math.max(0, ...f.filter((x) => Math.abs(x.roll) < 40 && x.w > 0.04).map((x) => x.score))); if (up.tell(best)) keep(KEY.turn, String(up.turn)); faces = r.faces[up.turn / 90]; }
   if (state !== 'on') return; if (wide) faces = faces.map((f) => ({ ...f, x: part.x + f.x * part.w, y: part.y + f.y * part.h, w: f.w * part.w, h: f.h * part.h }));
-  const [u, v] = cam.u(up.turn); for (const e of watch.look(faces, t, v / u)) { if (e.is === 'left') { picture.left(); if (busy) busy = false; } tell(e); }
+  const [u, v] = cam.u(up.turn); for (const e of watch.look(faces, t, v / u)) { if (e.is === 'left') picture.left(); tell(e); }
 }
 const beat = () => { clearTimeout(loop); if (!cam) return; const rest = () => (busy && picture.at.is === 'rest' ? 700 : find?.inPage ? 900 : Math.max(220, sums.ms * 2.2)); loop = setTimeout(() => { if (document.hidden) { beat(); return; } look().catch((x) => { sums.why = String(x); }).finally(beat); }, rest()); };
 /** Pulled out, stuck, taken by somebody else: it tries again by itself, after 3, 10, 30 seconds, then every minute. */
@@ -75,6 +75,16 @@ function paints() {
     requestAnimationFrame(step);
   }; requestAnimationFrame(step);
 }
+/**
+ * His eyes during a talk, through the voice (`him.video` in TALK.md): then faces go to OpenAI. LIVE stays false until Chaim himself said yes to that. Even then: only while somebody is in a talk with him, only
+ * the part where they stand, small, twice a second, and the sign on the glass says so. It ends by itself when they walk away.
+ */
+export const LIVE = false; let live_: { stream: MediaStream; end(): void } | null = null;
+function live(on: boolean): MediaStream | null {
+  if (!on || !LIVE || state !== 'on' || !watch.here) { live_?.end(); live_ = null; changed(); return null; } if (live_) return live_.stream;
+  const c = document.createElement('canvas'); c.width = 480; c.height = 480; const x = c.getContext('2d')!, draw = () => { if (!cam || !watch.here) { live(false); return; } const p = aim(), side = Math.max(p.w, p.h); paint(x, cam.video, cam.video.videoWidth, cam.video.videoHeight, up.turn, { x: Math.max(0, Math.min(1 - side, p.x + (p.w - side) / 2)), y: Math.max(0, Math.min(1 - side, p.y + (p.h - side) / 2)), w: Math.min(1, side), h: Math.min(1, side) }, c.width, c.height); };
+  draw(); const t = setInterval(draw, 500), stream = c.captureStream(2); live_ = { stream, end: () => { clearInterval(t); stream.getTracks().forEach((k) => k.stop()); } }; changed(); return stream;
+}
 /** Something of him in the corner of the picture, when he wants to be in it: gives a picture of himself. */
 let friend: (() => { image: CanvasImageSource; w: number; h: number } | null) | null = null;
 async function snap(): Promise<Shot | null> {
@@ -97,7 +107,7 @@ export const see = {
   async wanted(): Promise<boolean> { if (state !== 'on' && !(await start())) return false; return picture.yes(true); },
   /** His phone's glass: a canvas, 480 x 640 (lying 640 x 480), for whoever draws the phone in his hand. */ glass, /** He holds the phone himself: then only the finished picture stands big beside him, not a second phone. */ inHand(on: boolean) { document.documentElement.classList.toggle('kl-inhand', on); },
   friend(f: typeof friend) { friend = f; },
-  /** For the live picture during a talk (`him.video` in TALK.md). Off until Chaim said yes: nobody calls it before. */ stream: () => cam?.stream ?? null,
+  /** For the live picture during a talk: gives the stream for the voice's line, or null while it isn't allowed. */ live, get seesTalk(): boolean { return !!live_; },
   /** For our own people: remember on this device that the camera is wanted, turn it by hand, take another one. */
   keeps(on: boolean) { keep(KEY.on, on ? '1' : null); if (on) void start(); else stop(); }, turns(t: Turn | null) { keep(KEY.turn, t === null ? null : String(t)); up = new Upright(t === null ? null : String(t)); }, async takes(id: string | null) { keep(KEY.id, id); if (cam) { stop(); await start(); } },
   /** How it's doing, for the checks and the morning page. */ get now() { return { camera: state, turn: up.turn, sure: up.sure, far: +watch.k.toFixed(3), ...sums, ms: Math.round(sums.ms), size: cam ? `${cam.video.videoWidth} x ${cam.video.videoHeight}` : '', people: watch.all.map((p) => ({ x: +p.x.toFixed(2), m: +p.m.toFixed(1), stands: !!p.stood, looks: +p.front.toFixed(1), sure: +p.score.toFixed(2) })), here: watch.here }; }, log, watch,

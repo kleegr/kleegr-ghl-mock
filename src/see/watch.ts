@@ -16,8 +16,8 @@ export class Watch {
   all: One[] = []; k: number; mirror = false; /** Somebody he greeted, or who touched it, stands there. */ here = false;
   private id = 0; private t = 0; private wave = -1e9; private spoke = -1e9; private last = 0; private gap = 12e3; private asked = 0; private did = false; private busy_ = false; private fits: number[] = []; private spots: { x: number; y: number; w: number; t: number; old: boolean; greeted: boolean; stood: number }[] = [];
   constructor(k = USUAL) { this.k = k; }
-  /** He's in a talk: no waving, no greeting. They can still leave. */
-  busy(on: boolean): void { this.busy_ = on; if (on) { this.did = true; this.here = true; this.last = Math.max(this.last, this.t); this.gap = 12e3; } }
+  /** He's in a talk: no waving, no greeting. They can still leave. Said again and again is as good as once. */
+  busy(on: boolean): void { if (on === this.busy_) return; this.busy_ = on; if (on) { this.did = true; this.here = true; this.last = Math.max(this.last, this.t); this.gap = 12e3; } }
   /** A finger on the glass: somebody stands right here, whatever the camera thinks. */
   touched(t: number): void {
     this.did = true; this.gap = 12e3; this.last = t; this.here = true; const big = this.all.filter((p) => t - p.seen < 900 && p.score > 0.6).sort((a, b) => b.w - a.w);
@@ -46,8 +46,8 @@ export class Watch {
     // somebody of the booth who stands there for minutes and wants nothing: he's no visitor, and nobody waits for him to leave
     for (const p of now) if (!p.old && p.greeted && !this.busy_ && p.stood && t - Math.max(p.stood, this.did ? this.last : 0) > 75e3) p.old = true;
     if (close.some((p) => p.stood)) this.last = Math.max(this.last, t);
-    if (this.here && t - this.last > (this.busy_ ? 9000 : 5000)) { this.here = false; out.push({ is: 'left' }); if (!this.did) this.gap = Math.min(24e3, this.gap * 1.3); this.did = false; this.busy_ = false; }
-    if (this.busy_) { for (const p of close) p.greeted = true; return out; }
+    if (this.here && t - this.last > (this.busy_ ? 9000 : 5000)) { this.here = false; out.push({ is: 'left' }); if (!this.did) this.gap = Math.min(24e3, this.gap * 1.3); this.did = false; }
+    if (this.busy_) { for (const p of close) p.greeted = true; if (close.some((p) => p.stood)) { this.here = true; this.did = true; } return out; }
     const stopped = close.filter((p) => p.stood && t - p.stood > 1000 && p.m < NEAR && look(p));
     if (!this.here && stopped.some((p) => !p.greeted) && t - this.spoke > this.gap) { this.here = true; this.did = false; this.spoke = this.last = t; this.asked = 0; for (const p of close) p.greeted = p.waved = true; out.push({ is: 'came', many: close.filter((p) => p.stood || (p.front > 0.5 && this.slow(p))).length > 1 }); return out; }
     if (this.here) { for (const p of stopped) p.greeted = true; if (!this.did && !this.asked && t - this.spoke > 8000 && stopped.length) { this.asked = t; out.push({ is: 'stays' }); } return out; }

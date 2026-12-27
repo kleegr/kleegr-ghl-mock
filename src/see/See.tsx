@@ -21,7 +21,7 @@ export function See() {
   if (!on && at.is === 'rest') return null;
   return (<>
     <Space className="se">
-      {on && !out && <p className="se-sign" style={{ top: px(H - (phone ? 56 : 44)) }}><Eye aria-hidden />Camera on. Nothing is saved.</p>}
+      {on && !out && <p className="se-sign" style={{ top: px(H - (phone ? 56 : 44)) }}><Eye aria-hidden />{see.seesTalk ? 'Camera on while you talk to him.' : 'Camera on. Nothing is saved.'}</p>}
       {at.is === 'asks' && <div className="se-asks" role="dialog" aria-label={at.say} style={{ height: px(last) }}><p>{at.say}</p>
         <button type="button" className="se-btn se-yes" data-tour="see.yes" {...byPress(() => see.picture.yes())}><Camera aria-hidden />Yes, take it</button>
         <button type="button" className="se-btn" data-tour="see.no" {...byPress(() => see.picture.no())}>No, thank you</button><small>For children, a parent says yes.</small></div>}
