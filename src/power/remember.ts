@@ -65,6 +65,7 @@ own-barber | i The little one only sits still {in the red car} | And {the red ca
 own-gown-rental | i {Miriam is a head taller} than the others | And {a long one for Miriam}, I remember.
 own-day-camp | i {She doesn't go without her cousin} | And {her cousin's group has a place}, I looked.
 own-day-care | i {He only sleeps with his blue blanket} | And {bring the blue blanket} along, let him feel at home.
+own-nursery-school | i {She's shy the first week} | And {the first hour you stay}, she's shy in the beginning.
 own-swim-lessons | i {She doesn't put her head under} | And {nobody makes her put her head under}.
 own-art-classes | i {She likes clay better} | And {there's clay that day}, she likes it.
 own-event-planner | i {I hate when it's too loud} | And {nothing too loud}, I remember.

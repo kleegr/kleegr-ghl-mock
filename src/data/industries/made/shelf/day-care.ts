@@ -108,5 +108,5 @@ FIRM: School | The teachers' babies, until 4
 NEWS: Closed days | Hi {first}, here are the closed days for the whole year. Put them on the fridge before you book a flight.
 NEWS: Two cribs open | Hi {first}, two babies move up, so two cribs open. Do you know somebody who goes back to work soon?
 CAREFUL: Kleegr doesn't watch the children and doesn't know who's in the room. It keeps the places, the papers and what each parent heard.
-HEARS: day care, daycare, child care, childcare, playgroup, babysitting group | little ones, toddlers, babies, while the parents work
+HEARS: day care, daycare, child care, childcare, babysitting group | little ones, toddlers, babies, while the parents work
 `;

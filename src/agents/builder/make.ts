@@ -13,13 +13,8 @@ export const thereIs = (m: Pick<Make, 'kind' | 'name'>): string | undefined => {
 export const menuOfMake = (m: Make): string[] => { const id = thereIs(m); return m.kind === 'object' ? (id ? [`/lists/${id}`] : []) : m.kind === 'automation' ? ['/automations?tab=workflows'] : ['/opportunities']; };
 /** Makes them one after the other. What's there already (he cut in, and it goes on) isn't made twice. true = all of them stand there. */
 export async function makes(l: Make[], h: Hands): Promise<boolean> {
-  for (const m of l) { if (thereIs(m)) continue; const r = await h.run(m.run, m.args); if (!r.ok || !thereIs(m)) return false; if (m.cards?.length) await fills(m, h); }
+  for (const m of l) { if (thereIs(m)) continue; const r = await h.run(m.run, m.args); if (!r.ok || !thereIs(m)) return false; }
   return l.every((m) => !!thereIs(m));
-}
-/** A board without a card shows nothing: some of his own customers go on it, spread over the steps. */
-async function fills(m: Make, h: Hands): Promise<void> {
-  const p = S().pipelines.find((x) => x.id === thereIs(m)); if (!p) return; const steps = [...p.stages].sort((a, b) => a.order - b.order), who = people(m.cards!.length);
-  for (const [i, line] of m.cards!.entries()) { const [name, much] = line.split('|').map((x) => x.trim()); if (!name) continue; S().addOpportunity({ name, contactId: who[i]?.id ?? '', pipelineId: p.id, stageId: steps[Math.min(steps.length - 1, i % Math.max(1, steps.length - 1))].id, monetaryValue: Number((much ?? '').replace(/[^\d.]/g, '')) || 0 }); await h.wait(220); }
 }
 /** So many of his customers, the ones with a street first. */
 const people = (n: number): Contact[] => { const l = S().contacts, a = l.filter((c) => c.street); return [...a, ...l.filter((c) => !a.includes(c))].slice(0, n); };

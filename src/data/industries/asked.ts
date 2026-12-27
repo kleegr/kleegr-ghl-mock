@@ -36,6 +36,7 @@ countertops | o Template at your house | Hi, the kitchen cabinets are in. When c
 courier | o Envelope, same day | Hi, I have papers that have to be in the city by 3 | We can do that. Where do we pick up, and who signs there? | 14 Main Street. The front desk signs | The driver is on the way. You get a text when they're there.
 day-camp | i Come and see it | Hi, what does camp cost for three kids? | You have the prices in a minute. How old are they, and do they need the bus? | 5, 7 and 10. Yes, from Airmont | Good. Come and see it, I have a time for you.
 day-care | i Come and see the rooms | Hi, do you have a place for a one year old? | We do. Which days do you need, and from when? | Sunday to Thursday, from February | Good. Come and see the rooms, I have a time for you.
+nursery-school | i Come and see the rooms | Hi, do you have a place for a boy, three and a half? | We do, in the threes. From when, and mornings or until 3? | Mornings, from January | Good. Come and see the rooms, I have a time for you.
 dog-grooming | o Small dog, wash and cut | Hi, can you wash and cut our dog this week? | Gladly. How big is he, and does he like water? | Small, and not at all
 driving-school | o One lesson | Hi, I want to start driving lessons | Lovely. Do you have your permit, and where should we pick you up? | Yes, since last week. 14 Maple Lane
 dry-cleaner | s Suit, two pieces | Hi, can I have a suit back by Sunday? | You can. Do you bring it, or should we pick it up? | Pick it up, please. 14 Maple Lane
