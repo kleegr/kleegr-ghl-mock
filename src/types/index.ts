@@ -527,6 +527,8 @@ export interface Task {
   /** Comes back by itself when it's done. */
   repeats?: 'daily' | 'weekly' | 'monthly';
   dealId?: ID;
+  /** The line of one of his own lists it's about. */
+  rowId?: ID;
   /** What happened to it, newest last. */
   log?: { at: string; words: string }[];
   tags?: string[];
@@ -954,8 +956,8 @@ export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; 
 /* ── the account's own lists ─────────────────────────────────────────── */
 export type FieldType = 'text' | 'choice' | 'date' | 'money' | 'number' | 'yesno' | 'picture' | 'signature' | 'customer' | 'sum' | 'link';
 export interface ListField { id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean; /** For "link": which list it points into, one of his own by id, or "jobs", "deals", "staff"... (src/parts/source.ts) */ of?: string }
-export interface ListRow { id: ID; values: Record<ID, string | number | boolean>; createdAt: string }
-export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string }
+export interface ListRow { id: ID; values: Record<ID, string | number | boolean>; createdAt: string; /** Who takes care of it, who follows it, and what was written about it. */ ownerId?: ID; followers?: ID[]; notes?: Note[] }
+export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string; /** A sentence about it. */ about?: string; /** Two with the same name don't go in. */ unique?: boolean; /** What the window for a new one asks, in this order: fields, and associations as "tie:id". Missing: every field. */ ask?: ID[] }
 
 /* ── pages and forms ─────────────────────────────────────────────────── */
 export interface FormDef { id: ID; name: string; fields: ListField[]; thanks: string; /** Words on the button. */ button?: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string> }[]; createdAt: string; updatedAt?: string }

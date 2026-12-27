@@ -106,6 +106,7 @@ export interface AddTaskInput {
   steps?: Task['steps'];
   repeats?: Task['repeats'];
   dealId?: ID;
+  rowId?: ID;
   /** No word at the corner, when several are made at once. */
   quiet?: boolean;
 }
@@ -773,6 +774,7 @@ export const useStore = create<StoreState>((write, get, api) => {
       projectId: input.projectId,
       repeats: input.repeats,
       dealId: input.dealId,
+      rowId: input.rowId,
       steps: input.steps ?? [],
       comments: [],
       createdAt: nowIso(),

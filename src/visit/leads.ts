@@ -245,10 +245,10 @@ export class Leads implements Lead {
   async reads(words: string): Promise<string> { const f = this.written(words); return f ? f() : ''; }
   /** What's plain and only wants to be seen or known ("where is Klein holding?", "my jobs", "Klein paid"), for a voice that leads the talk by itself: it happens, and the one sentence about it comes back. undefined = that wants thinking about. */
   quick(words: string): (() => Promise<string>) | undefined {
-    if (!this.chats) return undefined; const f = this.written(words); if (f) return f; const w = english(words) ?? words.trim(), x = counts(w);
-    if (x && this.sure_('counts', w, x.claim)) return async () => { x.these?.(); await canvas.system(x.path); if (x.who) await this.talk.work.run('contact.open', { who: x.who }, new AbortController().signal).catch(() => undefined); return x.line; };
+    if (!this.chats) return undefined; const w = english(words) ?? words.trim(), x = counts(w);
+    if (x && this.sure_('counts', w, x.claim)) return async () => { x.these?.(); await canvas.system(x.path); if (x.who) await this.talk.work.run('contact.open', { who: x.who }, new AbortController().signal).catch(() => undefined); return x.line; }; const f = this.written(words); if (f) return f;
     // "show me my calendar", and not one word more
-    const n = w.match(/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey)[, ]+)*(?:(?:can|could|would) (?:you|i) (?:please )?)?(?:show me|open(?: up)?|let me see|let'?s see|see|go to|pull up|take me to|bring up|i(?:'d like to| want to|'d love to| need to) see)\s+(?:(?:all(?: of)?|the|my|our)\s+)*([a-z][a-z' -]{2,28}?)(?:\s+(?:page|screen|tab|please|now|again))*[.!? ]*$/i)?.[1], p = n && n.split(/\s+/).length < 4 && !/\b(?:and|then|for|with|from|to|of|in|on|how|what|where|who|if|that|this|it|them|him|her)\b/i.test(n) ? place(n) : null;
+    const n = w.match(/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey)[, ]+)*(?:(?:can|could|would) (?:you|i) (?:please )?)?(?:show (?:me|us)|open(?: up)?|let (?:me|us) see|let'?s see|see|go to|pull up|take me to|bring up|i(?:'d like to| want to|'d love to| need to) see)\s+(?:(?:all(?: of)?|the|my|our)\s+)*([a-z][a-z' -]{2,28}?)(?:\s+(?:page|screen|tab|please|now|again))*[.!? ]*$/i)?.[1], p = n && n.split(/\s+/).length < 4 && !/\b(?:and|then|for|with|from|to|of|in|on|how|what|where|who|if|that|this|it|them|him|her)\b/i.test(n) ? place(n) : null;
     return p ? async () => { await canvas.system(p[0]); return ''; } : undefined;
   }
   private writes_(words: string): boolean { const f = this.written(words); if (f) void f(); return !!f; }
@@ -256,7 +256,7 @@ export class Leads implements Lead {
     const h = words.trim().slice(-220), w = english(h) ?? h, led = this.led; if (!w || !led) return undefined; if (this.on && this.voice() && !this.chats) return async () => { this.talk.type(words); return ''; };
     const t = tradeOf(w), own_ = whose(w), own = own_ && this.sure_('person', w, { knows: WHOSE, who: [own_.name], always: true }) ? own_ : undefined, q_ = own ? undefined : whereIs(w, this.whom), q = q_ && this.sure_('where', w, q_.claim) ? q_ : undefined, x_ = q || own ? undefined : newsOf(w, this.whom), x = x_ && this.sure_('news', w, x_.claim) ? x_ : undefined, biz = !q && !x && !own && (t && (CLAIMS.test(w) || w.split(/\s+/).length < 4) ? t.key : CLAIMS.test(w) && MAKES.test(w) && saysBusiness(w) && !TROUBLE.test(w) ? tradeFrom(w).key : '');
     if (q) return () => this.where(w); if (biz) return async () => { led.business(biz, cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[biz] ?? '')); return ''; };
-    const s0 = x || own ? undefined : this.sense(w), s = s0 && (!s0.now || this.whole_(w, s0)) ? s0 : undefined, f0 = x || own || s?.now ? undefined : finds(w), f = f0 && this.sees_(w, f0.of) ? f0 : undefined; if (!x && !own && !s?.now && !f) return undefined; if (s?.now && led.needs?.(s.place, w)) return async () => '';
+    const s0 = x || own || this.chats /* half a sentence is a guess: he's in a talk, and the thinking part knows what it was about */ ? undefined : this.sense(w), s = s0 && (!s0.now || this.whole_(w, s0)) ? s0 : undefined, f0 = x || own || s?.now ? undefined : finds(w), f = f0 && this.sees_(w, f0.of) ? f0 : undefined; if (!x && !own && !s?.now && !f) return undefined; if (s?.now && led.needs?.(s.place, w)) return async () => '';
     return async () => {
       let line = ''; led.other?.(); walk.use({ say: async (l) => { line = l; }, ask: () => undefined }); if (!walk.at.on) walk.begins(nowIndustry() ? {} : { guest: true, places: [] }); walk.begins_();
       if (x) this.puts_(x); else if (own) { walk.about('person', w); walk.first(['person']); } else if (s?.now) { leans.to(s.place, 3); if (s.place === 'talk' || s.place === 'day') walk.about(s.place, w); if (!walk.first([s.place])) walk.wants([s.place]); } else if (f) walk.finds(f);
@@ -297,6 +297,11 @@ export class Leads implements Lead {
   /** What he needs, by its place in his Kleegr: the idea shows it, or it happens above. Also for the thinking part (shows.need). */
   needs(k: Place, w = '', says = '') {
     walk.says(says); this.real = now(); leans.to(k, 3); if (!(k !== 'night' && FACT.test(w)) && this.led?.needs?.(k, w)) return; /* "who is late with paying?" wants the list, not that reminders go out */ this.led?.other?.(); if (!this.trade) { this.tours([k]); return; } if (!walk.at.on) walk.begins({}); if (k === 'talk' || k === 'day' || k === 'person') walk.about(k, w); /* only how it's shown: what he said about his people is never guessed */ if (k === 'program' && walk.connects(connects(w)?.name)) { this.walks(); return; } if (!walk.first([k])) walk.wants([k]); this.walks();
+  }
+  /** The same for a voice that leads the talk by itself: that place opens, the one thing happens on it, and the sentence about it comes back. */
+  async brings(place_: string, w = '', says = ''): Promise<string> {
+    const k = place_ as Place;    let line = ''; walk.says(says); this.real = now(); leans.to(k, 3); walk.use({ say: async (l) => { line = l; }, ask: () => undefined }); if (!walk.at.on) walk.begins(nowIndustry() ? {} : { guest: true, places: [] }); walk.begins_(); if (k === 'talk' || k === 'day' || k === 'person') walk.about(k, w);
+    const c = k === 'program' ? connects(w)?.name : undefined; if (!(c && walk.connects(c)) && !walk.first([k])) walk.wants([k]); await walk.next(); return line;
   }
   /** "Nu?", "what else", "you tell me": the idea's own next thing. It has none: the next of the best things of his trade, the nearest to what he cared for first. */
   private more_() {
