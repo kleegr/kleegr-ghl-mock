@@ -57,3 +57,4 @@ html.q.kl-frame [class*="backdrop-blur"]{-webkit-backdrop-filter:none!important;
 
 /* lying, with buttons: the words get their place first, the bar gives some of its own */
 .q-in[data-wide] .q-line:has(.q-answers){flex:0 0 auto;width:48%;gap:22px}.q-in[data-wide] .q-line:has(.q-answers) p{flex:1 1 0;min-width:0}.q-in[data-wide]:has(.q-answers) .q-bar{flex:1 1 0;min-width:0}
+/* held in the hand: a size bigger */html.kl-phone .q-says>button{font-size:50px}html.kl-phone .q-says h2{font-size:52px;line-height:88px}html.kl-phone .q-idea b{font-size:45px;line-height:52px}html.kl-phone .q-idea p span{font-size:34px;line-height:40px}html.kl-phone .q-idea button{height:98px;min-width:140px;font-size:42px}
