@@ -3,6 +3,7 @@
  * filters, how it's sorted, grouped and colored. The buttons of the page and the assistant press
  * the same things here (`useList.getState()`), and with the next visitor it's all as it was.
  */
+import { lister } from '@/store/mailing';
 import { create } from 'zustand';
 import {
   AlignLeft, AtSign, BellOff, Building2, CalendarDays, CalendarClock, CircleDollarSign, CircleUserRound, Clock, Contact as Person, Flame, Globe, Hash, Layers, ListFilter, Mail, MapPin, Phone, Receipt, Sparkles, Tag, User, UserCheck, Users, type LucideIcon,
@@ -204,3 +205,5 @@ useStore.subscribe((s, was) => { if (busy || s.prefs === was.prefs || s.visitor 
 export const lookNow = (s: ListState = useList.getState()): Look => s.now[s.at] ?? s.lists.find((l) => l.id === s.at)?.look ?? BLANK;
 /** Who stands on one list right now. */
 export const onList = (l: SmartList, s: Store = useStore.getState()): Contact[] => filtered(s.contacts, l.look.filters, listFields(s).field);
+/** Emails and texts to many can go to one of these lists: the store asks here who stands on it. */
+lister.of = (name) => { const l = useList.getState().lists.find((x) => x.name.toLowerCase() === name.toLowerCase()); return l ? onList(l) : []; }; lister.names = () => useList.getState().lists.map((l) => l.name);
