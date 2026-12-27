@@ -374,7 +374,7 @@ export type MoreTriggerKind =
   | 'partner.added' | 'partner.sale' | 'partner.campaign' | 'partner.lead'
   | 'course.joined' | 'course.started' | 'course.done' | 'lesson.started' | 'lesson.done' | 'course.access' | 'course.off'
   | 'order.paid' | 'order.form' | 'subscription' | 'refund' | 'coupon.used' | 'coupon.over' | 'order.sent' | 'product.review' | 'cart.left' | 'cart.added' | 'product.seen'
-  | 'ivr' | 'post.comment' | 'group.joined' | 'group.left' | 'group.post' | 'group.comment' | 'group.asks' | 'event.joined' | 'certificate' | 'link.made'
+  | 'list.changed' | 'ivr' | 'post.comment' | 'group.joined' | 'group.left' | 'group.post' | 'group.comment' | 'group.asks' | 'event.joined' | 'certificate' | 'link.made'
   | 'portal.login' | 'portal.file' | 'portal.signup' | 'portal.role' | 'transcript' | 'chat.waits' | 'ticket.changed' | 'ticket.late' | 'ticket.wrote' | 'loyalty' | 'sheet' | 'slack';
 
 export interface Trigger {
@@ -412,10 +412,11 @@ export type MoreStepKind =
   | 'slack' | 'webhook' | 'sheet' | 'loop' | 'goal' | 'goto' | 'value' | 'format' | 'math' | 'start.date' | 'flow.add' | 'flow.out' | 'drip' | 'code'
   | 'agent' | 'ai.write' | 'ai.sum' | 'ai.wants' | 'ai.translate' | 'ai.extract' | 'ai.look' | 'ai.picture'
   | 'appointment.status' | 'appointment.note' | 'deal.find' | 'deal.remove' | 'deal.owner' | 'charge' | 'invoice.every' | 'stock'
-  | 'ads' | 'audit' | 'partner' | 'course' | 'course.off' | 'certificate' | 'portal' | 'group' | 'group.off' | 'points' | 'company';
+  | 'ads' | 'audit' | 'partner' | 'course' | 'course.off' | 'certificate' | 'portal' | 'group' | 'group.off' | 'points' | 'company'
+  | /** On the phone, while somebody is on the line: what he hears, what he presses, whose phone rings. */ 'ivr.say' | 'ivr.ask' | 'ivr.ring' | 'ivr.mail' | 'ivr.end';
 
 /** One thing that's so or not: of an If / else, a filter on a start, or what a wait waits for. */
-export interface Cond { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about' | /** What stands in one field of his card: `field` and `op`. */ 'field' | /** Where his opportunity stands. */ 'stage' | 'deal' | 'owner' | 'appointment' | 'calendar' | 'day' | 'link' | 'opened' | /** Which start brought him in. */ 'start'; value?: string; not?: boolean; field?: string; op?: 'is' | 'not' | 'has' | 'hasnt' | 'empty' | 'filled' | 'more' | 'less'; /** "Split": how much of what's left goes this way, 0 to 1. */ share?: number }
+export interface Cond { of: 'answered' | /** He ordered again since this began. */ 'again' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about' | /** What stands in one field of his card: `field` and `op`. */ 'field' | /** Where his opportunity stands. */ 'stage' | 'deal' | 'owner' | 'appointment' | 'calendar' | /** "Tuesday", or several: "Tuesday, Thursday". */ 'day' | /** What time it is: ">17:00", "<9:00", "12:00-13:00". */ 'time' | /** "December", "July, August". */ 'month' | /** What the caller pressed on the phone. */ 'pressed' | 'link' | 'opened' | /** Which start brought him in. */ 'start'; value?: string; not?: boolean; field?: string; op?: 'is' | 'not' | 'has' | 'hasnt' | 'empty' | 'filled' | 'more' | 'less'; /** "Split": how much of what's left goes this way, 0 to 1. */ share?: number }
 
 export interface Step {
   id: ID;
