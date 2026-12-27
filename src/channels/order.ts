@@ -5,6 +5,7 @@
 import type { Args, Ctx } from '@/assistant/types';
 import { fullName, look } from '@/assistant/people';
 import { byName } from '@/tools/plain';
+import { mainThing } from '@/modules/studio/make';
 
 type Order = { name: string; args: Args };
 const NET: [RegExp, string][] = [[/\binsta(?:gram)?\b|\big\b/i, 'instagram'], [/\bfacebook\b|\bfb\b/i, 'facebook'], [/\btik ?tok\b/i, 'tiktok'], [/\bgoogle\b/i, 'google'], [/\byou ?tube\b/i, 'youtube'], [/\blinked ?in\b/i, 'linkedin'], [/\bpinterest\b/i, 'pinterest']];
@@ -49,7 +50,7 @@ export function channelOrder(w0: string, c: Ctx): Order[] | undefined {
   if (/\bhow (?:do|can|would|to)\b/i.test(w)) return undefined;      // he asks how: that's shown, step by step (shows/list.ts)
   // "post it everywhere and on my status: we're open on Sunday": both, one after the other
   if (makes && /\beverywhere\b|\ball (?:my |our |the )?(?:pages|places|channels)\b/i.test(head)) {
-    const kind = /\breels?\b/i.test(head) ? 'reel' : '', too = /\b(?:status|whats ?app)\b/i.test(head), about = clean(head.match(/\babout (.+?)(?: (?:everywhere|on (?:all|my|our|the)\b).*)?$/i)?.[1] ?? '').replace(/^(?:our|my|the)\s+/i, '') || (words ? '' : c.store().products.find((p) => p.price > 0 && p.name.length < 34)?.name ?? ''), end = words && !/[.!?]$/.test(words) ? `${words}.` : words;
+    const kind = /\breels?\b/i.test(head) ? 'reel' : '', too = /\b(?:status|whats ?app)\b/i.test(head), about = clean(head.match(/\babout (.+?)(?: (?:everywhere|on (?:all|my|our|the)\b).*)?$/i)?.[1] ?? '').replace(/^(?:our|my|the)\s+/i, '') || (words ? '' : mainThing(c.store())), end = words && !/[.!?]$/.test(words) ? `${words}.` : words;
     return [{ name: 'post.write', args: { about, where: kind ? 'instagram, facebook, tiktok and youtube' : 'instagram, facebook and google', ...(end ? { words: end } : {}), ...(kind ? { kind } : {}) } }, ...(too && (words || about) ? [{ name: 'status.post', args: { words: words || up(about), ...(kind ? { picture: `a video of ${about || words}` } : about ? { picture: `a photo of ${about}` } : {}) } }] : [])];
   }
   if (/^(?:show me |let me see |see |open )(?:all )?(?:my |the |our )?(?:new |last )?(?:comments?|what (?:people|they|customers) (?:wrote|write|say|said) under (?:my|our|the|that) (?:posts?|reels?))$/i.test(w)) return [{ name: 'talkback.list', args: {} }];
