@@ -70,7 +70,8 @@ export function answers(hurt: string, c: Choice): number { const w = stems(hurt)
 /** Said yes or no in his own words: "no calendar", "I don't need the bills". */
 const WORDS: Partial<Record<Kind, RegExp>> = { calendar: /calendar|appointment|schedul|booking/i, bill: /\bbills?\b|invoic|payments?\b/i, agent: /phone|robot|answer(?:s|ing)? (?:the )?calls/i, form: /\bforms?\b/i, sees: /who sees|permission|rights/i, report: /report|numbers|dashboard/i, inbox: /inbox|messages/i };
 export const fitsWord = (c: Choice, w: string): boolean => WORDS[c.kind]?.test(w) ?? false;
-export const meant = (c: Choice, w: string): boolean => w === c.id || (WORDS[c.kind]?.test(w) ?? false) || (w.length > 3 && (w.toLowerCase().includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(w.toLowerCase()) || c.idea.name.toLowerCase() === w.toLowerCase()));
+/** An answer by finger is an id, one by voice his own word. */ const ID = /^(?:inbox|agent|bill|calendar|form|sees|report)$|^[a-z]+:/;
+export const meant = (c: Choice, w: string): boolean => ID.test(w) ? w === c.id : (WORDS[c.kind]?.test(w) ?? false) || (w.length > 3 && (w.toLowerCase().includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(w.toLowerCase()) || c.idea.name.toLowerCase() === w.toLowerCase()));
 
 /** Everything he could get: the inbox, what a business like his has, whoever answers the phone, the bills, all his rules. */
 export function everyOf(n: Notes): Choice[] {
