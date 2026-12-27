@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, DollarSign, Menu, MessageSquareText, Phone, PhoneMissed, QrCode, Rocket, RotateCcw, Smartphone, Star, Ticket, Wrench, X, type LucideIcon } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CircleUserRound, DollarSign, Menu, MessageSquareText, Phone, PhoneMissed, QrCode, Rocket, RotateCcw, Smartphone, Star, Ticket, Wrench, X, type LucideIcon } from 'lucide-react';
 import { REAL } from '@/data/real';
 import type { Notification } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -182,6 +182,7 @@ export function TopBar() {
                   <span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{me?.name}</span><span className="block truncate text-xs text-ink-gray">{me?.email}</span></span><button type="button" aria-label="The app on your phone" title="The app on your phone" onClick={() => { setOpen(null); navigate('/mobile-app'); }} className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><QrCode size={18} /></button>
                 </div>
                 <div className="my-1 h-px bg-line" />
+                <button role="menuitem" className={row} onClick={() => { setOpen(null); navigate('/settings/profile'); }}><CircleUserRound size={16} className="text-ink-gray" />My Profile</button>
                 <button role="menuitem" className={row} onClick={() => { setOpen(null); navigate('/mobile-app'); }}><Smartphone size={16} className="text-ink-gray" />Download mobile apps</button>
                 {!REAL && <>
                 <button role="menuitem" data-tour="topbar.modeToggle" className={row} onClick={() => { setMode(mode === 'demo' ? 'tutorial' : 'demo'); setOpen(null); if (mode === 'demo') navigate('/guides'); }}><CircleHelp size={16} className="text-ink-gray" />{mode === 'demo' ? 'Guided tour' : 'Leave the guided tour'}</button>

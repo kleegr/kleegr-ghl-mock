@@ -9,7 +9,7 @@ export function Story({ s, bar = 6, onClose, onLike, liked, children, compact }:
   const account = useStore((x) => x.account), file = s.file ?? s.photo, words = s.words.trim(), long = words.length;
   return (
     <div data-tour="status.story" className="relative flex h-full w-full flex-col overflow-hidden text-white" style={{ background: file ? '#0b0f14' : s.color }}>
-      {file && <div className="absolute inset-0">{s.kind === 'video' ? <Clip src={file} text={s.words} /> : <PostShot src={file} text={s.words} shape="story" />}</div>}
+      {file && <div className="absolute inset-0">{s.kind === 'video' ? <Clip src={file} /> : <PostShot src={file} shape="story" />}</div>}
       <div className={cx('relative shrink-0', compact ? 'px-2 pt-2' : 'px-3 pt-3', file && 'bg-gradient-to-b from-black/60 to-transparent pb-4')}>
         <div className="h-[3px] overflow-hidden rounded-full bg-white/35"><div className="h-full rounded-full bg-white" style={bar ? { animation: `kl-bar ${bar}s linear forwards` } : { width: '45%' }} /></div>
         <div className="mt-2 flex items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-semibold ring-1 ring-white/60" style={{ background: account.color }}>{account.logoText}</span><span className="min-w-0 flex-1 leading-4"><b className="block truncate text-[13px] font-semibold">{account.name}</b><span className="text-[12px] text-white/80">{s.at && +new Date(s.at) <= Date.now() ? relativeTime(s.at) : 'Just now'}</span></span>{onClose && <button type="button" aria-label="Close the Status" onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full hover:bg-white/15"><X size={18} /></button>}</div>

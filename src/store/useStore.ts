@@ -651,6 +651,9 @@ export const useStore = create<StoreState>((write, get, api) => {
     const nowIso = new Date().toISOString();
     const state = get();
     const contact = state.contacts.find((c) => c.id === input.contactId);
+    // "Allow duplicate opportunities" is off: whoever stands there already stays, and nobody gets a second card
+    const there = state.prefs.find((p) => p.id === 'deal.twice')?.value === false ? state.opportunities.find((o) => o.contactId === input.contactId && o.pipelineId === input.pipelineId && o.status === 'open') : undefined;
+    if (there) { state.pushToast({ title: 'Stands there already', description: `"${there.name}" is open. Duplicate opportunities are switched off.`, variant: 'info' }); return there; }
     const company = contact?.companyId ? state.companies.find((co) => co.id === contact.companyId) : undefined;
     const ownerId =
       input.ownerId ??
