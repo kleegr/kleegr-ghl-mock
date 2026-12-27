@@ -57,7 +57,7 @@ export function Page({ p: said }: { p: P }) {
   useEffect(() => { const off = guide.mount(box.current!), h = document.documentElement; guide.eyes(p.eyes); guide.ears(p.loud, p.hears); guide.hide(false); line.calm = h.classList.contains('kl-calm'); const trade = useStore.subscribe((s, o) => { if (s.plan.kit !== o.plan.kit) line.laughs(1200); }); return () => { trade(); off(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { guide.is(p.is); }, [p.is]);
   // the ring stands where the page is that's open: it rolls there
-  const cx = along ? w.from + (at < 0 ? 0 : (at + 1)) * w.step : w.ring.x; useLayoutEffect(() => { guide.place({ x: (x + cx) * k, y: w.ring.y * k, r: w.ring.r * k }); document.documentElement.style.setProperty('--v3-words', `${w.words.y}px`); document.documentElement.style.setProperty('--v3-ways', `${ways}px`); });
+  const cx = along ? w.from + (at < 0 ? 0 : (at + 1)) * w.step : w.ring.x; useLayoutEffect(() => { guide.place({ x: (x + cx) * k, y: w.ring.y * k, r: w.ring.r * k }); document.documentElement.style.setProperty('--v3-words', `${w.words.y}px`); document.documentElement.style.setProperty('--v3-ways', `${ways}px`); document.documentElement.style.setProperty('--v3-under', `${p.view === 'kleegr' ? w.ground : whereOf({ room: p.room, view: 'kleegr', nobody: false }).ground}px`); });
   const go = (s: Place) => { ears.his(); page(s.path); p.press({ text: s.word, says: s.says }); }, name = p.knows.name || 'Home', /* a name of two words needs both lines */ team = p.knows.team && !/\s/.test(name) ? wordsOf('team', p.knows.team) : '';
   const words = once(p.line ?? '');
   return <>
