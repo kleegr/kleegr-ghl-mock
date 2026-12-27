@@ -22,6 +22,7 @@ import { stepMeant } from './step';
 import { early, more } from './plain';
 import { vague } from './ideas';
 import { throughSaid } from './through';
+import { callsHimself } from '@/people/himself';
 import { asksLoss, loses } from '@/modules/ai/loses';
 import { stayed } from '@/modules/opportunities/more.commands';
 
@@ -222,6 +223,7 @@ const HERE_NOW = /^\W*(?:(?:ok(?:ay)?|yes|so|and|no|great|good|please|can you|co
 /** Everything he ordered in these words, when all of it is understood. */
 export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
   { const w = throughSaid(said); if (w !== undefined) return sure([{ name: 'deal.through', args: w ? { who: w } : {} }]); } // "Show me one from the start till he pays" (through.ts)
+  if (callsHimself(said, c.store().account.name)) return sure([{ name: 'call.comes-in', args: { answered: 'himself' } }]); // "Let me call my own business": he's the customer, and his phone AI picks up
   if (HERE_NOW.test(said.replace(/[\u2018\u2019]/g, "'"))) return sure([{ name: 'demo.book', args: { way: 'here' } }]); // "Book me right here": his own demo, the free times on this screen, and only because he asks for it
   if (asksLoss(said) && loses(said, c.store(), here.path)) return sure([{ name: 'ask.numbers', args: { question: said } }]); // "Which house is losing me money" is a question, and no press on the word House
   { const k = vague(said); if (k) { const l: Order[] = k === 'report' ? [{ name: 'idea.show', args: {} }] : [{ name: 'idea.make', args: { what: k } }]; exact.add(l); return l; } } // "Build me an automation": which one, that comes out of his trade (ideas.ts)
