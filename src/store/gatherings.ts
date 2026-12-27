@@ -15,6 +15,7 @@ export const TELLS: [keyof NonNullable<OfficeEvent['tells']>, string, (e: Office
 export function* eventsDue(get: Get, set: Put, from: number, to: number): Generator<{ at: number; run: () => void }> {
   const s = get();
   for (const e of s.events) {
+    if (e.off) continue;
     const t = +new Date(e.at), on = (k: 'day' | 'hour' | 'after') => e.tells?.[k] !== false, inside = (x: number) => x > from && x <= to;
     // only events of now: one that was there before hears its reminders too, but no thank-you for what's long over
     for (const [k, , words] of TELLS) { const day = new Date(t); day.setDate(day.getDate() - 1); day.setHours(11, 0, 0, 0); const at = k === 'day' ? (overRest(+day) === +day ? +day : +day - 26 * HOUR) : k === 'hour' ? t - HOUR : overRest(t + 3 * HOUR); if (!on(k) || !inside(at) || t < BOOT) continue; yield { at, run: () => { const x = get().events.find((y) => y.id === e.id); if (!x) return; x.guests.filter((g) => k !== 'after' || g.here || x.place === 'Online').forEach((g) => { const c = get().contacts.find((y) => y.id === g.contactId); if (c && !c.dnd && +new Date(g.at) < at) get().write(c.id, `Hi ${c.firstName || c.lastName}, ${words(x, get())}`, { channel: 'sms', auto: x.name }); }); } }; }

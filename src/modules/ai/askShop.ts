@@ -85,7 +85,7 @@ export function sure(question: string, a: Answer): boolean {
   if (a.topic === 'source') return !/ (?:doctors?|dentists?|drivers?|workers?|site|sites|loses?|losing|trucks?|stores?|offices?|teams?|products?|items?) /.test(q);
   if (a.topic === 'which' && / tagged "(?:customer|done|bills?|orders?|store)"/.test(a.say)) return / tag(?:ged)? /.test(q);
   if (a.topic === 'list' && / on the list\.$/.test(a.say) && / (?:which|what's|whats) /.test(q)) return false;
-  if (a.topic === 'list') return !/^0 .*week by week/.test(a.say) && !/ (?:week by week|everybody who works here) with /.test(a.say) && !/^\d+ (?:hours, )?week by week, week from/.test(a.say);
+  if (a.topic === 'list') return !/ (?:rent by month, month|hours, week by week)/.test(a.say) && !/^\d+ rent by month/.test(a.say) && !/^0 .*week by week/.test(a.say) && !/ (?:week by week|everybody who works here) with /.test(a.say) && !/^\d+ (?:hours, )?week by week, week from/.test(a.say);
   if (a.topic === 'noshow') return !/ (?:workers?|guys?|drivers?|employees?|staff|teachers?) /.test(q);
   if (a.topic === 'stuck') return !/ (?:at|with) the /.test(q);
   if (a.topic === 'price') return !/ (?:how many|which .* (?:most|least)|in the warehouse) /.test(q);

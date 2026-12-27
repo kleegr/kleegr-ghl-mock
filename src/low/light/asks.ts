@@ -2,6 +2,7 @@
 import type { Ask } from '@/assistant/him';
 export const QUESTIONS: Ask[] = [
   { text: 'Who still owes me money?', says: 'Who owes me money?' },
+  { text: 'What should I worry about?' },
   { text: 'Did I miss a call?', says: 'What happens when nobody picks up the phone?' },
   { text: 'What do I have today?', says: 'Show me my calendar for today' },
   { text: 'How do I get more customers?', says: 'Show me how I get reviews' },
