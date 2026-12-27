@@ -1,0 +1,17 @@
+/* ACT 0 (scene.ts moves all of it). Units: 1080 is the whole width of the glass. Light and clean: a white room, big words, messages in the colours of where they come from */
+.i0{position:absolute;inset:0;overflow:hidden;overflow:clip;pointer-events:none!important;color:#26215c;contain:layout style}.i0 *{pointer-events:none!important;scrollbar-width:none}.i0 ::-webkit-scrollbar{width:0;height:0}
+.l6-own.i0-over{z-index:2147482565}
+.i0-cover{position:absolute;left:0;right:0;background:#fff;opacity:0;visibility:hidden}.i0-cover[data-on]{opacity:1;visibility:visible}
+/* one of the many. As big as it's seen: made smaller, never bigger, so its letters stay sharp */
+.i0-note{position:absolute;left:0;top:0;display:flex;align-items:center;gap:26px;padding:30px 52px 30px 34px;border-radius:64px 64px 64px 18px;white-space:nowrap;background:var(--c);color:#fff;font:750 66px/84px var(--k-big);letter-spacing:-.03em;box-shadow:0 26px 60px -22px var(--c);opacity:0;will-change:transform,opacity}
+.i0-note[data-right]{border-radius:64px 64px 18px 64px}.i0-note i{display:grid;place-items:center;flex:none;width:96px;height:96px;border-radius:50%;background:#fff;color:var(--c)}.i0-note svg{width:54px;height:54px;stroke-width:2.3}
+.i0-wave{display:flex;align-items:center;gap:9px;height:84px}.i0-wave b{width:10px;border-radius:5px;background:currentColor}
+/* the big words */
+.i0-words{position:absolute;left:0;right:0;top:0;margin:0;text-align:center;font-family:var(--k-big);font-weight:850;line-height:1.02;letter-spacing:-.045em;color:#26215c;white-space:nowrap}.i0-words span{display:block}.i0-words b{display:inline-block;font-weight:inherit;will-change:transform,opacity}
+/* the real inbox, close */
+.i0-near{position:absolute;left:0;right:0;overflow:hidden;opacity:0;visibility:hidden}.i0-near[data-on]{opacity:1;visibility:visible}.i0-near[data-open]{overflow:visible}
+.i0-near::after{content:'';position:absolute;left:0;right:0;bottom:0;height:190px;background:linear-gradient(rgb(255 255 255/0),#fff 88%);transition:opacity .25s}.i0-near[data-open]::after{opacity:0}
+.i0-list{position:absolute;left:0;top:0;width:312px;height:760px;overflow:hidden;transform-origin:0 0;font-family:Inter,"Segoe UI",system-ui,sans-serif}.i0-list>div{width:1440px;height:760px;container-type:inline-size}
+/* it knocks at the glass */
+.i0-ring{position:absolute;left:0;top:0;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;box-shadow:0 0 0 12px rgb(109 61 245/.5),inset 0 0 0 12px rgb(109 61 245/.12);opacity:0}
+.i0-wind{position:absolute;left:0;top:0;width:200px;height:10px;margin:-5px 0 0 -100px;border-radius:5px;background:linear-gradient(90deg,rgb(109 61 245/0),rgb(109 61 245/.5));opacity:0}
