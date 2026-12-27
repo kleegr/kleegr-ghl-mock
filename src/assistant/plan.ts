@@ -6,17 +6,19 @@ import { linesOf } from '@/modules/automations/words';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { senses, weighs } from '@/visit/senses';
+import { sizeOf, type Size } from './size';
 import type { Workflow } from '@/types';
 import type { Turn } from './mind';
 
-export type Kind = 'pipeline' | 'object' | 'automation' | 'calendar' | 'form' | 'agent' | 'bill';
+/** `sees`: who may see what. `report`: the numbers for the boss. Only a big business gets those (size.ts). */
+export type Kind = 'pipeline' | 'object' | 'automation' | 'calendar' | 'form' | 'agent' | 'bill' | 'sees' | 'report';
 export interface Part {
   id: string; kind: Kind; /** Its name on the page: "Service calls". */ name: string; /** The columns, the fields, the steps, the kinds of visits, the questions: at most six, each one short line. */ words: string[];
   /** The thought the voice says while it's being built. */ say: string; /** His own words it answers, when he said some. */ because?: string;
   /** The page it stands on, and what in the demo it is: whoever builds it can take that away before and bring it in piece by piece, with everything that's in it. */ page: string; from?: string;
 }
 /** What he told so far. '' and none = he didn't say it. */
-export interface Facts { trade: string; label: string; name: string; /** "4", "just me" */ team: string; /** How his customers reach him: calls, WhatsApp, texts, email, walk in. */ reach: string[]; /** What bothers him, by its place, with his own words. */ hurts: { place: string; words: string }[]; /** What he wants to see. */ asked: string[] }
+export interface Facts { trade: string; label: string; name: string; /** "4", "just me" */ team: string; /** How his customers reach him: calls, WhatsApp, texts, email, walk in. */ reach: string[]; /** What bothers him, by its place, with his own words. */ hurts: { place: string; words: string }[]; /** What he wants to see. */ asked: string[]; /** How big his business is, by what he said: a small one gets three parts, a big one six (size.ts). */ size?: Size }
 
 const N: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', fifteen: '15', twenty: '20', thirty: '30', forty: '40', fifty: '50' };
 const COUNT = `(\\d{1,4}|${Object.keys(N).join('|')})`, MEN = '(?:people|guys|men|workers|employees|agents|drivers|techs?|technicians|girls|women|ladies|teachers|nurses|doctors|lawyers|of us|in the office|on the road|brothers|partners)';
@@ -41,7 +43,7 @@ export function facts(turns: Turn[], name = ''): Facts {
 }
 
 /** The same out of what the show knows (`c.knows` of a stop): what bothers him stands there sentence by sentence, with " / " between. */
-export const planFor = (knows: Record<string, string>): Part[] => { const x = nowIndustry(), hurts = (knows.hurts ?? '').split(' / ').map((w) => w.trim()).filter(Boolean); return plan({ trade: x?.key ?? '', label: x?.label ?? '', name: knows.name ?? '', team: /^(?:just me|only me|1|one)$/i.test(knows.team ?? '') ? 'just me' : knows.team ?? '', reach: (knows.reach ?? '').split(/,\s*/).filter(Boolean), hurts: hurts.flatMap((words) => { const f = senses(words); return f ? [{ place: f.place, words }] : []; }), asked: (knows.asked ?? '').split(/,\s*/).filter(Boolean) }); };
+export const planFor = (knows: Record<string, string>): Part[] => { const x = nowIndustry(), hurts = (knows.hurts ?? '').split(' / ').map((w) => w.trim()).filter(Boolean); return plan({ trade: x?.key ?? '', label: x?.label ?? '', name: knows.name ?? '', team: /^(?:just me|only me|1|one)$/i.test(knows.team ?? '') ? 'just me' : knows.team ?? '', reach: (knows.reach ?? '').split(/,\s*/).filter(Boolean), hurts: hurts.flatMap((words) => { const f = senses(words); return f ? [{ place: f.place, words }] : []; }), asked: (knows.asked ?? '').split(/,\s*/).filter(Boolean), size: sizeOf(knows).sure ? sizeOf(knows).size : undefined }); };
 
 /** Which part answers which trouble, the first one first. */
 const ANSWERS: Record<string, Kind[]> = { night: ['agent', 'automation'], talk: ['agent', 'automation'], stand: ['pipeline'], forgot: ['automation'], tasks: ['automation', 'object'], price: ['automation', 'pipeline'], own: ['pipeline'], day: ['calendar'], sick: ['calendar'], owe: ['bill'], bill: ['bill'], week: ['bill'], paper: ['form'], people: ['object'], person: ['object'], steps: ['pipeline'], team: ['object'], helper: ['agent'], stars: ['automation'], site: ['form'], first: ['form'], today: ['calendar'], time: ['calendar'], program: ['object'], work: ['object'] };
@@ -57,21 +59,33 @@ const PIPE: Record<string, RegExp> = { 'home-services': /service calls/i, 'medic
 
 /** Steps of an automation nobody has to hear by name. */
 export const LITTLE = /^(?:Add a tag|Remove a tag|Give to|Write a note|Update |If (?:is|was|are) )/i;
+/** What hangs under the first list, in a big business: the changes of a project, the suppliers of a store. */
+const UNDER: Record<string, RegExp> = { construction: /^changes$/i, retail: /^suppliers$/i };
+/** What a big business can't do without: somebody has to say yes. */
+const YES = /sign|approv|\byes\b|agree|okay/i;
+
 export function plan(f: Facts): Part[] {
   const s = useStore.getState(), pipe = s.pipelines.find((p) => PIPE[f.trade]?.test(p.name)) ?? s.pipelines[0], who = s.contacts.find((c) => c.firstName && c.firstName.length < 9)?.firstName ?? 'Moshe', out: Partial<Record<Kind, Part>> = {}, first = f.hurts[0]?.place ?? f.asked[0] ?? '';
   if (pipe) { const l = [...pipe.stages].sort((a, b) => a.order - b.order).map((x) => x.name), good = l.filter((x) => !LOST.test(x)).slice(0, 6); out.pipeline = { id: 'pipeline', kind: 'pipeline', name: pipe.name, words: good, page: '/opportunities', from: pipe.id, say: `Every one of your ${small(pipe.name)} gets a card. One look, and you know where each one stands.` }; }
   const names = new Set(s.pipelines.map((p) => p.name.toLowerCase())), list = s.lists.find((l) => !names.has(l.many.toLowerCase()) && l.fields.length > 2) ?? s.lists[0];
   if (list) { const w = list.fields.map((x) => x.name).filter((x) => x.length < 26).slice(0, 5); out.object = { id: 'object', kind: 'object', name: list.many, words: w, page: `/lists/${list.id}`, from: list.id, say: `${list.many}: only a business like yours has that, so it gets its own place.` }; }
   const cals = s.calendars.map((c) => c.name).filter((x) => !/^(?:office|for me|deadlines)$/i.test(x)).slice(0, 4); if (cals.length) out.calendar = { id: 'calendar', kind: 'calendar', name: 'Calendar', words: cals, page: '/calendars', say: 'They pick a time by themselves, and you never get two at the same hour.' };
-  const lines = (w: Workflow) => linesOf(w, s).filter((x) => !LITTLE.test(x)).map((x) => plain(x, who)).slice(0, 5), rules = s.workflows.filter((w) => lines(w).length > 2), money = /^(?:owe|bill|week)$/.test(first) /* the bill does that already: then the one his trade needs most */, rule = (!money && RULE[first] && rules.find((w) => RULE[first].test(w.name))) || rules[0];
+  const lines = (w: Workflow) => linesOf(w, s).filter((x) => !LITTLE.test(x)).map((x) => plain(x, who)).slice(0, 5), rules = s.workflows.filter((w) => lines(w).length > 2), money = /^(?:owe|bill|week)$/.test(first) /* the bill does that already: then the one his trade needs most */, rule = (!money && RULE[first] && rules.find((w) => RULE[first].test(w.name))) || (f.size === 'big' && rules.find((w) => YES.test(w.name))) || rules[0];
   if (rule) { const w = lines(rule); out.automation = { id: 'automation', kind: 'automation', name: rule.name, words: w, page: '/automations?tab=workflows', from: rule.id, say: `"${rule.name}" runs by itself, day and night. Nobody has to remember it.` }; }
   out.agent = { id: 'agent', kind: 'agent', name: 'Answers the phone', words: ['Picks up when nobody can', 'Asks what it\'s about', 'Puts it in the calendar', 'Writes the customer a text', 'Tells you what happened'], page: '/ai/voice', say: 'You can\'t pick up? It answers, asks what it\'s about, and books it.' };
   out.bill = { id: 'bill', kind: 'bill', name: 'Getting paid', words: ['The bill goes out by itself', 'They pay with one tap', 'Not paid? A friendly reminder', 'Paid: it\'s marked, and they get a thank you'], page: '/payments?tab=invoices', say: 'The bill goes out by itself, they pay with one tap, and you don\'t chase anybody.' };
   const form = s.forms[0]; if (form) { const w = form.fields.map((x) => x.name).filter((x) => x && x.length < 40).slice(0, 5); if (w.length) out.form = { id: 'form', kind: 'form', name: form.name, words: w, page: '/sites?tab=forms', from: form.id, say: 'One form on the phone instead of paper, and it lands with the right customer.' }; }
+  const deep: Part[] = []; if (f.size === 'big') {
+    const l2 = s.lists.find((l) => UNDER[f.trade]?.test(l.many)) ?? s.lists.find((l) => l !== list && !names.has(l.many.toLowerCase()) && l.fields.length > 2); if (l2 && list) deep.push({ id: 'under', kind: 'object', name: l2.many, words: l2.fields.map((x) => x.name).filter((x) => x.length < 26).slice(0, 4), page: `/lists/${l2.id}`, from: l2.id, say: `And under each one hang its ${small(l2.many)}, with who said yes and when.` });
+    const men = s.users.filter((u) => u.role !== 'admin' && u.sees !== 'all').length; deep.push({ id: 'sees', kind: 'sees', name: 'Who sees what', words: ['You see everything', 'The office sees customers and bills', men ? 'The men outside see their own work' : 'The others see their own work', 'And no prices'], page: '/settings/staff', from: s.users.find((u) => u.role !== 'admin' && u.sees !== 'all')?.id ?? s.users[1]?.id, say: 'Everybody sees his own work, and the prices stay with you.' });
+    deep.push({ id: 'report', kind: 'report', name: 'Your numbers', words: ['What came in', 'What\'s still open', 'Where it comes from', 'Who did how much'], page: '/reporting', from: 'report', say: 'One page every morning, and you know how all of it is doing.' });
+  }
   // what bothers him comes first and says so, then the backbone, then the rest: five parts, four when he works alone
   const order: Kind[] = []; const because: Partial<Record<Kind, string>> = {}; for (const h of f.hurts) { const k = (ANSWERS[h.place] ?? []).find((x) => out[x] && !because[x]); if (k) { because[k] = h.words; order.push(k); } } for (const a of f.asked) { const k = ANSWERS[a]?.[0]; if (k && out[k] && !order.includes(k)) order.push(k); }
   // Chaim named these three himself: a pipeline, a place for what only he has, something that runs by itself. They're always in it
-  const three: Kind[] = ['pipeline', 'object', 'automation'], rest: Kind[] = [f.reach.includes('calls') || !f.reach.length ? 'agent' : 'bill', 'calendar', 'bill', 'agent', 'form'], hurts = order.filter((k) => because[k]), most = hurts.filter((k) => !three.includes(k)).length > 1 || (f.team && f.team !== 'just me' && hurts.length > 1) ? 5 : 4; // about fifteen seconds each: four are a minute
+  const three: Kind[] = ['pipeline', 'object', 'automation'], rest: Kind[] = [f.reach.includes('calls') || !f.reach.length ? 'agent' : 'bill', 'calendar', 'bill', 'agent', 'form'], hurts = order.filter((k) => because[k]), most = hurts.filter((k) => !three.includes(k)).length > 1 || (f.team && f.team !== 'just me' && hurts.length > 1) ? 5 : f.size === 'small' ? 3 : 4; // about fifteen seconds each: four are a minute
   const l = [...new Set([...hurts.slice(0, 1), 'pipeline' as Kind, ...hurts.slice(1), ...three, ...order, ...rest])].filter((k) => out[k]), must = l.filter((k) => three.includes(k) || because[k]), way = l.filter((k) => must.includes(k) || l.filter((x) => !must.includes(x)).indexOf(k) < most - must.length).slice(0, Math.max(most, must.length));
-  return way.map((k) => ({ ...out[k]!, ...(because[k] ? { because: because[k] } : {}) }));
+  const parts = way.map((k) => ({ ...out[k]!, ...(because[k] ? { because: because[k] } : {}) })); if (!deep.length) return parts;
+  // big: the backbone, what hangs under it, who has to say yes, who sees what, the numbers. Six at most: calm, one after the other
+  const keep = parts.filter((p) => p.because || three.includes(p.kind)), under = deep.filter((p) => p.id === 'under'), i = keep.findIndex((p) => p.kind === 'object') + 1; return [...keep.slice(0, i), ...under, ...keep.slice(i), ...deep.filter((p) => p.id !== 'under')].slice(0, Math.max(6, keep.length));
 }
