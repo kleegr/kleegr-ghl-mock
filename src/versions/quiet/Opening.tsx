@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 import logo from '@/assets/kleegr-logo.svg';
 import { BIG, UNDER } from '@/acts/plays/words';
 import { openHigh, OPEN_WIDE } from './room';
+import { STRIP } from '@/frame/parts';
 
 /** A row never gets higher than this, in units. */ const MOST = 200;
 export function Opening({ H, x, top, phone, wide, gone }: { H: number; x: number; top: number; phone: boolean; wide: boolean; gone: boolean }) {
@@ -14,5 +15,5 @@ export function Opening({ H, x, top, phone, wide, gone }: { H: number; x: number
     let on = true; const fit = () => { if (!on) return; const l = [...(box.current?.querySelectorAll<HTMLElement>('b') ?? [])]; for (const e of l) { e.style.fontSize = '100px'; const w = e.offsetWidth; if (w) e.style.fontSize = `${Math.min(wide ? MOST * 1.12 : MOST, (W / w) * 100).toFixed(1)}px`; } };
     fit(); void document.fonts?.ready?.then(fit); return () => { on = false; };
   }, [W, wide]);
-  return <div ref={box} className="q-open" data-gone={gone || undefined} data-lying={wide || undefined} style={wide ? { left: 50 - x, top: 0, width: W, height: H - 150 } : { left: 36, top, width: W, height: openHigh(phone) }}>{wide && <img src={logo} alt="Kleegr" />}<h1>{BIG.map((w, i) => <b key={w} data-his={i === BIG.length - 1 || undefined}>{w}</b>)}</h1><p>{UNDER}</p></div>;
+  return <div ref={box} className="q-open" data-gone={gone || undefined} data-lying={wide || undefined} style={wide ? { left: 50 - x, top: 0, width: W, height: H - STRIP } : { left: 36, top, width: W, height: openHigh(phone) }}>{wide && <img src={logo} alt="Kleegr" />}<h1>{BIG.map((w, i) => <b key={w} data-his={i === BIG.length - 1 || undefined}>{w}</b>)}</h1><p>{UNDER}</p></div>;
 }

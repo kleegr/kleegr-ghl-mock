@@ -1,27 +1,29 @@
 /** Where everything stands, in units (1080 = the whole width of the glass). Kleegr gets all there is; what's under it is one line and one bar. Only while nobody is there the big words have their place too. */
-import { bigger, place, type Desk, type Glass } from '@/frame/parts';
+import { bigger, place, STRIP, type Desk, type Glass } from '@/frame/parts';
 import { useTyping } from '@/booth/Typing';
 import { isSmall } from '@/agents/small';
 import { real } from '@/frame/eyes';
 import { bandOf } from '@/acts/plays/place';
 
-export interface Foot { /** The bar: its upper edge and how high it is. */ bar: number; high: number; /** The line over it. */ line: number; lineHigh: number; font: number; /** Where Kleegr ends. */ foot: number; /** The small line under the bar: that the talk is saved (agents/learn/Saves.tsx). */ under: number }
-/** Room for the small line under the bar. */ const UNDER = 46;
-/** The tall touchscreen stands on the floor: the bar ends a hand's breadth over its lower edge, and the ground under it goes on to the edge. A tablet and a phone are held, there the bar stands right at the edge. While he writes to it, all of it stands on the keyboard. */
-export function footOf(H: number, phone: boolean): Foot {
-  const f = phone ? 1.55 : 1, up = keys.up && keys.below ? keys.up : 0, high = (H >= 1900 && !phone ? 136 : 124) * f, lineHigh = 104 * f, end = up ? H - up - 14 : !phone && H >= 1900 ? 1806 : H - 14 - UNDER * f, bar = end - high, line = bar - 14 - lineHigh;
-  return { bar, high, line, lineHigh, font: 48 * f, foot: keys.up && !up ? H - keys.up - 12 /* he writes into a field of Kleegr: that stands whole over the keys */ : line - 12, under: end + 6 };
+/** Everything under Kleegr. The face is big, all the time (Chaim, Dec 27, 3:22 PM: "3, big all the time"): it stands at the left, and beside it, one under the other, the line with its buttons, "Talk to me" and the place to write. */
+export interface Foot { /** Where Kleegr ends. */ foot: number; /** The face: its middle, and how big. */ face: { x: number; y: number; r: number }; /** What stands beside it: where it begins, and how wide it is. */ left: number; width: number; /** The line, with the buttons under it. */ line: number; lineHigh: number; font: number; /** One button in it. */ go: number; talk: number; talkHigh: number; write: number; writeHigh: number; /** The small line under all of it: that the talk is saved (agents/learn/Saves.tsx). */ under: number }
+/** Room for the small line under the bar. */ const UNDER = 46; /** Lying: so wide the logo and the code are at the right of it. */ const LOGO = 430;
+/** The tall touchscreen stands on the floor: all of it ends a hand's breadth over its lower edge, and the ground under it goes on to the edge. A tablet and a phone are held, there it stands right at the edge. While he writes to it, it stands on the keyboard, and "Talk to me" makes room. */
+export function footOf(H: number, phone: boolean, /** The glass is wider than high, and so wide it is: all of it stands in one strip, from the left edge of the glass, with the logo and the code at its right. */ lying = 0): Foot {
+  if (lying) { const end = H - (keys.up && keys.below ? keys.up + 10 : 42), high = 98, bar = end - high, line = bar - 12 - 84, r = 100; return { foot: H - STRIP, face: { x: 34 + r, y: (line + end) / 2 + 2, r }, left: 34 + 2 * r + 46, width: lying - 280 - LOGO, line, lineHigh: 84, font: 46, go: 84, talk: bar, talkHigh: high, write: bar, writeHigh: high, under: end + 6 }; }
+  const tall = H >= 1900 && !phone, up = keys.up && keys.below ? keys.up : 0, [line_, go, talk_, write_, gap, font] = phone ? [up ? 116 : 270, 128, 176, 156, 20, 72] : tall ? [up ? 96 : 214, 98, 128, 110, 17, 54] : [up ? 92 : 196, 92, 116, 104, 15, 50];
+  const end = up ? H - up - 16 : tall ? 1806 : H - 14 - UNDER * (phone ? 1.55 : 1), write = end - write_, talk = up ? write : write - gap - talk_, line = talk - gap - line_, high = end - line, r = Math.min(high / 2 - 8, phone ? 176 : 206), left = 28 + 2 * r + (phone ? 34 : 44);
+  return { foot: keys.up && !up ? H - keys.up - 12 /* he writes into a field of Kleegr: that stands whole over the keys */ : line - 14, face: { x: 28 + r, y: line + high / 2, r }, left, width: 1052 - left, line, lineHigh: line_, font, go, talk, talkHigh: talk_, write, writeHigh: write_, under: end + 6 };
 }
-/** The list "We can also do this" stands between Kleegr and the bar, one row for each. Kleegr makes room for it. While he writes it's away. */
+/** On the phone with his own company: what he could say stands between Kleegr and the face, one row for each, and Kleegr makes room for it. While he writes it's away. */
 export const rows = { n: 0 }, ROW = 108, HEAD = 84;
 export const listHigh = (phone: boolean, n = rows.n): number => (n && !(keys.up && keys.below) ? ((n > 1 ? HEAD : 24) + n * ROW + 40) * (phone ? 1.4 : 1) : 0);
 /** His small Kleegr has less in it, and all of it is bigger. */
 bigger.by = () => (isSmall() ? 1.32 : 1);
 export const desk = ({ H, top, phone, wide, full = 1080 }: Glass): Desk | undefined => {
-  const line = opening.on ? bandOf({ phone, wide }) : 0; if (wide) return keys.up ? { x: 0, y: 0, w: full, h: Math.max(300, H - keys.up - (keys.below ? 150 : 0)), W: isSmall() ? 1160 : 1530 } : opening.on ? { x: OPEN_WIDE, y: 28 + line, w: full - OPEN_WIDE - 28, h: H - 150 - 56 - line, W: 1200 } : side.on ? { x: 0, y: 0, w: full - SIDE, h: H - 150, W: 1160 } : undefined; const by = opening.on ? openHigh(phone) + line : 0;
+  const line = opening.on ? bandOf({ phone, wide }) : 0; if (wide) return keys.up ? { x: 0, y: 0, w: full, h: Math.max(300, H - keys.up - (keys.below ? STRIP - 32 : 0)), W: isSmall() ? 1160 : 1530 } : opening.on ? { x: OPEN_WIDE, y: 28 + line, w: full - OPEN_WIDE - 28, h: H - STRIP - 56 - line, W: 1200 } : undefined; const by = opening.on ? openHigh(phone) + line : 0;
   return { x: 0, y: top + by, w: 1080, h: Math.max(300, footOf(H, phone).foot - top - by - listHigh(phone)), W: opening.on ? 1000 : isSmall() ? 880 : 1200 };
 };
-/** Lying: at the end of a visit the big code stands at the right (Page.tsx). */ export const side = { on: false }, SIDE = 480;
 /** Nobody is there: the big words stand over Kleegr (Opening.tsx), and it plays under them; lying they stand at its left. The first touch or word gives it the whole place. */
 export const opening = { on: true }, OPEN_WIDE = 1130;
 export const openHigh = (phone: boolean): number => (phone ? 780 : 668);

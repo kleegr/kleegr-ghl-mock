@@ -50,6 +50,7 @@ export function Here() {
   const wanted = useClose((s) => s.wanted), [, again] = useState(0), stack = useRef<HTMLDivElement>(null), leave = useCallback(() => { useClose.getState().clear(); useFrame.setState({ signs: false }); }, []);
   const fits = useCallback(() => { const e = stack.current, p = e?.parentElement; if (!e || !p) return; e.style.zoom = ''; const room = glass.rect(p).height, high = glass.rect(e).height; if (room > 0 && high > room) e.style.zoom = String(Math.max(0.4, Math.floor((room / high) * 100) / 100)); }, []);
   useLayoutEffect(fits, [fits]); useEffect(() => { const t = setTimeout(fits, 400) /* his letters are there */; addEventListener('resize', fits); return () => { clearTimeout(t); removeEventListener('resize', fits); }; }, [fits]);
+  /* his name comes onto it, his letters are there, the page above gets lower: it fits every time */ useEffect(() => { const e = stack.current; if (!e || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => fits()); for (const x of [e.parentElement, e.querySelector('.ak-all')]) if (x) o.observe(x); return () => o.disconnect(); }, [fits]);
   // is it on? Then the place for his number comes
   useEffect(() => { let on = true; void real.looks().then(() => { if (on) again((n) => n + 1); }); return () => { on = false; }; }, []); useLayoutEffect(fits);
   useEffect(() => { shut(); document.documentElement.classList.add('kl-real'); return () => document.documentElement.classList.remove('kl-real'); }, []);

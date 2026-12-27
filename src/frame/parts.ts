@@ -12,6 +12,7 @@
  */
 import { create } from 'zustand';
 import { idea } from '@/low/idea';
+import { one } from '@/one';
 import { useBooth } from '@/booth/flag';
 import { smaller } from './eyes';
 import { vars, where } from '@/low/where';
@@ -34,7 +35,7 @@ let way: '' | 'build' | 'his' = '';
  *   below   (--fr-below-y, --fr-below-h) all the rest (src/low): his system being built, and the talk: the ball, the question, the answers
  * A phone held up has the same three. A glass that's wider than high (a computer, a phone held sideways) is filled by the desktop, the talk is a slim strip under it.
  */
-export const DESK = { W: 1440, H: 900 }, /** What the slim strip needs, in units. */ STRIP = 150;
+export const DESK = { W: 1440, H: 900 }, /** What the slim strip needs, in units. On the one page the big face stands in it. */ STRIP = one ? 236 : 150;
 export interface Sys { phone: boolean; /** The glass is wider than high. */ wide: boolean; W: number; H: number; z: number; x: number; y: number; /** The menu at the left and the bar on top, in its own points. */ menu: number; top: number }
 export const SYS: Sys = { phone: false, wide: false, W: DESK.W, H: DESK.H, z: WIDE / DESK.W, x: 0, y: 0, menu: 264, top: 48 };
 export const isPhone = () => typeof innerWidth === 'number' && innerWidth < 480;
@@ -71,13 +72,12 @@ export interface Desk { x: number; y: number; w: number; h: number; W: number }
 let lay: ((g: Glass) => Desk | undefined) | undefined;
 /** A version puts Kleegr somewhere else (src/versions). Nothing said: as version 1. */
 export const layout = (f?: (g: Glass) => Desk | undefined): void => { if (f === lay) return; lay = f; place(); };
-/** The end of a visit: the code on top gets big, and the strip it stands in is so much higher (frame/End.tsx). */ export const tops = { more: 0 };
 /** On a glass that's wider than high: so much bigger everything in Kleegr is (agents/small.ts). */
 export const bigger = { by: (): number => 1 };
 /** The real Kleegr on this glass. */
 function desk(h: HTMLElement): void {
   const wide = innerWidth > innerHeight, phone = !wide && isPhone(), k = wide ? Math.max(0.36, Math.min(0.62, innerHeight / 1250)) : Math.min(innerWidth / WIDE, innerHeight / 1800), H = innerHeight / k, full = innerWidth / k, long = wide ? H - STRIP / 2 - BALL : Math.max(0, H - (phone ? 1905 : 1920));
-  const top = wide ? 0 : phone ? 150 : 172 + tops.more, own_ = tall ? lay?.({ H, top, phone, wide, full }) : undefined, side = wide ? own_ : undefined, d = tall && !wide ? own_ ?? { x: 0, y: top, w: WIDE, h: H - top - (phone ? 660 : 610) /* Kleegr as big as it goes, the living light under it */, W: 1200 /* a size bigger to read from where one stands */ } : null;
+  const top = wide ? 0 : phone ? 150 : 172, own_ = tall ? lay?.({ H, top, phone, wide, full }) : undefined, side = wide ? own_ : undefined, d = tall && !wide ? own_ ?? { x: 0, y: top, w: WIDE, h: H - top - (phone ? 660 : 610) /* Kleegr as big as it goes, the living light under it */, W: 1200 /* a size bigger to read from where one stands */ } : null;
   const W = d ? d.W : side ? side.W : wide ? Math.round(Math.max(DESK.W, innerWidth) / bigger.by()) : DESK.W, w = d ? d.w : side ? side.w : wide ? full : WIDE, z = w / W, page = d ? d.h : side ? side.h : wide ? H - STRIP : DESK.H * z, y = d ? d.y : side ? side.y : top, foot = y + page, x = Math.max(0, full - WIDE) / 2;
   BUILD[0].high = top; BUILD[1].high = page; Object.assign(SYS, { phone, wide, W, z, H: Math.round(page / z), x: 0, y: 0 });
   tell(h, { k, x, bx: wide ? side?.x ?? 0 : x + (d?.x ?? 0), free: 0, w, wh: page, z: 1, long, H, top, page }); h.style.setProperty('--fr-page-y', `${y}px`);

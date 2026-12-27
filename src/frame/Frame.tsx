@@ -7,7 +7,6 @@ import { LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
 import { Code } from './Code';
-import { EndWords, useEnds, useRoomForIt } from './End';
 import { SYS, useFrame } from './parts';
 import { Low } from './Low';
 import { Pen } from './pen';
@@ -18,11 +17,8 @@ import { touch } from '@/visit/touch';
 import { Alone, useAlone } from './alone';
 import { Still } from './Still';
 
-/** Always there: whose screen this is at the left, the code at the right, and "win big" beside it (his words, Dec 25, 1:52 PM: "I like the QR code to the logo on top. That's it"). */
-function Top() {
-  const signs = useFrame((s) => s.signs), end = useEnds() && !signs; useRoomForIt(end); const big = end && !SYS.phone;
-  return <Place part="top" className={big ? 'fr-top fr-ends' : 'fr-top'}><div className="fr-left"><img src={logo} alt="Kleegr" role="button" data-tour="frame.start" onClick={() => { useFrame.setState({ signs: false }); nav.go('/'); }} />{/* only the first page of his Kleegr: one press on it had wiped out everything he had built (PLAYED.md, 6). For the next one it empties by itself, and our own people hold it for five seconds (booth/WayOut.tsx) */}{big && <EndWords />}</div>{/* the last page has it big itself, and "win big" belongs to the code */}{!signs && <p><Pen x="win big" /></p>}{!signs && <Code words={LINK} size={big ? 300 : 118} color="#0f172b" />}</Place>;
-}
+/** Always the same, in every moment of a visit (Chaim, Dec 27, 3:29 PM: "The top should never be changed. It should always stay the same, which means the clean look, the logo, just the QR code"): the logo at the left, the code at the right, his signature in the corner. */
+const Top = () => <Place part="top" className="fr-top"><div className="fr-left"><img src={logo} alt="Kleegr" role="button" data-tour="frame.start" onClick={() => { useFrame.setState({ signs: false }); nav.go('/'); }} />{/* only the first page of his Kleegr: one press on it had wiped out everything he had built (PLAYED.md, 6). For the next one it empties by itself, and our own people hold it for five seconds (booth/WayOut.tsx) */}</div><Code words={LINK} size={118} color="#0f172b" /></Place>;
 /** On everything he makes, small, at the top right (Chaim, Dec 25: "every single thing that we do ... This is like our signature"). */
 const Sign = () => <Place part="top" className="fr-sign"><span lang="he" dir="rtl">בס&quot;ד</span></Place>;
 
