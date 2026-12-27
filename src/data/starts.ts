@@ -42,6 +42,7 @@ export const STARTS: Start[] = [
     { real: 'Note added', kind: 'note.added', line: "A note is written on a customer", says: /\bnotes? (is |gets? |was )?(added|written|made|put in)|\b(writes?|adds?|makes?|puts?) (in )?(a |an? \w+ )?note\b/i },
     { real: 'Note changed', kind: 'note.changed', line: 'A note is changed', says: /\bnotes? (is |gets? |was )?(changed|edited|updated)|\b(changes?|edits?) (a|the) note\b/i },
     { real: 'Contact engagement score', kind: 'score', only: '>50', line: 'The score of a customer goes over 50', says: /\b(engagement |lead )?scores?\b(?!.*\bstars?\b)/i, narrow: ['Goes over', 'Any change', [['>25', '25'], ['>50', '50'], ['>75', '75'], ['>90', '90']]] },
+    { real: 'Custom object changed', kind: 'list.changed', line: 'Something on one of your lists changes' },
     { real: 'Task completed', kind: 'task.done', line: 'A task is done', says: /\b(tasks?|to.?dos?) (is |gets? |was |are )?(done|finished|completed|ticked|checked)\b|\b(finish(es|ed)?|ticks?|completes?) (a|the|his|her) task\b/i },
     { real: 'Task reminder', kind: 'task.due', line: 'A task is due', says: /\btasks? (is |are )?(due|late|overdue|open too long|not done)\b/i },
     { real: 'Task added', kind: 'task.added', line: 'A new task is made', says: /\b(new task|task (is |gets? |was )?(added|made|created))\b/i },
@@ -194,5 +195,6 @@ const hour = (m = 540) => new Date(2026, 0, 1, 0, m).toLocaleTimeString('en-US',
 export function startLine(t: Trigger): string {
   if (t.kind === 'clock') return `${!t.only || t.only === 'day' ? 'Every day' : t.only === 'month' ? 'On the first of every month' : t.only.startsWith('year:') ? `Every year on ${MONTHS[+t.only.slice(5).split('-')[0] - 1]} ${t.only.split('-')[1]}` : `Every ${t.only}`} at ${hour(t.minutes)}`;
   if (t.kind === 'score') return t.only ? `The score of a customer goes over ${t.only.replace(/\D/g, '')}` : 'The score of a customer changes';
+  if (t.kind === 'list.changed' && t.only) { const [l, v] = t.only.split(/:\s*/); return v ? `${l}: moves to "${v}"` : `Something on ${l} changes`; }
   const x = startFor(t); if (!x) return 'Something happens'; const how = !x.only && t.only ? x.narrow?.[2].find(([v]) => v === t.only)?.[1] : undefined; return how ? `${x.line}: ${how[0].toLowerCase()}${how.slice(1)}` : x.line;
 }
