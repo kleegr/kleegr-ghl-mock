@@ -27,7 +27,7 @@ import { FIRST, small, stays, useSmall } from './small';
 
 const talk = () => (globalThis as { klTalk?: Talk }).klTalk, now = () => performance.now(), sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** What stands in the one line while something is built or shown. `voice`: it's heard, so only its name stands there. */
-export const useVisit = create<{ line: string; /** Which scene of his demonstration plays. */ scene: string }>()(() => ({ line: '', scene: '' }));
+export const useVisit = create<{ line: string; /** Which scene of his demonstration plays. */ scene: string; /** In the middle of it he wanted something of his Kleegr ("show me my calendar"): it stands there until he says go on. */ aside: boolean }>()(() => ({ line: '', scene: '', aside: false }));
 /** What the other lanes hand over: the picture of his demonstration (DATA), what plays when nobody is there (CREATIVE). */
 export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { Screens, starts: [builder, shower] };
 /** So long nobody touched the empty page: then the demo begins (seconds). */
@@ -81,11 +81,11 @@ export const visit = {
   holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && t && !t.line.paper && performance.now() - t.times.he > 600) t.breaks(); /* he talks: then the voice stops by itself */ } },
   goes(): void { const f = wakes; wakes = null; f?.(); },
   /** Somebody new, or he wants none of it. */
-  ends(): void { turn++; on = false; ctl.abort(); visit.goes(); useVisit.setState({ line: '', scene: '' }); },
+  ends(): void { turn++; on = false; ctl.abort(); visit.goes(); useVisit.setState({ line: '', scene: '', aside: false }); },
 };
 
 /** Kleegr stands there, always. Only while he signs up, or in his own demonstration, something else stands in its place. */
-const glass = () => { const v = useFrame.getState().signs || (visitor.get().step === 'demo' && parts.Screens) ? 'own' : 'kleegr'; if (useView.getState().v !== v) useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v === 'own'); };
+const glass = () => { const v = useFrame.getState().signs || (visitor.get().step === 'demo' && parts.Screens && !useVisit.getState().aside) ? 'own' : 'kleegr'; if (useView.getState().v !== v) useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v === 'own'); };
 /** His business is known: only what he needs stays. */
 function known(n: Notes): void {
   if (!whoIs(n)) return; opens(n); /* his trade as big as he said (builder/opens.ts) */ const s = visitor.get().step; if (s === 'plays' || s === 'asks') visitor.step('talks'); if (!useSmall.getState().lines) { small.only([...FIRST, '/opportunities']); /* wherever the playing stopped or he looked: it begins on his own dashboard */ nav.go('/'); }
@@ -100,7 +100,8 @@ export function runs(): () => void {
   });
   let t: ReturnType<typeof setTimeout> | undefined; const act = parts.plays?.id, begins = () => { clearTimeout(t); if (act) t = setTimeout(() => { if (useAlone.getState().mode === 'empty' && useDirector.getState().state === 'off') void director.play(act); }, WAITS * 1000); }, ends = () => { clearTimeout(t); director.leave(); };
   const mode = (m: string) => { if (m === 'empty') { visit.ends(); visitor.fresh(); small.gone(); director.fresh(); near.rest(); begins(); } else { ends(); if (visitor.get().step === 'plays') visitor.step('asks'); } };
-  let heard = talk()?.times.he ?? 0, kit = useStore.getState().plan.kit; const listens = setInterval(() => { const x = talk()?.times.he ?? 0; if (x > heard) { heard = x; visit.holds(); } }, 120);
+  let heard = talk()?.times.he ?? 0, did = talk()?.times.did ?? 0, page = here(), kit = useStore.getState().plan.kit; const listens = setInterval(() => { const x = talk()?.times.he ?? 0; if (x > heard) { heard = x; visit.holds(); }
+    /* he asked for something of his Kleegr in the middle of his demonstration: it's shown, and not only said */ const v = visitor.get(), d = talk()?.times.did ?? 0; if (v.step !== 'demo' || !v.held) { did = d; page = here(); if (useVisit.getState().aside && !(v.step === 'demo' && v.held)) { useVisit.setState({ aside: false }); glass(); } } else if (!useVisit.getState().aside && (d > did || here() !== page)) { useVisit.setState({ aside: true }); glass(); } }, 120);
   const down = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell],[role=dialog],.q-demo')) visit.holds(); }; document.addEventListener('pointerdown', down, true);
   const offs = [
     useFrame.subscribe((s, o) => { if (s.signs !== o.signs) glass(); }), useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode); }), see.on((e) => { if (e.is === 'came') ends(); }), him.on((a) => { if (a.is !== 'rest' && useDirector.getState().act) ends(); }),
