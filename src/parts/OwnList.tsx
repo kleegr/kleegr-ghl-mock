@@ -18,6 +18,7 @@ import { saveTable } from '@/utils/saveFile';
 import { Popover } from '@/modules/dashboard/Popover';
 import { usePagePath } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
+import { useFew } from '@/agents/small';
 import { cx, fullName, relativeTime } from '@/utils';
 import { useFocus } from '@/utils/useFocus';
 import { Own, OwnButtons, useOwn } from './Own';
@@ -53,7 +54,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
   /* a list of three hundred lines comes in a blink on a slow tablet too: the first ones at once, more as he scrolls, and whatever is new or changed since the page opened stands there always */
   const [much, setMuch] = useState(LAZY ? FIRST : Infinity), was = useRef<Map<string, unknown>>(), raw = useMemo(() => new Map(list.rows.map((r) => [r.id, r.values])), [list.rows]); was.current ??= raw; useEffect(() => { if (LAZY) setMuch(FIRST); }, [view, q, sort, only]);
   const there = rows.length > much ? rows.filter((r, i) => i < much || sel.includes(r.id) || raw.get(r.id) !== was.current!.get(r.id)) : rows;
-  const own = useOwn(`list:${list.id}`), pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', table = !now || now.kind === 'list';
+  const own = useOwn(`list:${list.id}`), few = useFew(list.id, src.fields), pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', table = !now || now.kind === 'list';
   const people = [...new Set(src.rows.filter((r) => sel.includes(r.id)).map((r) => r.contactId).filter((x): x is string => !!x))], out = (l: Rec[]) => { saveTable(list.many.toLowerCase().replace(/[^a-z0-9]+/g, '-'), [src.fields.map((f) => f.name), ...l.map((r) => src.fields.map((f) => show(s, f, r.get(f.id))))]); s.pushToast({ title: `${l.length} ${l.length === 1 ? list.one : list.many} saved as a table`, variant: 'success' }); };
   const many = (a: 'flow' | 'email') => (people.length ? setAct(a) : s.pushToast({ title: `No customer stands on ${sel.length === 1 ? 'this one' : 'these'}`, description: 'Tie a contact to it first.', variant: 'info' }));
   return (
@@ -98,13 +99,13 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
           <table className="w-full min-w-max border-separate border-spacing-0 border-l border-t border-line text-sm text-ink-strong">
             <thead className="sticky top-0 z-10 bg-surface-sunken"><tr>
               <th className="h-[41px] w-10 border-b border-line pl-3 text-left"><input type="checkbox" aria-label="Choose all" className="tick" checked={rows.length > 0 && sel.length === rows.length} onChange={() => setSel(sel.length === rows.length ? [] : rows.map((r) => r.id))} /></th>
-              {src.fields.map((f) => <th key={f.id} data-id={f.id} className="h-[41px] border-b border-r border-line px-3 text-left text-13 font-semibold text-[#475467]"><button onClick={() => setSort({ f: f.id, down: sort?.f === f.id ? !sort.down : false })} className="flex w-full items-center justify-between gap-3"><span>{f.name}</span>{sort?.f === f.id ? (sort.down ? <ArrowDown size={13} className="text-brand" /> : <ArrowUp size={13} className="text-brand" />) : <ChevronsUpDown size={13} className="text-ink-subtle" />}</button></th>)}
+              {few.map((f) => <th key={f.id} data-id={f.id} className="h-[41px] border-b border-r border-line px-3 text-left text-13 font-semibold text-[#475467]"><button onClick={() => setSort({ f: f.id, down: sort?.f === f.id ? !sort.down : false })} className="flex w-full items-center justify-between gap-3"><span>{f.name}</span>{sort?.f === f.id ? (sort.down ? <ArrowDown size={13} className="text-brand" /> : <ArrowUp size={13} className="text-brand" />) : <ChevronsUpDown size={13} className="text-ink-subtle" />}</button></th>)}
             </tr></thead>
             <tbody>
               {there.map((r) => (
                 <tr key={r.id} data-id={r.id} onClick={() => onOpen(r.id)} className="cursor-pointer hover:bg-surface-sunken [&>td]:border-b [&>td]:border-line">
                   <td className="pl-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label="Choose" className="tick" checked={sel.includes(r.id)} onChange={() => setSel(sel.includes(r.id) ? sel.filter((x) => x !== r.id) : [...sel, r.id])} /></td>
-                  {src.fields.map((f, i) => <td key={f.id} className={cx('h-[43px] max-w-[260px] border-r px-3', i === 0 && 'font-medium text-ink')}><Cell src={src} f={f} r={r} /></td>)}
+                  {few.map((f, i) => <td key={f.id} className={cx('h-[43px] max-w-[260px] border-r px-3', i === 0 && 'font-medium text-ink')}><Cell src={src} f={f} r={r} /></td>)}
                 </tr>
               ))}
             </tbody>

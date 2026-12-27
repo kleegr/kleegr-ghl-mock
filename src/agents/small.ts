@@ -8,10 +8,15 @@ import { create } from 'zustand';
 import { place } from '@/frame/parts';
 import { useStore } from '@/store/useStore';
 
-export const useSmall = create<{ /** His own small menu. null: nobody told his business yet. */ lines: string[] | null; /** He looks at all of Kleegr for a moment. */ whole: boolean; /** Just came in. */ fresh: string; /** Boards and automations that aren't built for him (yet): the lists don't show them (BUILDER). */ hides: string[] }>()(() => ({ lines: null, whole: false, fresh: '', hides: [] }));
 const NONE: string[] = [];
+export const useSmall = create<{ /** His own small menu. null: nobody told his business yet. */ lines: string[] | null; /** He looks at all of Kleegr for a moment. */ whole: boolean; /** Just came in. */ fresh: string; /** Boards and automations that aren't built for him (yet): the lists don't show them (BUILDER). */ hides: string[]; /** Which columns of his own lists stand there, by their names: the ones that are spoken of (acts/build/up.ts). */ cols: Record<string, string[]> }>()(() => ({ lines: null, whole: false, fresh: '', hides: [], cols: {} }));
 /** What the lists of his small Kleegr leave out. */ export const useHides = (): string[] => useSmall((s) => (s.lines && !s.whole ? s.hides : NONE));
-const set = useSmall.setState, get = useSmall.getState, bare = (p: string) => p.split(/[?#]/)[0].replace(/\/$/, '') || '/', again = () => { if (typeof document !== 'undefined') document.documentElement?.classList?.toggle('kl-small', isSmall()); place(); if (typeof dispatchEvent === 'function') dispatchEvent(new Event('resize')); };
+/** What a list of his small Kleegr shows: its name first, then what's spoken of, then the others in their order, so many as fit on the tall glass, big enough to read. All of Kleegr shows all of them, and so does a line he opens. */
+export const useFew = <F extends { id: string; name: string }>(list: string, fields: F[]): F[] => { const on = useSmall((s) => !!s.lines && !s.whole), names = useSmall((s) => s.cols[list]) ?? NONE; if (!on) return fields; const said = names.flatMap((n) => fields.filter((f, i) => i && f.name === n)).slice(0, 5); return [...new Set([fields[0], ...said, ...fields])].slice(0, Math.max(5, said.length + 1)); };
+/** Which of these a sentence speaks of, in its order: "the price, the changes, what's paid, what it cost you, and what you keep". */
+export const saidIn = (say: string, names: string[]): string[] => { const w = say.toLowerCase(), at = (n: string) => Math.min(...(n.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((x) => !/^(?:until|what|with|from|when|where|should|last|this|that|together|weeks?|more|than|before)$/.test(x)).map((x) => { const i = w.search(new RegExp(`\\b${x.replace(/(?:ed|es|s)$/, '')}`)); return i < 0 ? Infinity : i; }), Infinity); return names.map((n) => ({ n, i: at(n) })).filter((x) => x.i < Infinity).sort((x, y) => x.i - y.i).map((x) => x.n); };
+const set = useSmall.setState, get = useSmall.getState, bare = (p: string) => p.split(/[?#]/)[0].replace(/\/$/, '') || '/', again = () => { if (typeof document !== 'undefined') document.documentElement?.classList?.toggle('kl-small', isSmall() || calm.on); place(); if (typeof dispatchEvent === 'function') dispatchEvent(new Event('resize')); };
+/** Nobody is there, and Kleegr plays under the big words: the same quiet pages, without their tools (versions/quiet/Page.tsx). */ export const calm = { on: false, is(on: boolean): void { if (calm.on === on) return; calm.on = on; again(); } };
 export const isSmall = (): boolean => !!get().lines && !get().whole;
 /** What everybody needs, before anything is built for him. */
 export const FIRST = ['/', '/conversations', '/calendars', '/contacts'];
@@ -21,8 +26,9 @@ export const small = {
   out(path: string): void { const l = get().lines; if (l) set({ lines: l.filter((x) => bare(x) !== bare(path)) }); },
   hides(ids: string[]): void { set({ hides: ids }); },
   shows(id?: string): void { if (id && get().hides.includes(id)) set({ hides: get().hides.filter((x) => x !== id) }); },
+  cols(list: string, names: string[]): void { set({ cols: { ...get().cols, [list]: names } }); },
   whole(on: boolean): void { if (!get().lines || get().whole === on) return; set({ whole: on }); again(); },
-  gone(): void { if (!get().lines && !get().whole) return; set({ lines: null, whole: false, fresh: '', hides: [] }); again(); },
+  gone(): void { if (!get().lines && !get().whole) return; set({ lines: null, whole: false, fresh: '', hides: [], cols: {} }); again(); },
 };
 /** His business is known (visit.ts): another way of opening his Kleegr doesn't bring the big menu back. */ export const stays = { is: () => false };
 useStore.subscribe((s, o) => { if (s.visitor !== o.visitor && !stays.is()) small.gone(); });

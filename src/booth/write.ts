@@ -11,6 +11,7 @@ const isBox = (e: Field): e is HTMLInputElement | HTMLTextAreaElement => e.local
 export function fieldOf(t: EventTarget | null): Field | null {
   const e = t && 'closest' in t ? (t as Element).closest<HTMLElement>('input,textarea,[contenteditable]') : null; if (!e) return null;
   if (e.localName === 'input' && !WORDS.test(e.getAttribute('type') ?? '')) return null; if (isBox(e) ? e.disabled || e.readOnly : e.getAttribute('contenteditable') === 'false') return null;
+  /* the phone has its own keys: no second keyboard over them, and none of the machine's either */ if (e.closest('[data-tour="topbar.dialer"]')?.querySelector('[data-tour="phone.callButton"]')) { e.setAttribute('inputmode', 'none'); return null; }
   return e.closest('[data-tour="close.page"]') ? null : e;
 }
 export function kindOf(e: Field, mode = e.getAttribute('inputmode') ?? ''): Kind {

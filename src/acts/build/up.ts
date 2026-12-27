@@ -17,6 +17,7 @@ import { layOut } from '@/modules/automations/layout';
 import { flowDown, FLOW, hush, lookAt, seeAll, usePlay } from '@/modules/automations/play';
 import { boxComes, GROUND, LITTLE_ONES, START, STEP, topOf } from '@/modules/automations/comes';
 import { linesOf } from '@/modules/automations/words';
+import { saidIn, small } from '@/agents/small';
 import { useStore } from '@/store/useStore';
 import { all, bare, nth, counts, draws, empty, glow, grow, one, rise, slide, there, unfold, veil, writes } from './raise';
 import './build.css';
@@ -91,7 +92,7 @@ function rows(p: Part): Up {
   const PAGE = '[data-tour="lists.page"]', seen = (e: HTMLElement) => e.offsetWidth > 0, heads = () => all(`${PAGE} thead th`).map((e, i) => ({ e, i })).filter((x) => seen(x.e)), lines = () => all(`${PAGE} tbody tr`), left = () => heads().filter((x) => !x.e.hasAttribute('data-bwin')); let its = 0;
   const come = (x: { e: HTMLElement; i: number } | undefined): void => { if (!x) return; there(x.e); const b = x.e.querySelector<HTMLElement>('button') ?? x.e; rise(b, 0, 14); lines().forEach((r, n) => { const c = r.children[x.i] as HTMLElement | undefined; if (!c) return; there(c); const k = c.firstElementChild as HTMLElement | null; if (n < 24 && k) rise(k, 60 + n * 34, 12); }); };
   return {
-    opens() { veil('rows'); its = nth(); return `/lists/${p.from}`; },
+    opens() { small.cols(p.from!, saidIn(p.say, S().lists.find((l) => l.id === p.from)?.fields.slice(1).map((f) => f.name) ?? [])); veil('rows'); its = nth(); return `/lists/${p.from}`; },
     async begins(c) { calm(); writes(one(`${PAGE} h1`), 0, 420); come(left()[0]); await c.wait(500); },
     async brings(c) { calm(); if (!left().length) return; come(left()[0]); await c.wait(260); },
     async ends(c) { calm(); for (let l = left(); l.length; l = left()) { come(l[0]); await c.wait(330); } await c.wait(1000); const r = lines()[0]; if (r) glow(r, 0, '124 58 237', 1000); bare(its); await c.wait(700); },

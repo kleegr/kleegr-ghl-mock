@@ -11,6 +11,7 @@ import { Place } from '@/frame/Place';
 import { useShow } from '@/show/player';
 import { useStore } from '@/store/useStore';
 import { byFinger } from './flag';
+import { cx } from '@/utils';
 import { Pad } from './Keys';
 import { cursor, fieldOf, kindOf, nameOf, press, textOf, type Field, type Kind } from './write';
 
@@ -18,7 +19,7 @@ interface Now { field: Field | null; kind: Kind; name: string; words: string; at
 const none: Now = { field: null, kind: 'text', name: '', words: '', at: 0 };
 export const useTyping = create<Now>(() => none);
 const set = useTyping.setState, get = useTyping.getState;
-const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, toAi = (e: Field) => !!e.closest('#kl-ai'), /** Enter sends it, and then the keys go down: to the AI, and what he says on a call. */ sends = (e: Field) => !!e.closest('#kl-ai,.kl-says');
+const talk = () => (window as unknown as { klTalk?: Talk }).klTalk, toAi = (e: Field) => !!e.closest('#kl-ai'), /** Enter sends it, and then the keys go down: to the AI, and what he says on a call. */ sends = (e: Field) => !!e.closest('#kl-ai,.kl-says,.q-write'), /** The line to Kleegr stands right over the keys (versions/quiet/room.ts): his words aren't shown a second time. */ below = (e: Field) => !!e.closest('.q-write');
 
 /** What the field said about its keys before it became ours. */
 const was = new WeakMap<Field, string | null>();
@@ -62,7 +63,7 @@ export function Typing() {
   useEffect(() => { setBig(kind === 'text' && (!words.slice(0, at).trim() || /[.?!]\s$/.test(words.slice(0, at)) || words[at - 1] === '\n')); }, [field, kind, words, at]);
   if (!on || !field) return null; const [a, b] = piece(words, at), done = () => { shield(document.querySelector<HTMLElement>('.fr-keys:not([data-shield])')); field.blur(); shut(); };
   return (
-    <Place part="low" className="fr-keys">
+    <Place part="low" className={cx('fr-keys', below(field) && 'fr-under')}>
       {/* data-pop: a list under the field stays open while he writes */}
       <div data-pop className="flex flex-col gap-5"><div className="fr-now"><p>{name || 'Write'}<b data-private>{a}<i className="fr-caret" />{b}</b></p><button type="button" data-tour="keys.done" onMouseDown={(e) => e.preventDefault()} onClick={done} className="inline-flex h-16 items-center justify-center rounded-2xl border-2 border-[#ded3f5] bg-white px-7 text-lg font-semibold text-[#3b2a63]">Done</button></div>
       <div style={{ zoom: 1.18 }}><Pad tour="keys.pad" kind={kind} words={words} big={big} signs={signs} enter={sends(field) ? 'Send' : 'Enter'} onKey={(k) => { type(k); setBig(false); }} onDel={() => type('del')} onEnter={() => type('enter')} onBig={() => setBig((x) => !x)} onSigns={() => setSigns((x) => !x)} /></div></div>

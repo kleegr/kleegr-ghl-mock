@@ -21,17 +21,22 @@ import { Stage } from '../Stage';
 import { useVisitor, visitor } from '@/agents';
 import { him } from '@/assistant/him';
 import { useAlone } from '@/frame/alone';
+import { calm } from '@/agents/small';
 import { parts, useVisit, visit } from '@/agents/visit';
 import { place } from '@/frame/parts';
 import { Opening } from './Opening';
+import { keeps, useKeeps } from './keeps';
 import { HOW } from '@/acts/plays/words';
-import { opening, footOf, keys, listHigh, ROW, rows, watchKeys } from './room';
+import logo from '@/assets/kleegr-logo.svg';
+import { EndWords, useEnds } from '@/frame/End';
+import { side, opening, footOf, keys, listHigh, ROW, rows, watchKeys } from './room';
 import './quiet.css';
 
-const YOURS = 'Ask me anything. I\u2019ll show you.', STILL = 'Still there? Touch anything, and it stays yours.', ASKS = HOW /* nobody there: over the bar only how one begins. The big words stand on top (Opening.tsx) */;
+const YOURS = 'Ask me anything, and I\u2019ll show you.', STILL = 'Still there? Touch anything, and it stays yours.', ASKS = HOW /* nobody there: over the bar only how one begins. The big words stand on top (Opening.tsx) */;
 /** Nothing else has to be read: what he can do right now. */
-const REST: Partial<Record<string, string>> = { asks: YOURS, talks: 'Ask me, or tell me your biggest headache.', builds: 'Take your time.', demo: 'Take your time.', his: 'It\u2019s all yours. Ask me anything.' };
+const REST: Partial<Record<string, string>> = { asks: YOURS, talks: 'Ask me, or tell me your biggest headache.', builds: 'Take your time.', demo: 'Take your time.', his: 'It\u2019s yours. Touch it, or ask me anything.' };
 /** What people really ask, one after the other in the empty field: so he sees how one talks to it. */
+const SLOW = 'The internet is slow here. Touch anything meanwhile, all of it works.';
 const LIKE = ['Can it remind my customers?', 'Who answers when I can\u2019t?', 'Does it work with WhatsApp?', 'How do I see who owes me?', 'What does it cost?', 'Can my workers use it?'];
 function useLike(on: boolean): string { const [i, set] = useState(0); useEffect(() => { if (!on) return; const t = setInterval(() => set((x) => x + 1), 4200); return () => clearInterval(t); }, [on]); return LIKE[i % LIKE.length]; }
 /** One row after the other. A new text begins with its first one. `last`: this is the end of it, what belongs to it (its buttons) may come. */
@@ -52,15 +57,21 @@ function useRead(line: string, stays: boolean, /** Goes up when he wrote somethi
 }
 /** It thinks about what he said for more than a moment: his own words stand there meanwhile, so he sees that he was heard, and what was heard. They go when the answer comes. */
 function useHeard(p: P, /** He wrote it just now. */ sent: { w: string; n: number }): string {
-  const [own, setOwn] = useState(''), was = useRef(p.line); useEffect(() => { if (!sent.n) return; was.current = p.line; setOwn(sent.w); const t = setTimeout(() => setOwn(''), 7000); return () => clearTimeout(t); }, [sent.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [own, setOwn] = useState(''), was = useRef(p.line); useEffect(() => { if (!sent.n) return; was.current = p.line; setOwn(sent.w); const t = setTimeout(() => setOwn(''), 11_000); return () => clearTimeout(t); }, [sent.n]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (own && p.line && p.line !== was.current) setOwn(''); }, [p.line, own]);
-  const t = p.voice === 'thinks' ? p.heard.trim() : '', [w, set] = useState(''); useEffect(() => { if (!t) { set(''); return; } const id = setTimeout(() => set(t), 600); return () => clearTimeout(id); }, [t]); if (own) return `\u201c${own.length > 84 ? `${own.slice(0, 82).replace(/\s+\S*$/, '')}\u2026` : own}\u201d`; if (!w) return '';
+  const t = p.voice === 'thinks' ? p.heard.trim() : '', [w, set] = useState(''); useEffect(() => { if (!t) { set(''); return; } const id = setTimeout(() => set(t), 250); return () => clearTimeout(id); }, [t]); if (own) return `\u201c${own.length > 84 ? `${own.slice(0, 82).replace(/\s+\S*$/, '')}\u2026` : own}\u201d`; if (!w) return '';
   const last = w.match(/[^.!?]+[.!?]*\s*$/)?.[0].trim() ?? w, s = last.split(/\s+/).length < 3 ? w : last; return s.length > 110 ? '' : `\u201c${s.replace(/^[a-z]/, (c) => c.toUpperCase())}\u201d`;
 }
 /** How loud he is, and how loud it is: five small beams in the button. */
 function Beams({ p }: { p: P }) {
   const box = useRef<HTMLSpanElement>(null); useEffect(() => { let f = 0, s = 0; const step = (t: number) => { f = requestAnimationFrame(step); const v = Math.max(p.hears(), p.is === 'talks' ? p.loud() : 0); s += (v - s) * 0.3; const l = box.current?.children; if (l) for (let i = 0; i < l.length; i++) (l[i] as HTMLElement).style.transform = `scaleY(${(0.2 + s * (0.5 + 0.4 * Math.sin(t / 110 + i * 1.7))).toFixed(3)})`; }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f); }, [p.is]); // eslint-disable-line react-hooks/exhaustive-deps
   return <span className="q-beams" ref={box} aria-hidden><i /><i /><i /><i /><i /></span>;
+}
+/** WHEN HE SPEAKS THE WHOLE GLASS ANSWERS (Chaim, Dec 27, 1:44 PM: people stop and film it): light runs along its edges as loud as he is, and when he's through, or sent what he wrote, one wave goes from his words up over Kleegr, and out of it comes what he asked for. Only opacity and transform move: it's quick on the big glass too. */
+function Glow({ p, sent }: { p: P; /** Goes up with everything he wrote. */ sent: number }) {
+  const box = useRef<HTMLDivElement>(null), [wave, go] = useState(0), was = useRef(p.voice); useEffect(() => { if (sent) go((x) => x + 1); }, [sent]); useEffect(() => { if (p.voice === 'thinks' && was.current !== 'thinks') go((x) => x + 1); was.current = p.voice; }, [p.voice]);
+  useEffect(() => { let f = 0, s = 0; const step = (t: number) => { f = requestAnimationFrame(step); const v = p.voice === 'hears' || p.voice === 'listens' ? 0.3 + 0.7 * Math.min(1, p.hears() * 1.5) : p.voice === 'thinks' ? 0.55 + 0.2 * Math.sin(t / 260) : p.is === 'talks' ? 0.22 + 0.4 * p.loud() : 0; s += (v - s) * (v > s ? 0.25 : 0.07); const e = box.current; if (e) { e.style.setProperty('--e', s.toFixed(3)); e.style.visibility = s < 0.01 ? 'hidden' : ''; } }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f); }, [p.voice, p.is]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{wave > 0 && <i key={wave} className="q-wave" aria-hidden />}<div ref={box} className="q-glow" aria-hidden><i /><i /><i /><i /></div></>;
 }
 function Write({ p, wrote, says }: { p: P; wrote(w: string): void; /** What he can write right now. */ says: string }) {
   const [w, set] = useDraft(), send = () => { const x = w.trim(); if (!x) return; set(''); wrote(x); p.write(x); };
@@ -69,29 +80,35 @@ function Write({ p, wrote, says }: { p: P; wrote(w: string): void; /** What he c
 
 /** True only after it was so for a while. */
 function useLater(is: boolean, ms: number): boolean { const [on, set] = useState(false); useEffect(() => { if (!is) { set(false); return; } const t = setTimeout(() => set(true), ms); return () => clearTimeout(t); }, [is, ms]); return is && on; }
+/** So many offers in one visit. */ const MOST = 3;
 /** "We can also do this" (Chaim, Dec 27, 9:02 AM): only after he told what he does. Yes, and it gets built; no, and it's gone. */
 function Also({ top, high, wide, one }: { top: number; high: number; wide: boolean; /** His stands already: only the next one, so that his Kleegr stays big. */ one: boolean }) {
-  const all = useVisitor((s) => s.ideas), ideas = one ? all.slice(0, 1) : all; if (!ideas.length) return null;
+  const all = useVisitor((s) => s.ideas), did = useVisitor((s) => s.notes.yes.length + s.notes.no.length), ideas = all.slice(0, one ? 1 : Math.max(0, MOST - did)); if (!ideas.length) return null;
   return <div className="q-also" data-one={one || undefined} style={wide ? undefined : { top, height: high }}>{one ? null : <h2>We can also do this</h2>}{ideas.map((x) => <div key={x.id} className="q-idea" style={{ height: ROW }}><p><b>{one ? `We can also do this: ${x.name}` : x.name}</b><span>{x.why}</span></p><button type="button" data-tour="also.no" {...byPress(() => visitor.answers(x.id, false))}>No</button><button type="button" data-yes="" data-tour="also.yes" {...byPress(() => visitor.answers(x.id, true))}>Yes</button></div>)}</div>;
 }
+/** The talk is saved, and he can say no (keeps.ts). */
+function Saved({ top }: { top?: number }) { const on = useKeeps((s) => s.on); return <p className="q-saved" style={top === undefined ? undefined : { top }}>{on ? <>We save this talk so our team can help you.<button type="button" data-tour="keeps.no" {...byPress(keeps.no)}>{'Don\u2019t save'}</button></> : 'Nothing of this talk is saved.'}</p>; }
 /** "Call your own business" (the third moment of STRATEGY): whoever brings the call sets `begin` (show-demo/CALL.md). Nobody did: there's no button, and nothing that leads nowhere. */
 export const ring: { begin?: () => void } = ((globalThis as { klRing?: { begin?: () => void } }).klRing ??= {});
 /** "Call Rosen Builders", or "Call your store" as long as he didn't say its name. */
 const callOf = (name: string): string => (isGeneral(name) ? `Call ${name.replace(/^Your Stores$/, 'your store').replace(/^Your/, 'your').toLowerCase()}` : name.length < 17 ? `Call ${name}` : 'Call your company');
 
 export function Page({ p }: { p: P }) {
-  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, step = useVisitor((s) => s.step), [, moved] = useState(0), typing = keys.up > 0;
+  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, step = useVisitor((s) => s.step), [, moved] = useState(0), typing = keys.up > 0 && keys.below;
   const his = useHis(!!p.heard, p.nobody || step === 'plays'), [sent, setSent] = useState({ w: '', n: 0 }), said = useRead(p.line, !!p.ask || (step === 'talks' && /\?["\u201d]?\s*$/.test(p.line)), sent.n), still = useAlone((s) => s.mode === 'asks') && !p.signs, held = useVisitor((s) => s.held), whole = useVisitor((s) => s.whole), pieces = useVisitor((s) => s.pieces), its = useVisitor((s) => s.demo), aside = useVisit((s) => s.aside), name = useStore((s) => s.account.name);
   const demo = useVisitor((s) => (s.step === 'demo' && !aside ? s.demo : null)), scene = useVisit((s) => s.scene), [seen, sees] = useState(false), told = useVisit((s) => s.line), heard = useHeard(p, sent), nobody = p.nobody || step === 'plays';
+  /* he said something and nothing came for five seconds: the net is slow. The page goes on being his, and one plain line says so */ const slow = useLater(!!heard && step !== 'builds' && step !== 'demo', 4800);
   /** What has to be read now, or what he can do. */
-  const news = still ? STILL : nobody ? ASKS : heard || (step === 'talks' ? said || told : told || said), text = news || (p.signs ? '' : step === 'asks' && !his ? YOURS : (step === 'builds' || step === 'demo') && !held ? '' : REST[step] ?? ''), { row, last } = useRows(text), line = row;
+  const news = still ? STILL : nobody ? ASKS : slow ? SLOW : heard || (step === 'talks' ? said || told : told || said), text = news || (p.signs ? '' : step === 'asks' && !his ? YOURS : (step === 'builds' || step === 'demo') && !held ? '' : REST[step] ?? ''), { row, last } = useRows(text), line = row;
   const asked = useVisitor((s) => s.asks), [over, setOver] = useState(''), ask = p.ask && p.ask.q !== over && (!text || text === said) && last ? p.ask : undefined /* answered, or another sentence stands there: its buttons are gone */, open = step === 'talks' && !p.ask && (!!asked || /\?["\u201d]?\s*$/.test(said));
   const next = visit.next({ step, whole, pieces, demo: its }, seen), go = still || heard || !last ? '' : held ? (demo && scene === 'yours' ? 'To my Kleegr' : 'Go on') : open ? 'Skip' : next && !said ? next.name : step === 'his' && !said ? 'I want this' : '', call = step === 'his' && !said && !heard && !still && last && !!ring.begin ? callOf(name) : '';
-  const like = useLike(nobody || step === 'asks' || step === 'talks'), Screens = parts.Screens, ideas = useVisitor((s) => s.ideas.length), list = useLater(step === 'talks' && !open, 1200) /* the next question may be on its way: Kleegr doesn't jump for it */, shows = !p.signs && !typing && (list || (step === 'his' && whole && !(wide && news))) ? (step === 'his' ? Math.min(1, ideas) : ideas) : 0, n = wide ? 0 : shows, high = listHigh(phone, n), words = useRef<HTMLParagraphElement>(null), buttons = !!(ask || go || call);
+  const like = useLike(nobody || step === 'asks' || step === 'talks'), Screens = parts.Screens, did = useVisitor((s) => s.notes.yes.length + s.notes.no.length), ideas = Math.min(useVisitor((s) => s.ideas.length), Math.max(0, MOST - did)) /* three in a whole visit, and then it's over: it never ended, and ten buttons stood there at once */, list = useLater(step === 'talks' && !open, 1200) /* the next question may be on its way: Kleegr doesn't jump for it */, shows = !p.signs && !typing && (list || (step === 'his' && whole && !(wide && news))) ? (step === 'his' ? Math.min(1, ideas) : ideas) : 0, n = wide ? 0 : shows, high = listHigh(phone, n), words = useRef<HTMLParagraphElement>(null), buttons = !!(ask || go || call);
+  /** Lying, the end stands at the right of Kleegr, and Kleegr makes room. */ const through = useEnds(), ends = through && !p.signs && !typing;
+  useLayoutEffect(() => { if (!wide || side.on === ends) return; side.on = ends; place(); dispatchEvent(new Event('resize')); }, [ends, wide]);
   /** On a phone two buttons need the whole row. */ const bare = phone && !!call && !news;
   /* he saw his team once: the button for it is gone, saying it still works */ useEffect(() => { if (step === 'demo') sees(true); else if (step === 'plays' || step === 'asks') sees(false); }, [step]);
   /* nobody there: the big words, and Kleegr under them. At the first touch or word Kleegr takes the whole place, softly */ const opens = nobody && !p.signs && !still && !p.heard, stays = useLater(!opens, 420), was = useRef(opens);
-  useLayoutEffect(() => { if (opening.on !== opens) { opening.on = opens; place(); dispatchEvent(new Event('resize')); } if (was.current !== opens) document.body.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: opens ? 700 : 460, easing: 'ease-out' }); was.current = opens; }, [opens]);
+  useLayoutEffect(() => { calm.is(opens); if (opening.on !== opens) { opening.on = opens; place(); dispatchEvent(new Event('resize')); } if (was.current !== opens) document.body.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: opens ? 700 : 460, easing: 'ease-out' }); was.current = opens; }, [opens]);
   // his own keyboard comes up: the bar stands on it, Kleegr whole above (room.ts)
   useEffect(() => watchKeys(() => moved((y) => y + 1)), []);
   // Kleegr makes room for the list, and takes it back
@@ -101,8 +118,8 @@ export function Page({ p }: { p: P }) {
   useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); return () => { off(); h.classList.remove('q'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { light.is(p.is); }, [p.is]); useEffect(() => { if (!p.line && !p.ask) setOver(''); }, [p.line, p.ask]);
   // its home is the round place in the button
-  useLayoutEffect(() => { const b = wide ? { x: 74 - x, y: H - 75, r: 40 } : { x: 28 + f.high / 2, y: f.bar + f.high / 2, r: f.high * 0.36 }, s = { x: (x + b.x) * k, y: b.y * k, r: b.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
-  const style = { '--q-bar': `${f.bar}px`, '--q-high': `${wide ? 104 : f.high}px`, '--q-line': `${f.line}px`, '--q-line-h': `${f.lineHigh}px`, '--q-font': `${wide ? 38 : f.high * 0.32}px`, '--q-x': `${-x}px`, '--q-foot': `${f.foot}px` } as React.CSSProperties, says = open || ask ? 'Or text your answer' : wide && buttons ? 'Or text me' : nobody || step === 'asks' || step === 'talks' ? like : 'Or text me what to do';
+  useLayoutEffect(() => { const b = wide ? { x: 74 - x, y: H - 75 - (typing ? keys.up : 0), r: 40 } : { x: 28 + f.high / 2, y: f.bar + f.high / 2, r: f.high * 0.36 }, s = { x: (x + b.x) * k, y: b.y * k, r: b.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
+  const style = { '--q-bar': `${f.bar}px`, '--q-high': `${wide ? 104 : f.high}px`, '--q-line': `${f.line}px`, '--q-line-h': `${f.lineHigh}px`, '--q-font': `${wide ? 38 : f.high * 0.32}px`, '--q-x': `${-x}px`, '--q-foot': `${f.foot}px`, '--q-up': `${wide && typing ? keys.up : 0}px` } as React.CSSProperties, says = open || ask ? 'Or text your answer' : wide && buttons ? 'Or text me' : nobody || step === 'asks' || step === 'talks' ? like : 'Or text me what to do';
   return <>
     {createPortal(<div ref={box} className="l6-sky q-sky" aria-hidden />, document.documentElement)}
     <Stage className="q-stage"><div id="kl-light" className="q-in" data-is={p.voice} data-wide={wide || undefined} data-nobody={p.nobody || undefined} data-signs={p.signs || undefined} data-typing={typing || undefined} style={style}>
@@ -115,7 +132,8 @@ export function Page({ p }: { p: P }) {
         {(call || (go && !ask)) && <span className="q-answers">{call && <button type="button" data-yes="" data-tour="visit.call" {...byPress(() => ring.begin?.())}><Phone aria-hidden />{call}</button>}{go && !ask && <button type="button" data-yes={open || call ? undefined : ''} data-tour="visit.go" {...byPress(() => (held ? visit.goes() : open ? p.write('Skip') : next ? next.does() : him.demo()))}>{go}</button>}</span>}
         {ask && ask.answers.length > 0 && <span className="q-answers">{ask.answers.map((a, i) => <button key={a} type="button" data-yes={i || ask.answers.length > 2 ? undefined : ''} data-tour="who.answer" {...byPress(() => { setOver(ask.q); p.answer(a); })}>{a}</button>)}</span>}</div>
       {shows > 0 && <Also one={step === 'his'} top={f.foot - high + 22} high={high - 40} wide={wide} />}
-      {wide && <span className="q-win"><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
-    </div>{!stays && <Opening H={H} x={x} top={phone ? 150 : 172} phone={phone} wide={wide} gone={!opens} />}{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}</Stage>
+      {!nobody && !typing && (!!p.heard || step !== 'asks') && <Saved top={wide ? undefined : f.under} />}
+      {wide && !ends && <span className="q-win"><img src={logo} alt="Kleegr" /><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
+    </div>{wide && ends && <aside className="q-ends" style={{ right: -x, height: H - 150 }}><img src={logo} alt="Kleegr" /><Code words={LINK} size={340} color="#0f172b" /><EndWords /><Pen x="win big" /></aside>}<Glow p={p} sent={sent.n} />{!stays && <Opening H={H} x={x} top={phone ? 150 : 172} phone={phone} wide={wide} gone={!opens} />}{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}</Stage>
   </>;
 }
