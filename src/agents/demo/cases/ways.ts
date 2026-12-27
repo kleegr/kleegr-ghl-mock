@@ -16,7 +16,7 @@ type Goods = { name: string; price: number };
 const goods = (): Goods[] => S().products.filter((p) => p.price >= 20 && p.price < 20000 && !/look|first |visit|come and|measure/i.test(p.name));
 /** "boat repairs" is "Boat repair": one of what he does. */
 const oneOf = (does: string) => { const w = does.replace(/^(?:we|i|my|our)\s+(?:do|have|own|run|make|sell|fix|are|am|is|company|business)\s+/i, '').replace(/^(?:a|an|the)\s+/i, '').trim(); return cap(/repairs$|rentals$|installations$/i.test(w) ? w.slice(0, -1) : w); };
-const guess = (does: string): Way => (/\brent|\blend/i.test(does) ? 'rent' : /\bstores?\b|\bshops?\b|\bsell|\bsales?\b|\bretail/i.test(does) && !/repair|print/i.test(does) ? 'shop' : /part(?:y|ies)\b|event|wedding|\bband\b/i.test(does) ? 'day' : /\bdeliver|\bride|\btransport|\bdriv/i.test(does) ? 'ride' : /repair|\bmak(?:e|ing|er)|print|sew|bak(?:e|ing)|engrav|custom/i.test(does) ? 'make' : /install|clean|fix|service|remov|inspect/i.test(does) ? 'visit' : 'offer');
+const guess = (does: string): Way => (/\brent|\blend/i.test(does) ? 'rent' : /\bstores?\b|\bshops?\b|\bsell|\bsales?\b|\bretail/i.test(does) && !/repair|print/i.test(does) ? 'shop' : /part(?:y|ies)\b|event|wedding|\bband\b/i.test(does) ? 'day' : /\bdeliver|\bride|\btransport|\bdriv/i.test(does) ? 'ride' : /repair|laundr|dry clean|\bpress(?:ing|es)?\b|tailor|alteration|\bmak(?:e|ing|er)|print|sew|bak(?:e|ing)|engrav|custom/i.test(does) ? 'make' : /install|clean|fix|service|remov|inspect/i.test(does) ? 'visit' : 'offer');
 /** The line for his trade: a made one is called "own-trucking". */
 export const askOf = (): Ask | undefined => ASKS[(nowIndustry()?.key ?? '').replace(/^own-/, '')];
 /** A trade nobody listed: how it goes there stands in the jobs of his people. */

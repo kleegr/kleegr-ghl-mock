@@ -4,7 +4,7 @@
  */
 import { sellsTo, without } from './buyers';
 import { other } from './lately';
-import { madeOf } from '@/data/industries/made/now';
+import { knownAs, madeOf } from '@/data/industries/made/now';
 import type { Notes } from '../index';
 import type { Kind, Size } from './can';
 
@@ -71,7 +71,7 @@ const SAYS: [Kind, RegExp][] = [
 const PLAIN: [Kind, RegExp][] = [['rents', /\brent(?:s|ing)? (?:out|you)\b|\blend(?:s|ing)? out\b/i], ['visits', /\b(?:wash|clean|install|fix|repair|paint|service|polish|inspect|sweep)(?:s|es|ing)?\b/i], ['hours', /\b(?:train|teach|coach|massage|shave|cut)(?:s|es|ing)?\b/i], ['events', /\bcircus|\bshows?\b|\bmusic\w*|\bclowns?\b|\bperform\w*|\bentertain\w*/i], ['factory', /\b(?:make|makes|making|produce|build|sew|bake|brew|grow)\b(?! money)/i], ['rides', /\b(?:drive|haul|ship|carry|deliver|fly)(?:s|ies|ing)?\b/i], ['stores', /\b(?:sell|sells|selling|buy and sell)\b(?! (?:software|ads|advertising|services|time))/i]];
 /** What kind of business it is. '' = nobody knows yet. Several stores that are really wholesale said so themselves. */
 export function kindOf(n: Pick<Notes, 'does' | 'trade' | 'said'>): Kind {
-  const all = n.does.replace(/[\u2019]/g, "'"), own = without(all), to = sellsTo(all), by = (t: string) => SAYS.find(([, r]) => r.test(t))?.[0] ?? ''; /* "we sell cups to stores": who buys says how he works, and only that */ if (to && by(all) === 'wholesale') return 'wholesale'; if (own) { const k = by(own); if (k) return k; } if (n.trade) { const k = TRADE[n.trade]; if (k) return k; const m = madeOf(n.trade); if (m) { const x = PACK[m.pack.kind] ?? ''; return /^(?:shop|order|cases)$/.test(m.pack.kind) ? by(without(`${m.pack.trade}. ${m.pack.does}`)) || (to && x === 'stores' ? 'wholesale' : x) : x; } const k2 = by(n.trade.replace(/^own-/, '').replace(/-/g, ' ')); if (k2) return k2; } return own ? PLAIN.find(([, r]) => r.test(own))?.[0] ?? 'office' : '';
+  const all = n.does.replace(/[\u2019]/g, "'"), own = without(all), to = sellsTo(all), by = (t: string) => SAYS.find(([, r]) => r.test(t))?.[0] ?? ''; /* "we sell cups to stores": who buys says how he works, and only that */ if (to && by(all) === 'wholesale') return 'wholesale'; if (own) { const k = by(own); if (k) return k; } if (n.trade) { const k = TRADE[n.trade]; if (k) return k; const m = madeOf(n.trade); if (m) { const x = PACK[m.pack.kind] ?? ''; return /^(?:shop|order|cases)$/.test(m.pack.kind) ? by(without(`${m.pack.trade}. ${m.pack.does}`)) || (to && x === 'stores' ? 'wholesale' : x) : x; } const k2 = by(n.trade.replace(/^own-/, '').replace(/-/g, ' ')); if (k2) return k2; } return own ? PLAIN.find(([, r]) => r.test(own))?.[0] ?? /* a piano tuner drives there, a lice lady has appointments: his Kleegr was made that way already */ (PACK[knownAs(n.does)?.pack.kind ?? ''] || 'office') : '';
 }
 /** alone = 1, small = up to 9, company = up to 49, big = 50 and more, or several places, or very many of what he has. '' = he didn't say. */
 export function sizeOf(n: Pick<Notes, 'size' | 'people'>): Size {

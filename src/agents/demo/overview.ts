@@ -8,7 +8,7 @@ import { all, counts, empty, glow } from '@/acts/build/raise';
 import { nowIndustry } from '@/store/industry';
 import type { Hands, Notes, PlanScene } from '../index';
 import { small } from '../small';
-import { comer } from './comers';
+import { comer, others } from './comers';
 import { at, calm, knowsOf, lights, low, nameOf, S, saying, stands } from './stage';
 
 /** The one customer, the same in every scene. A new business: somebody new comes. */
@@ -16,7 +16,7 @@ const keep: Record<string, unknown> = {}; let of = '';
 export function who(n: Notes): Kept { const key = `${S().plan.kit ?? ''} ${n.does}`; if (key !== of) { delete keep.her; of = key; } const k = knowsOf(n); return her({ keep, knows: k }, comer(n, S().plan.kit ?? '', k)); }
 /** Before anybody is made: only the name, for the lines. */
 export const first = (n: Notes) => { const k = knowsOf(n); return comer(n, S().plan.kit ?? '', k); };
-export const again = (): void => { delete keep.her; of = ''; };
+export const again = (): void => { delete keep.her; of = ''; others(); };
 const MENU = { inbox: '/conversations', person: '/contacts', board: '/opportunities', day: '/calendars', rule: '/automations?tab=workflows', paid: '/payments?tab=invoices' };
 const scene = (x: Omit<PlanScene, 'need' | 'why'> & { why?: string; need?: string }): PlanScene => ({ why: 'what Kleegr is', need: '', ...x });
 

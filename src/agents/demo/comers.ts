@@ -2,6 +2,7 @@
  * WHO COMES TO HIM in his general overview, when his trade's Kleegr is made for something close to it only: whoever does bathrooms gets somebody who wants a bathroom, and never a front door. Everybody else gets the customer his
  * trade has already (acts/tour/her.ts, `wayOf`). Nobody out of the real world, no picture, no sum that has to be right.
  */
+import { useStore } from '@/store/useStore';
 import { wayOf } from '@/acts/tour/her';
 import type { Way } from '@/acts/tour/ways';
 import type { Notes } from '../index';
@@ -25,4 +26,16 @@ const LIST: [RegExp, Way][] = [
 /** A kit that's made for the whole trade, and he does one thing of it. */
 export const WIDE = /^(?:construction|solo-contractor|own-\d+)$/;
 /** Somebody of this list fits him: his Kleegr is made for more than what he does. */ export const kindly = (n: Notes, kit: string): boolean => WIDE.test(kit) && LIST.some(([r]) => r.test(n.does.toLowerCase()));
-export function comer(n: Notes, kit: string, knows: Record<string, string>): Way { const w = n.does.toLowerCase(), x = WIDE.test(kit) ? LIST.find(([r]) => r.test(w)) : undefined; return comesTo(n.does) /* he made one up for fun, and it plays along */ ?? (x ? x[1] : wayOf(knows)); }
+function whose(n: Notes, kit: string, knows: Record<string, string>): Way { const w = n.does.toLowerCase(), x = WIDE.test(kit) ? LIST.find(([r]) => r.test(w)) : undefined; return x ? x[1] : wayOf(knows); }
+/** One who comes is called another way for the next one at the glass: "Shifra Perl" came to everybody who had no page of his own. */
+const CAST: [first: string, last: string, she: boolean][] = [['Shifra', 'Perl', true], ['Mendy', 'Roth', false], ['Nechama', 'Gold', true], ['Brian', 'Foster', false], ['Laura', 'Grant', true], ['Zalmy', 'Stein', false], ['Gitel', 'Blum', true], ['Dovi', 'Kohn', false], ['Karen', 'Walsh', true], ['Sruly', 'Lang', false]];
+const got = new Map<string, number>(); let next = 0;
+/** Somebody new stands here. */ export const others = (): void => got.clear();
+const HERS = /\b(?:her|hers|herself|his|him|himself|he)\b/i;
+function cast(w: Way, does: string): Way {
+  if (!CAST.some(([f, l]) => f === w.first && l === w.last) && w.first !== 'Zelda') return w; const text = JSON.stringify(w), free = !HERS.test(text), s = useStore.getState(), there = new Set([...s.users.map((u) => u.name.split(' ')[0]), ...s.contacts.filter((c) => c.lastName !== w.last).map((c) => c.firstName)]);
+  if (!got.has(does)) got.set(does, next++); const l = CAST.filter(([f, , she]) => (free || she === w.she) && !there.has(f)), [first, last, she] = l[got.get(does)! % Math.max(1, l.length)] ?? [w.first, w.last, w.she]; if (first === w.first) return w;
+  const t = text.replaceAll(`${w.first} ${w.last}`, `${first} ${last}`).replaceAll(new RegExp(`\\b${w.first}\\b`, 'g'), first); return { ...(JSON.parse(she === w.she ? t : t.replace(/\bshe\b/g, she ? 'she' : 'he').replace(/\bShe\b/g, she ? 'She' : 'He')) as Way), first, last, she };
+}
+/** Who comes to him. He made one up for fun? Then it plays along. */
+export const comer = (n: Notes, kit: string, knows: Record<string, string>): Way => comesTo(n.does) ?? cast(whose(n, kit, knows), n.does);
