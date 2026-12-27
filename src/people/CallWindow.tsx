@@ -51,8 +51,9 @@ export function CallWindow({ className }: { className?: string }) {
 
 /** All of Kleegr stands on the glass: a call stands in it, where the real one has its phone, at the top right under the sign. Beside the page it would lie outside of what he sees. */
 export function CallInside() {
-  const call = useCall((s) => s.call), { pathname } = useLocation(), at = useRef(pathname); useEffect(() => { if (at.current === pathname) return; at.current = pathname; if (useCall.getState().call?.state === 'over') useCall.setState({ call: null, open: false }); }, [pathname]); /* he went on: a call that's over doesn't go along */ if (!call || (call.wa && pathname === '/whatsapp')) return null;
-  return <div className="pointer-events-none fixed right-4 top-[56px] z-50 flex max-h-[calc(80%-60px)] flex-col" style={{ zoom: 1.2 }}><CallWindow className="pointer-events-auto max-h-full" /></div>;
+  const pad = useStore((s) => s.dialerOpen), call = useCall((s) => s.call), { pathname } = useLocation(), at = useRef(pathname); useEffect(() => { if (at.current === pathname) return; at.current = pathname; if (useCall.getState().call?.state === 'over') useCall.setState({ call: null, open: false }); }, [pathname]); /* he went on: a call that's over doesn't go along */ if (!call || (call.wa && pathname === '/whatsapp') || (pad && call.state === 'over')) return null;
+  /* he opened the phone pad, and it stands in the same corner: what's over is gone, and a call that's on moves over beside it. It had swallowed his 1, 2 and 3 (PLAYED.md, 12) */
+  return <div className="pointer-events-none fixed right-4 top-[56px] z-50 flex max-h-[calc(80%-60px)] flex-col" style={{ zoom: 1.2, right: pad ? 326 : undefined }}><CallWindow className="pointer-events-auto max-h-full" /></div>;
 }
 
 /** The visitor plays his own customer: every word stands on his phone, and here, at the bottom of his system, only who it is, what it's about and what's done already. So he sees the page behind it work. */

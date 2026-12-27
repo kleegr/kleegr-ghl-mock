@@ -27,6 +27,7 @@ import { commands as people } from './rest/people';
 import { commands as selling } from './rest/selling';
 import { commands as time } from './rest/time';
 import './company';
+import '@/people/leftover';
 import { commands as features } from './features';
 import { commands as setup } from './setup';
 import { thing, things } from './things';
