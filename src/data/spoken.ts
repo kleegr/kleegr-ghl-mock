@@ -4,6 +4,7 @@
  * What goes to a customer is always a whole text of its own, never the order repeated: "text him right away" is an order, not a text.
  * A real AI may do the taking apart (modules/automations/brain.ts); it gives the same pieces, so both end in the same boxes.
  */
+import { condWords } from './conds';
 import type { ID, Step, StepKind, Trigger, TriggerKind } from '@/types';
 import { moreInWords } from './moreSteps';
 import { isMore, STARTS, startLine } from './starts';
@@ -432,9 +433,9 @@ const tidied = (l: Node[]): Node[] => l.map((n) => ('if' in n ? { ...n, yes: cle
 export function testLabel(t: Test): string {
   const n = !!t.not, v = t.value ?? '', q = v ? `"${v}"` : '...';
   switch (t.of) {
-    case 'half': return n ? 'Every second one goes right' : 'Every second one goes left'; case 'ai': return n ? `The AI says no: ${v}` : `The AI decides: ${v || '...'}`;
+    case 'half': return t.value ? `${t.value}% go this way` : n ? 'Every second one goes right' : 'Every second one goes left'; case 'ai': return n ? `The AI says no: ${v}` : `The AI decides: ${v || '...'}`;
     case 'answered': return n ? "The customer didn't answer" : 'The customer answered'; case 'us': return n ? 'Nobody of us wrote back' : 'One of us wrote back'; case 'paid': return n ? "It isn't paid yet" : "It's paid"; case 'signed': return n ? "It isn't signed yet" : "It's signed"; case 'booked': return n ? "The customer didn't book yet" : 'The customer booked'; case 'closed': return n ? "We're open" : "We're closed"; case 'done': return n ? "It isn't done yet" : "It's done"; case 'new': return n ? 'The customer was here before' : "It's a new customer";
-    case 'says': return v === ANGRY || v === GLAD ? (n === (v === GLAD) ? "The customer isn't happy" : 'The customer is happy') : v === URGENT ? (n ? "It isn't an emergency" : "It's an emergency") : /^(yes|no)$/.test(v) ? `The customer ${n ? "doesn't say" : 'says'} ${v}` : `${n ? "Didn't write" : 'Wrote'} ${q}`; case 'stars': return n ? `Not ${low1(starsLine(v))}` : starsLine(v); case 'amount': return n ? amountLine(`${v[0] === '<' ? '>' : '<'}${v.slice(1)}`) : amountLine(v); case 'source': return `${n ? "Didn't come" : 'Came'} from ${v || '...'}`; case 'tag': return `${n ? "Isn't" : 'Is'} tagged ${q}`; case 'town': return `${n ? 'Not from' : 'From'} ${v || '...'}`; case 'about': return `${n ? "Isn't" : "It's"} about ${v || '...'}`; default: return n ? `${q} doesn't stand in tags or notes` : `${q} stands in tags or notes`;
+    case 'says': return v === ANGRY || v === GLAD ? (n === (v === GLAD) ? "The customer isn't happy" : 'The customer is happy') : v === URGENT ? (n ? "It isn't an emergency" : "It's an emergency") : /^(yes|no)$/.test(v) ? `The customer ${n ? "doesn't say" : 'says'} ${v}` : `${n ? "Didn't write" : 'Wrote'} ${q}`; case 'stars': return n ? `Not ${low1(starsLine(v))}` : starsLine(v); case 'amount': return n ? amountLine(`${v[0] === '<' ? '>' : '<'}${v.slice(1)}`) : amountLine(v); case 'source': return `${n ? "Didn't come" : 'Came'} from ${v || '...'}`; case 'tag': return `${n ? "Isn't" : 'Is'} tagged ${q}`; case 'town': return `${n ? 'Not from' : 'From'} ${v || '...'}`; case 'about': return `${n ? "Isn't" : "It's"} about ${v || '...'}`; default: return condWords(t) ?? (n ? `${q} doesn't stand in tags or notes` : `${q} stands in tags or notes`);
   }
 }
 

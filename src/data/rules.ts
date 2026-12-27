@@ -5,6 +5,7 @@
  */
 import type { ID, Run, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import type { PlanStep } from './business';
+import { condWords } from './conds';
 import { DAY, MIN, nextOpen, overRest } from './hours';
 import { MORE_LABEL, moreInWords } from './moreSteps';
 import { isMore, STARTS, startInWords } from './starts';
@@ -174,7 +175,12 @@ export const allSteps = (l: Step[] = []): Step[] => l.flatMap((s) => [s, ...allS
 /** Changes a list of steps anywhere in the tree. */
 export const mapSteps = (l: Step[], f: (s: Step) => Step | Step[] | null): Step[] =>
   l.flatMap((s) => { const r = f({ ...s, ...(s.yes ? { yes: mapSteps(s.yes, f) } : {}), ...(s.no ? { no: mapSteps(s.no, f) } : {}) }); return r === null ? [] : r; });
+/** What a wait waits for, the everyday ones. (testLabel in spoken.ts says it too, but that file reads this one.) */
+const WAITS: Partial<Record<string, [string, string]>> = { answered: ['the customer answered', "the customer didn't answer"], paid: ["it's paid", "it isn't paid"], booked: ['the customer booked', "the customer didn't book"], signed: ["it's signed", "it isn't signed"], us: ['one of us wrote back', 'nobody of us wrote back'], done: ["it's done", "it isn't done"], new: ["it's a new customer", 'the customer was here before'], closed: ["we're closed", "we're open"], stars: ['the stars are in', 'there are no stars yet'] };
 export const stepLine = (s: Step): string => {
+  if (s.kind === 'wait' && s.test) return `Wait until: ${[s.test, ...(s.tests ?? [])].map((t) => condWords(t) ?? WAITS[t.of]?.[t.not ? 1 : 0] ?? `${t.value ?? ''}`).join(s.any ? ' or ' : ' and ')}${s.minutes ? `, at most ${spell(s.minutes)}` : ''}`;
+  if (s.kind === 'wait' && s.until) return `Wait until ${new Date(s.until).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+  if (s.kind === 'wait' && s.after) return `Wait until ${spell(s.minutes ?? 1440)} after the appointment`;
   if (s.kind === 'wait') return s.before ? `Wait until ${spell(s.minutes ?? 1440)} before the appointment` : `Wait ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'wait.reply') return `Wait for an answer, up to ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'if') return s.label;
@@ -186,18 +192,18 @@ export const stepLine = (s: Step): string => {
 export function pastRuns(w: Workflow, who: (n: number) => ID, now: number, seed = 0): Run[] {
   const dice = (n: number, of: number) => Math.abs(Math.imul(n * 31 + seed * 97 + 7, 2654435761) >> 8) % of, waits = allSteps(w.steps).reduce((t, s) => t + (s.kind.startsWith('wait') ? s.minutes ?? 1440 : 0), 0);
   return Array.from({ length: 5 + dice(1, 9) }, (_, n): Run => {
-    const wish = now - (n * (1.3 + dice(2, 10) / 10) + 0.2) * DAY - dice(n + 3, 300) * MIN - (n < 1 ? waits * 0.4 * MIN : 0), opens = nextOpen(wish, w.hours); let t = opens === wish ? wish : Math.min(now - 9 * MIN, opens + dice(n + 13, 225) * MIN); const start = t, left = [...(w.steps ?? [])], log: Run['log'] = [], base = { id: `run_${w.id}_${n}`, workflowId: w.id, contactId: who(n), startedAt: new Date(start).toISOString(), log }, put = (step: string, did: string) => log.push({ at: new Date(t).toISOString(), step, did });
+    const wish = now - (n * (1.3 + dice(2, 10) / 10) + 0.2) * DAY - dice(n + 3, 300) * MIN - (n < 1 ? waits * 0.4 * MIN : 0), opens = nextOpen(wish, w.hours); let t = opens === wish ? wish : Math.min(now - 9 * MIN, opens + dice(n + 13, 225) * MIN); const start = t, left = [...(w.steps ?? [])], log: Run['log'] = [], base = { id: `run_${w.id}_${n}`, workflowId: w.id, contactId: who(n), startedAt: new Date(start).toISOString(), log }, put = (step: string, did: string, id?: ID) => log.push({ at: new Date(t).toISOString(), step, did, ...(id ? { id } : {}) });
     while (left.length) {
       const s = left[0], long = (s.minutes ?? 1440) * MIN;
       if (s.kind === 'stop') break;
-      if (s.kind === 'if') { left.shift(); const yes = s.test?.of === 'answered' ? !!s.test.not : dice(n + 11, 2) === 0; put(s.label, yes ? 'Yes' : 'No'); left.unshift(...((yes ? s.yes : s.no) ?? [])); continue; }
+      if (s.kind === 'if') { left.shift(); const yes = s.test?.of === 'answered' ? !!s.test.not : dice(n + 11, 2) === 0; put(s.label, yes ? 'Yes' : 'No', s.id); left.unshift(...((yes ? s.yes : s.no) ?? [])); continue; }
       if (s.kind === 'wait' || s.kind === 'wait.reply') {
-        const reply = s.kind === 'wait.reply', answer = overRest(t + (20 + dice(n + 5, 200)) * MIN), then = overRest(t + long); put(s.label, 'Waited');
+        const reply = s.kind === 'wait.reply', answer = overRest(t + (20 + dice(n + 5, 200)) * MIN), then = overRest(t + long); put(s.label, 'Waited', s.id);
         if (reply && dice(n + 9, 5) < 2 && answer < now && answer < then) { t = answer; put('Answer', 'Wrote back'); return { ...base, left: [], at: 0, endedAt: new Date(t).toISOString(), ended: 'Customer answered' }; }
         if (then > now) return { ...base, left: reply ? left : left.slice(1), at: then, waitsForReply: reply || undefined };
-        t = then; if (reply) put(s.label, 'No answer'); left.shift(); continue;
+        t = then; if (reply) put(s.label, 'No answer', s.id); left.shift(); continue;
       }
-      const open = nextOpen(t, w.hours); if (open > now) return { ...base, left, at: open }; t = open; put(STEP_LABEL[s.kind], 'Done'); left.shift();
+      const open = nextOpen(t, w.hours); if (open > now) return { ...base, left, at: open }; t = open; put(STEP_LABEL[s.kind], 'Done', s.id); left.shift();
     }
     return { ...base, left: [], at: 0, endedAt: new Date(t).toISOString() };
   });
