@@ -50,6 +50,7 @@ const PLACES: Line[] = [
   [w('optical|optician|eye ?(?:wear|glasses)|glasses'), 'Frame with lenses 285; Glasses for a child 145; Lenses for near and far 260; Sunglasses, made for your eyes 240; Contact lenses, three months 95; Two pairs, one family 390', 'shop'],
   [w('sporting goods|camping(?: gear)?|outdoor gear'), 'Bike for a boy 180; Tent for six 240; Shirts for a camp, 50 480; Scooter 78; Basketball stand 340; Sleeping bag 68', 'shop'],
   [w('housewares?|home goods|kitchenware'), 'Pots, a whole set 190; Towels, set of six 42; Everything for a new kitchen 640; Tablecloth, 12 feet 85; Gift for a couple, wrapped 95; Hot water urn 95', 'shop'],
+  [w('hotels?|motels?|inns?|guest ?houses?'), 'Room, one night 145; Two rooms for a family 270; Twenty rooms for a wedding 2700; A week, with breakfast 920; Hall for one evening 1800; Crib and one more bed 25', 'rent'],
   [w('convenience|convenience stores?|mini ?markets?|corner stores?|bodegas?'), 'Coffee and pastries for an office 45; Drinks for a camp, 40 cases 460; Snacks for a school, a month 380; Ice, ten bags 35; Sandwiches for ten 95; Account of a building crew, a month 240', 'shop'],
   [w('garden centers?|plant nursery'), 'Evergreen, planted 135; Flowers, six trays 160; Topsoil, ten yards 580; Hedge, 40 feet 1450; Mower 420; Table with six chairs, outside 780', 'shop'],
   [w('farms?'), 'Vegetables for the week, a box 38; Eggs, 30 dozen 135; Order for a restaurant, a week 340; Class trip, 30 children 360; Pumpkins, a crate 90; Milk, ten gallons 65', 'shop'],

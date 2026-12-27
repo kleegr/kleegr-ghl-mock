@@ -3,6 +3,7 @@
  * A bakery has no boiler rooms and a school has no jobs: without this line a big one gets its own prices, many times over (company.ts).
  */
 import { lastName } from '../kit';
+import { madeOf } from '../made/now';
 import { BUYERS, NEW_BUYERS, type Buyer } from './accounts.model';
 import { luck, round } from './make';
 
@@ -114,10 +115,30 @@ const LASTWORD = /\s+(?:Variety|Market|Store|Outlet|Shop|Mart|Camp|Preschool|Goo
 export function clientsOf(f: Exclude<For, 'family'>): { old: Buyer[]; fresh: [who: Buyer['who'], firm: string, step: number, worth: number][] } {
   const [a, b] = NAMES[f].split('|').map((x) => x.split(',')); return { old: BUYERS.map((x, i) => ({ ...x, firm: `${x.firm.replace(LASTWORD, '')} ${a[i]}`, kind: a[i] })), fresh: NEW_BUYERS.map(([w, firm, s, n], i) => [w, `${firm.replace(LASTWORD, '')} ${b[i]}`, s, n]) };
 }
-export const saysOf = (key: string): Says | undefined => SAYS[key];
+/** The same for businesses nobody prepared, by what he called them: an elevator company with eighty people puts in elevators, and nobody is "stuck between two floors, 14 apartments". */
+const MADE: [RegExp, Says][] = [
+  [/elevator|escalator/i, T('site', 'site', J, 'New elevator, six floors 96000; New doors, 8 floors 32500; New motor for the school 18800; Two elevators, brought up to code 64000; Stair lift for the residence 14500', 'Elevator looked after 390; Two elevators looked after 740; On call, day and night 260')],
+  [/garbage|trash|waste/i, T('site', 'site', J, 'Everything out, 40 apartments 14800; New bins, 120 of them 19500; Camp, the whole summer 16400; Building site, 14 containers 9800', 'Three times a week 1180; School, five days a week 1650; Cardboard, twice a week 420; Garbage of 30 apartments 1480')],
+  [/recycl|scrap|junk/i, T('site', 'site', J, 'Old boilers and pipes, 12 tons 11400; Warehouse emptied, 30 containers 18600; Cables of an old building 9700; Paper of ten years, shredded 5200', 'Cardboard, twice a week 380; Container, changed every week 860; Paper, shredded 240')],
+  [/security|guards?\b/i, T('biz', 'site', 'Big contract/Big contracts', 'Hall, 60 evenings 28800; Building site at night, 12 weeks 42000; Camp, the whole summer 36500; School, five doors 58000; Store before the season, 5 weeks 14900', 'School, two guards every day 9800; The building, every night 7400; Warehouse at night 4900; Front desk, days 5200')],
+  [/fuel|heating oil|\boil\b|propane/i, T('site', 'site', J, 'Oil to gas, 3 buildings 58000; New tanks, 4 of them 26500; Oil for the school, all winter 38400; Propane for the hall, a year 14200', 'Oil for 24 apartments 2900; Burner looked after 240; Oil for the school 3400; Propane for the hall 780')],
+  [/asbestos|abatement|lead removal/i, T('site', 'site', J, 'School, 11 classrooms 88000; Basement pipes, 40 apartments 54000; Roof of a warehouse 46500; Offices, three floors 37000', 'Tests before every job 680; On call, all buildings 540')],
+  [/\bfire\b/i, T('site', 'site', J, 'Water pipes, six floors 92000; Alarm for the school 38500; Kitchen hood of the hall 8900; 140 extinguishers, four buildings 9600', 'All buildings checked 480; Alarm watched 190; School checked 340')],
+  [/sidewalk|curb|concrete|asphalt|paving/i, T('site', 'site', J, 'Sidewalk, 600 feet 48000; Parking, 70 cars 84000; Steps and ramps, six buildings 36500; Yard of the school 58000', 'Cracks fixed, all buildings 460; Salt and snow, all winter 1900')],
+  [/scaffold/i, T('site', 'site', J, 'Building, six floors, 14 weeks 46000; School, both sides 28500; Roof, 8 weeks 14800; Three lifts, 10 weeks 9600', 'Scaffold stays up 2900; Two lifts 1480; Net and lights 420')],
+  [/therap/i, T('biz', 'biz', 'Big agreement/Big agreements', 'School, 40 children, a year 86000; Residence, 26 weeks 24700; Day care, 14 children 19800; Camp, 9 weeks 16400', 'School, three mornings a week 3800; Residence, twice a week 1900; Day care, once a week 720')],
+  [/\bvets?\b|veterinar|animal/i, T('biz', 'biz', 'Big visit/Big visits', 'Farm, 60 animals 8400; Kennel, everybody checked, 40 dogs 4600; Camp with a petting farm, 9 weeks 5200', 'Kennel, every week 640; Farm, once a month 480')],
+  [/\blab(?:s|orator\w*)?\b|blood test/i, T('biz', 'doctors', 'Big order/Big orders', 'School, 300 children 8800; Office, 90 people 4900; Residence, a whole year 18600; Camp, 220 children 6400', 'Every morning 980; Twice a week 540; Everything for two offices 1900')],
+  [/vending|\batms?\b|charging station|car charger/i, T('site', 'site', J, '12 machines, four buildings 28000; School, 5 machines 11400; Offices, 16 of them 38800; Hall, two of them 6900', 'Looked after 160; Checked every week 380; Two buildings 540')],
+  [/billboard|outdoor ad/i, T('biz', 'biz', 'Big order/Big orders', 'Six boards, 12 weeks 26400; Opening of a store, three weeks 7800; Sale before the season, four boards 9600; One road, all year 19800', 'One board 1650; Two boards 2900')],
+  [/\b(?:hotels?|motels?|inns?|guest ?houses?)\b/i, T('biz', 'biz', 'Big booking/Big bookings', '40 rooms for a wedding 11600; Company, 25 rooms, two nights 7250; Visitors of a camp, 9 weeks 14800; Workers of one builder, 14 weeks 19600', 'Two rooms, always kept 2900; Six nights a month 780')],
+  [/\bradio\b/i, T('biz', 'biz', 'Big order/Big orders', 'Every morning, half a year 9600; Opening of a store, 40 times 5800; Talk once a week, 26 weeks 14300; Sale, three weeks 4900', 'Every morning 1650; Twice a week 680')],
+];
+export const saysOf = (key: string): Says | undefined => { if (SAYS[key] || !/^own-\d+$/.test(key)) return SAYS[key]; const m = madeOf(key), w = `${m?.said ?? ''} ${m?.pack.trade ?? ''}`; return MADE.find(([re]) => re.test(w))?.[1]; };
 /** Nobody wrote a line for this trade: his own prices, for the size of place that asks a big one. */
 const SIZES = ['the whole building', 'all year', '14 apartments', 'three places', 'the school', 'two floors'];
-export const plainBig = (i: number) => SIZES[i % SIZES.length];
+/** Where people come in nobody asks for 14 apartments of it. */ const GROUPS = ['a whole school', '120 people', 'all summer', 'a whole office', 'three evenings', 'a camp'];
+export const plainBig = (i: number, site = true) => (site ? SIZES : GROUPS)[i % SIZES.length];
 /** The i-th big one: the second time around it's bigger or smaller, and so is its price. */
 export function bigAt(s: Says, key: string, i: number): { what: string; price: number } {
   const [name, price] = s.bigs[i % s.bigs.length], k = Math.floor(i / s.bigs.length), by = [1, 0.7, 1.35, 0.55, 1.15, 0.85, 1.25, 0.6][k % 8], has = /\d/.test(name), what = k && has ? name.replace(/\d+/, (n) => { const v = Number(n) * by; return String(v >= 1000 ? Math.round(v / 100) * 100 : v >= 60 ? Math.round(v / 10) * 10 : Math.max(2, Math.round(v))); }) : name;
