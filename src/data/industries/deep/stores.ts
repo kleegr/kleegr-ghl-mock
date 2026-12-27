@@ -7,6 +7,7 @@ import { h, ids, money, P, whoIs, type First, type Industry, type Kit, type KitL
 import { accounts, BUYERS, NEW_BUYERS, ordersOf, type Good } from './accounts.model';
 import { front, goodsOf } from './grow';
 import { add, cent, line, luck, pick, working } from './make';
+import { shelvesOf } from './shelves';
 import { LIMITS, stores, type Dept, type Maker } from './stores.model';
 
 const TOWNS = ['Monsey', 'Spring Valley', 'Monroe', 'Lakewood', 'Brooklyn', 'Passaic'], RUNS = ['Mindy', 'Ruchy', 'Shea', 'Dovi', 'Chaya', 'Sruly'], LAST = ['Frankel', 'Wieder', 'Grossman', 'Lerner', 'Adler', 'Roth'], PEOPLE = [18, 13, 12, 9, 8, 7], SIZE = [18400, 11200, 13600, 9800, 12900, 8700];
@@ -20,7 +21,8 @@ const FIRMS: [First, string][] = [['Nathan', 'Northfield Supply'], ['Stuart', 'H
 
 function shop(x: Industry, t: When): Shop {
   const base = x.plan(t), k = x.kit(t), towns = TOWNS.slice(0, Math.min(6, Math.max(2, x.places ?? 4))); let depts = CLOTHES, makers = CLOTHES_BY;
-  if (x.key !== 'retail') { // his own things: each one is a department of its own, with its bigger and its smaller brother
+  const known = x.key === 'retail' ? undefined : shelvesOf(`${x.key.replace(/-/g, ' ')} ${x.label}`); if (known) { depts = known; makers = known.map((d, i) => ({ who: FIRMS[i % 6][0], firm: FIRMS[i % 6][1], dept: d.name })); }
+  else if (x.key !== 'retail') { // his own things: each one is a department of its own, with its bigger and its smaller brother
     const own = goodsOf(base, 8).filter((g, i, l) => l.findIndex((q) => q.name.split(',')[0] === g.name.split(',')[0]) === i).slice(0, 6), parts = ['Small things', 'New this season', 'Last pieces', 'For the house'], short = (n: string) => n.split(',')[0]; while (own.length < 4) own.push({ ...(own[0] ?? base.products[0] ?? { name: 'Store', price: 80 }), name: parts[own.length % 4], price: cent((own[0]?.price ?? 80) * [0.1, 0.9, 0.5, 0.2][own.length % 4]) }); depts = own.map((g, i) => ({ name: short(g.name), who: i % 2 ? 'Hudy' : 'Bella', goods: [[short(g.name), g.price], [`${short(g.name)}, big one`, cent(g.price * 1.6)], [`${short(g.name)}, small one`, cent(g.price * 0.6)]] }));
     makers = depts.map((d, i) => ({ who: FIRMS[i % 6][0], firm: FIRMS[i % 6][1], dept: d.name }));
   }
