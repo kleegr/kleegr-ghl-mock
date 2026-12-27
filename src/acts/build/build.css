@@ -41,3 +41,4 @@ html[data-bw=numbers] :is([data-tour="dashboard.page"] section[data-widget],[dat
 /* on a phone only the one it's at says its name, big enough to read; a glass lying wide has no room beside his words */
 html.kl-phone .pn-part em{display:none}html.kl-phone .pn-part[data-is=now] em{display:block;width:max-content;margin-left:var(--off,0px);transform:translateX(-50%);font-size:32px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}html.kl-wide .pn-small{display:none}
 .pn-part[data-is=done]{background:linear-gradient(145deg,#6d3df5,#4f7cf7);color:#fff;box-shadow:0 0 0 4px #fff}.pn-part[data-is=now]{color:#5b2fe0;box-shadow:0 0 0 5px #8b5cf6,0 0 30px 4px rgb(124 58 237/.35)}.pn-part[data-is=now] em{color:#26215c;font-weight:750}
+html[data-bw=talks] [data-tour="conversations.threadItem"]:not([data-bwin]){opacity:0}
