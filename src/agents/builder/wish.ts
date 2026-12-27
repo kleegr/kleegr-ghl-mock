@@ -12,7 +12,7 @@ const YES = /^\W*(?:(?:yes|yeah|yep|sure|ok(?:ay)?|please|also|and|good|nice)[\s
 const ALL = /^\W*(?:(?:yes|yeah|sure|ok(?:ay)?|please|i|we|want|need|take|give me|add|do|build)[\s,.]+)*(?:all(?: of (?:them|it|that|these|this))?|everything|all (?:four|three|five)|both)\W*$/i, NONE = /^\W*(?:no[\s,.]+)?(?:none(?: of (?:them|it|that|these|this))?|nothing(?: else| of (?:that|this))?|i don['\u2019]?t need any(?: of (?:them|it|that|these|this))?)\W*$/i;
 const BARE_YES = /^\W*(?:(?:yes|yeah|yep|sure|ok(?:ay)?|please|do it|i want (?:it|that)|that too|add (?:it|that))[\s,.!]*)+$/i, BARE_NO = /^\W*(?:(?:no|nope|nah|not that|thanks?|thank you|not now|i don['\u2019]?t need (?:it|that|this))[\s,.!]*)+$/i, FILLS = new Set('yes yeah sure okay please also add put give build make thing thinks part one stuff really nice good without take out away remove leave skip forget use like would let whole'.split(' '));
 
-let choices: () => { ideas: Choice[]; here: Choice[] } = () => ({ ideas: [], here: [] }), was = '', at = -1e9, said = '';
+let choices: () => { ideas: Choice[]; here: Choice[]; /** Everything a business like his can get. */ all: Choice[] } = () => ({ ideas: [], here: [], all: [] }), was = '', at = -1e9, said = '';
 export const wishesFrom = (f: typeof choices): void => { choices = f; };
 /** The one he means, and nothing in his sentence is about something else. */
 function which(w: string, l: Choice[], extra: number): Choice | undefined {
@@ -20,11 +20,11 @@ function which(w: string, l: Choice[], extra: number): Choice | undefined {
 }
 /** He said yes or no to one of the pieces: it's done, and this is what to say about it. '' = he said something else. `asked`: the light asked him something, so a bare "yes" is the answer to that. */
 export function wish(words: string, asked = false): string {
-  const w = words.trim(), t = Date.now(); if (w && w === was && t - at < 6000) return said; const v = visitor.get(); if (!w || !/^(?:talks|builds|demo|his)$/.test(v.step) || !v.notes.does) return ''; const { ideas, here } = choices(), shown = ideas.filter((c) => v.ideas.some((x) => x.id === c.id)), out = (s: string) => { was = w; at = t; said = s; return s; };
+  const w = words.trim(), t = Date.now(); if (w && w === was && t - at < 6000) return said; const v = visitor.get(); if (!w || !/^(?:talks|builds|demo|his)$/.test(v.step) || !v.notes.does) return ''; const { ideas, here, all } = choices(), shown = ideas.filter((c) => v.ideas.some((x) => x.id === c.id)), out = (s: string) => { was = w; at = t; said = s; return s; };
   const now = /^(?:his|builds|demo)$/.test(v.step), good = (l: Choice[]) => { l.forEach((c) => visitor.answers(c.id, true)); return out(now ? (l.length > 1 ? 'Good, I\'m building all of them.' : `Good, here it comes: ${l[0].idea.name.toLowerCase().replace(/^\w/, (x) => x.toUpperCase())}.`) : 'Good, that goes in too.'); };
   if (ASKS.test(w)) return ''; if (shown.length && ALL.test(w)) return good(shown); if (shown.length && NONE.test(w)) { shown.forEach((c) => visitor.answers(c.id, false)); return out('OK, then you have everything you need.'); }
   if (v.step === 'his' && shown.length && !asked) { if (BARE_YES.test(w)) return good([shown[0]]); if (BARE_NO.test(w)) { visitor.answers(shown[0].id, false); return out('OK, without that.'); } }
   if (NO.test(w)) { const stands = here.filter((c) => c.kind !== 'inbox'), c = which(w, [...ideas, ...stands], 0); if (!c) return ''; const built = v.pieces.some((p) => p.id === c.id && p.state !== 'waits'); visitor.answers(c.id, false); return out(built ? 'OK, I\'m taking it out.' : 'OK, without that.'); }
-  if (YES.test(w)) { const c = which(w, ideas, SAID_YES.test(w) ? 1 : 0); if (c) return good([c]); } return '';
+  if (YES.test(w)) { const c = which(w, ideas, SAID_YES.test(w) ? 1 : 0) ?? which(w, all.filter((x) => !here.some((y) => y.id === x.id)), 0); if (c) return good([c]); } return '';
 }
 if (typeof window !== 'undefined') Object.assign(window, { klWish: wish });
