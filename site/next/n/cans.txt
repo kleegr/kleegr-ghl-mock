@@ -19,54 +19,55 @@
 - rides: people with trucks. Mostly: onway, where, runsout, owed, crew
 - rents: rental companies. Mostly: stock, double, runsout, owed, returns
 - deals: people who sell. Mostly: first, quiet, callback, sales, asks
+- care: homes like yours. Mostly: callback, crew, hours, runsout, papers, asks
 - office: offices like yours. Mostly: sign, tasks, extras, billing, asks
 
 # HEADACHES
-- cost: not knowing which job made money
-- extras: extras nobody bills
-- spend: money spent without his yes
-- outside: waiting for somebody outside
-- sign: waiting for signatures
-- hours: hours and payroll by hand
-- hire: finding workers
-- crew: workers who don't come
-- double: two at the same time
-- noshow: customers who don't show up
-- home: driving there for nothing
-- repairs: repairs tenants call about
-- onway: where is my delivery
-- who: who goes where
-- returns: complaints and things that come back
-- sells: which store sells what
-- stock: what's on the shelf
-- orders: orders from every side
-- service: the yearly visit nobody books
-- runsout: papers that run out
-- papers: papers that are missing
-- cash: paying before he's paid
-- billing: bills that never go out
-- owed: money people owe him
-- quiet: prices nobody answers
-- pricing: writing every price by hand
-- night: calls at night
-- many: the same questions all day
-- phone: calls nobody picks up
-- callback: forgetting to call back
-- first: new ones gone before they get an answer
-- lost: customers who stop coming
-- sales: not seeing what his salesmen do
-- sees: who may see what
-- tasks: things nobody does
-- system: a system nobody uses
-- twice: typing everything twice
-- asks: customers asking where it stands
-- everywhere: messages from every side
-- where: not knowing where each job stands
-- head: everything in one head
-- numbers: no numbers in the morning
-- stars: no stars on Google
-- more: wanting more customers
-- calm: too much on his own shoulders
+- cost: not knowing which job made money. Most find out what a job really cost when it's over
+- extras: extras nobody bills. Most do extras that never get billed
+- spend: money spent without his yes. Most hear about it after the money is spent
+- outside: waiting for somebody outside. Most wait for an office they can't push
+- sign: waiting for signatures. Most wait days for one signature
+- hours: hours and payroll by hand. Most chase the hours every week
+- hire: finding workers. Most can't find enough people
+- crew: workers who don't come. Most get a call at six that somebody isn't coming
+- double: two at the same time. Most once gave two people the same day
+- noshow: customers who don't show up. Most have hours that stay empty
+- home: driving there for nothing. Most stand in front of closed doors
+- repairs: repairs tenants call about. Most get every repair three times by phone
+- onway: where is my delivery. Most answer "where's my order" all day
+- who: who goes where. Most plan the day in their head
+- returns: complaints and things that come back. Most lose complaints between two people
+- sells: which store sells what. Most don't know which store sells what
+- stock: what's on the shelf. Most call the other store to ask if it's there
+- orders: orders from every side. Most get orders by phone, WhatsApp and mail
+- service: the yearly visit nobody books. Most forget the yearly visit
+- runsout: papers that run out. Most find out too late that something ran out
+- papers: papers that are missing. Most ask three times for the same paper
+- cash: paying before he's paid. Most pay their people before the customer pays
+- billing: bills that never go out. Most send the bill a week after the work
+- owed: money people owe him. Most run after their money
+- quiet: prices nobody answers. Most send prices and never hear back
+- pricing: writing every price by hand. Most write prices at the kitchen table at night
+- night: calls at night. Most get calls at night that nobody answers
+- many: the same questions all day. Most answer the same questions all day
+- phone: calls nobody picks up. Most lose calls while they work
+- callback: forgetting to call back. Most forget somebody every week
+- first: new ones gone before they get an answer. Most answer new people a day too late
+- lost: customers who stop coming. Most notice months later that a customer is gone
+- sales: not seeing what his salesmen do. Most don't see what their salesmen write
+- sees: who may see what. Most have people who see more than they should
+- tasks: things nobody does. Most say it three times and it still isn't done
+- system: a system nobody uses. Most paid for a system nobody used
+- twice: typing everything twice. Most type the same thing in three times
+- asks: customers asking where it stands. Most answer "what's happening with mine?" all day
+- everywhere: messages from every side. Most get written to in five places
+- where: not knowing where each job stands. Most call around to hear where a job stands
+- head: everything in one head. Most keep half of it in their head
+- numbers: no numbers in the morning. Most hear the numbers from the accountant, months later
+- stars: no stars on Google. Most have happy customers who never write it
+- more: wanting more customers. Most live from word of mouth
+- calm: too much on his own shoulders. Most work till eleven at night
 
 # CORNERS (what he can say no to)
 - money: bills and payments
@@ -100,7 +101,7 @@
 - one.name (2) One name on every chat: Every customer has one of your people on him, and you see who answered and who didn't. | ends tasks, sales, everywhere | from small
 - left.customers (2) He leaves, his customers stay: When somebody leaves, his customers and every word with them stay and get a new name on them. | ends sees, sales | only for wholesale, deals, office, stores, files | from small
 - salesmen (2) Every salesman his own, you see all: Each one sees his own customers, and you see what everybody wrote and who went quiet. | ends sales, sees | only for wholesale, deals, office, files | from small
-- fill (3) He can't come, the first yes is on top: One text goes to everybody who could take it, and the answers come in beside the names. | ends crew, who | only for sends, events, food, stores, school, hours, giving, rides, visits | from small | true with it: A person says who gets it.
+- fill (3) He can't come, the first yes is on top: One text goes to everybody who could take it, and the answers come in beside the names. | ends crew, who | only for sends, events, food, stores, school, hours, giving, rides, visits, care | from small | true with it: A person says who gets it.
 - rights (2) Everybody sees only his own: Your people see their own work and no prices, and you see everything. | ends sees | from small
 ## phone: the phone
 - phone.ai (3) Somebody always picks up: When nobody can pick up, Kleegr answers in your name, asks what's needed and books it. | ends phone, night, many, first
@@ -108,7 +109,7 @@
 - calls.written (2) Every call written up: After a call it stands there in writing, what was said and what has to be done. | ends head, sales, tasks | from small
 - phone.lines (1) Your number on everybody's phone: The business number rings where you want it, with hours, a menu and voicemail. | ends phone | another plan
 ## ai: the AI
-- chat.ai (3) Answers in writing, day and night: Somebody writes at midnight and gets a real answer, out of what you gave it. | ends night, many, first | only for online, stores, hours, events, deals, school, office, rents, food, fixes | true with it: Not on WhatsApp yet.
+- chat.ai (3) Answers in writing, day and night: Somebody writes at midnight and gets a real answer, out of what you gave it. | ends night, many, first | only for online, stores, hours, events, deals, school, office, rents, food, fixes, care | true with it: Not on WhatsApp yet.
 - ai.knows (1) What it knows about your business: You give it your website and your papers, and it answers out of them. | ends many, head
 - ask.ai (3) You ask, it looks it up: You ask in one sentence who still owes you or what's on tomorrow, and you get the answer. | ends numbers, where, calm, head
 - ask.does (3) You say it, it's done: You say it once, and the customer is in, the visit is booked, the bill is out. | ends twice, pricing, billing, calm
@@ -129,7 +130,7 @@
 - its.here (2) It's here, come and get it: What he ordered comes in, and he hears it from you with what's left to pay. | ends onway, lost, asks | only for stores, fixes, factory
 - orders.in (3) Every order on one board: An order by WhatsApp, phone or mail becomes one card with a number and a name on it. | ends orders, everywhere, twice | only for wholesale, factory, food, stores | our team builds it
 - vacancy (2) Every empty apartment and who wants it: Everybody who called, looked and sent papers stands in his step. | ends first, callback, more | only for buildings
-- hire (2) They apply, the right ones land on your desk: Everybody who applies gets asked the same questions and stands in his step. | ends hire, crew | only for sends, stores, food, builds, events, hours, factory | from company
+- hire (2) They apply, the right ones land on your desk: Everybody who applies gets asked the same questions and stands in his step. | ends hire, crew | only for sends, stores, food, builds, events, hours, factory, care | from company
 ## rules
 - stuck (3) What stands still speaks up: A job that doesn't move for a week tells you by itself, with the name of who has it. | ends where, callback, outside, tasks
 - told (2) They hear it before they call: The job moves one step, and the customer gets a text about it by itself. | ends asks, onway, phone | only for builds, visits, fixes, factory, files, rides, online, wholesale, events, stores
@@ -140,8 +141,8 @@
 - same.again (3) The same as last week?: Every Sunday he gets asked, says yes or changes it, and the order stands there. | ends orders, lost | only for wholesale, food
 - went.quiet (3) Who stopped ordering: Somebody who orders every week and didn't for three, you hear it, with a name on it. | ends lost, sales | only for wholesale, deals, stores, office, online, giving
 - leases (2) Ninety days before the lease ends: She gets a text, are you staying, and you have her answer before the lease is over. | ends runsout, lost | only for buildings, rents
-- missing (3) It asks for the missing paper itself: It says which paper is missing and asks for it again until it's in. | ends papers, outside, sign | only for files, school, sends, buildings, office, builds, hours
-- renews (2) Ninety days before it ends: Everything that runs out has its day, and you and the customer hear it before. | ends runsout, lost | only for files, office, rents, visits, sends, school, wholesale
+- missing (3) It asks for the missing paper itself: It says which paper is missing and asks for it again until it's in. | ends papers, outside, sign | only for files, school, sends, buildings, office, builds, hours, care
+- renews (2) Ninety days before it ends: Everything that runs out has its day, and you and the customer hear it before. | ends runsout, lost | only for files, office, rents, visits, sends, school, wholesale, care
 - recall (2) Time for the next visit: Six months later they get a text with a link, and who doesn't answer gets one more. | ends service, lost | only for hours, visits, fixes
 - price.again (3) It asks again when nobody answers: The price is out and it's quiet, so three days later he gets a friendly word, by itself. | ends quiet, callback | only for builds, visits, fixes, events, food, office, factory, rents, deals, files, hours, wholesale
 - bill.done (3) The job is done, the bill goes out: He presses done, and the bill goes out in the same minute. | ends billing, cash
@@ -159,10 +160,10 @@
 - parts (3) What's missing before the truck leaves: You see which part isn't here yet, before anybody drives out. | ends stock, orders, where | only for factory, builds
 - units (2) Every building, every apartment: Open a building and you see who lives there, till when, and what's broken right now. | ends head, where | only for buildings
 - city (2) Violations with their dates: Every violation, boiler check and certificate has its date and its person, and speaks up before it's late. | ends runsout, outside | only for buildings
-- worker.papers (3) Whose papers run out: One list of who misses what and what ends next month, and it asks each one by itself. | ends runsout, papers | only for sends, rides, hours | from small
+- worker.papers (3) Whose papers run out: One list of who misses what and what ends next month, and it asks each one by itself. | ends runsout, papers | only for sends, rides, hours, care | from small
 ## papers: papers to sign
 - extras (3) Extras get a price and a signature first: She wants something extra, it gets a price, she signs on her phone, and it stands on the bill. | ends extras, sign | only for builds, visits, factory, events, office, fixes
-- contract (3) Signed and paid in one go: He signs with his finger, pays on the same page, and your people hear that they can start. | ends sign, owed, twice | only for office, events, files, deals, school, rents, hours, builds, visits
+- contract (3) Signed and paid in one go: He signs with his finger, pays on the same page, and your people hear that they can start. | ends sign, owed, twice | only for office, events, files, deals, school, rents, hours, builds, visits, care
 ## money: bills and payments
 - draws (2) Paid step by step: Each part of the price goes out when that step is done, down to the last ten percent. | ends owed, cash, billing | only for builds, events, factory, school
 - job.cost (3) What each job really made: What you billed and what it cost stand beside each other, so you see what's left while the job still runs. | ends cost, numbers | only for builds, visits, factory, wholesale, events, office, sends, rides | our team builds it
@@ -181,10 +182,10 @@
 ## forms: forms
 - bids (2) Five prices side by side: One text goes to your five plumbers, and their prices come back in one list. | ends pricing, twice | only for builds, buildings | from small
 - daily (3) Pictures from the site at five: Your man presses a text, takes three pictures, says what was done, and you see it at home. | ends where, tasks, calm | only for builds, visits, sends, buildings | from small
-- report.signed (2) The paper with pictures, signed: He gets a clean paper on his phone with the pictures and his signature on it. | ends sign, returns | only for visits, builds, sends, buildings, rents
+- report.signed (2) The paper with pictures, signed: He gets a clean paper on his phone with the pictures and his signature on it. | ends sign, returns | only for visits, builds, sends, buildings, rents, care
 - order.link (2) They order by a link: He opens a link, puts in what he needs, and it stands on your list without anybody typing. | ends orders, twice | only for wholesale, factory, food, stores, sends
-- hours (3) The hours come in by themselves: Everybody gets a link on Friday, puts in his hours, and you have one clean list with who's missing. | ends hours | only for sends, builds, visits, events, food, factory, hours, stores | from small | true with it: It doesn't pay anybody.
-- intake (2) The new one fills it in himself: A new customer fills in one page on his phone, and everything stands where it belongs. | ends papers, twice, first | only for files, hours, school, sends, office, events, giving
+- hours (3) The hours come in by themselves: Everybody gets a link on Friday, puts in his hours, and you have one clean list with who's missing. | ends hours | only for sends, builds, visits, events, food, factory, hours, stores, care | from small | true with it: It doesn't pay anybody.
+- intake (2) The new one fills it in himself: A new customer fills in one page on his phone, and everything stands where it belongs. | ends papers, twice, first | only for files, hours, school, sends, office, events, giving, care
 ## field: routes and visits
 - crew.day (3) Who's where tomorrow: Everybody's day side by side, and who's free when somebody can't come. | ends who, crew, double | only for builds, visits, sends, rides | from small | true with it: One of our newer parts, our team switches it on with you.
 - visit (3) From the call to the paid visit: He calls, somebody goes, it gets done, and the bill is out before the van starts. | ends who, where, billing | only for visits | true with it: One of our newer parts, our team switches it on with you.
