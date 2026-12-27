@@ -1,4 +1,5 @@
 /** AI Studio's builder: words → a page out of the account's own services, prices, hours and reviews, and words → a change on it. */
+import { siteName } from '@/modules/sites/build/site';
 import { useStore, type StoreState } from '@/store/useStore';
 import type { ID, ListField, PageBlock, Product, SitePage } from '@/types';
 import { num } from '@/assistant/num';
@@ -117,7 +118,7 @@ const talked = (id: ID, turns: { who: 'you' | 'ai'; text: string }[]) => { const
 /** A page out of his words. Without an id back, `say` asks what's missing. */
 export function makePage(words: string): Said {
   const st = useStore.getState(), p = plan(words, st); if ('ask' in p) return { say: p.ask };
-  const blocks = p.blocks.map((b) => (b.kind === 'form' ? { ...b, formId: st.addForm({ name: p.name, fields: b.fields! }).id } : b)), page = st.addPage({ name: p.name, blocks, color: p.color, dark: p.dark });
+  const blocks = p.blocks.map((b) => (b.kind === 'form' ? { ...b, formId: st.addForm({ name: p.name, fields: b.fields! }).id } : b)), page = st.addPage({ name: p.name, blocks, color: p.color, dark: p.dark, site: siteName(st.pages, p.name) });
   const taken = st.pages.map((x) => x.slug); if (taken.includes(page.slug)) { let n = 2; while (taken.includes(`${page.slug}-${n}`)) n++; st.changePage(page.id, { slug: `${page.slug}-${n}` }); }
   born.set(page.id, performance.now()); talked(page.id, [{ who: 'you', text: clean(words) }, { who: 'ai', text: p.say }]); return { id: page.id, say: p.say };
 }
