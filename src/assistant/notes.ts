@@ -43,18 +43,20 @@ async function reads(log: (what: string, d?: unknown) => void): Promise<void> {
 export interface Open { what: string; q: string; key: 'does' | 'sells' | 'people' | 'jobs' | 'places' | 'hurts' | 'today' }
 /** "We have a chain of stores, six stores": how many, and not one word about what's in them. */
 const PLAIN = /\b(?:we're|we|i'm|i|it's|have|has|got|own|owns|run|runs|runing|do|are|is|am|be|a|an|the|of|in|on|with|and|at|for|about|around|over|like|some|few|couple|several|many|all|different|big|small|little|large|family|chain|retail|stores?|shops?|business|company|branches|locations|places|outlets|people|workers|employees|guys|working|work|there|it's|its|my|our|us|me|total|hundred|dozen|thousand|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|yes|yeah|so|well|ok|okay|hi|hello|new|york|brooklyn|monroe|monsey|jersey|\d[\d,]*)\b/gi;
-const sellsUnknown = (n: Notes): boolean => /\b(?:stores?|shops?|retail|chain)\b/i.test(n.does) && !/\bsells?\b|\bselling\b/i.test(n.does) && !n.does.replace(/[\u2019]/g, "'").replace(PLAIN, ' ').replace(/[^a-z]+/gi, ' ').trim();
+/** He makes things, and didn't say which. */ const makesUnknown = (n: Notes): boolean => n.trade === 'own-factory' && !/, (?:makes|sells) /.test(n.does);
+const sellsUnknown = (n: Notes): boolean => (/^own-(?:store|wholesale|online)$/.test(n.trade) && !/, sells /.test(n.does)) || /\b(?:stores?|shops?|retail|chain)\b/i.test(n.does) && !/\bsells?\b|\bselling\b/i.test(n.does) && !n.does.replace(/[\u2019]/g, "'").replace(PLAIN, ' ').replace(/[^a-z]+/gi, ' ').trim();
 /** What isn't known yet and is worth one short question, the most useful first: what's in his stores, how many of what his business has many of (size.ts), what bothers him, what he keeps it in today. */
 export function open(n: Notes = visitor.get().notes): Open[] {
   if (!n.does) return [{ what: 'what he does', q: 'What do you do?', key: 'does' }]; const l: Open[] = [], m = many(n.trade), sized = !!(n.size.people || n.size.jobs || n.size.places || n.people.length);
-  if (sellsUnknown(n)) l.push({ what: 'what he sells', q: 'What do you sell?', key: 'sells' });
+  if (makesUnknown(n)) l.push({ what: 'what he makes', q: 'What do you make?', key: 'sells' }); else if (sellsUnknown(n)) l.push({ what: 'what he sells', q: 'What do you sell?', key: 'sells' });
   if (m && !n.size[m.key]) l.push({ what: `how many ${m.many}`, q: m.key === 'places' ? `How many ${m.many} do you have?` : m.q, key: m.key }); else if (!sized) l.push({ what: 'how many people work with him', q: 'How many people work with you?', key: 'people' });
   if (!n.hurts.length) l.push({ what: 'what bothers him the most', q: 'What bothers you the most in your week?', key: 'hurts' }); if (!n.today.length) l.push({ what: 'what he keeps it in today', q: 'What do you keep it in today?', key: 'today' }); return l;
 }
 /** He answers a question it just asked, with nothing but the answer: "Six." "Clothing." Where that goes. Also with the voice, whatever words it asked in. */
 export function answered(asked: string, w: string): Read {
   const x = w.trim().replace(/[.!]+$/, ''), n = visitor.get().notes, short = x.split(/\s+/).length < 9; if (!short || /\?\s*$/.test(w) || /^\W*(?:skip|i don'?t know|no idea|nothing|no|yes)\b/i.test(x)) return {};
-  if (/\bwhat (?:do|are) you (?:sell|selling)\b|\bwhat(?:'|\u2019)?s in (?:your|the) stores?\b/i.test(asked)) return /, sells /.test(n.does) ? {} : { does: `${n.does.replace(/[.\s]+$/, '')}, sells ${x.replace(/^\W*(?:we|i) sell\s+/i, '').replace(/^(?:mostly|only|just)\s+/i, '')}` };
+  if (/\bwhat do you make\b/i.test(asked)) return /, makes /.test(n.does) ? {} : { does: `${n.does.replace(/[.\s]+$/, '')}, makes ${x.replace(/^\W*(?:we|i) make\s+/i, '').replace(/^(?:mostly|only|just)\s+/i, '')}` };
+  if (/\bwhat (?:do|are) you (?:sell|selling)\b|\bwhat(?:'|\u2019)?s in (?:your|the) stores?\b/i.test(asked)) return /, (?:sells|makes) /.test(n.does) ? {} : { does: `${n.does.replace(/[.\s]+$/, '')}, sells ${x.replace(/^\W*(?:we|i) sell\s+/i, '').replace(/^(?:mostly|only|just)\s+/i, '')}` };
   const what = asked.match(/\bhow many ([a-z' ]+)/i)?.[1] ?? '', k = what ? Math.round(count(x)) : NaN; if (Number.isFinite(k) && k > 0) return { size: { [/^(?:people|workers|employees|guys|men|of you)\b/i.test(what) ? 'people' : /^(?:stores|shops|offices|places|locations|branches|buildings)\b/i.test(what) ? 'places' : 'jobs']: k } };
   return {};
 }
