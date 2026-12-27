@@ -21,7 +21,9 @@ export function pick(n: Notes): Case {
   // what bothers him comes first, whatever he does
   if (/\bow(?:e|es|ing)\b|\bcollect|\blate (?:bills?|payments?)|\bget(?:ting)? paid|\bdon'?t pay|\bpay(?:s|ing)? (?:late|me late)|\bchas(?:e|ing)\b|open bills/.test(hurt)) return money(n);
   if (/\bcalls? (?:out|in sick)|\bcan'?t come|\bdoesn'?t (?:show|come)|\bdon'?t (?:show|come)|\bnobody (?:shows|comes)|\bshort (?:of )?(?:people|staff|workers)|\bmissing (?:people|workers|shifts?)/.test(hurt) && /staff|care|nurs|clean|secur|guard|aide|driver|bus|restaurant|cater/.test(w)) return missing(n);
-  if (listOf('Between the stores') && !listOf('Projects')) return elsewhere(n);
+  if (/\bshul\b|\bshuls\b|kollel|synagogue|gemach|charity|fund ?rais|\bdonat|\bdonor|non-?profit/.test(w)) return gift(n);
+  if (listOf('Between the stores') && !listOf('Projects') && ((n.size.places ?? 0) > 1 || /\bstores\b|\bshops\b|markets\b|showrooms|branches|locations|\bchain\b/.test(n.does.toLowerCase()))) return elsewhere(n);
+  /* one big store: he never said that he has more of them */ if (listOf('Between the stores') && !listOf('Projects') && !/wholesale|distribut|manufactur|factory/.test(w)) return way(n);
   if (listOf('Projects') || /construct|build(?:er|ing company)|remodel|contractor|kitchen|bathroom|roof|floor(?!ist)|paint|interior|closet|cabinet/.test(w)) if (!listOf('On the machines')) return extra(n);
   if ((listOf('All orders') || listOf('Wholesale orders')) && !(askOf() && (n.size.people ?? 12) < 25)) return order(n);
   if (/property-management|landlord|apartments/.test(w) && listOf('Apartments')) return repair(n);
@@ -30,7 +32,6 @@ export function pick(n: Notes): Case {
   if (/^school$|\bschool (?:for|of)\b|yeshiva/.test(key + ' ' + n.does.toLowerCase()) && !/tutor|lesson|driving/.test(n.does.toLowerCase())) return paper(n);
   if (/medical-(?!billing|suppl)|medical center|dental|clinic|therap|salon|barber|gym|tutor|lessons|groom|art-classes|driving-school|appointment/.test(w)) return time(n);
   if (/mortgage|insurance|law-firm|accounting|title|adjuster|permits|grant|payroll|business-loans|lawyer|school|camp|day-care/.test(w)) return paper(n);
-  if (/nonprofit/.test(w)) return gift(n);
   return way(n);
 }
 export const make = (his: Notes) => { const n = reads(his); return demoOf(withHis(pick(n), n)); };
