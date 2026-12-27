@@ -88,7 +88,7 @@ class Him {
     try {
       if (this.overAt > 0 && now() - this.overAt > 60_000 * this.pace) this.fresh(); this.note = this.why = ''; this.goneAt = 0; this.step = this.tries = 0; clearTimeout(this.again);
       const knows = t.memory.turns.some((x) => x.who === 'he'); let said = '';
-      if (words) { t.memory.turns.push({ who: 'he', text: words }); this.trade(words); } else if (!knows) { said = await Sounds.say(this.many && Sounds.has('many') ? 'many' : 'hello'); if (said) this.line = said; }
+      if (words) { t.memory.turns.push({ who: 'he', text: words }); this.trade(words); } else if (!knows) { this.used.clear(); this.firsts = 0; /* the page may have made everything fresh by itself */ said = await Sounds.say(this.many && Sounds.has('many') ? 'many' : 'hello'); if (said) this.line = said; }
       this.draw(); if (how === 'came' || how === 'touch') { /* nobody pressed: the line opens only when he may listen already, else the browser would ask somebody who only walked by */ if (!(await mayHear())) { this.line = said || HELLO; this.draw(); return; } }
       const why = await t.opens({ said, sleeps: !!said }); this.log('line', why || 'open'); if (this.t !== t) return; if (!why) { this.up(); if (!said) this.minds(words); return; } if (why === 'gone' || why === 'busy') return; await this.noVoice(why, said, words);
     } finally { this.busy = false; this.draw(); const w = this.wants; if (w) { this.wants = null; this.write(w); } }
