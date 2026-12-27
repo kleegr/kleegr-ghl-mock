@@ -7,7 +7,7 @@ var CSS=`
 .ks-tabs button{flex:1;min-width:0;height:44px;padding:0 6px;font-size:13px;line-height:1.15;border-radius:10px;cursor:pointer;color:var(--text-primary);background:transparent;border:.5px solid var(--border-strong,#bbb)}
 .ks-tabs button[aria-pressed=true]{background:var(--bg-accent,#e6f0fd);color:var(--text-accent,#0c447c);border-color:transparent}
 .ks-wrap{position:relative;width:100%;overflow:hidden;border-radius:14px;background:#17161d}
-.ks-f{position:absolute;left:0;top:0;width:380px;height:668px;transform-origin:0 0;overflow:hidden;background:#fff;color:#14131a}
+.ks-f{position:absolute;left:0;top:0;width:380px;height:668px;transform-origin:0 0;overflow:hidden;background:#fff;color:#14131a;text-align:left}
 .ks-f *{box-sizing:border-box}
 .ks-f img{display:block;-webkit-user-drag:none;pointer-events:none}
 .k-top{position:absolute;left:0;top:0;width:380px;height:298px;overflow:hidden}
@@ -48,7 +48,7 @@ var CSS=`
 @keyframes kRg{0%{margin-left:-2px}100%{margin-left:2px}}
 .k-p.ok>div{background:#0d7a4f}.k-p.no>div{background:#4a4a55}
 .k-p u{display:block;text-decoration:none;font-weight:500;font-size:11px;margin-top:5px;opacity:.95}
-.k-n{position:absolute;left:0;right:0;text-align:center;font-weight:800;letter-spacing:-.5px;color:#fff;font-size:37px;line-height:1;opacity:0;transform:scale(.6);transition:opacity .15s,transform .35s cubic-bezier(.2,.9,.3,1.3);font-variant-numeric:tabular-nums;z-index:30}
+.k-n{position:absolute;left:50%;margin-left:-136px;width:272px;padding:9px 0 10px;border-radius:14px;background:#14131a;text-align:center;font-weight:800;letter-spacing:-.5px;color:#fff;font-size:35px;line-height:1;opacity:0;transform:scale(.6);transition:opacity .15s,transform .35s cubic-bezier(.2,.9,.3,1.3);font-variant-numeric:tabular-nums;z-index:30}
 .k-n.on{opacity:1;transform:none}
 .k-e{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 18px;text-align:center;color:#fff;font-size:25px;line-height:1.14;font-weight:800;letter-spacing:-.3px;background:linear-gradient(rgba(12,11,18,0),rgba(12,11,18,.86) 45%);opacity:0;transform:translateY(20px);transition:opacity .4s,transform .4s;z-index:70}
 .k-e.on{opacity:1;transform:none}
@@ -59,6 +59,7 @@ var CSS=`
 .k-btn.on{transform:scale(1)}
 .k-btn div{position:absolute;left:0;top:0;width:236px;height:220px;border-radius:50%;background:#e02424;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:35px;line-height:1.02;letter-spacing:-.8px;transition:top .09s,background .09s;box-shadow:inset 0 7px 0 rgba(255,255,255,.22)}
 .k-btn.dn div{top:15px;background:#c21717}
+.k-sh{position:absolute;left:0;right:0;bottom:0;height:200px;background:linear-gradient(rgba(16,15,22,0),rgba(16,15,22,.95) 62%);opacity:0;transition:opacity 1s;z-index:22}.k-sh.on{opacity:1}
 .k-fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:80}
 .k-fl.go{animation:kFl .5s ease-out}
 @keyframes kFl{0%{opacity:.95}100%{opacity:0}}
@@ -71,11 +72,11 @@ var CSS=`
 .k-hd.on{opacity:1;transform:scale(.94)}
 .k-hd.on:before{opacity:.42}
 @keyframes kPu{to{transform:scale(1.14)}}
-.k-pp{position:absolute;width:92px;height:112px;background:#fff;border-radius:6px;border:1px solid #d9dde6;font-size:11px;line-height:1.3;padding:9px 8px;color:#444a58;opacity:0;transition:transform .6s cubic-bezier(.2,.9,.25,1.1),opacity .15s;transform:translate(0,190px) rotate(24deg) scale(1.4)}
+.k-pp{position:absolute;width:92px;height:98px;background:#fff;border-radius:6px;border:1px solid #d9dde6;font-size:11px;line-height:1.25;padding:7px 8px;color:#444a58;opacity:0;transition:transform .6s cubic-bezier(.2,.9,.25,1.1),opacity .15s;transform:translate(0,190px) rotate(24deg) scale(1.4)}
 .k-pp.on{opacity:1;transform:none}
 .k-pp b{display:block;font-size:14px;color:#14131a;margin-bottom:5px}.k-pp em{display:block;font-style:normal;font-weight:700;color:#12805c;font-size:14px;margin-top:6px}
-.ks-bar{position:absolute;right:8px;top:8px;display:flex;gap:6px;z-index:90}
-.ks-bar button{width:36px;height:36px;border-radius:18px;border:0;background:rgba(255,255,255,.92);color:#14131a;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ks-bar{display:flex;gap:8px;margin:8px 0 0}
+.ks-bar button{flex:1;height:44px;border-radius:10px;border:.5px solid var(--border-strong,#bbb);background:transparent;color:var(--text-primary);font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;padding:0}.ks-bar i{font-size:18px}
 .ks-play{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:rgba(12,11,18,.35);z-index:95;color:#fff;font-size:18px;font-weight:700;cursor:pointer}
 `;
 function el(p,c,h,s){var e=document.createElement('div');e.className=c;if(h!=null)e.innerHTML=h;if(s)e.style.cssText=s;p.appendChild(e);return e}
@@ -103,33 +104,33 @@ function ten(f,at){
   var S=stage(f),st=S.st;
   var r=S.robot(-14,132,146),m=S.man(214,92,186,24);
   var b1=S.say('','Goldberg Plumbing. A visit is $120.','left:150px;top:14px'),
-      b2=S.say('r','Mouth closed, Moishe.<br>Everybody, call him!','left:12px;top:62px'),
+      b2=S.say('r','I have your voice now.<br>Everybody, call him!','left:10px;top:66px'),
       n=el(st,'k-n','845 555 0142','top:14px');
   var pan=el(S.top,'k-pan','<div class="k-h"><span>Goldberg Plumbing, Thursday</span><b>$0</b></div>'),sum=pan.querySelector('b'),tot=0;
   var R=[['9:00','Klein, a leak',120],['10:00','Weiss, boiler',340],['11:00','Stern, no heat',280],['12:00','Fried, a drain',120],['1:00','Roth, new sink',460],['2:00','Lax, a leak',120],['3:00','Katz, a pipe',190],['4:00','Green, shower',520],['5:00','Hirsch, a pump',610],['6:00','Berger, a leak',120]];
   var row=R.map(function(a,i){return el(pan,'k-r','<b>'+a[0]+'</b> '+a[1]+'<br>$'+a[2],'top:'+(36+(i%5)*34)+'px;left:'+(8+(i>4?146:0))+'px')});
   function book(i){on(row[i]);tot+=R[i][2];sum.textContent='$'+tot.toLocaleString('en-US');tick()}
-  var C=[[318,62,128,20,'Goldberg Plumbing!',4],[122,46,120,19,'Thursday at 10?',4],[262,30,100,17,'A visit is $120.',1],[350,28,92,16,'No heat? We\'re coming.',2],[172,22,92,15,'Sure.',3],[58,34,92,14,'And your address?',0],[306,8,76,12,'Boiler? Yes.',1],[222,4,76,11,'Tomorrow at 9.',2],[118,6,76,10,'Goldberg Plumbing!',3],[28,8,70,9,'We do that.',0]];
+  var C=[[322,88,136,20,'Goldberg Plumbing!',4],[104,72,122,19,'Thursday at 10?',4],[268,48,96,17,'A visit is $120.',1],[352,44,92,16,'',2],[178,46,92,15,'',3],[38,50,92,14,'',0],[312,24,72,12,'',1],[224,22,72,11,'',2],[134,24,72,10,'',3],[72,22,70,9,'',0]];
   var ph=[[8,-7],[92,3],[214,-3],[300,6]].map(function(p,i){return el(st,'k-p','<div>Calling Moishe'+'<u>'+['Klein','Weiss','Stern','Fried'][i]+'</u></div>','left:'+p[0]+'px;top:'+(250+(i%2)*10)+'px;--r:'+p[1]+'deg')});
-  var pills=[];
+  var pills=[],sh=el(st,'k-sh');
   function copy(i){var c=C[i],e=S.man(214,92,186,c[3]);e.style.opacity=.2;e.style.setProperty('--d',(.85+((i*7)%5)*.13)+'s');e.style.setProperty('--w',(-i*.37)+'s');void e.offsetWidth;
     e.classList.add('talk');e.style.opacity=1;e.style.width='186px';var k=c[2]/186;
     e.style.left=(c[0]-93)+'px';e.style.top=(c[1]-(293-293*k)+0)+'px';e.style.transform='scale('+k+')'+(i%2?' scaleX(-1)':'');
     e.style.filter='brightness('+(1-Math.min(.22,c[3]<18?(18-c[3])*.025:0))+')';
-    if(i<3){var pl=el(st,'k-c',WV+c[4],'left:'+Math.max(74,Math.min(300,c[0]))+'px;top:'+(c[1]-22)+'px;z-index:'+(34-i));pills.push(pl);at.now(.45,function(){on(pl)})}
-    else{var g=el(st,'k-c',WV,'left:'+c[0]+'px;top:'+(c[1]-14)+'px;z-index:'+(c[3]+1)+';height:19px;padding:0 6px');pills.push(g);at.now(.45,function(){on(g)})}}
+    if(i<3){var pl=el(st,'k-c',WV+c[4],'left:'+Math.max(72,Math.min(300,c[0]))+'px;top:'+[196,176,150][i]+'px;z-index:'+(34-i));pills.push(pl);at.now(.45,function(){on(pl)})}
+    else{var g=el(st,'k-c',WV,'left:'+(c[0]+(c[0]>300?-20:20))+'px;top:'+(c[1]+2)+'px;z-index:'+(c[3]+1)+';height:18px;padding:0 5px');pills.push(g);at.now(.45,function(){on(g)})}}
   function call(i){if(ph[i]){on(ph[i]);ph[i].classList.add('ring')}ring(i)}
   function pick(i){if(ph[i]){ph[i].classList.remove('ring');ph[i].classList.add('ok');ph[i].firstChild.firstChild.textContent='Moishe'}copy(i);S.hop(r)}
   at(.5,function(){on(b1);m.classList.add('talk');m.style.setProperty('--d','.9s')});
   at(2.7,function(){off(b1);m.classList.remove('talk')});
   at(2.9,function(){on(b2);S.hop(r)});at(3.7,function(){on(n)});
   at(4.7,function(){off(b2);call(0)});
-  at(5.5,function(){off(n);pick(0);on(pan)});at(6.6,function(){book(0);call(1)});
+  at(5.5,function(){off(n);pick(0);on(pan);on(sh)});at(6.6,function(){book(0);call(1)});
   at(7.1,function(){pick(1);call(2)});at(7.8,function(){book(1);pick(2);call(3)});
   at(8.4,function(){book(2);pick(3)});
   [4,5,6,7,8,9].forEach(function(i,k){at(8.8+k*.32,function(){ring(i);copy(i);if(k<7)book(i-1)})});
   at(10.9,function(){book(9);ph.forEach(off)});
-  var b3=S.say('r','Moishe, go eat.<br>We\'ll take the phones.','left:14px;top:176px;max-width:190px');
+  var b3=S.say('r','Moishe, go eat.<br>We\'ll take the phones.','left:12px;top:276px;max-width:200px');
   at(11.5,function(){on(b3);S.hop(r)});
   var e=el(st,'k-e','There\'s one of you.<br>How many do you need?');
   at(13.6,function(){off(b3);on(e)});return 15}
@@ -143,8 +144,8 @@ function ladder(f,at){
   var N=['Yoeli','Shmily','Burech','Duvid'],A=['Not me','In my truck, Boro Park','Not me','Not me'];
   var ph=[[14,-6],[104,2],[196,-2],[290,6]].map(function(p,i){return el(st,'k-p','<div>'+N[i]+'<u>Moishe\'s ladder. You have it?</u></div>','left:'+p[0]+'px;top:'+(i==1?206:226)+'px;--r:'+p[1]+'deg;width:78px;height:'+(i==1?150:140)+'px')});
   var ans=el(S.top,'k-pan','<div class="k-h"><span>Your ladder</span><span style="font-size:12px;font-weight:600;color:#12805c">Found in 9 seconds</span></div><div style="padding:6px 12px;font-size:33px;line-height:1.04;font-weight:800;letter-spacing:-1px">Shmily\'s truck,<br>Boro Park</div><div style="margin:14px 12px;padding:11px 12px;border-radius:9px;background:#e3f4ec;color:#0a5d3c;font-size:15px;font-weight:600">He\'s bringing it back at 5:00.</div>');
-  var W=['Who didn\'t pay me?','Where\'s my driver?','Is the job done?'],cl=['#2563b8','#0d7a4f','#a9501d'];
-  var more=W.map(function(w,i){return el(S.top,'k-big',w,'left:'+(84+i*98)+'px;top:112px;width:88px;height:88px;border-radius:44px;background:'+cl[i]+';color:#fff;font-size:14px;letter-spacing:-.2px;white-space:normal;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;padding:8px')});
+  var W=['Who took my ladder?','Who didn\'t pay me?','Where\'s my driver?','Is the job done?'],cl=['#c81e1e','#2563b8','#0d7a4f','#a9501d'];
+  var more=W.map(function(w,i){return el(S.top,'k-big',w,'left:'+(116+(i%2)*116)+'px;top:'+(86+(i>1?102:0))+'px;width:98px;height:98px;border-radius:49px;background:'+cl[i]+';color:#fff;font-size:15px;letter-spacing:-.2px;white-space:normal;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;padding:8px')});
   var pan2=el(S.top,'k-pan','');
   S.top.insertBefore(pan2,more[0]);
   at(.4,function(){on(b1);S.hop(r)});
@@ -161,10 +162,10 @@ function ladder(f,at){
   at(8,function(){ph[1].classList.remove('ring');ph[1].classList.add('ok');ph[1].querySelector('u').innerHTML='<b style="font-size:13px">In my truck, Boro Park</b>';ph[1].style.zIndex=45;ph[1].style.transform='translateY(-26px) scale(1.18)';tick()});
   at(9,function(){off(cov);on(ans);S.hop(r)});
   at(10.2,function(){[0,1,2,3].forEach(function(i){ph[i].style.transform='';off(ph[i])})});
-  var b4=S.say('r','A minute ago this button didn\'t exist.<br>What else drives you crazy?','left:104px;top:10px;max-width:262px');
+  var b4=S.say('r','A minute ago this button didn\'t exist.<br>What else drives you crazy?','left:86px;top:8px;max-width:286px;font-size:15px');
   at(10.6,function(){on(b4);S.hop(r)});
   at(12.2,function(){off(ans);on(pan2)});
-  more.forEach(function(e,i){at(12.4+i*.3,function(){on(e);tick()})});
+  more.forEach(function(e,i){at(12.3+i*.25,function(){on(e);tick()})});
   var e=el(st,'k-e','Say what drives you crazy.<br>Get a button for it.');
   at(14,function(){off(b4);on(e)});return 15.5}
 
@@ -184,13 +185,13 @@ function deal(f,at){
   at(4.7,function(){off(l1);on(r1);on(b);tick()});
   at(5.6,function(){off(r1);on(l2);on(x)});
   at(6.5,function(){off(l2);on(r2);on(d);tick()});
-  var tot=el(S.top,'k-pan','<div style="padding:16px 14px 0;font-size:17px;font-weight:600;color:#444a58">40 doors x $38, Thursday</div><div style="padding:2px 12px;font-size:74px;font-weight:800;letter-spacing:-4px;line-height:1.05">$1,520</div>');
+  var tot=el(S.top,'k-pan','<div style="padding:12px 14px 0;font-size:17px;font-weight:600;color:#444a58">40 doors x $38, Thursday</div><div style="padding:2px 12px;font-size:66px;font-weight:800;letter-spacing:-3.5px;line-height:1.05">$1,520</div>');
   at(7.5,function(){off(r2);off(L);off(Q);L.style.color=Q.style.color='';[q,a,b,d,x].forEach(off);off(p);on(tot);S.hit();S.hop(r)});
-  var P=[['Order','40 doors, white, 36 inch','Sent'],['Bill','40 x $38','$1,520'],['Delivery','Thursday, 9 to 11','Booked']].map(function(z,i){return el(S.top,'k-pp','<b>'+z[0]+'</b>'+z[1]+'<em>'+z[2]+'</em>','left:'+(80+i*98)+'px;top:176px')});
+  var P=[['Order','40 doors, white, 36 inch','Sent'],['Bill','40 x $38','$1,520'],['Delivery','Thursday, 9 to 11','Booked']].map(function(z,i){return el(S.top,'k-pp','<b>'+z[0]+'</b>'+z[1]+'<em>'+z[2]+'</em>','left:'+(80+i*98)+'px;top:188px')});
   P.forEach(function(z,i){at(8.4+i*.28,function(){on(z);tick()})});
   var b1=S.say('r','And who pays the delivery?','left:96px;top:6px;max-width:200px'),l3=T('g','He does!'),r3=T('p','Me?!');
   at(9.6,function(){on(b1);S.hop(r)});at(10.8,function(){on(l3)});at(11.4,function(){on(r3)});
-  var e=el(st,'k-e','Shake on it.<br>Kleegr does the rest.');e.innerHTML='You make the deal.<br>Everything else is done.';
+  var e=el(st,'k-e','You make the deal.<br>Everything else is done.');
   at(13,function(){off(b1);off(l3);off(r3);on(e)});return 14.5}
 
 var SC=[['Ten of him',ten],['His own button',ladder],['Hands on the glass',deal]];
@@ -200,13 +201,13 @@ window.KleegrShow={mount:function(root,o){o=o||{};
   root.className='ks';root.innerHTML='';
   var cur=(o.only||1)-1,T=[],tabs=null;
   if(!o.only){tabs=el(root,'ks-tabs');SC.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+s[0];b.onclick=function(){cur=i;play()};tabs.appendChild(b)})}
-  var w=el(root,'ks-wrap'),bar=el(w,'ks-bar'),f=null;
-  function bt(ic,l,fn){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label',l);b.innerHTML='<i class="ti ti-'+ic+'" aria-hidden="true"></i>';b.onclick=fn;bar.appendChild(b);return b}
-  var sb=bt('volume-off','Sound',function(){snd=!snd;if(snd){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}sb.innerHTML='<i class="ti ti-'+(snd?'volume':'volume-off')+'" aria-hidden="true"></i>';sb.setAttribute('aria-pressed',snd);if(snd)play()});
-  bt('refresh','Play again',function(){play()});
+  var w=el(root,'ks-wrap'),bar=el(root,'ks-bar'),f=null;
+  function bt(ic,l,fn){var b=document.createElement('button');b.type='button';b.innerHTML='<i class="ti ti-'+ic+'" aria-hidden="true"></i>'+l;b.onclick=fn;bar.appendChild(b);return b}
+  var sb=bt('volume-off','With sound',function(){snd=!snd;if(snd){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}sb.innerHTML='<i class="ti ti-'+(snd?'volume':'volume-off')+'" aria-hidden="true"></i>'+(snd?'Sound on':'With sound');sb.setAttribute('aria-pressed',snd);if(snd)play()});
+  bt('refresh','Again',function(){play()});bar.insertBefore(bar.lastChild,sb);
   function fit(){var k=w.clientWidth/380;w.style.height=Math.round(668*k)+'px';if(f)f.style.transform='scale('+k+')'}
   function play(stopAt){T.forEach(clearTimeout);T=[];if(f)f.remove();var pb=w.querySelector('.ks-play');if(pb)pb.remove();
-    f=el(w,'ks-f');w.insertBefore(f,bar);fit();
+    f=el(w,'ks-f');fit();
     if(tabs)[].forEach.call(tabs.children,function(b,i){b.setAttribute('aria-pressed',i==cur)});
     function at(t,fn){T.push(setTimeout(fn,t*1000))}at.now=at;
     var len=SC[cur][1](f,at)}
