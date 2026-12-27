@@ -51,7 +51,7 @@ export function Page({ p }: { p: P }) {
   useEffect(() => { guide.is(p.is); }, [p.is]);
   // the ring stands where the page is that's open: it rolls there
   const cx = along ? w.from + (at < 0 ? 0 : (at + 1)) * w.step : w.ring.x; useLayoutEffect(() => { guide.place({ x: (x + cx) * k, y: w.ring.y * k, r: w.ring.r * k }); document.documentElement.style.setProperty('--v3-words', `${w.words.y}px`); });
-  const go = (s: Place) => { ears.his(); page(s.path); p.press({ text: s.word, says: s.says }); }, name = p.knows.name || 'Home', team = p.knows.team ? wordsOf('team', p.knows.team) : '';
+  const go = (s: Place) => { ears.his(); page(s.path); p.press({ text: s.word, says: s.says }); }, name = p.knows.name || 'Home', /* a name of two words needs both lines */ team = p.knows.team && !/\s/.test(name) ? wordsOf('team', p.knows.team) : '';
   return <>
     {createPortal(<div ref={box} className="v3-line" aria-hidden />, document.documentElement)}
     <Stage className="v3">
