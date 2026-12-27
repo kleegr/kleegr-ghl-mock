@@ -1,7 +1,7 @@
 /** What the AI has for showing (SHOWS.md): a ready one, one it puts together itself, go on, and what stands on the page to point at. */
 import { place } from '@/assistant/hands/screen';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
-import { byKey, fits, SHOWS } from './list';
+import { byKey, fits, seen, SHOWS } from './list';
 import { nav } from '@/canvas/state';
 import { clears, player, type Shown, type Step, type Wishes } from './play';
 import { stepsOf, TAKES } from './steps';
@@ -20,7 +20,7 @@ const plays = async (c: Ctx, steps: Step[], title: string, did: string, keep: bo
 
 export const commands: Command[] = [
   { name: 'show.how', does: `shows him on the real page how something is done, slowly, with the hand, and says each step himself (so say at most "Look." before it). For "how do I", "show me how", "can you show me". Nothing of his changes. Ready: ${SHOWS.map((s) => s.key).join(', ')}`, needs: { what: 'one of the ready ones, or his question', 'who?': 'a customer of his, by name', 'words?': 'the text in it', 'name?': 'what it\'s called', 'amount?': 'a price' }, looks: true,
-    run: async (a, c) => { const s = which(str(a.what)); if (!s) throw new Problem('There\'s no ready one for that: use show.steps and write the steps yourself.'); clears(); /* the example before goes first, or this one takes hold of it */ const w = wishes(a), steps = s.steps(w); if (!steps.length) throw new Problem('Nothing stands there yet to show that with.'); return plays(c, steps, s.title, s.did(w), false); } },
+    run: async (a, c) => { const s = which(str(a.what)); if (!s) throw new Problem('There\'s no ready one for that: use show.steps and write the steps yourself.'); clears(); seen(s.key); /* the example before goes first, or this one takes hold of it */ const w = wishes(a), steps = s.steps(w); if (!steps.length) throw new Problem('Nothing stands there yet to show that with.'); return plays(c, steps, s.title, s.did(w), false); } },
   { name: 'show.do', does: 'does an order of his the long way, so that he sees every press, and it stays. Only when he wants to see how it\'s done while it\'s done for real', needs: { what: 'one of the ready ones of show.how', 'who?': 'for whom', 'words?': 'the text in it', 'name?': 'what it\'s called', 'amount?': 'a price' },
     run: async (a, c) => { const s = which(str(a.what)); if (!s) throw new Problem('That one I just do, without the long way.'); clears(); const w = wishes(a); return plays(c, s.steps(w), s.title, s.did(w), true); } },
   { name: 'show.steps', does: 'shows him anything else on the real page, with steps you write: go /page; press Button; type Field = words; look Thing. After a | what he says there, at most 9 words. Only names that stand on the page (screen.see tells them). It never presses Send, Delete or Pay', needs: { title: 'what it shows, at most 5 words', steps: 'go /automations | Here it all happens by itself.; press Create workflow; look Start from Scratch | Or you take a ready one.' }, looks: true,
