@@ -16,7 +16,7 @@ const HOLDS = [
   ['insurance', 'Sixty days before a policy ends, not when they told us they\'re leaving', 'list.date', [text('Hi {first}')], /if not when they told us they're leaving: /],
   ['property-management', 'On the 5th of every month', 'clock', [{ if: 'The rent isn\'t paid', yes: [text('Hi {first}'), { wait: 'until the 10th' }] }], /on the 5th of every month: if the rent isn't paid: .*wait until \w+ \d+, 9:00 AM/],
   ['medical-dental', 'A patient cancels, but only for the same doctor', 'appointment.cancelled', [text('Hi {first}, a time is free.')], /if it's for the same doctor: /],
-  ['construction', 'A call comes in on Tuesday, except from my wife', 'ivr', [{ do: 'voicemail' }], /on Tuesday: if it's not from my wife: the voicemail answers/],
+  ['construction', 'A call comes in on Tuesday, except from my wife', 'ivr', [{ do: 'voicemail' }], /on Tuesday: if it's not from my wife: take a voicemail/],
 ];
 for (const [t, when, start, steps, yes] of HOLDS) { m.openIndustry(t); const r = await W(when, start, steps); ok(when, r.ok && yes.test(said(r)), said(r)); }
 /** Goes back, and says how it's written. The second time it's a box the AI decides, never nothing. */
