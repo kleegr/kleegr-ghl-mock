@@ -35,9 +35,9 @@ export const wayOf = (knows: Record<string, string> = {}): Way => {
 
 /** The customer, new in his Kleegr. */
 const came = new Set<ID>();
-export function her(c: Pick<Ctx, 'keep' | 'knows'>): Kept {
+export function her(c: Pick<Ctx, 'keep' | 'knows'>, its?: Way): Kept {
   const s = S(), k = c.keep.her as Kept | undefined; if (k && k.visitor === s.visitor && s.contacts.some((x) => x.id === k.id)) return k;
-  const way = wayOf(c.knows), town = s.contacts.find((x) => x.town && x.zip && x.spot), full = `${way.first} ${way.last}`;
+  const way = its ?? wayOf(c.knows), town = s.contacts.find((x) => x.town && x.zip && x.spot), full = `${way.first} ${way.last}`;
   const calendar = s.calendars[way.day[0]] ?? s.calendars[0], from = addDays(startOfDay(Date.now()), 1), at = (calendar && s.freeTimes(calendar.id, 12, way.day[2]).find((t) => t >= from)) || addDays(startOfDay(Date.now()), 1) + 9 * 36e5;
   const p = s.addContact({ firstName: way.first, lastName: way.last, email: mailOf(full), phone: '(845) 555-0186', tags: ['new'], source: 'Phone', customFields: {} });
   if (town) S().updateContact(p.id, { town: town.town, zip: town.zip, spot: { x: Math.min(92, (town.spot?.x ?? 50) + 4), y: town.spot?.y ?? 50 } }); given.add(p.id); came.add(p.id);

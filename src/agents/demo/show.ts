@@ -13,8 +13,8 @@ export interface Who extends Person { kind: Kind; /** One line under the name: "
 export interface Card { id: string; who: string; /** Small, on top: "Change, Orchard Street". */ tag: string; title: string; line?: string; rows?: [string, string][]; /** The row that counts. */ good?: number; big?: string; /** The scene its button plays. */ scene?: string; press?: string; no?: string; /** What stands there once it's done. */ did?: string; state: 'open' | 'yes' | 'no'; pic?: string }
 /** What the customer has on the phone. */
 export interface Line { id: string; from: 'he' | 'us'; text: string; paper?: { title: string; line: string; press: string; did: string; scene: string; sign?: boolean } }
-export interface Act extends Omit<Scene, 'do'> { /** The press: what it does, on all screens and in his real Kleegr. Comes back with what stands there now. */ act(): string; /** The other button. */ no?(): string }
-export interface Case { id: string; title: string; people: Who[]; acts: Act[]; /** What the customer is about to write. */ first: string; begin(): void }
+export interface Act extends Omit<Scene, 'do'> { /** The press: what it does, on all screens and in his real Kleegr. Comes back with what stands there now. */ act(): string; /** The other button. */ no?(): string; /** The customer writes this himself: it stands in the line, ready to send. */ types?: string }
+export interface Case { id: string; title: string; people: Who[]; acts: Act[]; /** What the customer writes first. */ first: string; begin(): void }
 
 interface Show { now: Case | null; cards: Card[]; chat: Line[]; done: string[]; said: Record<string, string>; /** Whose screen one sees. */ at: string; /** From whom to whom it just went. */ way: [string, string] | null; /** Something new there that nobody looked at yet. */ fresh: string[]; /** This button is being pressed. */ press: string; /** What's in the customer's writing line. */ typed: string; stopped: boolean }
 const none = (): Show => ({ now: null, cards: [], chat: [], done: [], said: {}, at: '', way: null, fresh: [], press: '', typed: '', stopped: false });
@@ -36,6 +36,9 @@ export const next = (): Act | undefined => { const s = get(); return s.stopped ?
 
 /** The case is through (or he said no): now everything on every screen is his to try. */
 export const useFree = () => useShow((s) => !!s.now && (s.stopped || s.done.length >= s.now.acts.length));
+/** What the customer is about to write, when it's his turn to write. */
+export const toType = (): { scene: string; text: string } | undefined => { const c = get().now, a = next(); if (!c || !a || people(c).get(a.who) !== 'customer') return undefined; const text = a.types ?? (a === c.acts[0] ? c.first : ''); return text ? { scene: a.id, text } : undefined; };
+const people = (c: Case) => new Map(c.people.map((p) => [p.id, p.kind]));
 export const play = {
   begin(c: Case): void { if (get().now === c) return; set({ ...none(), now: c, at: c.people[0].id }); c.begin(); },
   again(): void { const c = get().now; if (c) { set({ ...none(), now: c, at: c.people[0].id }); c.begin(); } },
@@ -51,10 +54,11 @@ export const play = {
     const a = get().now?.acts.find((x) => x.id === scene); if (!a) return ''; if (get().done.includes(scene)) return get().said[scene] ?? ''; if (get().stopped) return '';
     try {
       if (get().at !== a.who) { show.look(a.who); await h.wait(900); }
-      const c = get().now!; if (a === c.acts[0] && !get().typed && c.first) { for (let i = 3; i <= c.first.length + 2; i += 3) { set({ typed: c.first.slice(0, i) }); await h.wait(60); } await h.wait(300); } else await h.wait(1500);
+      const t = toType(); if (t?.scene === scene && !get().typed) { for (let i = 3; i <= t.text.length + 2; i += 3) { set({ typed: t.text.slice(0, i) }); await h.wait(60); } await h.wait(300); } else await h.wait(1500);
       set({ press: scene }); await h.wait(420); play.press(scene); await h.wait(1500);
     } finally { set({ press: '' }); } return get().said[scene] ?? '';
   },
 };
 /** The form the three agents share: people and scenes, the presses inside. */
-export const demoOf = (c: Case): Demo & { its: Case } => ({ title: c.title, people: c.people.map(({ id: i, name, role, screen }) => ({ id: i, name, role, screen })), scenes: c.acts.map((a) => ({ id: a.id, who: a.who, sees: a.sees, say: a.say, do: (h: Hands) => { play.begin(c); return play.go(a.id, h); } })), its: c });
+export const demoOf = (c: Case): Demo & { its: Case } => ({ title: c.title, people: c.people.map(({ id: i, name, role, screen }) => ({ id: i, name, role, screen })), scenes: [...c.acts.map((a) => ({ id: a.id, who: a.who, sees: a.sees, say: a.say, do: (h: Hands) => { play.begin(c); return play.go(a.id, h); } })),
+  /* then it's his to play with: it stays open. A press of his holds it for as long as he likes, and "Go on" brings him to his Kleegr */ { id: 'yours', who: 'boss', sees: [], say: 'Now you. Press on anybody up there, and try it yourself.', do: async (h: Hands) => { if (!h.again) await h.wait(22000); return 'He tried it himself.'; } }], its: c });

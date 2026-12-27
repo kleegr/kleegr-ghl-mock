@@ -64,6 +64,8 @@ function box(o: Record<string, unknown>): Step[] {
   if (kind === 'deal.move') { const to = words || str(o.to, 40), hit = stageNamed(to), l = useStore.getState().pipelines.flatMap((p) => p.stages.map((x) => x.name)); if (!hit && !/^(?:won|lost|abandoned|the next (?:step|one))$/i.test(to) && !/\b(?:step|stage|column|board|pipeline)\b/i.test(lastSaid()) && !again(`move ${to}`)) throw new Problem(`His board has no step "${to}". It has ${[...new Set(l)].slice(0, 8).join(', ')}. "move" is only for one of those. What he wants done is something else: {"do":"tell"} or {"do":"task"} for the one who does it, with the whole sentence, or {"do":"tag"}.`); return [make(kind, { text: hit ?? to })]; }
   // "the next broker in line": they take turns
   if (kind === 'assign' && !who && !me && /\b(?:next|turns?|in line|round|whoever|anybody|each|rotat\w*)\b/i.test(`${str(o.who ?? o.to, 60)} ${words}`)) { const l = useStore.getState().users.filter((u) => !u.isCurrentUser).slice(0, 8).map((u) => u.id); return [{ id: id(), kind, label: STEP_LABEL[kind], what: 'next', userIds: l }]; }
+  // "give it to me", and where nobody is named it's him too: never "Nobody yet"
+  if (kind === 'assign' && (me || !who)) return [make(kind, me || !whom ? { userId: useStore.getState().users.find((u) => u.isCurrentUser)?.id, text: '' } : { text: cap(whom) })];
   return [make(kind)];
 }
 /** "A sub gets paid" is money that goes out: a bill to the customer is something else. */

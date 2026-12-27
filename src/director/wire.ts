@@ -17,7 +17,7 @@ import { act as build } from '@/acts/build';
 import { act as end } from '@/acts/end';
 import { act as hello } from '@/acts/hello';
 import { awaits } from '@/channels/life';
-import { act as idle } from '@/acts/idle';
+import { act as idle } from '@/acts/plays';
 import { act as tour } from '@/acts/tour';
 import { act as works } from '@/acts/works';
 import { director, useDirector } from './director';

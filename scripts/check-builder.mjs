@@ -4,7 +4,7 @@
  * SHOW=1 prints everything, ONLY=0,3 only those.
  */
 globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16);
-const { app } = await import('./lib/app.mjs'), m = await app({ decide: '@/agents/builder/decide', saysOf: '@/agents/builder/decide', opens: '@/agents/builder/opens', shuts: '@/agents/builder/opens', piecesOf: '@/agents/builder/pieces', nowIndustry: '@/store/industry' }), S = () => m.useStore.getState();
+const { app } = await import('./lib/app.mjs'), m = await app({ decide: '@/agents/builder/decide', saysOf: '@/agents/builder/decide', troubles: '@/agents/builder/decide', opens: '@/agents/builder/opens', shuts: '@/agents/builder/opens', piecesOf: '@/agents/builder/pieces', nowIndustry: '@/store/industry' }), S = () => m.useStore.getState();
 let right = 0, wrong = 0; const ok = (n, y, w = '') => { if (y) right++; else { wrong++; console.log('  FAIL ', n, JSON.stringify(w)?.slice(0, 260)); } };
 /** does, trade, size, hurts, today, more; and what has to be in it, by a word of its name */
 const B = [
@@ -43,6 +43,9 @@ for (const [i, [b, has, by]] of B.entries()) { if (process.env.ONLY && !process.
 }
 // what he never said isn't there: a chain without a word about wholesale, and with it, and when he says it later
 { const said = (x) => Object.entries(S()).filter(([k, v]) => v && typeof v !== 'function' && k !== 'plan' && /wholesale|shops owe|wants an account/i.test(JSON.stringify(v) ?? '')).map(([k]) => k), open = (n) => { S().resetDemo(); m.shuts(); m.opens(n); }, chain = { does: 'We have four electronics stores', trade: '', name: '', size: { people: 60, places: 4 }, people: [], today: [], hurts: [], yes: [], no: [], said: [] };
-  open(chain); ok('a chain that never said wholesale: none of it is there', said().length === 0, said()); const n0 = S().contacts.length; ok('its boss page counts what it has', !S().prefs.some((p) => /Shops owe you/.test(String(p.value))) && S().dashboards.some((d) => d.widgets.some((w) => w.name === 'We owe the makers')));
+  open(chain); ok('a chain that never said wholesale: none of it is there', said().length === 0, said()); const n0 = S().contacts.length; ok('and nobody owes it anything', !m.saysOf(m.decide(chain).in, chain).some((t) => /owes? you|wholesale/i.test(t)), m.saysOf(m.decide(chain).in, chain)); ok('its boss page counts what it has', !S().prefs.some((p) => /Shops owe you/.test(String(p.value))) && S().dashboards.some((d) => d.widgets.some((w) => w.name === 'We owe the makers')));
   m.opens({ ...chain, hurts: ['We also sell wholesale to other stores'] }); ok('he says it later: it all comes back', S().lists.some((l) => /wholesale accounts/i.test(l.many) && l.rows.length > 3) && S().contacts.length > n0 && S().lists.some((l) => l.many === 'Stores'), S().lists.map((l) => l.many)); }
+// what goes wrong by him counts, also when nobody wrote it down for him; a question, an order and what he does don't
+{ const t = (said, o = {}) => m.troubles({ does: '', trade: '', name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], ...o, said: said.map((text) => ({ who: 'he', text })) }), d = 'We build apartment buildings, I have forty people and nine projects';
+  ok('a trouble he told', t([d, 'The subs change the price and nobody tells me'], { does: d }).join() === 'The subs change the price and nobody tells me'); ok('no trouble: questions and orders', !t(['How much does it cost?', 'Can it stop calls every Tuesday?', "I don't want the calendar", 'Show me the bills', 'No, it does not work', 'We have two warehouses and a truck']).length); ok('the same trouble once', t(['And people never pay on time'], { hurts: ["People don't pay on time"] }).length === 1); }
 console.log(`the builder: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

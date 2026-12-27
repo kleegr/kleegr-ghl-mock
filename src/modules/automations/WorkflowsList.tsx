@@ -1,3 +1,4 @@
+import { useHides } from '@/agents/small';
 import { useMemo, useState } from 'react';
 import { CalendarRange, Check, ChevronDown, ChevronRight, Clock, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, History, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -7,6 +8,7 @@ import { Button, EmptyState } from '@/components/ui/primitives';
 import { resting } from '@/data/rests';
 import { usePref } from '@/modules/settings/usePref';
 import { SelectField } from '@/components/ui/SelectField';
+import { isMade } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
@@ -26,7 +28,7 @@ import { upper } from './words';
 const PAGE = 10;
 
 export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, part?: string) => void; onMaps: () => void; missing: boolean }) {
-  const navigate = useNavigate(), workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
+  const navigate = useNavigate(), hides = useHides(), every = useStore((s) => s.workflows), workflows = useMemo(() => (hides.length ? every.filter((w) => !hides.includes(w.id)) : every), [every, hides]), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
   const switchWorkflow = useStore((s) => s.switchWorkflow), copyWorkflow = useStore((s) => s.copyWorkflow), updateWorkflow = useStore((s) => s.updateWorkflow);
   const prefs = useStore((s) => s.prefs), all = useMemo(() => ({ prefs }), [prefs]), [ai] = usePref('automation.ai', true);
   const kept = useKept(), { folder, show } = useListAt(), setFolder = (f: string) => useListAt.setState({ folder: f }), setShow = (x: Show) => useListAt.setState({ show: x }), [naming, setNaming] = useState<string | null>(null) /* '' = a new folder, otherwise the one that gets another name */, [order, setOrder] = useState<'new' | 'name'>('name'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
@@ -37,7 +39,7 @@ export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, pa
   const review = workflows.filter((w) => w.needsReview || !w.triggers?.length || !w.steps?.length);
   const from = show === 'deleted' ? kept.gone : show === 'review' ? review : workflows;
   const list = kept.lists.find((l) => l.id === listId), asked = whole(rules).length, rulesOf = (l: { group: string; rules?: FlowRule[] }) => l.rules ?? ruleOf(l.group), turn = (id: string, l: FlowRule[]) => { setListId(id); setRules(l); setPage(0); setSel([]); };
-  const fits = from.filter((w) => (show !== 'all' || !!words || asked > 0 || (kept.of[w.id] ?? '') === folder) && flowFits(w, rules) && `${w.name} ${w.trigger} ${JSON.stringify(w.steps?.map((s) => s.text))}`.toLowerCase().includes(words.trim().toLowerCase())).sort((a, b) => (order === 'name' ? a.name.localeCompare(b.name) : (b.lastUpdatedAt ?? '').localeCompare(a.lastUpdatedAt ?? '')));
+  const fits = from.filter((w) => (show !== 'all' || !!words || asked > 0 || (kept.of[w.id] ?? '') === folder) && flowFits(w, rules) && `${w.name} ${w.trigger} ${JSON.stringify(w.steps?.map((s) => s.text))}`.toLowerCase().includes(words.trim().toLowerCase())).sort((a, b) => (order === 'name' ? /* what he just made stands on top, not on the second page */ Number(isMade(b.id)) - Number(isMade(a.id)) || (isMade(a.id) ? (b.createdAt ?? '').localeCompare(a.createdAt ?? '') : a.name.localeCompare(b.name)) : (b.lastUpdatedAt ?? '').localeCompare(a.lastUpdatedAt ?? '')));
   const pages = Math.max(1, Math.ceil(fits.length / size)), at = Math.min(page, pages - 1), rows = fits.slice(at * size, at * size + size), on = workflows.filter((w) => w.status === 'published').length;
   const folders = show === 'all' && !folder && !words && !asked ? kept.folders : [];
   const pick = (what: typeof making) => () => { setMenu(false); setMaking(what); }, fresh = (about?: string) => () => { setMenu(false); onOpen(newEmpty(about)); };

@@ -35,7 +35,7 @@ const inbox = (n: Notes): Choice => { const w = /whats ?app/i.test(allOf(n)); re
 /** What a big business has, by its own names. A chain of stores hears about wholesale only when it said so. */
 const ONLY: [RegExp, RegExp][] = [[/wholesale|^new accounts|^companies$/i, /wholesal|other (?:stores|shops)|to (?:stores|shops|schools|restaurants|contractors)|b ?2 ?b|distribut|suppl(?:y|ies) (?:to|stores)/i]];
 const kindOf = (p: SizedPart): Kind => (p.kind === 'people' ? 'sees' : p.kind === 'numbers' ? 'report' : p.kind), may = (name: string, n: Notes) => ONLY.every(([w, said]) => !w.test(name) || said.test(allOf(n)));
-function big(n: Notes): Choice[] { return partsNow().map((p) => choice({ kind: kindOf(p), name: p.name, words: p.words, page: p.page, from: p.from, say: p.say, hears: p.hears })); }
+function big(n: Notes): Choice[] { return partsNow().map((p) => choice({ kind: kindOf(p), name: p.name, words: p.words, page: p.page, from: p.from, say: /every store, every department/i.test(p.say) && !may('wholesale', n) ? p.say.replace(/,? and who owes you/i, ', and what came back').replace(/department, and/, 'department and') : p.say, hears: p.hears })); }
 function small(n: Notes): Choice[] {
   const x = nowIndustry(), p = n.size.people, f: Facts = { ...facts([], n.name), trade: x?.key ?? '', label: x?.label ?? '', name: n.name, team: p ? (p < 2 ? 'just me' : String(p)) : '', reach: [], hurts: [], asked: [], size: undefined }, kinds: Usual[] = ['pipeline', 'object', 'automation', 'agent', 'bill', 'calendar', 'form'], had = new Map<Usual, Part>(); for (const place of ['', 'night', 'owe', 'day', 'paper']) for (const q of plan({ ...f, hurts: place ? [{ place, words: 'x' }] : [] })) if (!had.has(q.kind)) had.set(q.kind, q);
   const with_ = (c: Choice, say: string): Choice => ({ ...c, say, idea: ideaOf({ ...c, say }) }); return kinds.flatMap((k) => { const q = had.get(k); if (!q) return []; const c = choice(q); return [k === 'object' ? { ...with_(c, fieldsOf(S().lists.find((l) => l.id === q.from))), idea: { name: c.name, why: 'All of them on one page, and nobody has to look.' } } : k === 'pipeline' ? with_(c, 'Every one is a card. One look, and you know where each one stands.') : k === 'automation' && q.from ? ruleOf({ id: q.from, name: q.name }) : c]; });
@@ -59,7 +59,7 @@ const HELPS: { hurt: RegExp; by: (c: Choice) => number }[] = [
   { hurt: /\bpaper(?:s|work)?\b|\bsign(?:ed|ature)?\b|\bforms?\b|\bby hand\b|\btwice\b/i, by: (c) => (c.kind === 'form' ? 6 : c.kind === 'object' ? 1 : 0) },
   { hurt: /\bwhats ?app\b|\bmessages?\b|\btexts?\b|\beverywhere\b|\bemails?\b|\bgroups?\b/i, by: (c) => (c.kind === 'inbox' ? 6 : 0) },
   { hurt: /\bsee(?:s|ing)? (?:the |my |our )?(?:prices?|money|numbers|profit)\b|\bnot everybody\b|\bshould ?n[o']?t (?:see|know)\b/i, by: (c) => (c.kind === 'sees' ? 8 : 0) },
-  { hurt: /\bchang(?:e|es|ed|ing)\b|\bextras?\b|\bmore than (?:we|what we) (?:said|agreed)\b/i, by: (c) => (/^changes$|wants something else|change is signed/i.test(c.name) ? 8 : 0) },
+  { hurt: /\bchang(?:e|es|ed|ing)\b|\bextras?\b|\bmore than (?:we|what we) (?:said|agreed)\b/i, by: (c) => (/^changes$/i.test(c.name) ? 10 : /wants something else|change is signed/i.test(c.name) ? 8 : 0) },
   { hurt: /\breviews?\b|\bgoogle\b|\bstars?\b/i, by: (c) => (c.kind === 'automation' && /review|good word|google/i.test(c.name) ? 7 : 0) },
 ];
 const DULL = new Set('the and for you your with what who when where how that this they them their have has had was are not never always every each one all day out our his her him she from into over than then there here about people somebody nobody everybody know knows thing things get gets got does did don isn can could would should too much many more just like only come comes came goes want wants need needs call calls time week year say said yes missing miss missed'.split(' '));
@@ -82,7 +82,16 @@ function ownOf(n: Notes, usual = small(n)): Choice[] {
   return deep ? [...(wide ? usual.filter((c) => (c.kind === 'pipeline' || c.kind === 'object') && !its.some((y) => y.id === c.id)) : []), ...its] : usual.filter((c) => c.kind !== 'object' || !usual.some((y) => y.kind === 'pipeline' && y.name === c.name));
 }
 
-export function decide(n: Notes): Decision {
+/** What goes wrong by him, also when nobody wrote it down for him yet: "the subs change the price and nobody tells me" is said once, and it counts. A question to us, an order and what he does aren't troubles. */
+const WRONG = /\b(?:nobody|no ?one|never|always|all (?:day|night)|every (?:day|time|night|week)|too (?:much|many|late|long)|(?:do|does|did|is|are|was|were|ca|wo|have|has)n'?t|not|forg[eo]t\w*|los(?:e|es|ing|t)|late|miss\w*|wait\w*|chas\w*|problems?|mess\w*|crazy|hard|headaches?|without|twice|by hand|hate|wrong|mistakes?|end(?:s|ed)? up|on paper|in my head|owe[sd]?|runs? out|expire\w*|chang(?:e|es|ing))\b/i, ASKS = /\?\s*$|^\W*(?:(?:ok|so|and|but|well|yes|no)[\s,]+)*(?:can|could|does|do|how|what|when|where|why|who|is|are|show|open|build|make|give|tell|let|go|put|add|take|no|i don'?t (?:need|want)|we don'?t (?:need|want|have))\b/i;
+export function troubles(n: Notes): string[] {
+  const out = [...n.hurts]; for (const t of his(n)) for (const x of t.split(/(?<=[.!?])\s+|,\s+(?=(?:and |but |then )?(?:the|my|nobody|they|he|she|i|we|it|people|customers|everybody)\b)/i).length < 4 ? t.split(/(?<=[.!?])\s+/) : [t]) {
+    const w = x.trim().replace(/[.!]+$/, ''), s = stems(w); if (w.split(/\s+/).length < 4 || w.length > 150 || ASKS.test(x) || !WRONG.test(w) || (n.does && (n.does.includes(w) || w.includes(n.does))) || !HELPS.some((h) => h.hurt.test(w))) continue;
+    if (!out.some((o) => { const l = stems(o); return l.filter((y) => s.includes(y)).length >= Math.min(2, l.length, s.length); })) out.push(w);
+  } return out.slice(0, 6);
+}
+export function decide(n0: Notes): Decision {
+  const n: Notes = { ...n0, hurts: troubles(n0) };
   const deep = !!nowIndustry()?.deep, alone = n.size.people === 1, ids_ = new Set(ownOf(n).map((c) => c.id));
   const has = everyOf(n).filter((c) => !n.no.some((w) => meant(c, w))), own = has.filter((c) => ids_.has(c.id));
   // his own sentences first: each one gets the piece that answers it best, and each piece answers only one of them
