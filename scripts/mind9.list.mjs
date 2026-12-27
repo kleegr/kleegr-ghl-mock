@@ -1,32 +1,55 @@
-/** CHECK, Dec 27, round 2 of the night: 200 new ones. The kinds that failed, in other words and other trades, and new ground. Written 2 AM, before any fix. */
+/** CHECK, Dec 27, round 2 of the night: 200 new ones. The kinds that failed, in other words and other trades, and new ground. Written 2 AM, before any fix; the first eight talks at 3:45 AM. */
 export const TALKS = [
-['the phone, his example', [
- ['I\'m a plumber, eleven trucks', 'trade'],
- ['Mondays don\'t put any calls through to me', 'phone rule: Monday'],
- ['Except from my brother', 'exception'],
- ['And whoever is an old customer', 'exception by tag/list'],
- ['Everybody else should hear what', 'explain/greeting'],
- ['Tell them I call back Tuesday morning', 'greeting + task Tuesday'],
- ['Try it, let one call', 'test it'],
- ['Good. Thursday the same', 'adds day']]],
-['the phone, others', [
- ['We import kitchen tiles, a showroom and a warehouse', 'trade'],
- ['Between one and three nobody bothers me, I eat and I sleep', 'phone: quiet hours daily'],
- ['After six the calls go to my son', 'phone: forward after hours'],
- ['He doesn\'t pick up? Then the machine', 'then AI/voicemail'],
- ['The warehouse should never get customer calls', 'phone routing'],
- ['What did it do today with my calls', 'number/report calls'],
- ['Take my son out again', 'undo that part'],
- ['Can it do this only in the winter', 'season honest']]],
-['construction, approvals', [
- ['We put up warehouses, steel, nine jobs in three states', 'trade, 9 jobs'],
- ['Nothing gets ordered over ten thousand without me', 'approval over amount'],
- ['My partner can also say yes', 'second approver'],
- ['And if neither of us answers till the evening, call me', 'escalation'],
- ['The steel comes late, who has to know', 'who hangs on it'],
- ['Tell all of them, two weeks', 'message to subs/crew + date moves'],
- ['Show me each job with how much we already spent', 'job costs'],
- ['Just the ones that go over', 'filter']]],
+['Tuesday 1', [
+ ['Tuesdays I\'m in court all day, the phone has to leave me alone', 'phone rule: Tuesday, not the calendar'],
+ ['If it\'s the judge\'s office it can ring', 'exception'],
+ ['And what do the others hear', 'what the caller hears']]],
+['Tuesday 2', [
+ ['I pour concrete, nine crews', 'trade'],
+ ['Whoever rings me on a Tuesday should get somebody else', 'phone rule: Tuesday, to another person'],
+ ['My foreman, till noon only', 'who + hours'],
+ ['And in the afternoon the computer answers', 'second part of the day']]],
+['Tuesday 3', [
+ ['Is there a way that Tuesday is a day without phone', 'phone rule: Tuesday'],
+ ['No not every week, only the first one of the month', 'change: first Tuesday'],
+ ['Take it off again', 'off or gone']]],
+['Tuesday 4', [
+ ['We\'re a lumber yard, thirty five people', 'trade'],
+ ['My brother and I split it, Tuesday he answers, not me', 'phone rule: Tuesday to the brother'],
+ ['Wednesday I do and he doesn\'t', 'the other way round, added'],
+ ['Show me what happens when a customer calls Tuesday at ten', 'played through']]],
+['Tuesday 5', [
+ ['Tuesday is my day with the kids, I don\'t exist', 'phone rule: Tuesday (maybe messages too)'],
+ ['WhatsApp also', 'channel added'],
+ ['Just write them I\'m back Wednesday', 'words of the answer']]],
+['construction, the office', [
+ ['We build schools and clinics, sixty people and maybe thirty subs', 'trade, big'],
+ ['The architect answers a question after two weeks, I want it after three days', 'automation: chase the architect'],
+ ['On the fourth day copy his boss', 'step / escalation'],
+ ['No drywall before the inspector was there', 'automation: gate on inspection'],
+ ['He failed us on job six', 'news: failed inspection'],
+ ['Whoever is on that job should know tonight', 'message to that crew'],
+ ['A sub without insurance doesn\'t get in the door', 'rule on subs\' papers'],
+ ['Which of my subs is missing it now', 'list']]],
+['construction, money', [
+ ['Developer, I have four buildings going up at the same time', 'trade, 4 projects'],
+ ['Every Friday I want to know what went out and what came in, each building by itself', 'weekly report per project'],
+ ['Somebody changes something in the plans, nobody works on it till it\'s signed', 'automation: change order gate'],
+ ['The buyer wants another bathroom, eleven thousand', 'change order / estimate'],
+ ['He signed', 'news: goes on'],
+ ['Add it to what he owes', 'invoice/balance'],
+ ['Keep back ten percent till the end', 'retainage: honest'],
+ ['Which building eats the most money', 'number']]],
+['big store, deliveries', [
+ ['Appliances, three stores, a warehouse, nine trucks, ninety people', 'trade, big'],
+ ['A driver finished, the customer gets a text to rate him', 'automation after delivery'],
+ ['Under four stars it goes to the manager of that store', 'condition + routing by store'],
+ ['An order over five thousand gets a call from me, not a text', 'condition + task/call'],
+ ['We sold something that isn\'t in stock, who tells the customer', 'stock/late order'],
+ ['Every store sees only its own', 'rights per location'],
+ ['Me I see everything', 'owner sees all'],
+ ['A big order comes in at night, wake me up', 'automation: order at night -> call him'],
+ ['Big is ten thousand', 'changes the amount']]],
 ['construction, subs and draws', [
  ['Contractor, we do gut renovations in Brooklyn, twenty at a time', 'trade, 20 projects'],
  ['Every apartment has a tile guy, a painter, an electrician, all different', 'subs per project'],
