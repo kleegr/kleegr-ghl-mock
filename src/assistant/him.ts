@@ -147,8 +147,9 @@ class Him {
     if (this.trade(w)) { tell('Look up, that\u2019s your business now. What do you want to see?'); return; } const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
     const need = needs(w); if (need) { tell((await t.lead?.brings?.(need, w, '').catch(() => '')) || 'Look up.'); return; }
     // "how do I send a broadcast": he shows it on the page by himself, without the thinking part (BUILD, for the page on the web)
-    const how = /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? pick(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}: look up, I do it once.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
-    const l = t.work.order(w); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); tell(r.did || r.say); if (!r.ok) return; } return; }
+    const see_ = /^\W*(?:show me|let me see|see|open)\b/i.test(w) ? t.work.order(w) : undefined, only = !!see_ && !!t.lead?.sure?.(w, see_) && see_.every((x) => t.work.commands.get(x.name)?.looks || x.name === 'status.seen'); /* "show me my comments": he sees them, and isn't told how */
+    const how = !only && /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? pick(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}: look up, I do it once.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
+    const l = t.work.order(w) ?? (/\?\s*$/.test(w) ? t.work.order(w.replace(/[?\s]+$/, '')) : undefined); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); tell(r.did || r.say); if (!r.ok) return; } return; }
     const any = pick(w, true); if (any && !/\b(?:cost|price of (?:this|kleegr)|you charge)\b/i.test(w)) { await show(any); return; } /* "What about reviews?" */
     tell('That one needs my voice. Press one of these, and I\u2019ll show you.');
   }
@@ -157,7 +158,7 @@ class Him {
   // ── while they talk ──
   private tick(): void {
     const t = this.t; if (!t) return; const at = now(), k = this.pace, x = t.times, on = t.line.on; there().klSee?.busy(on && (this.at.is === 'talks' || at - Math.max(x.he, x.you) < 15_000)); const v = t.get(); if (v.state !== this.was || Sounds.playing !== this.sounded) { this.was = v.state; this.sounded = Sounds.playing; if (!this.sounded) this.line = ''; this.draw(); }
-    if (!on || this.busy || v.call) { if (!on && !this.busy && this.overAt > 0 && at - this.overAt > (this.goneAt ? 12_000 : 60_000) * k && t.memory.turns.length) this.fresh(); return; }
+    if (!on || this.busy || v.call) { if (!on && !this.busy && this.overAt > 0 && at - Math.max(this.overAt, x.finger) > (this.goneAt ? 12_000 : 60_000) * k && t.memory.turns.length) this.fresh(); return; }
     if (this.noisyAt !== this.opened && !t.line.paper && noisy()) { this.noisyAt = this.opened; t.line.know(NOISE); this.log('it is loud here'); }
     const last = Math.max(x.he, x.finger); if (last !== this.stepOf) { this.stepOf = last; this.step = 0; } this.learns(); const s_ = useDirector.getState(), shows = /^(?:plays|asks)$/.test(s_.state) && !/^(?:idle|hello)?$/.test(s_.act); if (s_.ask) this.asksFor = { key: s_.ask.key, at }; if (shows && this.goneAt && at - this.goneAt > 8000 * k) { this.over('left'); return; } if (shows || x.busy || t.line.level() > 0.04 || Sounds.playing || there().klStage?.on || document.documentElement.classList.contains('fr-signs')) this.said = at; const quiet = at - Math.max(this.said, x.he, x.you, x.did, x.finger, this.opened);
     if (this.goneAt && quiet > 2500 * k && at - this.goneAt > 4000 * k) { this.over('left'); return; }

@@ -128,7 +128,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
           <div className={cx('animate-in rounded border', note ? 'border-[#fdc71c] bg-[#fffbe0]' : 'border-[#84adff] bg-surface')}>
             <div className={cx('flex h-10 items-center gap-1 rounded-t px-3', note ? 'border-b border-[#fdc71c] bg-[#fef7c3]' : 'bg-[#eff4ff]')}>
               <span data-pop className="relative">
-                <button onClick={() => (note ? setNote(false) : setMenu(menu === 'channel' ? null : 'channel'))} aria-label={note ? C.label : `Channel: ${C.label}`} className={cx('flex h-7 items-center gap-1.5 rounded px-2 text-sm font-medium', note ? 'text-ink-strong' : 'bg-surface text-brand-link')}><C.icon size={16} style={{ color: note ? undefined : C.color }} />{C.label}{!note && <ChevronDown size={14} />}</button>
+                <button data-tour="conversations.channel" onClick={() => (note ? setNote(false) : setMenu(menu === 'channel' ? null : 'channel'))} aria-label={note ? C.label : `Channel: ${C.label}`} className={cx('flex h-7 items-center gap-1.5 rounded px-2 text-sm font-medium', note ? 'text-ink-strong' : 'bg-surface text-brand-link')}><C.icon size={16} style={{ color: note ? undefined : C.color }} />{C.label}{!note && <ChevronDown size={14} />}</button>
                 {channelMenu}
               </span>
               <span className="mx-2 h-5 w-px bg-line-strong" />

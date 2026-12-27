@@ -7,6 +7,7 @@ import { useStore } from '@/store/useStore';
 import { things } from '@/tools/things';
 import { num } from '@/assistant/num';
 import { stepMeant } from '@/tools/step';
+import { ofChannels } from '@/channels/order';
 import { left, names, names_, type Claim } from './gate';
 
 type Order = { name: string; args: Record<string, unknown> };
@@ -72,6 +73,6 @@ export function parts(words: string, order: Order, k: Known): string[] {
 
 /** Somebody he named himself stands in it: then "her bill" is hers. */
 const named = (says: string, words: string) => S().contacts.some((c) => [c.lastName, c.firstName].some((n) => n && n.length > 2 && says.includes(n) && words.includes(n))) || S().users.some((u) => says.includes(u.name.split(' ')[0]) && words.includes(u.name.split(' ')[0]));
-export const orderClaim = (words: string, l: Order[]): Claim => { const says = l.map((o) => Object.values(o.args).join(' ')).join(' '), n = l[0]?.name ?? ''; return { knows: [DOES, SHOWS, WHY, ...things.map((x) => x.says), ...(/^message\./.test(n) ? [SAYS] : []), ...(n === 'calendar.shift' ? [LATE] : []), ...(/^(?:deal|estimate)\./.test(n) ? [SAID] : [])], also: AROUND, says: `${says} ${l.map((o) => o.name.replace(/[.-]/g, ' ')).join(' ')}`, who: [says], when: names_(words, says), him: /^(?:take\.back|business\.look)$/.test(n) || named(says, words) || /\b(?:he|she|his|her|him)\b/i.test(l.map((o) => `${typeof o.args.words === 'string' ? o.args.words : ''} ${typeof o.args.what === 'string' ? o.args.what : ''}`).join(' ')) }; };
+export const orderClaim = (words: string, l: Order[]): Claim => { const says = l.map((o) => Object.values(o.args).join(' ')).join(' '), n = l[0]?.name ?? ''; return { knows: [DOES, SHOWS, WHY, ...things.map((x) => x.says), ...l.map((o) => ofChannels(o.name)), ...(/^message\./.test(n) ? [SAYS] : []), ...(n === 'calendar.shift' ? [LATE] : []), ...(/^(?:deal|estimate)\./.test(n) ? [SAID] : [])], also: AROUND, says: `${says} ${l.map((o) => o.name.replace(/[.-]/g, ' ')).join(' ')}`, who: [says], when: names_(words, says), him: /^(?:take\.back|business\.look)$/.test(n) || named(says, words) || /\b(?:he|she|his|her|him)\b/i.test(l.map((o) => `${typeof o.args.words === 'string' ? o.args.words : ''} ${typeof o.args.what === 'string' ? o.args.what : ''}`).join(' ')) }; };
 /** What of his sentence and of what it would do nobody understood. Nothing: it may happen now. */
 export const orderLeft = (words: string, l: Order[], k: Known = {}): string[] => [...left(words, orderClaim(words, l)), ...l.flatMap((o) => parts(words, o, k))];
