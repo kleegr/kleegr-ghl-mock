@@ -5,7 +5,7 @@
  * It stops by itself when CAP dollars are used up. The key is never printed.
  */
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
-const { TALKS } = await import(process.env.LIST || './mind8.list.mjs'), N = +(process.env.N || 8), KEY = process.env.OPENAI_API_KEY, PRICE = { in: 0.1e-6, cached: 0.01e-6, out: 0.5e-6 };
+const { TALKS } = await import(process.env.LIST || './mind8.list.mjs'), N = +(process.env.N || 5), KEY = process.env.OPENAI_API_KEY, PRICE = { in: 0.1e-6, cached: 0.01e-6, out: 0.5e-6 };
 if (!process.env.AT) {
   const { spawn } = await import('node:child_process'), all = {}, use = { in: 0, cached: 0, out: 0 }; let next = 0; const only = process.env.TALK?.split(',').map(Number), row = TALKS.map((_, i) => i).filter((i) => !only || only.includes(i));
   await Promise.all(Array.from({ length: N }, async () => { while (next < row.length) { const i = row[next++], o = `/tmp/ask-${process.pid}-${i}.json`; if ((use.in * PRICE.in + use.cached * PRICE.cached + use.out * PRICE.out) > (+process.env.CAP || 0.5)) { console.log('MONEY used up, left out:', i); continue; } await new Promise((ok) => { const c = spawn(process.execPath, ['--max-old-space-size=900', new URL(import.meta.url).pathname], { env: { ...process.env, AT: String(i), OUT: o } }); let e = ''; c.stdout.on('data', (d) => { if (process.env.SHOW) process.stdout.write(d); }); c.stderr.on('data', (d) => { e += d; }); const t = setTimeout(() => c.kill(), 330_000); c.on('close', () => { clearTimeout(t); try { const r = JSON.parse(readFileSync(o, 'utf8')); Object.assign(all, r.rows); for (const k of Object.keys(use)) use[k] += r.use[k]; } catch { console.log('talk', i, 'broke', e.slice(-500)); } ok(); }); }); } }));
