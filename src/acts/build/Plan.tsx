@@ -19,13 +19,13 @@ const unit = () => parseFloat(document.documentElement.style.getPropertyValue('-
 function heightOf(): number {
   const k = unit(), foot = number('--fr-below-y'), H = innerHeight / k, low = document.getElementById('kl-light'), room = 150; if (!low) return H - 90;
   const tops = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-line,.l6-ask,.l6-answers')].map((e) => real.rect(e).top / k), ends = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-sign')].map((e) => real.rect(e).bottom / k), first = Math.min(...tops), last = Math.max(...ends);
-  return H - last >= room ? last + (H - last) / 2 - 8 : first - foot >= room ? foot + (first - foot) / 2 : foot + 66;
+  return H - last >= room ? last + (H - last) / 2 - 30 : first - foot >= room ? foot + (first - foot) / 2 : foot + 66;
 }
 
 export const Own: NonNullable<Act['Own']> = ({ stop, done, view }) => {
   const { parts, shown, said, name } = usePlanView(), [y, setY] = useState(0), box = useRef<HTMLDivElement>(null), big = view === 'own', n = parts.length;
   useLayoutEffect(() => { const f = () => setY(heightOf()); f(); const a = requestAnimationFrame(() => requestAnimationFrame(f)); addEventListener('resize', f); return () => { cancelAnimationFrame(a); removeEventListener('resize', f); }; }, [stop, view]);
-  if (!n) return null; const top = number('--fr-page-y'), high = number('--fr-page-h'), row = Math.min(168, (high - 330) / n), step = n > 1 ? (1080 - 2 * 130) / (n - 1) : 0, over = stop === 'whole';
+  if (!n) return null; const top = number('--fr-page-y'), high = number('--fr-page-h'), row = Math.min(168, (high - 330) / n), step = n > 1 ? (1080 - 2 * 150) / (n - 1) : 0, over = stop === 'whole';
   return <div ref={box} className="pn" aria-hidden>
     {big && <div className="pn-big" style={{ top, height: high }}>
       <p className="pn-name">{name || 'Your business'}</p>
@@ -34,6 +34,6 @@ export const Own: NonNullable<Act['Own']> = ({ stop, done, view }) => {
         {parts.map((p, i) => { const Icon = ICON[p.kind]; return <div key={p.id} className="pn-row" data-on={i < shown || undefined} data-his={p.because ? '' : undefined}><b><Icon /></b><span><strong>{calledOf(p)}</strong><em>{WHAT[p.kind]}</em></span></div>; })}</div>
     </div>}
     {!big && y > 0 && <div className="pn-small" style={{ top: y }}><i className="pn-way"><u style={{ transform: `scaleX(${over ? 1 : Math.max(0, parts.findIndex((p) => p.id === stop)) / Math.max(1, n - 1)})` }} /></i>
-      {parts.map((p, i) => { const Icon = ICON[p.kind], is = p.id === stop ? 'now' : over || done.includes(p.id) ? 'done' : 'next'; return <span key={p.id} className="pn-part" data-is={is} style={{ left: 130 + i * step }}>{is === 'done' ? <Check /> : <Icon />}<em>{calledOf(p)}</em></span>; })}</div>}
+      {parts.map((p, i) => { const Icon = ICON[p.kind], is = p.id === stop ? 'now' : over || done.includes(p.id) ? 'done' : 'next'; return <span key={p.id} className="pn-part" data-is={is} style={{ left: 150 + i * step }}>{is === 'done' ? <Check /> : <Icon />}<em>{calledOf(p)}</em></span>; })}</div>}
   </div>;
 };
