@@ -74,7 +74,7 @@ function Actions({ agent, set }: { agent: VoiceAgent; set: Set }) {
           <Act icon={<CalendarDays size={13} />} name="Appointment Booking" tour="voice.booking"><SelectField label="Calendar it books on" className="w-full" value={agent.calendarId ?? ''} onChange={(v) => set({ calendarId: v || undefined })} options={[{ value: '', label: 'Any calendar' }, ...s.calendars.map((c) => ({ value: c.id, label: c.name }))]} /></Act>
           <Transfers agentId={agent.id} />
           <Texts agentId={agent.id} />
-          <Act icon={<ScrollText size={13} />} name="Take a message"><SelectField label="Who calls back" className="w-full" value={agent.passTo ?? 'u_me'} onChange={(passTo) => set({ passTo })} options={s.users.map((u) => ({ value: u.id, label: `${u.name} calls back` }))} /></Act>
+          <Act icon={<ScrollText size={13} />} name="Take a message" tour="voice.message"><SelectField label="Who calls back" className="w-full" value={agent.passTo ?? 'u_me'} onChange={(passTo) => set({ passTo })} options={s.users.map((u) => ({ value: u.id, label: `${u.name} calls back` }))} /></Act>
           <Spam agent={agent} set={set} />
           <NewAction />
         </div>
