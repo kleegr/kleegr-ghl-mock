@@ -6,6 +6,7 @@ import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { AskCard } from './Yes';
+import { Keys } from './Keys';
 import { hangUp, hold, mute, pickUp, sayable, talk, useCall } from './call';
 import { useSeconds, Waves } from './Phone';
 
@@ -32,7 +33,7 @@ export function CallWindow({ className }: { className?: string }) {
       </div>}
       {offer.length > 0 && <div className="flex flex-col gap-1.5 border-t border-line px-4 pt-3">{offer.map((o) => <button type="button" key={o} onClick={() => void talk(o)} className="rounded-lg border border-brand-line bg-surface px-3 py-1.5 text-left text-13 text-brand-link hover:bg-brand-soft">{o}</button>)}</div>}
       {call.state === 'talks' && call.by === 'you' && !call.guest && !call.voice && <form className="flex gap-2 px-4 pt-2" onSubmit={(e) => { e.preventDefault(); void talk(t); setT(''); }}><input className="field" aria-label="Say something" placeholder="Say something" value={t} onChange={(e) => setT(e.target.value)} /><button type="submit" aria-label="Say it" className="grid h-8 w-9 shrink-0 place-items-center rounded bg-brand text-white"><Send size={15} /></button></form>}
-      {pad && <div className="grid grid-cols-3 gap-1.5 px-4 pt-3">{[...'123456789*0#'].map((k) => <button type="button" key={k} className="h-9 rounded border border-line text-sm font-medium hover:bg-surface-sunken">{k}</button>)}</div>}
+      {pad && <Keys />}
       {note !== null && <form className="flex gap-2 px-4 pt-3" onSubmit={(e) => { e.preventDefault(); if (note.trim()) addNote(contact.id, note); setNote(null); }}><input autoFocus className="field" aria-label="Note" placeholder="Note about this call" value={note} onChange={(e) => setNote(e.target.value)} /><button type="submit" className="h-8 rounded bg-brand px-3 text-13 font-semibold text-white">Save</button></form>}
       {over && mineAsk && <div className="border-t border-line px-4 py-3"><AskCard call={mineAsk} /></div>}
       {over && call.did.length > 0 && <ul className="space-y-1 border-t border-line px-4 py-3 text-13 text-ink-strong">{call.did.map((d) => <li key={d} className="flex gap-2"><span className="text-good">✓</span>{d}</li>)}</ul>}

@@ -10,7 +10,64 @@ export type Known = [string, number][];
 type Line = [RegExp, string, KindName?];
 const w = (s: string) => new RegExp(`\\b(?:${s})\\b`, 'i');
 
+/** A business that's called after the place, and what one really gets there: nobody buys a gas station at the counter (Dec 27, real businesses). Asked before everything else, with how it works. */
+const PLACES: Line[] = [
+  [w('gas stations?|fuel stations?|truck stops?'), 'Fuel for six vans, a month 3400; Coffee and pastries for an office 45; Diesel for a school, six buses 2900; Inspection 37; Ice and drinks for a hall 120; Gas card for one driver, a month 280', 'shop'],
+  [w('recycling(?: centers?| yards?| company)?|scrap(?: metal)?(?: yards?)?'), 'Container, brought and picked up 480; Cardboard every week, a month 190; Old metal, a truckload 620; Old fridges, six of them 140; Paper of ten years, shredded 340; Cables and copper, weighed 260', 'out'],
+  [w('(?:boiler|heating|plumbing|furnace) parts'), 'Pump for a boiler 340; Thermostat 85; Ten radiators 1900; Valve, two inches 64; Order of a plumber, a month 780; Gaskets, a box 28', 'shop'],
+  [w('(?:security )?guards?|security(?: company| service)?'), 'Guard, one evening 240; One guard, five days 1650; Building, day and night, a month 14800; Two guards for a wedding 520; Cameras watched from the office, a month 380; Guard for a Sunday 290', 'shifts'],
+  [w('welding(?: shop)?|welders?'), 'Gate, fixed 180; Railing, ten feet 540; Stairs of steel, one floor 4200; Bed of a truck 780; We come to the site, half a day 480; Hitch for a trailer 240', 'order'],
+  [w('credit(?: repair)?'), 'One report, read and explained 120; Three mistakes taken off 480; Half a year, start to end 1450; Letter to a bank 90; A couple, both reports 1900; Looked over again after a year 75', 'cases'],
+  [w('tax relief|tax debts?'), 'Letter from the state, answered 380; Payment plan with the state 950; Five years that were never filed 3400; All the letters read 120; Small company, start to end 4800; Copies of old papers 45', 'cases'],
+  [w('(?:debt )?collections?(?: agency)?'), 'One open bill, paid in the end 240; Letter that works 85; Twenty open bills of a store 1450; Every month, an office 640; A plan in six parts 160; Somebody who moved, found 120', 'cases'],
+  [w('fire (?:extinguishers?|safety|protection)'), 'Eight of them, checked for the year 190; New one, on the wall 75; Whole school, 44 of them 980; Hood of a kitchen 380; Pipes of a building, tested 640; Paper for the town 45', 'out'],
+  [w('sidewalks?|curbs?'), 'Sidewalk, one house 2400; Cracks, fixed 340; Whole corner, 90 feet 8900; Letter from the town, taken care of 1450; Curb, ten feet 680; Ramp at the corner 2200', 'out'],
+  [w('(?:car |auto ?)parts|used parts|junk ?yards?'), 'Used door with the glass 180; Engine, 60,000 miles 1450; Four wheels 240; Mirror 45; Old car, picked up 350; Transmission 980', 'shop'],
+  [w('(?:garbage|waste|trash)(?: company| pick ?up| removal| management)?'), 'Garbage of a building, a month 780; Container for a store, a month 240; School, five days a week 1650; One extra pickup 160; Cardboard apart, a month 120; New bins, ten 390', 'out'],
+  [w('elevators?|escalators?'), 'Stuck between two floors, today 480; Looked after, a month 390; New motor 14500; Yearly test with the city 650; New doors, six floors 22800; New buttons and lights 3200', 'out'],
+  [w('scaffold\\w*'), 'Scaffold, one side, a month 780; Lift, one day 290; Whole building, a month 2900; One more week 180; Put up by us 640; Net and lights around it 420', 'rent'],
+  [w('asbestos(?: removal)?|lead (?:paint )?removal|abatement'), 'Basement pipes 3800; Floor tiles, one room 2400; Building, 12 apartments 46000; Test before the work 450; Air test after it 380; Boiler room 9200', 'out'],
+  [w('(?:fuel|heating) oil|oil company|propane(?: tanks?)?'), 'Oil, 200 gallons 780; Every month, all winter 640; Tank of a building, 1,000 gallons 3700; Burner cleaned for the winter 190; Ran out at night 950; Propane for a hall, two tanks 240', 'out'],
+  [w('stone ?yards?|stone supply|pavers?'), 'Slab for a kitchen 1450; Steps, five of them 1250; Pavers for a driveway, 12 pallets 5400; Cut to size, an hour 95; Wall stone, a pallet 480; Brought with a crane 380', 'shop'],
+  [w('(?:physical |occupational |speech )?therapy(?: centers?| agency| office)?'), 'First visit, an hour 180; One visit 95; Ten visits 850; Visit at home 160; Every week, a month 380; Papers for a school 35', 'in'],
+  [w('museums?|zoos?'), 'Family ticket 48; Class trip, 30 children 360; Group with a guide, 20 people 290; Birthday, two hours 380; Evening for an office 1450; Ticket for the year 120', 'in'],
+  [w('indoor play\\w*|play (?:centers?|places?|spaces?)|playgrounds? indoors'), 'One child, two hours 18; Birthday, 20 children 480; Class trip, 30 children 290; Card for ten visits 140; Whole place for one evening 780; Pizza and drinks 95', 'in'],
+  [w('senior centers?|adult day ?care'), 'A day with lunch 45; Every week, a month 160; Rides both ways, a week 60; Trip with the bus 35; Room for a birthday 180; Class on the computer 20', 'in'],
+  [w('marinas?|boat docks?'), 'Place for a boat, the summer 3200; One day 60; Winter, out of the water 1450; Motor looked after 380; Washed and waxed 290; Fuel for a weekend 190', 'rent'],
+  [w('vets?|veterinar\\w*|animal (?:hospital|clinic)'), 'Checkup, dog or cat 85; Shots for the year 140; Teeth cleaned 320; Today, without a time 160; Visit at a farm 240; Food, a big bag 58', 'in'],
+  [w('(?:car |ev )?charging stations?|car chargers?'), 'Charger for a garage 1450; Looked after, a month 120; Six chargers for an office 14800; Card reader on it 480; New cable 290; Ground dug and closed 2600', 'out'],
+  [w('atms?(?: machines?)?'), 'Machine, put in and filled 2400; Filled every week, a month 180; Two machines, one hall 4200; New screen 240; Moved to another store 320; Paper and service, a year 290', 'out'],
+  [w('billboards?|outdoor ads?'), 'Board by the exit, two weeks 1100; Billboard, four weeks 1850; Two boards on one road 3400; Drawing for it 380; Whole year 19800; Lit at night, on top 240', 'cases'],
+  [w('radio(?: stations?| shows?)?'), 'Thirty seconds, one week 480; Every morning, a month 1650; Talk of ten minutes 750; Recorded by us 180; Greeting before Yom Tov 220; Thanks at the end 290', 'cases'],
+  [w('(?:blood |medical )?lab(?:s|orator(?:y|ies))?(?: tests?)?|blood tests?'), 'One person, this morning 45; We come to your home 95; Office of 20 people 900; Papers for a school 35; Every month, a residence 640; Copy for the doctor 10', 'in'],
+  [w('cemeter(?:y|ies)'), 'Care for one place, a year 240; Stone cleaned and set straight 320; Care for a family, six places 980; Papers for a place 85; Flowers in spring 60; Road and gate, one section 4200', 'cases'],
+  [w('dance studios?|dance'), 'First lesson, to try 25; Ten lessons 320; Group of twelve, a season 1450; Alone, one hour 60; Two sisters 95; Room for an afternoon 180', 'class'],
+  [w('golf(?: courses?)?'), 'One morning 65; Ten mornings 540; Office day, 40 people 4200; Teacher, one hour 85; Cart 25; Whole season 1900', 'in'],
+  [w('restaurant suppl(?:y|ies)|kitchen equipment|restaurant equipment'), 'Fridge with two doors 2850; Plates, 200 of them 780; Pots and pans, a new kitchen 1900; Trays and boxes, a month 420; Oven, six burners 3400; Steel table 340', 'shop'],
+  [w('thrift(?: stores?)?|second ?hand'), 'Winter coats, three 60; Table and four chairs 140; Suits for a whole family 120; Dishes, a whole set 45; Stroller, like new 55; Books, a box 20', 'shop'],
+  [w('winer(?:y|ies)|wines?'), 'Red, a case of twelve 264; Grape juice, a case 72; Order for a hall, 20 cases 4200; Gift box, two bottles 58; Four kinds, to try 35; Order for a store, a month 1900', 'shop'],
+  [w('coffee roaster\\w*|coffee roasting|coffee beans'), 'Coffee, five pounds 78; An office, every month 140; Order for a store, 40 bags 520; Bags with your name 640; Grinder 290; Three kinds, to try 24', 'shop'],
+  [w('optical|optician|eye ?(?:wear|glasses)|glasses'), 'Frame with lenses 285; Glasses for a child 145; Lenses for near and far 260; Sunglasses, made for your eyes 240; Contact lenses, three months 95; Two pairs, one family 390', 'shop'],
+  [w('sporting goods|camping(?: gear)?|outdoor gear'), 'Bike for a boy 180; Tent for six 240; Shirts for a camp, 50 480; Scooter 78; Basketball stand 340; Sleeping bag 68', 'shop'],
+  [w('housewares?|home goods|kitchenware'), 'Pots, a whole set 190; Towels, set of six 42; Everything for a new kitchen 640; Tablecloth, 12 feet 85; Gift for a couple, wrapped 95; Hot water urn 95', 'shop'],
+  [w('hotels?|motels?|inns?|guest ?houses?'), 'Room, one night 145; Two rooms for a family 270; Twenty rooms for a wedding 2700; A week, with breakfast 920; Hall for one evening 1800; Crib and one more bed 25', 'rent'],
+  [w('convenience|convenience stores?|mini ?markets?|corner stores?|bodegas?'), 'Coffee and pastries for an office 45; Drinks for a camp, 40 cases 460; Snacks for a school, a month 380; Ice, ten bags 35; Sandwiches for ten 95; Account of a building crew, a month 240', 'shop'],
+  [w('garden centers?|plant nursery'), 'Evergreen, planted 135; Flowers, six trays 160; Topsoil, ten yards 580; Hedge, 40 feet 1450; Mower 420; Table with six chairs, outside 780', 'shop'],
+  [w('farms?'), 'Vegetables for the week, a box 38; Eggs, 30 dozen 135; Order for a restaurant, a week 340; Class trip, 30 children 360; Pumpkins, a crate 90; Milk, ten gallons 65', 'shop'],
+];
+/** What the place is called, and nothing done with it: who repairs elevators or builds farms said something else. */
+export const placeOf = (h: Said): Line | undefined => (/^(?:do|sell|buy|person)$/.test(h.verb) || (h.verb === 'fix' && /^credit$/i.test(h.thing)) || (h.verb === 'put in' && /^elevators?$/i.test(h.thing)) ? PLACES.find(([re]) => { const m = h.thing.match(re); return !!m && m[0].length > h.thing.length * 0.55; }) : undefined);
+
 const SELL: Line[] = [
+  [w('(?:kitchen )?cabinets?|vanit(?:y|ies)'), 'Kitchen, twelve cabinets 7800; Vanity for a bathroom 640; Closet, one wall 2900; 24 kitchens for a builder 142000; Doors and drawers only 2400; Sample door 45'],
+  [w('windows?'), 'Window, made to size 390; Ten windows, one house 4100; Glass door to the yard 1850; Windows for 24 apartments 46000; New glass in the frame 160; Screens, six of them 210'],
+  [w('electronics?|computers?|laptops?|cameras?(?= store)'), 'Camera with a lens 1250; Laptop 780; Speaker 180; Headphones 85; Printer 240; Five phones for an office 520'],
+  [w('discount|variety|dollar'), 'Pan 16; Everything for a new kitchen 145; School things for one child 38; Prizes, 100 pieces 145; Folding chairs, ten 190; Towels, six 32'],
+  [w('pets?|aquariums?'), 'Fish tank with a light 180; Dog food, a big bag 58; Bird with a cage 145; Filter 46; Bed for a dog 48; Food, brought every month 65'],
+  [w('plastics?'), 'Bags, 10,000 1250; Boxes with lids, 500 780; Order for a brand, 20,000 pieces 5400; Samples 40; Rolls of wrap, a pallet 960; Mold for a new piece 3400'],
+  [w('concrete|cement'), 'Concrete, one truck 1650; Sidewalk, half a truck 890; Foundation, eight trucks 12800; Blocks, a pallet 340; Pump for the day 980; Sunday morning, on top 250'],
+  [w('asphalt|blacktop'), 'Asphalt, a truckload 1450; Cold mix, ten bags 160; Parking lot, 90 tons 8600; Brought by seven in the morning 240; School yard, 40 tons 3900; Stone under it, a load 620'],
+  [w('(?:box |tow |semi |dump )?trucks'), 'Box truck, used 26500; Truck with a lift gate 38900; Three trucks, one company 92000; Looked over before you buy 180; Tow truck 64000; Old one, we buy it 8500'],
   [w('phone (?:numbers?|lines?|systems?)|voip(?: lines?)?'), 'New number, a month 15; Phones for an office, a month 190; Ten lines, a month 240; Old number moved over 25; Desk phone 95; Menu that answers the calls 60'],
   [w('hearing aids?'), 'Hearing aid, one side 1400; Hearing aids, both sides 2700; Small one that nobody sees 3400; Batteries for a year 60; New tube, cleaned 35; Telephone that rings loud 120'],
   [w('diamonds?|gemstones?|pearls?'), 'Diamond, half a carat 1400; Diamond, one carat 4800; Pair for earrings 2600; Papers with it 120; Ring, made around it 1900; Old one, we buy it 900'],
@@ -207,6 +264,7 @@ const TEACH: Line[] = [
   [w('chess|languages?|yiddish|hebrew|spanish|english|math|reading|art|drawing|painting|pottery|sewing|cooking|baking|piano|guitar|violin|drums?|music'), 'First lesson, to try 25; Ten lessons 420; Group of six, a season 890; Alone, one hour 60; Two brothers 95; Books and what you need 45', 'class'],
 ];
 const RENT: Line[] = [
+  [w('uniforms?|linens?'), 'Uniforms for ten people, a week 95; Aprons and towels, a week 68; Kitchen of a hall, a month 480; Names on them 60; Rugs by the door, a month 75; New sizes 40'],
   [w('parking(?: lots?| garage| spots?)?'), 'Spot for a month 160; Night spot, a month 95; Bus for a week 280; Two spots, one family 290; Ten spots for an office 1450; One day 20'],
   [w('tents?|chairs?|tables?|party'), 'Fifty chairs and six tables 280; Tent, 20 by 40 890; Tent with a floor and heat 2400; Two hundred chairs 540; Tablecloths, 20 190; Put up and taken down 260'],
   [w('bounce ?houses?|inflatables?|slides?'), 'Bounce house, one day 240; Water slide 380; Two of them, a school 620; Generator with it 75; Man who watches 160; One more day 120'],
@@ -227,6 +285,7 @@ const find = (l: Line[], t: string) => l.find(([re]) => re.test(t));
 /** What people of this trade would know. `kind`: only when his own words didn't say it ("violins"). */
 export function knownOf(h: Said, kind?: KindName): { lines: Known; kind?: KindName } | undefined {
   const t = h.thing, on = (l: Line[], k: KindName) => { const x = find(l, t); return x && { lines: read(x[1]), kind: x[2] ?? k }; };
+  const place = placeOf(h); if (place) return { lines: read(place[1]), kind: place[2] };
   if (h.verb === 'clean' || h.verb === 'test') return undefined;
   if (h.verb === 'fix') return on(FIX, 'order'); if (h.verb === 'rent' || kind === 'rent') return on(RENT, 'rent'); if (h.verb === 'teach') return on(TEACH, 'class');
   if (kind === 'order' && h.verb === 'sell') return on(MAKE, 'order') ?? on(SELL, 'order'); if (h.verb === 'person' || h.verb === 'put in' || h.verb === 'write') return on(DO, 'cases');
