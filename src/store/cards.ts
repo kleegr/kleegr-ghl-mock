@@ -124,7 +124,7 @@ export function cardsFor(data: CardData, was?: CardsData, /** It does something 
   const usual: SmartTag[] = [
     { id: URGENT, name: 'Urgent', color: 'red', on: true, any: true, rules: [{ field: 'urgent', op: 'is', value: ['yes'] }, { field: 'late', op: 'is', value: ['yes'] }] },
     { id: 'label_long', name: 'Standing {days} days', color: 'orange', on: true, rules: [{ field: 'days', op: 'min', value: [String(days)] }, open] },
-    { id: 'label_big', name: `Over $${limit.toLocaleString('en-US')}`, color: 'purple', on: true, rules: [{ field: 'value', op: 'more', value: [String(limit)] }] },
+    { id: 'label_big', name: `Over $${limit.toLocaleString('en-US')}`, color: 'purple', on: true, rules: [{ field: 'value', op: 'more', value: [String(limit)] }, /* another board has other sums */ ...(main && data.pipelines.length > 3 ? [{ field: 'pipeline', op: 'is', value: [main.id] } as Cond] : [])] },
   ];
   const look: CardLook = { id: 'card', fields: fieldsFor(seeds, x0), shape: 'default', signs: SIGNS, face: true }, view: BoardView = { id: 'now', pipeline: main?.id ?? '', list: FIRST, words: '', table: false };
   if (!was || !was.smartTags.length) return { opportunities, smartTags: usual, dealLists: [first()], cardLook: [look], boardView: [view] };
