@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import { useVisitor, type Demo, type Hands, type Person, type Scene } from '../index';
 import type { ID } from '@/types';
+import { mine } from './his';
 
 export type Kind = 'customer' | 'boss' | 'office' | 'site' | 'store' | 'van' | 'bills';
 export interface Who extends Person { kind: Kind; /** One line under the name: "No prices, only the work". */ sees: string; user?: ID; contact?: ID; /** The store, the job it's about. */ place?: string }
@@ -42,7 +43,7 @@ export const useFree = () => { const held = useVisitor((s) => s.held), through =
 export const toType = (): { scene: string; text: string } | undefined => { const c = get().now, a = next(); if (!c || !a || people(c).get(a.who) !== 'customer') return undefined; const text = a.types ?? (a === c.acts[0] ? c.first : ''); return text ? { scene: a.id, text } : undefined; };
 const people = (c: Case) => new Map(c.people.map((p) => [p.id, p.kind]));
 export const play = {
-  begin(c: Case): void { if (get().now === c) return; set({ ...none(), now: c, at: c.people[0].id }); c.begin(); },
+  begin(c: Case): void { if (get().now === c) return; mine.id = c.people.find((p) => p.kind === 'customer')?.contact; set({ ...none(), now: c, at: c.people[0].id }); c.begin(); },
   again(): void { const c = get().now; if (c) { set({ ...none(), now: c, at: c.people[0].id }); c.begin(); } },
   /** The button of this scene, by a finger or by the visit. Only the one whose turn it is does something. */
   press(scene: string, yes = true): void {
