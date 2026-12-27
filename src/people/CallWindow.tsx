@@ -32,7 +32,7 @@ export function CallWindow({ className }: { className?: string }) {
         {[...call.lines, ...(call.now ? [call.now] : [])].map((l, i) => <div key={i} className={cx('flex', l.who === 'us' ? 'justify-end' : 'justify-start')}><p className={cx('max-w-[86%] rounded px-3 py-1.5 text-sm text-ink', l.who === 'us' ? 'bg-[#e4ebfb]' : 'bg-surface-behind')}><span className="block text-11 text-ink-gray">{l.who === 'us' ? (ai ? 'AI on the phone' : 'You') : contact.firstName || name}</span>{l.text}</p></div>)}
         {!call.lines.length && !call.now && <p className="py-6 text-center text-13 text-ink-gray">{call.state === 'rings' ? 'It rings...' : call.voice ? 'Talk, it\'s live' : '...'}</p>}
       </div>}
-      {(his || offer.length > 0) && <div className={cx('flex shrink-0 flex-col gap-1.5 border-t border-line px-4 pt-3', his && 'min-h-[142px]')}>{offer.map((o) => <button type="button" key={o} onClick={() => void talk(o)} className="line-clamp-2 min-h-[36px] shrink-0 rounded-lg border border-brand-line bg-surface px-3 py-1.5 text-left text-13 leading-[18px] text-brand-link hover:bg-brand-soft">{o}</button>)}</div>}
+      {(his || offer.length > 0) && <div className={cx('flex shrink-0 flex-col gap-1.5 border-t border-line px-4 pt-3', his && 'min-h-[148px]')}>{offer.map((o) => <button type="button" key={o} onClick={() => void talk(o)} className="line-clamp-2 min-h-[36px] shrink-0 rounded-lg border border-brand-line bg-surface px-3 py-1.5 text-left text-13 leading-[18px] text-brand-link hover:bg-brand-soft">{o}</button>)}</div>}
       {his && <form className={cx('flex shrink-0 gap-2 px-4 pt-2', wait)} onSubmit={(e) => { e.preventDefault(); void talk(t); setT(''); }}><input className="field" aria-label="Say something" placeholder="Say something" value={t} onChange={(e) => setT(e.target.value)} /><button type="submit" aria-label="Say it" className="grid h-8 w-9 shrink-0 place-items-center rounded bg-brand text-white"><Send size={15} /></button></form>}
       {pad && <Keys />}
       {note !== null && <form className="flex gap-2 px-4 pt-3" onSubmit={(e) => { e.preventDefault(); if (note.trim()) addNote(contact.id, note); setNote(null); }}><input autoFocus className="field" aria-label="Note" placeholder="Note about this call" value={note} onChange={(e) => setNote(e.target.value)} /><button type="submit" className="h-8 rounded bg-brand px-3 text-13 font-semibold text-white">Save</button></form>}
@@ -51,7 +51,7 @@ export function CallWindow({ className }: { className?: string }) {
 
 /** All of Kleegr stands on the glass: a call stands in it, where the real one has its phone, at the top right under the sign. Beside the page it would lie outside of what he sees. */
 export function CallInside() {
-  const call = useCall((s) => s.call), { pathname } = useLocation(); if (!call || (call.wa && pathname === '/whatsapp')) return null;
+  const call = useCall((s) => s.call), { pathname } = useLocation(), at = useRef(pathname); useEffect(() => { if (at.current === pathname) return; at.current = pathname; if (useCall.getState().call?.state === 'over') useCall.setState({ call: null, open: false }); }, [pathname]); /* he went on: a call that's over doesn't go along */ if (!call || (call.wa && pathname === '/whatsapp')) return null;
   return <div className="pointer-events-none fixed right-4 top-[56px] z-50 flex max-h-[calc(80%-60px)] flex-col" style={{ zoom: 1.2 }}><CallWindow className="pointer-events-auto max-h-full" /></div>;
 }
 
