@@ -3,6 +3,7 @@
  * thing (`ask` on the card), and rare words count more than common ones. `node scripts/check-know.mjs`.
  */
 import { about } from './about';
+import { ASKS, NOUNS, WISH } from './nouns';
 
 export interface Card { id: string; page: string; name: string; say: string; what: string; good: string; how: string; limits: string; /** yes = there today, first = something of his has to be done before, switch = our team switches it on, plan = an extra on some plans, soon = not for everybody yet, build = our team builds it, no = isn't there */ has: 'yes' | 'first' | 'switch' | 'plan' | 'soon' | 'build' | 'no'; at: string; show: string[]; ask: string }
 
@@ -25,8 +26,8 @@ export function finder(all: Card[]): Finder {
   const rare = (w: string) => Math.log(1 + all.length / ((n.get(w) ?? 0) + 0.5)), sum = (x: Iterable<string>) => { let s = 0; for (const w of x) s += rare(w); return s; };
   const by = new Map(all.map((c) => [c.id, c]));
   return { all, card: (id) => by.get(id), find(words, k = 5, near = '') {
-    const q = [...new Set(bits(words))].filter((w) => n.has(w)), push = about(words); if (THEIRS.test(words)) { push.set('program.unknown', 1.6); push.set('kleegr.move-over', Math.max(push.get('kleegr.move-over') ?? 0, 1.1)); }
-    if (!q.length && !push.size) return []; const cap = Math.max(7, Math.min(sum(q), 18)); // a long story: only a part of it can be about the thing
+    const q = [...new Set(bits(words))].filter((w) => n.has(w)), push = about(words), short = ASKS.test(words) && words.split(/\s+/).length < 17 && !/\b(?:when(?:ever)?|if|as soon as)\b.{6}/i.test(words.slice(12)); if (short) for (const [r, ids] of NOUNS) if (r.test(words)) ids.split(' ').forEach((id, i) => push.set(id, Math.max(push.get(id) ?? 0, 1.3 - i * 0.25))); if (WISH.test(words) && !/^\W*(?:how|where|what|why|who) /i.test(words) && words.split(/\s+/).length > 3) push.set('rule.any', 0.95); if (THEIRS.test(words)) { push.set('program.unknown', 1.6); push.set('kleegr.move-over', Math.max(push.get('kleegr.move-over') ?? 0, 1.1)); }
+    if (!q.length && !push.size) return []; const cap = Math.max(short ? 4.5 : 7, Math.min(sum(q), 18)); // a long story: only a part of it can be about the thing
     const has = (set: Set<string>) => Math.min(1, sum(q.filter((w) => set.has(w))) / cap);
     return l.map((x) => { let way = 0; for (const y of x.ways) { const s = sum(q.filter((w) => y.has(w))); if (s) way = Math.max(way, s / sum(y) * Math.min(1, s / 6)); }
       const s = way * 0.3 + has(x.asks) * 0.9 + has(x.name) * 0.45 + has(x.main) * 0.4 + has(x.rest) * 0.12 + (push.get(x.c.id) ?? 0); return { c: x.c, s: s > 0.28 && near && near.split(' ').includes(x.c.id.split('.')[0]) ? s + 0.3 : s }; }).filter((x) => x.s > 0.28).sort((a, b) => b.s - a.s).slice(0, k); } };
