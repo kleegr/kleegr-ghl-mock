@@ -65,10 +65,10 @@ function watch(): () => void {
   frame = requestAnimationFrame(step); return () => { cancelAnimationFrame(frame); off(); };
 }
 
-export const light: Light = {
+const living: Light = {
   mount(b) {
     box = b; b.replaceChildren(); const c = doc!.createElement('canvas'); b.append(c); zoom = as(); body = new Body({ host: b, canvas: c, rect, line: false, who: () => (finger && performance.now() - finger.t < 2600 ? { x: Math.max(-1, Math.min(1, (finger.x / zoom - spot.x) / (innerWidth * .4))), y: Math.max(-1, Math.min(1, (finger.y / zoom - spot.y) / (innerHeight * .28))) } : who()), size: () => [b.clientWidth || innerWidth, b.clientHeight || innerHeight] });
-    body.places({ home: () => mine ?? spot, side: () => mine ?? spot }); void body.home(); body.prepare(); stood = !inIt(); const seen = (e: PointerEvent) => { finger = { x: e.clientX, y: e.clientY, t: performance.now() }; }, end = watch(); addEventListener('pointerdown', seen, true); addEventListener('pointermove', seen, true); light.is(now);
+    body.places({ home: () => mine ?? spot, side: () => mine ?? spot }); void body.home(); body.prepare(); stood = !inIt(); const seen = (e: PointerEvent) => { finger = { x: e.clientX, y: e.clientY, t: performance.now() }; }, end = watch(); addEventListener('pointerdown', seen, true); addEventListener('pointermove', seen, true); living.is(now);
     return () => { end(); removeEventListener('pointerdown', seen, true); removeEventListener('pointermove', seen, true); body?.end(); body = null; box = null; b.replaceChildren(); };
   },
   place(s) { spot = s; },
@@ -85,4 +85,8 @@ export const light: Light = {
   async make(e) { await body?.make(e); }, async send(a, b, c) { await body?.send(a, b, c); }, from(e) { source = e ? { e, t: performance.now() } : null; }, async openAt(e) { turn++; if (body) await sure(body.open(e, { stay: true })); }, async closeAt(e) { turn++; if (body) await sure(body.close(e)); },
   async go(p) { mine = p; if (body) await sure(body.go(null)); }, async air() { turn++; if (body) await sure(body.air()); }, get state() { return body?.state ?? null; },
 };
+/** A version may bring its own guide (src/versions): what it can do itself goes to it, by everybody who calls `light`, the acts too; what it can't, stays without effect. */
+let other: Partial<Light> | null = null;
+export const guides = (g?: Partial<Light>): void => { other = g ?? null; };
+export const light: Light = new Proxy(living, { get: (t, k) => { const o = other as Record<PropertyKey, unknown> | null; return o && k in o ? o[k] : (t as unknown as Record<PropertyKey, unknown>)[k]; } });
 if (typeof window !== 'undefined') Object.assign(window, { klLight: light });
