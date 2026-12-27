@@ -2,6 +2,7 @@
  * Opportunities. One sheet of paper: the pipeline and the buttons on top, the
  * saved lists, the filters, then the board or the table.
  */
+import { useHides } from '@/agents/small';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronsUpDown, Download, EllipsisVertical, Filter, LayoutGrid, List, PanelsTopLeft, Pencil, Plus, RefreshCw, Search, Settings, Trash2, Upload, X, Check } from 'lucide-react';
 import type { ID, Opportunity } from '@/types';
@@ -48,7 +49,7 @@ export function Opportunities() {
   const [menu, setMenu] = useState<Menu>(null), [ask, setAsk] = useState(false);
 
   const view = s.boardView[0], { words, table } = view, look = s.cardLook[0], facts = factsOf(s), setPipelineId = (pipeline: ID) => s.setBoard({ pipeline });
-  const pipeline = s.pipelines.find((p) => p.id === view.pipeline) ?? s.pipelines[0], lists = s.dealLists, list = lists.find((l) => l.id === view.list) ?? lists[0];
+  const hides = useHides(), pipeline = s.pipelines.find((p) => p.id === view.pipeline) ?? s.pipelines.find((p) => !hides.includes(p.id)) ?? s.pipelines[0], lists = s.dealLists, list = lists.find((l) => l.id === view.list) ?? lists[0];
   const change = (patch: Partial<DealList>) => s.changeDealList(list.id, patch), filter = (conds: Filters['conds']) => change({ filters: { ...list.filters, conds } });
   const here = useMemo(() => s.opportunities.filter((o) => o.pipelineId === pipeline?.id), [s.opportunities, pipeline?.id]);
   const deals = useMemo(() => pick(here, list.filters, list.sort, words, facts), [here, list, words, facts]);
@@ -92,7 +93,7 @@ export function Opportunities() {
                 <button onClick={press('pipeline')} title={`Pipeline - ${pipeline.name}`} aria-haspopup="listbox" aria-expanded={menu === 'pipeline'} className="flex h-7 w-64 items-center justify-between gap-2 rounded border border-line-strong bg-surface px-3 text-base text-ink hover:border-ink-subtle"><span className="truncate">{pipeline.name}</span><ChevronDown size={16} className="shrink-0 text-ink-gray" /></button>
                 {menu === 'pipeline' && (
                   <span role="listbox" className={cx(pop, 'left-0 max-h-80 w-64 overflow-y-auto !rounded [&>button]:!h-[34px]')}>
-                    {s.pipelines.map((p) => <button key={p.id} data-id={p.id} role="option" aria-selected={p.id === pipeline.id} onClick={() => { setPipelineId(p.id); setChosen([]); setMenu(null); }} className={cx(row, p.id === pipeline.id && 'bg-[#f2f4f7]')}><span className="flex-1 truncate">{p.name}</span>{p.id === pipeline.id && <Check size={16} className="text-brand" />}</button>)}
+                    {s.pipelines.filter((p) => p.id === pipeline.id || !hides.includes(p.id)).map((p) => <button key={p.id} data-id={p.id} role="option" aria-selected={p.id === pipeline.id} onClick={() => { setPipelineId(p.id); setChosen([]); setMenu(null); }} className={cx(row, p.id === pipeline.id && 'bg-[#f2f4f7]')}><span className="flex-1 truncate">{p.name}</span>{p.id === pipeline.id && <Check size={16} className="text-brand" />}</button>)}
                     <button onClick={() => { setMenu(null); setSide('pipeline'); }} className={cx(row, 'font-medium text-brand-link')}><Plus size={16} />New pipeline</button>
                   </span>
                 )}
