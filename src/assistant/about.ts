@@ -17,6 +17,9 @@ export function offerOf(said: string): string {
   for (const o of x.offers) { const b = bag(`${o.say} ${o.does}`), n = [...b].filter((y) => w.has(y) && !PLAINDAY.test(y)).length, q = n / Math.min(b.size, 8); if (n >= 2 && q >= 0.36 && q > score) { score = q; best = o.say; } }
   return best;
 }
+/** "Look, that's your calendar": a page of the menu, by its name, when he points there with his words. Nothing that only sounds like one. */
+const POINTS = /\b(?:here(?:'s| is| are|'re)|this is|that(?:'s| is)|these are|those are|look at|see|check|lands? (?:right )?(?:in|on)|goes? (?:right |straight )?(?:in|into|to)|stands? (?:right )?(?:in|on)|right (?:in|on)|up there (?:in|on)|up in|open(?:s|ing)?(?: up)?|over (?:in|to)) (?:your|the|our) (?:own |whole |new )?(calendar|inbox|conversations|contacts|pipeline|opportunities|invoices|payments|automations|workflows|reviews|reputation|tasks|dashboard|reports|reporting|contracts|documents|website|forms|campaigns|whatsapp)\b(?! (?:text|message|number|link|reminder|by itself))/gi;
+export const pointed = (said: string): string => [...said.matchAll(POINTS)].pop()?.[1].toLowerCase() ?? '';
 /** The page that shows what was just said, or null when it's only talk. */
 export function pageOf(said: string, s: Store): About | null {
   const x = nowIndustry(), special = x?.special.view ? '/special' : '', list = (many: string) => s.lists.find((l) => l.many.toLowerCase() === many.toLowerCase() || l.id === many), own = new Set(x ? Object.values(x.special.uses) : []);
