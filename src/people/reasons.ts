@@ -6,6 +6,7 @@
 import type { Contact, ID, ListField, OwnList } from '@/types';
 import { DAY as LONG, startOfDay } from '@/data/hours';
 import { withUs } from '@/data/answers';
+import { saysFor } from '@/channels/says';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
 import { talkWith } from './live';
@@ -54,6 +55,7 @@ export function reasonsFor(c: Contact, about = ''): Reason[] {
   const next = ours ? undefined : s.appointments.filter((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime))[0]; if (next) l.push({ n: 9, about: `the visit ${spoken(next.startTime)}`, say: `you're with us ${spoken(next.startTime)}. Can you confirm that?` });
   const last = talkWith(c.id).filter((m) => !m.event).slice(-1)[0]; if (last?.direction === 'inbound' && last.channel === 'call') l.push({ n: 6, about: 'the missed call', say: 'you called us. What can we do for you?' }); else if (last?.direction === 'inbound' && /\?/.test(last.body)) l.push({ n: 6.5, about: 'the message', say: 'I got your message, so I\'m calling. What can we do for you?' });
   l.sort((a, b) => a.n - b.n); const seen = new Set<string>(), out = l.filter((x) => !seen.has(x.about) && seen.add(x.about)).map(({ about: a, say }) => ({ about: a, say }));
+  const says = about.trim() ? saysFor(about) : undefined; if (says) { out.unshift({ about: `"${says}"`, say: says }); return out; } /* he said what to ask, or what to tell: that comes first, as a sentence */
   if (about.trim() && !out.some((x) => about.toLowerCase().split(/\W+/).filter((y) => y.length > 4).some((y) => x.say.toLowerCase().includes(y)))) out.splice(out[0] && l[0].n < 5 ? 1 : 0, 0, { about: low(about.trim()), say: /[.?!]$/.test(about.trim()) || about.split(' ').length > 5 ? `${low(about.trim())}${/[.?!]$/.test(about.trim()) ? '' : '.'}` : `it's about ${low(about.trim())}.` });
   return out;
 }

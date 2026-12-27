@@ -114,3 +114,6 @@ body {
 .bit-up { animation: bit-up .6s ease-out; }
 .bit-side { animation: bit-side .6s ease-out; }
 .bit-grow { animation: bit-grow .5s ease-out; }
+
+/* a finger has no "over it": what shows only under a mouse stands there from the start */
+@media (hover: none) { .group-hover\:opacity-100 { opacity: 1; } }
