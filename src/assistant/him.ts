@@ -10,6 +10,10 @@ import { nowIndustry } from '@/store/industry';
 import { bestOf } from '@/visit/best';
 import { more } from '@/shows/list';
 import { pick } from '@/shows/pick';
+import { director, useDirector } from '@/director/director';
+import { cueOf } from './along';
+import { facts } from './plan';
+import { steers } from './steers';
 import { player } from '@/shows/play';
 import { useStage } from '@/shows/stage';
 import '@/know'; // what he knows about all of Kleegr, it gives itself to ./cards
@@ -151,7 +155,7 @@ class Him {
     const t = this.t; if (!t) return; const at = now(), k = this.pace, x = t.times, on = t.line.on; there().klSee?.busy(on && (this.at.is === 'talks' || at - Math.max(x.he, x.you) < 15_000)); const v = t.get(); if (v.state !== this.was || Sounds.playing !== this.sounded) { this.was = v.state; this.sounded = Sounds.playing; if (!this.sounded) this.line = ''; this.draw(); }
     if (!on || this.busy || v.call) { if (!on && !this.busy && this.overAt > 0 && at - this.overAt > (this.goneAt ? 12_000 : 60_000) * k && t.memory.turns.length) this.fresh(); return; }
     if (this.noisyAt !== this.opened && !t.line.paper && noisy()) { this.noisyAt = this.opened; t.line.know(NOISE); this.log('it is loud here'); }
-    const last = Math.max(x.he, x.finger); if (last !== this.stepOf) { this.stepOf = last; this.step = 0; } if (x.busy || t.line.level() > 0.04 || Sounds.playing || there().klStage?.on || document.documentElement.classList.contains('fr-signs')) this.said = at; const quiet = at - Math.max(this.said, x.he, x.you, x.did, x.finger, this.opened);
+    const last = Math.max(x.he, x.finger); if (last !== this.stepOf) { this.stepOf = last; this.step = 0; } this.learns(); const s_ = useDirector.getState(), shows = /^(?:plays|asks)$/.test(s_.state) && !/^(?:idle|hello)?$/.test(s_.act); if (s_.ask) this.asksFor = { key: s_.ask.key, at }; if (shows && this.goneAt && at - this.goneAt > 8000 * k) { this.over('left'); return; } if (shows || x.busy || t.line.level() > 0.04 || Sounds.playing || there().klStage?.on || document.documentElement.classList.contains('fr-signs')) this.said = at; const quiet = at - Math.max(this.said, x.he, x.you, x.did, x.finger, this.opened);
     if (this.goneAt && quiet > 2500 * k && at - this.goneAt > 4000 * k) { this.over('left'); return; }
     if (x.he && x.you > x.he && BYE.test(this.lastHe()) && quiet > 3000 * k) { this.over('bye'); return; }
     if (!t.line.paper && at - this.opened > (t.line.max - 75) * 1000 && quiet > 1200 * k) { this.log('a new line takes over'); void this.wakes(); return; }
@@ -167,7 +171,7 @@ class Him {
   /** The talk is over. The line closes, he stays. */
   private over(why: string): void { this.log('over', why); if (why === 'quiet' || why === 'nobody') void Sounds.say('bye'); this.overAt = now(); this.why = this.note = this.line = ''; clearTimeout(this.again); const t = this.t!; t.rest(); if (t.line.paper && this.live) t.line = this.live; this.draw(); }
   /** Whoever comes next is somebody new. */
-  private fresh(): void { this.log('fresh'); this.used.clear(); this.firsts = this.step = 0; this.line = this.note = this.why = ''; this.overAt = -1e9; this.many = false; this.t?.next(); if (this.t) { this.t.next_ = { at: -1e9, asks: [] }; this.t.brought.clear(); if (this.t.lead) (this.t.lead as { chats?: boolean }).chats = true; } }
+  private fresh(): void { this.log('fresh'); if (this.t) this.t.spokeAll = ''; /* a whole day of talking would fill it, and then nobody finds the newest words in it */ this.used.clear(); this.firsts = this.step = 0; this.line = this.note = this.why = ''; this.overAt = -1e9; this.many = false; this.t?.next(); if (this.t) { this.t.next_ = { at: -1e9, asks: [] }; this.t.brought.clear(); if (this.t.lead) (this.t.lead as { chats?: boolean }).chats = true; } }
 
   // ── he says what a show does while he points at it (SHOWS.md) ──
   private shows(left: number): void { const s = there().klStage; if (!s) { if (left && this.t) setTimeout(() => this.shows(left - 1), 500); return; } s.voice({ say: (l) => this.says(l), hush: () => { this.t?.line.hush(true); setTimeout(() => this.t?.line.hush(false), 400); } }); }
@@ -176,6 +180,24 @@ class Him {
     const t = this.t, w = line.trim(), n = w.split(/\s+/).length; if (!t || !w) return; if (!t.line.on || t.line.paper || t.line.sleeps) { if (t.line.on && t.line.paper) t.line.tell(w); else { this.line = w; this.draw(); } await pause(Math.min(6000, 700 + n * 300) * this.pace); return; }
     const from = t.spokeAll.length, words = w.toLowerCase().match(/[a-z0-9']+/g) ?? [], end = words.slice(-2), t0 = now(), most = (3200 + n * 430) * this.pace; t.line.rule(`[show] Say this right now, word for word, and nothing else: "${w}"`);
     for (let calm = 0; now() - t0 < most;) { await pause(60); if (!t.line.on || t.times.he > t0) return; const heard = t.spokeAll.slice(from).toLowerCase(), all = end.every((y) => heard.includes(y)) && (heard.match(/[a-z0-9']+/g)?.length ?? 0) >= words.length * 0.7; if (all && t.line.level() < 0.04) { if (++calm > 3) return; } else calm = 0; }
+  }
+  /** Everything it said since the page opened, heard or read: whoever builds brings a piece in when its name comes (along.ts). */
+  selfSaid(): string { return this.t?.spokeAll ?? ''; }
+  /** A thought of the show (director/wire.ts), in its own words. Over when the last word was heard, or in the same moment when somebody talks. `back`: it answered him in between, and goes back to there. */
+  async tells(thought: string, o: { back?: string; act?: string } = {}): Promise<void> {
+    const t = this.t, w = thought.trim(), t00 = now(); if (!t || !w) return; const mute = () => !t.line.on || !!t.line.paper || !!t.line.sleeps; if (mute()) { /* to read, sentence after sentence */ for (const x of cueOf(w) ? w.split(/(?<=[.!?]"?)\s+/) : [o.back ? `Back to ${o.back.toLowerCase()}. ${w}` : w]) { t.spokeAll += ` ${x}`; await this.says(x); if (t.times.he > t00 || (t.line.on && !t.line.paper)) return; } return; }
+    const t0 = now(), over = () => mute() || t.times.he > t0, ends = async () => { if (t.times.he > t0) await pause(1200 * this.pace); /* somebody talks: the director stands still in a moment, and until then this isn't through, else the next stop would begin under his words */ }; for (let calm = 0; calm < 4 && now() - t0 < 6000 * this.pace;) { await pause(60); if (over()) return ends(); calm = t.line.level() > 0.04 ? 0 : calm + 1; } /* never into its own sentence: what it's saying is said first */
+    if (now() - this.opened > (t.line.max - 60) * 1000 && !this.busy) { this.log('a new line takes over'); await this.wakes(); if (over()) return ends(); }
+    const long = cueOf(w), from = t.spokeAll.length, n = long?.words ?? w.split(/\s+/).length, t1 = now(), said = () => t.spokeAll.slice(from).match(/[A-Za-z0-9']+/g)?.length ?? 0, how = /\?\s*$/.test(w) ? 'Ask this now, in your own few words, and then wait' : 'Say this now, in your own words, one or two short sentences, with no question behind it';
+    t.line.rule(long ? (o.back ? long.cue.replace('[show] ', `[show] You two are through with that. Lead back with three or four natural words, it goes on with: ${o.back}. Then: `) : long.cue) : o.back ? `[show] You two are through with that. Lead back with three or four natural words, it goes on with: ${o.back}. Then: ${how}: "${w}"` : `[show] ${how}: "${w}"`);
+    /* a long one breathes between two sentences: it's over when most of it was said and it's quiet for a moment */ const least = long ? n * 0.6 : Math.min(4, n), rest = long ? 900 : 420; let last = 0, grew = t1; for (let calm = 0; now() - t1 < (5000 + n * 620) * this.pace;) { await pause(60); if (over()) return ends(); const k = said(); if (k !== last) { last = k; grew = now(); } if (!k && now() - t1 > 3400 * this.pace) { this.log('the show said nothing', w); await this.says(w); return; } const still = now() - grew; if (t.line.level() < 0.04 && ((k >= least && still > rest * this.pace) || (k > 3 && still > 2600 * this.pace))) { if (++calm > 4) return; } else calm = 0; }
+  }
+  /** What he told goes to the show: what gets built and what's asked hangs on it. And "skip that", "build mine", "go on" happen in the same second. */
+  private learnt = 0; private asksFor: { key: string; at: number } | null = null;
+  private learns(): void {
+    const t = this.t!, x = t.times; if (!x.he || x.he === this.learnt || now() - x.he < 350 * this.pace) return; this.learnt = x.he; const w = this.lastHe(), f = facts(t.memory.turns, t.memory.biz), k = director.knows, put = (a: string, b: string) => { if (b && k[a] !== b) { k[a] = b; this.log('knows', { [a]: b }); } };
+    put('team', f.team); put('reach', f.reach.join(', ')); put('hurts', f.hurts.map((h) => h.words).join(' / ')); put('asked', f.asked.join(', ')); put('name', f.name); if (!k.does) put('does', t.memory.does || f.label); const q = this.asksFor; if (q && !k[q.key] && x.he > q.at - 1500 * this.pace && x.he - q.at < 15_000 * this.pace) put(q.key, w.slice(-120)); this.asksFor = null;
+    const s = useDirector.getState(), d = steers(w, s.act !== '' && s.act !== 'idle' && s.act !== 'hello', s.name); if (!d) return; this.log('he steers the show', d); if (d === 'skip') director.skip(); else if (d === 'on') director.goes(); else if (d === 'leave') director.leave(); else if (director.act(d) && (d !== 'build' || nowIndustry())) void director.play(d); else return; if (!t.line.paper) t.line.know(`[show] That happens already, the show does it. No word about it and nothing to hand over: the next [show] line comes in a second.`);
   }
   /** He began to talk: a show stands still in the same moment. */ private hears(): void { const s = there().klStage; if (s?.heard) s.heard(); else s?.stop(); Sounds.stop(); }
 

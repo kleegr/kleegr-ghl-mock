@@ -9,5 +9,5 @@ export const QUESTIONS: Ask[] = [
   { text: 'How much came in this week?' },
   { text: 'How do I get paid?', says: 'Show me how I get paid' },
 ];
-/** In a talk he picks them (assistant/him.ts): what may come next. Before it, or as long as he only has "I'm a contractor": these. */
-export const asksOf = (his: Ask[], on: boolean): Ask[] => { const l = his.filter((a) => !/^I\u2019m |^I'm |^Just show me$/.test(a.text)); return on && l.length ? l : QUESTIONS; };
+/** In a talk the assistant picks them (assistant/him.ts): what may come next, and only what's a question ("Missed calls" says nothing to nobody). While an act plays, or before the talk: these. */
+export const asksOf = (his: Ask[], on: boolean, plays = false): Ask[] => { const l = his.filter((a) => /\?$|^(?:Go on|Yes|No)\b/.test(a.text)); return on && !plays && l.length ? l : QUESTIONS; };

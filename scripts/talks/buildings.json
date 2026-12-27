@@ -1,0 +1,58 @@
+{
+ "name": "Property manager, doubts everything",
+ "trade": "property-management",
+ "hello": [
+  "We manage apartments, about two hundred doors",
+  "Two hundred doors! And every one of them has a leak on Friday! Look up, watch!"
+ ],
+ "says": {
+  "tour.inbox": "A tenant writes, no heat, and he has an answer before he calls you six times.",
+  "tour.team?": "How many are you in the office?",
+  "tour.person": "That's him, with his door, his lease, and everything he ever wrote. One page!",
+  "tour.day": "The repair has a day, he picked it himself, and nobody forgets it.",
+  "tour.board": "Every empty apartment is a card. Who looked, who applied, who has the key.",
+  "tour.runs": "Rent is late? He hears from it, not from you.",
+  "tour.paid": "And he pays it on his phone. Look, it's marked already!",
+  "works.comes": "And now a tenant writes. Hands off, just watch!",
+  "end.yours": "Two hundred doors, and it's all in one place.",
+  "end.yours?": "Want a demo with your own buildings right here, a reminder, or the code?"
+ },
+ "cuts": [
+  {
+   "at": "tour.inbox",
+   "after": 8,
+   "he": "I have a system already",
+   "voice": "Good, keep it! What does nobody get to there?"
+  },
+  {
+   "at": "tour.team",
+   "asks": true,
+   "he": "Four people, and everybody has his own Excel",
+   "voice": "Eleven tabs, and the one who knows which one is right is on vacation!"
+  },
+  {
+   "at": "tour.day",
+   "after": 6,
+   "he": "Are these real people?",
+   "voice": "No, made up, all of them! Yours works the same way, with your tenants."
+  },
+  {
+   "at": "tour.runs",
+   "after": 5,
+   "he": "My old tenants don't text, they only call",
+   "voice": "Then they call! It answers, writes it down, and you see it right there with the texts."
+  },
+  {
+   "at": "end.yours",
+   "asks": true,
+   "he": "Not now, I have to ask my partner",
+   "voice": "Sure! What's the first thing he'll ask you?"
+  },
+  {
+   "at": "build.automation",
+   "after": 8,
+   "he": "Skip that",
+   "voice": ""
+  }
+ ]
+}
