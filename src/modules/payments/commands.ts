@@ -4,6 +4,7 @@ import { meant } from '@/assistant/one';
 import type { Checkout, Contact, Coupon, Estimate, GiftCard, Invoice, Paper, Payment } from '@/types';
 import { ask } from '@/assistant/hands/more';
 import { focus } from '@/assistant/hands/screen';
+import { lastSaid } from '@/assistant/ask/head';
 import { num } from '@/assistant/num';
 import { fullName } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
@@ -102,6 +103,8 @@ export const commands: Command[] = [
     async run(a, c) { const l = items(c, a), days = due(a.due), p = c.make(str(a.who)), v = c.store().addInvoice({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined, dueInDays: days, recurring: every(a.every) }); if (/^(y|true|sure|1)/i.test(str(a.send)) && !p.dnd) c.store().sendInvoice(v.id); await piecewise(c, () => focus(c, 'invoice', v.id, at(v.id))); return { did: `${line(c, v.id)}${c.store().invoices.find((x) => x.id === v.id)?.status !== 'draft' ? ', went out with a button to pay' : ''}`, point: 'payments.sheet' }; } },
   { name: 'invoice.change', does: 'changes the amount, the day, or puts something more on it', needs: { who: 'name', 'amount?': 'new amount, also "10% more"', 'what?': 'new words, or what comes on top', 'more?': 'yes, when it comes on top', 'off?': 'what to take off: 200, or 10%', 'due?': 'another day to pay' }, screen: '/payments',
     async run(a, c) {
+      // "take ten percent off his bill" with nothing filled in: his own words say it. And with nothing to change, nothing is called changed
+      if (!a.amount && !a.what && !a.more && !a.off && !a.due && !a.lines) { const q = lastSaid().toLowerCase(), much = q.match(/(\$?[\w,.-]+(?: hundred)?)\s*(%|percent|dollars?)?\s*(?:off|less|cheaper|discount)\b/), n = much ? num(much[1]) : undefined, day = q.match(/\b(?:till|until|by)\s+((?:next |this )?\w+day|the \w+|tomorrow|next week|next month)\b/)?.[1]; if (n) a = { ...a, off: /%|percent/.test(much![2] ?? '') ? `${n}%` : String(n) }; else if (day) a = { ...a, due: day }; else throw new Problem('What should be different on it? Another amount, something off, or more time to pay?'); }
       const v = theirs(c, a), first = v.lineItems[0], part = num(a.off), off = part && /%|percent/i.test(str(a.off)) ? cents((v.total * part) / 100) : part, days = due(a.due), old = v.lineItems.map((x) => ({ ...x })), n = a.amount ? newAmount(a.amount, v.total) : undefined;
       const l = a.more ? [...old, ...items(c, { ...a, lines: a.lines })] : off ? [...old, { name: 'Discount', qty: 1, unitPrice: -Math.min(off, v.total), productId: '' }] : n !== undefined ? [{ productId: first.productId, name: a.what ? Up(str(a.what)) : v.lineItems.length > 1 ? v.name ?? first.name : first.name, qty: 1, unitPrice: n }] : a.what ? [{ ...first, name: Up(str(a.what)) }, ...old.slice(1)] : old;
       if (cents(l.reduce((t, x) => t + (x.qty ?? 1) * x.unitPrice, 0)) + v.tax < cameIn(v)) throw new Problem(`${dollars(cameIn(v))} came in on that one already.`);
