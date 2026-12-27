@@ -3,6 +3,7 @@
  * and the baby is up"). What the rule makes on the way, a visit, a card, a row, is really there afterwards, and the stops behind it show exactly that one. Everything happens once: whoever is held in the middle gets
  * what's missing and nothing twice.
  */
+import { makesSize } from '@/assistant/fitsize';
 import { planFor, type Part } from '@/assistant/plan';
 import { quietly } from '@/acts/tour/her';
 import { upOf } from '@/acts/build/up';
@@ -28,7 +29,7 @@ function person(w: Workflow, list?: ID): Contact {
 }
 /** Which case it is. The same one until somebody new comes. */
 export function live(c: Pick<Ctx, 'keep' | 'knows'>): Live {
-  const k = c.keep as { parts?: Part[]; live?: Live }, s = S(); if (k.live && k.live.visitor === s.visitor && s.contacts.some((x) => x.id === k.live!.who)) return k.live;
+  const k = c.keep as { parts?: Part[]; live?: Live }; if (!k.parts) makesSize(c.knows); /* somebody wants to see it right away, before anything was built: as big as he is all the same */ const s = S(); if (k.live && k.live.visitor === s.visitor && s.contacts.some((x) => x.id === k.live!.who)) return k.live;
   const parts = (k.parts ??= planFor(c.knows).filter((p) => upOf(p))), mine = ofKind(parts, 'automation').flatMap((p) => ruleOf(p.from) ?? []), names = new Set(parts.filter((p) => p.kind === 'object' || p.kind === 'pipeline').map((p) => p.name));
   // in a big business the one that was built may be about something else: then the case is the one that ends on his board or in his list
   const lands = (w: Workflow) => allSteps(w.steps).some((x) => x.kind === 'list' && names.has(x.list ?? '')), asks = s.workflows.filter((w) => w.status === 'published' && starts(w)), words = [...names].flatMap((n) => n.toLowerCase().split(/[^a-z]+/)).filter((x) => x.length > 4).map((x) => x.replace(/s$/, '')), about = (w: Workflow) => { const t = `${w.name} ${w.triggers?.[0]?.label ?? ''}`.toLowerCase(); return words.filter((x) => t.includes(x)).length; };

@@ -135,12 +135,12 @@ function people(p: Part): Up {
 }
 /** The page for the boss: every card counts up to its number. A big business that has its own page gets that one, everybody else a report out of what he has. */
 const REPORT = 'Your numbers', CUT = ['money', 'bills', 'sources', 'people', 'deals', 'calls'];
-export function numbersPage(p: Part): string { const s = S(); if (p.page === '/') { s.openDashboard(p.from!); return '/'; } const r = s.reports.find((x) => x.name === REPORT) ?? s.addTo('reports', { name: REPORT, parts: CUT, createdAt: new Date().toISOString() }); s.setFocus('report', r.id); return '/reporting'; }
+export function numbersPage(p: Part): string { const s = S(); if (p.page === '/') { s.openDashboard(p.from!); return '/'; } const r = s.reports.find((x) => x.id === p.from) ?? s.reports.find((x) => x.name === REPORT) ?? s.addTo('reports', { name: REPORT, parts: CUT, createdAt: new Date().toISOString() }); s.setFocus('report', r.id); return '/reporting'; }
 function numbers(p: Part): Up {
   const board = p.page === '/', cards = () => (board ? all('[data-tour="dashboard.page"] section[data-widget]') : all('[data-tour="reporting.tabs"] [data-id]').filter((e) => /^part_/.test(e.dataset.id ?? '')));
   /** The big number on a card, not the days under its bars. */ const big = (e: HTMLElement) => [...e.querySelectorAll<HTMLElement>('p')].find((x) => /text-\[(?:28|30|32)px\]/.test(x.className));
   return sheet({ veil: 'numbers', page: () => numbersPage(p),
-    of: (i) => cards().filter((e) => (board ? e.getAttribute('aria-label') === p.words[i] : e.dataset.id === `part_${CUT[i]}`)), how(e, at) { grow(e, at, { y: 0, from: 0.9 }); glow(e, at + 80); counts(big(e), 1100, at + 120); }, async first() { cards().forEach((e) => empty(big(e))); }, all: cards, gap: 160 });
+    of: (i) => cards().filter((e) => (board ? e.getAttribute('aria-label') === p.words[i] : e.dataset.id === `part_${(S().reports.find((x) => x.id === p.from)?.parts ?? CUT)[i]}`)), how(e, at) { grow(e, at, { y: 0, from: 0.9 }); glow(e, at + 80); counts(big(e), 1100, at + 120); }, async first() { cards().forEach((e) => empty(big(e))); }, all: cards, gap: 160 });
 }
 
 const HOW: Partial<Record<Part['kind'], (p: Part) => Up>> = { sees: people, report: numbers, pipeline: board, automation, object: rows, calendar: days, form: asks, agent: phone, bill: bills };

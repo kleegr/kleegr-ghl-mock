@@ -12,13 +12,15 @@ import { answerTo } from '@/people/status';
 import { useLive } from '@/people/live';
 import { useCall } from '@/people/call';
 import { people } from '@/people/think';
+import { calm } from '@/modules/studio/make';
+import { topic } from './art';
 
 const S = useStore.getState, done = new Set<ID>(); let jobs: ReturnType<typeof setTimeout>[] = [], last = 0;
 const isOut = (p: SocialPost) => p.status === 'planned' && !p.waits && +new Date(p.at) <= Date.now() + 300;
 /** Who writes: somebody he knows, who isn't in the comments already and nobody is talking with right now. */
 function writer(p: SocialPost): Contact | undefined { const s = S(), l = s.contacts.filter((c) => c.firstName && c.lastName && !c.dnd && c.id !== useLive.getState().mine), from = Math.floor(roll(p.id) * s.contacts.length), names = new Set([0, 1, 2, 3, 4].map((i) => s.contacts[(from + i * 7) % s.contacts.length]?.id)), at = Math.floor(roll(`${p.id}dm`) * l.length); return l.map((_, i) => l[(at + i) % l.length]).find((c) => !names.has(c.id) && !s.conversations.some((v) => v.contactId === c.id && Date.now() - +new Date(v.lastMessageAt) < 3e5)); }
 /** What he writes: he says where he saw it, then his question. */
-export const saw = (p: SocialPost, c: Contact): string => `Hi! I just saw your ${p.kind === 'reel' ? 'Reel' : p.kind === 'story' ? 'story' : 'post'}. ${answerTo({ words: p.text } as Parameters<typeof answerTo>[0], c)}`;
+export const saw = (p: SocialPost, c: Contact): string => { const s = S(), t = topic(p, s), hi = `Hi! I just saw your ${p.kind === 'reel' ? 'Reel' : p.kind === 'story' ? 'story' : 'post'}`; return t ? `${hi} about ${t}. ${calm(s) ? ['Can you tell me more?', 'How does it work with you?'][Math.floor(roll(`${p.id}q`) * 2)] : ['What does it cost?', 'How much is it?', 'I need that too. What does it cost?'][Math.floor(roll(`${p.id}q`) * 3)]}` : `${hi}. ${answerTo({ words: p.text } as Parameters<typeof answerTo>[0], c)}`; };
 export const where = (p: SocialPost): Channel | undefined => (['instagram', 'facebook'] as const).find((x) => p.to.includes(x) && !p.failed?.includes(x));
 
 function goes(p: SocialPost) {
