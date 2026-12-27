@@ -1,0 +1,6 @@
+// version 2 at W x H, in real time. Called with SHA, W, H, HASH
+const F = Object.getPrototypeOf(async function () {}).constructor, g = (f) => fetch(`https://raw.githubusercontent.com/kleegr/kleegr-ghl-mock/${SHA}/built/${f}?x=${SHA}`).then((r) => r.text());
+const m = matchMedia.bind(window); window.matchMedia = (q) => (/reduced-motion/.test(q) ? { matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : m(q));
+history.replaceState(null, '', '#' + HASH); const r = await new F('SHA', 'W', 'H', (await g('play.js')))(SHA, W, H);
+window.at = () => { const s = window.useDirector.getState(), b = document.body.getBoundingClientRect(); return JSON.stringify({ act: s.act, stop: s.stop, state: s.state, line: s.line?.slice(0, 80), view: document.documentElement.className.split(' ').filter((x) => /^(v\d|kl-in|kl-phone|kl-wide|v2-out)$/.test(x)).join(' '), z: document.documentElement.style.getPropertyValue('--v2-z'), light: window.klLight?.state && [window.klLight.state.is, window.klLight.state.x | 0, window.klLight.state.y | 0, window.klLight.state.r | 0, window.klLight.state.fps], errs: window.errs }); };
+return JSON.stringify(r) + ' ' + window.at();
