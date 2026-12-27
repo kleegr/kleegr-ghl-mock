@@ -14,7 +14,7 @@ import { nav, stay } from '@/canvas/state';
 import { director, useDirector } from '@/director/director';
 import type { Act } from '@/director/types';
 import { useView } from '@/director/view';
-import { useAlone } from '@/frame/alone';
+import { Alone, useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { see } from '@/see';
 import { nowIndustry } from '@/store/industry';
@@ -75,7 +75,7 @@ export const visit = {
     for (;;) {
       const p = visitor.get().pieces.find((x) => x.state === 'waits'); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') (p.menu ?? [p.page]).forEach(small.add); const did = await through(my, p.name, p.say, (h) => p.do(h)); if (did === null) return; if (p.way === 'out') (p.menu ?? [p.page]).forEach(small.out); visitor.state(p.id, did ? 'stands' : 'failed', did);
     }
-    const d = visitor.get().demo; if (d && parts.Screens && !more) await plays(d, my); if (my !== turn) return; on = false; visitor.step('his'); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 9000);
+    const d = visitor.get().demo; if (d && parts.Screens && !more) await plays(d, my); if (my !== turn) return; on = false; visitor.step('his'); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 14_000);
   },
   /** He talks, or he presses: it stands still. */
   holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && t && !t.line.paper && performance.now() - t.times.he > 600) t.breaks(); /* he talks: then the voice stops by itself */ } },
@@ -88,14 +88,14 @@ export const visit = {
 const glass = () => { const v = useFrame.getState().signs || (visitor.get().step === 'demo' && parts.Screens) ? 'own' : 'kleegr'; if (useView.getState().v !== v) useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v === 'own'); };
 /** His business is known: only what he needs stays. */
 function known(n: Notes): void {
-  if (!whoIs(n)) return; opens(n); /* his trade as big as he said (builder/opens.ts) */ const s = visitor.get().step; if (s === 'plays' || s === 'asks') visitor.step('talks'); if (!useSmall.getState().lines) small.only([...FIRST, '/opportunities']);
+  if (!whoIs(n)) return; opens(n); /* his trade as big as he said (builder/opens.ts) */ const s = visitor.get().step; if (s === 'plays' || s === 'asks') visitor.step('talks'); if (!useSmall.getState().lines) { small.only([...FIRST, '/opportunities']); /* wherever the playing stopped or he looked: it begins on his own dashboard */ nav.go('/'); }
   /* nobody hears it: then it stands there, in his words */ if (visitor.get().step === 'talks' && (!him.talks || !!talk()?.line.paper || !talk()?.line.on)) { const w = mine(n); useVisit.setState({ line: w ? `${w} It might look complicated, but we\u2019re going to build something for you.` : '' }); }
 }
 /** "Yes" to one more thing when his stands already: it's built at once. */
 async function more(): Promise<void> { for (let i = 0; i < 40 && visitor.get().step === 'his'; i++) { if (visitor.get().pieces.some((x) => x.state === 'waits')) { void visit.builds(); return; } await sleep(100); } }
 
 export function runs(): () => void {
-  glass(); stays.is = () => !!whoIs(visitor.get().notes); if (parts.plays) director.add(parts.plays); director.follows = false; director.use({
+  glass(); Alone.shows = () => on && !visitor.get().held; /* it's being built, or his demonstration plays: he looks */ stays.is = () => !!whoIs(visitor.get().notes); if (parts.plays) director.add(parts.plays); director.follows = false; director.use({
     async go(page) { if (nav.path() === page) return; nav.go(page); for (let i = 0; i < 40 && here() !== page.split('?')[0]; i++) await sleep(16); stay.turns?.(); await sleep(140); }, point: async () => true, press: async () => true, type: async () => true, run: async () => ({ ok: false, did: '' }), say: async () => undefined, still: () => undefined, voice: () => false, trade: () => '', store: () => useStore.getState(), become: async () => undefined, view: async () => undefined, speed: () => undefined,
   });
   let t: ReturnType<typeof setTimeout> | undefined; const act = parts.plays?.id, begins = () => { clearTimeout(t); if (act) t = setTimeout(() => { if (useAlone.getState().mode === 'empty' && useDirector.getState().state === 'off') void director.play(act); }, WAITS * 1000); }, ends = () => { clearTimeout(t); director.leave(); };

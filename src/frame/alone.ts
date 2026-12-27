@@ -28,7 +28,7 @@ import { useFrame } from './parts';
 import { one } from '@/one';
 
 /** COMES: longer than that nothing comes by itself, then it hangs. */
-export const EMPTY = 8, ASK = 30, GONE = 10, COMES = 150, QUIET = one ? 180 /* he looks at his Kleegr, or talks with his partner about it: nothing of it goes away under his eyes */ : 50;
+export const EMPTY = 8, ASK = 30, GONE = 10, COMES = 150, QUIET = one ? 100 /* then one quiet line asks whether he's still there (LAST seconds), and only then it's empty: he may look at his Kleegr, or talk with his partner about it */ : 50, LAST = 20;
 export type Mode = 'off' | 'empty' | 'plays' | 'his' | 'asks';
 export const useAlone = create<{ mode: Mode; /** Seconds until it's empty. */ left: number }>(() => ({ mode: 'off', left: 0 }));
 const set = useAlone.setState, get = useAlone.getState, S = useStore.getState, now = () => performance.now();
@@ -97,12 +97,12 @@ function tick() {
   const m = get().mode; if (m === 'off') return;
   { const c = useCall.getState().call, l = c && c.state !== 'over' && !onlyShown(c) ? `${c.id} ${c.state} ${c.lines.length} ${c.now?.text.length ?? 0}` : ''; if (l !== line) { line = l; lineAt = now(); } else if (l && now() - Math.max(lineAt, finger) > SILENT * 1000) { line = ''; since = now(); hangUp(); return; } }
   const call = useCall.getState().call; if (talks() || (call && call.state !== 'over' && !onlyShown(call))) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
-  if (m === 'his' && (useVisit.getState().busy || Alone.shows() || acts() || stage.on /* he's showing something, and nobody presses while he looks */) && now() - finger < COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
+  if (m === 'his' && (useVisit.getState().busy || Alone.shows() || acts() || stage.on /* he's showing something, and nobody presses while he looks */) && now() - finger < (one ? 3 : 1) * COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
   const idle = (now() - since) / 1000;
   if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one
   else if (m === 'his' && !one && idle > ASK && Alone.plain()) waits(); // nothing stands there: nothing to ask, the small story goes on
-  else if (m === 'his' && !useFrame.getState().signs) { if (idle > QUIET) Alone.next(); }
+  else if (m === 'his' && !useFrame.getState().signs) { if (idle > QUIET) { if (one && !Alone.plain()) { since = now(); set({ mode: 'asks', left: LAST }); } else Alone.next(); } }
   else if (m === 'his' && idle > ASK) { since = now(); set({ mode: 'asks', left: GONE }); }
-  else if (m === 'asks') { const left = Math.ceil(GONE - idle); if (left <= 0) Alone.next(); else if (left !== get().left) set({ left }); }
+  else if (m === 'asks') { const left = Math.ceil((one && !useFrame.getState().signs ? LAST : GONE) - idle); if (left <= 0) Alone.next(); else if (left !== get().left) set({ left }); }
 }
 if (typeof window !== 'undefined') Object.assign(window, { kleegrAlone: Alone, kleegrAloneNow: get });
