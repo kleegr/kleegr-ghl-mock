@@ -27,7 +27,8 @@ import { Ear } from './ear';
 import { Server } from './server';
 import { Sounds } from './sounds';
 import type { Line } from './line';
-import type { Talk } from './talk';
+import { onlyYes, type Talk } from './talk';
+import { Hands } from './ask/head';
 
 export type Is = 'rest' | 'greets' | 'opens' | 'listens' | 'hears' | 'thinks' | 'talks' | 'mute';
 export interface Ask { /** What stands on it, four words at most. */ text: string; /** What it's as if he had said. */ says?: string; /** Or something the page does by itself. */ does?: () => void }
@@ -145,6 +146,8 @@ class Him {
   private async local(w: string): Promise<void> {
     const t = this.t; if (!t) return; if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); let first = true; const tell = (s: string) => { if (first) (t as unknown as { lastYou: number }).lastYou = 0; /* an answer begins new, never behind what the show was just telling */ first = false; this.paper.tell(s); this.draw(); };
     const plays = async (name: string, args: Record<string, unknown>) => { const r = await t.work.run(name, args, new AbortController().signal); if (player.left) { t.next_ = { at: now(), asks: ['Go on', ...more(2)] }; tell('I stopped. Should I go on?'); return; } t.next_ = { at: now(), asks: more() }; tell(r.ok ? 'That was it. Pick another one, or ask me.' : 'I couldn\u2019t show that one to the end. Pick another one, or ask me.'); };
+    // he asked something back ("All 8 campaigns? Should I really?"), and this is his yes or his no
+    const open_ = Hands.offer; if (open_ && Date.now() - open_.at < 60_000) { if (onlyYes(w)) { Hands.offer = null; t.next_ = { at: now(), asks: more() }; tell(plain_(await open_.yes()) || 'Done.'); return; } if (/^\W*(?:no|nope|nah|not now|leave (?:it|them)|don'?t|don\u2019t|never ?mind|stop|wait|cancel that)\b.{0,24}$/i.test(w)) { Hands.offer = null; t.next_ = { at: now(), asks: more() }; tell('OK, I leave it the way it is.'); return; } }
     // a finger or a word of his stopped it: "go on" goes on from there
     if (player.left && /^\W*(?:yes|yeah|yep|sure|ok(?:ay)?|please|go on|go ahead|continue|keep going|carry on)\b/i.test(w)) { await plays('show.go-on', {}); return; } if (player.left && /^\W*(?:no|nope|not now|stop|enough)\b/i.test(w)) { player.forget(); t.next_ = { at: now(), asks: more() }; tell('OK. Pick another one, or ask me.'); return; }
     if (this.trade(w)) { /* the show goes on with it by itself: nothing to ask him now */ tell(useDirector.getState().act ? 'Okay! I\u2019m making it yours.' : 'Look up, that\u2019s your business now. What do you want to see?'); return; }
@@ -157,7 +160,7 @@ class Him {
     // "how do I send a broadcast": he shows it on the page by himself, without the thinking part (BUILD, for the page on the web)
     const see_ = /^\W*(?:show me|let me see|see|open)\b/i.test(w) ? t.work.order(w) : undefined, only = !!see_ && !!t.lead?.sure?.(w, see_) && see_.every((x) => t.work.commands.get(x.name)?.looks || x.name === 'status.seen'); /* "show me my comments": he sees them, and isn't told how */
     const how = !only && /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? pick(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}. Look up.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
-    const l = t.work.order(w) ?? (/\?\s*$/.test(w) ? t.work.order(w.replace(/[?\s]+$/, '')) : undefined); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); tell(plain_(r.did || r.say)); if (!r.ok) return; } return; }
+    const l = t.work.order(w) ?? (/\?\s*$/.test(w) ? t.work.order(w.replace(/[?\s]+$/, '')) : undefined); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); if (!r.ok && r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), yes: async () => { const z = await t.work.run(y.name, y.args, new AbortController().signal); return z.ok ? z.did : z.say; } }; t.next_ = { at: now(), asks: ['Yes', 'No'] }; } tell(plain_(r.did || r.say)); if (!r.ok) return; } return; }
     const any = pick(w, true); if (any && !/\b(?:cost|price of (?:this|kleegr)|you charge)\b/i.test(w)) { await show(any); return; } /* "What about reviews?" */
     tell('That one needs my voice. Press one of these, and I\u2019ll show you.');
   }
