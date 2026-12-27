@@ -12,7 +12,7 @@ export function ContactPage() {
   const { openContactId, openContact, closeContact, order } = useContactsModule();
   const contact = useStore((s) => s.contacts.find((c) => c.id === openContactId));
   const tiny = useShell((s) => s.tiny);
-  const [panel, setPanel] = useState<RailKey | null>('opportunities');
+  const [panel, setPanel] = useState<RailKey | null>(() => (useShell.getState().slim ? null : 'opportunities'));
   const [talk, setTalk] = useState(false);
   if (!contact) return null;
   const at = Math.max(0, order.indexOf(contact.id));

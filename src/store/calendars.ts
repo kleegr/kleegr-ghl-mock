@@ -29,8 +29,8 @@ export const seatsOf = (c: Calendar) => Math.max(1, c.seats ?? 10);
 export const classDays = (c: Calendar) => c.days ?? [2];
 export const classStart = (c: Calendar) => c.starts ?? 660;
 /** The end of its address: "/book/free-estimate". */
-export const slugOf = (c: Pick<Calendar, 'name'>) => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'calendar';
-export const pageOf = (c: Pick<Calendar, 'name'>) => `/book/${slugOf(c)}`;
+export const slugOf = (c: Pick<Calendar, 'name' | 'slug'>) => (c.slug || c.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'calendar';
+export const pageOf = (c: Pick<Calendar, 'name' | 'slug'>) => `/book/${slugOf(c)}`;
 
 /** "Mendy, Rivky and Ari" */
 export const and = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
