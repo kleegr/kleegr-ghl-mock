@@ -3,6 +3,7 @@
  * something happens as it would on a real morning: on his first page and with the bills somebody pays, on the board a card goes on, in the calendar a time gets booked, in the inbox somebody writes, on a page of his own a line changes.
  * Everything really happens in his Kleegr. The phone rings only by whoever told that he can't pick up: that was the one example everybody got (3:03 PM). The first touch, key or word ends it. acts/plays/lives.ts runs it.
  */
+import { his } from '../his';
 import { all, counts, glow } from '@/acts/build/raise';
 import { quietly } from '@/acts/tour/her';
 import { useCall } from '@/people/call';
@@ -68,7 +69,7 @@ const HERE: [RegExp, Does[]][] = [[/^\/$/, [paid]], [/^\/conversations/, [writes
 export const life = {
   /** Called again and again while he only looks. `quiet`: so long nobody did anything (ms). What happened, for the log; '' = nothing. */
   async tick(page: string, quiet: number, k: number): Promise<string> {
-    if (busy || quiet < 7000 * k || performance.now() - last < (last ? 10_500 : 0) * k || useCall.getState().call || document.querySelector('[role=dialog]')) return ''; busy = true; last = performance.now(); calm();
+    if (busy || quiet < 7000 * k || performance.now() - last < (last ? 10_500 : 0) * k || useCall.getState().call || his.asked() || document.querySelector('[role=dialog]')) return ''; busy = true; last = performance.now(); calm();
     try { const own = HERE.find(([r]) => r.test(page))?.[1] ?? [], l = phone() ? [...own, rings] : own; for (let i = 0; i < l.length; i++) { const did = await l[(n + i) % l.length](); if (did) { n += i + 1; return did; } } return ''; } finally { busy = false; }
   },
   /** He's there again: nothing goes on by itself. */
