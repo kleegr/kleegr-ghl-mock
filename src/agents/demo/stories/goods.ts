@@ -1,6 +1,6 @@
 /** HEADACHES OF WHOEVER HAS THINGS: stores that don't know what sells, things that go out and don't come back, shelves that run empty, wrong orders, and somebody who leaves with his customers. */
 import { listOf, usd } from '../his';
-import { page } from './real';
+import { after, page } from './real';
 import { told, type Story, type X } from './say';
 
 /** What he rents out or lends, in his words: [one, many, what one costs]. */
@@ -21,13 +21,14 @@ export const GOODS: Story[] = [
     ]); } },
 
   { id: 'back', name: 'Things don\u2019t come back', need: 'rent.back', hears: /(?:don'?t|doesn'?t|never|not|didn'?t) (?:come|bring|get|return|give)(?:s|ing)?\b.{0,16}\bback|bring(?:ing)? (?:it|them|things) back|(?:missing|lost) (?:pieces|parts|tools|equipment)|(?:tools|equipment|pieces|chairs|frames)\b.{0,24}\b(?:missing|lost|disappear|gone)/i, not: /customers? (?:don'?t|never)|clients? (?:don'?t|never)|call.{0,12}back/i,
-    before: (x) => { const [one, many] = thingOf(x), names = [x.his, x.two, x.now]; return [page('Everything that\u2019s out, and when it\u2019s back.', { name: 'What\u2019s out right now', one: 'line', icon: 'truck', cols: [['Who has it', 'text'], [cap(many), 'number'], ['Comes back', 'date'], ['Stands at', 'choice']], rows: [[names[0].full, 40, day(1), 'Tomorrow'], [names[1].full, 24, day(3), 'Out'], [names[2].full, 60, day(6), 'Out'], ['Benzion Tauber', 12, day(8), 'Out'], ['Hershy Braun', 80, day(13), 'Out']], lit: 0 }), ...(one ? [] : [])]; },
+    before: (x) => { const [, many] = thingOf(x), names = [x.his, x.two, x.now]; return [page('Everything that\u2019s out, and when it\u2019s back.', { name: 'What\u2019s out right now', one: 'line', icon: 'truck', cols: [['Who has it', 'text'], [cap(many), 'number'], ['Comes back', 'date'], ['Stands at', 'choice']], rows: [[names[0].full, 40, day(1), 'Tomorrow'], [names[1].full, 24, day(3), 'Out'], [names[2].full, 60, day(6), 'Out'], ['Benzion Tauber', 12, day(8), 'Out'], ['Hershy Braun', 80, day(13), 'Out']], lit: 0 })]; },
     acts: (x) => { const [one, many, p] = thingOf(x); return told(x, `40 ${many} come back`, x.his, [
       { who: 'customer', say: `The day before, ${x.his.first} gets asked.`, types: `Yes, tomorrow. You can pick up all 40 ${many}`, did: 'He knows it\u2019s tomorrow.' },
       { who: 'site', say: `${x.m('count')} on the phone: two are missing.`, card: { tag: 'Pick up, 3 PM', title: `40 ${many}, ${x.his.full}`, rows: [['Went out', `40 ${many}`], ['Came back', '38']], good: 1, press: '38 came back', did: 'Written down: 2 missing' }, did: 'Two are missing.' },
       { who: 'office', say: 'Two missing? They\u2019re on the bill already.', card: { tag: x.his.full, title: `2 ${many} are missing`, big: usd(p * 2), line: `${usd(p)} for one ${one}`, press: 'Send the bill', did: 'The bill is out' }, tells: `Hi ${x.his.first}, two ${many} are still with you. Bring them until Thursday, or they\u2019re on this bill: ${usd(p * 2)}.`, did: 'He has the bill.' },
       { who: 'customer', say: 'And look, suddenly they\u2019re found.', types: 'Oh, they stand behind the house. I bring them tomorrow', did: 'They come back.' },
-    ]); } },
+    ]); },
+    after: () => [after('And they\u2019re back on your page.', 'What\u2019s out right now', [{ row: 0, now: { 'Stands at': 'Came back' } }])] },
 
   { id: 'low', name: 'Things run out', need: 'stock.low', hears: /run(?:s|ning)? (?:out|low)|out of stock|inventory|\bstock\b|shel(?:f|ves)|warehouse|reorder|order(?:ing)? (?:material|supplies)/i,
     acts: (x) => { const list = listOf('Running low'), what = list?.rows[0] ? String(list.rows[0].values[list.fields[0].id]) : 'Gloves, size L'; return told(x, `${what}: order in time`, null, [

@@ -11,7 +11,9 @@ import { gift, missing, money, order, paper, repair, time } from '../cases/kinds
 import { listOf } from '../his';
 import { pick } from '../index';
 import { shortOf } from '../cases/short';
+import { fullOf, contact, S } from '../his';
 import { reads } from '../said';
+import { line, moves, stood } from './real';
 import { headOf } from '../../profile/heads';
 import { GAPS } from './gaps';
 import { GOODS } from './goods';
@@ -52,7 +54,12 @@ export function found(w: string, n: Notes): Story[] {
 /** So sure is a word: "budget" means one thing, "messages" and "on paper" stand in many sentences. */
 const WIDE: Record<string, number> = { everywhere: 3, twice: 3, where: 4, me: 5, low: 5, wrong: 5, waiting: 5, schedule: 5, sees: 4, more: 4, sign: 5, reviews: 6, hours: 6, followup: 6, noshow: 7, crew: 8, callout: 8, budget: 8, extras: 8, owed: 7, missed: 7, back: 8, orders: 8, billing: 8, callback: 8, runsout: 7, home: 8, service: 9, tasks: 7, lost: 8, many: 8, numbers: 5, hire: 9, sells: 8, papers: 7, quotes: 7, status: 7, unused: 6, leaves: 7, tenants: 6, between: 8 };
 const weight = (id: string, m: RegExpMatchArray) => (WIDE[id] ?? 5) * 10 + Math.min(9, m[0].length / 3);
-const fromOld = (s: (typeof OLD)[number]): Story => ({ id: s.id, name: s.name, need: s.need, case: (n) => brief(s.f(reads(n))) });
+const fromOld = (s: (typeof OLD)[number]): Story => ({ id: s.id, name: s.name, need: s.need, case: (n) => brief(s.f(reads(n))), after: AFTER[s.id] });
+/** And then his own page, where it stands already. */
+const AFTER: Record<string, () => PlanScene[]> = {
+  extras: () => (listOf('Changes') ? [line('Changes', () => listOf('Changes')?.rows[0]?.id, 'And on your page it stands with the others.')] : []),
+  owed: () => [stood('And in your books it says paid.', '/payments?tab=invoices', () => { const v = S().invoices.filter((x) => x.status === 'paid').sort((a, b) => +new Date(b.paidAt ?? 0) - +new Date(a.paidAt ?? 0))[0]; return v && fullOf(contact(v.contactId)); })],
+};
 /** One short line for every press. */ const brief = (c: Case): Case => ({ ...c, acts: c.acts.map((a) => ({ ...a, say: shortOf(c, a.id) })) });
 const fromNew = (s: Told): Story => ({ id: s.id, name: s.name, need: s.need, before: s.before && ((n) => s.before!(xOf(reads(n)))), case: s.acts && ((n) => s.acts!(xOf(reads(n)))), after: s.after && ((n) => s.after!(xOf(reads(n)))) });
 export const byId = (id: string): Story | undefined => { const o = OLD.find((s) => s.id === id), s = NEW.find((x) => x.id === id); return o ? fromOld(o) : s ? fromNew(s) : undefined; };

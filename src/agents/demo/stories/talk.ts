@@ -1,6 +1,8 @@
 /** HEADACHES WITH CUSTOMERS: they write everywhere, nobody picks up, nobody calls back, prices take a week, everything gets typed twice, they call to ask, they don't come, they don't sign. */
 import { usd } from '../his';
-import { rule, thing } from './real';
+import { carded } from '@/acts/tour/her';
+import { who } from '../overview';
+import { moves, rule, thing } from './real';
 import { told, type Story, type X } from './say';
 
 /** What a price is made of. */
@@ -31,7 +33,8 @@ export const TALK: Story[] = [
       { who: 'office', say: x.few ? 'You send the price with one press.' : `${x.o('send')} the price with one press.`, card: { tag: x.now.short, title: 'The price is ready', big: x.now.p, press: 'Send it', did: 'Sent on Sunday' }, tells: `Hi ${x.now.first}, here is your price: ${x.now.p}.`, did: 'He has the price.' },
       { who: 'customer', say: `Three days later it asks. ${x.now.first} says yes.`, gets: { text: `Hi ${x.now.first}, do you have a question about the price? You can say yes right here.`, title: x.now.name, line: x.now.p, press: 'Yes, let\u2019s do it', did: 'You said yes', says: 'Yes, let\u2019s do it. I almost forgot' }, did: 'He said yes.' },
       { who: 'boss', say: `${x.now.p}, and nobody had to remember it.`, card: { tag: 'Just now', title: `${x.now.full} said yes`, big: x.now.p, line: 'Three days quiet, then it asked by itself.', press: 'Good', did: 'It\u2019s yours' }, did: 'The job is his.' },
-    ]) },
+    ]),
+    after: (x) => [moves('And the card goes over by itself.', () => carded(who(x.n)), /sign|yes|won|approv|deposit|sold|order|go/i)] },
 
   { id: 'quotes', name: 'Prices that take too long', need: 'estimate', hears: /(?:prices?|estimates?|quotes?|bids?|proposals?|offers?)\b.{0,30}\b(?:long|time|hand|hours|night|days|week|slow|excel|word|paper)|(?:mak(?:e|ing)|writ(?:e|ing)|do(?:ing)?|send(?:ing)?|prepar\w+) (?:the |my |up )?(?:prices?|estimates?|quotes?|bids?|proposals?)/i,
     acts: (x) => told(x, 'Asked at 7:10, signed at 7:34', x.now, [
@@ -39,7 +42,8 @@ export const TALK: Story[] = [
       { who: 'office', say: 'Your prices are in there. It writes itself.', card: { tag: '7:10 PM', title: x.now.name, rows: lines(x), good: lines(x).length - 1, press: 'Send the price', did: 'Sent, one minute later' }, did: 'The price is out.' },
       { who: 'customer', say: `${x.now.first} signs on the phone, the same evening.`, gets: { text: `Hi ${x.now.first}, here is your price. You can sign right on it.`, title: x.now.name, line: x.now.p, press: 'Sign it', did: 'Signed', sign: true, says: 'Signed' }, did: 'It\u2019s signed.' },
       { who: 'boss', say: 'Asked at 7:10. Signed at 7:34.', card: { tag: '7:34 PM', title: `${x.now.full} signed`, big: x.now.p, line: 'The others send their price next week.', press: 'Good', did: 'It\u2019s yours' }, did: 'The job is his.' },
-    ]) },
+    ]),
+    after: (x) => [moves('And the card is there already.', () => carded(who(x.n)), /sign|yes|won|approv|deposit|sold|order|go/i)] },
 
   { id: 'twice', name: 'Everything gets typed twice', need: 'once', hears: /twice|two (?:systems|programs|places|times)|(?:copy|copying|re-?typ\w*|retype|typ(?:e|es|ing)|enter(?:ing)?)\b|excel|spread ?sheets?|google sheets|paper ?work|on paper|by hand|manual(?:ly)?|(?:many|different|five|six|seven|ten) (?:systems|programs)|nothing (?:talks|connects)/i,
     acts: (x) => told(x, 'Written once', x.now, [

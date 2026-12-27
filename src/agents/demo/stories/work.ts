@@ -1,7 +1,7 @@
 /** HEADACHES OF WHOEVER HAS JOBS AND PEOPLE OUT THERE: what a job costs, who comes tomorrow, where each one stands, hours, papers at another office, and everything that goes through the boss. */
 import { isoIn, listOf, num, cell, usd } from '../his';
 import { S } from '../stage';
-import { board, page, rule, thing } from './real';
+import { after, board, moves, page, rule, thing } from './real';
 import { told, type Story, type X } from './say';
 
 const K = (n: number) => Math.round(n / 100) * 100;
@@ -16,12 +16,13 @@ const billOf = (x: X) => BILL.find(([r]) => r.test(x.w))?.[1] ?? 'Bill for mater
 export const WORK: Story[] = [
   { id: 'budget', name: 'A job goes over budget', need: 'job.cost', hears: /budget|cost(?:s|ing)? (?:me )?(?:too much|more)|los(?:e|es|ing) money (?:on|with)|over ?run|what (?:a|each|every|the) (?:job|project|order) (?:really )?(?:cost|make)|which (?:jobs?|projects?|orders?) (?:make|lose)|profit/i,
     before: (x) => { const c = costs(x); return [page(`Every ${x.one}: what it may cost, and what it did.`, { name: `What each ${x.one} costs`, one: 'cost', icon: 'dollar', cols: [['Job', 'text'], ['May cost', 'money'], ['Cost so far', 'money'], ['Left', 'money']], rows: c.rows, lit: 0 })]; },
-    acts: (x) => { const c = costs(x), bill = K(Math.max(180, c.b * 0.018)), more = K(Math.max(320, (c.b - c.s) * 1.2)), j = x.his.short; return told(x, `${j}: 92 percent of the budget`, x.his, [
-      { who: 'site', say: x.alone ? 'You take a picture of a bill. That\u2019s all.' : `${x.m('take')} a picture of a bill. That\u2019s all.`, card: { tag: j, title: billOf(x), big: usd(bill), press: 'Take a picture of it', did: 'It\u2019s in' }, did: 'The bill counts on that job.' },
+    acts: (x) => { const c = costs(x), more = K(Math.max(320, (c.b - c.s) * 1.2)), j = x.his.short; return told(x, `${j}: 92 percent of the budget`, x.his, [
+      { who: 'site', say: x.alone ? 'You take a picture of a bill. That\u2019s all.' : `${x.m('take')} a picture of a bill. That\u2019s all.`, card: { tag: 'From today', title: billOf(x), rows: [['For', j]], press: 'Take a picture of it', did: 'It\u2019s in' }, did: 'The bill counts on that job.' },
       { who: 'boss', say: 'You know it that second, not at the end.', card: { tag: j, title: '92% of the money is spent', rows: [['May cost', usd(c.b)], ['Cost so far', usd(c.s)], ['Left', usd(c.b - c.s)]], good: 2, press: 'Nothing more without my yes', did: 'They ask you first now' }, did: 'From now on every order on it needs a yes.' },
       { who: 'office', say: x.few ? 'One more order? It stops and asks.' : `${x.O.name} can\u2019t order more without your yes.`, card: { tag: j, title: `One more order, ${usd(more)}`, line: `That\u2019s ${usd(more - (c.b - c.s))} over.`, press: 'Ask the boss', did: 'The boss has it' }, did: 'It waits for the boss.' },
       { who: 'boss', say: 'One question on your phone. Yes or no.', card: { tag: j, title: `${usd(more)} more?`, line: `Then it\u2019s ${usd(more - (c.b - c.s))} over the budget.`, press: 'Yes, but bill it to him', no: 'No', did: 'On the next bill, as an extra' }, did: 'It goes on the customer\u2019s bill.', no: 'It stays inside the budget.' },
-    ]); } },
+    ]); },
+    after: (x) => { const c = costs(x), more = K(Math.max(320, (c.b - c.s) * 1.2)); return [after('And on your page it stands already.', `What each ${x.one} costs`, [{ row: 0, now: { 'May cost': c.b + more, 'Cost so far': c.s + more } }])]; } },
 
   { id: 'crew', name: 'Workers don\u2019t show up', need: 'crew.ask', hears: /\b(?:subs?|sub-?contractors?|workers?|guys|crews?|men|people|technicians?|techs?|drivers?|aides?|nurses?|cleaners?|waiters?|guards?|staff|employees|help)\b.{0,30}\b(?:don'?t|do not|doesn'?t|never|not|didn'?t)\b.{0,12}\b(?:show|come|turn up)|(?:subs?|workers?|guys|crews?|drivers?|aides?|staff|employees?|people).{0,14}(?:no[- ]?shows?|call(?:s|ed|ing)? (?:out|in sick)|late)|short (?:of )?(?:staff|people|workers|hands)/i, not: /customers?|clients?|patients?/i,
     before: () => [rule('The evening before, everybody gets asked.', { name: 'Are you coming tomorrow?', when: 'every day at 6 PM', steps: ['text: Tomorrow, 7 AM. Are you coming?', 'wait for an answer, up to 1 hour', 'if he didn\'t answer: tell the team: {name} didn\u2019t answer. Who can go?'] })],
@@ -37,7 +38,8 @@ export const WORK: Story[] = [
       { who: 'site', say: `${x.m('press')} "done", and the card moves.`, card: { tag: x.his.short, title: st[i] ? `"${st[i].name}" is done?` : 'This step is done?', rows: [['Next', next?.name ?? 'The bill'], ['Where', x.his.where || x.his.full]], press: x.done, did: x.inside ? 'Done' : 'Done, with a picture' }, tells: `Hi ${x.his.first}, one more step is done today. We\u2019re right on time.`, real: () => { if (x.his.opp && next) S().moveOpportunity(x.his.opp, next.id); }, did: 'The card moved on the board.' },
       { who: 'customer', say: `${x.his.first} hears it too, and doesn\u2019t have to call.`, types: 'Beautiful. Thank you!', did: `${x.his.first} knows it.` },
       { who: 'boss', say: 'Something stands for a week? You hear it.', card: { tag: 'Stands for 8 days', title: x.two.short, line: 'It waits for an answer from the customer.', press: x.few ? 'Ask now' : `${x.O.name} should ask`, did: 'Asked, a minute later' }, did: 'It moves again.' },
-    ]); } },
+    ]); },
+    after: (x) => [moves('And the card stands where it belongs.', () => x.his.opp)] },
 
   { id: 'hours', name: 'Hours that nobody writes down', need: 'hours', hears: /\bhours\b|payroll|time ?sheets?|clock(?:ing)? (?:in|out)|who worked|punch/i, not: /after hours|office hours|24 hours/i,
     before: (x) => [page('Planned beside done. You see who\u2019s short.', { name: 'Hours this week', one: 'week', icon: 'clock', cols: [['Who', 'text'], ['Planned', 'number'], ['Written', 'number'], ['Missing', 'number']], rows: hours(x), lit: 0 })],
@@ -45,7 +47,8 @@ export const WORK: Story[] = [
       { who: 'office', say: `${short.length} are short. One press asks all of them.`, card: { tag: 'This week', title: `${short.length} people are short`, rows: short.slice(0, 3).map((r) => [String(r[0]), `${r[1]} planned, ${r[2]} written`]), press: 'Ask all of them', did: 'They got a text' }, did: 'All of them got a text.' },
       { who: 'site', say: `${x.M.name === 'You' ? 'They answer' : x.m('answer')} with one press.`, card: { tag: 'Thursday', title: 'How many hours?', line: x.his.short, press: '8 hours', did: 'Written down' }, did: 'It\u2019s written down.' },
       { who: 'boss', say: 'All of them are in before the week is over.', card: { tag: 'This week', title: 'All hours are in', big: `${h.reduce((t, r) => t + Number(r[1]), 0)} hours`, line: 'Nobody was called.', press: 'Good', did: 'Ready to pay' }, did: 'The week is closed.' },
-    ]); } },
+    ]); },
+    after: (x) => [after('Nobody is short any more.', 'Hours this week', hours(x).flatMap((r, i) => (Number(r[3]) > 0 ? [{ row: i, now: { Written: r[1], Missing: 0 } }] : [])))] },
 
   { id: 'waiting', name: 'It waits at another office', need: 'wait.outside', hears: /wait(?:ing|s|ed)? (?:for|on) (?:the |a |an |other |somebody|someone|everybody|everyone|approv|answers?|sign|papers?|permit|bank|city|town)|\b(?:permits?|approvals?|inspections?|other offices?|the (?:city|town|bank|state|county|agency))\b|takes? (?:weeks|forever|too long) (?:to|until)/i,
     before: () => [rule('Something waits for a week? It asks again.', { name: 'Waits too long', when: 'a file stands still for 7 days', steps: ['text: Hi {first}, we still wait for one thing from you. Can you look at it today?', 'wait for an answer, up to 2 days', 'if he didn\'t answer: make a task: Call them today'] })],

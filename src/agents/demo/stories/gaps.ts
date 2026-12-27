@@ -1,7 +1,7 @@
 /** THE HEADACHES BETWEEN THE BIG ONES: a bill nobody sends, a call nobody gives back, something that ran out, closed doors, things nobody does, somebody who went quiet, the same questions all day, no numbers in the morning, no workers. */
 import { usd } from '../his';
 import { S } from '../stage';
-import { page, rule, thing } from './real';
+import { after, page, rule, thing } from './real';
 import { told, type Story, type X } from './say';
 
 const inDays = (n: number) => { let t = Date.now() + n * 864e5; while ([5, 6].includes(new Date(t).getDay())) t += 864e5; return new Date(t).toISOString(); };
@@ -24,7 +24,8 @@ export const GAPS: Story[] = [
       { who: 'office', say: x.few ? 'It puts them in front of you. One press.' : `It puts them in front of ${x.O.name}. One press.`, card: { tag: 'Waits since this morning', title: x.now.full, rows: [['Wants', x.now.name], ['Best time', 'After 4 PM']], press: `Call ${x.now.first}`, did: 'Called at 4:05' }, tells: `Hi ${x.now.first}, it was good to talk. We come Sunday at 10.`, did: 'Called back.' },
       { who: 'customer', say: `${x.now.first} heard back the same day.`, types: 'Thank you for calling back so fast', did: `${x.now.first} is happy.` },
       { who: 'boss', say: 'Longer than a day? It turns red, and tells you.', card: { tag: 'Tonight', title: 'Nobody waits for a call', rows: [['Wrote or called today', '41'], ['Heard back', '41']], good: 1, press: 'Good', did: 'You saw it' }, did: 'Nobody waits.' },
-    ]) },
+    ]),
+    after: () => [after('And the line is empty by the evening.', 'Call them back', [0, 1, 2, 3].map((row) => ({ row, now: { 'Waits since': 'Heard back today' } })))] },
 
   { id: 'runsout', name: 'Papers that run out', need: 'runs.out', hears: /renew\w*|expir\w*|laps(?:e|es|ed)\b|deadlines?|violations?|(?:polic(?:y|ies)|leases?|contracts?|licen[sc]es?|permits?|insurance|certificates?|registrations?).{0,20}(?:runs? out|ran out|is over|are over|too late)/i,
     before: (x) => { const [one, many] = runs(x); return [page('What runs out, and when. The next one on top.', { name: `${many} that run out`, one: 'line', icon: 'calendar', cols: [['Whose', 'text'], ['What', 'text'], ['Runs out', 'date'], ['Stands at', 'choice']], rows: [[x.his.full, one, inDays(30), 'Asked'], [x.two.full, one, inDays(41), 'Soon'], [other(x, 2), one, inDays(56), 'Soon'], [other(x, 5), one, inDays(74), 'Good'], [other(x, 8), one, inDays(98), 'Good']], lit: 0 })]; },
@@ -32,7 +33,8 @@ export const GAPS: Story[] = [
       { who: 'office', say: x.few ? 'Thirty days before, it\u2019s in front of you.' : `Thirty days before, ${x.o('have')} it in front.`, card: { tag: 'Runs out in 30 days', title: x.his.full, rows: [[one, inShort(30)]], good: 0, press: 'Send the new one', did: 'Sent' }, did: 'Asked in time.' },
       { who: 'customer', say: `${x.his.first} signs the new one on the phone.`, gets: { text: `Hi ${x.his.first}, your ${one.toLowerCase()} runs out in 30 days. You can say yes right here.`, title: one, line: 'One more year', press: 'Yes, one more year', did: 'You said yes', sign: true, says: 'Yes, thanks for thinking of it' }, did: 'It goes on.' },
       { who: 'boss', say: 'This year nothing ran out on you.', card: { tag: 'This year', title: 'Nothing ran out', rows: [['Asked in time', '63'], ['Went on', '58'], ['Said no', '5']], good: 1, press: 'Good', did: 'You saw it' }, did: 'Nothing runs out unseen.' },
-    ]); } },
+    ]); },
+    after: (x) => [after('The new date is in. Nobody typed it.', `${runs(x)[1]} that run out`, [{ row: 0, now: { 'Runs out': inDays(395), 'Stands at': 'Good' } }])] },
 
   { id: 'home', name: 'Driving there for nothing', need: 'visit.asks', hears: /(?:nobody|no ?one|not|isn'?t|aren'?t).{0,8}\bhome\b(?! ?(?:care|health|attend|aide))|(?:locked|closed) door|(?:drove?|driv\w+|go|come) (?:there|all the way|out).{0,20}(?:nothing|nobody)/i,
     before: () => [rule('The day before, it asks if somebody\u2019s home.', { name: 'Is somebody home?', when: 'the day before a visit', steps: ['text: Hi {first}, we come tomorrow at 10. Is somebody home?', 'wait for an answer, up to 4 hours', 'if he didn\'t answer: make a task: Call {first} today'] })],
@@ -65,7 +67,8 @@ export const GAPS: Story[] = [
       { who: 'office', say: `Quiet for 90 days? ${x.few ? 'You press' : x.o('press')} once.`, card: { tag: 'Quiet for 94 days', title: x.his.full, rows: [['Last time', x.his.name]], press: 'Ask how it\u2019s going', did: 'Asked' }, tells: `Hi ${x.his.first}, we haven\u2019t heard from you in a while. Is everything good?`, did: 'Asked, with a good word.' },
       { who: 'customer', say: `${x.his.first} answers. It was a small thing.`, types: 'Last time it came late. But I need something again', did: 'Now you know why.' },
       { who: 'boss', say: 'And you hear it in time, not a year later.', card: { tag: 'This month', title: '9 were quiet, 6 are back', rows: [['Would have been gone', usd(47050)]], good: 0, press: 'Good', did: 'You saw it' }, did: 'Six are back.' },
-    ]) },
+    ]),
+    after: () => [after('And here you see it.', 'They went quiet', [{ row: 0, now: { 'Was here last': 'Today' } }])] },
 
   { id: 'many', name: 'The same questions all day', need: 'phone.ai', hears: /same questions?|ask(?:s|ing)? (?:me |us )?(?:the same|a hundred|hundred)|(?:what time|are you open|how much is).{0,24}all day/i,
     before: () => [thing('phone', 'Your hours, your prices: it answers that.', 8200)],
