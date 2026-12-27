@@ -5,6 +5,7 @@
 import { wayOf } from '@/acts/tour/her';
 import type { Way } from '@/acts/tour/ways';
 import type { Notes } from '../index';
+import { comesTo } from '../profile/joke';
 
 type Bit = Pick<Way, 'says' | 'call' | 'text' | 'whatsapp' | 'mail' | 'about' | 'note' | 'card' | 'sum'> & Partial<Way>;
 const DOVI = { first: 'Dovi', last: 'Kohn', she: false }, BRIAN = { first: 'Brian', last: 'Foster', she: false };
@@ -24,4 +25,4 @@ const LIST: [RegExp, Way][] = [
 /** A kit that's made for the whole trade, and he does one thing of it. */
 export const WIDE = /^(?:construction|solo-contractor|own-\d+)$/;
 /** Somebody of this list fits him: his Kleegr is made for more than what he does. */ export const kindly = (n: Notes, kit: string): boolean => WIDE.test(kit) && LIST.some(([r]) => r.test(n.does.toLowerCase()));
-export function comer(n: Notes, kit: string, knows: Record<string, string>): Way { const w = n.does.toLowerCase(), x = WIDE.test(kit) ? LIST.find(([r]) => r.test(w)) : undefined; return x ? x[1] : wayOf(knows); }
+export function comer(n: Notes, kit: string, knows: Record<string, string>): Way { const w = n.does.toLowerCase(), x = WIDE.test(kit) ? LIST.find(([r]) => r.test(w)) : undefined; return comesTo(n.does) /* he made one up for fun, and it plays along */ ?? (x ? x[1] : wayOf(knows)); }

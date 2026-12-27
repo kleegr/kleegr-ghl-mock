@@ -15,7 +15,9 @@ import { deaf, listens, sameWords } from './heard';
 import { passes } from './lately';
 import { QUESTIONS } from './question';
 import { doesByName, rightDoes } from './right';
+import { alone, apart, cameBack, friendDoes, keeps } from './two';
 import { tradeOf } from '@/assistant/ready';
+import { count, learnsSize } from '@/assistant/size';
 import { kindOf } from './kinds';
 import { askedAlready, noes, picture, speaksOfCalls, three } from './read';
 
@@ -30,6 +32,8 @@ export function onTop(now: Profile, mind: Profile, n: Notes): Profile {
   const hurts = [...told(mind), ...fresh, ...mind.hurts.filter((h) => h.sure === 'likely' && !fresh.some((x) => x.id === h.id))]; return { ...now, kind: mind.kind || now.kind, hurts: hurts.slice(0, 7), sees: three([...old.slice(0, 1), ...top, ...old.slice(1)].slice(0, now.size === 'alone' ? 4 : 6), speaksOfCalls(hurts)), not: [...now.not.filter((x) => x.said), ...mind.not.filter((x) => !now.not.some((y) => y.said && y.id === x.id))].slice(0, 6), ask: mind.ask && !askedAlready(mind.ask.q, n) && !fresh.length && !(now.ask && QUESTIONS[now.ask.what]?.q === now.ask.q) ? mind.ask : now.ask, line: fresh.length || !mind.line ? now.line : mind.line };
 }
 
+/** Not his own: his friend's, his brother's. */ const HISFRIEND = /\b(?:do|show|make|build|open) (?:his|hers|him|her|theirs)\b|\b(?:he|she|my (?:friend|brother|cousin|partner|father|son|wife|husband|uncle|neighbou?r|boss)(?:[- ]in[- ]law)?) (?:has|does|is|owns|runs|sells|makes|works)\b/i;
+/** How many they are, out of just that sentence. */ const said_ = (t: string): Notes['size'] => { const x = learnsSize(t), k = (w?: string) => { const n = w ? Math.round(count(String(w).toLowerCase())) : NaN; return Number.isFinite(n) && n > 0 ? n : undefined; }, jobs = k(x.jobs), places = k(x.places); return { ...(jobs ? { jobs } : {}), ...(places ? { places } : {}) }; };
 /** How long he has to be quiet before the deep model begins. */ const QUIET = 650;
 export function start(): () => void {
   let was: Notes | null = null, seen = '', mind: Profile | null = null, who = '', since = 0, saw: string[] = [], t: ReturnType<typeof setTimeout> | undefined, stop = new AbortController();
@@ -42,12 +46,14 @@ export function start(): () => void {
   function hears(n: Notes): void { void listens(n).then((l) => { if (!l || !was || !was.said.length) return; const fresh = l.filter((h) => !was!.hurts.some((x) => sameWords(x, h.words))).map((h) => h.words); if (fresh.length) visitor.note({ hurts: fresh }); else write(was); }); }
   const off = useVisitor.subscribe((s) => {
     if (s.profile?.sees.length) saw = s.profile.sees.slice(0, 3).map((x) => x.id);
-    if (s.notes === was) return; const before = was; was = s.notes; if (!s.rev && !s.notes.said.length) { stop.abort(); clearTimeout(t); mind = null; seen = who = ''; since = 0; deaf(); if (saw.length) passes(saw); saw = []; return; }
+    if (s.notes === was) return; const before = was; was = s.notes; if (!s.rev && !s.notes.said.length) { stop.abort(); clearTimeout(t); mind = null; seen = who = ''; since = 0; deaf(); alone(); if (saw.length) passes(saw); saw = []; return; }
     if (before?.said !== s.notes.said) hears(s.notes);
+    keeps(s.notes); if (before?.trade && s.notes.trade && before.trade !== s.notes.trade) { const t = [...s.notes.said].reverse().find((x) => x.who === 'he')?.text ?? '', was_ = cameBack(t); /* "back to me, the parties": as he left it */ if (was_ && was_.trade === s.notes.trade) { mind = null; since = 0; who = `${was_.trade}|${kindOf({ ...s.notes, does: was_.does })}`; useVisitor.setState((v) => ({ rev: v.rev + 1, notes: { ...v.notes, does: was_.does || v.notes.does, name: was_.name, size: { ...was_.size }, hurts: [...was_.hurts] } })); return; }
+      /* his friend's: neither the first one's name nor how many they are nor what bothers him */ if (HISFRIEND.test(t) && (s.notes.name || s.notes.hurts.length || Object.keys(s.notes.size).length)) { const own = said_(t), does = friendDoes(t) ?? (tradeOf(t)?.key === s.notes.trade ? t.slice(0, 160) : ''); useVisitor.setState((v) => ({ rev: v.rev + 1, notes: { ...v.notes, ...(does && v.notes.does === before.does ? { does } : {}), name: '', size: own, hurts: [] } })); return; } }
     /* "I am from Rosen Builders": the name says what they do, till he says it himself */ if (s.notes.name && s.notes.name !== before?.name && !s.notes.does) { const d = doesByName(s.notes.name); if (d) { visitor.note(d); return; } }
-    /* he turned out to be another business, and what he does still says the old one: his own last sentence stands there till the notes know better */ if (before?.trade && s.notes.trade && before.trade !== s.notes.trade && before.does && s.notes.does === before.does) { const t = [...s.notes.said].reverse().find((x) => x.who === 'he')?.text ?? '', does = rightDoes(t) ?? (tradeOf(t)?.key === s.notes.trade ? t.slice(0, 160) : ''); if (does) { visitor.note({ does }); return; } }
+    /* he turned out to be another business, and what he does still says the old one: his own last sentence stands there till the notes know better */ if (before?.trade && s.notes.trade && before.trade !== s.notes.trade && before.does && s.notes.does === before.does) { const t = [...s.notes.said].reverse().find((x) => x.who === 'he')?.text ?? '', does = friendDoes(t) ?? rightDoes(t) ?? (tradeOf(t)?.key === s.notes.trade ? t.slice(0, 160) : ''); if (does) { visitor.note({ does }); return; } }
     const n = s.notes, now = what(n); if (now === seen) { /* only the question it asked is new: it isn't asked twice */ if (before && s.profile?.ask && askedAlready(s.profile.ask.q, n)) soon(); return; } seen = now;
-    const k = `${n.trade}|${kindOf(n)}`; if (k !== who) { /* he turns out to be somebody else */ if (who && who.split('|')[1] && who.split('|')[1] !== k.split('|')[1]) { mind = null; since = Math.max(0, n.said.filter((x) => x.who === 'he').length - 1); } who = k; }
+    const k = `${n.trade}|${kindOf(n)}`; if (k !== who) { /* he turns out to be somebody else */ if (who && who.split('|')[1] && who.split('|')[1] !== k.split('|')[1]) { mind = null; since = apart() ? 0 : Math.max(0, n.said.filter((x) => x.who === 'he').length - 1); } who = k; }
     stop.abort(); clearTimeout(t); soon(); if (!n.does && n.said.filter((x) => x.who === 'he').length < 2) return; const mine = (stop = new AbortController()); t = setTimeout(() => void thinks(n, mine.signal), QUIET);
   });
   return () => { off(); stop.abort(); clearTimeout(t); };

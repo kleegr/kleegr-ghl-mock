@@ -64,6 +64,7 @@ import { BUSINESS, GROUPS, touch, TYPE, which, WRITE, writes } from './touch';
 import { useVisit, visit, type At, type Says } from './index';
 import { place } from '@/assistant/hands/screen';
 import { putRight } from '@/agents/profile/right';
+import { backTo, friends } from '@/agents/profile/two';
 
 const S = useStore.getState, now = () => performance.now(), DEMO = 'Free demo', ELSE = 'Something else';
 /** No, and it isn't an answer to a question: he doesn't want this. */
@@ -210,7 +211,7 @@ export class Leads implements Lead {
   }
   /** The same for a voice that leads the talk by itself (assistant/him.ts): which business he plainly says is his, and whether that's all he said. Nothing happens in here. */
   hisTrade(words: string): { key: string; all: boolean; /** two kinds of business go by that word: this is the likely one, and what would settle it */ ask?: string } | undefined {
-    const w = words.replace(/[\u2019`]/g, '\'').trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; if (!w || lost(w) || (known && (thinks(w) || /\b(?:too|also|as well)\b/i.test(w)))) return undefined; /* "I have wholesale customers too" is no other business */ /* "not foundations, the whole house": he puts it right, and everything turns around at once (PLAYED 45) */ const right_ = known ? putRight(w, visitor.get().notes.does) : undefined; if (right_) return { key: right_.key, all: true }; const bare = !known || !this.answers_(w); // "who does your books?" "an accountant": that's no other business of his
+    const w = words.replace(/[\u2019`]/g, '\'').trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; /* two friends: "ok back to me, the parties" (PLAYED 95) */ const back_ = known && w ? backTo(words) : undefined; if (back_) return { key: back_.trade, all: true }; const his_ = known && w ? friends(words) : undefined; if (his_) return { key: his_.key, all: true }; if (!w || lost(w) || (known && (thinks(w) || /\b(?:too|also|as well)\b/i.test(w)))) return undefined; /* "I have wholesale customers too" is no other business */ /* "not foundations, the whole house": he puts it right, and everything turns around at once (PLAYED 45) */ const right_ = known ? putRight(w, visitor.get().notes.does) : undefined; if (right_) return { key: right_.key, all: true }; const bare = !known || !this.answers_(w); // "who does your books?" "an accountant": that's no other business of his
     if (/\b(?:i|we) (?:want|need|have|got|like) to (?:say (?:yes|ok(?:ay)?)|approve|sign(?: off)?|see (?:it|that|them))\b/i.test(w) || /^\W*(?:an?|any|every|each|when|if)\b.{0,50}\b(?:over|above|more than) (?:\$ ?\d|[\w,]+ (?:hundred |thousand )?dollars)/i.test(w)) return undefined; /* "a return over two hundred dollars, I want to say yes first" is a rule, and no tax office (STRANGER) */
     if (!known) { const d = does(w), t = d && !ORDER.test(d.said) && !NOT.test(d.said) && !(minds(d.said) && d.list) ? kindIn(d.said)?.key : ''; if (t) return { key: t, all: n_ < d!.said.split(/\s+/).length + 4 }; }
     for (const c of [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)].map((x) => x.trim().replace(/^(?:(?:so|well|no|actually|hi|hello|hey|yeah|yes|and|but|look|listen|okay|ok|um+|uh+)[, ]+)+/i, ''))) {

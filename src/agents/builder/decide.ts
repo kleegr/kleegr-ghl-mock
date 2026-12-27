@@ -3,6 +3,7 @@
  * Out of the notes on him, in under a second and without a server: what goes out of the big menu, the pieces, the ones that answer his own words first, and what else he could want. The deep model (deep.ts) makes the ones
  * that still wait better. Everything stands in his trade's Kleegr already (store/sized.ts opened it), so a piece only says which board, list or rule it is. `node scripts/check-builder.mjs` tries it on twenty businesses.
  */
+import { notHis } from '../profile/two';
 import { breath } from './breath';
 import { helps, knownHurt, partOf, short, strict, twoOf } from './helps';
 import { linesOf } from '@/modules/automations/words';
@@ -30,7 +31,7 @@ export type Kind = Usual | 'inbox';
 export interface Choice { id: string; kind: Kind; name: string; /** What it's worth to him, one or two short sentences. */ say: string; /** His own words it answers. */ because?: string; /** Which of his complaints, 1 = the first one he told. */ first?: number; page: string; /** The addresses it puts into his menu. */ menu: string[]; from?: ID; words: string[]; /** Nobody has it ready: this makes it, one order after the other (make.ts). */ make?: Make[]; /** Said word for word, out of the deep model. */ whole?: boolean; /** As a line of "We can also do this". */ idea: { name: string; why: string }; hears?: RegExp }
 export interface Decision { less: { out: string[]; names: string[]; say: string }; in: Choice[]; ideas: Choice[]; /** One sentence: how he was understood. */ why: string }
 
-const S = () => useStore.getState(), his = (n: Notes) => n.said.filter((x) => x.who === 'he').map((x) => x.text);
+const S = () => useStore.getState(), his = (n: Notes) => n.said.filter((x) => x.who === 'he' && !notHis(x.text, n.trade)).map((x) => x.text);
 /** All he told about himself, to look something up in. */
 export const allOf = (n: Notes): string => [n.does, ...n.hurts, ...n.today, ...his(n)].join('. ');
 

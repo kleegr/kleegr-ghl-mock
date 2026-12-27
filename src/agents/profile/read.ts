@@ -13,12 +13,13 @@ import { heard, heardIn, meantBy, sameWords } from './heard';
 import { nearest } from './tell';
 import { atLeast, kindInfo, kindOf, manyAsk, sizeOf } from './kinds';
 import { answerOf, QUESTIONS } from './question';
+import { notHis } from './two';
 import { ANSWERS, CALLS, ONLY_SAID, justNow, lately, other, PHONE, WRITES } from './lately';
 
 const ASKS = /\?\s*$|^\W*(?:(?:ok(?:ay)?|so|and|but|well|yes|yeah|no|wait|hey|hi)[\s,]+)*(?:can|could|does|do (?:i|you|they|we)|how|what|when|where|why|who|is|are|will|would|show|open|build|make|give|let me|let's|go|put|i want to see|i wanna see)\b/i;
 /** "dont", "cant", "nobodys": the way people write on a screen. */
 const plain = (t: string): string => t.replace(/[\u2019`]/g, "'").replace(/\b(do|does|did|is|are|was|were|has|have|had|would|should|could|wo|ca)nt\b/gi, "$1n't").replace(/\s+/g, ' ').trim();
-const he = (n: Notes): string[] => n.said.filter((x) => x.who === 'he').map((x) => plain(x.text)).filter(Boolean);
+const he = (n: Notes): string[] => n.said.filter((x) => x.who === 'he' && !notHis(x.text, n.trade)).map((x) => plain(x.text)).filter(Boolean);
 const cut = (t: string, most = 16): string => { const w = t.replace(/^(?:(?:and|but|so|also|well|um+|uh+|yes|yeah|then|because|like|you know)[\s,]+)+(?=\w)/i, '').replace(/[\s.!,;?]+$/, '').split(/\s+/); return w.length > most ? w.slice(0, most).join(' ') : w.join(' '); };
 const same = (a: string, b: string): boolean => { const x = a.toLowerCase().replace(/[^a-z0-9 ]/g, ''), y = b.toLowerCase().replace(/[^a-z0-9 ]/g, ''); return !!x && !!y && (x.includes(y) || y.includes(x)); };
 /** Words that say how much it bothers him. */ const LOUD = /\b(?:worst|biggest|most|crazy|kills?|killing|hate|every (?:single )?(?:day|time|week|night)|all day|always|nightmare|disaster|headaches?|can'?t (?:take|stand)|number one|main (?:thing|problem)|drives? me)\b/i;

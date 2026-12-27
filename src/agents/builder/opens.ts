@@ -2,6 +2,7 @@
  * His business in the store: his trade, as big as he said, with his name over the door, his own people in it and as many projects as he told. Everything the pieces show stands there from now on; what he sees of it is only what was built (menu.ts).
  * It begins anew only when he turns out to be another business, or a much bigger one, never because of one more sentence.
  */
+import { plays } from '../profile/joke';
 import { tradeOf } from '@/assistant/ready';
 import { generalName, NOWHERE } from '@/data/general';
 import { madeOf } from '@/data/industries/made/now';
@@ -22,7 +23,7 @@ export function whoIs(n: Notes): string { const w = n.trade || n.does; if (!w.tr
 let open = '', at: unknown, team = 0;
 /** true: it's another Kleegr now, whatever was built stands no more. */
 export function opens(n: Notes): boolean {
-  const who = whoIs(n); if (!who) return false; const v = S().visitor, stands = visitor.get().pieces.some((p) => p.way === 'in' && p.id !== 'inbox' && (p.state === 'stands' || p.state === 'builds')), same = v === at && !!nowIndustry() && (who === open || (stands && who.split('|')[0] === open.split('|')[0])); /* it's being built already, and he only says how many they are: his pages stay */ if (!same) { const told = { ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }; openSized({ ...told, name: n.name || generalName(sizedAs(told).key, { ...n.size, said: n.does }), town: NOWHERE }); if (n.size.jobs) onlySo(n.size.jobs); open = who; team = 0; plainAgain(); } at = S().visitor; plain(`${allOf(n)} ${n.does}`);
+  const who = whoIs(n); if (!who) return false; const v = S().visitor, stands = visitor.get().pieces.some((p) => p.way === 'in' && p.id !== 'inbox' && (p.state === 'stands' || p.state === 'builds')), same = v === at && !!nowIndustry() && (who === open || (stands && who.split('|')[0] === open.split('|')[0])); /* it's being built already, and he only says how many they are: his pages stay */ if (!same) { const told = { ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }; openSized({ ...told, name: n.name || generalName(sizedAs(told).key, { ...n.size, said: n.does }), town: NOWHERE }); if (n.size.jobs) onlySo(n.size.jobs); plays(n.does); open = who; team = 0; plainAgain(); } at = S().visitor; plain(`${allOf(n)} ${n.does}`);
   // "not six people, sixteen": as many as he said work there, and nothing starts over
   const p = n.size.people; if (p && p !== team && !nowIndustry()?.deep) haveTeam(p < 2 ? 1 : p - 1, { names: n.people.flatMap((x) => (x.name ? [x.name] : [])) }); if (p) team = p;
   if (n.name && S().account.name !== n.name) S().setAccount({ name: n.name }); hisPeople(n); return !same;
