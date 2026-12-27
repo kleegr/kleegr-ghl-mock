@@ -15,13 +15,13 @@ const Logo = () => <img src={logo} alt="Kleegr" draggable={false} />;
 
 const useSee = () => useSyncExternalStore(see.draws, () => see.picture.at, () => see.picture.at), useSeeing = () => useSyncExternalStore(see.draws, () => see.camera, () => see.camera);
 /** Where the phone stands, in units (1080 the whole width). It takes the right side, he keeps the left. */
-export function phoneAt(o: { last: number; wide: boolean; phone: boolean }, is: string, lying: boolean): { x: number; y: number; w: number; h: number } {
-  const big = is === 'shows' || is === 'snap', top = 16, /* under the picture: the round button of a phone, or the white foot of a print */ foot2 = 96, foot = o.phone ? 170 : 116, high = Math.max(260, Math.min(o.last - top - foot, o.phone ? 1180 : 860)), most = o.wide ? 520 : big ? 640 : 520, pad = 26;
+export function phoneAt(o: { last: number; wide: boolean; phone: boolean; /** One more line under the buttons. */ drop?: boolean }, is: string, lying: boolean): { x: number; y: number; w: number; h: number } {
+  const big = is === 'shows' || is === 'snap', top = 16, /* under the picture: the round button of a phone, or the white foot of a print */ foot2 = 96, foot = (o.phone ? 170 : 116) + (big && o.drop ? (o.phone ? 104 : 68) : 0), high = Math.max(260, Math.min(o.last - top - foot, o.phone ? 1180 : 860)), most = o.wide ? 520 : big ? 640 : 520, pad = 26;
   const as = lying ? 4 / 3 : 3 / 4; let w = most - pad * 2, h = w / as; if (h > high - pad - foot2) { h = high - pad - foot2; w = h * as; } return { x: 1080 - 34 - (w + pad * 2), y: top + (high - h - pad - foot2) / 2, w: w + pad * 2, h: h + pad + foot2 };
 }
 export function See() {
   const at = useSee(), seeing = useSeeing(), { last, phone, wide, H } = useSpace(), [lies, setLies] = useState(false); useEffect(wakes, []);
-  const on = seeing === 'on' || seeing === 'dark', px = (n: number) => `${Math.round(n)}px`, box = phoneAt({ last, wide, phone }, at.is, at.url ? at.wide : lies), saves = see.picture.saves, no = () => see.picture.no(), out = at.is === 'phone' || at.is === 'count' || at.is === 'snap' || at.is === 'shows';
+  const on = seeing === 'on' || seeing === 'dark', saves = see.picture.saves, px = (n: number) => `${Math.round(n)}px`, box = phoneAt({ last, wide, phone, drop: saves }, at.is, at.url ? at.wide : lies), no = () => see.picture.no(), out = at.is === 'phone' || at.is === 'count' || at.is === 'snap' || at.is === 'shows';
   if (!on && at.is === 'rest') return null;
   return (<>
     <Space className="se">
@@ -36,7 +36,9 @@ export function See() {
           ? <button type="button" className="se-btn se-yes" data-tour="see.mail" {...byPress(() => { see.picture.who(); })}><Mail aria-hidden />Email it to me</button>
           : <button type="button" className="se-btn se-yes" data-tour="see.done" {...byPress(() => see.picture.away())}><Check aria-hidden />Done</button>}</>
         : at.is !== 'snap' && <button type="button" className="se-btn" data-tour="see.no" {...byPress(() => see.picture.no())}><X aria-hidden />No picture</button>}</div>}
-      {at.is === 'shows' && <p className="se-sign" style={{ top: px(H - (phone ? 56 : 44)) }}>{saves ? <button type="button" className="se-drop" data-tour="see.drop" {...byPress(no)}>Don{'\u2019'}t keep it</button> : <>Snap it with your own phone. It{'\u2019'}s gone when you walk away.</>}</p>}
+      {at.is === 'shows' && (saves
+        ? <p className="se-row se-under" style={{ left: px(box.x), width: px(box.w), top: px(box.y + box.h + (phone ? 150 : 110)) }}><button type="button" className="se-drop" data-tour="see.drop" {...byPress(no)}>Don{'\u2019'}t keep it</button></p>
+        : <p className="se-sign" style={{ top: px(H - (phone ? 56 : 44)) }}>Snap it with your own phone. It{'\u2019'}s gone when you walk away.</p>)}
       {at.is === 'who' && <Who last={last} phone={phone} />}
       {at.is === 'kept' && <div className="se-asks se-kept" role="status" style={{ height: px(last) }}><i><Check aria-hidden /></i><p>{at.say}</p><button type="button" className="se-drop" data-tour="see.drop" {...byPress(no)}>Changed my mind, don{'\u2019'}t keep it</button></div>}
     </Space>
