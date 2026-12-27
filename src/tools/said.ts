@@ -13,10 +13,12 @@ const up = (t: string) => t.trim().replace(/^./, (x) => x.toUpperCase()), SUM = 
 const WHEN = `((?:on |for )?(?:(?:this |next |the coming )?${WEEK}|today|tomorrow|tonight|next week|(?:january|february|march|april|may|june|july|august|september|october|november|december) \\d{1,2}|the \\d{1,2}(?:st|nd|rd|th))\\b.*|at \\d.*|in (?:an?|\\w+) (?:hours?|days?|weeks?)\\b.*)`;
 const OWES = '(?:who|that) (?:still )?(?:owes?|has(?:n\'t| not) paid|have(?:n\'t| not) paid|did(?:n\'t| not) pay)(?: (?:me|us))?(?: money)?(?: yet)?', ALL = '(?:everybody|everyone|all(?: of)?(?: the| my| our)?(?: customers| clients| people| ones)?|the (?:customers|clients|people|ones)|customers|people)';
 
+/** Really one of his customers, and only one of that name. */
+export const onlyOne = (s: ReturnType<Ctx['store']>, n = '') => { const x = n.trim().replace(/^(?:the )?(?:customer|client) /i, '').replace(/^(?:mr|mrs|ms|miss|dr)\.? /i, '').replace(/'s$/, ''); if (!x || x.split(' ').length > 3) return undefined; const p = look(bare(x), s.contacts); return p?.hit && !p.more.length && bare(x).split(' ').every((y) => new RegExp(`\\b${y.replace(/[^\p{L}'-]/gu, '.')}\\b`, 'iu').test(fullName(p.hit!))) ? p.hit : undefined; };
+
 export function saidOrder(w: string, c: Ctx): Order[] | undefined {
   const s = c.store(), re = (t: string) => w.match(new RegExp(`^${t}$`, 'iu')); let m: RegExpMatchArray | null;
-  /** Really one of his customers, and only one of that name. */
-  const his = (n = '') => { const x = n.trim().replace(/^(?:the )?(?:customer|client) /i, '').replace(/^(?:mr|mrs|ms|miss|dr)\.? /i, '').replace(/'s$/, ''); if (!x || x.split(' ').length > 3) return undefined; const p = look(bare(x), s.contacts); return p?.hit && !p.more.length && bare(x).split(' ').every((y) => new RegExp(`\\b${y.replace(/[^\p{L}'-]/gu, '.')}\\b`, 'iu').test(fullName(p.hit!))) ? fullName(p.hit) : undefined; };
+  const his = (n = '') => { const p = onlyOne(s, n); return p && fullName(p); };
   const sum = (t: string) => { const n = num(t.replace(/[\s,]/g, '').replace(/k$/i, '000')); return n && n > 0 ? String(n) : undefined; }; let who: string | undefined;
 
   // the calendar
@@ -44,4 +46,4 @@ export function saidOrder(w: string, c: Ctx): Order[] | undefined {
   if ((m = re('(?:post|share|announce|put out)(?: (?:online|on social(?: media)?|everywhere))? (?:that|:) ?(.{6,})'))) return [{ name: 'post.write', args: { about: m[1].replace(/^(?:we're|we are|we) /i, ''), words: `${up(m[1])}.`, when: 'now' } }];
   return undefined;
 }
-const money = (kind: string, who: string, amount: string, what: string | undefined, send: boolean): Order[] => { const args = { who, amount, ...(what ? { what: up(what.trim()) } : {}) }; return /bill|invoice/i.test(kind) ? [{ name: 'invoice.make', args: { ...args, ...(send ? { send: 'yes' } : {}) } }] : [{ name: 'estimate.make', args }, ...(send ? [{ name: 'estimate.send', args: { who } }] : [])]; };
+export const money = (kind: string, who: string, amount: string, what: string | undefined, send: boolean): Order[] => { const args = { who, amount, ...(what ? { what: up(what.trim()) } : {}) }; return /bill|invoice/i.test(kind) ? [{ name: 'invoice.make', args: { ...args, ...(send ? { send: 'yes' } : {}) } }] : [{ name: 'estimate.make', args }, ...(send ? [{ name: 'estimate.send', args: { who } }] : [])]; };

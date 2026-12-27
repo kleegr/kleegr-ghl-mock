@@ -1,0 +1,10 @@
+// The boss's numbers from one note to the next: node scripts/see-same.mjs
+import { app } from './lib/app.mjs';
+const m = await app({ opens: '@/agents/builder/opens', visitor: '@/agents/index', useStore: '@/store/useStore', make: '@/agents/demo', pick: '@/agents/demo', nowIndustry: '@/store/industry', hisNumbers: '@/store/industry' });
+const S = () => m.useStore.getState();
+const nums = () => { const s = S(), own = JSON.parse(String(s.prefs.find((p) => p.id === 'dashboard.custom')?.value ?? '[]')); return own.map((o) => { const l = s.lists.find((x) => x.id === o.from), f = l?.fields.find((x) => x.id === o.field); return `${o.name}: ${!l ? 'no list' : o.op === 'count' ? l.rows.length : f ? Math.round(l.rows.reduce((n, r) => n + (Number(r.values[f.id]) || 0), 0)) : '?'}`; }).join(' | '); };
+const steps = process.env.B ? [['both', { does: "We're a chain of stores, about 200 people", size: { people: 200 } }], ['sells', { does: "We're a chain of stores, about 200 people, sells housewares" }], ['places', { size: { places: 3 } }], ['hurts', { hurts: ['too many returns'] }], ['trade', { trade: 'own-store' }]] : [['does', { does: 'chain of stores' }], ['sells', { does: 'chain of stores, sells clothing' }], ['places', { size: { places: 6 } }], ['hurts', { hurts: ['nobody knows what the other store has'] }], ['people', { size: { people: 200 } }], ['today', { today: ['Excel'] }], ['name', { name: 'Bright Kids' }], ['who', { people: [{ role: 'secretary', name: 'Malky' }] }]];
+let v = 0;
+for (const [k, n] of steps) { m.visitor.note(n); const fresh = m.opens(m.visitor.get().notes); console.log(`${k}${fresh ? ' (NEW)' : ''}: "${S().account.name}" stores ${S().lists.find((l) => l.many === 'Stores')?.rows.length} v${S().visitor}\n    ${nums()}`); }
+if (process.env.TIME) { const real = Date.now; let plus = 0; Date.now = () => real() + plus; const t0 = nums(); for (let i = 0; i < 60; i++) { plus += 10000; S().tick?.(); await new Promise((r) => setTimeout(r, 5)); if (nums() !== t0) { console.log('after', plus / 1000, 's\n    ' + nums()); break; } } if (nums() === t0) console.log('ten minutes later: the same'); }
+process.exit(0);
