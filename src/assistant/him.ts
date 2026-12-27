@@ -16,7 +16,7 @@ import { cueOf } from './along';
 import { facts, ORDERS } from './plan';
 import { learnsSize } from './size';
 import { wishOf } from './wish';
-import { makesSize } from './fitsize';
+import { builtFirst, makesSize } from './fitsize';
 /** He has no time: the short way. */ const HURRY = /\b(?:quick(?:ly)?|fast|short|one minute|a minute|two minutes|a second|in a hurry|in a rush|double[- ]?parked|no time|to the point|the point)\b/i;
 import { steers } from './steers';
 import { player } from '@/shows/play';
@@ -75,7 +75,7 @@ class Him {
 
   /** The page is there. Whoever pressed him before that gets his answer now. */
   use(t: Talk): void {
-    if (this.t) this.end(); this.t = t; this.live = t.line; t.chats = true; t.showIsOn = () => { const s = useDirector.getState(); return !!s.act && (s.state === 'plays' || s.state === 'asks'); }; if (t.lead) (t.lead as { chats?: boolean }).chats = true; t.left = () => undefined; t.prompt = needs; t.dropped = (why) => void this.lost(why); t.subscribe(() => this.draw()); void Sounds.look();
+    if (this.t) this.end(); this.t = t; this.live = t.line; t.chats = true; t.showIsOn = () => { const s = useDirector.getState(); return !!s.act && (s.state === 'plays' || s.state === 'asks'); }; if (t.lead) (t.lead as { chats?: boolean }).chats = true; t.left = () => undefined; t.prompt = needs; t.first = (w) => builtFirst(w, director.knows); t.dropped = (why) => void this.lost(why); t.subscribe(() => this.draw()); void Sounds.look();
     this.clock = setInterval(() => this.tick(), 200); addEventListener('online', this.back); addEventListener('pointerdown', this.finger, true); this.sees(40); this.shows(40); this.draw(); if (this.wants !== null) { const w = this.wants; this.wants = null; void this.hello('press', w); }
   }
   end(): void { clearInterval(this.clock); clearTimeout(this.again); removeEventListener('online', this.back); removeEventListener('pointerdown', this.finger, true); this.t = null; }
@@ -174,6 +174,8 @@ class Him {
     const l_ = t.work.order(w), says_ = !!l_ && /^(?:phone|message|post|status|talkback|call)\./.test(l_[0].name) && !!t.lead?.sure?.(w, l_); /* "call Klein and ask if tomorrow at 9 is good" is a call, and no rule */
     const wish = says_ ? undefined : wishOf(w); if (wish) { const r = await run('automation.make', { when: wish.when, steps: wish.steps }); if (!mine()) return; if (r.ok) { this.ruleAt = now(); const n = r.did.match(/"([^"]+)"/)?.[1]; t.next_ = { at: now(), asks: ['Try it', ...more(2)] }; tell(`There it is${n ? `: "${n}"` : ''}. It isn\u2019t switched on yet.${wish.rest ? ` The other part, "${wish.rest}", needs my voice.` : ''}`); return; } }
     if (/^\W*try it\b/i.test(w)) { const r = await run('automation.try', {}); if (!mine()) return; if (r.ok) { t.next_ = { at: now(), asks: more() }; tell('That\u2019s what happens, step by step. Nobody pressed anything.'); return; } }
+    // "Which store sells the most?" in the middle of the tour: his stores only come when his Kleegr gets built, so that begins, and the answer comes out of it
+    const f_ = builtFirst(w, director.knows); if (f_ && (await run('act.play', { which: 'build' })).ok) { for (let i = 0; i < 20 && !nowIndustry()?.deep; i++) await pause(60); const x = await run('ask.numbers', { question: w }); if (!mine()) return; tell(`${x.ok ? `${x.did.split('\n')[0]} ` : ''}Watch, I build you that page right now.`); return; }
     const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
     const need = needs(w); if (need) { tell((await t.lead?.brings?.(need, w, '').catch(() => '')) || 'Look up.'); return; }
     // "how do I send a broadcast": he shows it on the page by himself, without the thinking part (BUILD, for the page on the web)
