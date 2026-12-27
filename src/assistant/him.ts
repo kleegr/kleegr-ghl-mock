@@ -3,7 +3,7 @@
  * The voice leads the talk by itself; in here is everything around it, so that nobody ever stands in front of somebody mute: he says hello by himself, opens the line behind it, goes on when it
  * gets quiet, takes a new line in the middle of a long talk, comes back when it breaks, says plainly when he has no voice and tries again, and says goodbye. demo-system/TALK.md.
  *   him.at, him.on(f)      what he does right now, what he says, what he heard, the small prompts beside him
- *   him.mouth()            0 to 1, how open his mouth is, good for every picture
+ *   him.mouth()            0 to 1, how open his mouth is, good for every picture. him.sound() = the live sound itself, for lips that follow it
  *   him.press()            somebody pressed him, or "Talk to me". him.write('...') is as if somebody had said it. him.hold(true) while a finger holds him, in a hall that's too loud
  */
 import { nowIndustry } from '@/store/industry';
@@ -19,7 +19,7 @@ export type Is = 'rest' | 'greets' | 'opens' | 'listens' | 'hears' | 'thinks' | 
 export interface Ask { /** What stands on it, four words at most. */ text: string; /** What it's as if he had said. */ says?: string; /** Or something the page does by itself. */ does?: () => void }
 export interface At { is: Is; /** What he says right now. */ line: string; /** What he heard. */ heard: string; /** One plain sentence for the page: why he can't talk or hear, and what to do. '' = everything is fine. */ note: string; /** The same in one word, for us: mic, device, day, money, off, voice, net. */ why: string; /** At most four small prompts, each one something somebody may really want next. */ asks: Ask[] }
 interface Seen { on(f: (e: { is: string; many?: boolean }) => void): () => void; eyes(): { near: number } | null; camera: string; busy(on: boolean): void }
-interface Stage { voice(v: { say: (line: string) => Promise<void>; hush: () => void }): void; stop(): void; on?: boolean }
+interface Stage { voice(v: { say: (line: string) => Promise<void>; hush: () => void }): void; stop(): void; heard?(): void; on?: boolean }
 type There = { klSee?: Seen; klStage?: Stage; klAsks?: { set(l: Ask[] | null): void } };
 const there = (): There => globalThis as There, now = () => performance.now(), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -52,6 +52,7 @@ class Him {
   end(): void { clearInterval(this.clock); clearTimeout(this.again); removeEventListener('online', this.back); removeEventListener('pointerdown', this.finger, true); this.t = null; }
   on(f: (a: At) => void): () => void { this.subs.add(f); return () => { this.subs.delete(f); }; }
   mouth(): number { return Sounds.playing ? Sounds.level() : this.t?.line.on ? this.t.line.level() : 0; }
+  /** The live sound he speaks with, for lips that follow it (CHARACTER): the voice's own, or his recorded sentence. null = nothing sounds. */ sound(): AnalyserNode | null { return Sounds.sound() ?? (this.t?.line.on ? this.t.line.sound?.() ?? null : null); }
   /** Does somebody talk with him right now? */ get talks() { return !!this.t?.line.on; }
 
   // ── what a finger does ──
@@ -140,14 +141,14 @@ class Him {
   private fresh(): void { this.log('fresh'); this.used.clear(); this.firsts = this.step = 0; this.line = this.note = this.why = ''; this.overAt = -1e9; this.many = false; this.t?.next(); if (this.t) { this.t.next_ = { at: -1e9, asks: [] }; if (this.t.lead) (this.t.lead as { chats?: boolean }).chats = true; } }
 
   // ── he says what a show does while his stick points at it (SHOWS.md) ──
-  private shows(left: number): void { const s = there().klStage; if (!s) { if (left && this.t) setTimeout(() => this.shows(left - 1), 500); return; } s.voice({ say: (l) => this.says(l), hush: () => { this.t?.line.hush(true); setTimeout(() => this.t?.line.hush(false), 700); } }); }
+  private shows(left: number): void { const s = there().klStage; if (!s) { if (left && this.t) setTimeout(() => this.shows(left - 1), 500); return; } s.voice({ say: (l) => this.says(l), hush: () => { this.t?.line.hush(true); setTimeout(() => this.t?.line.hush(false), 400); } }); }
   /** Over when the last word was heard. */
   async says(line: string): Promise<void> {
     const t = this.t, w = line.trim(), n = w.split(/\s+/).length; if (!t || !w) return; if (!t.line.on || t.line.paper || t.line.sleeps) { if (t.line.on && t.line.paper) t.line.tell(w); else { this.line = w; this.draw(); } await pause(Math.min(6000, 700 + n * 300) * this.pace); return; }
     const from = t.spokeAll.length, words = w.toLowerCase().match(/[a-z0-9']+/g) ?? [], end = words.slice(-2), t0 = now(), most = (3200 + n * 430) * this.pace; t.line.rule(`[show] Say this right now, word for word, and nothing else: "${w}"`);
     for (let calm = 0; now() - t0 < most;) { await pause(60); if (!t.line.on || t.times.he > t0) return; const heard = t.spokeAll.slice(from).toLowerCase(), all = end.every((y) => heard.includes(y)) && (heard.match(/[a-z0-9']+/g)?.length ?? 0) >= words.length * 0.7; if (all && t.line.level() < 0.04) { if (++calm > 3) return; } else calm = 0; }
   }
-  /** He began to talk: a show stands still in the same moment. */ private hears(): void { there().klStage?.stop(); Sounds.stop(); }
+  /** He began to talk: a show stands still in the same moment. */ private hears(): void { const s = there().klStage; if (s?.heard) s.heard(); else s?.stop(); Sounds.stop(); }
 
   // ── what the page sees ──
   private heardAt = 0;

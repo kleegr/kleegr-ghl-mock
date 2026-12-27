@@ -20,7 +20,7 @@ export interface Line {
   /** does it from now on */ rule(t: string): void;
   /** its voice, quiet or not */ hush(on: boolean): void;
   /** the microphone */ mic(on: boolean): void;
-  /** how loud it's talking right now, 0 to 1 */ level(): number;
+  /** how loud it's talking right now, 0 to 1 */ level(): number; /** the live sound itself, for a mouth that follows it (null = nothing sounds) */ sound?(): AnalyserNode | null;
   close(): Promise<void>;
 }
 
@@ -78,6 +78,7 @@ export class LiveLine implements Line {
   mic(on: boolean) { this.ear?.getAudioTracks().forEach((t) => { t.enabled = on; }); }
   private listen(s: MediaStream) { try { this.ctx ||= new AudioContext(); const a = this.ctx.createAnalyser(); a.fftSize = 512; this.ctx.createMediaStreamSource(s).connect(a); this.meter = a; this.bits = new Uint8Array(a.fftSize); } catch { this.meter = null; } }
   level() { if (!this.meter) return 0; this.meter.getByteTimeDomainData(this.bits as Uint8Array<ArrayBuffer>); let m = 0; for (const x of this.bits) m = Math.max(m, Math.abs(x - 128)); return Math.min(1, m / 70); }
+  sound() { return this.meter; }
   private lost(why: string) { const ev = this.ev, was = this.on; this.drop(); void Server.end(this.pass, this.used(), why !== 'net'); if (was) ev?.gone(why); }
   /** Lets go of the microphone and everything else. */
   private drop() { this.on = false; if (this.ear) { this.ear.getTracks().forEach((t) => t.stop()); this.ear = null; Ear.close(); } this.dc && (this.dc.onmessage = this.dc.onclose = null); this.pc?.close(); this.pc = null; this.dc = null; this.meter = null; if (this.out) this.out.srcObject = null; }

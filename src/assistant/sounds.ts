@@ -22,6 +22,7 @@ export const Sounds = {
   /** Over when it's said. */
   async said(): Promise<void> { for (let i = 0; i < 120 && playing; i++) await new Promise((r) => setTimeout(r, 60)); },
   stop() { const a = el; el = null; playing = false; if (a) { a.onended = a.onpause = null; a.pause(); } },
+  /** The live sound itself. */ sound(): AnalyserNode | null { return playing ? meter : null; },
   /** How loud it is right now, 0 to 1: his mouth. */
   level(): number { if (!playing) return 0; if (!meter) return 0.35 + 0.25 * Math.sin(performance.now() / 70); if (bits.length !== meter.fftSize) bits = new Uint8Array(meter.fftSize); meter.getByteTimeDomainData(bits as Uint8Array<ArrayBuffer>); let m = 0; for (const b of bits) m = Math.max(m, Math.abs(b - 128)); return Math.min(1, m / 70); },
 };
