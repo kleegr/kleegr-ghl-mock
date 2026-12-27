@@ -49,7 +49,7 @@ export function DropVisit({ v, onClose, onDone }: { v: Visit; onClose: () => voi
 const When = ({ v }: { v: Visit }) => { const d = useField(), win = windowOf(d, v); return <div className="border-b border-line pb-4"><p className="text-base font-semibold text-ink">{longDay(v.start)}, {v.anytime ? 'any time' : hours(v.start, v.end)}</p><p className="mt-1 text-13 text-ink-muted">({gmt()}) · {span(between(v.start, v.end))}</p>{win && !v.anytime && <p className="mt-0.5 text-13 text-ink-muted">Arrival window {hours(...win)}</p>}</div>; };
 
 function Details({ v }: { v: Visit }) {
-  const d = useField(), go = useGo(), c = d.customer(v.jobId), job = d.job(v.jobId), way = leaves(d, v), m = job && money(d, job), bill = d.invoices.find((x) => job?.invoiceIds.includes(x.id));
+  const d = useField(), go = useGo(), c = d.customer(v.jobId), job = d.job(v.jobId), way = leaves(d, v), m = job && money(d, job), bill = d.invoices.find((x) => !x.voidAt && job?.invoiceIds.includes(x.id));
   return (
     <div className="space-y-4">
       <When v={v} />

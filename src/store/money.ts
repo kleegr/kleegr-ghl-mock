@@ -113,7 +113,7 @@ export function* repeatsDue(get: Get, from: number, to: number): Generator<{ at:
 
 type Named = { firstName: string } | undefined;
 /** What goes along when nobody writes something else. */
-export const invoiceWords = (c: Named, v: Invoice) => (v.status === 'draft' ? `Hi ${c?.firstName || 'there'}, here's your invoice for ${low(v.name)}, ${usd(v.total)}${v.plan ? ` in ${v.plan.parts.length} payments, ${usd(nowDue(v))} of it now` : ''}. You can pay right from your phone.` : `Hi ${c?.firstName || 'there'}, a reminder about ${usd(nowDue(v))} for ${low(v.name)}. You can pay right from your phone.`);
+export const invoiceWords = (c: Named, v: Invoice) => (v.status === 'draft' ? `Hi ${c?.firstName || 'there'}, here's your invoice for ${low(v.name)}, ${usd(v.total)}${v.plan ? ` in ${v.plan.parts.length} payments, ${usd(nowDue(v))} of it now` : ''}. You can pay right from your phone.` : v.plan && cameIn(v) > 0 && +new Date(v.dueAt) > Date.now() - DAY ? `Hi ${c?.firstName || 'there'}, ${usd(nowDue(v))} is left to pay for ${low(v.name)}. What you paid already is taken off. You can pay right from your phone.` : `Hi ${c?.firstName || 'there'}, a reminder about ${usd(nowDue(v))} for ${low(v.name)}. You can pay right from your phone.`);
 export const estimateWords = (c: Named, e: Estimate) => `Hi ${c?.firstName || 'there'}, here's the price for ${low(e.name)}: ${usd(e.total)}. Look it over and say yes right on your phone.`;
 export const paperWords = (c: Named, d: Paper) => `Hi ${c?.firstName || 'there'}, here's the paper: ${d.title}. You can read and sign it right on your phone.`;
 

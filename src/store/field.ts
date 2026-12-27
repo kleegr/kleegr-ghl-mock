@@ -40,7 +40,7 @@ export interface FieldSlice {
   cancelJob: (id: ID) => void;
   removeJob: (id: ID) => void;
   /** Everything on the job, or only what isn't billed yet. */
-  invoiceJob: (id: ID) => Invoice | undefined;
+  invoiceJob: (id: ID, /** Only so much of it now, the rest later. */ part?: number) => Invoice | undefined;
 
   /** said = the time in the words the customer picked: "Tuesday between 9 AM and 12 PM". */
   addVisit: (x: { jobId: ID; start: number; minutes?: number; userIds: ID[]; title?: string; anytime?: boolean; tell?: boolean; said?: string }) => Visit;
@@ -141,7 +141,8 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
     addJobNote: (id, body) => { if (body.trim()) set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: 'u_me' }, ...j.notes] } : j)) })); },
     cancelJob: (id) => set((s) => ({ jobs: replace(s.jobs, id, { cancelled: true }), visits: s.visits.map((v) => (v.jobId === id && v.status === 'pending' ? { ...v, status: 'cancelled' } : v)) })),
     removeJob: (id) => set((s) => ({ jobs: s.jobs.filter((j) => j.id !== id), visits: s.visits.filter((v) => v.jobId !== id) })),
-    invoiceJob: (id) => { const j = get().jobs.find((x) => x.id === id); const m = j && money(get(), j); if (!j || !m || !j.lines.length || (m.invoiced && !m.left)) return undefined; const tax = j.lines.every((l) => !l.rate || get().products.find((p) => p.id === l.productId)?.noTax) ? { tax: null } : {}, dep = get().invoices.find((v) => v.depositOf && !v.voidAt && j.invoiceIds.includes(v.id)); if (dep) return get().fromDeposit(dep.id, { contactId: j.contactId, name: j.title, jobId: id, items: j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), ...tax }); return get().addInvoice({ contactId: j.contactId, name: j.title, items: m.invoiced ? [{ name: `${j.title}, what's left`, unitPrice: m.left }] : j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), jobId: id, ...tax }); },
+    invoiceJob: (id, part) => { const j = get().jobs.find((x) => x.id === id); const m = j && money(get(), j); if (!j || !m || !j.lines.length || (m.invoiced && !m.left)) return undefined; const tax = j.lines.every((l) => !l.rate || get().products.find((p) => p.id === l.productId)?.noTax) ? { tax: null } : {}, dep = get().invoices.find((v) => v.depositOf && !v.voidAt && j.invoiceIds.includes(v.id)); if (part && part > 0 && part < m.left - 0.004) { const n = j.invoiceIds.filter((x) => get().invoices.some((v) => v.id === x && v.jobPart)).length + 1, v = get().addInvoice({ contactId: j.contactId, name: `${j.title}, part ${n}`, items: [{ name: `${j.title}, part ${n}`, unitPrice: part }], jobId: id, ...tax }); get().updateInvoice(v.id, { jobPart: true }); return get().invoices.find((x) => x.id === v.id); }
+      if (dep) return get().fromDeposit(dep.id, { contactId: j.contactId, name: j.title, jobId: id, items: j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), ...tax }); return get().addInvoice({ contactId: j.contactId, name: j.title, items: m.invoiced ? [{ name: `${j.title}, what's left`, unitPrice: m.left }] : j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), jobId: id, ...tax }); },
 
     addVisit: (x) => {
       const j = get().jobs.find((y) => y.id === x.jobId), minutes = x.minutes ?? (j ? jobMinutes(get(), j) : 60), v: Visit = { id: newId('vis'), jobId: x.jobId, title: x.title ?? j?.title ?? 'Visit', start: new Date(x.start).toISOString(), end: new Date(x.start + minutes * MIN).toISOString(), anytime: x.anytime, userIds: x.userIds, status: 'pending', notes: [], checklist: items(j) };

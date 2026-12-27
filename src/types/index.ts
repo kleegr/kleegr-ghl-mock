@@ -273,6 +273,8 @@ export interface Calendar {
   seats?: number;
   days?: number[];
   starts?: number;
+  /** Single dates of a class: one more, at its own hour, or none that day. */
+  dates?: { day: string; off?: boolean; at?: number }[];
   /** A calendar of services: which ones. None = all of them. */
   serviceIds?: ID[];
   pay?: CalendarPay;
@@ -799,6 +801,8 @@ export interface Invoice {
   part?: { of: ID; no: number; all: number; label?: string };
   /** Only the deposit, asked for when this estimate got its yes. The bill for all of it grows out of this one, so nobody is billed twice. */
   depositOf?: ID;
+  /** Only a part of its job, the job isn't billed yet with it. */
+  jobPart?: boolean;
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
   repeat?: Repeat;
