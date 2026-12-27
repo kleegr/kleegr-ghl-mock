@@ -10,6 +10,7 @@ import { useStore } from '@/store/useStore';
 import { Avatar } from '@/components/ui/primitives';
 import { cx, noName } from '@/utils';
 import { AskCard } from './Yes';
+import { Keys } from './Keys';
 import { hangUp, hold, mute, pickUp, sayable, talk, useCall } from './call';
 import { useSeconds, Waves } from './Phone';
 import { nameOf } from './Corner';
@@ -96,7 +97,7 @@ export function CallDock({ flat, low, full, short }: { /** A laptop: not much he
           {text && (low || short) && <div data-tour="people.banner" className="kl-in flex justify-end"><span className={cx('rounded-lg bg-good-soft text-ink', flat ? 'max-w-[80%] px-4 py-2 text-[16px] leading-[22px]' : 'max-w-[92%] px-3 py-2 text-sm')}><span className="flex items-center gap-1.5 text-13 font-medium text-good"><CheckCheck size={15} />Text, delivered</span>{text}</span></div>}
           {!said.length && <p className={cx('grid h-full min-h-[120px] place-items-center text-center text-ink-gray', flat ? 'text-lg' : 'text-sm')}>{call.voice && !rings ? 'Talk, it\'s live' : <span className="flex flex-col items-center gap-3"><span className="kl-shake grid h-14 w-14 place-items-center rounded-full bg-[#17a34a] text-white"><Handset size={26} /></span>{incoming ? (ai ? 'The AI picks up' : 'The phone rings') : `It rings at ${contact.firstName || name}`}</span>}</p>}
         </div>
-        {pad && <div className="grid shrink-0 grid-cols-3 gap-1.5 border-t border-line px-4 pt-3">{[...'123456789*0#'].map((k) => <button type="button" key={k} className="h-9 rounded border border-line text-sm font-medium hover:bg-surface-sunken">{k}</button>)}</div>}
+        {pad && <Keys className="border-t border-line" />}
         {note !== null && <form className="flex shrink-0 gap-2 border-t border-line px-4 pt-3" onSubmit={(e) => { e.preventDefault(); if (note.trim()) addNote(contact.id, note); setNote(null); }}><input autoFocus className="field h-9" aria-label="Note" placeholder="Note about this call" value={note} onChange={(e) => setNote(e.target.value)} /><button type="submit" className="h-9 rounded bg-brand px-3 text-13 font-semibold text-white">Save</button></form>}
         <div className={cx('empty:hidden', flat ? cx('border-t border-line', short ? 'px-4 py-2.5' : 'px-5 py-4') : 'border-t border-line px-4 pt-3')}><Sayable inside big={flat} row={flat && short} /></div>
         {!flat && !low && buttons()}

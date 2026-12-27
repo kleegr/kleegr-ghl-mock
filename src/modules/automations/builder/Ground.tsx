@@ -8,6 +8,7 @@ import { cx } from '@/utils';
 import { chainOf } from '../branches';
 import { layOut, TRIGGER_H, W } from '../layout';
 import { FLOW, usePlay } from '../play';
+import { framed } from '@/frame/parts';
 import { KindIcon } from '../kinds';
 import { boxWords } from '../words';
 import { AddTrigger, StepBox, TriggerBox, type BoxDeeds, type Glow } from './Boxes';
@@ -15,6 +16,7 @@ import { AddTrigger, StepBox, TriggerBox, type BoxDeeds, type Glow } from './Box
 interface View { x: number; y: number; z: number }
 const keyOf = (w: Where) => `${w.after ?? ''}${w.inside ?? ''}${w.branch ?? ''}` || 'first';
 const clamp = (z: number) => Math.min(1.6, Math.max(0.3, z));
+/** In front of somebody at the show three boxes don't stand small in the middle of nothing. */ const CLOSE = 1.45;
 
 export interface GroundProps { workflow: Workflow; picked: ID | null; adding: Where | 'trigger' | null; came: number; onPick: (id: ID, kind: 'step' | 'trigger') => void; onAdd: (where: Where) => void; onAddTrigger: () => void; onStats: () => void; /** Something is picked up: where a plus may take it. */ held?: (where: Where) => boolean; /** A box pulled by a finger: may it go there, and there it goes. */ mayDrop: (id: ID, where: Where) => boolean; onDrop: (id: ID, where: Where) => void; numbers?: Map<ID, { all: number; now: number }>; deeds: Omit<BoxDeeds, 'pick'> }
 
@@ -31,8 +33,9 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
   useLayoutEffect(() => {
     const el = ground.current; if (!el || typeof ResizeObserver === 'undefined') return; let first = true;
     const look = () => { const w = el.clientWidth, h = el.clientHeight; if (!w) return; const by = first ? w / 2 - 500 : (w - size.current.w) / 2; first = false; size.current = { w, h }; setBox({ w, h }); setView((v) => ({ ...v, x: v.x + by })); };
-    look(); const watch = new ResizeObserver(look); watch.observe(el); return () => watch.disconnect();
-  }, []);
+    look(); if (framed() && !usePlay.getState().building && !usePlay.getState().eye && workflow.steps?.length) { const { w, h } = size.current, z = Math.min(CLOSE, (w - 90) / (plan.right - plan.left), (h - 110) / plan.bottom); if (z > 1) setView({ z, x: w / 2 - (z * (plan.left + plan.right)) / 2, y: Math.max(60, (h - plan.bottom * z) / 2 - 10) }); }
+     const watch = new ResizeObserver(look); watch.observe(el); return () => watch.disconnect();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The box that's new or at work comes into view.
   useEffect(() => {
     const b = eye && plan.boxes.find((x) => x.id === eye.id); if (!b) return; const { w, h } = size.current;
@@ -42,7 +45,7 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
 
   // It's built: all of it when that can still be read, otherwise from the top.
   const all0 = usePlay((s) => (s.whole?.id === workflow.id ? s.whole : null));
-  useEffect(() => { if (!all0) return; const { w, h } = size.current, fit = Math.min(1, (w - 60) / (plan.right - plan.left), (h - 90) / plan.bottom), least = all0.least ?? 0.55, z = Math.max(least, fit), t = plan.boxes.find((x) => x.kind === 'trigger'); glide(() => ({ z, x: fit >= least || !t ? w / 2 - (z * (plan.left + plan.right)) / 2 : w / 2 - (t.x + W / 2) * z, y: Math.max(80, (h - plan.bottom * z) / 2 - 10) }), !!all0.least); }, [all0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!all0) return; const { w, h } = size.current, fit = Math.min(all0.least ? CLOSE : 1, (w - 60) / (plan.right - plan.left), (h - 90) / plan.bottom), least = all0.least ?? 0.55, z = Math.max(least, fit), t = plan.boxes.find((x) => x.kind === 'trigger'); glide(() => ({ z, x: fit >= least || !t ? w / 2 - (z * (plan.left + plan.right)) / 2 : w / 2 - (t.x + W / 2) * z, y: Math.max(80, (h - plan.bottom * z) / 2 - 10) }), !!all0.least); }, [all0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const flow = usePlay((s) => (s.flow?.id === workflow.id ? s.flow.n : 0));
   const zoom = useCallback((to: (z: number) => number, at?: { x: number; y: number }) => setView((v) => { const z = clamp(to(v.z)), px = at?.x ?? size.current.w / 2, py = at?.y ?? size.current.h / 2; return { z, x: px - ((px - v.x) / v.z) * z, y: py - ((py - v.y) / v.z) * z }; }), []);
