@@ -122,7 +122,7 @@ export type See = typeof see;
 export function wakes(): () => void {
   const touch = () => { watch.touched(performance.now()); if (watch.k !== Number(read(KEY.k))) keep(KEY.k, String(watch.k)); if (picture.at.is === 'shows' || picture.at.is === 'who') picture.stays(); }; addEventListener('pointerdown', touch, true);
   let off = () => undefined as void; const first = () => { off(); void start(); };
-  if (ours()) keeper.starts(); const next = useStore.subscribe((x, y) => { if (x.visitor !== y.visitor) picture.left(); }); // the next visitor: nothing of the one before stands there
+  if (ours()) keeper.starts(); const next = useStore.subscribe((x, y) => { if (x.visitor !== y.visitor) picture.left(true); }); // the next visitor: nothing of the one before stands there
   if (ours()) void (async () => { const p = await navigator.permissions?.query({ name: 'camera' as PermissionName }).catch(() => null); if (!p || p.state === 'prompt') { addEventListener('pointerup', first, true); off = () => removeEventListener('pointerup', first, true); } else if (p.state === 'granted') void start(); else set('none'); })();
   return () => { removeEventListener('pointerdown', touch, true); off(); next(); keeper.ends(); };
 }

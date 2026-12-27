@@ -54,7 +54,7 @@ export class Picture {
   /** Whom it's for: from the keys on the glass, or what the voice heard. Only what's given changes. */
   who(x: { name?: string; email?: string } = {}): boolean {
     if (!this.saves || !this.shot || (this.at.is !== 'shows' && this.at.is !== 'who')) return false; const first = this.at.is !== 'who', c = (v: string, n: number) => v.replace(/[\u0000-\u001f<>{}]/g, ' ').replace(/\s+/g, ' ').slice(0, n);
-    const more = { ...(x.name === undefined ? {} : { name: c(x.name, 60).trimStart() }), ...(x.email === undefined ? {} : { email: c(x.email, 100).replace(/ /g, '').toLowerCase() }), bad: '' }; this.touched = this.now();
+    const more = { ...(x.name === undefined ? {} : { name: c(x.name, 60).trimStart().replace(/(^|[\s-])(\p{Ll})/gu, (_, a: string, b: string) => a + b.toUpperCase()) }), ...(x.email === undefined ? {} : { email: c(x.email, 100).replace(/ /g, '').toLowerCase() }), bad: '' }; this.touched = this.now();
     this.go('who', this.words.who, () => this.end('time'), WHO, more); if (first) this.kit.tell({ is: 'who', say: this.words.who }); return true;
   }
   /** What's missing before it can be kept, or ''. */
@@ -68,8 +68,9 @@ export class Picture {
   }
   away(): void { if (this.at.is !== 'rest') this.end('done'); }
   /** They walked off: nobody else gets to see it, and the next ones may be asked again. */
-  left(): void {
-    clearTimeout(this.gone); const typed = this.touched + TOUCH - this.now(); // right at the glass, bent over the keys, the camera doesn't see him: as long as he writes he's there
+  /** `now`: the page already begins with the next visitor. */
+  left(now = false): void {
+    clearTimeout(this.gone); const typed = now ? 0 : this.touched + TOUCH - this.now(); // right at the glass, bent over the keys, the camera doesn't see him: as long as he writes he's there
     if (this.at.is === 'who' && typed > 0) { this.gone = setTimeout(() => { if (this.at.is === 'who' && !this.kit.here?.()) this.left(); }, typed); return; } if (this.at.is !== 'rest') this.end('left'); this.refused = false; this.took = 0; this.id = '';
   }
   /** The camera went dark or was pulled out. */
