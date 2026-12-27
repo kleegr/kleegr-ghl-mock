@@ -155,7 +155,7 @@ class Him {
   /** Whoever comes next is somebody new. */
   private fresh(): void { this.log('fresh'); this.used.clear(); this.firsts = this.step = 0; this.line = this.note = this.why = ''; this.overAt = -1e9; this.many = false; this.t?.next(); if (this.t) { this.t.next_ = { at: -1e9, asks: [] }; this.t.brought.clear(); if (this.t.lead) (this.t.lead as { chats?: boolean }).chats = true; } }
 
-  // ── he says what a show does while his stick points at it (SHOWS.md) ──
+  // ── he says what a show does while he points at it (SHOWS.md) ──
   private shows(left: number): void { const s = there().klStage; if (!s) { if (left && this.t) setTimeout(() => this.shows(left - 1), 500); return; } s.voice({ say: (l) => this.says(l), hush: () => { this.t?.line.hush(true); setTimeout(() => this.t?.line.hush(false), 400); } }); }
   /** Over when the last word was heard. */
   async says(line: string): Promise<void> {
