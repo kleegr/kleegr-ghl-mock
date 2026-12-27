@@ -121,9 +121,11 @@ export function sees(n: Notes, k: Kind, size: Size, hurts: Hurt[], asked: Told['
   for (const twice of [false, true]) for (const x of rest) { if (out.length >= Math.max(room, Math.min(out.length, 6))) break; if (has(x.c) || (!calls && PHONE.test(x.c.id) && out.length < 4) || (!writes && ANSWERS.test(x.c.id) && !out.length) || (areas.get(x.c.area) ?? 0) > (twice ? 2 : /^(?:rules|money)$/.test(x.c.area) ? 1 : 0) || (!twice && x.h && ended.has(x.h.id))) continue; areas.set(x.c.area, (areas.get(x.c.area) ?? 0) + 1); if (x.h) ended.add(x.h.id); push(x.c, x.h); }
   let told = 0, guess = 0; return three(out.map((x) => (x.words ? needOf(x.c, x.h, k, `You asked: "${x.words}?" ${x.c.does}`, 'said') : needOf(x.c, x.h, k, whyOf(x.c, x.h, k, x.h ? (x.h.sure === 'said' ? told++ : guess++) : 0)))), writes);
 }
+/** What everybody could have: a board, all of one customer, the numbers. The real model put the board among the first three for 10 of 24 owners (Dec 27, 4:45 PM), so what only his trade has goes before it. */
+const ANYBODY = /^(?:board|customer\.page|boss|ask\.ai|ask\.does)$/;
 /** The first three are three different things, each out of another part of Kleegr: what hurts him most stays first, and what stands in the same corner as one before it comes after them. And nobody begins with a call that gets answered who didn't speak of calls. */
 export function three(l: Need[], writes: boolean): Need[] {
-  const rest = [...l], out: Need[] = [], area = (x: Need) => canOf(x.id)?.area ?? x.page; while (rest.length) { const i = out.length > 2 ? 0 : rest.findIndex((x) => (writes || out.length || x.sure === 'said' || !ANSWERS.test(x.id)) && !out.some((y) => area(y) === area(x) || y.page === x.page)); out.push(...rest.splice(Math.max(0, i), 1)); } return out;
+  const rest = [...l], out: Need[] = [], area = (x: Need) => canOf(x.id)?.area ?? x.page; while (rest.length) { const may = (x: Need) => (writes || out.length || x.sure === 'said' || !ANSWERS.test(x.id)) && !out.some((y) => area(y) === area(x) || y.page === x.page), own = out.length > 2 ? 0 : rest.findIndex((x) => may(x) && (x.sure === 'said' || !ANYBODY.test(x.id))), i = own >= 0 ? own : rest.findIndex(may); out.push(...rest.splice(Math.max(0, i), 1)); } return out;
 }
 /** He told a trouble with calls or messages himself, or asked about it. */
 export const speaksOfCalls = (hurts: Hurt[]): boolean => hurts.some((h) => h.sure === 'said' && (CALLS.test(h.id) || WRITES.test(h.id)));
