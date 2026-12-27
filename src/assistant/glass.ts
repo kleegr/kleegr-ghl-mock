@@ -8,9 +8,10 @@ const reports: string[] = [], ours: string[] = [], has = new Set<string>();
 const lines = (t: string): string[] => t.split(/(?<=[.!?\u2026]["\u201d')]?)\s+(?=["\u201c(A-Z0-9$])/).filter((x) => x.trim());
 /** A tool reported this. */ export function reported(...l: (string | undefined)[]): void { for (const x of l) { const s = soft(x ?? ''); if (s.length > 5 && reports[reports.length - 1] !== s) reports.push(s); } if (reports.length > 60) reports.splice(0, reports.length - 60); }
 /** This one is written for him: his own answer out of the thinking part, or a sentence of ours. */
-export function forGlass(t: string): string { for (const x of [t, ...lines(t)]) { const s = soft(x); if (s && !has.has(s)) { has.add(s); ours.push(s); } } while (ours.length > 400) has.delete(ours.shift()!); return t; }
+export function forGlass(t_: string): string { const t = t_.replace(ASIDE, ''); for (const x of [t, ...lines(t)]) { const s = soft(x); if (s && !has.has(s)) { has.add(s); ours.push(s); } } while (ours.length > 400) has.delete(ours.shift()!); return t; }
 /** Notes to the one who talks, in whatever clothes they come. */
-const INNER = /\(True\b|\bsay it in your own\b|\bin your own (?:few )?words\b|\bOn the page right now, by itself\b|\bdon['\u2019]t do it once more\b|\bsay only what\b|\bthe voice\b|\bNever (?:say|read|tell)\b|^(?:INV|EST|REQ|JOB|TIC)-\d|\bhis (?:whole )?(?:kleegr|business now)\b|\bnobody else stands there\b|\bhe (?:sees|asked|wants|said) (?:it|that|this|now)\b/i;
+const INNER = /\(True\b|\bsay it in your own\b|\bin your own (?:few )?words\b|\bOn the page right now, by itself\b|\bdon['\u2019]t do it once more\b|\bsay only what\b|\bthe voice\b|\bNever (?:say|read|tell)\b|^(?:INV|EST|REQ|JOB|TIC)-\d|\bhis (?:whole )?(?:kleegr|business now)\b|\bnobody else stands there\b|\bhe (?:sees|asked|wants|said) (?:it|that|this|now)\b|\bonly (?:when|if) he\b|\bThe lines behind it\b/i;
+/** What a tool adds in brackets for the one who talks: "(The lines behind it, only when he asks: ...)", "(True, say it ...)". It never gets this far (his own words of Dec 27, 3:28 PM on the test page). */ const ASIDE = /\s*\((?:True,|The lines behind it|Say it|Only (?:when|if) he)[\s\S]*$/i;
 const fromTool = (s: string): boolean => s.length > 9 && reports.some((r) => r.includes(s) || (r.length > 24 && s.includes(r)));
 /** The price has one sentence, whoever says it. "$97 a month: up to 3 people, one part" stood there for the second man of the same day (42). */
 export const PRICE_ = 'It starts at $97 a month and goes up with what you need. We don\u2019t charge per user.';
@@ -18,7 +19,7 @@ const PRICED = /(?:\$\s?97|\bninety[- ]seven)\b/i, OTHERS = /(?:\$\s?(?:197|297|
 const priced = (l: string[]): string[] => { let told = false; return l.flatMap((x) => { if (!((PRICED.test(x) && !FINE.test(x)) || OTHERS.test(x))) return /\bcost extra by use\b/i.test(x) && l.some((y) => PRICED.test(y)) ? [] : [x]; if (told) return []; told = true; return [PRICE_]; }); };
 /** The last door. '' = nothing in it was for him. */
 export function onGlass(t: string): string {
-  const w = t.replace(/^\s*Done:\s*/i, '').trim(), all = priced(lines(w)); if (has.has(soft(w)) && all.join(' ') === lines(w).join(' ')) return INNER.test(w) ? all.filter((x) => !INNER.test(x)).join(' ') : w;
+  const w = t.replace(ASIDE, '').replace(/^\s*Done:\s*/i, '').trim(), all = priced(lines(w)); if (has.has(soft(w)) && all.join(' ') === lines(w).join(' ')) return INNER.test(w) ? all.filter((x) => !INNER.test(x)).join(' ') : w;
   return all.filter((x) => { const s = soft(x); return !!s && !INNER.test(x) && (has.has(s) || !fromTool(s)); }).join(' ').trim();
 }
 /** It didn't go, and nobody has a better word for it. */ export const NOPE = 'That one didn\u2019t go. Tell me once more what you want, in other words?';
