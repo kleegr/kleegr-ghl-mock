@@ -2,5 +2,6 @@
 import type { Command } from '@/assistant/types';
 import { deeper } from './more/commands';
 import { inboxCommands } from './more/inboxCommands';
+import { penCommands } from './more/pen.commands';
 
-export const commands: Command[] = [...deeper, ...inboxCommands];
+export const commands: Command[] = [...penCommands, ...deeper, ...inboxCommands];

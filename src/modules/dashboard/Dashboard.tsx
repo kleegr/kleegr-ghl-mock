@@ -10,6 +10,7 @@ import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { SelectField } from '@/components/ui/SelectField';
+import { SendWindow } from './SendWindow';
 import { Stars } from '@/components/shell/TopBar';
 import { usePagePath } from '@/components/shell/useShell';
 import { cx } from '@/utils';
@@ -53,6 +54,7 @@ function Board() {
   const days = useDays((s) => s.days), compare = useDays((s) => s.compare), setDays = (d: Days) => useDays.setState({ days: d }), setCompare = (c: Compare) => useDays.setState({ compare: c });
   const [chosen, setChosen] = useState<Partial<Record<QuickId, string>>>({});
   const [editing, setEditing] = useState(false);
+  const [counted, setCounted] = useState(() => Date.now()); /* when the numbers were counted last */
   const [refreshing, setRefreshing] = useState(false), [down, setDown] = useState(false);
   const [open, setOpen] = useState<Window>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -61,7 +63,7 @@ function Board() {
 
   // the quick filters that stand on this dashboard: they count for every card on it
   const data = useMemo(() => quick(everything, Object.fromEntries((active.filters ?? []).map((k) => [k, chosen[k]]))), [everything, active.filters, chosen]);
-  const ctx = useMemo(() => { const w = comparedWith(days, compare); return { ...computeMetrics(data, days), ...(w ? { was: computeMetrics(data, w) } : {}) }; }, [data, days, compare]);
+  const ctx = useMemo(() => { const w = comparedWith(days, compare); return { ...computeMetrics(data, days), ...(w ? { was: computeMetrics(data, w) } : {}) }; }, [data, days, compare, counted]); // eslint-disable-line react-hooks/exhaustive-deps -- counted: Refresh counts all of it once more
 
   // His own cards stand first: that's where he looks. After that everything goes by his order.
   const place = placeOfDashboard(active);
@@ -81,7 +83,7 @@ function Board() {
   const remove = (id: string) => { const info = partById(partId(place, id)); if (info) takeOut(info); };
   const addDashboard = (d: DashboardConfig) => { put(d); setActiveId(d.id); };
   const touched = widgets.length !== active.widgets.length || widgets.some((w, i) => w.id !== active.widgets[i].id);
-  const refresh = () => { setRefreshing(true); window.setTimeout(() => setRefreshing(false), 700); };
+  const refresh = () => { setRefreshing(true); window.setTimeout(() => { setRefreshing(false); setCounted(Date.now()); }, 700); };
 
   return (
     <div data-tour="dashboard.page" className="font-page h-full overflow-y-auto bg-surface" onScroll={(e) => setDown(e.currentTarget.scrollTop > 4)}>
@@ -98,6 +100,7 @@ function Board() {
 
           {few && <h1 className="text-[22px] font-semibold tracking-[-.02em] text-ink">Dashboard</h1>}
           <div className="flex flex-wrap items-center gap-2.5" data-few={few || undefined}>
+                {!few && <span data-tour="dashboard.counted" aria-live="polite" className="whitespace-nowrap text-13 text-ink-gray">{refreshing ? 'Counting...' : `Counted ${new Date(counted).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`}</span>}
                 <button className={SQUARE} onClick={refresh} aria-label="Refresh" title="Refresh"><RefreshCw size={17} className={cx(refreshing && 'animate-spin')} /></button>
                 <button className={SQUARE} onClick={() => setOpen('note')} aria-label="Note" title="Note"><StickyNote size={17} />{notes[active.id] && <span className="sr-only">has a note</span>}</button>
                 <DaysPick value={days} compare={compare} onChange={(d, c) => { setDays(d); setCompare(c); }} className={BTN} />
@@ -135,7 +138,7 @@ function Board() {
       {editing && <EditBoard board={active} widgets={widgets} ctx={ctx} pipelines={everything.pipelines} touched={touched} days={days} compare={compare} onDays={(d, c) => { setDays(d); setCompare(c); }} onBoard={(x) => changeDashboard(active.id, x)} onAdd={add} onCopy={copy} onReorder={(next) => orderParts(place, next.map((w) => w.id))} onChange={patch} onRemove={remove} onNote={() => setOpen('note')} onSummary={() => setOpen('summary')} onClose={() => setEditing(false)} />}
       {open === 'summary' && <Summary ctx={ctx} onClose={() => setOpen(null)} />}
       {open === 'note' && <Note value={notes[active.id] ?? ''} onClose={() => setOpen(null)} onSave={(text) => { setNotes((n) => ({ ...n, [active.id]: text })); setOpen(null); pushToast({ title: 'Note saved', variant: 'success' }); }} />}
-      {open === 'send' && <SendWindow name={active.name} onClose={() => setOpen(null)} />}
+      {open === 'send' && <SendWindow id={active.id} name={active.name} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -165,30 +168,6 @@ function Note({ value, onSave, onClose }: { value: string; onSave: (text: string
       <label className="block text-sm font-medium text-ink-strong">What should your team know?
         <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={5} placeholder="For example: we count a job as won when the deposit is in." className="field mt-1.5 h-auto w-full py-2" />
       </label>
-    </Modal>
-  );
-}
-
-const WHEN = [{ value: 'now', label: 'Now, once' }, { value: 'day', label: 'Every morning' }, { value: 'week', label: 'Every Monday morning' }, { value: 'month', label: 'On the 1st of the month' }] as const;
-
-function SendWindow({ name, onClose }: { name: string; onClose: () => void }) {
-  const users = useStore((s) => s.users);
-  const pushToast = useStore((s) => s.pushToast);
-  const [to, setTo] = useState<string[]>(users.slice(0, 1).map((u) => u.id));
-  const [when, setWhen] = useState<(typeof WHEN)[number]['value']>('week');
-  const send = () => { pushToast({ title: when === 'now' ? `${name} sent` : `${name} goes out by itself`, description: `To ${to.length === 1 ? users.find((u) => u.id === to[0])?.name : `${to.length} people`}`, variant: 'success' }); onClose(); };
-  return (
-    <Modal open onClose={onClose} title={`Send "${name}"`} size="sm" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={send} disabled={to.length === 0}>{when === 'now' ? 'Send' : 'Save'}</Button></>}>
-      <p className="mb-2 text-sm font-medium text-ink-strong">To</p>
-      <div className="mb-5 space-y-1">
-        {users.map((u) => (
-          <label key={u.id} className="flex h-9 cursor-pointer items-center gap-2.5 text-sm text-ink-strong">
-            <input type="checkbox" className="tick" checked={to.includes(u.id)} onChange={() => setTo((all) => (all.includes(u.id) ? all.filter((x) => x !== u.id) : [...all, u.id]))} />{u.name}
-          </label>
-        ))}
-      </div>
-      <p className="mb-1.5 text-sm font-medium text-ink-strong">When</p>
-      <SelectField label="When" tall className="w-full" value={when} options={WHEN.map((w) => ({ ...w }))} onChange={setWhen} />
     </Modal>
   );
 }

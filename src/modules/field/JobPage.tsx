@@ -7,6 +7,7 @@ import { dueOf } from '@/store/money';
 import { useGo } from '@/components/shell/useGo';
 import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
+import { DirectionsButton } from './Directions';
 import { cx } from '@/utils';
 import { useStore } from '@/store/useStore';
 import { box, Confirm, Customer, Dots, Field, Panel, Pill, type Item } from './bits';
@@ -54,7 +55,7 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
                   <p className="text-xs text-ink-gray">Contact</p><Customer contact={c} className="font-medium" />
                   {c?.email && <p className="mt-1 flex items-center gap-2 text-ink"><Mail size={14} className="shrink-0 text-ink-gray" /><span className="truncate">{c.email}</span></p>}{c?.phone && <p className="mt-1 flex items-center gap-2 text-ink"><Phone size={14} className="shrink-0 text-ink-gray" />{c.phone}</p>}
                   <p className="mt-3 flex justify-between text-xs text-ink-gray">Service address<button type="button" className="text-13 font-medium text-brand-link hover:underline" data-tour="field.job.address" onClick={() => setWhere((w) => !w)}>{where ? 'Done' : 'Change'}</button></p>
-                  {where && c ? <div className="mt-1.5"><AddressFields id={c.id} tour="field.job" /></div> : <p className="mt-0.5 flex items-center gap-2 text-ink"><MapPin size={14} className="shrink-0 text-ink-gray" />{address(c) || 'No address yet'}</p>}
+                  {where && c ? <div className="mt-1.5"><AddressFields id={c.id} tour="field.job" /></div> : <p className="mt-0.5 flex items-center gap-2 text-ink"><MapPin size={14} className="shrink-0 text-ink-gray" /><span className="min-w-0 flex-1">{address(c) || 'No address yet'}</span>{!!address(c) && <DirectionsButton jobId={id} />}</p>}
                   {c?.spot && (area ? <p className="mt-1.5 flex items-center gap-2 font-medium text-good"><CheckCircle2 size={15} />Serviceable · inside your service area</p> : <p className="mt-1.5 flex items-center gap-2 font-medium text-warn"><XCircle size={15} />Outside your service areas</p>)}{area && <p className="mt-1 text-13 text-ink-gray">Servicing from <b className="font-semibold text-ink">{d.areas.filter((a) => inArea(a, c)).map((a) => a.name).join(', ')}</b></p>}
                 </div>
                 {c?.spot && <FieldMap className="h-[150px] rounded-lg border border-line" pins={[{ id: job.id, spot: c.spot, color: '#155eef', name: nameOf(c) }]} />}

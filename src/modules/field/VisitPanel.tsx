@@ -10,6 +10,7 @@ import { box, Confirm, Customer, Dot, Drawer, Face, Tick } from './bits';
 import { NEXT, Status } from './Status';
 import { Ticks } from './Ticks';
 import { TimeForm } from './TimeForm';
+import { DirectionsButton } from './Directions';
 import { act, useField, useNow } from './useField';
 import { areaName, leaves, over, windowOf } from './visit';
 import { VisitForm } from './VisitForm';
@@ -55,7 +56,7 @@ function Details({ v }: { v: Visit }) {
       <When v={v} />
       <div className="border-b border-line pb-4">
         <div className="flex gap-3"><Avatar name={nameOf(c)} size="xs" className="mt-0.5" /><div className="min-w-0 space-y-1 text-13 text-ink-muted"><Customer contact={c} className="font-semibold" />{c?.phone && <p className="flex items-center gap-2"><Phone size={13} />{c.phone}</p>}{c?.email && <p className="flex items-center gap-2"><Mail size={13} />{c.email}</p>}</div></div>
-        <div className="mt-3 flex items-start gap-2.5 rounded-md bg-surface-sunken px-3 py-2.5"><MapPin size={15} className="mt-0.5 shrink-0 text-ink-gray" /><div className="min-w-0 text-13"><p className="text-ink">{address(c) || 'No address yet'}</p>{c?.spot && <p className={areaName(d, v) ? 'text-ink-gray' : 'text-warn'}>{areaName(d, v) ? `Service area: ${areaName(d, v)}` : 'Outside your service areas'}</p>}</div></div>
+        <div className="mt-3 flex items-start gap-2.5 rounded-md bg-surface-sunken px-3 py-2.5"><MapPin size={15} className="mt-0.5 shrink-0 text-ink-gray" /><div className="min-w-0 flex-1 text-13"><p className="text-ink">{address(c) || 'No address yet'}</p>{c?.spot && <p className={areaName(d, v) ? 'text-ink-gray' : 'text-warn'}>{areaName(d, v) ? `Service area: ${areaName(d, v)}` : 'Outside your service areas'}</p>}</div><DirectionsButton visit={v} /></div>
       </div>
       <div className="border-b border-line pb-4">
         <div className="mb-2 flex justify-between text-sm"><b className="font-semibold text-ink">Assigned staff</b><span className="text-ink-gray">{v.userIds.length} assigned</span></div>

@@ -13,6 +13,8 @@ import { clockOffset, setClock } from '@/data/clock';
 import { inPlace } from '@/data/conds';
 import { abouts, givenTo, isLead, noted, whoseTurn, zipOf } from './leads';
 import { resting } from '@/data/rests';
+import { boardsDue } from './boards';
+import { quietOf, quietUntil, senderOf } from '@/data/quiet';
 import { ANY, behind, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, openLine, overRest, remindAt, theirs } from '@/data/hours';
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
 import { testLabel } from '@/data/spoken';
@@ -135,7 +137,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   const later = (id: ID, ms: number) => { busy.add(id); setTimeout(() => { if (get().pace.stop) return later(id, 150); busy.delete(id); go(id); }, ms); };
   const finish = (r: Run, why?: string) => { patchRun(r.id, { endedAt: nowIso(), left: [], waitsForReply: false, ended: why }); count(r.workflowId); };
 
-  let within: ID = '';
+  let within: ID = '', /** in whose name this one went out, when it isn't the usual one */ as: string | undefined;
   function start(w: Workflow, x: Happening, rush?: boolean, slow?: boolean): Run {
     if (within && within !== w.id) x = { ...x, vars: { ...x.vars, with: within } }; const r: Run = { id: newId('run'), workflowId: w.id, contactId: x.contactId, startedAt: nowIso(), left: w.steps ?? [], at: Date.now(), log: [], ref: x.ref, vars: x.vars, rush, from: x.from };
     set((s) => ({ runs: [r, ...s.runs], workflows: replace(s.workflows, w.id, { enrolled: w.enrolled + 1 }) })); count(w.id); if (slow) set({ held: r.id }); else if (paced(r)) later(r.id, get().pace.ms); else go(r.id); return get().runs.find((y) => y.id === r.id)!;
@@ -158,6 +160,12 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     // "at any hour" is for the answer right away, what comes days later goes out in the day
     const times = s.account.hours ?? OPEN, talks = ['sms', 'email', 'whatsapp', 'review', 'book', 'invoice', 'estimate', 'document', 'crowd'].includes(step.kind) || GOES_OUT.has(step.kind) || (step.kind === 'task' && /^call\b/i.test(step.text ?? 'call') && !!w.hours?.some((d, i) => !d && times[i])) /* "call him, but not on Friday" */, days = +new Date(r.startedAt) < Date.now() - 6 * HOUR, opens = isOpen(Date.now(), r.vars?.with && !days ? ANY : w.hours ?? (days ? times : ANY)) ? 0 : nextOpen(Date.now(), w.hours ?? times);
     if (talks && !rush && opens > Date.now()) { patchRun(id, { at: opens, log: [...r.log, { at: nowIso(), step: 'Quiet time', did: `Waits until ${spoken(opens)}` }] }); return false; }
+    // the quiet hours that count for all rules
+    const hush = GOES_OUT.has(step.kind) || (talks && step.kind !== 'task') ? quietUntil(s) : 0, once = rush && r.log.some((l) => l.step === 'Quiet hours'); if (hush > Date.now() && !once) {
+      if (rush) { patchRun(id, { log: [...r.log, { at: nowIso(), step: 'Quiet hours', did: quietOf(s).then === 'drop' ? "It's quiet now, so for real this isn't sent. Skipped in a try." : `Here it waits until ${spoken(hush)}. Skipped in a try.` }] }); return true; }
+      if (quietOf(s).then === 'drop') { patchRun(id, { left: r.left.slice(1), log: [...r.log, { at: nowIso(), step: 'Quiet hours', did: `"${step.label || STEP_LABEL[step.kind]}" isn't sent in this time, so it goes on`, id: step.id }] }); return true; }
+      patchRun(id, { at: hush, log: [...r.log, { at: nowIso(), step: 'Quiet hours', did: `Nothing goes out now. Waits until ${spoken(hush)}` }] }); return false;
+    }
     // one automation set off another in the same breath, and the first one already writes to him: one text is enough
     if (['sms', 'email', 'whatsapp'].includes(step.kind) && r.vars?.with && !days && allSteps(s.workflows.find((x) => x.id === r.vars!.with)?.steps).some((x) => ['sms', 'email', 'whatsapp', 'book'].includes(x.kind))) { patchRun(id, { left: r.left.slice(1), log: [...r.log, { at: nowIso(), step: STEP_LABEL[step.kind], did: 'He heard from us already, so no second text', id: step.id }] }); return true; }
     if (step.kind === 'wait' && step.test) {
@@ -197,7 +205,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       if (now < many || rush) { patchRun(id, { left: r.left.slice(1), log: log(`Goes right on, ${Math.min(now + 1, many)} of ${many}`) }); return true; } patchRun(id, { at: overRest(Date.now() + each * MIN) }); return false;
     }
     // what this step sets off (a deal that moves, a new order) is part of the same answer and goes out with it
-    made = undefined; const before = within; within = w.hours && !r.vars?.with ? '' : w.id; const did = act(step, r, w, c); within = before; patchRun(id, { left: r.left.slice(1), log: log(did, STEP_LABEL[step.kind], made) });
+    made = undefined; as = undefined; const before = within; within = w.hours && !r.vars?.with ? '' : w.id; const did = act(step, r, w, c); within = before; patchRun(id, { left: r.left.slice(1), log: log(did, STEP_LABEL[step.kind], made, as) });
     // it couldn't get out: the workflow wants to be looked at, and the admins hear about it
     if (/so nothing went out$/.test(did) && !r.rush && w.status === 'published') { const first = !w.needsReview, why = `${`${c.firstName} ${c.lastName}`.trim()}: ${did[0].toLowerCase()}${did.slice(1)}`; set((x) => ({ workflows: replace(x.workflows, w.id, { needsReview: true, lastError: why }) })); if (first && get().prefs.find((p) => p.id === 'automation.tell')?.value !== false) get().tell({ type: 'task', title: `"${w.name}" needs a look`, body: why, link: `/automations/workflow/${w.id}` }); }
     if (paced(r) && !byHand) { later(id, get().pace.ms); return false; } return true;
@@ -276,7 +284,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   function act(step: Step, r: Run, w: Workflow, c: Contact): string {
     const s = get(), ours = ['notify', 'task', 'note', 'ticket', 'sheet', 'slack', 'webhook'].includes(step.kind), text = fill(ours ? (step.text ?? '').replace(/\{phone\}/g, c.phone || 'no phone number').replace(/\{address\}/g, c.street ? `${c.street}, ${c.town}` : '{address}') : step.text ?? '', r, c), person = s.users.find((u) => step.userId === u.id) ?? s.users.find((u) => u.name.toLowerCase().split(' ').some((n) => n.length > 2 && `${step.label} ${text}`.toLowerCase().includes(n))), auto = w.name;
     switch (step.kind) {
-      case 'sms': case 'email': case 'whatsapp': if (c.dnd) return "Doesn't want messages, left out"; if (step.kind === 'email' ? !c.email : !c.phone) return `No ${step.kind === 'email' ? 'email address' : 'phone number'} on the card, so nothing went out`; if (ownThing.newHis?.(c.id) && !isMade(r.workflowId) && s.workflows.find((w) => w.id === r.workflowId)?.triggers?.[0]?.kind === 'deal.created') return 'The AI answers already'; if (/^Hi [^,]*, thanks for writing to .*hear from us today\.$/.test(text)) { const mine = new Set(s.conversations.filter((v) => v.contactId === c.id).map((v) => v.id)); if (s.messages.some((m) => mine.has(m.conversationId) && m.direction === 'outbound' && m.auto && !m.draft && Date.now() - +new Date(m.createdAt) < 2e4)) return 'Another rule answered already'; } const say = step.kind === 'email' ? text : helloOnce(c.id, text); const went = s.write(c.id, say || `Hi ${c.firstName}, this is ${s.account.name}. What can we do for you?`, { channel: step.kind === 'sms' && /^(whatsapp|instagram|facebook)$/.test(wroteOn(r) ?? '') ? wroteOn(r) || undefined : step.kind /* who writes on Instagram gets the answer there */, auto, subject: step.kind === 'email' ? (step.subject && fill(step.subject, r, c)) || (w.sender?.name ?? s.account.name) : undefined, attachments: step.files }); on('message', went); if (w.read && went) s.setConversationUnread(went.conversationId, false); return text;
+      case 'sms': case 'email': case 'whatsapp': if (c.dnd) return "Doesn't want messages, left out"; if (step.kind === 'email' ? !c.email : !c.phone) return `No ${step.kind === 'email' ? 'email address' : 'phone number'} on the card, so nothing went out`; if (ownThing.newHis?.(c.id) && !isMade(r.workflowId) && s.workflows.find((w) => w.id === r.workflowId)?.triggers?.[0]?.kind === 'deal.created') return 'The AI answers already'; if (/^Hi [^,]*, thanks for writing to .*hear from us today\.$/.test(text)) { const mine = new Set(s.conversations.filter((v) => v.contactId === c.id).map((v) => v.id)); if (s.messages.some((m) => mine.has(m.conversationId) && m.direction === 'outbound' && m.auto && !m.draft && Date.now() - +new Date(m.createdAt) < 2e4)) return 'Another rule answered already'; } const say = step.kind === 'email' ? text : helloOnce(c.id, text), by = senderOf(s, w, c); if (by.why || by.name !== s.account.name || w.sender || by.number !== (s.phoneNumbers[0]?.number ?? s.account.phone) || by.email !== s.account.email) as = by.why ?? `From ${by.name}, ${step.kind === 'email' ? by.email : by.number}`; const went = s.write(c.id, say || `Hi ${c.firstName}, this is ${s.account.name}. What can we do for you?`, { channel: step.kind === 'sms' && /^(whatsapp|instagram|facebook)$/.test(wroteOn(r) ?? '') ? wroteOn(r) || undefined : step.kind /* who writes on Instagram gets the answer there */, auto, subject: step.kind === 'email' ? (step.subject && fill(step.subject, r, c)) || by.name : undefined, attachments: step.files, as: as ? { name: by.name, at: step.kind === 'email' ? by.email : by.number } : undefined }); on('message', went); if (w.read && went) s.setConversationUnread(went.conversationId, false); return text;
       case 'review': if (c.dnd) return "Doesn't want messages, left out"; if (s.reviewRequests.some((x) => x.contactId === c.id && Date.now() - +new Date(x.at) < 30 * DAY)) return 'Was asked this month already, so not twice'; s.requestReview(c.id, { words: text || undefined, auto }); on('review', get().reviewRequests[0]); return text || 'Asked for a review';
       case 'book': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, pick a time that's good for you: ${s.account.website}/book`, { auto, ref: { kind: 'day', id: 'book' } })); return text || 'Sent the booking link';
       case 'invoice': {
@@ -395,6 +403,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     yield* adsDue(get, set, from, to);
     yield* eventsDue(get, set, from, to);
     yield* findingDue(get, from, to);
+    yield* boardsDue(get, from, to);
     for (const c of s.campaigns) if (c.status === 'scheduled' && c.sendAt && inside(+new Date(c.sendAt))) yield { at: +new Date(c.sendAt), run: () => { get().sendCampaign(c.id); } };
   }
 

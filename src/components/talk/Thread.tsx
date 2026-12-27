@@ -5,7 +5,7 @@
 import { Safe } from '@/utils/Safe';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CalendarDays, Check, CheckCheck, ChevronDown, ChevronUp, EllipsisVertical, FileText, Hammer, Lock, Maximize2, Mic, Paperclip, Pause, PhoneIncoming,
+  CalendarDays, Check, CheckCheck, ChevronDown, ChevronUp, EllipsisVertical, FileText, Hammer, Lock, Maximize2, Mic, Paperclip, Pause, Pencil, PhoneIncoming,
   PhoneMissed, PhoneOutgoing, Play, Receipt, Reply, Sparkles, Star, Target, Ticket, Trash2, FormInput, Forward, type LucideIcon,
 } from 'lucide-react';
 import type { Call, Contact, FocusKind, ID, Message, Note } from '@/types';
@@ -104,7 +104,7 @@ function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: M
   if (call) return <CallLine call={call} contact={contact} />;
   if (m.channel === 'email') return <Email m={m} contact={contact} />;
   const ours = m.direction === 'outbound';
-  const writer = users.find((u) => u.id === m.by)?.name ?? account;
+  const writer = m.as?.name ?? users.find((u) => u.id === m.by)?.name ?? account;
   const quoted = m.replyTo ? all.find((x) => x.id === m.replyTo) : undefined;
   const jump = () => { const el = document.querySelector(`[data-id="${m.replyTo}"]`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.classList.add('bg-brand-soft'); window.setTimeout(() => el?.classList.remove('bg-brand-soft'), 1200); };
   return (
@@ -154,7 +154,7 @@ function Dots({ m, writer }: { m: Message; writer: string }) {
           {m.channel === 'whatsapp' && <><button className={row} onClick={() => { setOpen(false); window.dispatchEvent(new CustomEvent('talk-answer', { detail: { channel: 'whatsapp', replyTo: m.id } })); }}>Reply</button><button className={row} onClick={() => { setOpen(false); setPassing(true); }}>Forward</button></>}
           <button className={row} onClick={() => { void navigator.clipboard?.writeText(m.body).catch(() => {}); setOpen(false); pushToast({ title: 'Copied', variant: 'success' }); }}>Copy the words</button>
           <button className={row} onClick={() => { addTask({ title: `Follow up: ${m.body.slice(0, 48)}`, dueDate: new Date(Date.now() + 86_400_000).toISOString(), contactId }); setOpen(false); pushToast({ title: 'Task made for tomorrow', variant: 'success' }); }}>Make a task of it</button>
-          <span className="block border-t border-line px-3 py-2 text-xs text-ink-gray">{m.direction === 'inbound' ? 'Came in' : `From ${m.auto ?? writer}`}, {dayYear(m.createdAt)}</span>
+          <span className="block border-t border-line px-3 py-2 text-xs text-ink-gray">{m.direction === 'inbound' ? 'Came in' : `From ${m.as ? `${m.as.name}, ${m.as.at}` : m.auto ?? writer}`}, {dayYear(m.createdAt)}</span>
         </span>
       )}
       {passing && <PassOn m={m} onClose={() => setPassing(false)} />}
@@ -209,8 +209,8 @@ function Email({ m, contact }: { m: Message; contact: Contact }) {
   const [open, setOpen] = useState(false);
   const [big, setBig] = useState(false);
   const ours = m.direction === 'outbound';
-  const from = ours ? account.email : contact.email;
-  const name = ours ? users.find((u) => u.id === m.by)?.name ?? account.name : fullName(contact);
+  const from = ours ? m.as?.at ?? account.email : contact.email;
+  const name = ours ? m.as?.name ?? users.find((u) => u.id === m.by)?.name ?? account.name : fullName(contact);
   return (
     <div className="mb-3 overflow-hidden rounded border border-line bg-surface shadow-xs">
       <div className="flex h-[38px] items-center gap-2 bg-surface-behind px-4 text-sm font-medium text-ink-strong">
@@ -300,13 +300,14 @@ export function CallLine({ call, contact }: { call: Call; contact: Contact }) {
 
 function NoteLine({ note, contactId }: { note: Note; contactId: ID }) {
   const writer = useStore((s) => s.users.find((u) => u.id === note.by)?.name);
-  const remove = useStore((s) => s.removeContactNote);
+  const remove = useStore((s) => s.removeContactNote), change = useStore((s) => s.updateContactNote), [edit, setEdit] = useState<string | null>(null), [sure, setSure] = useState(false), small = 'grid h-6 w-6 place-items-center rounded text-ink-gray hover:bg-[#fef0c7]';
   return (
     <div className="mb-3 flex flex-row-reverse gap-2.5">
       <Avatar name={writer ?? 'Team'} size="sm" />
       <div className="group max-w-[76%] rounded rounded-tr-none border border-[#fedf89] bg-[#fffaeb] px-3 py-2 text-sm text-ink">
-        <p className="mb-0.5 flex items-center gap-1.5 text-xs text-[#b54708]"><Lock size={11} />Internal comment{writer ? `, ${writer}` : ''}<button onClick={() => remove(contactId, note.id)} aria-label="Delete this comment" className="ml-auto pl-2 text-ink-subtle hover:text-bad"><Trash2 size={12} /></button></p>
-        <p className="whitespace-pre-wrap">{note.body.split(/(@[A-Za-z][\w-]*)/g).map((p, i) => (p.startsWith('@') ? <span key={i} className="font-medium text-brand-link">{p}</span> : p))}</p>
+        <p className="mb-0.5 flex items-center gap-1.5 text-xs text-[#b54708]"><Lock size={11} />Internal comment{writer ? `, ${writer}` : ''}{note.edited ? ', changed' : ''}<span className="ml-auto flex pl-2"><button onClick={() => { setSure(false); setEdit(edit === null ? note.body : null); }} aria-label="Change this comment" className={small}><Pencil size={13} /></button><button onClick={() => { setEdit(null); setSure(!sure); }} aria-label="Delete this comment" className={cx(small, 'hover:text-bad')}><Trash2 size={13} /></button></span></p>
+        {sure && <p className="mb-1.5 flex flex-wrap items-center gap-2 rounded bg-surface px-2 py-1.5 text-13">Delete this comment?<Button size="sm" variant="danger" onClick={() => remove(contactId, note.id)}>Delete</Button><Button size="sm" variant="secondary" onClick={() => setSure(false)}>Keep it</Button></p>}
+        {edit !== null ? <span className="block w-[320px] max-w-full"><textarea autoFocus rows={3} aria-label="The comment" value={edit} onChange={(e) => setEdit(e.target.value)} className="field h-auto py-1.5" /><span className="mt-1.5 flex gap-2"><Button size="sm" disabled={!edit.trim()} onClick={() => { change(contactId, note.id, edit); setEdit(null); }}>Save</Button><Button size="sm" variant="secondary" onClick={() => setEdit(null)}>Cancel</Button></span></span> : <p className="whitespace-pre-wrap">{note.body.split(/(@[A-Za-z][\w-]*)/g).map((p, i) => (p.startsWith('@') ? <span key={i} className="font-medium text-brand-link">{p}</span> : p))}</p>}
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ import type { ID } from '@/types';
 import { newId } from '@/store/base';
 import { cx } from '@/utils';
 import { OnOff } from '@/modules/ai/parts';
+import { QuietHours, SenderForAll } from './ForAll';
 
 const card = 'rounded-lg border border-line bg-surface shadow-card';
 const DAY = 864e5, wrong = (r: Rest, all: Rest[]) => {
@@ -37,6 +38,7 @@ export function GlobalSettings() {
         <header className="flex items-center gap-3.5 border-b border-line px-5 py-4"><OnOff on={tell} onChange={setTell} label="Notifications" /><h2 className="text-lg font-medium text-ink">Notifications</h2></header>
         <div className={cx('flex flex-wrap items-center gap-x-6 gap-y-4 px-5 py-5', !tell && 'opacity-50')}><Mail size={44} strokeWidth={1.6} className="shrink-0 text-ink" /><div className="min-w-0 flex-1 basis-72"><h3 className="text-base font-medium text-ink">Email notification</h3><p className="text-sm text-ink-muted">When a workflow can't finish, like a customer without a phone number, the admins get an email. Choose others here.</p></div><div className="w-full max-w-[560px] flex-1 basis-72">{tell && <Several label="Who gets the email" all="All admins" options={s.users.map((u) => ({ id: u.id, name: u.name }))} value={who ? who.split(',') : []} onChange={(v) => setWho(v.join(','))} />}</div></div>
       </section>
+      <QuietHours /><SenderForAll />
       <section className={cx(card, 'mt-7')} data-tour="automations.pause">
         <header className="border-b border-line px-5 py-4"><h2 className="text-lg font-medium text-ink">Pause workflow</h2><p className="text-sm text-ink-muted">Temporarily pause selected workflows, putting them in draft state during a specified time period.</p></header>
         <div className="p-5"><div className="rounded-lg border border-line">

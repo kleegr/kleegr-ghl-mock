@@ -1,6 +1,6 @@
 /** What drops from the small signs under the box: smiles, ready answers, links, values. And the windows behind "Send Later" and the dollar. */
 import { useState } from 'react';
-import { ArrowLeft, ChevronRight, Eye, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Eye, Paperclip, Plus, Search, Trash2 } from 'lucide-react';
 import { num } from '@/assistant/num';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -12,14 +12,14 @@ const SMILES = ['👍', '😊', '🎉', '✅', '👋', '🙌', '🙏', '⏰', '�
 const BOX = 'animate-pop absolute bottom-full left-0 z-30 mb-1 rounded border border-line bg-surface shadow-pop';
 const Find = ({ hint, q, set }: { hint: string; q: string; set: (w: string) => void }) => <label className="m-2 flex h-7 shrink-0 items-center gap-1.5 rounded border border-line-strong px-2"><Search size={14} className="text-ink-strong" /><input value={q} onChange={(e) => set(e.target.value)} placeholder={hint} aria-label={hint} className="min-w-0 flex-1 bg-transparent text-[13.5px] text-ink outline-none" /></label>;
 
-export type Tool = 'smile' | 'ready' | 'link' | 'value';
-export function ToolBox({ tool, contact, put }: { tool: Tool; contact: Contact; put: (words: string) => void }) {
+export type Tool = 'smile' | 'ready' | 'link' | 'value' | 'pen';
+export function ToolBox({ tool, contact, put }: { tool: Tool; contact: Contact; put: (words: string, files?: string[]) => void }) {
   const s = useStore.getState(), [q, setQ] = useState(''), [group, setGroup] = useState(''), w = q.trim().toLowerCase(), site = `https://${(s.account.website || 'your-site.example').replace(/^https?:\/\//, '').replace(/\/$/, '')}`;
   if (tool === 'smile') return <div data-pop className={cx(BOX, 'grid w-[264px] grid-cols-6 p-1.5')}>{SMILES.map((x) => <button key={x} type="button" onClick={() => put(x)} className="grid h-10 place-items-center rounded text-lg hover:bg-surface-sunken">{x}</button>)}</div>;
   if (tool === 'link') return <div data-pop className={cx(BOX, 'w-[309px] p-1.5')}>{s.links.map((l) => <button key={l.id} type="button" onClick={() => put(l.to.startsWith('http') ? l.to : site + l.to)} className="block w-full rounded px-2 py-1.5 text-left hover:bg-surface-sunken"><span className="block text-[13.5px] font-medium text-ink">{l.name}</span><span className="block truncate text-xs text-ink-gray">{site.replace('https://', '')}{l.to}</span></button>)}{!s.links.length && <p className="px-2 py-3 text-13 text-ink-gray">No trigger links available</p>}</div>;
   if (tool === 'ready') {
     const l = s.snippets.filter((x) => !w || `${x.name} ${x.body}`.toLowerCase().includes(w));
-    return <div data-pop style={{ width: 'min(622px, calc(100cqw - 40px))' }} className={cx(BOX, 'flex max-h-[440px] w-[300px] flex-col')}><Find hint="Search Snippet/Folder" q={q} set={setQ} /><div className="min-h-0 flex-1 overflow-y-auto pb-1">{l.map((x) => <button key={x.id} type="button" onClick={() => put(filled(x.body, contact, s))} className="block h-[56px] w-full border-b border-line px-3 text-left last:border-0 hover:bg-surface-sunken"><span className="block truncate text-[13.5px] font-semibold text-ink">{x.name}</span><span className="block truncate text-[13.5px] text-ink-muted">{x.body}</span></button>)}{!l.length && <p className="px-3 py-4 text-13 text-ink-gray">Nothing with that name</p>}</div></div>;
+    return <div data-pop style={{ width: 'min(622px, calc(100cqw - 40px))' }} className={cx(BOX, 'flex max-h-[440px] w-[300px] flex-col')}><Find hint="Search Snippet/Folder" q={q} set={setQ} /><div className="min-h-0 flex-1 overflow-y-auto pb-1">{l.map((x) => <button key={x.id} type="button" onClick={() => put(filled(x.body, contact, s), x.files)} className="block h-[56px] w-full border-b border-line px-3 text-left last:border-0 hover:bg-surface-sunken"><span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-ink"><span className="truncate">{x.name}</span>{!!x.files?.length && <Paperclip size={12} aria-label="With a file" className="shrink-0 text-ink-gray" />}</span><span className="block truncate text-[13.5px] text-ink-muted">{x.body}</span></button>)}{!l.length && <p className="px-3 py-4 text-13 text-ink-gray">Nothing with that name</p>}</div></div>;
   }
   const all = valuesFor(contact, s), shown = w ? all.flatMap(([, l]) => l).filter((x) => `${x.name} ${x.key}`.toLowerCase().includes(w)) : all.find(([g]) => g === group)?.[1];
   return (

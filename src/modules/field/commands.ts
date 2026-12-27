@@ -17,6 +17,8 @@ import { sayField } from './settings/say';
 import { deeper, requestKind } from './more.commands';
 import { cash, first, INVOICE, JOB, list, many } from './words';
 import { estimateOf } from './ways';
+import { sendWay, wayTo, wayWords } from './Directions';
+import { fieldOf } from './useField';
 
 /* Field services by voice: who goes where, when, and what's true afterwards. Every one uses the same store action as its button. */
 const str = (v: unknown) => String(v ?? '').trim();
@@ -166,8 +168,8 @@ export const commands: Command[] = [
       // only that day of it: the other days of the job stay
       if (v && c.store().visits.some((x) => x.jobId === j.id && x.id !== v.id && !over(x))) { c.store().removeVisit(v.id); return { did: `${nameFor(c, v)}, ${v.title}, ${dayName(D(v.start))}, is off the schedule. The other days of the job stay`, point: { id: j.id } }; }
       c.store().cancelJob(j.id); await focus(c, 'job', j.id, { text: j.number }); return { did: `${jobLine(c, j.id)}`, point: { id: j.id } }; } },
-  { name: 'job.open', does: 'opens a job with everything about it', needs: { who: 'customer, or the number of the job', 'which?': 'when there are several' }, screen: JOBS, looks: true,
-    async run(a, c) { const j = job(c, a), s = c.store(), m = money(s, j), l = s.visits.filter((v) => v.jobId === j.id && live(v)); await focus(c, 'job', j.id, { text: j.number }); return { did: `${fullName(s.contacts.find((x) => x.id === j.contactId)!)}: ${jobLine(c, j.id)}. ${l.length ? l.map((v) => `${spoken(D(v.start))} with ${names(c, v) || 'nobody yet'}, ${wordOf(rulesOf(s), v).toLowerCase()}`).join('; ') : 'No visit yet'}. ${m.invoiced ? `Billed ${cash(m.invoiced)}, ${m.out ? `${cash(m.out)} still open` : 'all paid'}` : 'Not billed'}`, point: { id: j.id } }; } },
+  { name: 'job.open', does: 'opens a job with everything about it', needs: { who: 'customer, or the number of the job', 'which?': 'when there are several', 'way?': 'show = the directions there, miles and minutes. send = the worker gets them too' }, screen: JOBS, looks: true,
+    async run(a, c) { const j = job(c, a), s = c.store(), m = money(s, j), l = s.visits.filter((v) => v.jobId === j.id && live(v)); await focus(c, 'job', j.id, { text: j.number }); if (str(a.way)) { const w = wayTo(fieldOf(s), { jobId: j.id }); if (!w.to) throw new Problem(`There's no address on ${w.name} yet.`); const sent = /send|worker|him/i.test(str(a.way)) ? sendWay(w) : ''; if (sent === undefined) throw new Problem('Nobody goes there yet. Who should?'); if (!sent) await c.hand.click('field.directions.open'); return { did: `${wayWords(w)}${sent ? `. ${sent} has it in the internal chat` : ''}`, point: { id: j.id } }; } return { did: `${fullName(s.contacts.find((x) => x.id === j.contactId)!)}: ${jobLine(c, j.id)}. ${l.length ? l.map((v) => `${spoken(D(v.start))} with ${names(c, v) || 'nobody yet'}, ${wordOf(rulesOf(s), v).toLowerCase()}`).join('; ') : 'No visit yet'}. ${m.invoiced ? `Billed ${cash(m.invoiced)}, ${m.out ? `${cash(m.out)} still open` : 'all paid'}` : 'Not billed'}`, point: { id: j.id } }; } },
   { name: 'job.waiting', does: 'which jobs have no day yet', screen: SCHEDULE, looks: true,
     run(_a, c) { const s = c.store(), l = s.jobs.filter((j) => isJob(j) && (jobStatus(s, j) === 'unscheduled' || (!!j.action && !s.visits.some((v) => v.jobId === j.id && v.status === 'pending')))); c.store().setFocus('job'); return { did: l.length ? `${many(l.length, 'job')} without a day: ${l.slice(0, 6).map((j) => `${fullName(s.contacts.find((x) => x.id === j.contactId)!)}, ${j.title}`).join('; ')}` : 'every job has a day' }; } },
 

@@ -16,6 +16,7 @@ import { mailClosed } from '@/store/settings';
 import { cx, fullName, money } from '@/utils';
 import { CHANNEL, clock, dayYear } from './channels';
 import { MessageBox } from './MessageBox';
+import { useMate } from './mates';
 import { SHOWS, showing } from './shows';
 import { Thread } from './Thread';
 import { useLive } from '@/people/live';
@@ -59,7 +60,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
   const [asking, setAsking] = useState(false);
   /** Beside his phone only chats show that somebody is typing. Without the phone this is where one sees it, for texts too; an email never does. */
   const phone = !usePhonesOff(), typing = useLive((x) => x.typing[contact.id] !== undefined) && (phone ? talk?.channel === 'whatsapp' || talk?.channel === 'webchat' : talk?.channel !== 'email'), does = useLive((x) => (phone ? undefined : x.sheet[contact.id]));
-  useTalkOpen(contact.id);
+  useTalkOpen(contact.id); const mate = useMate(contact);
   const [newFrom, setNewFrom] = useState<ID | undefined>();
 
   // Opening a talk reads it. The first new message keeps its blue line until the next visit.
@@ -140,6 +141,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
           {find !== null && <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface px-4"><Search size={16} className="text-ink-gray" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search in this talk" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /><button onClick={() => setFind(null)} aria-label="Close search" className="text-ink-gray"><X size={16} /></button></label>}
           {sum && <SumCard contact={contact} title="Conversation summary" className="mx-3.5 mt-3 max-h-[46%] shrink-0 overflow-y-auto" onClose={() => setSum(false)} />}
           <Thread contact={contact} some={only.length > 0} notes={!only.length || only.includes('comment')} messages={messages.filter((m) => showing(m, only, messages, kindOf(m, bots) === 'ai') && !hide.includes(kindOf(m, bots)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
+          {mate && <p data-tour="conversations.mate" aria-live="polite" className="mx-3.5 mb-1.5 flex shrink-0 items-center gap-2 text-13 text-ink-gray"><span aria-hidden className="flex gap-0.5">{[0, 1, 2].map((n) => <span key={n} className="kl-dot h-1.5 w-1.5 rounded-full bg-ink-gray" style={{ animationDelay: `${n * 0.15}s` }} />)}</span><span><b className="font-medium text-ink-strong">{mate}</b> is typing an answer to {contact.firstName || contact.lastName} too</span></p>}
           <MessageBox contact={contact} channel={talk?.channel ?? 'sms'} onSent={() => undefined} onNote={(b) => addContactNote(contact.id, b)} />
         </>
       )}

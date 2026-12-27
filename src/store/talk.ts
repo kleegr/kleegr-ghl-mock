@@ -7,7 +7,7 @@ import { knownAs, newId, nowIso, replace, type Get, type Set } from './base';
 
 export interface TalkSlice {
   /** Writes to a customer, in the chat that's there or a new one. auto = the name of what wrote it by itself. */
-  write: (contactId: ID, body: string, o?: { channel?: Channel; subject?: string; auto?: string; by?: ID; draft?: boolean; ref?: Message['ref']; event?: undefined; attachments?: string[]; replyTo?: ID; forwarded?: boolean }) => Message | undefined;
+  write: (contactId: ID, body: string, o?: { channel?: Channel; subject?: string; auto?: string; by?: ID; draft?: boolean; ref?: Message['ref']; event?: undefined; attachments?: string[]; replyTo?: ID; forwarded?: boolean; as?: Message['as'] }) => Message | undefined;
   /** The customer writes. Everything that waits for an answer notices it. */
   /** A comment under a post, or the answer to it: it stands in the talk, and nothing starts by itself because of it. */
   commented: (contactId: ID, words: string, o: { channel: Channel; comment_: NonNullable<Message['comment_']>; ours?: boolean }) => Message;
@@ -25,14 +25,15 @@ export interface TalkSlice {
   updateCall: (id: ID, patch: Partial<Call>) => void;
 
   addContactNote: (contactId: ID, body: string) => void;
+  updateContactNote: (contactId: ID, noteId: ID, body: string) => void;
   removeContactNote: (contactId: ID, noteId: ID) => void;
 
   addReview: (input: { contactId?: ID; author?: string; rating: number; text: string; source?: Review['source'] }) => Review;
   answerReview: (id: ID, words: string) => void;
   suggestReview: (id: ID, words: string) => void;
-  requestReview: (contactId: ID, o?: { words?: string; channel?: 'sms' | 'email'; auto?: string }) => void;
+  requestReview: (contactId: ID, o?: { words?: string; channel?: 'sms' | 'email' | 'whatsapp'; auto?: string }) => void;
 
-  addCampaign: (input: Pick<Campaign, 'name' | 'type' | 'content' | 'from' | 'batch' | 'rows' | 'look' | 'test' | 'pace' | 'reply' | 'of'> & { audience?: string; sendAt?: string }) => Campaign;
+  addCampaign: (input: Pick<Campaign, 'name' | 'type' | 'content' | 'from' | 'batch' | 'rows' | 'look' | 'test' | 'pace' | 'reply' | 'of' | 'agent'> & { audience?: string; sendAt?: string }) => Campaign;
   updateCampaign: (id: ID, patch: Partial<Campaign>) => void;
   /** To everybody it's for. The numbers grow afterwards. */
   sendCampaign: (id: ID) => number;
@@ -53,13 +54,13 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
     const msg: Message = { ...m, channel, id: newId('msg'), conversationId: id, createdAt: nowIso() };
     set((x) => ({
       messages: [...x.messages, msg], contacts: replace(x.contacts, contactId, { lastActivityAt: msg.createdAt }),
-      conversations: old ? x.conversations.map((c) => (c.id === id ? { ...c, channel: m.event ? c.channel : channel, messageIds: [...c.messageIds, msg.id], lastMessageAt: msg.createdAt, unread: m.direction === 'inbound' ? true : m.event || m.draft || m.auto ? c.unread : false } : c)) : [{ id, contactId, channel, unread: m.direction === 'inbound', starred: false, lastMessageAt: msg.createdAt, assignedTo: x.contacts.find((c) => c.id === contactId)?.ownerId, messageIds: [msg.id] }, ...x.conversations],
+      conversations: old ? x.conversations.map((c) => (c.id === id ? { ...c, channel: m.event ? c.channel : channel, messageIds: [...c.messageIds, msg.id], lastMessageAt: m.auto && m.direction === 'outbound' && s.prefs.find((q) => q.id === 'inbox.autoup')?.value === false ? c.lastMessageAt : msg.createdAt, unread: m.direction === 'inbound' ? true : m.event || m.draft || m.auto ? c.unread : false } : c)) : [{ id, contactId, channel, unread: m.direction === 'inbound', starred: false, lastMessageAt: msg.createdAt, assignedTo: x.contacts.find((c) => c.id === contactId)?.ownerId, messageIds: [msg.id] }, ...x.conversations],
     }));
     return msg;
   };
   const me = () => get().users.find((u) => u.isCurrentUser)?.id;
   return {
-    write: (contactId, body, o = {}) => { const to = get().contacts.find((c) => c.id === contactId), words = to ? unnamed(body.trim(), to) : ''; if (!words) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref, attachments: o.attachments?.length ? o.attachments : undefined, replyTo: o.replyTo, forwarded: o.forwarded }); },
+    write: (contactId, body, o = {}) => { const to = get().contacts.find((c) => c.id === contactId), words = to ? unnamed(body.trim(), to) : ''; if (!words) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref, attachments: o.attachments?.length ? o.attachments : undefined, replyTo: o.replyTo, forwarded: o.forwarded, ...(o.as ? { as: o.as } : {}) }); },
     commented: (contactId, words, o) => post(contactId, { direction: o.ours ? 'outbound' : 'inbound', body: words, channel: o.channel, comment_: o.comment_, ...(o.ours ? { status: 'delivered' as const, by: me() } : {}) }),
     hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice, subject: o.subject, replyTo: o.replyTo, status_: o.status, attachments: o.attachments, paper: o.paper }); if (o.status) set((s) => ({ statuses: s.statuses.map((x) => (x.id === o.status ? { ...x, replies: [...x.replies, { contactId, at: m.createdAt, words: m.body }] } : x)) })); { /* STOP and START, the way the law wants it: he's out at once, one line back, and nobody has to do anything */ const out = OUT.test(m.body), back = BACK_IN.test(m.body), c = get().contacts.find((x) => x.id === contactId), r = get().phoneRules, name = get().account.name; if (c && !m.event && (m.channel === 'sms' || m.channel === 'whatsapp') && (out ? !c.dnd : back && c.dnd)) { if (back) get().updateContact(contactId, { dnd: false }); post(contactId, { direction: 'outbound', body: (out ? r.stopWords ?? STOP_WORDS : r.startWords ?? START_WORDS).replace(/\{business\}/g, name), channel: m.channel, status: 'delivered', auto: 'STOP and START' }); if (out) get().updateContact(contactId, { dnd: true }); get().emit('message.in', { contactId, only: m.channel, ref: { kind: 'conversation', id: m.conversationId }, vars: { said: m.body } }); return m; } }
       get().heard(contactId, m); get().ticketHears(contactId, m); return m; },
@@ -78,6 +79,7 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
     updateCall: (id, patch) => set((s) => ({ calls: replace(s.calls, id, patch) })),
 
     addContactNote: (contactId, body) => { if (body.trim()) set((s) => ({ contacts: s.contacts.map((c) => (c.id === contactId ? { ...c, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: me() }, ...(c.notes ?? [])] } : c)) })); },
+    updateContactNote: (contactId, noteId, body) => { if (body.trim()) set((s) => ({ contacts: s.contacts.map((c) => (c.id === contactId ? { ...c, notes: c.notes?.map((n) => (n.id === noteId ? { ...n, body: body.trim(), edited: nowIso() } : n)) } : c)) })); },
     removeContactNote: (contactId, noteId) => set((s) => ({ contacts: s.contacts.map((c) => (c.id === contactId ? { ...c, notes: c.notes?.filter((n) => n.id !== noteId) } : c)) })),
 
     addReview: (x) => { const c = x.contactId ? get().contacts.find((y) => y.id === x.contactId) : undefined, r: Review = { id: newId('rev'), source: x.source ?? 'google', rating: Math.min(5, Math.max(1, Math.round(x.rating))) as Review['rating'], author: x.author ?? (c ? `${c.firstName} ${c.lastName}` : 'Somebody'), contactId: x.contactId, text: x.text, createdAt: nowIso(), replied: false }; set((s) => ({ reviews: [r, ...s.reviews], reviewRequests: s.reviewRequests.map((q) => (q.contactId === x.contactId ? { ...q, status: 'reviewed' } : q)) })); get().reviewCame(r.id); if (r.rating > 3 || get().prefs.find((p) => p.id === 'review.bell')?.value !== false) get().tell({ type: 'review', title: 'New review', body: `${r.author} gave you ${r.rating} star${r.rating === 1 ? '' : 's'}.`, link: '/reputation' }); if (x.contactId) get().emit('review.received', { contactId: x.contactId, only: String(r.rating), ref: { kind: 'review', id: r.id } }); return get().reviews.find((q) => q.id === r.id) ?? r; },

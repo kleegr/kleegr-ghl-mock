@@ -31,6 +31,7 @@ import { monthDays, MonthBoard } from './MonthBoard';
 import { saveSchedule } from './save';
 import { Bar, Held, useMoves } from './moves';
 import { RouteView } from './RouteView';
+import { routeDay } from '../visit';
 import { WeekBoard } from './WeekBoard';
 
 type Asked = 'job' | 'request' | 'block' | null;
@@ -42,7 +43,9 @@ export function Schedule() {
   const d = useField(), now = useNow(), go = useGo(), root = useRef<HTMLDivElement>(null), [params] = useSearchParams(), part = params.get('tab');
   const [day, setDay] = useState(() => workday(0, Date.now(), d.account.hours)), look = useLook(), [view, setBoard] = useState<View>(look.view), [filters, setFilters] = useState<Filters>({ status: 'all', area: 'all', hidden: [] }), roads = look.drives, one = view === 'timeline' || view === 'standard', [under, setUnder] = useState(false), map = view === 'month' ? under : look.map, setMap = view === 'month' ? setUnder : look.setMap; // a month needs the whole page
   const setView = (v: View) => { setBoard(v); look.setView(v); }, toDay = () => setBoard((v) => (v === 'standard' ? v : 'timeline')); useEffect(() => setBoard(look.view), [look.view]);
-  const [window_, setWindow] = useState<'colors' | 'tips' | null>(null), [side, setSide] = useState<'jobs' | 'phone' | null>(part === 'jobs' ? 'jobs' : null), [phone, setPhone] = useState<ID>(''), [route, setRoute] = useState<{ user: ID; ready?: boolean } | null>(null);
+  const [window_, setWindow] = useState<'colors' | 'tips' | null>(null), [side, setSide] = useState<'jobs' | 'phone' | null>(part === 'jobs' ? 'jobs' : null), [phone, setPhone] = useState<ID>(''), [route, setRoute] = useState<{ user: ID; ready?: boolean; note?: string } | null>(null);
+  /** Too few visits that could change places that day (today, late in the day): then the next day that has enough. */
+  const toRoute = (user: ID | undefined, from = day) => { const x = routeDay(d, from, user), u = x?.user ?? user ?? crew[0]?.id; if (!u) return; if (x?.moved) setDay(x.day); setRoute({ user: u, note: x?.moved ? `${from === startOfDay(Date.now()) ? 'Today' : longDay(from)} has too few open visits${user ? ` for ${first(d.user(user))}` : ''} to change the order. This is ${longDay(x.day)}.` : undefined }); };
   const [picked, setPicked] = useState<ID>(), [panel, setPanel] = useState<{ id: ID; edit?: boolean } | null>(null), [asked, setAsked] = useState<Asked>(null), [find, setFind] = useState<ID | null>(null), [sick, setSick] = useState<ID | null>(null), { drag, news, setNews, bar } = useMoves(d, () => setPicked(undefined));
   usePagePath('Schedule');
   useEffect(() => { if (part === 'jobs') setSide('jobs'); }, [part]);
@@ -62,14 +65,14 @@ export function Schedule() {
 
   const staffMenu = (u: User, button: (toggle: () => void) => React.ReactNode) => {
     const off = u.daysOff?.includes(dayKey(day)), items: Item[] = [
-      { label: 'Best route', about: 'Same visits, shortest drive', icon: RouteIcon, tour: 'field.staff.route', onPick: () => setRoute({ user: u.id }) },
+      { label: 'Best route', about: 'Same visits, shortest drive', icon: RouteIcon, tour: 'field.staff.route', onPick: () => toRoute(u.id) },
       { label: `${first(u)}'s phone`, about: 'What stands on it that day', icon: Smartphone, tour: 'field.staff.phone', onPick: () => { setPhone(u.id); setSide('phone'); act().setFieldRules({ phoneSeen: true }); } },
       off ? { label: 'Coming after all', about: 'Opens the day again', icon: UserCheck, onPick: () => backAgain(u.id, day) } : { label: "Isn't coming", about: 'Gives the visits to who is free', icon: UserX, tour: 'field.staff.sick', onPick: () => setSick(u.id) },
     ];
     return <Pop label={u.name} width={250} button={(toggle) => button(toggle)}>{(close) => <Items items={items} close={close} />}</Pop>;
   };
 
-  if (route) return <RouteView key={route.ready ? `${route.user}${dayKey(day)}` : 'route'} userId={route.user} day={day} ready={route.ready} onChange={(user, t) => { setRoute({ user, ready: route.ready }); setDay(t); }} onBack={(words) => { setRoute(null); toDay(); if (words) setNews({ words }); }} />;
+  if (route) return <RouteView key={route.ready ? `${route.user}${dayKey(day)}` : 'route'} userId={route.user} day={day} ready={route.ready} note={route.note} onChange={(user, t) => { if (user !== route.user && !route.ready) { setDay(t); toRoute(user, t); return; } setRoute({ user, ready: route.ready }); setDay(t); }} onBack={(words) => { setRoute(null); toDay(); if (words) setNews({ words }); }} />;
 
   // what stands on the map
   const span_ = view === 'month' ? monthDays(day).filter((t) => new Date(t).getMonth() === new Date(day).getMonth()) : week, onMap = one ? crew.map((u) => ({ u, stops: dayRoute(d, u, day, shown(d, day, u.id, filters)).stops })).filter((x) => x.stops.length) : crew.map((u) => ({ u, stops: span_.flatMap((t) => dayRoute(d, u, t, shown(d, t, u.id, filters)).stops) })).filter((x) => x.stops.length);
@@ -90,7 +93,7 @@ export function Schedule() {
           {() => <div className="p-2">{d.crew.map((u) => <Tick key={u.id} className="min-h-[36px]" on={!filters.hidden.includes(u.id)} onChange={(on) => setFilters((f) => ({ ...f, hidden: on ? f.hidden.filter((x) => x !== u.id) : [...f.hidden, u.id] }))}><span className="flex items-center gap-2"><Face user={u} />{u.name}</span></Tick>)}{!d.crew.length && <p className="p-1 text-sm text-ink-gray">Nobody yet.</p>}</div>}
         </Pop>
         <span className="ml-auto flex items-center gap-2">
-          <button type="button" aria-label="Route optimization" title="Route optimization" data-tour="field.route.open" disabled={!crew.length} onClick={() => setRoute({ user: crew.find((u) => shown(d, day, u.id, filters).length > 1)?.id ?? crew[0].id })} className={cx(square, 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken disabled:opacity-40')}><RouteIcon size={17} /></button>
+          <button type="button" aria-label="Route optimization" title="Route optimization" data-tour="field.route.open" disabled={!crew.length} onClick={() => toRoute(undefined)} className={cx(square, 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken disabled:opacity-40')}><RouteIcon size={17} /></button>
           <button type="button" aria-label="Map" title="Map" aria-pressed={map} data-tour="field.map.toggle" onClick={() => { const w = document.body.offsetWidth, covered = map && !!side && w >= 1280 && w < 1536; if (covered) setSide(null); else setMap(!map); }} className={cx(square, map ? 'border-[#84adff] bg-brand-soft text-brand' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><MapIcon size={17} /></button>
           <button type="button" aria-label="Unscheduled jobs" title="Unscheduled jobs" aria-pressed={side === 'jobs'} data-tour="field.waiting.open" onClick={() => setSide((s) => (s === 'jobs' ? null : 'jobs'))} className={cx('flex h-9 items-center gap-1.5 rounded border px-2.5 shadow-xs', side === 'jobs' ? 'border-[#84adff] bg-brand-soft text-brand' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><CalendarX2 size={17} /><span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-soft px-1 text-xs font-medium text-brand-link">{wait.length}</span></button>
           <MoreMenu look={look} button={(toggle) => <button type="button" aria-label="More" data-tour="field.more" onClick={toggle} className={cx(square, 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><MoreVertical size={17} /></button>}
@@ -112,7 +115,7 @@ export function Schedule() {
           {lower && (
             <div className={cx('flex min-h-0 flex-1 gap-3', side && map ? 'xl:w-[372px] xl:flex-none 2xl:w-[56%]' : side ? 'xl:w-[372px] xl:flex-none' : 'xl:w-[42%] xl:flex-none')}>
               {map && <section className={cx('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-[#d5d9e0] bg-surface', side && 'hidden sm:flex xl:hidden 2xl:flex')}>
-                <header className="flex h-[46px] shrink-0 items-center gap-3 border-b border-line px-4 text-sm text-ink-muted"><span className="min-w-0 flex-1 truncate"><b className="font-semibold text-ink">{crew.length} staff</b> · {many(total, 'visit')}{unplaced > 0 && <span className="text-warn"> · {unplaced} without an address</span>}</span><Button size="sm" variant="secondary" disabled={!crew.length} data-tour="field.routeDetails" onClick={() => setRoute({ user: d.visit(picked)?.userIds[0] ?? onMap[0]?.u.id ?? crew[0].id })}><RouteIcon size={14} />Route details</Button><button type="button" aria-label="Close the map" onClick={() => setMap(false)} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><X size={16} /></button></header>
+                <header className="flex h-[46px] shrink-0 items-center gap-3 border-b border-line px-4 text-sm text-ink-muted"><span className="min-w-0 flex-1 truncate"><b className="font-semibold text-ink">{crew.length} staff</b> · {many(total, 'visit')}{unplaced > 0 && <span className="text-warn"> · {unplaced} without an address</span>}</span><Button size="sm" variant="secondary" disabled={!crew.length} data-tour="field.routeDetails" onClick={() => toRoute(d.visit(picked)?.userIds[0] ?? onMap[0]?.u.id ?? crew[0].id)}><RouteIcon size={14} />Route details</Button><button type="button" aria-label="Close the map" onClick={() => setMap(false)} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><X size={16} /></button></header>
                 <FieldMap className="flex-1" tour="field.map" pins={pins} ways={ways} homes={homes} onPin={setPicked} />
               </section>}
               {side === 'jobs' && <div className="min-h-0 w-full sm:w-[360px] sm:shrink-0"><JobsToSchedule onClose={() => setSide(null)} onFind={setFind} /></div>}

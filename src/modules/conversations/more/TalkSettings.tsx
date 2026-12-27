@@ -18,7 +18,7 @@ const WAYS: (Channel | 'any')[] = ['any', 'sms', 'whatsapp', 'email', 'webchat',
 export const wayWord = (c: Channel | 'any') => (c === 'any' ? 'Every channel' : CHANNEL[c].label);
 
 export function TalkSettings() {
-  const [part, setPart] = useState<'inbox' | 'sla'>('sla'), s = useStore(), [order, setOrder] = usePref('inbox.sort', 'new'), [first, setFirst] = usePref('inbox.tab', 'all'), { addTo, changeIn, dropFrom } = s, free = WAYS.filter((w) => !s.answerRules.some((r) => r.channel === w));
+  const [part, setPart] = useState<'inbox' | 'sla'>('sla'), s = useStore(), [order, setOrder] = usePref('inbox.sort', 'new'), [first, setFirst] = usePref('inbox.tab', 'all'), [enter, setEnter] = usePref('talk.enter', 'send'), { addTo, changeIn, dropFrom } = s, free = WAYS.filter((w) => !s.answerRules.some((r) => r.channel === w));
   const left = [...leftOf(s).entries()].sort((a, b) => a[1].due - b[1].due), late = left.filter(([, x]) => x.left < 0), name = (id: ID) => { const c = s.contacts.find((x) => x.id === s.conversations.find((v) => v.id === id)?.contactId); return c ? fullName(c) : ''; }, pick = cx(INPUT, '!w-auto');
   return (
     <div data-tour="conversations.settings" className="h-full overflow-y-auto bg-surface p-5"><h1 className="mb-4 text-lg font-semibold text-ink">Conversation settings</h1>
@@ -26,6 +26,8 @@ export function TalkSettings() {
       {part === 'inbox' ? <Box className="max-w-[760px] divide-y divide-line">
         <Line title="The inbox opens with" line="The tab that stands there first."><select aria-label="The inbox opens with" value={first} onChange={(e) => setFirst(e.target.value)} className={pick}><option value="all">All</option><option value="unread">Unread</option><option value="recent">Recent</option><option value="starred">Starred</option></select></Line>
         <Line title="Order of the talks" line="Manual messages are the ones a person wrote, not an automation."><select aria-label="Order of the talks" value={order} onChange={(e) => setOrder(e.target.value)} className={pick}>{Object.entries(ORDERS).map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></Line>
+        <Line title="What Enter does in the message box" line={enter === 'line' ? 'Ctrl and Enter send it then.' : 'Shift and Enter make a new line then.'}><select aria-label="What Enter does" value={enter} onChange={(e) => setEnter(e.target.value)} className={pick}><option value="send">Sends the message</option><option value="line">Makes a new line</option></select></Line>
+        <Flip id="inbox.autoup" title="Messages an automation sends move the talk to the top" line="Off: only what the customer or a person writes moves it." />
         <Flip id="inbox.read" title="Opening a talk marks it as read" line="Off: it stays unread until somebody answers." />
         <Flip id="inbox.tidy" usual={false} title="Hide the last words in the list" line="When somebody can look over your shoulder." />
         <Flip id="sla.row" usual={false} title="Show the time that's left on every talk" line="From the rule how fast to answer." />

@@ -52,7 +52,7 @@ export function planHits(c: Campaign, to: Contact[], s: StoreState, now = Date.n
   const one = (p: Contact, i: number, at: number, v?: number): Hit => {
     const k = `${c.id}${p.id}`, subject = versions[v ?? 0].subject, h: Hit = { id: p.id, at, ...(v !== undefined ? { v } : {}) };
     if (roll(`${k}no`) < (mail ? 0.022 : 0.012)) return { ...h, no: true };
-    if (!mail) { h.read = at + wait(`${k}r`); if (roll(`${k}b`) < 0.15) { h.back = at + wait(`${k}bt`, 3 + Math.min(6, Math.floor(i / 9))); h.words = BACK[Math.floor(roll(`${k}w`) * BACK.length)]; } else if (roll(`${k}s`) < 0.02) { h.back = at + wait(`${k}bt`, 5); h.words = 'STOP'; h.off = h.back; } if (links.length && roll(`${k}c`) < 0.2) { h.click = at + wait(`${k}ct`, 2); h.on = links[Math.floor(roll(`${k}l`) * links.length)][0]; } return h; }
+    if (!mail) { h.read = at + wait(`${k}r`); if (roll(`${k}b`) < (c.agent ? 0.45 : 0.15) || (c.agent && i === Math.min(1, n - 1))) { h.back = at + wait(`${k}bt`, (c.agent ? 1 : 3) + Math.min(6, Math.floor(i / 9))); h.words = BACK[Math.floor(roll(`${k}w`) * BACK.length)]; } else if (roll(`${k}s`) < 0.02) { h.back = at + wait(`${k}bt`, 5); h.words = 'STOP'; h.off = h.back; } if (links.length && roll(`${k}c`) < 0.2) { h.click = at + wait(`${k}ct`, 2); h.on = links[Math.floor(roll(`${k}l`) * links.length)][0]; } return h; }
     if (roll(`${k}o`) < pull(subject, `v${v ?? 0}`)) { h.open = at + wait(`${k}ot`); const m = links.length ? Math.min(0.44, 0.2 + links.length * 0.05) : 0; if (roll(`${k}c`) < m) { const o = GRID.find((g) => at + g > h.open!) ?? GRID[15]; h.click = at + o; h.on = links[Math.floor(roll(`${k}l`) ** 1.6 * links.length)][0]; } else if (stop && roll(`${k}s`) < 0.03) h.off = h.open + 4e3; }
     return h;
   };
@@ -114,7 +114,7 @@ export const versionOf = (c: Campaign, v = 0) => (v && c.test?.more[v - 1] ? { s
 /** It goes out to these. */
 export function carry(get: Get, set: Put, c: Campaign, l: Hit[]): void {
   const s = get(), a = s.account, by = new Map(s.contacts.map((p) => [p.id, p])), failed = new Set<ID>(), off = new Set<ID>();
-  for (const h of l) { const p = by.get(h.id); if (!p || (h.at > +new Date(c.sentAt ?? 0) + 5e3 && silent(p, c.type))) { off.add(h.id); continue; } const w = versionOf(c, h.v), m = get().write(p.id, merged(w.body ?? '', p, a), { channel: c.type === 'email' ? 'email' : 'sms', subject: w.subject ? merged(w.subject, p, a) : undefined, auto: c.name, ref: { kind: 'campaign', id: c.id } }); if (h.no && m) failed.add(m.id); }
+  for (const h of l) { const p = by.get(h.id); if (!p || (h.at > +new Date(c.sentAt ?? 0) + 5e3 && silent(p, c.type))) { off.add(h.id); continue; } const w = versionOf(c, h.v), m = get().write(p.id, merged(w.body ?? '', p, a), { channel: c.type === 'email' ? 'email' : 'sms', subject: w.subject ? merged(w.subject, p, a) : undefined, auto: (c.agent && s.chatAgents.find((x) => x.id === c.agent)?.name) || c.name, ref: { kind: 'campaign', id: c.id } }); if (h.no && m) failed.add(m.id); }
   if (failed.size) set((x) => ({ messages: x.messages.map((m) => (failed.has(m.id) ? { ...m, status: 'failed' as const } : m)) }));
   // whoever took himself off before his turn came gets nothing, so he doesn't count either
   if (off.size) set((x) => ({ campaigns: x.campaigns.map((y) => (y.id === c.id && y.hits ? { ...y, hits: y.hits.filter((h) => !off.has(h.id)), audienceSize: Math.max(0, y.audienceSize - off.size) } : y)) }));

@@ -86,7 +86,7 @@ export interface Contact {
 }
 
 /** An inner note: the customer never sees it. */
-export interface Note { id: ID; body: string; at: string; by?: ID }
+export interface Note { id: ID; body: string; at: string; by?: ID; /** When its words were changed. */ edited?: string }
 
 export type Channel =
   | 'sms'
@@ -134,6 +134,8 @@ export interface Message {
   forwarded?: boolean;
   /** In a group: who wrote it. */
   from?: string;
+  /** A rule wrote it: in whose name, and from which number or address. */
+  as?: { name: string; at: string };
   /** WhatsApp: a small face under it, and who put it there: 'me', a customer's id, or a name in a group. */
   reactions?: { emoji: string; by: string }[];
   /** WhatsApp: kept with a star, pinned on top of the chat, changed after it was sent, taken back, tagged by the team. */
@@ -581,6 +583,8 @@ export interface Campaign {
   from?: { name: string; address: string };
   /** Goes out in small groups: how many an hour. */
   batch?: number;
+  /** This AI agent writes it, and answers whoever writes back. */
+  agent?: ID;
   /** Put away: not in the list any more, still there. */
   away?: boolean;
   /** Built out of parts (data/bits.ts); `content.body` holds the same as plain words. */
@@ -689,7 +693,7 @@ export interface Review {
   due?: number;
 }
 
-export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed'; /** How often he was asked, and when last. */ asked?: number; lastAt?: string }
+export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email' | 'whatsapp'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed'; /** How often he was asked, and when last. */ asked?: number; lastAt?: string }
 
 export interface Call {
   id: ID;
@@ -727,7 +731,7 @@ export interface PhoneRules {
   voicemail: boolean; voicemailWords: string; record: boolean; timeout: number; /** Everybody at once, or one after the other. */ ring: 'all' | 'turn'; afterHours: 'ai' | 'voicemail'; whatsappReply: string; declineWhatsapp: boolean; /** They never see a Status. */ neverShow: ID[]; /** When "Add to queue" posts. */ postTimes: { day: number; min: number }[];
   /** "Press 1 for..." */ menu: { key: string; words: string; to: string }[];
 }
-export interface Snippet { id: ID; name: string; body: string; /** Nothing = a text. */ kind?: 'sms' | 'email'; used?: number }
+export interface Snippet { id: ID; name: string; body: string; /** Goes along when it's put into a message. */ files?: string[]; /** Nothing = a text. */ kind?: 'sms' | 'email'; used?: number }
 
 export interface Product {
   id: ID;
