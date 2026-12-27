@@ -1,5 +1,6 @@
 import type { Call, Campaign, Channel, Contact, FocusKind, FormDef, ID, Message, Review } from '@/types';
 import { unnamed } from '@/utils';
+import { audienceOf, carry, gotOf, planHits } from './mailing';
 import { knownAs, newId, nowIso, replace, type Get, type Set } from './base';
 
 export interface TalkSlice {
@@ -27,13 +28,13 @@ export interface TalkSlice {
   suggestReview: (id: ID, words: string) => void;
   requestReview: (contactId: ID, o?: { words?: string; channel?: 'sms' | 'email'; auto?: string }) => void;
 
-  addCampaign: (input: Pick<Campaign, 'name' | 'type' | 'content' | 'from' | 'batch'> & { audience?: string; sendAt?: string }) => Campaign;
+  addCampaign: (input: Pick<Campaign, 'name' | 'type' | 'content' | 'from' | 'batch' | 'rows' | 'look' | 'test' | 'pace' | 'reply' | 'of'> & { audience?: string; sendAt?: string }) => Campaign;
   updateCampaign: (id: ID, patch: Partial<Campaign>) => void;
   /** To everybody it's for. The numbers grow afterwards. */
   sendCampaign: (id: ID) => number;
   removeCampaign: (id: ID) => void;
   /** Who a campaign is for: "Everybody", "Tag: regular", "From: Google", "Town: Monsey". */
-  audience: (words: string) => Contact[];
+  audience: (words: string, type?: Campaign['type']) => Contact[];
 
   addForm: (input: Pick<FormDef, 'name' | 'fields'> & { thanks?: string; button?: string }) => FormDef;
   updateForm: (id: ID, patch: Partial<FormDef>) => void;
@@ -78,15 +79,15 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
     suggestReview: (id, words) => set((s) => ({ reviews: replace(s.reviews, id, { suggested: words.trim() }) })),
     requestReview: (contactId, o = {}) => { const c = get().contacts.find((x) => x.id === contactId); if (!c || c.dnd) return; set((s) => ({ reviewRequests: [{ id: newId('rr'), contactId, channel: o.channel ?? 'sms', at: nowIso(), auto: o.auto, status: 'sent' }, ...s.reviewRequests] })); get().write(contactId, o.words ?? `Hi ${c.firstName}, how did we do? Two words from you help us a lot.`, { channel: o.channel, auto: o.auto, ref: { kind: 'review', id: contactId } }); },
 
-    addCampaign: (x) => { const c: Campaign = { ...x, id: newId('cmp'), status: x.sendAt ? 'scheduled' : 'draft', audience: x.audience ?? 'Everybody', audienceSize: get().audience(x.audience ?? 'Everybody').length, metrics: {} }; set((s) => ({ campaigns: [c, ...s.campaigns] })); return c; },
-    updateCampaign: (id, patch) => set((s) => ({ campaigns: s.campaigns.map((c) => (c.id === id ? { ...c, ...patch, id, audienceSize: patch.audience ? s.audience(patch.audience).length : patch.audienceSize ?? c.audienceSize } : c)) })),
+    addCampaign: (x) => { const c: Campaign = { ...x, id: newId('cmp'), status: x.sendAt ? 'scheduled' : 'draft', audience: x.audience ?? 'Everybody', audienceSize: get().audience(x.audience ?? 'Everybody', x.type).length, metrics: {} }; set((s) => ({ campaigns: [c, ...s.campaigns] })); return c; },
+    updateCampaign: (id, patch) => set((s) => ({ campaigns: s.campaigns.map((c) => (c.id === id ? { ...c, ...patch, id, audienceSize: patch.audience ? s.audience(patch.audience, c.type).length : patch.audienceSize ?? c.audienceSize } : c)) })),
     sendCampaign: (id) => {
-      const c = get().campaigns.find((x) => x.id === id); if (!c) return 0; const to = get().audience(c.audience ?? 'Everybody'); if (!to.length) return 0;
-      set((s) => ({ campaigns: replace(s.campaigns, id, { status: 'sent', sentAt: nowIso(), audienceSize: to.length, metrics: { delivered: to.length, openRate: 0, clickRate: 0, replyRate: 0, bounceRate: 0, optOutRate: 0 } }) }));
-      to.forEach((p, i) => get().write(p.id, c.content.body.replace(/\{\{?\s*(first_name|first|contact\.first_name)\s*\}?\}/g, p.firstName), { channel: c.type === 'email' ? 'email' : 'sms', subject: (c.content.other && i % 2 ? c.content.other : c.content.subject)?.replace(/\{first\}/g, p.firstName || p.lastName), auto: c.name })); return to.length;
+      const c0 = get().campaigns.find((x) => x.id === id); if (!c0 || c0.status === 'sent') return 0; const to = get().audience(c0.audience ?? 'Everybody', c0.type).filter((p) => !c0.of || gotOf(get().campaigns.find((x) => x.id === c0.of) ?? c0, get(), 'unopened').some((h) => h.id === p.id)); if (!to.length) return 0;
+      const now = Date.now(), c1: Campaign = { ...c0, pace: c0.pace ?? (c0.batch ? { size: c0.batch, every: 60 } : undefined), status: 'sent', sentAt: new Date(now).toISOString(), audienceSize: to.length }, hits = planHits(c1, to, get(), now).map((h) => (h.at <= now ? { ...h, out: true } : h)), first = hits.filter((h) => h.at <= now), c: Campaign = { ...c1, hits, metrics: { delivered: hits.filter((h) => !h.no).length, openRate: 0, clickRate: 0, replyRate: 0, bounceRate: 0, optOutRate: 0 } };
+      set((s) => ({ campaigns: replace(s.campaigns, id, c) })); carry(get, set, c, first); return to.length;
     },
     removeCampaign: (id) => set((s) => ({ campaigns: s.campaigns.filter((c) => c.id !== id) })),
-    audience: (words) => { const w = words.trim().toLowerCase(), v = w.split(':').slice(1).join(':').trim(), l = get().contacts.filter((c) => !c.dnd); if (w.startsWith('tag:')) return l.filter((c) => c.tags.some((t) => t.toLowerCase() === v)); if (w.startsWith('from:')) return l.filter((c) => c.source.toLowerCase() === v); if (w.startsWith('town:')) return l.filter((c) => c.town?.toLowerCase() === v); return l; },
+    audience: (words, type) => audienceOf(get(), words, type),
 
     addForm: (x) => { const f: FormDef = { ...x, id: newId('form'), thanks: x.thanks ?? 'Thank you! You\'ll hear from us today.', rows: [], createdAt: nowIso() }; set((s) => ({ forms: [f, ...s.forms] })); return f; },
     updateForm: (id, patch) => set((s) => ({ forms: replace(s.forms, id, patch) })),
