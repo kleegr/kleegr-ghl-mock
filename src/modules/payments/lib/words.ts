@@ -2,7 +2,7 @@ import { moneyCents } from '@/utils';
 import type { Channel, Contact, Coupon, Estimate, GiftCard, ID, Invoice, OrderFrom, Paper, Payment } from '@/types';
 import { DAY, startOfDay } from '@/data/hours';
 import { couponState, giftLeft, giftState } from '@/store/commerce';
-import { cameIn } from '@/store/money';
+import { cameIn, wentBack } from '@/store/money';
 
 export type Tone = 'gray' | 'blue' | 'green' | 'orange' | 'red';
 export interface State { text: string; tone: Tone }
@@ -20,15 +20,20 @@ const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 export const HOW: Record<Payment['how'], string> = { card: 'Card', check: 'Check', cash: 'Cash', bank: 'Bank transfer', gift: 'Gift card' };
 export const EVERY: Record<NonNullable<Invoice['recurring']>, string> = { weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
 
+/** "$40 a month" */
+export const PER: Record<NonNullable<Invoice['recurring']>, string> = { weekly: 'week', monthly: 'month', yearly: 'year' };
+
 export const isOpen = (v: Invoice) => (v.status === 'sent' || v.status === 'overdue') && v.total > 0;
 /** The day it has to be paid decides, also when that day was changed. */
 export const isLate = (v: Invoice) => isOpen(v) && +new Date(v.dueAt) < Date.now();
 export const isPart = (v: Invoice) => v.status !== 'paid' && cameIn(v) > 0;
+/** All that came in went back. */
+export const isBack = (v: Invoice) => wentBack(v) > 0 && wentBack(v) >= cameIn(v);
 
 export function invoiceState(v: Invoice): State {
   if (v.voidAt) return { text: 'Void', tone: 'gray' };
-  if (v.status === 'draft') return { text: 'Draft', tone: 'gray' };
-  if (v.status === 'paid') return { text: 'Paid', tone: 'green' };
+  if (v.status === 'draft') return v.repeat?.set ? { text: 'Scheduled', tone: 'blue' } : { text: 'Draft', tone: 'gray' };
+  if (v.status === 'paid') return isBack(v) ? { text: 'Refunded', tone: 'gray' } : { text: 'Paid', tone: 'green' };
   const n = daysTo(v.dueAt);
   if (isLate(v)) return { text: n < 0 ? `${days(-n)} overdue` : 'Overdue', tone: 'red' };
   if (isPart(v)) return { text: 'Partially paid', tone: 'orange' };

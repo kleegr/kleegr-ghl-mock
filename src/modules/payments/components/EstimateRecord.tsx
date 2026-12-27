@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { CirclePlus, Copy, Eye, LayoutTemplate, Pencil, Receipt, Send, Smartphone, SplitSquareHorizontal, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { CirclePlus, Copy, Download, Eye, LayoutTemplate, Pencil, Receipt, Send, Smartphone, SplitSquareHorizontal, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
-import { fieldsOn } from '@/store/moneyDeep';
 import { useStore } from '@/store/useStore';
 import type { Estimate, ID } from '@/types';
+import { downloadBill } from '../lib/paperPdf';
+import { estimateSheet } from '../lib/sheetOf';
 import { cash, day, estimateState } from '../lib/words';
 import type { RecordProps } from './InvoiceRecord';
 import { keep } from '../more/Open';
@@ -12,7 +13,7 @@ import { Box, Dots, Pill, Sure } from './parts';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
 import { Sheet } from './Sheet';
 
-export function copyEstimate(e: Estimate) { return useStore.getState().addEstimate({ contactId: e.contactId, name: e.name, items: e.lineItems, note: e.note, tax: e.taxed ?? (e.tax ? undefined : null) }); }
+export function copyEstimate(e: Estimate) { return useStore.getState().addEstimate({ contactId: e.contactId, name: e.name, items: e.lineItems, note: e.note, plan: e.plan, tax: e.taxed ?? (e.tax ? undefined : null) }); }
 export function DeleteEstimate({ estimate, onDone, onNo }: { estimate: Estimate; onDone: () => void; onNo: () => void }) {
   const remove = useStore((s) => s.removeEstimate), toast = useStore((s) => s.pushToast);
   return <Sure title={`Delete ${estimate.number}?`} onNo={onNo} onYes={() => { remove(estimate.id); toast({ title: 'Deleted', description: `${estimate.number}, ${estimate.name}`, variant: 'info' }); onDone(); }}>{estimate.name}, {cash(estimate.total)}. It goes away for good.</Sure>;
@@ -28,14 +29,14 @@ export function EstimateRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onP
         <Button variant="secondary" data-tour="payments.asCustomer" onClick={onPhone}><Smartphone size={16} />Open as customer</Button>
         {open && <Button variant="secondary" data-tour="payments.edit" onClick={onEdit}><Pencil size={15} />Edit</Button>}
         {open && <Button data-tour="payments.send" onClick={onSend}><Send size={15} />{e.status === 'draft' ? 'Send' : 'Send again'}</Button>}
-        {yes && <Button variant="secondary" data-tour="payments.toParts" onClick={onParts}><SplitSquareHorizontal size={16} />Several invoices</Button>}
+        {yes && <Button variant="secondary" data-tour="payments.toParts" onClick={onParts}><SplitSquareHorizontal size={16} />In several payments</Button>}
         {yes && <Button data-tour="payments.toInvoice" onClick={make}><Receipt size={16} />Make the invoice</Button>}
         {bill && <Button variant="secondary" data-tour="payments.openInvoice" onClick={() => onInvoice(bill.id)}><Receipt size={16} />Open {bill.number}</Button>}
-        <Dots items={[open && { label: 'Make the invoice now', icon: Receipt, onPress: make }, { label: 'Copy', icon: Copy, onPress: () => onOpen(copyEstimate(e).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('estimate', id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
+        <Dots items={[{ label: 'Download PDF', icon: Download, onPress: () => downloadBill(account, estimateSheet(e, contact, billFields)) }, open && { label: 'Make the invoice now', icon: Receipt, onPress: make }, { label: 'Copy', icon: Copy, onPress: () => onOpen(copyEstimate(e).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('estimate', id) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
       </RecordTop>
       <Two
         narrow={narrow}
-        main={<Sheet live account={account} bill={{ kind: 'estimate', number: e.number, name: e.name, contact, items: e.lineItems, subtotal: e.subtotal, tax: e.tax, taxed: e.taxed, total: e.total, issued: e.issuedAt, until: e.validUntil, note: e.note, files: e.files, fields: fieldsOn(billFields, 'estimate', e.fields), stamp: e.status === 'accepted' || e.status === 'invoiced' ? 'Accepted' : e.status === 'declined' ? 'Declined' : undefined, stampAt: e.acceptedAt ?? e.declinedAt }} />}
+        main={<Sheet live account={account} bill={estimateSheet(e, contact, billFields)} />}
         side={<>
           <Box title="Answer" right={<Pill state={estimateState(e)} />}>
             <p className="text-3xl font-semibold leading-9 text-ink">{cash(e.total)}</p>

@@ -62,7 +62,7 @@ function fromAddress(search: string, papers: boolean) {
 
 export function Payments() {
   const { pathname, search, key } = useLocation(), go = useNavigate(), papers = pathname.startsWith('/documents'), [first] = useState(() => fromAddress(search, papers));
-  const [tab, setTabState] = useState(first.tab), [shown, setShown] = useState<Shown>(first.shown), [phone, setPhone] = useState<{ kind: PhoneKind; id: ID } | null>(first.phone), [product, setProduct] = useState<ID | 'new' | undefined>(first.product), [item, setItem] = useState<ID | 'new' | undefined>(first.item), [part, setPart] = useState(first.part), [shelf, setShelf] = useState<ShelfPart>(first.shelf), [pages, setPages] = useState<PaperPart>(first.pages), [sending, setSending] = useState<{ kind: BillKind; id: ID } | null>(null), [paying, setPaying] = useState<ID | null>(null), [owing, setOwing] = useState(0), [inList, setInList] = useState<{ id: ID; n: number }>();
+  const [tab, setTabState] = useState(first.tab), [shown, setShown] = useState<Shown>(first.shown), [phone, setPhone] = useState<{ kind: PhoneKind; id: ID } | null>(first.phone), [product, setProduct] = useState<ID | 'new' | undefined>(first.product), [item, setItem] = useState<ID | 'new' | undefined>(first.item), [part, setPart] = useState(first.part), [shelf, setShelf] = useState<ShelfPart>(first.shelf), [pages, setPages] = useState<PaperPart>(first.pages), [sending, setSending] = useState<{ kind: BillKind; id: ID } | null>(null), [paying, setPaying] = useState<ID | null>(null), [owing, setOwing] = useState(0), [inList, setInList] = useState<{ id: ID; n: number }>(), [from, setFrom] = useState<string>();
   const there = useStore((s) => (shown && 'order' in shown ? s.invoices.some((x) => x.id === shown.order) : !shown || !('record' in shown) ? true : (shown.record === 'invoice' ? s.invoices : shown.record === 'estimate' ? s.estimates : s.papers).some((x) => x.id === shown.id)));
 
   /** Another part: whatever was open closes. The papers have an address of their own. */
@@ -81,8 +81,9 @@ export function Payments() {
   const ready = useRef(false);      // at the first draw the address was read already
   usePagePath(papers ? 'Documents & Contracts' : 'Commerce', papers ? [] : TABS, papers ? null : tab, (id) => { if (ready.current) setTab(id); });
   useEffect(() => { ready.current = true; }, []);
+  useEffect(() => { if (!shown) setFrom(undefined); }, [shown]);
 
-  const open = (record: BillKind, id: ID) => { if (TAB[record] !== tab) setTab(TAB[record], { record, id }); else { setShown({ record, id }); setPhone(null); } };
+  const open = (record: BillKind, id: ID) => { if (TAB[record] !== tab) { setFrom(['recurring', 'subscriptions', 'transactions', 'links', 'books'].includes(tab) ? tab : from); setTab(TAB[record], { record, id }); } else { setShown({ record, id }); setPhone(null); } };
   const asCustomer = (record: BillKind, id: ID) => { open(record, id); setPhone({ kind: record, id }); };
   const openOrder = (id: ID) => { setTab('orders', { order: id }); };
   useFocus(['invoice', 'estimate', 'document', 'product', 'phone', 'order', 'checkout', 'coupon', 'giftcard'], (id, kind) => {
@@ -96,7 +97,8 @@ export function Payments() {
     setTab(kind === 'estimate' ? 'estimates' : kind === 'document' ? 'documents' : 'invoices');
   });
 
-  const back = close, narrow = !!phone;
+  // a bill opened out of the subscriptions goes back to the subscriptions
+  const back = () => { if (from) { setFrom(undefined); setTab(from); } else close(); }, narrow = !!phone;
   const saved = (kind: BillKind, id: ID, send: boolean) => { open(kind, id); if (send) setSending({ kind, id }); };
   const row = (kind: BillKind) => ({ onOpen: (id: ID) => open(kind, id), onSend: (id: ID) => setSending({ kind, id }), onPhone: (id: ID) => asCustomer(kind, id) });
   const record = (kind: BillKind, id: ID) => ({ id, narrow, onBack: back, onOpen: (x: ID) => open(kind, x), onSend: () => setSending({ kind, id }), onPhone: () => setPhone({ kind, id }) });
@@ -120,7 +122,7 @@ export function Payments() {
         : tab === 'gift-cards' ? <GiftCardsPage open={item} onOpen={setItem} onInvoice={(id) => open('invoice', id)} />
         : tab === 'integrations' ? <IntegrationsPage />
         : tab === 'recurring' ? <RecurringPage onOpen={(id) => open('invoice', id)} onNew={() => setShown({ form: { kind: 'invoice', every: 'monthly' } })} onEdit={(id) => setShown({ form: { kind: 'invoice', id } })} onSettings={() => { setTab('settings'); setPart('subscriptions'); }} />
-        : tab === 'subscriptions' ? <SubscriptionsPage onOpen={(id) => open('invoice', id)} onNew={() => setShown({ form: { kind: 'invoice', every: 'monthly' } })} />
+        : tab === 'subscriptions' ? <SubscriptionsPage onOpen={(id) => open('invoice', id)} />
         : tab === 'links' ? <LinksPage narrow={narrow} onPhone={(id) => setPhone({ kind: 'link', id })} onProduct={(id) => { setTab('products'); setProduct(id); }} />
         : tab === 'transactions' ? <TransactionsPage onOpen={(id) => open('invoice', id)} />
         : tab === 'products' && shelf !== 'list' ? ((tabs) => (shelf === 'collections' ? <Collections tabs={tabs} /> : shelf === 'stock' ? <Stock tabs={tabs} /> : <Reviews tabs={tabs} />))(<ShelfTabs at={shelf} set={setShelf} />)

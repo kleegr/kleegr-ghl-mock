@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { FileText, Undo2, UserRound } from 'lucide-react';
+import { ReceiptText, FileText, Undo2, UserRound } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import { paymentsOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
+import { RefundWindow } from './RefundWindow';
+import { payState, TransactionDrawer } from './TransactionDrawer';
 import type { ID, Payment } from '@/types';
 import { cx } from '@/utils';
 import { cash, day, HOW, nameOf } from '../lib/words';
@@ -12,7 +14,7 @@ import { Bar, CELL, Dates, Dots, Filters, Find, inside, Nothing, PageTop, Person
 
 /** Every payment that came in, read out of the invoices. */
 export function TransactionsPage({ onOpen }: { onOpen: (invoice: ID) => void }) {
-  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), [find, setFind] = useKept('transactions', ''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [how, setHow] = useState<Payment['how'][]>([]), [sort, setSort] = useState<Sort>({ key: 'at', down: true });
+  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), [find, setFind] = useKept('transactions', ''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [how, setHow] = useState<Payment['how'][]>([]), [sort, setSort] = useState<Sort>({ key: 'at', down: true }), [open, setOpen] = useState<{ invoice: ID; id: ID }>(), [back, setBack] = useState<{ invoice: ID; id: ID }>();
   const all = useMemo(() => invoices.flatMap((v) => paymentsOf(v).map((p) => ({ ...p, invoice: v.id, number: v.number, name: v.name ?? '', link: !!v.link, who: nameOf(contacts, v.contactId), contact: v.contactId }))), [invoices, contacts]);
   const rows = useMemo(() => {
     const q = find.trim().toLowerCase(), by = (p: (typeof all)[number]) => (sort.key === 'amount' ? p.amount : sort.key === 'who' ? p.who.toLowerCase() : +new Date(p.at));
@@ -29,20 +31,21 @@ export function TransactionsPage({ onOpen }: { onOpen: (invoice: ID) => void }) 
           <tbody>
             {!rows.length && <Nothing cols={7} title="No data found" line={all.length ? 'Nothing fits this search.' : 'The first payment shows up here by itself.'} />}
             {pages.shown.map((p, i) => (
-              <tr key={p.id} data-id={p.id} data-tour="payments.transactionRow" onClick={() => onOpen(p.invoice)} className={ROW}>
+              <tr key={p.id} data-id={p.id} data-tour="payments.transactionRow" onClick={() => setOpen({ invoice: p.invoice, id: p.id })} className={ROW}>
                 <td className={CELL}><button type="button" className="text-left"><Person name={p.who} /></button></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap font-medium text-ink md:table-cell')}>{HOW[p.how]}{p.how === 'card' && <span className="block text-xs text-ink-gray">{processorOf(account)}</span>}</td>
                 <td className={cx(CELL, 'hidden max-w-[240px] sm:table-cell')}><span className="block truncate text-ink">{p.name}</span><span className="block text-xs text-ink-gray">{p.link ? 'Payment link' : 'Invoice'}, {p.number}</span></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted sm:table-cell')}>{day(p.at)}</td>
                 <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(p.amount)}{p.back && <span className="block text-xs font-normal text-ink-gray">{cash(p.back.amount)} went back</span>}</td>
-                <td className={CELL}><Pill state={!p.back ? { text: 'Succeeded', tone: 'green' } : p.back.amount >= p.amount ? { text: 'Refunded', tone: 'gray' } : { text: 'Partially refunded', tone: 'orange' }} /></td>
-                <td className="pr-2 align-middle"><Dots label={`More for the payment of ${p.who}`} up={i > 5 && i > pages.shown.length - 3} items={[...(!p.back || p.back.amount < p.amount ? [{ label: 'Refund', icon: Undo2, onPress: () => { useStore.getState().refundInvoice(p.invoice, { amount: p.amount - (p.back?.amount ?? 0) }); } }] : []), { label: 'Open the invoice', icon: FileText, onPress: () => onOpen(p.invoice) }, { label: 'Open the customer', icon: UserRound, onPress: () => go('/contacts', ['contact', p.contact]) }]} /></td>
+                <td className={CELL}><Pill state={payState(p)} /></td>
+                <td className="pr-2 align-middle"><Dots label={`More for the payment of ${p.who}`} up={i > 5 && i > pages.shown.length - 3} items={[{ label: 'View Transaction', icon: ReceiptText, onPress: () => setOpen({ invoice: p.invoice, id: p.id }) }, ...(!p.back || p.back.amount < p.amount ? [{ label: 'Refund', icon: Undo2, onPress: () => setBack({ invoice: p.invoice, id: p.id }) }] : []), { label: 'Open the invoice', icon: FileText, onPress: () => onOpen(p.invoice) }, { label: 'Open the customer', icon: UserRound, onPress: () => go('/contacts', ['contact', p.contact]) }]} /></td>
               </tr>
             ))}
           </tbody>
         </Table>
         {pages.foot}
       </TableCard>
+      {open && <TransactionDrawer {...open} onOpen={() => onOpen(open.invoice)} onClose={() => setOpen(undefined)} />}{back && <RefundWindow invoice={back.invoice} payment={back.id} onClose={() => setBack(undefined)} />}
     </div>
   );
 }

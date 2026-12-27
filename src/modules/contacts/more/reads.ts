@@ -4,7 +4,7 @@ import type { AiColumn, ColorRule } from '@/data/more/people';
 import { crowd } from '@/assistant/whom';
 import { spoken } from '@/store/base';
 import { round } from '@/store/cardRules';
-import { dueOf } from '@/store/money';
+import { dueOf, takings } from '@/store/money';
 import type { StoreState } from '@/store/useStore';
 import { scoreOf } from './score';
 
@@ -23,7 +23,7 @@ export function readFor(s: StoreState, asks: string, c: Contact): string {
   const w = asks.toLowerCase(), k = known(s).get(c.id) ?? { said: [], notes: [], all: [] }, first = (r: RegExp) => k.all.find((x) => r.test(x)), open = s.opportunities.filter((o) => o.contactId === c.id && o.status === 'open').sort((a, b) => b.monetaryValue - a.monetaryValue)[0], bills = s.invoices.filter((v) => v.contactId === c.id), owes = bills.filter((v) => v.status === 'sent' || v.status === 'overdue').reduce((n, v) => n + dueOf(v), 0), meet = s.appointments.filter((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime))[0], step = open && s.pipelines.flatMap((p) => p.stages).find((x) => x.id === open.stageId)?.name, ask = k.said.find((x) => /\?/.test(x));
   if (/\b(kids?|child|children|sons?|daughters?|famil)/.test(w)) { const x = first(KIDS); return x ? `Yes: "${tiny(x, 56)}"` : NONE; }
   if (/\b(next|want|need|looking for|asks? for|expects?|waiting for)\b/.test(w)) return meet ? `${meet.title}, ${spoken(meet.startTime)}` : ask ? `An answer: "${tiny(ask, 52)}"` : open ? `${tiny(open.name.split(', ').slice(1).join(', ') || open.name, 40)}, stands at "${step}"` : owes ? `To pay ${round(owes)}` : 'Nothing open';
-  if (/\b(owe|money|paid|spent|spend|worth|bought)\b/.test(w)) { const paid = bills.filter((v) => v.status === 'paid').reduce((n, v) => n + v.total, 0); return /owe/.test(w) ? (owes ? `${round(owes)} open` : 'Nothing') : paid || owes ? `${round(paid)} paid${owes ? `, ${round(owes)} open` : ''}` : 'Nothing bought yet'; }
+  if (/\b(owe|money|paid|spent|spend|worth|bought)\b/.test(w)) { const paid = takings(bills).reduce((n, v) => n + v.total, 0); return /owe/.test(w) ? (owes ? `${round(owes)} open` : 'Nothing') : paid || owes ? `${round(paid)} paid${owes ? `, ${round(owes)} open` : ''}` : 'Nothing bought yet'; }
   if (/\b(happy|mood|angry|upset|feel|satisfied|unhappy)\b/.test(w)) { const bad = first(/\b(angry|upset|still waiting|nobody|third time|disappoint|not happy|complain|broken|wrong|terrible|late again)\b/i), good = first(/\b(thank|great|love|perfect|happy|beautiful|amazing|wonderful)\b/i); return bad ? `Not happy: "${tiny(bad, 48)}"` : good ? `Happy: "${tiny(good, 52)}"` : k.said.length ? 'Calm, nothing special' : NONE; }
   if (/\b(hot|likely|buy|serious|ready|chance|interested|close)\b/.test(w)) { const n = scoreOf(s, c.id) + (open ? 10 : 0) + (meet ? 10 : 0) + (ask ? 5 : 0); return n >= 30 ? 'Very likely' : n >= 12 ? 'Maybe' : 'Not now'; }
   if (/\b(reach(ed)?|contact(ed)?|prefers?|text or call|best (way|time)|when to call)\b/.test(w)) { const n = k.notes.find((x) => /\b(call|text|after|before|email|whatsapp|door|ring)\b/i.test(x)); if (n) return tiny(n); const v = s.conversations.find((x) => x.contactId === c.id); return v ? `By ${({ sms: 'text', email: 'email', whatsapp: 'WhatsApp', webchat: 'the website chat', instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', call: 'phone' } as Record<string, string>)[v.channel]}` : c.phone ? 'By phone' : NONE; }

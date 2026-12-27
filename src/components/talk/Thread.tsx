@@ -3,7 +3,7 @@
  * words, voice notes, what happened in between, and notes only the team sees.
  */
 import { Safe } from '@/utils/Safe';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarDays, Check, CheckCheck, ChevronDown, ChevronUp, EllipsisVertical, FileText, Hammer, Lock, Maximize2, Mic, Paperclip, Pause, PhoneIncoming,
   PhoneMissed, PhoneOutgoing, Play, Receipt, Reply, Sparkles, Star, Target, Ticket, Trash2, FormInput, Forward, type LucideIcon,
@@ -196,6 +196,8 @@ function Draft({ m, contact }: { m: Message; contact: Contact }) {
   );
 }
 
+/** An email to many stands here the way it was built. */
+const MailIn = lazy(() => import('@/modules/marketing/more/MailIn'));
 function Email({ m, contact }: { m: Message; contact: Contact }) {
   const users = useStore((s) => s.users);
   const account = useStore((s) => s.account);
@@ -214,10 +216,10 @@ function Email({ m, contact }: { m: Message; contact: Contact }) {
       <div className="flex items-center gap-3 px-4 py-3">
         <Avatar name={name} size="sm" />
         <button onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm text-ink">{from}</span>{!open && <span className="block truncate text-sm text-ink-muted">{m.body}</span>}</button>
-        <span className="flex shrink-0 items-center gap-2 text-13 text-ink-muted">{m.auto && <Sparkles size={13} className="text-ai" aria-label={m.auto} />}{clock(m.createdAt)}<button onClick={() => window.dispatchEvent(new CustomEvent('talk-answer', { detail: { channel: 'email', subject: m.subject } }))} aria-label="Answer this email" className="hover:text-ink"><Reply size={16} /></button><Dots m={m} writer={name} /></span>
+        <span className="flex shrink-0 items-center gap-2 text-13 text-ink-muted">{ours && m.ref?.kind === 'campaign' && <span className={m.status === 'failed' ? 'text-bad' : ''}>{m.status === 'read' ? 'Opened' : m.status === 'failed' ? 'Came back' : 'Delivered'}</span>}{m.auto && m.ref?.kind !== 'campaign' && <Sparkles size={13} className="text-ai" aria-label={m.auto} />}{clock(m.createdAt)}<button onClick={() => window.dispatchEvent(new CustomEvent('talk-answer', { detail: { channel: 'email', subject: m.subject } }))} aria-label="Answer this email" className="hover:text-ink"><Reply size={16} /></button><Dots m={m} writer={name} /></span>
       </div>
-      {open && <div className="whitespace-pre-wrap border-t border-line px-4 py-4 text-sm leading-6 text-ink">{m.cc?.length ? <p className="mb-2 text-13 text-ink-gray">Cc: {m.cc.join(', ')}</p> : null}{m.body}{m.paper ? <span className="mt-3 block space-y-2"><PaperPicture p={m.paper} /><PaperAsk m={m} className="max-w-[320px]" /></span> : m.attachments?.map((a) => <p key={a} className="mt-3 flex items-center gap-1.5 text-13"><Paperclip size={13} />{a}</p>)}</div>}
-      <Modal open={big} onClose={() => setBig(false)} title={m.subject ?? 'Email'} size="lg"><p className="mb-4 flex items-center gap-3 text-sm text-ink-muted"><Avatar name={name} size="sm" />{from}<span className="ml-auto">{dayYear(m.createdAt)}, {clock(m.createdAt)}</span></p><p className="whitespace-pre-wrap text-sm leading-6 text-ink">{m.body}</p></Modal>
+      {open && m.ref?.kind === 'campaign' ? <div className="border-t border-line p-3"><Suspense fallback={null}><MailIn id={m.ref.id} contactId={contact.id} words={m.body} /></Suspense></div> : open && <div className="whitespace-pre-wrap border-t border-line px-4 py-4 text-sm leading-6 text-ink">{m.cc?.length ? <p className="mb-2 text-13 text-ink-gray">Cc: {m.cc.join(', ')}</p> : null}{m.body}{m.paper ? <span className="mt-3 block space-y-2"><PaperPicture p={m.paper} /><PaperAsk m={m} className="max-w-[320px]" /></span> : m.attachments?.map((a) => <p key={a} className="mt-3 flex items-center gap-1.5 text-13"><Paperclip size={13} />{a}</p>)}</div>}
+      <Modal open={big} onClose={() => setBig(false)} title={m.subject ?? 'Email'} size="lg"><p className="mb-4 flex items-center gap-3 text-sm text-ink-muted"><Avatar name={name} size="sm" />{from}<span className="ml-auto">{dayYear(m.createdAt)}, {clock(m.createdAt)}</span></p>{m.ref?.kind === 'campaign' ? <Suspense fallback={null}><MailIn id={m.ref.id} contactId={contact.id} words={m.body} /></Suspense> : <p className="whitespace-pre-wrap text-sm leading-6 text-ink">{m.body}</p>}</Modal>
     </div>
   );
 }
