@@ -9,11 +9,14 @@ import { useVisitor } from '../index';
 import { small, useSmall } from '../small';
 import { hueOf } from './hues';
 import { TURN } from './moment';
+import { own } from './read';
 
+/** What his own menu still needs, so that it's never only one or two lines when he's let loose in it. */
+function fills(): string[] { const s = useStore.getState(), has = useSmall.getState().lines ?? [], bare = (p: string) => p.split(/[?#]/)[0], l = ['/', '/conversations', '/calendars', ...own(s).slice(0, 2).map((x) => `/lists/${x.id}`), '/payments?tab=invoices']; return has.length > 3 ? [] /* he wanted only few, or saw enough */ : l.filter((p) => !has.some((h) => bare(h) === bare(p))); }
 export function Turn() {
-  const own = useSmall((s) => s.own), lines = useSmall((s) => !!s.lines), step = useVisitor((s) => s.step), was = useRef(own), box = useRef<HTMLDivElement>(null), [on, setOn] = useState(0), { name, short } = useAccount(), hex = useStore((s) => s.account.color), c = hueOf(hex)?.['--brand'] ?? '21 94 239';
-  /* it stands there already without the big scene of it: he pressed "mine", or everything was told */ useEffect(() => { if (lines && step === 'his') small.mine(); }, [lines, step]);
-  useLayoutEffect(() => { const before = was.current; was.current = own; if (own && !before && lines && step !== 'his' && step !== 'plays') setOn(Date.now()); if (!own) setOn(0); }, [own, lines, step]);
+  const his = useSmall((s) => s.own), lines = useSmall((s) => !!s.lines), step = useVisitor((s) => s.step), was = useRef(his), box = useRef<HTMLDivElement>(null), [on, setOn] = useState(0), { name, short } = useAccount(), hex = useStore((s) => s.account.color), c = hueOf(hex)?.['--brand'] ?? '21 94 239';
+  /* it stands there already without the big scene of it: he pressed "mine", or everything was told */ useEffect(() => { if (!lines || step !== 'his') return; small.mine(); /* and his menu is whole: what he saw first, then what everybody needs and his own two pages. One after the other, not all in one blow */ const more = fills(), l = more.map((p, i) => setTimeout(() => small.add(p), 500 + i * 260)); return () => l.forEach(clearTimeout); }, [lines, step]);
+  useLayoutEffect(() => { const before = was.current; was.current = his; if (his && !before && lines && step !== 'his' && step !== 'plays') setOn(Date.now()); if (!his) setOn(0); }, [his, lines, step]);
   useLayoutEffect(() => {
     const el = box.current; if (!on || !el) return; const shell = el.parentElement!, k = shell.getBoundingClientRect().width / (shell.offsetWidth || 1) || 1, m = shell.querySelector('.hm-mark')?.getBoundingClientRect(), s = shell.getBoundingClientRect(), x = m ? (m.left + m.width / 2 - s.left) / k : 60, y = m ? (m.top + m.height / 2 - s.top) / k : 40, big = (Math.hypot(Math.max(x, shell.offsetWidth - x), Math.max(y, shell.offsetHeight - y)) / 60) * 1.05, drop = el.querySelector<HTMLElement>('i')!, words = el.querySelector<HTMLElement>('div')!; drop.style.left = `${x - 60}px`; drop.style.top = `${y - 60}px`;
     const ease = 'cubic-bezier(.5,.05,.2,1)', a = drop.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: `scale(${big})`, offset: 0.27, easing: 'linear' }, { transform: `scale(${big})`, offset: 0.73, easing: ease }, { transform: 'scale(.3)', opacity: 1 }], { duration: TURN, easing: ease, fill: 'both' });
