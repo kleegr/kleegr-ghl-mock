@@ -6,7 +6,7 @@ import type { Part } from '@/assistant/plan';
 import { nowIndustry } from '@/store/industry';
 import type { Notes } from '../index';
 import { kindOf } from '../profile/kinds';
-import { up } from './words';
+import { turn, up } from './words';
 
 /** Always there: the first page, and who his customers are. */
 export const BASE = ['/', '/contacts'];
@@ -46,8 +46,8 @@ const WHY: Record<string, [string[], string][]> = {
   /* everybody nobody knows a kind for stands here too: only what's true for all */ office: [[['coupons'], 'Nobody picks you for a coupon, so coupons are out.'], [LEARN, 'Your people have work to do, so webinars and courses are out.'], [['timers'], 'Your days run fast enough, so countdown clocks are out.']],
 };
 const THING: [RegExp, string][] = [[/kitchen/i, 'a kitchen'], [/bath/i, 'a bathroom'], [/roof/i, 'a roof'], [/window|glass/i, 'a window that has to fit'], [/pool/i, 'a pool'], [/deck|porch/i, 'a deck'], [/basement/i, 'a basement'], [/house|home|villa/i, 'a house'], [/remodel|renovat|repair|paint/i, 'a renovation']];
-let turn = 0; /** The next visitor hears another one. */ export const another = (): void => { turn++; };
+/** The next visitor hears another one, and not about the same thing: coupons were out for fourteen of twenty. */ let last: string[] = [], now: string[] = []; export const another = (): void => { turn.n++; last = now; };
 export function lessOf(n: Notes): { out: string[]; names: string[]; say: string } {
-  const x = nowIndustry(), all = [n.does, ...n.hurts, ...n.today, ...n.said.filter((y) => y.who === 'he').map((y) => y.text)].join('. '), key = `${x?.key ?? ''} ${x?.label ?? ''}`, l = AWAY.filter((a) => !a.not.test(all) && !a.trades?.test(key)), may = (WHY[kindOf(n)] ?? []).filter(([ids]) => ids.every((id) => l.some((a) => a.id === id))), why = may[turn % Math.max(1, may.length)]?.[1], rest = l.map((a) => a.name).slice(0, 3);
-  return { out: l.map((a) => a.id), names: l.map((a) => a.name), say: `Kleegr can do a lot more than you need. ${why ? why.replace('@', THING.find(([r]) => r.test(n.does))?.[1] ?? 'a building') : `${rest.length > 1 ? `${up(rest.slice(0, -1).join(', '))} and ${rest[rest.length - 1]}` : up(rest[0] ?? 'What you never use')}: all of that is out.`}` };
+  const x = nowIndustry(), all = [n.does, ...n.hurts, ...n.today, ...n.said.filter((y) => y.who === 'he').map((y) => y.text)].join('. '), key = `${x?.key ?? ''} ${x?.label ?? ''}`, l = AWAY.filter((a) => !a.not.test(all) && !a.trades?.test(key)), fits = (WHY[kindOf(n)] ?? []).filter(([ids]) => ids.every((id) => l.some((a) => a.id === id))), other = fits.filter(([ids]) => !ids.some((id) => last.includes(id))), may = other.length ? other : fits, it = may[turn.n % Math.max(1, may.length)], why = it?.[1], from = turn.n % Math.max(1, l.length), rest = [...l.slice(from), ...l.slice(0, from)].map((a) => a.name).slice(0, 2); now = it?.[0] ?? [];
+  return { out: l.map((a) => a.id), names: l.map((a) => a.name), say: why ? why.replace('@', THING.find(([r]) => r.test(n.does))?.[1] ?? 'a building') : rest.length ? `${up(rest.join(' and '))}: you don\u2019t need that, so it\u2019s out.` : '' };
 }

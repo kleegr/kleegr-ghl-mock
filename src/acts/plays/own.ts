@@ -7,6 +7,7 @@ import { OWN } from '@/modules/ai/askOwn';
 import { counts } from '@/visit/counts';
 import { useStore } from '@/store/useStore';
 import { useVisitor } from '@/agents';
+import { saysCalls } from '@/agents/builder/words';
 
 const S = useStore.getState;
 /** Questions any business can ask. Each only stands there when there's an answer to it in his own Kleegr. */
@@ -20,9 +21,9 @@ const HEAD: Record<string, [RegExp | null, string?]> = {
 };
 /** Somebody he told about, best first: out of his own mouth only. */
 const heads = (): string[] => (useVisitor.getState().profile?.hurts ?? []).filter((h) => h.sure === 'said').map((h) => h.id);
-const CALLS = ['phone', 'night', 'many'], SPOKE = /\b(?:calls?|calling|phones?|voice ?mails?|pick(?:s|ed)? up|rings?|answering)\b/i;
+const CALLS = ['phone', 'night', 'many'];
 /** He spoke about calls himself. */
-export const ofCalls = (): boolean => heads().some((h) => CALLS.includes(h)) || useVisitor.getState().notes.hurts.some((h) => SPOKE.test(h));
+export const ofCalls = (): boolean => heads().some((h) => CALLS.includes(h)) || saysCalls(useVisitor.getState().notes);
 /** So long a question fits beside the other button. */ const MOST = 32;
 const nice = (q: string) => q.replace(/'/g, '\u2019');
 /** It has an answer, out of what stands in his Kleegr right now, and not "nothing". */

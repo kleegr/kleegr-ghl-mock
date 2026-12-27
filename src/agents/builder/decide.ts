@@ -22,7 +22,7 @@ import { inboxFor, reportFor } from './ways';
 import { cornerOf, isHurt, noes, notFor, picture } from '../profile/read';
 import { lessOf, menuOf } from './less';
 import { hoursOf, runsOut } from './make';
-import { and, called, doesOf, end, ideaOf, low, readOf, RULES, sentence, spell, up, shortOf } from './words';
+import { and, called, doesOf, end, fitsHim, ideaOf, low, readOf, RULES, sentence, spell, up, shortOf } from './words';
 
 export type Kind = Usual | 'inbox';
 /** An order of the assistant's that makes something, and how one sees that it's there. */ export interface Make { run: string; args: Record<string, unknown>; kind: 'object' | 'automation' | 'pipeline'; name: string; /** For a board: "what | how much", one for each card. */ cards?: string[] }
@@ -109,7 +109,7 @@ export function decide(n0: Notes): Decision {
   const behind = alone ? 2 : other([2, 3]), mine = [...pick, ...wants.filter((c) => !pick.includes(c))], list = [...new Set([...(calls ? [...mine.filter((c) => taken.has(c) && taken.get(c) === [...taken.values()][0]), ...first, ...mine] : [...mine.slice(0, behind), ...first, ...mine.slice(behind)]), ...last])].map((c) => { const q = end(taken.get(c) ?? '').replace(/^(?:(?:and|but|so|also|well|um|uh|yes|yeah|then)[\s,]+)+(?=\w)/i, '').replace(/^\w/, (x) => x.toUpperCase()); const at = [...taken.keys()].indexOf(c) + 1, z = at ? { ...c, first: at } : c; return q && q.split(/\s+/).length < 19 ? { ...z, because: q } : z; }), ids = new Set(list.map((c) => c.id)), names = new Set(list.flatMap((c) => [c.idea.name, /* a list that watches its own days brings its warning along */ ...(c.kind === 'object' && /month before|runs? out/i.test(c.say) ? ['A warning before papers run out'] : [])])), rest = has.filter((c) => !ids.has(c.id));
   const never = refuses(n, every);
   /* what no head of his asks for comes last */ const by = (l: Choice[]) => l.map((c, i) => ({ c, i, r: rank(c) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.c);
-  const ideas: Choice[] = []; for (const c of [...rest.filter((c) => taken.has(c)), ...by([...rest.filter((c) => c.kind === 'sees' && (n.size.people ?? 0) > 3), ...rest.filter((c) => own.includes(c) && c.kind !== 'sees'), ...rest.filter((c) => !own.includes(c) && (c.kind !== 'automation' || RULES.some((r) => r.is.test(c.name))))])]) if (!names.has(c.idea.name)) { names.add(c.idea.name); if (!never(c)) ideas.push(c); }
+  const ideas: Choice[] = []; for (const c of [...rest.filter((c) => taken.has(c)), ...by([...rest.filter((c) => c.kind === 'sees' && (n.size.people ?? 0) > 3), ...rest.filter((c) => own.includes(c) && c.kind !== 'sees'), ...rest.filter((c) => !own.includes(c) && (c.kind !== 'automation' || RULES.some((r) => r.is.test(c.name))))])]) if (!names.has(c.idea.name)) { names.add(c.idea.name); if (!never(c) && fitsHim(c.idea, n)) ideas.push(c); }
   return { less: lessOf(n), in: list, ideas: mix(ideas), why: whyOf(n) };
 }
 /** Not four of one kind, and not three times money. */

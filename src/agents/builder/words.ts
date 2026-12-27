@@ -20,19 +20,21 @@ export function called(p: Named, n: Notes): { t: string; many: boolean } {
   if (NOT.test(p.name) || !PLAIN.test(p.name)) return { t: `${p.kind === 'pipeline' ? 'a board' : 'a page'} called "${p.name}"`, many: false }; const name = low(p.name), many = manyOf(), here = useStore.getState().lists.find((l) => l.many === p.name)?.rows.length, told = /^(?:stores|offices|homes|locations|branches|buildings)$/.test(name) ? n.size.places : name === many.many || /^(?:projects|trucks|loans|files|cases)$/.test(name) ? n.size.jobs : undefined, count = told && told === here ? told : 0; /* only a number that's really on the page */
   return { t: `${/^all /.test(name) ? name.replace(/^all /, 'all your ') : `your ${count > 1 ? `${spell(count)} ` : ''}${name}`}`, many: true };
 }
-/** In front of each one, and never the same words twice. */
-const OPEN: ((t: string, many: boolean) => string)[] = [(t, m) => other([`First, ${t}.`, `I'm starting with ${t}.`, `Here ${m ? 'come' : 'comes'} ${t}.`]), (t) => `Now I'm adding ${t}.`, (t) => `You probably want this one too: ${t}.`, (t) => `Next, ${t}.`, (t, m) => `And here ${m ? 'come' : 'comes'} ${t}.`, (t) => `One more: ${t}.`];
-const BECAUSE: ((q: string, t: string, many: boolean) => string)[] = [(q, t, m) => `You said "${q}". So here ${m ? 'are' : 'is'} ${t}.`, (q, t) => `And "${q}", you told me. For that I'm adding ${t}.`, (q, t, m) => `"${q}": that's what ${t} ${m ? 'are' : 'is'} for.`];
+/** Another beginning for the next visitor (less.ts counts them): nobody hears what the one before him heard (Chaim, Dec 27, 3:03 PM: "a hard-coded slogan that you are always using. I hate it"). */
+export const turn = { n: Math.floor(Math.random() * 60) };
+/** In front of each one, in no fixed order: only what it is. */
+const OPEN: ((t: string, many: boolean) => string)[] = [(t) => `${up(t)}.`, (t, m) => `Here ${m ? 'are' : 'is'} ${t}.`, (t) => `I'm putting in ${t}.`, (t, m) => `Look, there ${m ? 'come' : 'comes'} ${t}.`, (t) => `Now ${t}.`, (t, m) => `${m ? 'These are' : 'This is'} ${t}.`, (t) => `You get ${t}.`];
+const BECAUSE: ((q: string, t: string, many: boolean) => string)[] = [(q, t, m) => `You said "${q}". So here ${m ? 'are' : 'is'} ${t}.`, (q, t) => `And "${q}", you told me. For that I'm adding ${t}.`, (q, t, m) => `"${q}": that's what ${t} ${m ? 'are' : 'is'} for.`, (q, t) => `${up(t)}, because of what you said: "${q}".`];
 /** `i`: which piece it is. `q`: which of the ones that answer something he said. */
 export function sentence(p: Named & { say: string; because?: string }, i: number, q: number, n: Notes): string {
-  const { t, many } = called(p, n); if (p.because) return `${BECAUSE[Math.min(q, 2)](p.because, t, many)} ${p.say}`;
-  if (p.kind === 'report') return `${other(['And the last one is only for you:', 'And this one only you see:', 'In the morning you open one page:'])} ${low(p.say.replace(/^(?:And )?this page is only for you:\s*/i, ''))}`; if (p.kind === 'sees') return `Now, who sees what. ${p.say}`; return `${(i ? other(OPEN.slice(1), i) : OPEN[0])(t, many)} ${p.say}`;
+  const { t, many } = called(p, n); if (p.because) return `${BECAUSE[(q + turn.n) % BECAUSE.length](p.because, t, many)} ${p.say}`;
+  if (p.kind === 'report') return up(p.say.replace(/^(?:And )?this page is only for you:\s*/i, '')); if (p.kind === 'sees') return `Now, who sees what. ${p.say}`; return `${OPEN[(i * 3 + turn.n) % OPEN.length](t, many)} ${p.say}`;
 }
 
 /** The same, to be read: one row what it is, one row why. His own words first, when it ends something he told. */
 export function readOf(p: Named & { because?: string; idea: { why: string } }, i: number, n: Notes): string {
-  const { t, many } = called(p, n), why = end(p.idea.why) + (/\?$/.test(p.idea.why) ? '' : '.'); if (p.because) return `You said: \u201c${low(end(p.because))}.\u201d\n${beats(why).join('\n')}`; if (p.kind === 'report') return `And this page is only for you. ${why}`; if (p.kind === 'sees') return `Who sees what. ${why}`; if (p.kind === 'inbox') return `One inbox for all of it. ${why}`;
-  return `${[`Here ${many ? 'are' : 'is'} ${t}`, `Now ${t}`, `Next, ${t}`, `Then ${t}`][i % 4]}. ${why}`;
+  const { t, many } = called(p, n), why = end(p.idea.why) + (/\?$/.test(p.idea.why) ? '' : '.'); if (p.because) return `You said: \u201c${low(end(p.because))}.\u201d\n${beats(why).join('\n')}`; if (p.kind === 'report') return up(why); if (p.kind === 'sees') return `Who sees what. ${why}`; if (p.kind === 'inbox') return `One inbox for all of it. ${why}`;
+  return `${[`Here ${many ? 'are' : 'is'} ${t}`, `Now ${t}`, `${up(t)}`, `You get ${t}`][(i + turn.n) % 4]}. ${why}`;
 }
 /** What a rule does, out of its own steps: "It sends a text, waits a day and tells the team, all by itself." */
 const DOES: [RegExp, string][] = [[/^send (?:a )?(text|whats ?app|email)/i, 'sends a $1'], [/^send /i, 'sends it out'], [/^write (?:the|an?) answer|^write it/i, 'writes the answer'], [/^book/i, 'books a time'], [/^tell /i, 'tells @'], [/^(?:make|add) (?:a )?task/i, 'makes a task out of it'], [/^start a deal|^put .* on the board/i, 'puts it on the board'], [/^open a ticket/i, 'keeps it open until it\'s done'], [/^(?:ask|send).*review/i, 'asks for a review'], [/^(?:make|send) (?:the |a )?(?:bill|invoice)/i, 'sends the bill'], [/^wait/i, ''], [/^call/i, 'calls them']];
@@ -58,5 +60,9 @@ const SHORT: [RegExp, string][] = [
   [/^(?:loan officers|agents|lawyers|accountants)$/i, 'What each one has open, and what he did.'], [/^(?:banks|carriers|kinds of cases|where they come from|who we book with)$/i, 'Who answers fast, and who says no.'], [/^a paper is missing/i, 'He gets a WhatsApp and sends a picture back.'], [/^what's missing$/i, 'Which paper, from whom, and it asks again.'], [/^programs$/i, 'What it may cost, and what it cost until today.'], [/^vans$/i, 'Miles, fuel, and the next service.'],
 ];
 export const shortOf = (name: string): string | undefined => SHORT.find(([w]) => w.test(name))?.[1];
+/** Somebody who picks up the phone, and a text for whoever didn't get through: only for him who spoke about calls himself. It was the favorite example for everybody. */
+const SPOKE = /\b(?:calls?|calling|phones?|voice ?mails?|pick(?:s|ed)? up|rings?|answering)\b/i, OFCALLS = ['Somebody always picks up', 'A text for missed calls'];
+export const saysCalls = (n: Pick<Notes, 'hurts'>): boolean => n.hurts.some((h) => SPOKE.test(h));
+export const fitsHim = (idea: { name: string }, n: Pick<Notes, 'hurts'>): boolean => !OFCALLS.includes(idea.name) || saysCalls(n);
 /** Four words, and one sentence. */
 export function ideaOf(p: Named & { say: string }): { name: string; why: string } { const r = p.kind === 'automation' ? RULES.find((x) => x.is.test(p.name)) : undefined, k = KINDS[p.kind], l = p.say.split(/(?<=[.!?])\s+/), own = SHORT.find(([w]) => w.test(p.name)); if (own && (p.kind === 'object' || p.kind === 'pipeline' || (p.kind === 'automation' && !r))) return { name: p.name, why: own[1] }; return r ? { name: r.name, why: r.why } : k ? { name: k[0], why: k[1] } : { name: p.name, why: /\?$/.test(l[0]) || l[0].split(' ').length < 4 ? l.slice(0, 2).join(' ') : l[0] }; }
