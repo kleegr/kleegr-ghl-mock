@@ -97,7 +97,7 @@ export function planOf(n: Notes): Plan {
   return { rev: v.rev, by: 'rules', title: d?.title ?? lead?.name ?? 'Kleegr', people: d?.people ?? [], overview: ache ? [] : inHis([me, ...first]), scenes: inHis(scenes), ready: true };
 }
 /** What one sees in a scene, for the one who writes its sentence: the page, and what happens in the talk on it. */
-const seesOf = (y: PlanScene): string => { const [s, act] = y.id.split('.'), long = made.get(s)?.c.acts.find((z) => z.id === act)?.say; return long ? `${y.what}. ${long}` : y.what; };
+const seesOf = (y: PlanScene & { shows?: string }): string => { const [s, act] = y.id.split('.'), long = made.get(s)?.c.acts.find((z) => z.id === act)?.say; return [y.what.replace(/\/payments\S*/, 'his bills').replace(/\/opportunities\S*/, 'his board').replace(/\/calendars\S*/, 'his calendar').replace(/\/(\w+)\S*/, 'his $1'), long, y.shows].filter(Boolean).join('. ').slice(0, 420); };
 /** Ours that nobody writes anew: his first page names what stands there, the sums are his, the end is the same for everybody. */ const OURS = /^(?:own|pays|end|all)\./;
 /** In his own words, where the deeper one found better ones (writes.ts). What stood there already stays. */ const inHis = (l: Shot[]): Shot[] => l.map((y) => { const w = seen.has(y.id) || OURS.test(y.id) ? undefined : written(y.id, seesOf(y)); return w ? { ...y, say: w } : y; });
 /** What's still to come, in its order. */ export const coming = (): Coming[] => { const p = visitor.get().plan; return p ? ([...p.overview, ...p.scenes] as Shot[]).filter((y) => !seen.has(y.id) && !OURS.test(y.id)).map((y) => ({ id: y.id, sees: seesOf(y), say: y.say })) : []; };

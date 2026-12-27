@@ -45,7 +45,7 @@ const its = new Map<string, Place>(); export const letsGoTalk = (): void => { it
 const placeOf = (id: string, c: Case, trade: string): Place => { const was = its.get(id); if (was) return was; const asks = kept(c).some((a) => kind(c, a) === 'boss'), l = (NEAR[trade] ?? ['chat', 'person', 'whatsapp']).filter((x) => !asks || x !== 'whatsapp'), one = [...(l.length ? l : ['chat' as const])].sort((a, b) => least(`talk.${a}`) * 1.2 + l.indexOf(a) - least(`talk.${b}`) * 1.2 - l.indexOf(b))[0]; its.set(id, one); return one; };
 export function talks(id: string, c: Case, d: Demo & { its: Case }, trade: string): Real[] {
   const contact = c.people.find((p) => p.kind === 'customer')?.contact, where = placeOf(id, c, trade), { page: on, focus } = PLACES[where];
-  return kept(c).map((a, i): Real => ({ id: `${id}.${a.id}`, page: on, as: where, what: `the talk with his customer: ${a.id}`, say: a.say, why: '', need: '', secs: 5, async do(h) {
+  return kept(c).map((a, i): Real => ({ id: `${id}.${a.id}`, page: on, as: where, what: `the talk with his customer: ${a.id}`, shows: a.words, say: a.say, why: '', need: '', secs: 5, async do(h) {
     calm(); small.add(on); if (useShow.getState().now !== c) play.begin(d.its); if (!i) reads_(`talk.${where}`); S().setFocus(focus, contact); await h.go(on); await h.wait(i ? 350 : 1000);
     const done = () => useShow.getState().done, was = lastIn(contact)?.id; if (!done().includes(a.id)) {
       /* what his people did in between */ for (const x of c.acts) { if (x.id === a.id) break; if (!done().includes(x.id)) { pressed(c, x, contact); play.press(x.id); } }

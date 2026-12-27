@@ -30,7 +30,7 @@ export function rule(say: string, r: { name: string; when: string; steps: string
     calm(); const w = its() ?? S().addWorkflow({ name: r.name, when: r.when, steps: r.steps, on: true }); small.add('/automations?tab=workflows'); small.shows(w.id); await builds(h, { kind: 'automation', name: w.name, words: linesOf(w, S()).slice(0, 5), page: `/automations/workflow/${w.id}`, from: w.id }, 300, 0.36); await h.wait(1500); return its()?.status === 'published' ? `"${w.name}" is switched on.` : ''; }) };
 }
 export type Col = [name: string, type: 'text' | 'money' | 'number' | 'date' | 'customer' | 'choice' | 'yesno'];
-/** A scene on his real pages, and how the page stands: for the count of what looks alike (scripts/check-look.mjs). */ export interface Real extends PlanScene { as?: string }
+/** A scene on his real pages, and how the page stands: for the count of what looks alike (scripts/check-look.mjs). */ export interface Real extends PlanScene { as?: string; /** What one reads in it, in words, for whoever writes its sentence (writes.ts). */ shows?: string }
 /** How a page of his stands there: lines, cards in rows, a calendar, a chart, things to tick (Chaim, Dec 27, 4:56 PM: "I want our system to look different for everyone else. The screen is always the same"). */
 export type As = 'table' | 'board' | 'days' | 'chart' | 'check';
 export interface Its { name: string; one: string; icon?: string; cols: Col[]; rows: (string | number | boolean)[][]; lit?: number; /** Lines, when nothing's said. */ as?: As; /** What the bars count, by its name. */ bars?: string }
@@ -47,7 +47,8 @@ const PIECES = '[data-tour="lists.page"] :is([data-id].shadow-card, button[data-
 /** A page of its own with these columns, five at most, and what stands in it. `lit`: the line that's meant. */
 export function page(say: string, p: Its): Real {
   const its = (): OwnList | undefined => listed(p.name); stood_.set(p.name.toLowerCase(), p.as ?? 'table');
-  return { as: p.as ?? 'table', ...scene('page', '/lists', `the page "${p.name}" builds itself`, say, 6, async (h) => {
+  const lines = p.rows.slice(0, 5).map((r, i) => `${i === p.lit ? 'the one that\u2019s meant: ' : ''}${r.map((v) => (/^\d{4}-\d\d-\d\dT/.test(String(v)) ? new Date(String(v)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : v === true ? 'yes' : v === false ? 'not yet' : v)).join(', ')}`).join('; ');
+  return { as: p.as ?? 'table', shows: `${p.cols.map(([c]) => c).join(', ')}: ${lines}`, ...scene('page', '/lists', `the page "${p.name}" builds itself`, say, 6, async (h) => {
     calm(); if (!its()) makes(p); const l = its(); if (!l) return ''; small.add(`/lists/${l.id}`);
     if (p.as && p.as !== 'table') { await h.go(pathOf(l)); await stands(h, () => all(PIECES).length > 0); if (!h.again) all(PIECES).slice(0, 24).forEach((e, i) => rise(e, 60 + i * 70)); await h.wait(1500); if (p.lit !== undefined) { await lights(h, l.rows[p.lit]?.id, { ms: 1900 }); await h.wait(1500); } return `"${l.many}" stands there with ${l.rows.length} lines.`; } await builds(h, { kind: 'object', name: l.many, words: l.fields.map((f) => f.name), page: `/lists/${l.id}`, from: l.id }, 200, 0.7); if (p.lit !== undefined) { await lights(h, l.rows[p.lit]?.id, { ms: 1900 }); await h.wait(1500); } return `"${l.many}" stands there with ${l.rows.length} lines.`; }) };
 }
@@ -63,7 +64,7 @@ export const board = (say: string): PlanScene => scene('board', '/opportunities'
 /** A line of a page he has. */
 export const line = (list: string, which: () => ID | undefined, say: string): PlanScene => scene('after', '/lists', `one line of "${list}"`, say, 5, async (h) => { const row = which(), l = S().lists.find((x) => x.many === list); if (!l) return ''; calm(); small.add(`/lists/${l.id}`); await h.go(`/lists/${l.id}`); await h.wait(500); if (row && !(await lights(h, row, { ms: 1900 }))) return ''; await h.wait(2300); return !row || (await stands(h, () => at(row), 300)) ? `It stands in "${list}".` : ''; });
 /** The same page again, afterwards: what his people pressed stands there already. `set`: line, and what's new in it. */
-export const after = (say: string, name: string, set: { row: number; now: Record<string, string | number | boolean> }[]): Real => ({ as: stood_.get(name.toLowerCase()) ?? 'table', ...scene('after', '/lists', `on "${name}" it stands already`, say, 5, async (h) => {
+export const after = (say: string, name: string, set: { row: number; now: Record<string, string | number | boolean> }[]): Real => ({ as: stood_.get(name.toLowerCase()) ?? 'table', shows: `now: ${set.map((x) => Object.entries(x.now).map(([k, v]) => `${k} ${v}`).join(', ')).join('; ')}`, ...scene('after', '/lists', `on "${name}" it stands already`, say, 5, async (h) => {
   const its = () => S().lists.find((x) => same(x.many, name)), l = its(); if (!l) return ''; calm(); await h.go(pathOf(l)); await stands(h, () => at(l.rows[set[0].row]?.id)); await h.wait(420);
   for (const x of set) { const r = l.rows[x.row]; if (!r) continue; S().updateRow(l.id, r.id, Object.fromEntries(Object.entries(x.now).map(([k, v]) => [l.fields.find((f) => f.name === k)?.id ?? k, v]))); await h.wait(60); if (!(await lights(h, r.id, { ms: 2100 }))) return ''; await h.wait(set.length > 1 ? 420 : 200); } await h.wait(2000); return `It stands on "${l.many}".`; }) });
 /** His card on the board, one step further. `to`: the step it goes to, else the next one. Nothing to move: where it stands now. */
