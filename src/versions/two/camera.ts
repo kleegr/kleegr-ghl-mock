@@ -24,7 +24,7 @@ function put(Z: number, X: number, Y: number): void { if (Math.abs(Z - z) < 0.01
 /** The veil: 'off', 'plain' (over everything), or a clear place in it. Two sheets, one goes as the other comes: nothing on it ever moves, so it costs a slow screen nothing. */
 function veil(to: 'off' | 'soft' | 'plain' | Box, soft = to === 'soft'): void {
   const l = sight.veil?.children as HTMLCollectionOf<HTMLElement> | undefined; if (!l || l.length < 2) return; const key = typeof to === 'string' ? to : [to.x, to.y, to.x + to.w, to.y + to.h].map((n) => Math.round(n / 9)).join() + soft; if (key === hole) return; hole = key;
-  l[sheet].removeAttribute('data-on'); if (to === 'off') return; sheet = 1 - sheet; const s = l[sheet].style, b = typeof to === 'string' ? { x: -40, y: -40, w: 2, h: 2 } : to; s.left = `${b.x}px`; s.top = `${b.y}px`; s.width = `${b.w}px`; s.height = `${b.h}px`; l[sheet].toggleAttribute('data-soft', soft); l[sheet].setAttribute('data-on', '');
+  l[sheet].removeAttribute('data-on'); if (to === 'off') return; sheet = 1 - sheet; const s = l[sheet].style, b = typeof to === 'string' ? { x: -40, y: -40, w: 2, h: 2 } : to; s.left = `${b.x}px`; s.top = `${b.y}px`; s.width = `${b.w}px`; s.height = `${b.h}px`; l[sheet].toggleAttribute('data-soft', soft || to === 'plain' /* nothing is lit yet: the page has to be seen, else it looks as if it didn't load (STRANGER) */); l[sheet].setAttribute('data-on', '');
 }
 export const home = (): void => put(1, 0, 0);
 const union = (l: Box[]): Box | null => { let L = 1e9, T = 1e9, R = -1e9, B = -1e9; for (const r of l) { if (r.w < 4 || r.h < 4) continue; L = Math.min(L, r.x); T = Math.min(T, r.y); R = Math.max(R, r.x + r.w); B = Math.max(B, r.y + r.h); } return R > L ? { x: L, y: T, w: R - L, h: B - T } : null; };

@@ -20,7 +20,7 @@ export function ear(d: Director, o: { talk: () => TalkLike | undefined; him: Him
   const tick = setInterval(() => {
     const t = o.talk(), s = useDirector.getState(); if (t && t.times.he > heard) { heard = t.times.he; hold('talk'); } if (s.state !== 'held') return; const at = performance.now(), x = t?.times, last = Math.max(since, x?.he ?? 0, x?.you ?? 0, x?.did ?? 0, finger);
     if (x?.busy || !o.quiet() || (t?.line.on && t.line.level() > 0.04) || /^(?:hears|thinks|talks|opens)$/.test(o.him.at.is)) { since = at; return; } if (why === 'talk' && x && x.he >= since - 50 && x.you < x.he && at - x.he < 4500) return; /* his answer isn't there yet */
-    if (at - last > Math.max(needs, why === 'talk' && /\?["\u201d\u2019']?\s*$/.test(o.him.at.line ?? '') ? ASKED : 0, why === 'finger' ? LOOKS : CALM * Math.min(4, Math.max(1, asked.length)) /* he asks one thing after the other: then it's his talk, and the act waits longer */)) d.goes();
+    if (at - last > Math.max(needs, why === 'talk' && /\?["\u201d\u2019']?\s*$|press one of these/i.test(o.him.at.line ?? '') ? ASKED : 0, why === 'finger' ? LOOKS : CALM * Math.min(4, Math.max(1, asked.length)) /* he asks one thing after the other: then it's his talk, and the act waits longer */)) d.goes();
   }, o.tick ?? 150);
   if (typeof document !== 'undefined') document.addEventListener('pointerdown', down, true); return () => { off(); ears.his = () => undefined; clearInterval(tick); if (typeof document !== 'undefined') document.removeEventListener('pointerdown', down, true); };
 }
