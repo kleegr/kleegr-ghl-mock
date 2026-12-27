@@ -51,7 +51,7 @@ export function Low() {
   // what it says when nobody hears it: its answer, the act's sentence, or what a pressed button is for
   const [tap, setTap] = useState(''); useEffect(() => { if (!tap) return; const t = setTimeout(() => setTap(''), 8000); return () => clearTimeout(t); }, [tap]); useEffect(() => { setTap(''); }, [at.line, show.line]);
   const [note, setNote] = useState(''); useEffect(() => { setNote(at.note); if (!at.note || /^(?:mic|loud|device)$/.test(at.why)) return; const t = setTimeout(() => setNote(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
-  const mute = at.is === 'mute', quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || show.line || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== note ? at.line : ''), line = words || (show.state === 'off' && !talking ? 'Hi! What do you want to see?' : show.state !== 'plays' ? note : ''), r = roomOf({ H, last, top, phone, wide, view, line: !!line });
+  const mute = at.is === 'mute', quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || show.line || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== note ? at.line : ''), line = words || (show.state === 'off' && !talking ? 'Hi! What do you want to see?' : show.state !== 'plays' ? note : ''), r = roomOf({ H, last, top, phone, wide, view });
   const spoke = useRef(0); useEffect(() => { spoke.current = words ? performance.now() + 500 + words.split(/\s+/).length * 230 : 0; }, [words]);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export function Low() {
     <Own />
     {createPortal(<div ref={box} className="l6-sky" aria-hidden />, document.documentElement)}
     <Space className="l6-low">
-      <div id="kl-light" className="l6-in" data-is={at.is} data-view={view} data-wide={wide || undefined} style={{ '--l6-ask-x': px(r.ask.x), '--l6-ask-y': px(r.ask.y), '--l6-ask-h': px(r.ask.h), '--l6-ask-font': px(r.ask.font), '--l6-line-y': px(r.line.y), '--l6-line-font': px(r.line.font), '--l6-sign-y': px(r.sign.y), '--l6-sign-h': px(r.sign.h), '--l6-sign-font': px(r.sign.font) } as React.CSSProperties}>
+      <div id="kl-light" className="l6-in" data-is={at.is} data-view={view} data-wide={wide || undefined} style={{ '--l6-ask-x': px(r.ask.x), '--l6-w': px(1080 - 412 - 28), '--l6-ask-y': px(r.ask.y), '--l6-ask-h': px(r.ask.h), '--l6-ask-font': px(r.ask.font), '--l6-line-y': px(r.line.y), '--l6-line-font': px(r.line.font), '--l6-sign-y': px(r.sign.y), '--l6-sign-h': px(r.sign.h), '--l6-sign-font': px(r.sign.font) } as React.CSSProperties}>
         <button type="button" className="l6-ball" data-tour="who.him" aria-label="Talk to me" onClick={() => { if (!talks()) begin(); }} style={{ left: r.ball.x - r.ball.r * 1.1, top: r.ball.y - r.ball.r * 1.1, width: r.ball.r * 2.2, height: r.ball.r * 2.2 }} />
         {line && <p key={line} className="l6-line" role="status">{line}</p>}
         {answers?.length ? <div className="l6-answers">{answers.slice(0, 4).map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => director.answer(a))}>{a}</button>)}</div> : show.act === 'idle' || shows ? null : <One list={asksOf(at.asks, talking)} />}
