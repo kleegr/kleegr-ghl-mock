@@ -14,7 +14,7 @@ import { useStore } from '@/store/useStore';
 import { OneLine } from './Drawn';
 import { STORY } from './idle';
 import { line } from './line';
-import { choose, placed, placeOfPart, type Place } from './stops';
+import { choose, picOf, placed, placeOfPart, type Place } from './stops';
 
 interface P { stop: string; done: string[]; held: boolean; view: string }
 const css = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0, pace = () => (globalThis as { kleegrPace?: number }).kleegrPace ?? 1;
@@ -41,10 +41,10 @@ export function Tour({ stop, view }: P) {
 }
 
 // ── the plan: what it understood, and his Kleegr drawn in one stroke while each part is named ──
-const PIC: Record<string, string> = { pipeline: 'board', object: 'house', automation: 'gear', calendar: 'calendar', form: 'paper', agent: 'phone', bill: 'money' };
+const PIC: Record<string, string> = { pipeline: 'board', automation: 'gear', calendar: 'calendar', form: 'paper', agent: 'phone', bill: 'money' };
 export function Plan({ view }: P) {
   const { parts, shown, said, name } = usePlanView(), top = css('--fr-page-y'), high = css('--fr-page-h'); if (view !== 'own' || !parts.length) return null; const head = said.length ? 250 : 150;
-  return <div className="v3-plan" style={{ top, height: high }}><h2 data-long={name.length > 18 || undefined}>{name || 'Your business'}</h2>{said[0] && <q>{said[0]}</q>}<OneLine things={parts.map((p) => ({ id: p.id, pic: PIC[p.kind] ?? 'check', name: calledOf(p) }))} shown={shown} high={high - head} size={Math.min(200, (high - head) / Math.ceil(parts.length / 2) - 150)} /></div>;
+  return <div className="v3-plan" style={{ top, height: high }}><h2 data-long={name.length > 18 || undefined}>{name || 'Your business'}</h2>{said[0] && <q>{said[0]}</q>}<OneLine things={parts.map((p) => ({ id: p.id, pic: p.kind === 'object' ? picOf(p.name) : PIC[p.kind] ?? 'check', name: calledOf(p) }))} shown={shown} high={high - head} size={Math.min(200, (high - head) / Math.ceil(parts.length / 2) - 150)} /></div>;
 }
 
 // ── the end: all of it, his name on top, and the three ways to go on ──

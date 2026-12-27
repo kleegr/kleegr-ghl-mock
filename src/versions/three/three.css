@@ -1,6 +1,7 @@
 /* VERSION 3, one line. Units: 1080 is the whole width of the glass. */
 .v3-line{position:fixed;inset:0;z-index:2147482535;pointer-events:none;overflow:hidden;contain:strict}
 html.up-fr-keys .v3-line,html.up-kl-says .v3-line{opacity:0}
+html.v3.kl-in{animation:none!important;transform:none}/* people/People.tsx has a small .kl-in of its own */
 .v3-back{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(70% 34% at 12% 4%,rgb(150 100 255/.13),transparent),radial-gradient(64% 30% at 96% 30%,rgb(70 170 240/.12),transparent),radial-gradient(90% 34% at 50% 104%,rgb(150 110 255/.17),transparent),#fff}
 html.v3.kl-frame .fr-top{z-index:2}
 /* Kleegr: a window on that paper. It comes when the line has drawn its frame, and it goes before the frame closes */
@@ -44,3 +45,7 @@ html.v3 .sy-light{--sy-line:3px;background:rgb(110 80 245/.05);box-shadow:0 0 0 
 .v3-ways{position:absolute;left:44px;right:44px;bottom:10px;height:360px;display:grid;grid-template-columns:1fr 316px;gap:24px;animation:v3-in .5s .5s both}.v3-ways>div{display:grid;grid-template-rows:1fr 1fr;gap:24px}.v3-ways button{border-radius:40px;background:#fff;box-shadow:0 0 0 2px #ddd3fb,0 26px 54px -26px rgb(80 50 190/.55);transition:transform .14s}.v3-ways button:active{transform:scale(.98)}
 .v3-ways>div>button{text-align:left;padding:0 44px!important}.v3-ways b{display:block;font-size:52px;line-height:1.05;font-weight:800;letter-spacing:-.04em}.v3-ways small{display:block;margin-top:8px;font-size:31px;font-weight:550;letter-spacing:-.02em;color:#6a6190}.v3-ways .v3-go{color:#fff;background:linear-gradient(115deg,#8b3df0,#4f7cf7 85%)}.v3-ways .v3-go small{color:#ece6ff}
 .v3-ways .v3-code{display:grid;place-items:center;align-content:center}.v3-ways .v3-code small{font-weight:700;color:#5b36d6}
+
+/* what it understood */
+.v3-heard{position:absolute;left:30px;right:30px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:16px 18px}.v3-heard span{display:block;padding:.3em .72em .34em;border-radius:999px;font-weight:700;line-height:1.1;letter-spacing:-.03em;color:#4a2fc4;background:linear-gradient(100deg,#f1e8ff,#e4f0ff);animation:v3-in .4s cubic-bezier(.2,1.2,.3,1) both}.v3-heard span[data-long]{font-size:.8em;font-weight:600;border-radius:34px;color:#4b4275;background:#f6f3ff}
+.v3-heard[data-goes] span{color:#fff;background:linear-gradient(100deg,#7a3cf0,#4f7cf7);animation:v3-goes 2.8s cubic-bezier(.3,.8,.3,1) both}@keyframes v3-goes{0%{opacity:0;transform:translateY(24px) scale(.8)}10%,72%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--v3-x),-230px) scale(.2)}}
