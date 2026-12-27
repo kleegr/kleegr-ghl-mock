@@ -4,6 +4,7 @@
  * What must hold: only what HE named. The sum is what he pays today, it never becomes "you save". No word against another company, no sign of one, no color of one. The program of his trade: our team checks that one with him.
  * What Kleegr has for each kind, what it doesn't have, and where every price was read: lane FACTS, Dec 27.
  */
+import { notHis } from '../profile/two';
 import { create } from 'zustand';
 import { programOf } from '@/data/industries/programs';
 import type { Hands, Notes, PlanScene } from '../index';
@@ -45,7 +46,7 @@ const title = (w: string) => w.trim().replace(/\s+/g, ' ').replace(/\b[a-z]/g, (
 const sum = (w: string): number => { const m = /\$\s?(\d[\d,]*(?:\.\d+)?)|\b(\d[\d,]*(?:\.\d+)?)\s?(?:dollars?|bucks|a month|per month|monthly|a year|yearly)/i.exec(w); if (!m || /\b(?:a person|per person|per user|each|apiece)\b/i.test(w)) return 0; const n = Number((m[1] ?? m[2]).replace(/,/g, '')); return /a year|yearly|per year/i.test(w) ? Math.round(n / 12) : n; };
 /** Everything he named, each kind once, in the order the most expensive one goes first. Only his own words count. */
 export function paysOf(n: Notes): Row[] {
-  const out = new Map<string, Row>(), people = n.size.people ?? 5, said = [...n.today, ...n.said.filter((x) => x.who === 'he').map((x) => x.text)];
+  const out = new Map<string, Row>(), people = n.size.people ?? 5, said = [...n.today, ...n.said.filter((x) => x.who === 'he' && !notHis(x.text, n.trade)).map((x) => x.text)];
   for (const t of said) { let last: Row | undefined; for (const w of t.replace(/\u2019/g, "'").split(/(?<=[.!?;])\s+|,\s+|\s+(?:and|plus|also|then|but)\s+/)) {
     const uses = n.today.includes(t) || USES.test(t); let named = false;
     for (const k of KINDS) { const m = k.hears.exec(w) ?? (uses ? k.also?.exec(w) : null) ?? (PAYS.test(t) ? k.paid?.exec(w) : null); if (!m) continue; named = true; const own = sum(w), but = k.but?.find(([r]) => r.test(m[0]))?.[1], usual = but !== undefined ? (typeof but === 'number' ? but : but(people)) : k.usual?.(people) ?? 0, was = out.get(k.id); out.set(k.id, last = { id: k.id, kind: k.name, his: title(m[0]) || was?.his || '', price: own || (was?.own ? was.price : usual), own: !!own || !!was?.own, is: k.look ? 'look' : 'goes', does: k }); }

@@ -1,4 +1,5 @@
 /** What the demonstration takes out of his real Kleegr, and what it puts in: his lists by their names, his people, his customer. What isn't there isn't there: every case goes without it too. */
+import { notHis } from '../profile/two';
 import { quietly } from '@/acts/tour/her';
 import { valueOf } from '@/data/sums';
 import { workday } from '@/data/hours';
@@ -41,4 +42,4 @@ export function one(n: Notes, said: RegExp, title: RegExp, role: string, among: 
 const short = (w: string) => { const x = w.toLowerCase().replace(/^(?:my|our|the|a|one|two|three|\d+)\s+/, '').replace(/s$/, ''); return /^(?:the|your)\b/.test(x) ? x : `the ${x}`; };
 export const cap = (w: string) => w.replace(/^the /, '').replace(/^./, (x) => x.toUpperCase());
 /** All he said, to look for a word in it. */
-export const allSaid = (n: Notes) => [n.does, n.name, ...n.hurts, ...n.today, ...n.yes, ...n.said.filter((x) => x.who === 'he').map((x) => x.text)].join(' . ').toLowerCase();
+export const allSaid = (n: Notes) => [n.does, n.name, ...n.hurts, ...n.today, ...n.yes, ...n.said.filter((x) => x.who === 'he' && !notHis(x.text, n.trade)).map((x) => x.text)].join(' . ').toLowerCase();

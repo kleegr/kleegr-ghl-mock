@@ -50,7 +50,7 @@ function caseOf(s: Story, n: Notes): (Demo & { its: Case }) | undefined {
 /** All of one story, on the pages he looks at himself (one.ts): what was built for it, the talk with his customer in which it happens, and where it stands afterwards. Only when his trouble is what each one sees does it go from screen
  *  to screen. */
 export function shotsOf(s: Story, n: Notes): Shot[] {
-  const d = caseOf(s, n), theirs = THEIRS.has(s.id), real = (l: PlanScene[] | undefined): Shot[] => (l ?? []).map((x) => ({ ...x, id: `${s.id}.${x.id}` })), x = same(xOf(reads(n)), d?.its), own = RESULT[s.id === 'usual' ? usualId(d?.its) : s.id]?.(x);
+  const d = caseOf(s, n), theirs = THEIRS.has(s.id), real = (l: PlanScene[] | undefined): Shot[] => (l ?? []).map((x) => ({ ...x, id: `${s.id}.${x.id}` })), x = same(xOf(reads(n)), d?.its), own = RESULT[s.id === 'usual' || s.id === 'day' ? usualId(d?.its) : s.id]?.(x);
   const acts: Shot[] = !d ? [] : theirs ? d.scenes.slice(0, -1).map((y) => ({ id: `${s.id}.${y.id}`, page: 'team', as: 'their screens', what: `${d.people.find((p) => p.id === y.who)?.name ?? ''}: ${y.id}`, say: y.say, why: s.name, need: s.need, secs: 5, who: y.who, sets: () => { if (visitor.get().demo !== d) useVisitor.setState({ demo: d }); }, do: (h) => y.do(h) })) : hasTalk(d.its, s.id) ? talks(s.id, d.its, d, kindOf(n)) : [];
   /* the same thing in the words that were read least today (vary.ts) */ const names = namesOf(n), says = (y: Shot): Shot => { const key = `${s.id}.${!y.page ? 'thing' : y.id.split('.').pop()}`; return { ...y, key, say: vary(key, y.say, d && OWN.has(s.id) ? undefined : names) }; };
   /* it begins where his trouble ends. A list of rules or a board says nothing yet: it comes behind, as what does it by itself */ const b = real(s.before?.(n)), late = acts.length ? b.filter((y) => /^\/(?:automations|opportunities)/.test(y.page)) : [], behind = real(s.after?.(n)), mine = real(own).map((y, i, l) => (l.filter((z) => z.id === y.id).length > 1 || behind.some((z) => z.id === y.id) || b.some((z) => z.id === y.id) ? { ...y, id: `${y.id}${i + 1}` } : y));
@@ -71,7 +71,7 @@ export function ordered(l: Story[], n: Notes): Story[] {
   const at = (s: Story) => { const x = shotsOf(s, n); return x.length ? x.filter((y) => seen.has(y.id)).length / x.length : 1; }, on = l.findIndex((s) => { const p = at(s); return p > 0 && p < 1; }); if (on < 0) return l; const now = l[on], late = l.slice(on + 1).filter((s) => at(s) === 0).reverse(), rest = l.filter((s) => s !== now && !late.includes(s)); return at(now) >= 0.5 ? [now, ...late, ...rest] : [...late, now, ...rest];
 }
 /** His own begins: his page, his name, his things (Chaim, Dec 27, 3:25 PM: it goes over by itself). By his name when he gave one, and what stands there right now, so that nobody hears the sentence of the one before. */
-const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], num = (n: number) => NUM[n] ?? String(n), cap = (w: string) => w.replace(/^[a-z]/, (x) => x.toUpperCase());
+const cap = (w: string) => w.replace(/^[a-z]/, (x) => x.toUpperCase());
 function own(n: Notes): Shot {
   const x = xOf(reads(n)), him = n.called?.split(' ')[0] ?? '', firm = nameOf(n), { w, d } = homeOf(n), top = topOf(d), name = low_(w.name);
   /* what stands there, by its own name, and who's on top of it */ const facts = [name, ...(top && top.length < 26 ? [`${name}. It begins with ${top}`, `on top stands ${top}`, `first of all, ${top}`] : [])].filter((f) => f.length < 42);

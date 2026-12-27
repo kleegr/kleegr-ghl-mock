@@ -29,6 +29,7 @@ import { useVisitor, visitor, type Demo, type Hands, type Notes } from './index'
 import { HIS, his } from './his';
 import { start as builder } from './builder';
 import { Screens, start as shower } from './demo';
+import { usualPage } from './demo/faces';
 import { askOf, codes, forgets, lays, pieceOf, seen, type Shot } from './demo/plan';
 import { reads_ as counted, stoodThere } from './demo/vary';
 import { again as anew } from './demo/overview';
@@ -118,7 +119,7 @@ export function mine(n: Notes): string {
 /** Runs right now, by this file. */ let on = false;
 /** When it began or went on. His "Yes, build it" and his "go on" are what started it: they don't stop it again. */ let began = -9999; const GRACE = 1200;
 /** It's over: his, since then. */ let hisAt = -9999;
-const over = (line: string, my: number): void => { on = false; hisAt = now(); told = aches(); if (visitor.get().step === 'demo') nav.go('/'); /* he comes from the screens of his people: his own first page */ visitor.step('his'); void later(); ends(line, my); };
+const over = (line: string, my: number): void => { on = false; hisAt = now(); told = aches(); usualPage(); if (visitor.get().step === 'demo') nav.go('/'); /* he comes from the screens of his people: his own first page */ visitor.step('his'); void later(); ends(line, my); };
 /** What stands in the line when something is through, for a while. */
 const ends = (line: string, my: number, ms = 14_000): void => { light.by(null); useVisit.setState({ scene: '', line }); setTimeout(() => { if (my === turn && useVisit.getState().line === line) useVisit.setState({ line: '' }); }, ms); };
 /** Pieces that wait: what he said yes to just now. */

@@ -4,6 +4,7 @@
  * seconds each: something really happens there, one short line stands under it, and the next one comes. The line names what stands there right now, out of his own trade ("No hot water in 4C"), and is no slogan. It can end after any of them. What's near to what he said comes sooner, a call only with whoever told that calls are his trouble, and what
  * stood first with the visitor before him doesn't stand first again. visit.ts runs it beside the talk (`tour`).
  */
+import { notHis } from '../profile/two';
 import { quietly, thanks, worth } from '@/acts/tour/her';
 import { all } from '@/acts/build/raise';
 import { startOfDay } from '@/data/hours';
@@ -80,7 +81,7 @@ export const CALLS = /\bcalls?\b(?! (?:them |people |him |her )?back)|(?<!\b(?:o
 const partFor = (id: string, n: Notes): Part | undefined => { const k = `${S().plan.kit ?? ''} ${like(n)}`; if (k !== of_) { its.clear(); of_ = k; } if (!its.has(id)) its.set(id, PARTS[id]?.(n)); return its.get(id); };
 /** The row for him: about eleven of them, the first page of all in the end. */
 export function wholeOf(n: Notes): Part[] {
-  const k = like(n), w = n.said.filter((x) => x.who === 'he').map((x) => x.text).concat(n.does, n.hurts).join(' '), calls = CALLS.test(w), l = [...new Set([...NEAR[k].split(' '), ...REST.split(' ')])], score = new Map(l.map((id, i) => [id, i])); SAID.forEach(([r, id]) => { if (r.test(w)) score.set(id, (score.get(id) ?? 9) - 3.4); });
+  const k = like(n), w = n.said.filter((x) => x.who === 'he' && !notHis(x.text, n.trade)).map((x) => x.text).concat(n.does, n.hurts).join(' '), calls = CALLS.test(w), l = [...new Set([...NEAR[k].split(' '), ...REST.split(' ')])], score = new Map(l.map((id, i) => [id, i])); SAID.forEach(([r, id]) => { if (r.test(w)) score.set(id, (score.get(id) ?? 9) - 3.4); });
   /* the last ones saw another one first */ l.forEach((id) => score.set(id, (score.get(id) ?? 9) + Math.min(4, least(`first.${id}`) * 1.3) + (was_.includes(id) ? 2.3 : 0))); const row = l.sort((a, b) => score.get(a)! - score.get(b)!).slice(0, 10); if (calls) row.splice(0, 0, 'calls');
   return [...row, 'morning'].map((id) => partFor(id, n)).filter((x): x is Part => !!x);
 }

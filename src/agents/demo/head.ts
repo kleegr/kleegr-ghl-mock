@@ -2,6 +2,7 @@
  * The deep thinking behind his demonstration ("Maybe we should use a deeper model for this", Chaim, Dec 27, 8:58 AM). What the machine makes in the first second stays; the head only says which case fits him better, what his
  * customer would write, and where in it his own trouble is taken care of. Its words: server/next/words/deep-demo.txt. Everything it says is held against what he said: what he didn't say as his own doesn't come in.
  */
+import { notHis } from '../profile/two';
 import type { Notes } from '../index';
 import type { Way } from './cases/asks';
 import { listOf, S } from './his';
@@ -28,7 +29,7 @@ const flat = (t: string) => t.toLowerCase().replace(/\u2019/g, "'").replace(/[^a
 /** Held against what he said, and against what there is. Nothing of it is good: undefined. */
 export function sound(r: unknown, n: Notes): Better | undefined {
   if (!r || typeof r !== 'object') return undefined;
-  const o = r as Record<string, unknown>, his = flat([...n.hurts, ...n.today, ...n.said.filter((x) => x.who === 'he').map((x) => x.text)].join(' . ')), is = fits().find((c) => c === o.case);
+  const o = r as Record<string, unknown>, his = flat([...n.hurts, ...n.today, ...n.said.filter((x) => x.who === 'he' && !notHis(x.text, n.trade)).map((x) => x.text)].join(' . ')), is = fits().find((c) => c === o.case);
   const way = WAYS.find((w) => w === o.way), what = plain(o.what, 40), ask = plain(o.ask, 110), name = String(o.goods ?? '').split(': $')[0], goods = S().products.find((p) => p.name === name)?.name;
   const hurts: Better['hurts'] = []; for (const h of (Array.isArray(o.hurts) ? o.hurts : []).slice(0, 2) as Record<string, unknown>[]) { const words = plain(h?.words, 80).replace(/[.!]+$/, ''), say = plain(h?.say, 90), at = ATS.find((a) => a === h?.at); if (words && say && at && his.includes(flat(words))) hurts.push({ words, say, at }); }
   const own = is === 'way' && way && ask && what && !/\$|\d{3}/.test(ask); if (is === 'way' && !own) return hurts.length ? { hurts } : undefined;

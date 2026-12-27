@@ -2,6 +2,7 @@
  * His own words in his demonstration (HIS-ASKS 13: eight facts told, at least five of them in it, and nothing told that he didn't say). His people, his name over the door and his size already stand in the case; here come the
  * things he said about his week: what he keeps it in today, what bothers him, and how many people, jobs and places it is. One more sentence at the scene where it fits, never two at one. What fits nowhere isn't said.
  */
+import { notHis } from '../profile/two';
 import type { Notes } from '../index';
 import type { Case } from './show';
 import { head } from './head';
@@ -50,7 +51,7 @@ const order = (t: string) => ORDERS.test(t) || /^\W*(?:when(?:ever)?|if|every ti
  * "the extras never get billed" is a trouble wherever it was written down.
  */
 export function reads(n: Notes): Notes {
-  const said = n.said.filter((x) => x.who === 'he').flatMap((x) => x.text.replace(/\u2019/g, "'").split(/(?<=[.!?])\s+/)).map((x) => x.trim()).filter((x) => x && !/\?$/.test(x) && !order(x)), all = [...n.hurts, ...n.today, ...said];
+  const said = n.said.filter((x) => x.who === 'he' && !notHis(x.text, n.trade)).flatMap((x) => x.text.replace(/\u2019/g, "'").split(/(?<=[.!?])\s+/)).map((x) => x.trim()).filter((x) => x && !/\?$/.test(x) && !order(x)), all = [...n.hurts, ...n.today, ...said];
   const people = [...n.people]; for (const p of all.flatMap(named)) { const same = people.find((x) => x.name === p.name || (!x.name && x.role.includes(p.role))); if (!same) people.push(p); else if (!same.name) same.name = p.name; }
   const who = (t: string) => named(t).length > 0, keeps = (t: string) => TODAY.some(([w]) => w.test(t)) && /\b(?:in|on|with|by|over|use|using|through|have)\b|^\S+(?: \S+)?$/i.test(t) && !TROUBLE.test(t.replace(/\beverybody\b/i, ''));
   const today = [...new Set([...n.today.filter((t) => !who(t) && !order(t) && !(TROUBLE.test(t) && t.split(' ').length > 2)), ...said.filter((t) => keeps(t) && t.split(' ').length < 14)])], hurts = [...new Set([...n.hurts.filter((t) => !who(t) && !order(t) && !keeps(t) && !(SIZE.test(t) && !TROUBLE.test(t))), ...[...n.today, ...said].filter((t) => TROUBLE.test(t) && !order(t) && !who(t) && !SIZE.test(t) && t.split(' ').length > 2 && t.length <= 70 && !/^(?:show|open|let|can|could|what|how|why|wait|stop|no\b(?! one)|yes\b|ok|please|i don'?t (?:want|need|think|know what))/i.test(t))])];
