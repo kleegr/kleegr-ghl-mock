@@ -12,6 +12,7 @@ import { trade } from '@/data/industries/fits';
 import { GOES_OUT } from '@/data/moreSteps';
 import { isMade, newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
 import { lateAt, repeatsDue } from './money';
+import { notesDue } from './calNotes';
 import { ACTS, decides } from './moreActs';
 import { folks } from './starts';
 import type { StoreState } from './useStore';
@@ -291,7 +292,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   /** Unless it rests then. */
   const begin = (w: Workflow, x: Happening) => { if (!resting(get(), w.id, atNow || Date.now()) && !beenIn(w, x.contactId)) start(w, x); };
   function* clocked(from: number, to: number): Generator<{ at: number; run: () => void }> {
-    yield* repeatsDue(get, from, to);
+    yield* repeatsDue(get, from, to); yield* notesDue(get, set, from, to);
     const s = get(), on = s.workflows.filter((w) => w.status === 'published'), before = on.flatMap((w) => (w.triggers ?? []).filter((t) => t.kind === 'appointment.before').map((t) => ({ w, m: t.minutes ?? 1440 })));
     const inside = (t: number) => t > from && t <= to;
     for (const a of s.appointments) {
