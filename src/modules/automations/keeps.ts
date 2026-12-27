@@ -18,6 +18,8 @@ export function takesBack(words: string): { which: string } | undefined {
   const rest = m[1].replace(/\s*\b(?:out|away|off|back|again|altogether|completely)$/, '').replace(/^(?:the|that|this|my|it|them)\b\s*/, '').replace(/^(?:whole )/, '').replace(/^(?:thing|part|bit|rule|exception|case|if|condition|question|step|one|about|with|for)s?\b\s*/, '').replace(/\s*\b(?:thing|part|bit|exception|case|condition|question|step|stuff|business)s?$/, '').trim();
   if (rest.split(/\s+/).filter(Boolean).length > 5) return undefined; return { which: rest };
 }
+/** Is that something this rule has, or only "that"? "Delete all my campaigns" is an order of its own. */
+export const inIt = (w: { steps?: Step[]; triggers?: { label: string }[] } | undefined, words: string): boolean => { const b = takesBack(words); if (!b || !w) return false; if (!b.which) return true; const t = `${(w.triggers ?? []).map((x) => x.label).join(' ')} ${every(w.steps ?? []).map((x) => `${x.label} ${x.text ?? ''} ${x.name ?? ''} ${x.test?.value ?? ''} ${(x.tests ?? []).map((y) => y.value ?? '').join(' ')}`).join(' ')}`.toLowerCase(); return !/^(?:all|every|everything|each|any)\b/.test(b.which) && b.which.split(/\W+/).filter((y) => y.length > 2 && !/^(?:the|and|for|with|all|my|our|his|her|from)$/.test(y)).some((y) => new RegExp(`\\b${y.replace(/s$/, '')}`).test(t)); };
 /** The question goes, the way everybody goes stays: "it's a factory: call him, otherwise a text" becomes the text; "only for new ones" becomes everybody. */
 export function unasked(l: Step[], id: string): { steps: Step[]; stays: Step[] } | undefined {
   const i = l.findIndex((x) => x.id === id); if (i >= 0) {

@@ -3,6 +3,7 @@
  * missing and nothing twice. What customers do comes in the way it always comes in (store/talk.ts). Meanwhile nobody else writes to this one, no automation and no AI (store/ai.ts, `given`): what's
  * said stands here, word for word.
  */
+import { payWay } from '@/store/payWay';
 import type { Ctx } from '@/director/types';
 import type { Channel, ID } from '@/types';
 import { mailOf } from '@/data/addresses';
@@ -15,6 +16,8 @@ import { spoken } from '@/store/base';
 import { Sane } from '@/store/sane';
 import { useStore } from '@/store/useStore';
 import { BIG, bigKind, EXTRA, firmWay, isBig, isLittle } from './big';
+import { storesWay } from './bigStores';
+import { nowIndustry } from '@/store/industry';
 import { forFamilies, jobWay } from './job';
 import { anyWay, LITTLE, WAYS, type Way } from './ways';
 
@@ -26,7 +29,7 @@ export function quietly<T>(f: () => T): T { const { emit, pushToast, ticketHears
 /** Who comes to him: a big one gets a big one's customer (big.ts). */
 export const wayOf = (knows: Record<string, string> = {}): Way => {
   const s = S(), key = s.plan.kit ?? '', l = s.products.filter((x) => x.price > 0), p = l.find((x) => x.kind === 'service' && x.price >= 100) ?? l.find((x) => x.price >= 100) ?? l[0] ?? s.products[0];
-  if (isBig(knows)) { if (BIG[key]) return BIG[key]; } if (isBig(knows) && !forFamilies(key)) { const kind = bigKind(), job = kind === 'firms' ? jobWay(key, s.pipelines.map((b) => b.name)) : undefined; if (job) return job; const g = kind === 'firms' ? p : l.find((x) => !EXTRA.test(x.name)) ?? p; return firmWay(kind, g?.name ?? s.plan.work?.one ?? 'An order', g?.price ?? 0); }
+  if (isBig(knows)) { if (BIG[key]) return BIG[key]; } if (isBig(knows) && !forFamilies(key)) { const kind = bigKind(), store = kind === 'stores' ? storesWay(`${key.replace(/-/g, ' ')} ${nowIndustry()?.label ?? ''}`) : undefined; if (store) return store; const job = kind === 'firms' ? jobWay(key, s.pipelines.map((b) => b.name)) : undefined; if (job) return job; const g = kind === 'firms' ? p : l.find((x) => !EXTRA.test(x.name)) ?? p; return firmWay(kind, g?.name ?? s.plan.work?.one ?? 'An order', g?.price ?? 0); }
   const w = (isLittle(knows) && LITTLE[key]) || WAYS[key]; if (w) return w; return anyWay(p?.name ?? s.plan.work?.one ?? 'An appointment', p?.price ?? 0, s.plan.asks);
 };
 
@@ -80,7 +83,7 @@ export const moves = (k: Kept): number[] => k.way.steps.slice(1, -1);
 export const moved = (k: Kept, n: number) => { const o = S().opportunities.find((x) => x.id === k.card); if (o && o.stageId !== stepId(k, n)) quietly(() => S().moveOpportunity(o.id, stepId(k, n))); };
 export function billed(k: Kept): ID { once(k, 'bill', () => { k.bill = S().addInvoice({ contactId: k.id, name: k.way.sum[0][0], items: k.way.sum.map(([name, unitPrice, qty = 1]) => ({ name, unitPrice, qty })) }).id; }); return k.bill ?? ''; }
 export const sends = (k: Kept) => once(k, 'sent', () => S().sendInvoice(billed(k), { channel: 'sms' }));
-export const pays = (k: Kept) => { sends(k); once(k, 'paid', () => S().payInvoice(billed(k), 'card')); if (k.card) moved(k, k.way.steps[k.way.steps.length - 1]); };
+export const pays = (k: Kept) => { sends(k); once(k, 'paid', () => S().payInvoice(billed(k), payWay(billed(k)))); if (k.card) moved(k, k.way.steps[k.way.steps.length - 1]); };
 export const total = (k: Kept) => S().invoices.find((x) => x.id === k.bill)?.total ?? worth(k);
 export function thanks(k: Kept): ID { once(k, 'review', () => { S().requestReview(k.id, { channel: 'sms', auto: 'Reviews' }); k.review = S().addReview({ contactId: k.id, rating: 5, text: k.way.stars }).id; }); return k.review ?? ''; }
 
