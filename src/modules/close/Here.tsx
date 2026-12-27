@@ -10,7 +10,7 @@ import { realNow } from '@/data/clock';
 import { useAlone } from '@/frame/alone';
 import { Code } from '@/frame/Code';
 import { real as glass } from '@/frame/eyes';
-import { useFrame } from '@/frame/parts';
+import { isPhone as isPhone_, useFrame } from '@/frame/parts';
 import { isGeneral } from '@/data/general';
 import { useStore } from '@/store/useStore';
 import { useVisitor } from '@/agents';
@@ -41,7 +41,7 @@ function Send() {
 /** Everything on it, for the tall screen and for the page of its own. */
 export const Words = ({ size }: { size: number }) => { const name = useStore((s) => s.account.name), his = useVisitor((s) => s.whole) && !isGeneral(name); return <div className="ak-all" data-ways={ways.text || ways.email ? '' : undefined}>
   <div className="ak-says">{/* he built it just now, so it has his name on it */ his && <p className="ak-his">{name} on Kleegr</p>}<h2 className="ak-big">{DEMO}</h2><p className="ak-offer">{BIG.split(CREDIT)[0]}<b>{`${CREDIT} credit.`}</b></p><p className="ak-small">{SMALL}</p></div>
-  <div className="ak-scan"><div className="ak-code"><Code words={LINK} size={size} color="#0f172b" /><b>{SCAN}</b></div><p className="ak-link">{LINK.replace('https://', '')}</p></div>
+  <div className="ak-scan"><div className="ak-code"><Code words={LINK} size={size} color="#0f172b" /><b>{SCAN}</b></div>{/* on the phone in his hand there's nothing to scan it with: he presses the address */ isPhone_() ? <a className="ak-link" href={LINK} target="_blank" rel="noreferrer">{LINK.replace('https://', '')}</a> : <p className="ak-link">{LINK.replace('https://', '')}</p>}</div>
   <Send />
   <p className="ak-who">{TABLET}</p>
 </div>; };
