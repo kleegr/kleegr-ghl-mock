@@ -35,6 +35,6 @@ export const commands: Command[] = [
     async run(a, c) {
       const w = String(a.which ?? ''), x = placeOf(w), kind = kindOf(w), page = kind && kind !== 'line' ? thing(kind)?.page ?? '' : ''; if (page && !stands(kind!, w)) await c.go(page); const l = lines(); if (!x) throw new Problem('Which one: the first, the second, the last?'); if (!l.length) throw new Problem("There's no list on this page. Which page should I open?");
       const row = l[x.at[0] < 0 ? l.length + x.at[0] : x.at[0]]; if (!row) throw new Problem(`There ${l.length === 1 ? 'is only one' : `are only ${l.length}`} here.`);
-      const name = nameOf(row); row.scrollIntoView?.({ block: 'nearest' }); if (!(await c.hand.click(opener(row)))) throw new Problem("I can't reach that one. Touch it, it opens."); return { did: name ? `${name} is open` : 'it is open' };
+      const name = nameOf(row); row.scrollIntoView?.({ block: 'nearest' }); const ok = await c.hand.click(opener(row)); if (!ok && row.isConnected) throw new Problem("I can't reach that one. Touch it, it opens."); /* the page went over to it while the finger was still down: then it's open */ return { did: name ? `${name} is open` : 'it is open' };
     } },
 ];

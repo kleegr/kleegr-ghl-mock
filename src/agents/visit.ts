@@ -144,7 +144,7 @@ const away = () => phones() || finger > tour.part || his.asked() || his.ordered(
 async function rests(my: number, moved: boolean): Promise<void> {
   const from_ = now(), part = tour.part, dialog = () => !!document.querySelector('[role=dialog]'), closes = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(200); };
   for (;;) {
-    if (my !== tour.my || tour.want) return; if (phones()) { moved = true; await sleep(200); continue; } const t = talk(), x = t?.times, paper = !t || !!t.line.paper || !t.line.on, he = x?.he ?? 0, did = his.ordered(part);
+    if (my !== tour.my || tour.want) return; if (!moved && his.ordered(Math.max(part, tour.at))) moved = true; /* he was quicker than its first page */ if (phones()) { moved = true; await sleep(200); continue; } const t = talk(), x = t?.times, paper = !t || !!t.line.paper || !t.line.on, he = x?.he ?? 0, did = his.ordered(part);
     /* a window that nobody opened himself is gone. What his order opened is his */ if (moved && dialog() && finger < part && !did && he < part && !his.busy()) await closes();
     if (loves && (he > loves + 1500 || finger > loves + 1500)) loved(0);
     if (!loves && !speaks() && !his.asked() && !asksHim()) {

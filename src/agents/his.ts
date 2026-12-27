@@ -9,12 +9,12 @@ import { onlyYes, type Talk } from '@/assistant/talk';
 
 const now = () => performance.now(), talk = () => (globalThis as { klTalk?: Talk }).klTalk;
 /** So long it's his, when he says nothing more. */ export const HIS = 20_000;
-let open = -9999, fit = -9999, shows = -9999, busy = -9999;
+let open = -9999, fit = -9999, shows = -9999, seen = -9999, busy = -9999;
 const asked = (): boolean => { const o = Ask.offer; if (!o || Date.now() - o.at > 60_000) return false; open = now(); return true; };
 export const his = {
   asked, /** It's at it for him, or it was a moment ago: that it's done is known a second later. */ busy: (): boolean => { if (talk()?.times.busy) busy = now(); return now() - busy < 1600; },
-  /** When something was done for him last. */ last: (): number => { const t = talk(), made = t?.work.made ?? 0; return Math.max(t?.times.did ?? 0, made === shows ? 0 : made); },
-  ordered: (since: number): boolean => { const did = his.last(); return did > Math.max(since, 0) && Math.abs(did - fit) > 1500; }, /** A scene of the show made something: that's nothing he ordered. */ shows: (): void => { shows = talk()?.work.made ?? -9999; }, /** His trade came in: that's nothing he ordered. */ fits: (): void => { fit = now(); },
+  /** When something was done for him last. */ last: (): number => { const t = talk(), made = t?.work.made ?? 0, looked = t?.work.looked ?? 0 /* what he asked to see is his as well: "show me the invoices" was gone half a second later (HANDS, Dec 27) */; return Math.max(t?.times.did ?? 0, made === shows ? 0 : made, looked === seen ? 0 : looked); },
+  ordered: (since: number): boolean => { const did = his.last(); return did > Math.max(since, 0) && Math.abs(did - fit) > 1500; }, /** A scene of the show made something: that's nothing he ordered. */ shows: (): void => { shows = talk()?.work.made ?? -9999; seen = talk()?.work.looked ?? -9999; }, /** His trade came in: that's nothing he ordered. */ fits: (): void => { fit = now(); },
   /** The question may be gone already when his word gets here: it's being done. */ answers: (w: string): boolean => (asked() || now() - open < 2500) && (onlyYes(w) || /^\W*(?:no|nope|nah|not now|don'?t|cancel(?: it| that)?|leave it)\b.{0,16}$/i.test(w)),
-  fresh: (): void => { open = fit = shows = busy = -9999; },
+  fresh: (): void => { open = fit = shows = seen = busy = -9999; },
 };
