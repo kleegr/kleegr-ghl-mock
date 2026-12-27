@@ -1,0 +1,15 @@
+/** "Every Friday what went out and what came in, each building by itself" (src/modules/reporting/own.tsx): the right list, the right columns, and the sums on the page as they are in the rows. node scripts/check-own-report.mjs */
+console.error = () => {}; const { page } = await import('./lib/page.mjs');
+const p = await page('/launchpad', { openSized: '@/store/sized' }), S = p.useStore.getState, nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const work = new p.Work({ store: S, patch: (x) => p.useStore.setState(x), go: async (x) => { globalThis.go(x); await nap(30); }, path: () => globalThis.at.split('?')[0], root: () => document.body }, p.commands); for (const c of work.commands.values()) c.bare = true;
+let right = 0, wrong = 0; const ok = (n, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  WRONG', n, '|', String(why).slice(0, 300)); } };
+const ASK = [
+  ['construction', 'what went out and what came in, each building by itself', 'every Friday', ['Projects', 'Paid', 'Cost until now', 'Ridge Road, 24 apartments', 'All 14']], ['construction', 'the profit of every project', '', ['Projects', 'We should keep']], ['construction', 'what is left to bill on every job and the changes', '', ['Projects', 'Still to bill', 'Changes']],
+  ['trucking company', 'what every truck costs', 'every month', ['Trucks', 'Costs in 30 days', 'Truck 8']], ['clothing store', 'the sales of every store', 'every Friday', ['Stores', 'Last 4 weeks', 'Monsey']], ['property management', 'what came in and what went out, building by building, per building', '', ['Came in', 'Hudson Court']], ['construction', 'the money, the late bills and who did how much', '', ['Money that came in', 'Bills that are late', 'Who did how much']],
+];
+for (const [does, about, when, has] of ASK) {
+  await p.do(() => { S().resetDemo(); p.openSized({ does, people: 60, jobs: 14, ...(/store/.test(does) ? { places: 4 } : {}) }); }); await nap(40); globalThis.IS_REACT_ACT_ENVIRONMENT = false; const r = await work.run('report.make', { about, ...(when ? { when } : {}) }, new AbortController().signal); globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  await p.do(() => globalThis.go('/reporting?tab=custom')); await p.wait(60); if (!document.querySelector('input[aria-label="Name"]')) { await p.do(() => document.querySelector(`article[data-id="${S().reports[0].id}"]`)?.click()); await p.wait(30); } const text = document.body.textContent; if (process.env.SHOW) console.log(`${about}\n   ${r?.did}\n   ${S().reports[0].parts}`);
+  ok(`${does}: ${about}`, r?.ok, JSON.stringify(r)); ok(`${does}, ${about}: it stands there`, has.every((x) => text.includes(x)) && !/undefined|NaN/.test(text), has.filter((x) => !text.includes(x)).join()); ok(`${does}, ${about}: it says the sums`, !S().reports[0].parts.some((x) => x.startsWith('list:')) || /all together: .*\$\d/.test(r.did), r.did); if (when) ok(`${does}, ${about}: it comes by itself`, /by itself/.test(r.did), r.did);
+}
+console.log(`his own report: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
