@@ -37,6 +37,9 @@ for (const k of T) {
   // a template
   await p.press('Templates'); await p.press('New'); await p.press('Email marketing templates'); await p.press('[data-id="offer"]'); await p.wait(10); ok('a ready one becomes his template, and a campaign', last().rows.some((r) => r.cols.flat().some((b) => b.kind === 'timer')), JSON.stringify(last().name)); await p.press('Back to campaigns'); await p.go('/marketing/email?tab=emails');
   ok(`${k}: nobody lost`, S().contacts.length === total); ahead = 0;
+  // written by the AI
+  await p.go('/contacts'); await p.go('/marketing/email?tab=emails'); await p.press('Campaigns'); const n9 = S().campaigns.length; await p.press('Create with AI'); await p.type('What is it about?', '20% off the first visit'); await p.press('Write it'); await p.wait(900); ok('the AI wrote a whole one', /20%/.test(words('marketing.ai')), words('marketing.ai').slice(0, 300)); await p.press('[aria-label="Two of your services with the price"]'); await p.press('Formal'); await p.press('Use it'); const A = () => S().campaigns[0].status === 'draft' ? S().campaigns[0] : S().campaigns.find((c) => c.status === 'draft'); ok('it stands in the builder, whole', S().campaigns.length === n9 + 1 && !!p.find('mail.builder') && A().rows.length >= 4 && A().rows.some((r) => r.cols.length === 2) && !!A().content.preview, JSON.stringify(A().content));
+  const T = () => A().rows.flatMap((r) => r.cols.flat()).find((b) => b.kind === 'text' && b.text.length > 60), t9 = T().text; await p.press(`[data-bit="${T().id}"]`); await p.press('Shorter'); ok('shorter is shorter', T()?.text !== t9, T()?.text); await p.press('Next'); await p.press('Subject ideas'); const idea = p.find('mail.ideas').querySelectorAll('button')[2], w9 = p.words(idea).trim(); await p.press(idea); ok('a subject from the AI', A().content.subject === w9, A().content.subject);
 }
 ok('no mistakes', !p.mistakes.filter((x) => !/validateDOM/.test(x)).length, p.mistakes[0]);
 end('an email to many');
