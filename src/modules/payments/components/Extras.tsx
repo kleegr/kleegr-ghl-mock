@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { FileLook } from '@/modules/media/Media';
 import { PhotoArt } from '@/modules/sites/PhotoArt';
 import { useFrame } from '@/frame/parts';
+import { one } from '@/one';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { AREA } from './parts';
@@ -20,7 +21,7 @@ const small = (f: File) => new Promise<string>((ok, no) => { const i = new Image
 
 /** Pick from what the business has already, or from this computer. On the booth's screen only the first, so nobody lands in Windows. */
 export function PickFiles({ title, pictures, taken, onPick, onClose }: { title: string; pictures?: boolean; taken: string[]; onPick: (x: { id: string; name: string }) => void; onClose: () => void }) {
-  const files = useStore((s) => s.files), say = useStore((s) => s.pushToast), booth = useFrame((s) => s.on), input = useRef<HTMLInputElement>(null), l = files.filter((f) => !pictures || f.kind === 'picture');
+  const files = useStore((s) => s.files), say = useStore((s) => s.pushToast), booth = useFrame((s) => s.on) || one, input = useRef<HTMLInputElement>(null), l = files.filter((f) => !pictures || f.kind === 'picture');
   const own = async (f?: File) => { if (!f) return; if (!pictures) { onPick({ id: f.name, name: f.name }); return; } try { onPick({ id: await small(f), name: f.name }); } catch { say({ title: "That picture can't be opened", variant: 'info' }); } };
   return (
     <Modal open onClose={onClose} title={title} size="lg" footer={<>{!booth && <><input ref={input} type="file" accept={pictures ? 'image/*' : '.png,.jpg,.jpeg,.csv,.pdf'} hidden onChange={(e) => { void own(e.target.files?.[0]); e.target.value = ''; }} /><Button variant="secondary" className="mr-auto" onClick={() => input.current?.click()}><Upload size={15} />From this computer</Button></>}<Button onClick={onClose}>Done</Button></>}>

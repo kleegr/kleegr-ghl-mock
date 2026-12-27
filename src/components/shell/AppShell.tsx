@@ -9,6 +9,7 @@ import { Bar, useBar } from './Bar';
 import { HomeBar, HomeFoot } from '@/modules/mine/Mine';
 import { useStore } from '@/store/useStore';
 import { useShell } from './useShell';
+import { OwnFiles } from '@/components/ui/OwnFiles';
 import { Toaster } from '@/components/ui/Modal';
 import { one } from '@/one';
 import { TutorialOverlay } from '@/components/tutorial/TutorialOverlay';
@@ -84,6 +85,7 @@ export function AppShell() {
       {changing && <Safe small name="changer"><Changer /></Safe>}
       <Safe small name="parts"><PartsLayer /></Safe>
       {/* in what is built in front of him nothing comes that nobody announced; on the one page it's his own press that brings it, as in the real one */(one || (!canvas && !his)) && <Safe small name="windows"><Toaster /></Safe>}
+      {one && <Safe small name="files"><OwnFiles /></Safe>}
       <Safe small name="tour"><TutorialOverlay /></Safe>
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>

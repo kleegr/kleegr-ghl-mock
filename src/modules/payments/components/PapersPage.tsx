@@ -6,6 +6,7 @@ import { useStore } from '@/store/useStore';
 import type { ID, Paper } from '@/types';
 import { cx } from '@/utils';
 import { useFrame } from '@/frame/parts';
+import { one } from '@/one';
 import { cash, dayTime, nameOf, paperState } from '../lib/words';
 import { ExpiryWindow, savePaper } from './Expiry';
 import { STARTS } from '../lib/papers';
@@ -68,7 +69,7 @@ const PaperIcon = () => <svg width="20" height="20" viewBox="0 0 20 20" fill="no
 
 /** A paper he has already: one of his files, or one from this computer (not on the booth's screen). */
 function PickPdf({ onPick, onClose }: { onPick: (start: string) => void; onClose: () => void }) {
-  const all = useStore((s) => s.files), l = all.filter((f) => f.kind === 'pdf'), booth = useFrame((s) => s.on), input = useRef<HTMLInputElement>(null), take = (name: string, url = '') => { onClose(); onPick(`pdf|${url}|${name}`); };
+  const all = useStore((s) => s.files), l = all.filter((f) => f.kind === 'pdf'), booth = useFrame((s) => s.on) || one, input = useRef<HTMLInputElement>(null), take = (name: string, url = '') => { onClose(); onPick(`pdf|${url}|${name}`); };
   return (
     <Modal open onClose={onClose} title="Upload existing PDF" size="md">
       {!booth && <><button type="button" onClick={() => input.current?.click()} className="mb-5 flex w-full flex-col items-center rounded-lg border border-dashed border-line-strong px-4 py-8 text-center hover:bg-surface-sunken"><FileUp size={24} className="text-ink-gray" /><span className="mt-2 text-sm font-semibold text-brand-link">Click to upload</span><span className="mt-0.5 text-13 text-ink-gray">A PDF, up to 50 MB</span></button><input ref={input} type="file" accept=".pdf,application/pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) take(f.name.replace(/\|/g, ' '), URL.createObjectURL(f)); }} /></>}
