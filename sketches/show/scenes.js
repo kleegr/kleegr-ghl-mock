@@ -117,7 +117,7 @@ function ten(f,at){
     e.classList.add('talk');e.style.opacity=1;e.style.width='186px';var k=c[2]/186;
     e.style.left=(c[0]-93)+'px';e.style.top=(c[1]-(293-293*k)+0)+'px';e.style.transform='scale('+k+')'+(i%2?' scaleX(-1)':'');
     e.style.filter='brightness('+(1-Math.min(.22,c[3]<18?(18-c[3])*.025:0))+')';
-    if(i<3){var pl=el(st,'k-c',WV+c[4],'left:'+Math.max(72,Math.min(300,c[0]))+'px;top:'+[196,176,150][i]+'px;z-index:'+(34-i));pills.push(pl);at.now(.45,function(){on(pl)})}
+    if(i<3){var pl=el(st,'k-c',WV+c[4],'left:'+[306,72,314][i]+'px;top:'+[200,176,140][i]+'px;z-index:'+(34-i));pills.push(pl);at.now(.45,function(){on(pl)})}
     else{var g=el(st,'k-c',WV,'left:'+(c[0]+(c[0]>300?-20:20))+'px;top:'+(c[1]+2)+'px;z-index:'+(c[3]+1)+';height:18px;padding:0 5px');pills.push(g);at.now(.45,function(){on(g)})}}
   function call(i){if(ph[i]){on(ph[i]);ph[i].classList.add('ring')}ring(i)}
   function pick(i){if(ph[i]){ph[i].classList.remove('ring');ph[i].classList.add('ok');ph[i].firstChild.firstChild.textContent='Moishe'}copy(i);S.hop(r)}
@@ -185,9 +185,9 @@ function deal(f,at){
   at(4.7,function(){off(l1);on(r1);on(b);tick()});
   at(5.6,function(){off(r1);on(l2);on(x)});
   at(6.5,function(){off(l2);on(r2);on(d);tick()});
-  var tot=el(S.top,'k-pan','<div style="padding:12px 14px 0;font-size:17px;font-weight:600;color:#444a58">40 doors x $38, Thursday</div><div style="padding:2px 12px;font-size:66px;font-weight:800;letter-spacing:-3.5px;line-height:1.05">$1,520</div>');
+  var tot=el(S.top,'k-pan','<div style="padding:12px 14px 0;font-size:17px;font-weight:600;color:#444a58">40 doors x $38, Thursday</div><div style="padding:2px 12px;font-size:60px;font-weight:800;letter-spacing:-3px;line-height:1.08">$1,520</div>');
   at(7.5,function(){off(r2);off(L);off(Q);L.style.color=Q.style.color='';[q,a,b,d,x].forEach(off);off(p);on(tot);S.hit();S.hop(r)});
-  var P=[['Order','40 doors, white, 36 inch','Sent'],['Bill','40 x $38','$1,520'],['Delivery','Thursday, 9 to 11','Booked']].map(function(z,i){return el(S.top,'k-pp','<b>'+z[0]+'</b>'+z[1]+'<em>'+z[2]+'</em>','left:'+(80+i*98)+'px;top:188px')});
+  var P=[['Order','40 doors, white, 36 inch','Sent'],['Bill','40 x $38','$1,520'],['Delivery','Thursday, 9 to 11','Booked']].map(function(z,i){return el(S.top,'k-pp','<b>'+z[0]+'</b>'+z[1]+'<em>'+z[2]+'</em>','left:'+(80+i*98)+'px;top:190px')});
   P.forEach(function(z,i){at(8.4+i*.28,function(){on(z);tick()})});
   var b1=S.say('r','And who pays the delivery?','left:96px;top:6px;max-width:200px'),l3=T('g','He does!'),r3=T('p','Me?!');
   at(9.6,function(){on(b1);S.hop(r)});at(10.8,function(){on(l3)});at(11.4,function(){on(r3)});
