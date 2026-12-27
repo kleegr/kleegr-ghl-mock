@@ -22,6 +22,8 @@ import { useStore } from '@/store/useStore';
 import { useVisitor, visitor, type Demo, type Hands, type Notes } from './index';
 import { start as builder } from './builder';
 import { Screens, start as shower } from './demo';
+import { play, show, type Case } from './demo/show';
+import { teamLine } from './demo/team';
 import { opens, whoIs } from './builder/opens';
 import { FIRST, small, stays, useSmall } from './small';
 
@@ -88,6 +90,12 @@ export const visit = {
   /** He talks, or he presses: it stands still. */
   holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && t && !t.line.paper && performance.now() - t.times.he > 600) t.breaks(); /* he talks: then the voice stops by itself */ } },
   goes(): void { began = performance.now(); const f = wakes; wakes = null; f?.(); },
+  /** "Show me my team", "What does my secretary see?": they stand there again, as he left them, until he goes on. False: there's nothing to show. */
+  async team(who: string): Promise<boolean> {
+    const s = visitor.get(), d = s.demo; if (!d || !parts.Screens || !whoIs(s.notes) || s.step === 'builds') return false; if (s.step === 'demo') { useVisit.setState({ aside: false }); glass(); visit.holds(); if (who) show.look(who); return true; }
+    ctl.abort(); visit.goes(); on = true; began = performance.now(); const my = ++turn, last = d.scenes.at(-1)!; visitor.step('demo'); useVisit.setState({ scene: last.id, aside: false }); const its = (d as { its?: Case }).its; if (its) play.begin(its); if (who) show.look(who);
+    void (async () => { if ((await through(my, d.title, teamLine(), (h) => last.do(h), true)) === null || my !== turn) return; on = false; visitor.step('his'); useVisit.setState({ scene: '', line: '' }); void later(); })(); return true;
+  },
   /** Somebody new, or he wants none of it. */
   ends(): void { turn++; on = false; ctl.abort(); visit.goes(); useVisit.setState({ line: '', scene: '', aside: false }); },
 };
