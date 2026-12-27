@@ -25,6 +25,8 @@ export function Dialer() {
   const [n, setN] = useState(''), [tab, setTab] = useState<Part>('keys'), [from, setFrom] = useState(''), [told, setTold] = useState(''), his = useRef(false), who = byNumber(contacts, n), active = numbers.filter((x) => x.status === 'active');
   const put = (v: string) => { setN(v.slice(0, 40)); setTold(''); }, away = () => { close(); put(''); his.current = false; }, start = (c?: Contact) => { if (!c) return; away(); void callOut(c.id); };
   const call = () => { if (!n.trim()) { const was = lastDialed(); put(was); setTold(was ? 'The last number you called. Press Call again.' : dial('')); return; } const why = dial(n); if (why) setTold(why); else away(); };
+  // whoever closed it: the next one finds it empty
+  useEffect(() => { if (!open) { setN(''); setTold(''); his.current = false; } }, [open]);
   // the phone sign beside a name calls that person right away
   useEffect(() => { if (!open || !prefill) return; const c = byNumber(contacts, prefill); if (c) start(c); else put(prefill); }, [open, prefill]); // eslint-disable-line react-hooks/exhaustive-deps
   // it never lies over a call, nor over the next page
