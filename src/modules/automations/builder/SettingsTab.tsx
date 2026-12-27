@@ -19,9 +19,9 @@ export function SettingsTab({ workflow: w }: { workflow: Workflow }) {
       <section className="divide-y divide-line rounded-lg border border-line bg-surface shadow-card">
         {row('Allow re-entry', 'The same customer can go through it again another time. Off: everybody only once.', !w.once, (v) => update(w.id, { once: v ? undefined : true }))}
         {row('Allow multiple opportunities', 'Somebody with two deals goes through it with each of them.', !w.oneDeal, (v) => update(w.id, { oneDeal: v ? undefined : true }))}
-        {row('Stop when the customer answers', 'Somebody wrote back? Then a person takes over, and nothing more goes out from here.', !!w.stopOnReply, (stopOnReply) => update(w.id, { stopOnReply }))}
+        {row('Stop on response', 'Somebody wrote back? Then a person takes over, and nothing more goes out from here.', !!w.stopOnReply, (stopOnReply) => update(w.id, { stopOnReply }))}
         <div>
-          {row('Only in office hours', any ? `Now: ${hoursLine(w.hours)}.` : `${hoursLine(w.hours)}. What comes up in between waits and goes out when it opens again.`, !any, (v) => update(w.id, { hours: v ? OPEN : ANY_HOUR }))}
+          {row('Time window', any ? `Any time. Now: ${hoursLine(w.hours)}.` : `Specific time: ${hoursLine(w.hours)}. What comes up in between waits and goes out when it opens again.`, !any, (v) => update(w.id, { hours: v ? OPEN : ANY_HOUR }))}
           {!any && (
             <div className="space-y-1 px-5 pb-5">
               {DAYS.map((name, i) => {
@@ -39,7 +39,7 @@ export function SettingsTab({ workflow: w }: { workflow: Workflow }) {
             </div>
           )}
         </div>
-        <div className="flex items-center gap-4 p-5"><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-ink">Timezone</p><p className="mt-0.5 text-sm text-ink-gray">Hours and waits go by it.</p></div><span className="text-sm text-ink">{account.timezone.replace(/_/g, ' ')}</span></div>
+        <div className="flex items-center gap-4 p-5"><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-ink">Timezone</p><p className="mt-0.5 text-sm text-ink-gray">{w.zone === 'contact' ? 'By the area code. Whoever has none goes by yours.' : 'Hours and waits go by it.'}</p></div><SelectField label="Timezone" className="w-64" value={w.zone ?? 'account'} onChange={(v) => update(w.id, { zone: v === 'contact' ? 'contact' : undefined })} options={[{ value: 'account', label: `Yours, ${account.timezone.replace(/_/g, ' ')}` }, { value: 'contact', label: 'Each customer\'s own' }]} /></div>
       </section>
       <section className="rounded-lg border border-line bg-surface p-5 shadow-card">
         <p className="text-sm font-semibold text-ink">Sender details</p><p className="mt-0.5 text-sm text-ink-gray">Whose name stands on what goes out from here.</p>

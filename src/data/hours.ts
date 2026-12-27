@@ -24,6 +24,11 @@ export function openLine(h: Hours = OPEN): string {
   return out.join(', ');
 }
 export const isOpen = (t: number, hours: Hours = OPEN) => { const h = hours[new Date(t).getDay()]; if (!h) return false; const m = minuteOf(t); return m >= h[0] && m < h[1]; };
+/** How many minutes later it is here than where this number is from. A number nobody knows is from here. */
+const ZONES: [string, number][] = [['205 214 251 256 262 281 309 312 314 316 318 319 334 405 414 417 430 469 479 501 504 507 512 515 563 573 580 601 608 612 615 618 630 636 651 660 662 682 708 712 713 715 731 763 773 779 785 806 815 816 817 830 832 847 870 872 901 903 913 915 918 920 936 940 952 956 972 979 985', 60], ['303 307 385 406 435 480 505 520 575 602 623 719 720 801 928 970', 120], ['206 209 213 253 310 323 360 408 415 424 425 442 503 509 510 530 541 559 562 619 626 628 650 657 661 669 702 707 714 725 747 760 775 805 818 831 858 909 916 925 949 951 971', 180]];
+export const behind = (phone: string): number => { const d = phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').slice(0, 3); return ZONES.find(([l]) => d.length === 3 && l.includes(d))?.[1] ?? 0; };
+/** Our hours, by his clock: nine in the morning there is noon here. */
+export const theirs = (h: Hours, phone: string): Hours => { const m = behind(phone); return m ? h.map((x): [number, number] | null => (x ? [Math.min(1440, x[0] + m), Math.min(1440, x[1] + m)] : null)) : h; };
 /** This time when it's open, otherwise the next moment it opens. */
 export function nextOpen(t: number, hours: Hours = OPEN): number {
   if (isOpen(t, hours) || !hours.some(Boolean)) return t;
