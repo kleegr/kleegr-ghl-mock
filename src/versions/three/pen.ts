@@ -58,14 +58,14 @@ export function even(l: [number, number][], n = N): Dots {
   for (let k = 0; k < n; k++) { const s = (all * k) / (n - 1); while (j < l.length - 1 && at[j] < s) j++; const f = Math.max(0, Math.min(1, (s - at[j - 1]) / (at[j] - at[j - 1] || 1))); out[k * 2] = l[j - 1][0] + (l[j][0] - l[j - 1][0]) * f; out[k * 2 + 1] = l[j - 1][1] + (l[j][1] - l[j - 1][1]) * f; }
   return out;
 }
-export interface Drawn { /** The ground at 0, the middle at 0, 1 = as high as the picture is. */ line: [number, number][]; more: [number, number][][]; high: number }
+export interface Drawn { /** The ground at 0, the middle at 0, 1 = as high as the picture is. */ line: [number, number][]; more: [number, number][][]; /** So wide for one high. */ wide: number }
 const done = new Map<string, Drawn>();
 /** The picture on its ground: begins and ends at its lowest point. */
 export function drawn(k: string): Drawn {
   const was = done.get(k); if (was) return was; const p = PICTURES[k] ?? PICTURES.check, l = walk(p.outline), more = (p.more ?? []).map((m) => walk(m)), xs = [...l, ...more.flat()].map((q) => q[0]), top = Math.min(...[...l, ...more.flat()].map((q) => q[1])), low = Math.max(...l.map((q) => q[1])), mid = (Math.min(...xs) + Math.max(...xs)) / 2, high = low - top;
   // it begins at the ground, as near to the middle as it can: then nothing crosses it
   let from = 0, best = 1e9; l.forEach(([x, y], i) => { const v = (low - y) * 6 + Math.abs(x - mid) * 0.12; if (v < best) { best = v; from = i; } }); const ring = [...l.slice(from), ...l.slice(0, from + 1)], area = ring.reduce((a, q, i) => { const z = ring[(i + 1) % ring.length]; return a + q[0] * z[1] - z[0] * q[1]; }, 0); if (area < 0) ring.reverse(); /* all of them the same way round, so one turns into the next without a knot */
-  const put = (q: [number, number]): [number, number] => [(q[0] - mid) / high, (q[1] - low) / high], d: Drawn = { line: ring.map(put), more: more.map((m) => m.map(put)), high }; done.set(k, d); return d;
+  const put = (q: [number, number]): [number, number] => [(q[0] - mid) / high, (q[1] - low) / high], d: Drawn = { line: ring.map(put), more: more.map((m) => m.map(put)), wide: (Math.max(...xs) - Math.min(...xs)) / high }; done.set(k, d); return d;
 }
 /** A round loop on the ground at 0, one high, round the same way. */
-export const LOOP: [number, number][] = Array.from({ length: 121 }, (_, i) => { const a = Math.PI / 2 - (i / 120) * 2 * Math.PI; return [Math.cos(a) / 2, (Math.sin(a) - 1) / 2] as [number, number]; });
+export const LOOP: [number, number][] = Array.from({ length: 121 }, (_, i) => { const a = Math.PI / 2 + (i / 120) * 2 * Math.PI; return [Math.cos(a) / 2, (Math.sin(a) - 1) / 2] as [number, number]; });
