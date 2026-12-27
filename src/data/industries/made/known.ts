@@ -47,12 +47,20 @@ const PLACES: Line[] = [
   [w('thrift(?: stores?)?|second ?hand'), 'Winter coats, three 60; Table and four chairs 140; Suits for a whole family 120; Dishes, a whole set 45; Stroller, like new 55; Books, a box 20', 'shop'],
   [w('winer(?:y|ies)|wines?'), 'Red, a case of twelve 264; Grape juice, a case 72; Order for a hall, 20 cases 4200; Gift box, two bottles 58; Four kinds, to try 35; Order for a store, a month 1900', 'shop'],
   [w('coffee roaster\\w*|coffee roasting|coffee beans'), 'Coffee, five pounds 78; An office, every month 140; Order for a store, 40 bags 520; Bags with your name 640; Grinder 290; Three kinds, to try 24', 'shop'],
+  [w('optical|optician|eye ?(?:wear|glasses)|glasses'), 'Frame with lenses 285; Glasses for a child 145; Lenses for near and far 260; Sunglasses, made for your eyes 240; Contact lenses, three months 95; Two pairs, one family 390', 'shop'],
+  [w('sporting goods|camping(?: gear)?|outdoor gear'), 'Bike for a boy 180; Tent for six 240; Shirts for a camp, 50 480; Scooter 78; Basketball stand 340; Sleeping bag 68', 'shop'],
+  [w('housewares?|home goods|kitchenware'), 'Pots, a whole set 190; Towels, set of six 42; Everything for a new kitchen 640; Tablecloth, 12 feet 85; Gift for a couple, wrapped 95; Hot water urn 95', 'shop'],
+  [w('convenience|convenience stores?|mini ?markets?|corner stores?|bodegas?'), 'Coffee and pastries for an office 45; Drinks for a camp, 40 cases 460; Snacks for a school, a month 380; Ice, ten bags 35; Sandwiches for ten 95; Account of a building crew, a month 240', 'shop'],
+  [w('garden centers?|plant nursery'), 'Evergreen, planted 135; Flowers, six trays 160; Topsoil, ten yards 580; Hedge, 40 feet 1450; Mower 420; Table with six chairs, outside 780', 'shop'],
   [w('farms?'), 'Vegetables for the week, a box 38; Eggs, 30 dozen 135; Order for a restaurant, a week 340; Class trip, 30 children 360; Pumpkins, a crate 90; Milk, ten gallons 65', 'shop'],
 ];
 /** What the place is called, and nothing done with it: who repairs elevators or builds farms said something else. */
 export const placeOf = (h: Said): Line | undefined => (/^(?:do|sell|buy|person)$/.test(h.verb) || (h.verb === 'fix' && /^credit$/i.test(h.thing)) || (h.verb === 'put in' && /^elevators?$/i.test(h.thing)) ? PLACES.find(([re]) => { const m = h.thing.match(re); return !!m && m[0].length > h.thing.length * 0.55; }) : undefined);
 
 const SELL: Line[] = [
+  [w('electronics?|computers?|laptops?|cameras?(?= store)'), 'Camera with a lens 1250; Laptop 780; Speaker 180; Headphones 85; Printer 240; Five phones for an office 520'],
+  [w('discount|variety|dollar'), 'Pan 16; Everything for a new kitchen 145; School things for one child 38; Prizes, 100 pieces 145; Folding chairs, ten 190; Towels, six 32'],
+  [w('pets?|aquariums?'), 'Fish tank with a light 180; Dog food, a big bag 58; Bird with a cage 145; Filter 46; Bed for a dog 48; Food, brought every month 65'],
   [w('plastics?'), 'Bags, 10,000 1250; Boxes with lids, 500 780; Order for a brand, 20,000 pieces 5400; Samples 40; Rolls of wrap, a pallet 960; Mold for a new piece 3400'],
   [w('concrete|cement'), 'Concrete, one truck 1650; Sidewalk, half a truck 890; Foundation, eight trucks 12800; Blocks, a pallet 340; Pump for the day 980; Sunday morning, on top 250'],
   [w('asphalt|blacktop'), 'Asphalt, a truckload 1450; Cold mix, ten bags 160; Parking lot, 90 tons 8600; Brought by seven in the morning 240; School yard, 40 tons 3900; Stone under it, a load 620'],
