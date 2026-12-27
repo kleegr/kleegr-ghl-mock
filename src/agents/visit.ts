@@ -31,7 +31,7 @@ export const useVisit = create<{ line: string; /** Which scene of his demonstrat
 /** What the other lanes hand over: the picture of his demonstration (DATA), what plays when nobody is there (CREATIVE). */
 export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { Screens, starts: [builder, shower] };
 /** So long nobody touched the empty page: then the demo begins (seconds). */
-const WAITS = 12;
+const WAITS = 3;
 /** 1 = as at the show. A test makes it faster. */ export const pace = { k: 1 };
 
 class Stopped extends Error { constructor() { super('stopped'); } }
@@ -55,7 +55,7 @@ async function through(my: number, name: string, say: string, f: (h: Hands) => P
     ctl = new AbortController(); const s = ctl.signal, told = tells(say, name, s); told.catch(() => undefined);
     try { const did = await or(f(hands(s, again)), s); await told; await or(sleep(700 * pace.k), s); return did; } catch (e) {
       if (my !== turn) return null; if (!(e instanceof Stopped) && !s.aborted) { console.warn('visit', name, e); return ''; }
-      useVisit.setState({ line: '' }); visitor.held(true); await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false);
+      useVisit.setState({ line: '' }); visitor.held(true); await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false); /* a window he opened doesn't stand over what goes on */ for (let i = 0; i < 3 && document.querySelector('[role=dialog]'); i++) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(260); }
     }
   }
 }
@@ -96,7 +96,7 @@ async function more(): Promise<void> { for (let i = 0; i < 40 && visitor.get().s
 
 export function runs(): () => void {
   glass(); stays.is = () => !!whoIs(visitor.get().notes); if (parts.plays) director.add(parts.plays); director.follows = false; director.use({
-    go: async () => undefined, point: async () => true, press: async () => true, type: async () => true, run: async () => ({ ok: false, did: '' }), say: async () => undefined, still: () => undefined, voice: () => false, trade: () => '', store: () => useStore.getState(), become: async () => undefined, view: async () => undefined, speed: () => undefined,
+    async go(page) { if (nav.path() === page) return; nav.go(page); for (let i = 0; i < 40 && here() !== page.split('?')[0]; i++) await sleep(16); stay.turns?.(); await sleep(140); }, point: async () => true, press: async () => true, type: async () => true, run: async () => ({ ok: false, did: '' }), say: async () => undefined, still: () => undefined, voice: () => false, trade: () => '', store: () => useStore.getState(), become: async () => undefined, view: async () => undefined, speed: () => undefined,
   });
   let t: ReturnType<typeof setTimeout> | undefined; const act = parts.plays?.id, begins = () => { clearTimeout(t); if (act) t = setTimeout(() => { if (useAlone.getState().mode === 'empty' && useDirector.getState().state === 'off') void director.play(act); }, WAITS * 1000); }, ends = () => { clearTimeout(t); director.leave(); };
   const mode = (m: string) => { if (m === 'empty') { visit.ends(); visitor.fresh(); small.gone(); director.fresh(); near.rest(); begins(); } else { ends(); if (visitor.get().step === 'plays') visitor.step('asks'); } };

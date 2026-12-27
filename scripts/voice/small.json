@@ -1,0 +1,15 @@
+[
+{ "name": "his morning, short, both hands", "max": 110, "steps": [
+  ["he", "Hello. Can you hear me?"],
+  ["he", "What do I do? I'm by the show. I'm here by the show."],
+  ["press", "Contacts", "/contacts"],
+  ["he", "What am I seeing here?"],
+  ["wait", 1300], ["press", "Calendars", "/calendars"], ["wait", 2500],
+  ["presses", 8, 1100],
+  ["press", "Opportunities", "/opportunities"],
+  ["he", "Move the first two to the next stage."],
+  ["press", "A card"],
+  ["he", "We build warehouses, about forty people."],
+  ["wait", 9000]
+] }
+]
