@@ -51,24 +51,26 @@ class Life {
     })();
   }
 
+  /** Where something lies on his own glass. (Looked at in a smaller frame, everything is measured smaller than it is.) */
+  private on(r: { left: number; top: number; width: number; height: number }) { const c = this.canvas && real.rect(this.canvas), z = (c?.width || 0) / (this.canvas?.offsetWidth || 0) || 1, x = c?.width ? c.left : 0, y = c?.width ? c.top : 0; return { left: (r.left - x) / z, top: (r.top - y) / z, width: r.width / z, height: r.height / z }; }
   /** His place in pixels of the glass, out of the room the page gave him. */
   private glass(): Glass | null {
-    const p = this.room; if (!p?.e.isConnected) return null; const b = real.rect(p.e), of = p.of, k = b.width / of.w || of.k, L = LOOKS[this.which], left = of.wide ? of.w : of.asks.x, unit = Math.min(of.tall / L.high, (left - 24) / 2 / L.half) * k;
+    const p = this.room; if (!p?.e.isConnected) return null; const b = this.on(real.rect(p.e)), of = p.of, k = b.width / of.w || of.k, L = LOOKS[this.which], left = of.wide ? of.w : of.asks.x, unit = Math.min(of.tall / L.high, (left - 24) / 2 / L.half) * k;
     this.home = b.left + clamp(of.home, L.half * unit / k + 6, 1e9) * k; return { W: innerWidth, H: innerHeight, ground: innerHeight - (b.top + of.floor * k), unit };
   }
   private fits() {
     const g = this.glass(), st = this.st, r = this.r, c = this.canvas; if (!g || !st || !r || !c || !g.W || !g.H) return; const is = [g.W, g.H, g.ground, g.unit, this.home].map(Math.round).join(); if (is === this.is) return; const first = !this.is; this.is = is;
-    r.setPixelRatio(Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.8e6 / (g.W * g.H)))); r.setSize(g.W, g.H, false); c.style.width = `${g.W}px`; c.style.height = `${g.H}px`; st.fit(g); const x = st.x(this.home);
+    r.setPixelRatio(Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.8e6 / (g.W * g.H)))); r.setSize(g.W, g.H, false); c.style.width = `${g.W}px`; c.style.height = `${g.H}px`; if (first) { const h = this.glass(); if (h) Object.assign(g, h); } st.fit(g); const x = st.x(this.home);
     if (first && !this.came) { this.came = true; this.a!.s.x.set(st.x(-g.unit * LOOKS[this.which].half)); this.a!.walkTo = x; this.busy = performance.now() + 5000; setTimeout(() => this.a?.do('wave'), 1700); } else if (!this.want) this.a!.walkTo = Math.abs(this.a!.s.x.x - x) > 0.02 ? x : null;
   }
 
   private hangIn() {
     // he points: TOOLS says where, he's there with the tip, and only then it's pressed
     this.off.push(stage.body({ reach: (p) => this.reach(p), press: () => { this.tap = 1; }, rest: () => this.rest() }));
-    const finger = (e: PointerEvent) => { this.look = { x: clamp((e.clientX - this.home) / innerWidth * 1.7, -1, 1), y: clamp((innerHeight - e.clientY) / innerHeight * 1.5 - 0.35, -0.6, 1), until: performance.now() + 1800 }; }; addEventListener('pointerdown', finger, true); this.off.push(() => removeEventListener('pointerdown', finger, true));
+    const finger = (e: PointerEvent) => { const p = this.on({ left: e.clientX, top: e.clientY, width: 0, height: 0 }); this.look = { x: clamp((p.left - this.home) / innerWidth * 1.7, -1, 1), y: clamp((innerHeight - p.top) / innerHeight * 1.5 - 0.35, -0.6, 1), until: performance.now() + 1800 }; }; addEventListener('pointerdown', finger, true); this.off.push(() => removeEventListener('pointerdown', finger, true));
   }
   /** Where the tip has to be: at the lower edge, so that the stick doesn't lie on the words. */
-  private aim() { const s = this.want && stage.spot(this.want.e); if (s && s.w && s.h) this.spot = { x: clamp(s.x + s.w * (s.w > innerWidth * 0.4 ? 0.3 : 0.6), 8, innerWidth - 8), y: clamp(s.h > innerHeight * 0.09 ? s.y + s.h * 0.62 : s.y + s.h + 1, 8, innerHeight - 8) }; }
+  private aim() { const g = this.want && stage.spot(this.want.e); if (!g || !g.w || !g.h) return; const s = this.on({ left: g.x, top: g.y, width: g.w, height: g.h }); this.spot = { x: clamp(s.left + s.width * (s.width > innerWidth * 0.4 ? 0.3 : 0.6), 8, innerWidth - 8), y: clamp(s.height > innerHeight * 0.09 ? s.top + s.height * 0.62 : s.top + s.height + 1, 8, innerHeight - 8) }; }
   private async reach(p: Point): Promise<void> {
     const a = this.a, st = this.st; if (!a || !st || !this.room) return; this.want = p; this.aim(); a.stop('away'); for (const n of ['wave', 'ask', 'show', 'shrug', 'thumb', 'think', 'laugh']) a.stop(n); if (!a.is('point') && !a.is('stick')) { st.pointAt(this.spot.x, this.spot.y); a.do('stick', { joke: false }); }
     const t = performance.now(); while (performance.now() - t < 1150) { await wait(30); if (this.want !== p) return; if (a.is('point') && a.tipNow && a.s.stick.x > 0.9) { const [x, y] = st.px(a.tipNow); if (Math.hypot(x - this.spot.x, y - this.spot.y) < 0.02 * innerHeight) return; } }
