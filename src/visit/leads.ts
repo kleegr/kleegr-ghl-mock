@@ -29,6 +29,7 @@ import { pace } from './pace';
 import { stand, walk } from './walk';
 import { page, type Page } from './walk.pages';
 import { called } from './called';
+import { forBoss } from './boss';
 import { can } from './can';
 import { counts } from './counts';
 import { told, wishes, type Wish } from './wishes';
@@ -250,7 +251,7 @@ export class Leads implements Lead {
   /** The voice asked him something, and this is his short answer to it: "who sends the bills?" "the bookkeeper". No order, no page and no other business: whoever thinks takes it. */
   private answers_(w: string): boolean { const q = [...this.talk.memory.turns].reverse().find((x) => x.who === 'you')?.text.slice(-160) ?? ''; return /\?/.test(q) && !WHATDO.test(q) && w.split(/\s+/).length < 7 && !CLAIMS.test(w) && !/\?\s*$/.test(w) && !/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey|no)[, ]+)*(?:show|open|let|see|go|put|make|send|text|call|bring|pull|move|add|book|cancel|take|how|what|where|who|when|why|which|can|could|do|does|is|are|give|tell|remind|find|start|stop|back)\b/i.test(w); }
   quick(words: string): (() => Promise<string>) | undefined {
-    if (!this.chats || thinks(words)) return undefined; const w = english(words) ?? words.trim(), x = counts(w); /* "Text them the day before, and if they don't confirm call them" went out to a customer word for word */
+    if (!this.chats) return undefined; const whole_ = forBoss(words); if (whole_) return async () => { await canvas.system('/'); return whole_(); }; if (thinks(words)) return undefined; const w = english(words) ?? words.trim(), x = counts(w); /* "Text them the day before, and if they don't confirm call them" went out to a customer word for word */
     if (x && this.sure_('counts', w, x.claim)) return async () => { x.these?.(); await canvas.system(x.path); if (x.who) await this.talk.work.run('contact.open', { who: x.who }, new AbortController().signal).catch(() => undefined); return x.line; }; if (this.answers_(w)) return undefined; const f = this.written(words); if (f) return f;
     // "show me my calendar", and not one word more
     const n = w.match(/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey)[, ]+)*(?:(?:can|could|would) (?:you|i) (?:please )?)?(?:show (?:me|us)|open(?: up)?|let (?:me|us) see|let'?s see|see|go to|pull up|take me to|bring up|i(?:'d like to| want to|'d love to| need to) see)\s+(?:(?:all(?: of)?|the|my|our)\s+)*([a-z][a-z' -]{2,28}?)(?:\s+(?:page|screen|tab|please|now|again))*[.!? ]*$/i)?.[1], p = n && n.split(/\s+/).length < 4 && !/\b(?:and|then|for|with|from|to|of|in|on|how|what|where|who|if|that|this|it|them|him|her)\b/i.test(n) ? place(n) : null;
