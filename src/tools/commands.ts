@@ -27,6 +27,7 @@ import { commands as people } from './rest/people';
 import { commands as selling } from './rest/selling';
 import { commands as time } from './rest/time';
 import './company';
+import { commands as features } from './features';
 import { commands as setup } from './setup';
 import { thing, things } from './things';
 import { put } from './things/put';
@@ -118,7 +119,7 @@ export function listed(a: Args, c: Ctx): { t: Thing; rows: Row[]; by?: ReturnTyp
 }
 
 export const commands: Command[] = [
-  ...people, ...time, ...office, ...selling, ...pages, ...more, ...small, ...setup,
+  ...people, ...time, ...office, ...selling, ...pages, ...more, ...small, ...setup, ...features,
   { name: 'record.show', does: `puts any list in front of him, only the ones he wants and in the order he wants: "sort them by who owes most", "cheapest first", "the worst reviews on top", "customers by a b c", "only the ones without a phone"`, needs: { what: KINDS(), 'which?': 'which ones, his words. None = all', 'by?': 'the order: who owes most, name, biggest, cheapest first, newest, oldest first, most urgent' }, screen: (a) => thing(kindOf(a.what) ?? '')?.page ?? '', looks: true,
     async run(a, c) { { const w = ` ${str(a.what)} ${str(a.which)} `.toLowerCase(), k = kindOf(a.what), l = !k || k === 'list' || k === 'line' ? c.store().lists.find((x) => [x.many, x.one].some((n) => w.includes(` ${n.toLowerCase()} `))) : undefined; /* one of his own lists by its name: "branches by amount" */ if (l && str(a.by)) { const r = ranked(`which ${l.one.toLowerCase()} sells the ${/least|worst|low|small|cheap|behind|last/i.test(str(a.by)) ? 'least' : 'most'}`, c.store()); await c.go(`/lists/${l.id}`); return { did: r ? `${l.many}, ${r.aloud}` : `${l.many} is open`, ...(r?.rows[0] ? { point: { text: r.rows[0].cells[0] } } : {}) }; } }
       if (!kindOf(a.what) && !kindOf(a.which) && !kindOf(a.who)) { const x = await nearest(str(a.what) || str(a.which) || str(a.who), c); if (x) return x; throw new Problem(`I don't see anything called "${str(a.what) || str(a.which) || 'that'}" here.`); }      // "the Honda"

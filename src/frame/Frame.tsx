@@ -12,13 +12,13 @@ import { Low } from './Low';
 import { Pen } from './pen';
 import { Place } from './Place';
 import { Away } from './Away';
-import { canvas, stay, useCanvas } from '@/canvas/state';
+import { canvas, nav, stay, useCanvas } from '@/canvas/state';
 import { touch } from '@/visit/touch';
 import { Alone, useAlone } from './alone';
 import { Still } from './Still';
 
 /** Always there: whose screen this is at the left, the code at the right, and "win big" beside it (his words, Dec 25, 1:52 PM: "I like the QR code to the logo on top. That's it"). */
-const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" title="From the start" role="button" data-tour="frame.start" onClick={() => { if (useAlone.getState().mode !== 'off') Alone.next(); }} /><p><Pen x="win big" /></p><Code words={LINK} size={118} color="#0f172b" /></Place>;
+const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" role="button" data-tour="frame.start" onClick={() => { useFrame.setState({ signs: false }); nav.go('/'); }} />{/* only the first page of his Kleegr: one press on it had wiped out everything he had built (PLAYED.md, 6). For the next one it empties by itself, and our own people hold it for five seconds (booth/WayOut.tsx) */}<p><Pen x="win big" /></p><Code words={LINK} size={118} color="#0f172b" /></Place>;
 /** On everything he makes, small, at the top right (Chaim, Dec 25: "every single thing that we do ... This is like our signature"). */
 const Sign = () => <Place part="top" className="fr-sign"><span lang="he" dir="rtl">בס&quot;ד</span></Place>;
 
