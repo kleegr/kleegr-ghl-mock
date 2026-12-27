@@ -18,6 +18,16 @@ export function makesSize(knows: Record<string, string>): string | undefined {
   const as = sizedAs(t); if (as.size === 'middle' || (as.size === 'small' ? small : !industryOf(x.key, 'big')?.deep)) return undefined;
   return openSized({ ...t, ...(knows.name ? { name: knows.name } : {}), runs: knows.runs, sees: knows.sees, said: (knows.hurts ?? '').replace(/ \/ /g, '. ') })?.why;
 }
+const stem = (w: string) => { const x = w.toLowerCase().replace(/ies$/, 'y').replace(/(?<=[a-z]{3})s$/, ''); return /^(?:shop|branche?|location|showroom)$/.test(x) ? 'store' : x; };
+/**
+ * "Which project is the most over budget?", "which store sells the most?", in the middle of the tour: he told how big he is, and what he asks about only comes with the big one, that gets built in act 3. So it gets built now, and it answers out of that,
+ * instead of "that's not in there" or a best seller out of the little one (Dec 27, 6:40 AM, with the real voice). The name of what he asks about, or nothing.
+ */
+export function builtFirst(words: string, knows: Record<string, string>): string | undefined {
+  const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || x.deep || words.split(/\s+/).length > 24 || !/\b(?:which|what|how many|how much|where|who)\b/i.test(words) || /\b(?:kleegr|can|could|you|your|if)\b/i.test(words)) return undefined;
+  const big = industryOf(x.key, 'big')?.deep; if (!big || sizedAs({ ...told(knows), trade: knows.does, size: s.size, ...whatOf(knows) }).size !== 'big') return undefined;
+  const said = new Set((words.match(/[a-z]+/gi) ?? []).map(stem)), has = new Set(useStore.getState().lists.map((l) => stem(l.many))); return big.parts.find((p) => p.kind === 'object' && !/\s/.test(p.name) && said.has(stem(p.name)) && !has.has(stem(p.name)))?.name;
+}
 /** Why it looks like this, when the big one stands there. */
 export const deepWhy = (knows: Record<string, string>): string => nowIndustry()?.deep?.why({ ...told(knows), ...whatOf(knows) }) ?? '';
 /** The parts of the big one: what answers his own sentence first, then the backbone, then who sees what and the page for the boss. Six, so it stays calm. */
