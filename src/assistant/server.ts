@@ -54,5 +54,16 @@ export const think: Think = async (now, o) => {
   const rd = r.body.getReader(), dec = new TextDecoder(); let all = '';
   for (;;) { const { done, value } = await rd.read(); if (done) break; all += dec.decode(value, { stream: true }); const cut = all.indexOf('\u0000'); o.onText(cut < 0 ? all : all.slice(0, cut)); }
   const cut = all.indexOf('\u0000'); if (cut < 0) throw { code: 'error' }; const u = JSON.parse(all.slice(cut + 1)) as { error?: string; in?: number; cached?: number; out?: number }; if (u.error) throw { code: 'error' };
-  w.by.in += u.in || 0; w.by.cached += u.cached || 0; w.by.out += u.out || 0; return all.slice(0, cut).trimEnd();
+  const dear = /\[(?:wish|hard)\]/.test(now) ? [10, 5, 10] : [1, 1, 1]; /* the deeper model's price, in the small one's, which our server counts in */ w.by.in += (u.in || 0) * dear[0]; w.by.cached += (u.cached || 0) * dear[1]; w.by.out += (u.out || 0) * dear[2]; return all.slice(0, cut).trimEnd();
 };
+/**
+ * The deep thinking behind a visit (demo-system/ONE.md: three agents). `who` names whose head answers: its words lie on the server (words/deep-<who>.txt), and so does which model thinks for it. `input` is what it gets, as JSON; what comes
+ * back is JSON too, or undefined when it's no JSON. It may take 20 seconds: the talk goes on meanwhile. Throws when nobody is there, or it was stopped: whoever asks keeps what he has.
+ */
+export async function deep<T = unknown>(who: 'builder' | 'demo' | 'notes', input: unknown, signal?: AbortSignal): Promise<T | undefined> {
+  const o = { kind: 'deep', who, now: JSON.stringify(input) }, post = (p: string) => fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...o, pass: p }), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(55_000)]) : AbortSignal.timeout(55_000) });
+  let w = pass ? { pass, by: Used } : await mine(); if (!w.pass) throw { code: 'off' }; let r = await post(w.pass); if (r.status === 403) { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); }
+  if (!r.ok) throw { code: 'error' }; const all = await r.text(), cut = all.indexOf('\u0000'); if (cut < 0) throw { code: 'error' }; const u = JSON.parse(all.slice(cut + 1)) as { error?: string; in?: number; cached?: number; out?: number }; if (u.error) throw { code: 'error' };
+  const dear = who === 'notes' ? 1 : 10; w.by.in += (u.in || 0) * dear; w.by.cached += (u.cached || 0) * dear; w.by.out += (u.out || 0) * dear; // our server counts in the price of the small one
+  const s = all.slice(0, cut), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return undefined; try { return JSON.parse(s.slice(a, b + 1)) as T; } catch { return undefined; }
+}

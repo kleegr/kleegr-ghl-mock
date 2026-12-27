@@ -277,7 +277,7 @@ export function CallLine({ call, contact }: { call: Call; contact: Contact }) {
         </p>
         {missed
           ? <p className="mt-2 flex items-center justify-between gap-3 text-sm text-ink-muted"><span>{call.voicemailTranscript ? `"${call.voicemailTranscript}"` : 'Nobody picked up.'}</span><Button size="xs" variant="secondary" onClick={() => openDialer(contact.phone)}>Call back</Button></p>
-          : <div className="mt-2.5"><Player seconds={call.durationSec} play={play} /></div>}
+          : call.durationSec > 0 && <div className="mt-2.5"><Player seconds={call.durationSec} play={play} /></div>}
         {call.summary && <p className="mt-2.5 text-sm text-ink-strong">{call.summary}</p>}
         {call.ask && <AskCard call={call} className="mt-2.5" />}
         {!!call.did?.length && <p className="mt-2 flex flex-wrap gap-1.5">{call.did.map((d) => <span key={d} className="rounded-full bg-good-soft px-2 py-0.5 text-xs font-medium text-good">{d}</span>)}</p>}
