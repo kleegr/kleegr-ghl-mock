@@ -14,7 +14,9 @@ export function Pipelines({ onOpen }: { onOpen: (id: ID) => void }) {
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState<Pipeline | 'new' | null>(null);
   const [menu, setMenu] = useState<ID | null>(null);
-  const [gone, setGone] = useState<Pipeline | null>(null);
+  const [gone, setGone] = useState<Pipeline | null>(null), [held, setHeld] = useState<ID | null>(null);
+  /** Pulled over another one: it stands there from now on, here and in the list on the board. */
+  const over = (id: ID) => { if (!held || held === id) return; useStore.setState((x) => { const l = x.pipelines.filter((p) => p.id !== held), at = x.pipelines.findIndex((p) => p.id === id); l.splice(at, 0, x.pipelines.find((p) => p.id === held)!); return { pipelines: l }; }); };
   const last = (p: Pipeline) => s.opportunities.filter((o) => o.pipelineId === p.id).map((o) => o.updatedAt).sort().pop() ?? new Date().toISOString();
   const rows = s.pipelines.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const row = 'flex h-9 w-full items-center gap-2 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle';
@@ -31,8 +33,8 @@ export function Pipelines({ onOpen }: { onOpen: (id: ID) => void }) {
             <colgroup><col className="hidden w-[68px] sm:table-column" /><col className="w-16 sm:w-[88px]" /><col /><col className="w-28 sm:w-[206px]" /><col className="hidden w-[350px] lg:table-column" /><col className="w-20 sm:w-[110px]" /></colgroup>
             <thead><tr className="bg-surface-sunken text-left [&>th]:h-9 [&>th]:border-b [&>th]:border-r [&>th]:border-line [&>th]:px-3 [&>th]:font-semibold"><th className="hidden sm:table-cell" /><th className="!text-center">#</th><th><span className="flex items-center gap-1.5"><Type size={15} className="text-ink-gray" />Pipeline name</span></th><th><span className="flex items-center gap-1.5"><Hash size={15} className="text-ink-gray" />Total stages</span></th><th className="hidden lg:table-cell"><span className="flex items-center gap-1.5"><CalendarDays size={15} className="text-ink-gray" />Updated on</span></th><th>Actions</th></tr></thead>
             <tbody>{rows.map((p, i) => (
-              <tr key={p.id} data-id={p.id} className="h-10 hover:bg-surface-sunken [&>td]:px-3">
-                <td className="hidden sm:table-cell"><GripVertical size={15} className="mx-auto text-ink-gray" /></td><td className="text-center text-13 text-ink-gray">{i + 1}</td>
+              <tr key={p.id} data-id={p.id} onPointerEnter={() => over(p.id)} className={cx('h-10 hover:bg-surface-sunken [&>td]:px-3', held === p.id && 'bg-brand-soft')}>
+                <td className="hidden sm:table-cell"><span aria-label={`Move ${p.name}`} title="Pull to move" onPointerDown={(e) => { (e.target as Element).releasePointerCapture?.(e.pointerId); setHeld(p.id); window.addEventListener('pointerup', () => setHeld(null), { once: true }); }} className="mx-auto grid h-8 w-6 cursor-grab touch-none place-items-center text-ink-gray"><GripVertical size={15} /></span></td><td className="text-center text-13 text-ink-gray">{i + 1}</td>
                 <td className="truncate font-medium"><button onClick={() => onOpen(p.id)} className="hover:text-brand">{p.name}</button></td><td className="text-right text-13 text-ink-gray">{p.stages.length}</td><td className="hidden text-13 lg:table-cell">{dayYear(last(p))} / <span className="text-ink-gray">{clock(last(p))}</span></td>
                 <td className="relative"><button onClick={() => setMenu(menu === p.id ? null : p.id)} aria-label={`More for ${p.name}`} className="mx-auto grid h-8 w-8 place-items-center rounded hover:bg-surface-behind"><EllipsisVertical size={15} /></button>
                   {menu === p.id && <span className="animate-pop absolute right-3 top-full z-30 w-44 rounded-lg border border-line bg-surface py-1 shadow-pop" onClick={() => setMenu(null)}><button className={row} onClick={() => setEdit(p)}><Pencil size={15} />Edit</button><button className={row} onClick={() => s.addPipeline(`${p.name} (copy)`, p.stages.map((x) => x.name))}><Copy size={15} />Copy</button><button className={row} disabled={s.pipelines.length < 2} onClick={() => setGone(p)}><Trash2 size={15} />Delete</button></span>}
