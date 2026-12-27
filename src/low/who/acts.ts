@@ -23,7 +23,7 @@ export function acts(): () => void {
     // something is shown up there (shows/stage.ts): his arm goes to that side, a small mark to the very spot. As long as there's no film of his arm the hand's own big arrow does it
     cast.onSet(() => { if (!off && cast.has('up')) off = stage.body({ mark: true, reach: (p) => { lastUp = now(); const ms = cast.points('up', WAY[p.side]); return ms > 1 ? new Promise((ok) => setTimeout(ok, 620)) : undefined; }, rest: () => undefined }); }),
     () => off?.(),
-    see.on((e) => { if (e.is === 'passing') cast.does('wave'); else if (e.is === 'came') you(0); else if (e.is === 'left') cast.does('wave'); else if (e.is === 'count' && e.n === 3) cast.does('take a picture'); }),
+    see.on((e) => { if (e.is === 'passing') { if (!cast.at.near) cast.does('wave'); } else if (e.is === 'came') you(0); else if (e.is === 'left') cast.does('wave'); else if (e.is === 'count' && e.n === 3) cast.does('take a picture'); }),
   ];
   return () => { for (const f of offs) f(); };
 }

@@ -13,6 +13,7 @@ import { his } from './his';
 import { begin, byPress, demo, say, Space, talks, useBall, useSpace } from '../shared';
 import { type Room, roomOf, useBody } from './body';
 import { cast } from './cast';
+import { useThere } from './there';
 import './who.css';
 
 export interface Ask { /** What stands on it, four words at most. */ text: string; /** What it's as if he had said. Without it: the text itself. */ says?: string; /** Or something the page does by itself. */ does?: () => void }
@@ -42,7 +43,7 @@ function Him(r: Room) {
 }
 
 export function Low() {
-  const { H, last, phone, wide } = useSpace(), css = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0, Body = useBody() ?? Him, at = useHim(), mute = at.is === 'mute', near = at.is !== 'rest', list = use((s) => s.list), r = roomOf({ H, last, full: css('--fr-full') || 1080, phone, wide, k: css('--fr-k') || 1, near, mute });
+  const { H, last, phone, wide } = useSpace(), css = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0, Body = useBody() ?? Him, at = useHim(), mute = at.is === 'mute', there = useThere(), near = at.is !== 'rest' || (there && !wide), list = use((s) => s.list), r = roomOf({ H, last, full: css('--fr-full') || 1080, phone, wide, k: css('--fr-k') || 1, near, mute });
   useBall(null);
   // the line for the page: why he can't talk or hear. It goes by itself, except when somebody can do something about it
   const [note, setNote] = useState(''); useEffect(() => { setNote(at.note); if (!at.note || /^(?:mic|loud|device)$/.test(at.why)) return; const t = setTimeout(() => setNote(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
