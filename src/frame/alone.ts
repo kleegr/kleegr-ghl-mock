@@ -35,8 +35,8 @@ const set = useAlone.setState, get = useAlone.getState, S = useStore.getState, n
 /** Nobody is there: a new version may come in now. */
 export const nobody = () => get().mode === 'empty' || get().mode === 'plays';
 
-interface Voice { get(): { state: string; call: string; guest: string }; next(): void }
-const voice = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klTalk?: Voice }).klTalk), talks = () => { const v = voice()?.get(); return !!v && (v.state !== 'rest' || !!v.call || !!v.guest); };
+interface Voice { get(): { state: string; call: string; guest: string }; next(): void; line?: { on: boolean; paper?: boolean } }
+const voice = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klTalk?: Voice }).klTalk), talks = () => { const v = voice()?.get(); return !!v && ((v.state !== 'rest' && !voice()?.line?.paper /* without a voice nobody talks: his finger and his keys count */) || !!v.call || !!v.guest); };
 /** The voice leads the visit (visit/leads.ts): then the empty screen is its own. */
 const lead = () => (typeof window === 'undefined' ? undefined : (window as unknown as { klLeads?: { on: boolean; begun: boolean; begin(): void } }).klLeads);
 let since = now(), finger = now(), turn = 0, swallow = false, mine = false;
