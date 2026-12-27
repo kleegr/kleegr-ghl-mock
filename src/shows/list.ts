@@ -102,11 +102,11 @@ export const SHOWS: Show[] = [
     did: () => 'a task stands on the list' },
   { key: 'form', title: 'Make a form', order: 'form.make', asks: /\b(?:forms?|questionnaire|sign ?up sheet|intake)\b/i,
     steps: () => [
-      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { press: 'Pick one', say: 'One more question is one press.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
+      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { press: 'Radio', say: 'One more question is one press.' }, { press: 'Options', say: 'Options.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
     did: () => 'a form stands there, ready for the website' },
   { key: 'website', title: 'Make a website', order: 'page.make', asks: /\b(?:web ?sites?|web ?pages?|landing pages?|funnels?)\b/i,
     steps: () => [
-      { go: '/sites?tab=websites', say: 'Your website is in here too.' }, { press: 'sites.newSite', say: 'New website.' }, { look: 'Top', say: 'It comes with everything on it.' }, { look: 'Reviews', say: 'Your reviews go on with one press.' }, { press: 'Let them book a time', say: 'And they can book right there.' }, { look: 'Publish', say: 'One more press, and it\'s online.' }],
+      { go: '/sites?tab=websites', say: 'Your website is in here too.' }, { press: 'sites.newSite', say: 'New website.' }, { look: 'Top', say: 'It comes with everything on it.' }, { look: 'Reviews', say: 'Your reviews go on with one press.' }, { press: 'Calendar', say: 'And they can book right there.' }, { look: 'Publish', say: 'One more press, and it\'s online.' }],
     did: () => 'a website of his own stands there, not online yet' },
   { key: 'teach', only: true, title: 'Teach the AI', order: 'knowledge.make', asks: /\b(?:teach|train|knowledge|(?:ai|it|he|she|agent)\b.*\b(?:know|learn|answer|say)s?)\b/i,
     steps: () => [

@@ -12,6 +12,7 @@ import { nowIso, spoken } from './base';
 import { refuse, Sane } from './sane';
 import { stepSince } from './cardRules';
 import { calendarSlice, minutesOf, whoTakes, type CalendarSlice } from './calendars';
+import { noteAbout } from './calNotes';
 import { cardsFor, cardsSlice, type CardsSlice, statusAt } from './cards';
 import { deskSlice, type DeskSlice } from './desk';
 import { phoneSlice, type PhoneSlice } from './phone';
@@ -230,7 +231,8 @@ export interface StoreState extends DemoData, AccountSlice, MoneySlice, TalkSlic
 
   bookAppointment: (input: Pick<Appointment, 'calendarId' | 'contactId' | 'title' | 'startTime' | 'endTime' | 'location'>) => void;
   addAppointment: (input: AddAppointmentInput) => Appointment;
-  updateAppointment: (id: ID, patch: AppointmentPatch) => void;
+  /** quiet: whoever does it writes the customer himself. */
+  updateAppointment: (id: ID, patch: AppointmentPatch, o?: { quiet?: boolean }) => void;
   removeAppointment: (id: ID) => void;
   addTask: (input: AddTaskInput) => Task;
   updateTask: (id: ID, patch: TaskPatch) => void;
@@ -728,10 +730,10 @@ export const useStore = create<StoreState>((write, get, api) => {
     get().pushToast({ title: 'Appointment booked', description: `${appt.title}, ${spoken(appt.startTime)}`, variant: 'success' });
     get().happened(appt.contactId, 'appointment', `${appt.title}, ${spoken(appt.startTime)}`, { kind: 'appointment', id: appt.id });
     get().emit('appointment.booked', { contactId: appt.contactId, ref: { kind: 'appointment', id: appt.id }, vars: { when: spoken(appt.startTime), service: appt.title } });
-    return appt;
+    noteAbout(get, appt.id, 'booked'); return appt;
   },
 
-  updateAppointment: (id, patch) => {
+  updateAppointment: (id, patch, o) => {
     const was = get().appointments.find((a) => a.id === id);
     if (!was) return;
     set((s) => ({
@@ -745,6 +747,7 @@ export const useStore = create<StoreState>((write, get, api) => {
     if (was.blocked) return;
     const ref = { kind: 'appointment' as const, id }, vars = { when: spoken(patch.startTime ?? was.startTime), service: patch.title ?? was.title };
     if (patch.startTime && patch.startTime !== was.startTime) get().happened(was.contactId, 'appointment', `Moved to ${vars.when}: ${vars.service}`, ref);
+    if (!o?.quiet) { if (patch.startTime && patch.startTime !== was.startTime) noteAbout(get, id, 'moved'); if (patch.status === 'cancelled' && was.status !== 'cancelled') noteAbout(get, id, 'cancelled'); }
     if (patch.status && patch.status !== was.status) {
       if (patch.status === 'cancelled') get().happened(was.contactId, 'appointment', `Cancelled: ${vars.service}, ${vars.when}`, ref);
       const kind = ({ cancelled: 'appointment.cancelled', no_show: 'appointment.noshow', showed: 'appointment.done' } as const)[patch.status as 'showed'];
