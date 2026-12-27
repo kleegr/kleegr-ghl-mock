@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /** The newer parts of the AI pages, the marketplace and the calls report, by finger and by order: node scripts/check-ai-gaps.mjs [trade ...] */
 import { end, ok } from './lib/load.mjs'; import { page } from './lib/page.mjs';
-const p = await page('/ask-ai', { takeFile: '@/modules/ai/files/files', filesOf: '@/modules/ai/files/files', askNow: '@/modules/ai/askNow', csvRows: '@/modules/ai/files/sheet', picksNow: '@/modules/ai/zone', codeOf: '@/modules/ai/StudioCode', sourcesOf: '@/modules/reporting/more/facts', projectsOf: '@/modules/ai/room/room' }), S = p.useStore.getState, T = process.argv.slice(2).length ? process.argv.slice(2) : ['home-services', 'retail'];
+const p = await page('/ask-ai', { takeFile: '@/modules/ai/files/files', filesOf: '@/modules/ai/files/files', shots: '@/modules/ai/files/files', askNow: '@/modules/ai/askNow', csvRows: '@/modules/ai/files/sheet', picksNow: '@/modules/ai/zone', codeOf: '@/modules/ai/StudioCode', sourcesOf: '@/modules/reporting/more/facts', projectsOf: '@/modules/ai/room/room' }), S = p.useStore.getState, T = process.argv.slice(2).length ? process.argv.slice(2) : ['home-services', 'retail'];
 const last = () => { const s = S(), t = s.askTalks.find((x) => x.id === s.askOpen); return t?.turns.at(-1); }, said = () => { const t = last(); return [t?.text, ...(t?.answer?.lines ?? [])].join(' '); }, send = async (w) => { if (w) await p.type('Ask AI', w); await p.press('[aria-label="Send"]'); await p.wait(20); }, words = () => p.words(document.body), until = async (f, ms = 9000) => { for (let i = 0; i < ms / 60; i++) { if (f()) return true; await p.wait(60); } return false; };
 const add = async (name) => { await p.press('ask.add'); await p.press('ask.add.file'); await p.press(name); };
 for (const k of T) {
-  await p.do(() => p.openIndustry(k)); await p.wait(40); await p.go('/ask-ai'); const goods = S().products.length;
+  { const n = p.filesOf(S()).length; await p.do(() => p.openIndustry(k)); await p.wait(40); ok(`${k}: somebody new finds nothing of the one before`, !p.filesOf(S()).length && !p.shots.size && !S().prefs.some((x) => /^(ask|ai|apps)\./.test(x.id)), `${n} ${S().prefs.map((x) => x.id)}`); }
+  await p.go('/ask-ai'); const goods = S().products.length;
   // a file to a question
   ok(`${k}: what's new today stands there`, !!p.find('ask.today') && /appointments? today/.test(p.words(p.find('ask.today'))), words().slice(-300)); await add('An order written by hand'); ok(`${k}: the paper is drawn`, !!document.querySelector('[aria-label^="An order written by hand"]')); await send('');
   const t = last(); ok(`${k}: the order is written out`, t.answer.table.rows.length > 2 && /by hand/.test(t.text) && t.answer.next.length === 3, JSON.stringify(t).slice(0, 300)); ok(`${k}: with his own goods`, t.answer.table.rows.slice(0, -1).every((r) => S().products.some((x) => x.name === r.cells[0])));

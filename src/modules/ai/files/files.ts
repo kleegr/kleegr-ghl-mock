@@ -19,6 +19,8 @@ export type FileKind = 'sheet' | 'text' | 'note' | 'photo' | 'closed';
 export interface Put { id: ID; name: string; kind: FileKind; at: string; from: 'his' | 'media' | 'papers' | 'ready'; head?: string[]; rows?: string[][]; text?: string; note?: Note; /** Where it stands in here. */ go?: Go }
 /** His own pictures: they stay in this window. */
 export const shots = new Map<ID, string>();
+/** Somebody new: nothing of the one before stays. It begins to watch with the first picture. */
+let watches = false; const watch = () => { if (watches) return; watches = true; useStore.subscribe((s, was) => { if (s.visitor === was.visitor || !shots.size) return; for (const u of shots.values()) try { URL.revokeObjectURL(u); } catch { /* gone already */ } shots.clear(); }); };
 const S0 = () => useStore.getState();
 export const readPref = <T,>(s: Pick<S, 'prefs'>, id: string, usual: T): T => { const v = s.prefs.find((p) => p.id === id)?.value; if (typeof v !== 'string') return usual; try { return JSON.parse(v) as T; } catch { return usual; } };
 export const keepPref = (id: string, x: unknown) => S0().setPref(id, JSON.stringify(x));
@@ -50,7 +52,7 @@ export function findFile(s: S, said: string): Omit<Put, 'at'> | undefined {
 /** One he picked on his computer or took with his phone. */
 export async function takeFile(f: File): Promise<Put> {
   const id = `h_${Date.now().toString(36)}${f.size.toString(36)}`, is = { id, name: f.name, from: 'his' as const }, end = /\.(\w+)$/.exec(f.name)?.[1].toLowerCase() ?? '';
-  if (f.type.startsWith('image/') || /^(jpe?g|png|heic|webp|gif)$/.test(end)) { try { shots.set(id, URL.createObjectURL(f)); } catch { /* it goes without the picture */ } return keepFile({ ...is, kind: 'photo' }); }
+  if (f.type.startsWith('image/') || /^(jpe?g|png|heic|webp|gif)$/.test(end)) { try { watch(); shots.set(id, URL.createObjectURL(f)); } catch { /* it goes without the picture */ } return keepFile({ ...is, kind: 'photo' }); }
   try { const t = ['csv', 'tsv'].includes(end) ? csvRows(await f.text()) : end === 'xlsx' ? await sheetOf(await f.arrayBuffer()) : undefined; if (t?.length) return keepFile({ ...is, kind: 'sheet', head: t[0], rows: t.slice(1, 3000) }); } catch { /* not one it can open */ }
   const text = ['csv', 'tsv', 'xlsx'].includes(end) ? undefined : await readFile(f); return keepFile(text?.trim() ? { ...is, kind: 'text', text: text.slice(0, 60_000) } : { ...is, kind: 'closed' });
 }
@@ -70,7 +72,7 @@ function sheetAsk(f: Put, q: string): Answer | undefined {
   const hits = head.flatMap((h, i) => { const l = [...new Set(rows.map((r) => (r[i] ?? '').trim()))].filter(is).sort((a, b) => b.length - a.length); return l.length ? [{ h, i, v: l[0] }] : []; }), hit = hits[0], some = hit ? rows.filter((r) => hits.every((x) => plain(r[x.i] ?? '').includes(plain(x.v)))) : rows, of = hit ? ` with ${hits.map((x) => x.v).join(' and ')}` : '';
   const col = cols.find((i) => keys(head[i]).some((k) => keys(q).includes(k))) ?? cols[cols.length - 1], next = [...(cols.length ? [`Add up ${low(head[cols[cols.length - 1]])}`] : []), ...(rows.length ? [`Find ${named(f, rows[Math.min(3, rows.length - 1)])}`] : []), 'How many lines are in it?'], say = (x: string, l?: string[][]): Answer => ({ topic: 'file', say: x, table: l?.length ? tableOf(f, l) : undefined, next: next.filter((n) => low(n) !== low(q.trim())) });
   const all = (i: number, l: string[][]) => l.reduce((t, r) => t + (num(r[i] ?? '') ?? 0), 0);
-  if (/\b(most|highest|biggest|largest|dearest|most expensive|best|top|least|lowest|smallest|cheapest)\b/i.test(q) && col !== undefined && some.length) { const up = !/least|lowest|smallest|cheapest/i.test(q), l = [...some].sort((a, b) => ((num(b[col] ?? '') ?? 0) - (num(a[col] ?? '') ?? 0)) * (up ? 1 : -1)), t = l[0]; return say(`${named(f, t)}, with ${show(head[col], num(t[col] ?? '') ?? 0)} under ${head[col]}.`, l.slice(0, 5)); }
+  if (/\b(most|highest|biggest|largest|dearest|most expensive|best|top|least|lowest|smallest|cheapest)\b/i.test(q) && col !== undefined && some.length) { const up = !/least|lowest|smallest|cheapest/i.test(q), l = [...some].sort((a, b) => ((num(b[col] ?? '') ?? 0) - (num(a[col] ?? '') ?? 0)) * (up ? 1 : -1)), t = l[0]; return say(`${named(f, t)} has the ${up ? 'most' : 'least'}: ${show(head[col], num(t[col] ?? '') ?? 0)} (${low(head[col])}).`, l.slice(0, 5)); }
   if (/\baverage|on average|the middle\b/i.test(q) && col !== undefined && some.length) return say(`${head[col]} is ${show(head[col], all(col, some) / some.length)} on average, over ${LINES(some.length)}${of}.`);
   if (/\b(add (it |them )?(up|together)|adds? up|sum|total|all together|altogether|how much|together)\b/i.test(q) && !(hit && /how much (is|does|for)\b/i.test(q))) return col === undefined ? say(`There's no column with numbers in ${f.name}. The columns are ${head.join(', ')}.`) : say(`${head[col]} adds up to ${show(head[col], all(col, some))}, over ${LINES(some.length)}${of}.`, hit ? some : undefined);
   if (/\bhow many|\bcount\b|number of|how long is/i.test(q)) return say(hit ? `${LINES(some.length)} ${some.length === 1 ? 'has' : 'have'} ${hits.map((x) => x.v).join(' and ')} in ${some.length === 1 ? 'it' : 'them'}, out of ${rows.length}.` : `${LINES(rows.length)}, and ${head.length} columns: ${head.join(', ')}.`, hit ? some : undefined);

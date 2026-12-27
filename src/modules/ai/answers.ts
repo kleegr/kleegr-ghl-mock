@@ -20,7 +20,7 @@ export function answerOne(agentId: ID, talk: ID): string | undefined {
 /** All of them, with a moment between two. `now`: whom it's writing to. */
 export function useAnswers(agentId: ID) {
   const [now, setNow] = useState(''), [done, setDone] = useState<{ id: ID; name: string; text: string }[]>([]), on = useRef(false);
-  const go = () => { if (on.current) return; on.current = true; setDone([]); const l = whoWaits(agentId).map((x) => ({ id: x.talk.id, name: nameOf(S(), x.talk.contactId) })), next = (i: number) => { if (i >= l.length) { on.current = false; setNow(''); return; } setNow(l[i].name); window.setTimeout(() => { const text = answerOne(agentId, l[i].id); if (text) setDone((d) => [...d, { ...l[i], text }]); next(i + 1); }, 900); }; next(0); };
+  const go = () => { if (on.current) return; on.current = true; setDone([]); const v = S().visitor; const l = whoWaits(agentId).map((x) => ({ id: x.talk.id, name: nameOf(S(), x.talk.contactId) })), next = (i: number) => { if (i >= l.length || S().visitor !== v) { on.current = false; setNow(''); return; } setNow(l[i].name); window.setTimeout(() => { const text = S().visitor === v ? answerOne(agentId, l[i].id) : undefined; if (text) setDone((d) => [...d, { ...l[i], text }]); next(i + 1); }, 900); }; next(0); };
   return { now, done, go };
 }
 /** The same at once, for an order. */
