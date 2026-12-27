@@ -131,7 +131,7 @@ async function sets(): Promise<void> {
 }
 // ── all of Kleegr goes by, while he talks ──
 const tour = { on: false, /** It went by, or it was cut off for his own. */ over: false, my: 0, ctl: new AbortController(), page: '', goes: false, at: 0, part: 0, /** He wants his own now. */ want: false, skip: false, /** So many parts stood there to their end. */ parts: 0 };
-/** A question to him is open: all of Kleegr stands still until he answers, or until he only wants to look. */ let asked_ = '', askedAt = -9999; const ANSWERS = 15_000, asksHim = (): boolean => { const l = him.at.line, q = visitor.get().asks || (/\?["\u201d]?\s*$/.test(l) ? l : ''); if (q !== asked_) { asked_ = q; askedAt = now(); } return !!q && (talk()?.times.he ?? 0) < askedAt + 300 && now() - askedAt < ANSWERS * pace.k; };
+/** A question to him is open: all of Kleegr stands still until he answers, or until he only wants to look. */ let asked_ = '', askedAt = -9999; const ANSWERS = 15_000, asksHim = (): boolean => { const l = him.at.line, q = visitor.get().asks || (/\?["\u201d]?\s*$/.test(l) ? l : ''); if (q && q !== asked_) { asked_ = q; askedAt = now(); } /* it goes from the line and comes back: it's the same one, and he had his time */ return !!q && (talk()?.times.he ?? 0) < askedAt + 300 && now() - askedAt < ANSWERS * pace.k; };
 const speaks = () => /^(?:hears|thinks)$/.test(him.at.is), LEAST = (): number => (aches() ? 6 : 8) /* who told what bothers him waits for that one */, MOST_ = 11, LONG = 82_000;
 /** It moves on its own page, and while he speaks it stands still. */
 const beside = (signal: AbortSignal): Hands => {
@@ -147,6 +147,7 @@ async function rests(my: number, moved: boolean): Promise<void> {
     if (my !== tour.my || tour.want) return; if (!moved && his.ordered(Math.max(part, tour.at))) moved = true; /* he was quicker than its first page */ if (phones()) { moved = true; await sleep(200); continue; } const t = talk(), x = t?.times, paper = !t || !!t.line.paper || !t.line.on, he = x?.he ?? 0, did = his.ordered(part);
     /* a window that nobody opened himself is gone. What his order opened is his */ if (moved && dialog() && finger < part && !did && he < part && !his.busy()) await closes();
     if (loves && (he > loves + 1500 || finger > loves + 1500)) loved(0);
+    /* whatever it is that waits: nobody said or touched anything, so it's nobody's */ if (moved && !loves && !his.asked() && !his.busy() && !speaks() && now() - Math.max(from_, he, finger, his.last()) > (did ? HIS : 0) + 14_000 * pace.k) { if (dialog()) await closes(); return; }
     if (!loves && !speaks() && !his.asked() && !asksHim()) {
       if (moved && tour.skip) { tour.skip = false; if (dialog()) await closes(); return; } /* "go on" */
       const last = now() - (moved ? Math.max(he, x?.you ?? 0, his.last(), finger, rang + 4000 /* what came of his call stands there: he looks at it */) : 0), long = (did ? HIS : 5000) + (paper ? takes(him.at.line) : 0);
@@ -220,6 +221,7 @@ export const visit = {
   async shot(i: number): Promise<string> { const p = visitor.get().plan!, x = ([...p.overview, ...p.scenes] as Shot[])[i]; if (!x) return 'none'; x.sets?.(); visitor.step(x.who ? 'demo' : 'builds'); useVisit.setState({ line: x.say, scene: x.id.split('.').pop() ?? '' }); return `${x.id}: ${await x.do(hands(new AbortController().signal, false))}`; },
   /** One part of all of Kleegr alone, to look at it (scripts only). */ async part(id: string): Promise<string> { leaves(); const x = wholeOf(visitor.get().notes).concat(partOf(id, visitor.get().notes) ?? []).find((y) => y.id === `all.${id}`); if (!x) return 'none'; useVisit.setState({ line: x.say }); return x.do(hands(new AbortController().signal, false)); },
   /** "What else can it do?": he asks for the next page of his own, and there is one. */ wants: (w: string): boolean => { const x = w.replace(/[\u2018\u2019]/g, "'"); return ELSE.test(x) && short(x, 9) && !/\b(?:no|not|don'?t|stop|enough)\b/i.test(x) && !tour.on && /^(?:his|builds|demo)$/.test(visitor.get().step) && !!comes(); },
+  /** Why it waits right now (scripts only). */ why_: (): string => JSON.stringify({ on: tour.on, parts: tour.parts, goes: tour.goes, page: tour.page, here: here(), phones: phones(), asked: his.asked(), busy: his.busy(), ordered: his.ordered(tour.part), finger: Math.round((now() - finger) / 100) / 10, part: Math.round((now() - tour.part) / 100) / 10, asks: asksHim(), speaks: speaks(), types: types(), dialog: !!document.querySelector('[role=dialog]'), loves: !!loves, him: him.at.is }),
   /** All of Kleegr goes by right now. */ goesBy: (): boolean => tour.on && !tour.want,
   /** It begins, or it goes on. `only`: these pieces, he said yes to one more thing. */
   async builds(only?: string[]): Promise<void> {

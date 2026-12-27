@@ -10,7 +10,8 @@ import { onlyYes, type Talk } from '@/assistant/talk';
 const now = () => performance.now(), talk = () => (globalThis as { klTalk?: Talk }).klTalk;
 /** So long it's his, when he says nothing more. */ export const HIS = 20_000;
 let open = -9999, fit = -9999, shows = -9999, seen = -9999, busy = -9999;
-const asked = (): boolean => { const o = Ask.offer; if (!o || Date.now() - o.at > 60_000) return false; open = now(); return true; };
+/** The question belongs to his order: it came within seconds of his word. One that a page of the show left behind waits for nobody (the show stood still for a minute behind one, Dec 27). */
+const asked = (): boolean => { const o = Ask.offer; if (!o || Date.now() - o.at > 60_000) return false; const he = talk()?.times.he; if (he !== undefined && now() - he - (Date.now() - o.at) > 20_000) return false; open = now(); return true; };
 export const his = {
   asked, /** It's at it for him, or it was a moment ago: that it's done is known a second later. */ busy: (): boolean => { if (talk()?.times.busy) busy = now(); return now() - busy < 1600; },
   /** When something was done for him last. */ last: (): number => { const t = talk(), made = t?.work.made ?? 0, looked = t?.work.looked ?? 0 /* what he asked to see is his as well: "show me the invoices" was gone half a second later (HANDS, Dec 27) */; return Math.max(t?.times.did ?? 0, made === shows ? 0 : made, looked === seen ? 0 : looked); },
