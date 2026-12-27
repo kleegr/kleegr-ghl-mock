@@ -13,7 +13,7 @@ const n = (x: number) => (Number.isNaN(x) ? undefined : Math.round(x)), told = (
 /** What came of it, in one sentence for the voice. undefined = nothing changed. A man alone loses what he'd never open, a wholesaler with fifteen people is no store with a counter (store/sized.ts, sizedAs). */
 export function makesSize(knows: Record<string, string>): string | undefined {
   const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || x.deep) return undefined; const small = useStore.getState().plan.size === 'small';
-  const t: Told = { ...told(knows), trade: knows.does, size: s.size }; if (s.size !== 'small' && (t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
+  const t: Told = { ...told(knows), trade: knows.does, size: s.size, ...(knows.things ? { what: knows.things } : s.many.key === 'jobs' ? { what: s.many.many } : {}) }; if (s.size !== 'small' && (t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
   const as = sizedAs(t); if (as.size === 'middle' || (as.size === 'small' ? small : !industryOf(x.key, 'big')?.deep)) return undefined;
   return openSized({ ...t, ...(knows.name ? { name: knows.name } : {}), runs: knows.runs, sees: knows.sees, said: (knows.hurts ?? '').replace(/ \/ /g, '. ') })?.why;
 }
