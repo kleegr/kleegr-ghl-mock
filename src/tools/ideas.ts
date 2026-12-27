@@ -14,10 +14,10 @@ const told = () => { const n = visitor.get().notes; return [...n.hurts, n.does].
 
 let last: { kind: IdeaKind; at: number } | undefined;
 /** The one for him, now, and what makes it. Looking changes nothing. */
-export function ideaFor(kind: IdeaKind, said = ''): { idea: Idea; orders: { name: string; args: Record<string, string> }[]; sees: string } | undefined {
+export function ideaFor(kind: IdeaKind, said = '', /** the same words another way: a post as a Status */ as = ''): { idea: Idea; orders: { name: string; args: Record<string, string> }[]; sees: string } | undefined {
   const idea = pickIdea(kind, said, told()); if (!idea) return undefined; const [a = ''] = idea.parts, clean = a.replace(/^\[[^\]]*\]\s*/, '');
   const sees = { automation: `a rule for his own trade gets built, "${idea.name}". It starts like this: ${clean}`, list: `a list of his own, "${idea.name}", with ${a.replace(/: [^;]+/g, '').replace(/; /g, ', ')}`, text: `one text to ${idea.name === 'all' ? 'everybody' : idea.name}, each with his own name in it: "${a}"`, email: `an email to ${idea.name === 'all' ? 'everybody' : idea.name}, "${a}"`, report: `the answer to "${idea.name}", counted from what stands in there`, form: `a form, "${idea.name}", that asks: ${a}`, post: `a post about ${idea.name}: "${a}"`, board: `a board of his own, "${idea.name}": ${a}`, field: `a new field on every customer, "${idea.name}"`, coupon: `the code ${idea.name}, ${a} off, for ${idea.parts[1]}`, dashboard: `one more dashboard, "${idea.name}", with ${a}`, page: `a web page for ${idea.name}` }[idea.kind];
-  return { idea, orders: ordersOf(idea), sees };
+  return { idea, orders: as === 'status.post' ? [{ name: as, args: { words: a, when: 'now' } }] : ordersOf(idea), sees: as === 'status.post' ? `"${a}"` : sees };
 }
 /** It was there: the next one is another one. */
 export const ideaDone = (i: Idea): void => { usedIdea(i); last = { kind: i.kind, at: Date.now() }; };
