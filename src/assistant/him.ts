@@ -225,9 +225,10 @@ class Him {
   /** Without a voice and without the thinking part it still leads the talk, with the same few questions: what he does, how many they are, what bothers him, then whether it should build. '' = that was something else. */
   private async answers(w: string, tell: (s: string) => void): Promise<boolean> {
     const t = this.t!, was = t.asked_(), known = () => visitor.get().notes, /* each question once, whatever came back */ said_ = (q: string) => t.memory.turns.some((x) => x.who === 'you' && x.text.includes(q)), next = () => { const l = openOnes(known()).filter((x) => QS[x] && !said_(QS[x])), q = this.asks_ < 3 && l.length ? (this.asks_++, QS[l[0]]) : 'Should I build it for you?'; return said_(q) ? '' : q; };
-    if (/\b(?:what am i (?:seeing|looking at)|what(?:'s| is) (?:this|that|it)(?: here)?\W*(?:$|and\b|what\b|how\b)|what do i see|what (?:do|would|can) (?:i|we) (?:need|use|do with) (?:this|that|it))/i.test(w)) { tell(`${standsHere()} ${nowHere()}`.trim()); return true; }
+    if (/\b(?:what am i (?:seeing|looking at)|what(?:'s| is) (?:this|that|it)(?: here)?\W*(?:$|and\b|what\b|how\b)|what do i see|what(?:'|\u2019)?s (?:this|that|it) (?:good )?for\b|what is (?:this|that|it) (?:good )?for\b|what (?:do|would|can) (?:i|we) (?:need|use|do with) (?:this|that|it))/i.test(w)) { tell(`${standsHere()} ${nowHere()}`.trim()); return true; }
     if (/^\W*(?:ok(?:ay)?|wow|nice|good|great|thanks?|thank you|beautiful|perfect)\b(?:[,. ]+(?:that|this|it|you|very|so|really|was|is|much|nice|good|great|thanks?|thank|a|lot|job|work))*\W*$/i.test(w)) { tell('Anytime.'); return true; }
     if (/^\W*(?:no|nope|nah|not now|no thanks?|no thank you|never ?mind)\W*$/i.test(w)) { tell('Okay. It\u2019s all yours, touch anything.'); return true; } if (/^\W*(?:yes|yeah|yep|sure)\W*$/i.test(w) && !/\?\W*$/.test(was)) { tell('Okay.'); return true; }
+    if (/\btoo (?:much|many|busy|full|complicated|big)\b|\b(?:simpler|less stuff|confus\w+|only what i need|just the basics)\b/i.test(w) && !/\b(?:cost|money|price|pay)\b/i.test(w) && /^(?:plays|asks|talks)$/.test(visitor.get().step)) { tell('Should I build it small for you, only what you need?'); return true; }
     if (/^\W*(?:please )?(?:hang up|end the call)\W*$/i.test(w)) { const r = await t.work.run('phone.hang-up', {}, new AbortController().signal); tell(plain_(r.did || r.say)); return true; }
     if (/\b(?:are you|is this|is it) (?:a )?(?:real|human|a person|a robot|an? ai|fake|made up)\b/i.test(w)) { tell('I\u2019m an AI, and the customers in here are made up. Your own Kleegr works the same way.'); return true; }
     if (/^\W*what (?:can|do) (?:you|it|kleegr) do\W*$|^\W*what else can (?:you|it|kleegr) do\W*$/i.test(w)) { tell('Whatever you would do in here yourself: call, write, book, send bills, build a rule. Tell me, or just touch.'); return true; }
@@ -270,7 +271,7 @@ class Him {
     if (this.goneAt && quiet > 2500 * k && at - this.goneAt > 8000 * k) { this.over('left'); return; } if (x.he && x.you > x.he && BYE.test(this.lastHe()) && quiet > 3000 * k) { this.over('bye'); return; }
     if (l.paper) { if (quiet > 120_000 * k) this.over('quiet'); return; } if (at - this.opened > (l.max - 75) * 1000 && at - spoke > 1200 * k) { this.log('a new line takes over'); void this.wakes(); return; }
     if (!l.sleeps && x.he > x.you && x.he !== this.askedFor && quiet > 3800 * k && (this.askedFor = x.he)) { this.log('no answer came'); l.rule(`[page] He just said: "${this.lastHe().slice(-200)}", and you said nothing. Was it for you, then answer now, in one short sentence. Was it for somebody else, stay quiet.`); return; }
-    if (quiet > 180_000 * k || at - spoke > 360_000 * k) this.over('quiet');
+    if (quiet > 100_000 * k || at - spoke > 240_000 * k) this.over('quiet');
   }
   /** Which line knows already that it's loud. */ private noisyAt = -1;
   private askedFor = 0; private was = ''; private sounded = false; private lastHe() { return [...(this.t?.memory.turns ?? [])].reverse().find((y) => y.who === 'he')?.text ?? ''; }

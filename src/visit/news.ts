@@ -4,6 +4,7 @@
  * the bill goes out; cancelled, and the hour is free. Can't it be done with this one, then his page opens and says why, never "done". Several things in one breath are for the thinking part.
  * `node scripts/check-news.mjs`.
  */
+import { one } from '@/one';
 import { clock, dayName } from '@/assistant/time';
 import { readDeed } from '@/modules/ai/deeds';
 import { dueOf } from '@/store/money';
@@ -84,5 +85,5 @@ function read_(words: string, last?: string): News | undefined {
   if (/^(?:send|write|make|give) .*\b(?:bill|invoice)\b/i.test(m)) return visit(c) ? made('done', c, '', n) : owes(c).length ? made('owes', c, '', n) : bill(c, n); if (/^(?:send|write|make|give) .*\b(?:price|quote|estimate)\b/i.test(m) && !/\d/.test(m)) return made('price', c, '', n);
   if (/^(?:move|book|put|schedule)\b/i.test(m) && !next(c)) { const y = puts(c, m, n); if (y) return y; }
   if (!/^(?:tell|text|write|let|ask|call|move|book|put|schedule|remind|message|whatsapp)\b/i.test(m)) return undefined; const d = readDeed(m.replace(/^(?:write|message|whatsapp)\b/i, 'Text'), S())?.deed; if (!d || d.to.length !== 1 || d.to[0] !== c.id) return undefined;
-  if (d.kind === 'message' && d.words) return { who: c, kind: 'message', path: '/conversations', runs: [['message.send', { who, words: d.words, ...(/^whats ?app\b/i.test(m) ? { channel: 'whatsapp' } : {}) }]], says: () => `${n} got it: "${d.words}"`, asks: 'said' }; if (d.kind === 'task' && d.words) return /^call\b/i.test(m) && !/\b(?:back|later|today|tomorrow|tonight|\w+day|morning|afternoon|evening|week|\d)\b/i.test(m) ? undefined /* "call Klein": then it calls him, now */ : made('call', c, '', n); if ((d.kind === 'move' || d.kind === 'book') && d.at) return hour(c, n, d.kind, d.at); if (d.kind === 'remind') return made('owes', c, '', n); return undefined;
+  if (d.kind === 'message' && d.words) return { who: c, kind: 'message', path: '/conversations', runs: [['message.send', { who, words: d.words, ...(/^whats ?app\b/i.test(m) ? { channel: 'whatsapp' } : {}) }]], says: () => `${n} got it: "${d.words}"`, asks: 'said' }; if (d.kind === 'task' && d.words) return /^call\b/i.test(m) && !(one ? /\b(?:later|today|tomorrow|tonight|\w+day|morning|afternoon|evening|week|\d)\b/i : /\b(?:back|later|today|tomorrow|tonight|\w+day|morning|afternoon|evening|week|\d)\b/i).test(m) ? undefined /* "call Klein": then it calls him, now */ : made('call', c, '', n); if ((d.kind === 'move' || d.kind === 'book') && d.at) return hour(c, n, d.kind, d.at); if (d.kind === 'remind') return made('owes', c, '', n); return undefined;
 }

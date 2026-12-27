@@ -62,7 +62,7 @@ if (on(2)) { // ten minutes of pressing around in silence
   const x = await start({ sounds: {} }), { l, t } = x; him.press(); await until(() => l.says.length); await wait(1500); const says = l.says.length, pages = ['/contacts', '/calendars', '/payments', '/conversations', '/opportunities', '/reporting', '/automations', '/'];
   for (let i = 0; i < 100; i++) { await press(t, `Button ${i}`, i % 3 ? undefined : pages[(i / 3) % pages.length]); await wait(5900); if (!l.on) break; }
   ok('2 not one word', l.says.length === says, l.says); ok('2 nothing was told to talk', !alone(l).length, alone(l)); ok('2 no thinking for it, so it costs nothing', !asked.length, asked.length);
-  const y = await start({ sounds: {} }); him.press(); await until(() => y.l.says.length); await wait(150_000); ok('2 quiet, and it still hears him after two and a half minutes', y.l.on && y.l.says.length === 1, y.l.says); await wait(40_000); ok('2 nobody there for three minutes: it closes without a word', !y.l.on && y.l.says.length === 1, [y.l.on, y.l.says]);
+  const y = await start({ sounds: {} }); him.press(); await until(() => y.l.says.length); await wait(85_000); ok('2 quiet, and it still hears him after a minute and a half', y.l.on && y.l.says.length === 1, y.l.says); await wait(25_000); ok('2 nobody there for 100 seconds: it closes without a word', !y.l.on && y.l.says.length === 1, [y.l.on, y.l.says]);
   him.press(); await until(() => y.l.on); await wait(4000); ok('2 pressed again: the question came once, it isn\'t asked a second time without him', y.l.says.length <= 2, y.l.says);
 }
 if (on(3)) { // his business, said: the notes, and one question at a time
