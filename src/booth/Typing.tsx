@@ -36,7 +36,7 @@ function type(k: string): void {
 }
 
 /** He presses Done twice, as people do: the keys are gone after the first, and the second mustn't hit what lay behind them (it closed the window with everything he had written). So their place stays taken for half a second more. */
-function shield(k: HTMLElement | null): void { if (!k?.parentElement) return; const c = k.cloneNode(false) as HTMLElement; c.style.height = `${k.offsetHeight}px`; c.style.opacity = '0'; c.setAttribute('aria-hidden', 'true'); c.setAttribute('data-shield', ''); k.parentElement.append(c); setTimeout(() => c.remove(), 500); }
+function shield(k: HTMLElement | null): void { if (!k?.parentElement) return; const c = k.cloneNode(false) as HTMLElement; c.style.minHeight = `${k.offsetHeight}px`; c.style.opacity = '0'; c.setAttribute('aria-hidden', 'true'); c.setAttribute('data-shield', ''); k.parentElement.append(c); setTimeout(() => c.remove(), 500); }
 
 const active = () => fieldOf(document.activeElement);
 /** The last few letters before the cursor, and what stands behind it: the line above the keys is only that long. */

@@ -2,6 +2,7 @@
  * HOW THE REAL PAGE BUILDS ITSELF (Chaim, Dec 27: "The real Kleegr screens filling up by themselves, that's for sure"). Nothing here is drawn beside it: the page with everything on it stands there, its parts
  * are kept back (`veil`: a mark on <html>, build.css hides what has no `data-bwin` yet) and come one after another. The data is never touched for it. Whoever is cut in the middle calls `bare`: all of it stands there.
  */
+import { one as one_ } from '@/one';
 export const all = (s: string, on: ParentNode | null | undefined = document): HTMLElement[] => (on ? [...on.querySelectorAll<HTMLElement>(s)] : []);
 export const one = (s: string, on: ParentNode | null | undefined = document): HTMLElement | undefined => all(s, on)[0];
 const root = () => document.documentElement;
@@ -49,5 +50,5 @@ export function empty(e: HTMLElement | undefined): void {
   held.set(e, l); put(l, 0); ends.push(() => { if (held.delete(e)) put(l, 1); });
 }
 export function counts(e: HTMLElement | undefined, ms: number, at = 0): void {
-  const l = e && held.get(e); if (!e || !l) return; const t0 = performance.now() + at, step = () => { if (held.get(e) !== l) return; const p = Math.min(1, Math.max(0, (performance.now() - t0) / ms)); put(l, 1 - (1 - p) ** 2); if (p < 1) requestAnimationFrame(step); else held.delete(e); }; requestAnimationFrame(step);
+  const l = e && held.get(e); if (!e || !l) return; if (one_) { /* the quiet page: a number that still runs looks like a wrong one (main chat, Dec 27: $793K, and a minute later $834K) */ setTimeout(() => { if (held.get(e) === l) { put(l, 1); held.delete(e); } }, at); return; } const t0 = performance.now() + at, step = () => { if (held.get(e) !== l) return; const p = Math.min(1, Math.max(0, (performance.now() - t0) / ms)); put(l, 1 - (1 - p) ** 2); if (p < 1) requestAnimationFrame(step); else held.delete(e); }; requestAnimationFrame(step);
 }

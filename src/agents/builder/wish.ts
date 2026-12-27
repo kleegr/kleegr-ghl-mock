@@ -4,7 +4,7 @@
  */
 import { visitor } from '../index';
 import type { Choice } from './decide';
-import { fitsWord, stems } from './decide';
+import { fitsWord, stems, troubles } from './decide';
 
 const ASKS = /\?\s*$|^\W*(?:(?:ok(?:ay)?|so|and|but|well)[\s,]+)*(?:can|could|does|do|did|how|what|when|where|why|who|is|are|should|show|open|send|call|write|text|move|book)\b/i;
 const NO = /^\W*(?:(?:no|nah|nope|ok(?:ay)?|so|and|but|well|also|please|then)[\s,.]+)*(?:(?:i|we) (?:really |also )?(?:don['\u2019]?t|do not|won['\u2019]?t|never) (?:really )?(?:need|want|use|have|like)\b|without\b|take (?:out|away|off)\b|remove\b|leave out\b|skip\b|forget (?:about )?\b|not (?:the|this|that)\b|no\b)/i;
@@ -12,7 +12,7 @@ const YES = /^\W*(?:(?:yes|yeah|yep|sure|ok(?:ay)?|please|also|and|good|nice)[\s
 const ALL = /^\W*(?:(?:yes|yeah|sure|ok(?:ay)?|please|i|we|want|need|take|give me|add|do|build)[\s,.]+)*(?:all(?: of (?:them|it|that|these|this))?|everything|all (?:four|three|five)|both)\W*$/i, NONE = /^\W*(?:no[\s,.]+)?(?:none(?: of (?:them|it|that|these|this))?|nothing(?: else| of (?:that|this))?|i don['\u2019]?t need any(?: of (?:them|it|that|these|this))?)\W*$/i;
 const BARE_YES = /^\W*(?:(?:yes|yeah|yep|sure|ok(?:ay)?|please|do it|i want (?:it|that)|that too|add (?:it|that))[\s,.!]*)+$/i, BARE_NO = /^\W*(?:(?:no|nope|nah|not that|thanks?|thank you|not now|i don['\u2019]?t need (?:it|that|this))[\s,.!]*)+$/i, FILLS = new Set('yes yeah sure okay please also add put give build make thing thinks part one stuff really nice good without take out away remove leave skip forget use like would let whole'.split(' '));
 
-let choices: () => { ideas: Choice[]; here: Choice[]; /** Everything a business like his can get. */ all: Choice[] } = () => ({ ideas: [], here: [], all: [] }), was = '', at = -1e9, said = '';
+let choices: () => { ideas: Choice[]; here: Choice[]; /** Everything a business like his can get. */ all: Choice[]; /** What gets built, thought through this second. */ now?: () => Choice[] } = () => ({ ideas: [], here: [], all: [] }), was = '', at = -1e9, said = '';
 export const wishesFrom = (f: typeof choices): void => { choices = f; };
 /** The one he means, and nothing in his sentence is about something else. */
 function which(w: string, l: Choice[], extra: number): Choice | undefined {
@@ -26,5 +26,10 @@ export function wish(words: string, asked = false): string {
   if (v.step === 'his' && shown.length && !asked) { if (BARE_YES.test(w)) return good([shown[0]]); if (BARE_NO.test(w)) { visitor.answers(shown[0].id, false); return out('OK, without that.'); } }
   if (NO.test(w)) { const stands = here.filter((c) => c.kind !== 'inbox'), c = which(w, [...ideas, ...stands], 0); if (!c) return ''; const built = v.pieces.some((p) => p.id === c.id && p.state !== 'waits'); visitor.answers(c.id, false); /* "no payments" means every kind of them */ if (stems(w).filter((x) => !FILLS.has(x)).length < 2) all.filter((x) => x.id !== c.id && x.kind !== 'inbox' && fitsWord(x, w) && !v.pieces.some((p) => p.id === x.id && p.state !== 'waits')).forEach((x) => visitor.answers(x.id, false)); return out(built ? 'OK, I\'m taking it out.' : 'OK, without that.'); }
   if (YES.test(w)) { const c = which(w, ideas, SAID_YES.test(w) ? 1 : 0) ?? which(w, all.filter((x) => !here.some((y) => y.id === x.id)), 0); if (c) return good([c]); } return '';
+}
+/** He told what bothers him, and that's no order: nothing "came through or not", it's heard, and it goes into his Kleegr. Says which piece is for it, so that he hears that he was understood. '' = it's something else. */
+export function bothers(words: string): string {
+  const v = visitor.get(), w = words.trim().replace(/[.!]+$/, ''); if (!w || !/^(?:asks|talks)$/.test(v.step) || !v.notes.does) return ''; const low = w.toLowerCase(), about = (t?: string) => { const x = t?.toLowerCase().replace(/[.!]+$/, ''); return !!x && x.length > 8 && (low.includes(x) || x.includes(low)); };
+  if (!troubles(v.notes).some(about)) return ''; const l = choices(), c = (l.now?.() ?? l.here).find((x) => about(x.because)); return c ? `I got that. ${c.kind === 'inbox' ? 'It all comes into one inbox, so nothing gets lost.' : `"${c.idea.name}" is for that, and it goes in.`}` : 'I got that. I keep it in mind when I build yours.';
 }
 if (typeof window !== 'undefined') Object.assign(window, { klWish: wish });
