@@ -16,6 +16,7 @@ import { useStage } from '@/shows/stage';
 import { useStore } from '@/store/useStore';
 import { once } from './once';
 import { one } from '@/one';
+import { stays } from '@/agents/small';
 
 /** Units: 1080 is the whole width of the glass. */
 export interface Room { W: 1080; H: number; /** Where Kleegr stands, or would stand. */ kleegr: { x: number; y: number; w: number; h: number }; /** Nothing to press lower than this. */ last: number; phone: boolean; /** A computer. */ wide: boolean; /** One unit in pixels, and where unit 0 is. For what's drawn over the whole glass in pixels. */ k: number; x: number }
@@ -39,7 +40,7 @@ const IS: Record<string, Is> = { rest: 'rest', greets: 'greets', opens: 'thinks'
 /** What he writes or presses: the act stands still for it. Was it the answer to what the act just asked, and nobody hears it, then that's all it is. */
 const replies = (w: string): boolean => { const l = useDirector.getState().ask?.answers ?? [], x = w.trim().toLowerCase(); return l.some((a) => a.toLowerCase() === x) || (x.split(/\s+/).length <= 5 && !/[?]|^(?:show|open|what|how|can|could|does|do|is|are|who|where|when|why|let|make|build|send|add|call|text|book|stop|skip|go)\b/.test(x)); };
 /** The one page: whether whoever stands there now said or wrote something yet. Before that nothing of its own words stands there. */
-const began = { of: -1 }, speaks = () => { began.of = useStore.getState().visitor; }, spoken = () => began.of === useStore.getState().visitor;
+const began = { of: -1 }, speaks = () => { began.of = useStore.getState().visitor; }, spoken = () => began.of === useStore.getState().visitor || stays.is() /* his own Kleegr was opened meanwhile: he's still the same one */;
 const asks = (w: string): void => { speaks(); if (useDirector.getState().state === 'asks' && replies(w)) { director.answer(w); if (!him.talks || him.at.is === 'mute') return; } ears.his(); say(w); };
 const num = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0;
 const room = (): Room => { const k = num('--fr-k') || 1, H = innerHeight / k; return { W: 1080, H, kleegr: { x: num('--fr-bx') - num('--fr-x'), y: num('--fr-page-y'), w: num('--fr-w'), h: num('--fr-page-h') }, last: SYS.phone ? H - 40 : SYS.wide ? H - 20 : Math.min(H - 40, 1700), phone: SYS.phone, wide: SYS.wide, k, x: num('--fr-x') }; };

@@ -41,9 +41,9 @@ export interface Person { id: string; /** "Malky" */ name: string; /** "the secr
 export interface Scene { id: string; /** Whose screen it happens on. */ who: string; /** Who sees something new because of it. */ sees: string[]; /** One short sentence, for him. */ say: string; do(h: Hands): Promise<string> }
 export interface Demo { /** "Mrs. Weiss wants a new kitchen" */ title: string; people: Person[]; scenes: Scene[] }
 
-export interface Visitor { step: Step; notes: Notes; /** Goes up with every change of the notes. */ rev: number; pieces: Piece[]; ideas: Idea[]; demo: Demo | null; /** Something stands still because he talked or pressed: only his "go on" goes on. */ held: boolean }
+export interface Visitor { step: Step; notes: Notes; /** Goes up with every change of the notes. */ rev: number; pieces: Piece[]; ideas: Idea[]; demo: Demo | null; /** Something stands still because he talked or pressed: only his "go on" goes on. */ held: boolean; /** TALK: the question that's open right now, before the building ("What do you sell?"). '' = none. As long as one is, nothing else asks for his finger: only [Skip]. */ asks: string }
 const NOBODY: Notes = { does: '', trade: '', name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], said: [] };
-const empty = (): Visitor => ({ step: 'plays', notes: { ...NOBODY }, rev: 0, pieces: [], ideas: [], demo: null, held: false });
+const empty = (): Visitor => ({ step: 'plays', notes: { ...NOBODY }, rev: 0, pieces: [], ideas: [], demo: null, held: false, asks: '' });
 export const useVisitor = create<Visitor>()(empty);
 const set = useVisitor.setState, get = useVisitor.getState;
 
@@ -51,6 +51,8 @@ export const visitor = {
   get: (): Visitor => get(),
   /** TALK: something new about him. Lists are added to, never doubled. */
   note(p: Partial<Omit<Notes, 'said'>>): void { const n = get().notes, add = (a: string[], b?: string[]) => [...a, ...(b ?? []).filter((x) => x.trim() && !a.some((y) => y.toLowerCase() === x.toLowerCase()))]; set((s) => ({ rev: s.rev + 1, notes: { ...n, ...p, size: { ...n.size, ...p.size }, people: [...n.people, ...(p.people ?? []).filter((x) => !n.people.some((y) => y.role === x.role && y.name === x.name))], today: add(n.today, p.today), hurts: add(n.hurts, p.hurts), yes: add(n.yes, p.yes), no: add(n.no, p.no) } })); },
+  /** TALK: it asks him this now; '' when he answered or skipped it. */
+  asks(q: string): void { if (get().asks !== q) set({ asks: q }); },
   /** TALK: a sentence that was said. Nobody starts anew for it. */
   said(who: 'he' | 'you', text: string): void { set((s) => ({ notes: { ...s.notes, said: [...s.notes.said, { who, text }].slice(-30) } })); },
   /** BUILDER: the whole list anew, as often as it likes. What stands there already, or is being built, stays as it is. */
