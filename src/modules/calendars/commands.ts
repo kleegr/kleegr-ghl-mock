@@ -18,6 +18,7 @@ import { byUser, ruled } from '@/assistant/which';
 import { ahead, days } from '@/tools/which';
 import { colorOf } from '@/modules/sites/builder';
 import { booking } from './more/commands';
+import { asked } from './asked.commands';
 
 const str = (v: unknown) => String(v ?? '').trim();
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -109,4 +110,5 @@ export const commands: Command[] = [
     set: { name: ['', (v) => ({ name: Big(v) })], minutes: ['how long one takes', (v) => { const n = num(v); if (!n) throw new Problem('How many minutes?'); return { minutes: Math.min(480, Math.max(5, /hour/i.test(v) ? n * 60 : n)) }; }], on: ['yes = people can book it, no = switched off', (v) => ({ off: !yes(v) })], color: ['', (v) => ({ color: colorOf(v) ?? '#155eef' })], about: ['what stands under its name on the booking page', (v) => ({ about: v })], online: ['yes = it stands on the booking page', (v) => ({ online: yes(v) })] },
     copy: (c, x, name) => { const { id: _, ...y } = x; void _; return c.store().addCalendar({ ...y, name: name || `${x.name} (copy)` }); } }),
   ...booking,
+  ...asked,
 ];
