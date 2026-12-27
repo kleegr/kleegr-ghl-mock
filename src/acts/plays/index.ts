@@ -7,7 +7,7 @@
 import type { Act, Ctx, Stop } from '@/director/types';
 import { useWa } from '@/modules/whatsapp/app/state';
 import { SYS } from '@/frame/parts';
-import { useCall } from '@/people/call';
+import { dropCall, useCall } from '@/people/call';
 import { useStore } from '@/store/useStore';
 import { near as mark, useNear } from '@/canvas/near';
 import { usePost } from '@/modules/marketing/Social';
@@ -80,6 +80,6 @@ export const act: Act = { id: 'idle', title: 'Nobody there', loop: true,
   begins(c) { keeps(); delete c.keep.round; pane.on(); pane.says(''); pane.covers(true); glide.whole(); }, stops: () => ALL.map((m, i) => moment(m, !i)),
   /** Somebody is there, in the middle of it: what stands on the page stays, it's his now. */
   ends() {
-    const e = typeof event === 'object' && event?.type === 'pointerdown' ? event : undefined; /* his finger is on the call: it's a real one from now on, and what he pressed on it happens */ if ((e?.target as Element | undefined)?.closest?.('[data-tour="phone.call"]')) useCall.setState((s) => (s.call ? { call: { ...s.call, id: `call_${Date.now()}` } } : {}));
+    const e = typeof event === 'object' && event?.type === 'pointerdown' ? event : undefined; /* his finger is on the call: it's a real one from now on, and what he pressed on it happens */ if ((e?.target as Element | undefined)?.closest?.('[data-tour="phone.call"]')) useCall.setState((s) => (s.call ? { call: { ...s.call, id: `call_${Date.now()}` } } : {})); else dropCall(); /* else it's gone at once: "Call ended" lay over his second press for a second */
     letGo(); bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); pane.goes(); glide.leaves((e?.target as Element | undefined) ?? null, pane.off);
   } };
