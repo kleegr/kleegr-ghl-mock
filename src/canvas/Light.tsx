@@ -17,6 +17,7 @@ const HOLD = 2600, WAY = 180, STAYS = 5200, /** The line stands so far around it
 interface Box { x: number; y: number; w: number; h: number }
 /** What can be seen of it: a list cuts off what lies below its edge. In the page's own points. */
 function seen(e: Element): Box | null {
+  const open = [...document.querySelectorAll('[data-shell] [role="dialog"][aria-modal="true"]')].pop(); if (open && !open.contains(e) && !e.contains(open) && !e.closest('[role="menu"],[role="listbox"]')) return null; /* it lies behind an open window: no line on top of that */
   const r = e.getBoundingClientRect(); let L = r.left - GAP, T = r.top - GAP, R = r.right + GAP, B = r.bottom + GAP;
   for (let p = e.parentElement; p; p = p.parentElement) { const s = p === shell() || p.tagName === 'MAIN' || p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1 ? getComputedStyle(p) : null; if (s && (p === shell() || /auto|scroll|hidden|clip/.test(s.overflowX + s.overflowY))) { const q = p.getBoundingClientRect(); L = Math.max(L, q.left + 2); T = Math.max(T, q.top + 2); R = Math.min(R, q.right - 2); B = Math.min(B, q.bottom - 2); } if (p === shell()) break; }
   const w = R - L, h = B - T; return w < 12 || h < 12 || w * h > SYS.W * SYS.H * 0.62 /* a line around everything points at nothing */ ? null : { x: L, y: T, w, h };
