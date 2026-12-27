@@ -29,8 +29,8 @@ const pad = (x: number) => String(x).padStart(6, '0');
 /** What each kind of person of a trade wants, in his own words. */
 export const wantsOf = (kit?: string) => industryOf(kit)?.kit(whenFrom(Date.now())).wants;
 
-export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoData {
-  const trade = industryOf(plan.kit); if (!trade) return d;
+export function dress(d: DemoData, plan: BusinessPlan): DemoData {
+  const trade = industryOf(plan.kit, plan.size ?? ''); if (!trade) return d;
   if (plan.kit === 'solo-contractor') d = { ...d, users: d.users.map((u) => (u.isCurrentUser ? { ...u, field: true } : u)), areas: d.areas.map((a) => (a.userIds.length ? a : { ...a, userIds: d.users.filter((u) => u.isCurrentUser).map((u) => u.id) })) }; // one man alone goes out himself: his day stands on the schedule, and he drives to every town
   const now = Date.now(), today = startOfDay(now), when = whenFrom(now), k = trade.kit(when), me = d.account; if (k.jobs) d = { ...d, products: d.products.map((p) => ((p.minutes ?? 0) > 540 ? { ...p, minutes: 480 } : p)) }; // a foundation takes days, and it starts with one whole day: longer than a day never fits anywhere
   const C = (first: string) => d.contacts[P(first)], id = (first: string) => C(first).id, whole = (first: string) => `${C(first).firstName} ${C(first).lastName}`;
@@ -84,7 +84,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     const fields = l.fields.map((f, j) => ({ ...f, ...(own.fields[j]?.sum ? { sum: own.fields[j].sum } : {}) })), tell = own.tell && fields.find((f) => f.name === own.tell!.field);
     return { ...l, fields, ...(tell ? { tell: { fieldId: tell.id, days: own.tell!.days, to: own.tell!.to, text: own.tell!.text } } : {}) };
   });
-  const rowId = (tie?: string) => { const [many, first] = (tie ?? '').split('/'), l = lists.find((x) => x.many === many); return l?.rows.find((r) => String(r.values[l.fields[0].id]) === first)?.id; };
+  const rowId = (tie?: string) => { const [many, first] = (tie ?? '').split('/'), l = lists.find((x) => x.many === many); return first?.startsWith('#') ? l?.rows[Number(first.slice(1))]?.id : l?.rows.find((r) => String(r.values[l.fields[0].id]) === first)?.id; };
 
   // ── the boards ─────────────────────────────────────────────────────────
   const pipelines: Pipeline[] = [], opportunities: Opportunity[] = [];
@@ -149,7 +149,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
       const start = +new Date(x.startTime), end = +new Date(x.endTime ?? x.startTime); if (visits.some((v) => jobOf.get(v.jobId) === x.contactId && Math.abs(+new Date(v.start) - start) < 14 * HOUR) || !free(x.userId!, start, end)) return;
       const p = serviceFor(x.title), j = add(x.title.split(', ')[0], x.contactId, Math.min(+new Date(x.createdAt ?? x.startTime), start - HOUR), start, end, x.userId!, [{ name: p?.name ?? x.title, qty: 1, rate: /inspect/i.test(x.title) ? 0 : p?.price ?? 0, ...(p ? { productId: p.id } : {}) }], x.status !== 'no_show' && (end < now - 2 * DAY || (end < now && /inspect/i.test(x.title))) ? { closed: true } : {}, x.status === 'no_show' ? 'noshow' : undefined); jobOf.set(j.id, x.contactId);
     });
-    invoices.filter((v) => !v.recurring && v.status !== 'draft' && !/half|third|deposit|to start|first payment|\brent\b|management/i.test(`${v.name} ${v.lineItems[0]?.name}`)).forEach((v, i) => {
+    if (!trade.exact) invoices.filter((v) => !v.recurring && v.status !== 'draft' && !/half|third|deposit|to start|first payment|\brent\b|management/i.test(`${v.name} ${v.lineItems[0]?.name}`)).forEach((v, i) => {
       const name = v.lineItems[0]?.name ?? '', mine = jobs.filter((j) => j.contactId === v.contactId && !j.invoiceIds.length && visits.some((y) => y.jobId === j.id && +new Date(y.start) < now && Math.abs(+new Date(y.start) - +new Date(v.issuedAt)) < 6 * DAY)), who = [...goesOut][i % Math.max(1, goesOut.size)] ?? user(0), then = startOfDay(weekday(+new Date(v.issuedAt) - DAY)), start = [540, 630, 480, 660, 420].map((m) => at(then, m)).find((t) => free(who, t, t + 80 * MIN));
       const j = mine.find((x) => x.lines.some((l) => l.name === name)) ?? (serviceFor(name) && start && v.total < 12000 ? add(name, v.contactId, start - 2 * DAY, start, start + 80 * MIN, who, v.lineItems.map((l) => ({ name: l.name, qty: l.qty, rate: l.unitPrice, ...(l.productId ? { productId: l.productId } : {}) })), { closed: true }) : undefined);
       if (j) { v.jobId = j.id; j.invoiceIds.push(v.id); }
@@ -157,7 +157,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     // A day out there is full: whoever goes out has his next house, at whatever hour somebody looks. Short work, for people who were customers before.
     const short = services.filter((x) => x.price > 0 && x.price <= 900 && (x.minutes ?? 60) <= 120 && (x.minutes ?? 60) >= 30 && !/plan|month|year|deposit|plus|\bfee\b|application/i.test(x.name)), today = startOfDay(now), last = new Date(now).getDay() === 5 ? 780 : Math.min(1230, Math.max(1050, minuteOf(now) + 170)), seen = new Set(visits.filter((v) => Math.abs(+new Date(v.start) - now) < 3 * DAY).map((v) => jobOf.get(v.jobId) ?? jobs.find((j) => j.id === v.jobId)?.contactId));
     const known = Array.from(new Set([...invoices.map((v) => v.contactId), ...estimates.map((v) => v.contactId), ...jobs.map((j) => j.contactId)])).filter((c) => !seen.has(c)); let turn = 0;
-    if (short.length > 2 && new Date(now).getDay() !== 6) [...goesOut].forEach((who, w) => {
+    if (!trade.exact && short.length > 2 && new Date(now).getDay() !== 6) [...goesOut].forEach((who, w) => {
       const now0 = minuteOf(now), late = now0 > 900; if (late && w > 1 && now0 > 1050) return; // in the evening two of them are still out
       for (let m = late ? Math.floor((now0 - 330) / 15) * 15 + w * 30 : 480 + w * 30, left = late ? 4 : 3; m < last && left && known.length;) {
         const p = short[turn % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(today, m); if (m + len > (last === 780 ? 780 : last + 30) || !free(who, start - 25 * MIN, start + (len + 25) * MIN)) { m += 15; continue; }
@@ -165,7 +165,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
       }
     });
     // The days before today were full too, so the hours of a week look like a week.
-    if (short.length) for (let b = 1, full = 0; full < 7 && b < 12; b++) {
+    if (!trade.exact && short.length) for (let b = 1, full = 0; full < 7 && b < 12; b++) {
       const t = addDays(today, -b), wd = new Date(t).getDay(); if (wd === 6) continue; full++; const slots = wd === 5 ? [540, 660] : [495, 615, 780, 900];
       [...goesOut].forEach((who, w) => slots.forEach((m, i) => {
         const p = short[(b * 5 + w * 3 + i) % short.length], len = Math.ceil((p.minutes ?? 60) / 15) * 15, start = at(t, m + w * 15); if ((b + w + i) % 6 === 0 || (wd === 5 && m + w * 15 + len > 780) || !free(who, start - 10 * MIN, start + (len + 10) * MIN)) return;
@@ -175,7 +175,7 @@ export function dress(d: DemoData, plan: BusinessPlan & { kit?: string }): DemoD
     // The next whole working day one of them drives all over the place, the way a day looks when jobs go in as the phone rings: for that day the shortest way is worth something.
     const small = services.filter((x) => x.price <= 900 && (x.minutes ?? 60) <= 90 && (x.minutes ?? 60) >= 30 && !/plan|month|year|deposit|plus|\bfee\b|application/i.test(x.name)), ahead = [1, 2, 3, 4, 5, 6].map((n) => addDays(today, n)).filter((t) => new Date(t).getDay() < 5).slice(0, 3);
     const spot = (c?: string) => contacts.find((x) => x.id === c)?.spot, of = (who: string, t: number) => visits.filter((v) => v.userIds.includes(who) && startOfDay(+new Date(v.start)) === t), crossing = ahead.flatMap((next, k) => [...goesOut].map((who, i) => ({ who, next, n: of(who, next).length, i: (of(who, next).some((v) => +new Date(v.end) - +new Date(v.start) > 3 * HOUR) ? 9 : of(who, next).length > 2 ? 3 : 0) + k * 1.2 + ((i + 1) % goesOut.size) / 10 }))).sort((a, b) => a.n + a.i - b.n - b.i)[0];
-    if (small.length && crossing && crossing.n < 4) {
+    if (!trade.exact && small.length && crossing && crossing.n < 4) {
       const { who, next } = crossing, home = d.users.find((u) => u.id === who)?.home, busy = new Set(visits.filter((v) => +new Date(v.start) > now - DAY).map((v) => jobOf.get(v.jobId) ?? jobs.find((j) => j.id === v.jobId)?.contactId)), can = [...known, ...payers.map((c) => c.id)].filter((c, i, l) => !busy.has(c) && l.indexOf(c) === i && !contacts.find((x) => x.id === c)?.dnd); let n = crossing.n, was = home; const round = [home, ...of(who, next).map((v) => spot(jobs.find((j) => j.id === v.jobId)?.contactId))].filter((p): p is { x: number; y: number } => !!p); // no two of them on top of each other
       for (const m of [540, 675, 810, 945]) {
         const mine = of(who, next).find((v) => +new Date(v.end) > at(next, m - 30) && +new Date(v.start) < at(next, m + 120)); if (mine) { was = spot(jobs.find((j) => j.id === mine.jobId)?.contactId) ?? was; continue; } if (n > 3) break;

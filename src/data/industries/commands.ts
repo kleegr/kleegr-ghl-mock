@@ -7,6 +7,7 @@ import { useLive, writes } from '@/people/live';
 import { given } from '@/store/ai';
 import { landed } from '@/power/air';
 import { remembers } from '@/power/remember';
+import { openSized } from '@/store/sized';
 import type { Contact } from '@/types';
 
 const str = (v: unknown) => String(v ?? '').trim(), wait = (ms: number, s: AbortSignal) => new Promise<void>((ok) => { if (s.aborted || !people.pace) return ok(); const t = setTimeout(ok, ms * people.pace); s.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); });
@@ -33,5 +34,10 @@ export const commands: Command[] = [
         await landed(c.signal);
       } finally { setTimeout(() => given.delete(p.id), 400); }
       const last = parted(lines[lines.length - 1]).words.replace(/^>\s*/, ''); return { did: `${fullName(p)} and the AI wrote back and forth, ${lines.length} lines, the last one: "${last.slice(0, 120)}"`, point: { text: last.slice(0, 60) } };
+    } },
+  { name: 'business.size', does: 'makes his Kleegr as big as he really is, once he said how many people, places or jobs at once: a man alone gets little, a company with many projects, stores or people gets the records it really has (projects with subs, changes and payments by stage; stores with departments, wholesale and returns), several boards, approvals, who sees what, and a page with numbers for the boss. It starts his Kleegr new in that size, so do it before anything gets built in it', needs: { 'people?': 'how many work there, a number', 'places?': 'how many stores, offices, buildings', 'jobs?': 'how many projects, orders or loans at once', 'does?': 'his trade, when nothing is open yet', 'name?': 'the name of his business', 'runs?': 'what he runs it on today, his words', 'sees?': 'who has to see what or say yes, his words', 'said?': 'what gets lost or bothers him, his words' }, screen: '/',
+    async run(a) {
+      const n = (v: unknown) => { const m = str(v).replace(/,/g, '').match(/\d+/); return m ? Number(m[0]) : /\b(?:just|only) me|myself|alone\b/i.test(str(v)) ? 1 : undefined; }, r = openSized({ does: str(a.does) || undefined, name: str(a.name) || undefined, people: n(a.people), places: n(a.places), jobs: n(a.jobs), runs: str(a.runs), sees: str(a.sees), said: str(a.said) }); if (!r) throw new Problem('What does he do? First his trade.');
+      return { did: `his Kleegr stands there ${{ small: 'small and simple', middle: 'the size of his company', big: 'big, with everything a company like that runs on' }[r.size]}. ${r.why}${r.parts.length ? ` There now: ${r.parts.slice(0, 6).map((p) => p.name).join(', ')}.` : ''} ${r.left}`, made: r.parts.slice(0, 6).map((p) => ({ say: p.name, path: p.page, id: p.from })) };
     } },
 ];
