@@ -5,7 +5,7 @@ const p = await page('/marketing/email?tab=ads', { counted: '@/store/mailing' })
 const step = async (w, f) => { try { await f(); } catch (e) { wrong.push(`${w}: ${String(e.message).slice(0, 260)}`); } }, btn = (box, re) => [...p.find(box).querySelectorAll('button')].find((b) => re.test(b.textContent) || re.test(b.getAttribute('aria-label') ?? ''));
 const D = Date; let ahead = 0; const now = D.now.bind(D); class Later extends D { constructor(...a) { if (a.length) super(...a); else super(now() + ahead); } static now() { return now() + ahead; } } globalThis.Date = Later;
 const skip = async (ms, k = 6) => { for (let i = 0; i < k; i++) { ahead += ms / k; await p.do(() => S().tick()); } }, monday = async () => { while ([5, 6].includes(new Date().getDay()) || new Date().getHours() !== 10) { ahead += 36e5; } await p.do(() => S().tick()); };
-for (const key of process.argv[2] ? [process.argv[2]] : ['home-services', 'retail', 'legal']) {
+for (const key of process.argv[2] ? [process.argv[2]] : ['home-services', 'retail', 'law-firm']) {
   await p.openIndustry(key); await monday(); const at = (w) => `${key}, ${w}`;
   await step(at('an ad'), async () => {
     await p.go('/contacts'); await p.go('/marketing/email?tab=ads'); await p.press('New ad'); await p.press(btn('ad.room', /Facebook$/)); await p.press('Write it with AI'); await p.type('Headline', 'Come and see'); await p.type('Miles around', '30'); await p.type(p.find('ad.room') ? 'Money a day' : '', '50'); ok(at('the picture of it'), p.find('ad.view').textContent.includes('Come and see') && p.find('ad.view').textContent.includes('Sponsored')); await p.press('Start it');

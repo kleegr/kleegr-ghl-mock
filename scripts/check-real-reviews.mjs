@@ -2,7 +2,7 @@
 /** Reviews from the first ask to the answer: who was asked lately isn't asked again, he opens it, some write, the rest is reminded, the AI answers after its wait as the settings say, a bad one waits for a person, a good one becomes a post, and it stands in the widget. */
 import { end, ok } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
-const p = await page('/reputation?tab=requests'), S = () => p.useStore.getState(), T = process.argv.slice(2).length ? process.argv.slice(2) : ['home-services', 'medical-dental', 'legal'];
+const p = await page('/reputation?tab=requests'), S = () => p.useStore.getState(), T = process.argv.slice(2).length ? process.argv.slice(2) : ['home-services', 'medical-dental', 'law-firm'];
 const words = (t) => { const e = p.find(t); return e ? p.words(e) : ''; }, real = Date.now; let ahead = 0; Date.now = () => real() + ahead; const later = async (ms) => { ahead += ms; await p.do(() => S().tick()); await p.wait(5); };
 for (const k of T) {
   await p.do(() => p.openIndustry(k)); await p.go('/reputation?tab=requests'); const asked = new Set(S().reviewRequests.map((r) => r.contactId)), r0 = S().reviews.length, had = new Set(S().reviews.map((r) => r.id));
