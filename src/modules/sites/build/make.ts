@@ -1,0 +1,7 @@
+/** A funnel out of a few words: the page with the form, and the thank you behind it. The button "Build with AI" and the assistant make it the same way. */
+import type { Funnel } from '@/data/office-more';
+import { newId, nowIso } from '@/store/base';
+import { useStore } from '@/store/useStore';
+import { pageFrom } from '../builder';
+
+export const makeFunnel = (words: string, name?: string): Funnel => { const s = useStore.getState(), x = pageFrom(words, s.account, s.products, s.forms), page = (n: string, blocks: Parameters<typeof s.addPage>[0]['blocks']) => { const p = s.addPage({ name: n, blocks, color: x.color, dark: x.dark }); s.changePage(p.id, { published: true }); return p; }, title = name?.trim() || (words ? x.name : 'New funnel'), one = page(title, x.blocks.some((b) => b.kind === 'form') ? x.blocks.filter((b) => b.kind !== 'booking') : [...x.blocks.slice(0, 2), { kind: 'form', title: 'Ask for a price', formId: s.forms[0]?.id }, ...x.blocks.slice(2)]), two = page(`${title}, thank you`, [{ kind: 'top', title: 'Thank you!', text: 'We got it. You hear from us today. If you like, pick a time right away.', button: 'Pick a time' }, { kind: 'reviews', title: 'What people say' }, { kind: 'foot' }]); return s.addTo('funnels', { name: title, at: nowIso(), steps: [{ id: newId('fs'), name: 'Opt-in', pageId: one.id, in: [] }, { id: newId('fs'), name: 'Thank you', pageId: two.id, in: [] }] }); };
