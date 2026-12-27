@@ -1,4 +1,4 @@
-/** What opens when somebody taps his link: his own demonstration, exactly as he left it at the show. His company's name on top, his picture beside it when he said yes to one, and under it all of it is his to touch. */
+/** What opens when somebody taps his link: his own demonstration, exactly as he left it at the show. His company's name on top, and under it all of it is his to touch. */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Loader2, X } from 'lucide-react';
@@ -43,7 +43,6 @@ export function HomeBar() {
   const shut = useHome((s) => s.shut), tiny = useShell((s) => s.tiny), on = offerOn(); if (!look) return null;
   return (
     <div data-tour="mine.bar" className="flex shrink-0 items-center gap-5 bg-[#7a2ff0] px-4 py-2 text-white">
-      {look.face && <img src={look.face} alt="" className="-my-0.5 -mr-2 h-9 w-9 shrink-0 rounded-full border-2 border-white/80 object-cover" />}
       <p className="min-w-0 flex-1 truncate text-sm"><b className="font-semibold">{name}</b><span className={cx(tiny && shut && 'hidden')}>, your own Kleegr{tiny || on ? '' : '. At your free demo you talk to it yourself.'}</span></p>
       {on && !tiny && <p data-tour="mine.offer" className="shrink-0 text-right"><Offer big="text-sm" small="text-[11px]" /></p>}
       {(!tiny || !on || shut) && <a href={SHOW} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-semibold text-[#6420cf]">{on && !tiny ? 'Book it' : 'Book your free demo'}<ArrowRight size={15} /></a>}

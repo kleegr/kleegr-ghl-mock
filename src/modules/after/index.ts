@@ -4,7 +4,6 @@
  *   what he told and the talk itself comes from the LEARNER (agents/learn), his Kleegr as he left it from mine/look.ts, the pictures from the camera (src/see) over these three:
  *     After.picture(blob, 'talk' | 'smile' | 'badge')   JPEG, longest side 1000 at most. As often as there's a better one: the newest four of him stay, and the newest two of his badge
  *     After.badge({ name, company, words })             what stands on his badge, only what's really there
- *     After.face(blob)                                  one square picture of him, about 200 x 200: it stands on top of his own demonstration
  * Pictures come only after his yes, that's the camera's side. All of it stays in this page's memory until he's gone. "Don't save", or a child: thrown away in the same second, and nothing goes out.
  * It goes to our own server (POST /api/after), and only when that one says it's on. Without internet it waits on this device, three days at most.
  */
@@ -20,17 +19,16 @@ interface Pic { kind: Kind; at: number; data: string }
 /** What goes to the server, once for each visitor. */
 export interface Parcel { id: string; at: number; visit: Visit; /** His demonstration, scrambled (mine/keep.ts). `code` opens it: it stands only in the link in the email. */ demo?: { id: string; data: string; code: string }; pics: { kind: Kind; data: string }[]; badge?: Badge }
 
-let pics: Pic[] = [], badge: Badge | undefined, face: string | undefined, held: Held | undefined;
+let pics: Pic[] = [], badge: Badge | undefined, held: Held | undefined;
 const no = () => !!(globalThis as { klNoKeep?: boolean }).klNoKeep, text = (x: unknown, n: number) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, n) : ''), MOST = 500_000, /** The server takes about four megabytes at once. */ ALL = 3_200_000;
 const read = async (b: Blob): Promise<string> => { const a = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
 /** Whose picture is it? One that comes too late, when he's gone already, belongs to nobody. */ let who = 0;
-const drop = () => { who++; pics = []; badge = undefined; face = undefined; held = undefined; };
+const drop = () => { who++; pics = []; badge = undefined; held = undefined; };
 
 export const After = {
   async picture(b: Blob, kind: Kind): Promise<void> { const mine = who; if (no() || !b || b.size > MOST || !/^image\/jpeg$/.test(b.type)) return; const data = await read(b); if (mine !== who || no()) return; pics.push({ kind, at: Date.now(), data }); const badges = pics.filter((p) => p.kind === 'badge').slice(-2), him = pics.filter((p) => p.kind !== 'badge').slice(-4); pics = [...him, ...badges]; },
   badge(b: Badge): void { if (no() || !b) return; const l = { name: text(b.name, 60), company: text(b.company, 80), words: text(b.words, 240) }; if (l.name || l.company || l.words) badge = l; },
-  async face(b: Blob): Promise<void> { const mine = who; if (no() || !b || b.size > 60_000 || !/^image\/jpeg$/.test(b.type)) return; const data = `data:image/jpeg;base64,${await read(b)}`; if (mine === who && !no()) face = data; },
-  /** What lies here right now, for a look. */ now: () => ({ pics: pics.map((p) => p.kind), badge, face: !!face, his: held?.s.account.name ?? '' }),
+  /** What lies here right now, for a look. */ now: () => ({ pics: pics.map((p) => p.kind), badge, his: held?.s.account.name ?? '' }),
 };
 
 // ── the shelf: what couldn't go out yet waits on this device ──
@@ -52,11 +50,11 @@ const sends = (): Promise<void> => (going ??= (async () => { for (const p of awa
 
 /** Did he really talk? A tap in passing, or "hello" and gone, is no email. */
 export const talked = (v: Visit): boolean => { const he = v.talk.filter((x) => x.who === 'he'); return he.length > 2 || (he.length > 0 && !!(v.does || v.trade || v.name)) || /^(?:sent|booked|called|home)$/.test(v.gave.how); };
-/** His own number and address, wherever he said or typed them: they stay out of his demonstration. */
-const his = (v: Visit): string[] => [...new Set([v.gave.phone, v.gave.email, ...v.talk.filter((x) => x.who === 'he').flatMap((x) => [...(x.text.match(/(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}\b/g) ?? []), ...(x.text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? [])])].filter((x): x is string => !!x))];
+/** His own name, number and address, wherever he said, typed or wore them: they stay out of his demonstration. */
+const his = (v: Visit, b?: Badge): string[] => [...new Set([v.gave.phone, v.gave.email, v.gave.name, b?.name, ...v.talk.filter((x) => x.who === 'he').flatMap((x) => [...(x.text.match(/(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}\b/g) ?? []), ...(x.text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []), x.text.match(/\b(?:[Mm]y name(?:[\u2019']s| is)|I(?:[\u2019']| a)m|[Tt]his is) ([A-Z][a-z\u2019'-]+(?: [A-Z][a-z\u2019'-]+)+)/)?.[1]])].filter((x): x is string => !!x))];
 async function left(v: Visit): Promise<void> {
-  const mine = { pics, badge, face, held }; drop(); if (!talked(v)) return; let demo: Parcel['demo'];
-  try { const l = mine.held && pack(his(v), mine.held); if (l) demo = await seal(mine.face ? { ...l, face: mine.face } : l); } catch (e) { console.warn('after', e); }
+  const mine = { pics, badge, held }; drop(); if (!talked(v)) return; let demo: Parcel['demo'];
+  try { const l = mine.held && pack(his(v, mine.badge), mine.held); if (l) demo = await seal(l); } catch (e) { console.warn('after', e); }
   let room = ALL; const l = [...mine.pics].reverse().filter((p) => (room -= p.data.length) > 0).reverse();
   await lay({ id: v.id, at: Date.now(), visit: v, ...(demo ? { demo } : {}), pics: l.map(({ kind, data }) => ({ kind, data })), ...(mine.badge ? { badge: mine.badge } : {}) }); await sends();
 }
@@ -64,7 +62,7 @@ async function left(v: Visit): Promise<void> {
 export function start(): () => void {
   const there = () => { const m = useAlone.getState().mode; return m !== 'empty' && m !== 'plays'; }, f = (v: Visit) => { void left(v); }; gone.add(f);
   // his Kleegr is wiped in the same moment he counts as gone: so what stood there a second ago is held all the time. A business has to stand there, the one everybody finds isn't his
-  const look = () => { if (no()) { if (pics.length || badge || face || held) drop(); return; } const s = useStore.getState(); if (there() && s.plan.kit && s.account.name) held = holds(); }, t = setInterval(look, 1000), u = setInterval(() => void sends(), 120_000), on = () => void sends(); addEventListener('online', on);
+  const look = () => { if (no()) { if (pics.length || badge || held) drop(); return; } const s = useStore.getState(); if (there() && s.plan.kit && s.account.name) held = holds(); }, t = setInterval(look, 1000), u = setInterval(() => void sends(), 120_000), on = () => void sends(); addEventListener('online', on);
   // nobody talked, but somebody was photographed: that goes with him too
   const x = useAlone.subscribe((s, o) => { const is = (m: string) => m !== 'empty' && m !== 'plays'; if (is(o.mode) && !is(s.mode)) queueMicrotask(drop); }); void sends();
   return () => { gone.delete(f); clearInterval(t); clearInterval(u); removeEventListener('online', on); x(); };
