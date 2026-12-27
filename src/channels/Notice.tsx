@@ -1,10 +1,12 @@
 /** Somebody wrote while he's on another page: the notice at the top says who, where and what, and a press opens the talk. The way the real one tells it. */
+import { useEffect, useRef } from 'react';
 import { Facebook, Instagram, X } from 'lucide-react';
 import { Avatar } from '@/components/ui/primitives';
 import { useStore } from '@/store/useStore';
 import { fullName } from '@/utils';
 import { useGo } from '@/components/shell/useGo';
 import { useCall } from '@/people/call';
+import { near } from '@/canvas/near';
 
 export function Wrote({ id, who, on, words }: { id: number; who: string; on: 'instagram' | 'facebook'; words: string }) {
   const c = useStore((s) => s.contacts.find((x) => x.id === who)), talk = useStore((s) => s.conversations.find((x) => x.contactId === who)?.id), dismiss = useStore((s) => s.dismissToast), go = useGo(); if (!c) return null;
@@ -16,5 +18,8 @@ export function Wrote({ id, who, on, words }: { id: number; who: string; on: 'in
   );
 }
 
-/** On the show's page only what was announced comes in at the top: he heard that somebody will write in a moment. It stands where a call would stand, and waits as long as there is one. */
-export function Notice() { const t = useStore((s) => s.toasts.find((x) => x.wrote)), call = useCall((s) => !!s.call); return t?.wrote && !call ? <div className="pointer-events-none fixed right-4 top-[56px] z-50 w-[356px]" style={{ zoom: 1.2 }}><Wrote id={t.id} {...t.wrote} /></div> : null; }
+/** On the show's page only what was announced comes in at the top: he heard that somebody will write in a moment. At the foot, where nothing of the post is, the light goes there, and it waits as long as there's a call. */
+export function Notice() {
+  const t = useStore((s) => s.toasts.find((x) => x.wrote)), call = useCall((s) => !!s.call), box = useRef<HTMLDivElement>(null); useEffect(() => { if (!t || call) return; const k = setTimeout(() => { if (box.current) near.look(box.current, false, true); }, 420); return () => clearTimeout(k); }, [t?.id, call]);
+  return t?.wrote && !call ? <div ref={box} className="pointer-events-none fixed bottom-4 right-4 z-50 w-[356px]" style={{ zoom: 1.2 }}><Wrote id={t.id} {...t.wrote} /></div> : null;
+}

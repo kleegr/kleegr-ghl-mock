@@ -27,7 +27,7 @@ const id = (w: string) => { let n = 7; for (const c of w) n = (n * 31 + c.charCo
 const said = (s: Of) => { const l = s.reviews.filter((r) => r.rating === 5).map((r) => r.text.split(/(?<=[.!])\s/)[0]).filter((w) => w.length > 12 && w.length < 60); return l.find((w) => /thank|love|nice|perfect|fast|quick|clean|honest|great|good|happy|best|recommend|wonder|amaz|easy|fair|same day|on time|minutes|fixed|works|never/i.test(w)); };
 
 /** What of his a post is about, by its short name: "outlet or switch". Nothing when it's about something else. */
-export function topic(p: { text: string; picture?: string }, s: Of): string | undefined { const x = goods(`${p.text} ${p.picture?.startsWith('design:') ? '' : bare(p.picture ?? '')}`, s)?.name.split(',')[0]; return x && (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x); }
+export function topic(p: { text: string; picture?: string }, s: Of): string | undefined { const x = goods(`${p.text} ${p.picture?.startsWith('design:') ? '' : bare(p.picture ?? '')}`, s)?.name.split(',')[0]; return x && !/\?|\b(?:hurts|talk|look|your|my|rent|somebody|me|month)\b|^(?:no|one|only)\b/i.test(x) ? (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x) : undefined; }
 /** One picture. The same words always give the same one. */
 export function artFor(src: string, text: string, size: Size, s: Of): Design {
   const a = s.account, b = badge(`${src} ${text}`), h = /^logo\b/i.test(src) ? a.name : plain(hook(src, about(src).length > 2 ? '' : text), b), p = goods(`${src} ${text}`, s), look = [0, 4, 3, 1, 5][Math.floor(roll(`look${src}${text.slice(0, 20)}`) * 5)];
