@@ -1,13 +1,15 @@
 import { human } from '@/tools/human';
 import type { Line, LineEvents } from './line';
 import { num } from './num';
+import { NOPE, onGlass } from './glass';
+import { opens } from './stands';
 
 /* No voice can come right now, and nobody stands there mute because of it: he writes or presses, the thinking part answers, and what it says stands in the bubble. It's a line like the other one, so everything behind it goes on as always. */
 export class Paper implements Line {
   on = false; readonly max = 3600; readonly paper = true; private ev: LineEvents | null = null;
   /** Reads it out loud, when there is somebody who can. */ aloud: (t: string) => void = () => undefined;
   open(_before: { role: string; content: string }[], ev: LineEvents): Promise<string> { this.ev = ev; this.on = true; return Promise.resolve(''); }
-  tell(t: string) { const s = plain(t); if (!s || !this.on) return; this.ev?.spoken(`${s} `); this.aloud(s); }
+  tell(t: string) { if (!this.on) return; const no = /^\s*(?:It did NOT happen|That didn['\u2019]t work)\.\s*/i, bad = no.test(t), its = onGlass(t.replace(no, '').replace(/^\s*Say:?\s+/i, '')), s = plain(its || (bad ? NOPE : /^\s*Done\b/i.test(t) ? 'Done.' : t.trim() ? opens() : '')); if (!s) return; this.ev?.spoken(`${s} `); this.aloud(s); }
   know() { /* there's no voice that has to know it */ }
   rule() { /* nor one to be told */ }
   quiet() { /* nothing was said */ }

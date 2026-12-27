@@ -3,6 +3,7 @@
  * with a button to pay". Written down it's "Joel Klein has your bill for $1,200, with a button to pay." Nothing is added here that isn't in the report. What no line here knows stays as it is, as a whole sentence.
  */
 import { useStore } from '@/store/useStore';
+import { asksBack, forGlass, NOPE } from './glass';
 import { opens } from './stands';
 
 type Say = (m: RegExpMatchArray) => string;
@@ -66,8 +67,12 @@ const L: [RegExp, Say][] = [
 ];
 /** 9:00 AM is 9 AM, and it's a whole sentence. */
 const tidy = (t: string) => { const x = t.trim().replace(/\bhis (?=(?:whole |own )?(?:kleegr|company|business|office|phone number)\b)/gi, (m) => (m[0] === 'H' ? 'Your ' : 'your ')).replace(/\b(\d{1,2}):00 ([AP]M)\b/g, '$1 $2').replace(/ Say "[^"]*" (?:to|and) [^.]*\.$/i, '').replace(/([.?!])\.$/, '$1').replace(/^[a-z]/, (c) => c.toUpperCase()); return !x || /[.!?\u201d"]$/.test(x) ? x : `${x}.`; };
+/** What these give back is the answer to him, in whole sentences. No other tool's words get onto the glass. */ const ANSWERS = /^ask\.numbers$/;
+/** '' = the report has no sentence for him yet: then the thinking part's own words stand there, or what the page shows. */
 export function written(did: string, name = ''): string { const d = did.trim().replace(/\s+/g, ' ').replace(/\s*\((?:True, say it|The lines behind it|Say it)\b[\s\S]*$/i, '');
-  if (name === 'deal.change') { const m = d.match(/^(.+), (\$[\d,.]+), [^$]+$/); if (m) return tidy(`${m[1]}: ${m[2]} now.`); }
-  for (const [q, say] of L) { const m = d.match(q); if (m) return tidy(say(m)); } return tidy(d); }
+  if (name === 'deal.change') { const m = d.match(/^(.+), (\$[\d,.]+), [^$]+$/); if (m) return forGlass(tidy(`${m[1]}: ${m[2]} now.`)); }
+  for (const [q, say] of L) { const m = d.match(q); if (m) return forGlass(tidy(say(m))); } return ANSWERS.test(name) && !/^\W*[{[]/.test(d) ? forGlass(tidy(d.split('\n')[0])) : ''; }
 /** Several of them, one behind the other: "is ready, it isn't sent yet" and then "has your price" is one thing, and no sentence ends twice. */
 export function allOf(did: string[]): string { return did.filter((x, i) => !(/isn\u2019t sent yet\.?$/.test(x) && did.slice(i + 1).some((y) => /\bhas your (?:price|bill)\b/.test(y)))).map((x) => x.trim().replace(/([.?!\u201d"])\.$/, '$1')).map((x) => (/[.!?\u201d"]$/.test(x) ? x : `${x}.`)).join(' '); }
+/** One of them, whole: what happened in a sentence of ours, or what it asks him back. Never what the tool wrote for the thinking part. */
+export const resultOf = (r: { ok: boolean; did: string; say: string; looks?: boolean }, name = ''): string => (r.ok ? written(r.did, name) || (r.looks ? opens() : 'Done.') : asksBack(r.say) || NOPE);
