@@ -12,7 +12,7 @@ import { icon } from '@/parts/icons';
 const bare = (p: string) => p.split(/[?#]/)[0].replace(/\/$/, '') || '/';
 export function SmallMenu() {
   const { name } = useAccount(), { all, groups, name: named } = useMenu(), lines = useSmall((s) => s.lines) ?? [], fresh = useSmall((s) => s.fresh), lists = useStore((s) => s.lists), go = useGo(), { pathname } = useLocation(), here = bare(pathname);
-  const of = (path: string): NavPage | undefined => { const g = groups.find((x) => x.path === path); if (g?.path) return { label: g.label, path, icon: g.icon }; const l = lists.find((x) => path === `/lists/${x.id}`); if (l) return { label: l.many, path, icon: icon(l.icon) }; return all.find((p) => p.path === path) ?? all.find((p) => bare(p.path) === bare(path)); };
+  const of = (path: string): NavPage | undefined => { const g = groups.find((x) => x.path === path) as { label: string; icon: NavPage['icon'] } | undefined; if (g) return { label: g.label, path, icon: g.icon }; const l = lists.find((x) => path === `/lists/${x.id}`); if (l) return { label: l.many, path, icon: icon(l.icon) }; return all.find((p) => p.path === path) ?? all.find((p) => bare(p.path) === bare(path)); };
   const rows = lines.flatMap((path) => { const p = of(path); return p ? [{ path, label: path === '/' ? 'Dashboard' : named(p), Icon: p.icon ?? LayoutGrid }] : []; });
   const row = 'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[16px] leading-5 tracking-[-.02em] text-ink-strong';
   return (
