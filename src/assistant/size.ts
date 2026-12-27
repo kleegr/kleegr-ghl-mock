@@ -21,7 +21,9 @@ const MANY: Record<string, Many> = {
   'own-trucking': { many: 'trucks', key: 'jobs', q: 'How many trucks?', answers: ['Two or three', 'About ten', 'More'], middle: 4, big: 10, each: 'every truck has its driver, its load and its papers on one page' },
   'medical-dental': { ...offices, each: 'every doctor has his own calendar, and the front desk sees all of them' }, 'own-medical-office': { ...offices, each: 'every doctor has his own calendar, and the front desk sees all of them' }, school: { many: 'children', key: 'jobs', q: 'How many children?', answers: ['About fifty', 'A few hundred', 'More'], middle: 80, big: 250, each: 'every child has a page: the parents, the bus, what\'s paid' },
 };
-export const manyOf = (trade = nowIndustry()?.key ?? ''): Many => MANY[trade] ?? { ...offices };
+export function manyOf(trade?: string): Many; export function manyOf(trade: string, known: true): Many | undefined;
+/** `known`: only for a business that's in the list, never the offices for everybody else. */
+export function manyOf(trade = nowIndustry()?.key ?? '', known = false): Many | undefined { return MANY[trade] ?? (known ? undefined : { ...offices }); }
 
 const WORD: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, couple: 2, few: 4, several: 6, dozen: 12, dozens: 30, hundreds: 300, thousands: 3000 };
 const NUM = '(?:\\d[\\d,]*|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](?:one|two|three|four|five|six|seven|eight|nine)|a couple(?: of)?|a few|a dozen|dozens|hundreds|thousands|(?:a |one |two |three |four |five |six |seven |eight |nine )?(?:hundred|thousand)(?: and)?(?: (?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety))?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|several)';
