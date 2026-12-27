@@ -1,0 +1,33 @@
+/**
+ * What comes back once a post is out: somebody who saw it writes a message on Instagram or Facebook, and it lands in the one inbox like everything else. The likes and the comments under it
+ * come by themselves (marketing/social/posts.ts, more/postTalk.ts). Only for what was posted here just now, and only as long as it stands.
+ */
+import type { Channel, Contact, ID } from '@/types';
+import type { SocialPost } from '@/data/office';
+import { roll } from '@/data/rand';
+import { isMade } from '@/store/base';
+import { useStore } from '@/store/useStore';
+import { swoosh } from '@/people/sound';
+import { answerTo } from '@/people/status';
+import { useLive } from '@/people/live';
+import { useCall } from '@/people/call';
+import { people } from '@/people/think';
+
+const S = useStore.getState, done = new Set<ID>(); let jobs: ReturnType<typeof setTimeout>[] = [], last = 0;
+const isOut = (p: SocialPost) => p.status === 'planned' && !p.waits && +new Date(p.at) <= Date.now() + 300;
+/** Who writes: somebody he knows, who isn't in the comments already and nobody is talking with right now. */
+function writer(p: SocialPost): Contact | undefined { const s = S(), l = s.contacts.filter((c) => c.firstName && c.lastName && !c.dnd && c.id !== useLive.getState().mine), from = Math.floor(roll(p.id) * s.contacts.length), names = new Set([0, 1, 2, 3, 4].map((i) => s.contacts[(from + i * 7) % s.contacts.length]?.id)), at = Math.floor(roll(`${p.id}dm`) * l.length); return l.map((_, i) => l[(at + i) % l.length]).find((c) => !names.has(c.id) && !s.conversations.some((v) => v.contactId === c.id && Date.now() - +new Date(v.lastMessageAt) < 3e5)); }
+/** What he writes: he says where he saw it, then his question. */
+export const saw = (p: SocialPost, c: Contact): string => `Hi! I just saw your ${p.kind === 'reel' ? 'Reel' : p.kind === 'story' ? 'story' : 'post'}. ${answerTo({ words: p.text } as Parameters<typeof answerTo>[0], c)}`;
+export const where = (p: SocialPost): Channel | undefined => (['instagram', 'facebook'] as const).find((x) => p.to.includes(x) && !p.failed?.includes(x));
+
+function goes(p: SocialPost) {
+  done.add(p.id); const on = where(p); if (!on || Date.now() - last < 4e4) return; last = Date.now();
+  jobs.push(setTimeout(() => { const s = S(), now = s.posts.find((x) => x.id === p.id), c = now && writer(now); if (!now || !c || useCall.getState().call) return; s.hear(c.id, saw(now, c), { channel: on }); swoosh(); }, 14_000 * people.pace));
+}
+export function startPosts(): () => void {
+  S().posts.forEach((p) => isOut(p) && done.add(p.id)); let rev = S().demoRevision, visitor = S().visitor;
+  const look = () => { const s = S(); if (s.onlyHeld) return; s.posts.forEach((p) => { if (!done.has(p.id) && isMade(p.id) && isOut(p)) goes(p); }); };
+  const t = setInterval(look, 5000), off = useStore.subscribe((s, was) => { if (s.demoRevision !== rev || s.visitor !== visitor) { rev = s.demoRevision; visitor = s.visitor; jobs.forEach(clearTimeout); jobs = []; done.clear(); last = 0; s.posts.forEach((p) => isOut(p) && done.add(p.id)); } else if (s.posts !== was.posts) look(); });
+  return () => { clearInterval(t); off(); jobs.forEach(clearTimeout); jobs = []; };
+}

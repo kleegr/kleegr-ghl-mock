@@ -19,6 +19,7 @@ import { usePhonesOff } from './phones';
 import { useFrame } from '@/frame/parts';
 import { callVoice } from './voice';
 import { startStatuses } from './status';
+import { startPosts } from '@/channels/life';
 import { people } from './think';
 import { openIndustry } from '@/store/industry';
 import { OwnPhone } from '@/modules/whatsapp/app/OwnPhone';
@@ -85,7 +86,7 @@ function Inside() {
 
 /** Makes the people answer, turns the pages along with a call, and shows what comes back. */
 export function People() {
-  const off = usePhonesOff(); useEffect(() => { const a = start(), b = startStatuses(); return () => { a(); b(); }; }, []);
+  const off = usePhonesOff(); useEffect(() => { const a = start(), b = startStatuses(), d = startPosts(); return () => { a(); b(); d(); }; }, []);
   return <><style>{CSS}</style><Follow />{off ? <Inside /> : <PhonesOut />}</>;
 }
 

@@ -16,7 +16,9 @@ export function troubles(p: Partial<SocialPost>, s: StoreState): { place: Place;
     const n = wordsAt(p, x).length, pics = [p.picture, ...(p.pics ?? [])].filter(Boolean).length, name = PLACE_NAME[x]; if (!joined(s, x)) out.push({ place: x, words: `${name} isn't connected yet.`, stop: true });
     if (n > LIMIT[x]) out.push({ place: x, words: `${name} takes ${LIMIT[x].toLocaleString('en-US')} letters, this has ${n.toLocaleString('en-US')}.`, stop: true }); if (['instagram', 'pinterest'].includes(x) && !pics) out.push({ place: x, words: `${name} needs a picture.`, stop: true });
     if (['youtube', 'tiktok'].includes(x) && !p.video) out.push({ place: x, words: `${name} needs a video.`, stop: true }); if (x === 'google' && p.video) out.push({ place: x, words: 'The Google listing takes a picture, no video.', stop: true }); if (x === 'google' && pics > 1) out.push({ place: x, words: 'The Google listing shows only the first picture.', stop: false });
-  } return out;
+  }
+  if (p.kind === 'reel' && !p.video && (p.to ?? []).some((x) => x === 'instagram' || x === 'facebook')) out.push({ place: p.to!.includes('instagram') ? 'instagram' : 'facebook', words: 'A Reel needs a video.', stop: true });
+  return out;
 }
 export const isOut = (p: SocialPost) => p.status === 'planned' && !p.waits && +new Date(p.at) <= Date.now();
 export const reached = (p: SocialPost) => p.to.filter((x) => !p.failed?.includes(x));
@@ -27,7 +29,7 @@ const ZERO: Numbers = { seen: 0, likes: 0, comments: 0, shares: 0, clicks: 0 };
 export function numbersAt(p: SocialPost, x: Place): Numbers {
   if (!isOut(p) || p.failed?.includes(x)) return ZERO; const l = reached(p), part = (roll(`${p.id}${x}`) + 0.4) / l.reduce((n, y) => n + roll(`${p.id}${y}`) + 0.4, 0), pic = p.picture ? 1 : 0.6;
   if (!isMade(p.id)) { const likes = l[l.length - 1] === x ? p.likes - l.slice(0, -1).reduce((n, y) => n + numbersAt(p, y).likes, 0) : Math.floor(p.likes * part), comments = l[l.length - 1] === x ? p.answers - l.slice(0, -1).reduce((n, y) => n + numbersAt(p, y).comments, 0) : Math.floor(p.answers * part); return { likes, comments, seen: Math.round(likes * (11 + roll(`${p.id}${x}s`) * 9)) + 20, shares: Math.floor(likes * 0.12), clicks: Math.floor(likes * 0.35) }; }
-  const t = Date.now() - +new Date(p.at), g = 0.2 * (1 - Math.exp(-t / 9e4)) + 0.8 * (1 - Math.exp(-t / 2.4e7)), seen = Math.round(followers(x) * (0.16 + roll(`${p.id}${x}s`) * 0.14) * pic * g), likes = Math.floor(seen * (0.045 + roll(`${p.id}${x}l`) * 0.03)); return { seen, likes, shares: Math.floor(likes * 0.12), clicks: Math.floor(likes * 0.35), comments: l[0] === x ? talkOf(p, useStore.getState()).length : 0 };
+  const t = Date.now() - +new Date(p.at), g = 0.3 * (1 - Math.exp(-t / 1.4e4)) + 0.7 * (1 - Math.exp(-t / 2.4e7)) /* the first ones come while he still looks */, seen = Math.round(followers(x) * (0.16 + roll(`${p.id}${x}s`) * 0.14) * pic * g), likes = Math.floor(seen * (0.09 + roll(`${p.id}${x}l`) * 0.05)); return { seen, likes, shares: Math.floor(likes * 0.12), clicks: Math.floor(likes * 0.35), comments: l[0] === x ? talkOf(p, useStore.getState()).length : 0 };
 }
 export const sum = (l: Numbers[]): Numbers => l.reduce((a, b) => ({ seen: a.seen + b.seen, likes: a.likes + b.likes, comments: a.comments + b.comments, shares: a.shares + b.shares, clicks: a.clicks + b.clicks }), ZERO);
 export const numbersOf = (p: SocialPost) => sum(p.to.map((x) => numbersAt(p, x)));

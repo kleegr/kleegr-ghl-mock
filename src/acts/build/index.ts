@@ -28,7 +28,7 @@ function stopOf(p: Part, n: number): Stop {
         const first = h.begins(c); first.catch(() => undefined); for (let i = 0; i < there; i++) await h.brings(c, i);
         const close = () => { last ??= h.ends(c); last.catch(() => undefined); };
         await along(c, talkOf(p, n), async (i) => { k[p.id] = i + 1; await h.brings(c, i); if (i === p.words.length - 1) close(); }, there); close(); await last; await first;
-      } finally { bare(); }
+      } finally { bare(); h.settles?.(); }
     },
   };
 }
