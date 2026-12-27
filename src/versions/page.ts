@@ -43,13 +43,16 @@ export function useTurns<T>(l: T[], ms = 3800): { now: T | undefined; n: number;
   const [n, set] = useState(0), held = useRef(0), key = JSON.stringify(l); useEffect(() => { set(0); }, [key]); useEffect(() => { if (l.length < 2) return; const t = setInterval(() => { if (performance.now() - held.current > 1200) set((x) => x + 1); }, ms); return () => clearInterval(t); }, [key, ms]); // eslint-disable-line react-hooks/exhaustive-deps
   return { now: l.length ? l[n % l.length] : undefined, n, hold: () => { held.current = performance.now(); } };
 }
+const bare = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+/** Which sentence of the act's is the one that's just told: without a voice the last ones stand there one behind the other. */
+const tells = (at: string, whole: string): string => { const a = bare(at); return a ? whole.split(/(?<=[.!?]["\u201d]?)\s+/).reverse().find((x) => bare(x).length > 2 && a.endsWith(bare(x))) ?? '' : ''; };
 export function usePage(): Page {
   const [at, setAt] = useState(him.at); useEffect(() => { setAt(him.at); return him.on(setAt); }, []);
   const r = useRoom(), view = useView((s) => s.v), show = useDirector(), shows = useStage((s) => s.on), signs = useFrame((s) => s.signs), talking = at.is !== 'rest' && at.is !== 'greets', mute = at.is === 'mute';
   // what a pressed button is for, and why it can't talk or hear: for a while
   const [tap, setTap] = useState(''); useEffect(() => { if (!tap) return; const t = setTimeout(() => setTap(''), 8000); return () => clearTimeout(t); }, [tap]); useEffect(() => { setTap(''); }, [at.line, show.line]);
   const [why, setWhy] = useState(''); useEffect(() => { setWhy(at.note); if (!at.note || /^(?:mic|loud|device)$/.test(at.why)) return; const t = setTimeout(() => setWhy(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
-  /* a long one of an act is read sentence by sentence: the one that's on */ const told = show.line.length > 120 ? (at.line && show.line.includes(at.line) ? at.line : '') : show.line;
+  /* a long one of an act is read sentence by sentence: the one that's on */ const told = show.line.length > 120 ? tells(at.line, show.line) : show.line;
   const said = useRef(''); if (show.line) said.current = show.line; /* what the act said is no answer */
   const quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || told || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== why && !said.current.includes(at.line) ? at.line : '');
   const line = words || (signs ? 'Take your time. I\u2019m right here.' : show.state === 'off' && !talking ? 'Hi! What do you want to see?' : show.state !== 'plays' ? why : '');
