@@ -14,6 +14,7 @@ export function Modal({
   children,
   footer,
   size = 'md',
+  top,
 }: {
   open: boolean;
   onClose: () => void;
@@ -21,6 +22,7 @@ export function Modal({
   children: React.ReactNode;
   footer?: React.ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  /** Over every other window. */ top?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -32,7 +34,7 @@ export function Modal({
   if (!open) return null;
   const widths = { sm: 'max-w-[420px]', md: 'max-w-[560px]', lg: 'max-w-[760px]' };
   return out(
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
+    <div className={cx('fixed inset-0 flex items-end justify-center sm:items-center', top ? 'z-[90]' : 'z-50')} role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink/60" onClick={onClose} />
       <div className={cx('animate-pop relative z-10 flex max-h-[92%] w-full flex-col rounded-t-xl bg-surface shadow-pop sm:mx-4 sm:rounded-xl', widths[size])}>
         <div className="flex shrink-0 items-center justify-between border-b border-line px-6 py-4">
