@@ -1,16 +1,16 @@
 import { Problem, type Command } from '../types';
 
 /* The free demo. The page itself comes from src/modules/close (lane 11): here is only what the voice can do with it. What he says about himself goes onto that page and nowhere else, not into the made-up customers and not into the talk. */
-export interface Closing { open(x: { way: 'type' | 'link' | 'code' | 'remind'; name?: string; phone?: string; email?: string }): string | Promise<string>; close?(): void; /** Empties it: somebody new. */ forget?(): void }
+export interface Closing { open(x: { way: 'type' | 'link' | 'code' | 'remind' | 'here'; name?: string; phone?: string; email?: string }): string | Promise<string>; close?(): void; /** Empties it: somebody new. */ forget?(): void }
 const page = Object.values(import.meta.glob('../../modules/close/index.ts', { eager: true }) as Record<string, { closing?: Closing }>)[0]?.closing;
 export const forgetClose = () => { page?.forget?.(); page?.close?.(); };
 const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 
 export const commands: Command[] = page ? [
-  { name: 'demo.book', does: 'he wants it, or asks how to get it: the last page comes up, with the code to scan, kleegr.com/show, the $250 and our team. Nothing is booked here and nobody types in a number', needs: { 'way?': 'code' }, looks: true,
+  { name: 'demo.book', does: 'he wants it, or asks how to get it: the last page comes up, with the code to scan, kleegr.com/show, the $250 and our team. Only when he himself says he wants to book right here, on this screen: way here, and the free times stand there to press. You never offer that yourself', needs: { 'way?': 'code, or here: only when he himself asks to book on this screen' }, looks: true,
     async run(a) {
-      const phone = digits(a.phone), email = String(a.email ?? '').trim().toLowerCase().replace(/ at /, '@').replace(/ dot /g, '.').replace(/\s+/g, ''), way = /code|scan/i.test(String(a.way)) ? 'code' : /remind|later/i.test(String(a.way)) ? 'remind' : phone || email || /link|text|mail/i.test(String(a.way)) ? 'link' : 'type';
+      const phone = digits(a.phone), email = String(a.email ?? '').trim().toLowerCase().replace(/ at /, '@').replace(/ dot /g, '.').replace(/\s+/g, ''), way = /here|spot/i.test(String(a.way)) ? 'here' : /code|scan/i.test(String(a.way)) ? 'code' : /remind|later/i.test(String(a.way)) ? 'remind' : phone || email || /link|text|mail/i.test(String(a.way)) ? 'link' : 'type';
       if (phone && phone.length !== 10) throw new Problem(`That's ${phone.length} digits. A number has ten, say it once more?`); if (email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) throw new Problem('Say the email once more, letter by letter where it gets tricky?');
-      const did = await page.open({ way, ...(a.name ? { name: String(a.name).trim().slice(0, 60) } : {}), ...(phone ? { phone } : {}), ...(email ? { email } : {}) }); const said = phone ? `The number on it: ${phone.slice(0, 3)}, ${phone.slice(3, 6)}, ${phone.slice(6)}. ` : email ? `The email on it: ${email}. ` : ''; return { did: `${did || 'The last page is open: the code, kleegr.com/show and our team'}. ${said}Nothing is booked here: he scans the code and picks his time, and our team stands right here` };
+      const did = await page.open({ way, ...(a.name ? { name: String(a.name).trim().slice(0, 60) } : {}), ...(phone ? { phone } : {}), ...(email ? { email } : {}) }); const said = phone ? `The number on it: ${phone.slice(0, 3)}, ${phone.slice(3, 6)}, ${phone.slice(6)}. ` : email ? `The email on it: ${email}. ` : ''; return { did: `${did || 'The last page is open: the code, kleegr.com/show and our team'}. ${said}${way === 'here' ? '' : 'He scans the code and picks his time, and our team stands right here'}`.trim() };
     } },
 ] : [];

@@ -7,12 +7,11 @@ import { Problem, type Args, type Command } from '@/assistant/types';
 import type { Result } from '@/assistant/work';
 import { useStore } from '@/store/useStore';
 import { deedFor, DEEDS, type Shown } from './deeds';
+import { useWorks, wasDone, works, type Runs } from './works';
 import { after } from './loose';
 
-interface Runs { run(name: string, args: Args, signal: AbortSignal): Promise<Result>; commands?: Map<string, Command>; busy?: boolean }
-const works = (): Runs | undefined => own ?? (globalThis as { klTalk?: { work?: Runs } }).klTalk?.work; let own: Runs | undefined;
 /** For the checks: there nobody talks. */
-export const deeds = { use(w: Runs) { own = w; }, /** What runs right now, or ran last. */ last: undefined as { id: string; over: boolean; did: string[]; no: string[] } | undefined, idle: Promise.resolve() as Promise<unknown> };
+export const deeds = { use(w: Runs) { useWorks(w); }, /** What runs right now, or ran last. */ last: undefined as { id: string; over: boolean; did: string[]; no: string[] } | undefined, idle: Promise.resolve() as Promise<unknown> };
 
 let turn = 0; const mine = new WeakSet<object>(), wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** Something was done that isn't part of it: he wants something else now, and the rest stays undone. */
@@ -27,7 +26,7 @@ async function plays(x: Shown): Promise<void> {
     if (i) await wait(BETWEEN); if (my !== turn || useStore.getState().visitor !== who) return;
     const args: Args = { ...o.args }; if (w.commands?.get(o.name)?.needs && 'sure?' in w.commands.get(o.name)!.needs! && !args.sure) args.sure = 'yes'; /* it's made up, and he asked to see it */ mine.add(args);
     let r = await w.run(o.name, args, new AbortController().signal).catch(() => undefined); if (r && !r.ok && r.yes && my === turn) { mine.add(r.yes.args); r = await w.run(r.yes.name, r.yes.args, new AbortController().signal).catch(() => undefined); }
-    if (r?.ok) l.did.push(r.did); else { l.no.push(`${o.name}: ${r?.say ?? 'nothing'}`); break; }
+    if (r?.ok) { l.did.push(r.did); wasDone(o.args); } else { l.no.push(`${o.name}: ${r?.say ?? 'nothing'}`); break; }
   }
   if (my === turn) l.over = true;
 }

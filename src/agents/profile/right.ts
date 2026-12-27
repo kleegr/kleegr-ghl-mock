@@ -9,7 +9,7 @@ import { kindOf } from './kinds';
 
 const LEAD = /^\W*(?:(?:no|nope|sorry|wait|actually|listen|look|but|well|so|um+|uh+|oh|yeah|yes|and)\b[\s,.!]*)*/i, WE = "(?:(?:i|we)(?:'m|'re| am| are| do| build| make| sell| have| run)?|it'?s|this is|that'?s)";
 /* what he throws out: up to five words, till a comma, a "but" or the word that begins the right one */ const NOT = new RegExp(`^(?:${WE} )?(?:not|don'?t (?:do|sell|make|build|have)|never do|isn'?t|aren'?t) (?:just |only |really |doing |in )?((?:[\\w'&-]+ ){0,4}?[\\w'&-]+?)s?(?:\\s*[,.;]+\\s*(?:but |it'?s |just |only )*|\\s+(?=(?:but|we|i|it'?s|the whole|a whole|whole|the entire|only|just|full)\\b)(?:but |it'?s |just |only )*)(.+)$`, 'i');
-const SMALL = new Set('the a an and or of for in on with we i it is are do does just only new old big small company business work works job jobs guys people kind that this whole thing things stuff'.split(' ')), stems = (t: string): string[] => (t.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((x) => !SMALL.has(x)).map((x) => x.replace(/(?:ings?|ers?|es|s)$/, ''));
+const SMALL = new Set('the a an and or of for in on with we i it is are do does just only new old big small company business work works job jobs guys people kind that this whole thing things stuff'.split(' ')), stems = (t: string): string[] => (t.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((x) => !SMALL.has(x)).map((x) => x.replace(/(?:ings?|ers?|es|s|e)$/, ''));
 /** The words of the business that stands there: what it's called, what it does, what it sells. */
 function standing(does: string): string { const x = nowIndustry(); if (!x) return does; const p = madeOf(x.key)?.pack; return [does, x.label, p?.trade, p?.does, JSON.stringify(p?.prices ?? '')].filter(Boolean).join(' '); }
 

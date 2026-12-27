@@ -20,6 +20,8 @@ import { question } from '@/assistant/mean';
 import { bald, choose, days, last, None, several } from './which';
 import { stepMeant } from './step';
 import { early, more } from './plain';
+import { vague } from './ideas';
+import { asksLoss, loses } from '@/modules/ai/loses';
 import { stayed } from '@/modules/opportunities/more.commands';
 
 export interface Order { name: string; args: Args }
@@ -214,8 +216,12 @@ function after(p: string, was: Order, c: Ctx): string {
   const n = String(was.args.who ?? was.args.which ?? was.args.name ?? '').trim(); if (!n) return p; const one_ = look(bare(n), c.store().contacts).hit; if (!one_ || n.split(' ').length > 3) return p; const full = fullName(one_);
   return p.replace(/\b(?:his|hers?)(?=\s+(?:(?!an?\b|the\b)\w+\s+)?(?:tasks?|to.?dos?|bills?|invoices?|jobs?|cards?|deals?|appointments?|visits?|chats?|tickets?|estimates?|papers?)\b)/i, `${full}'s`).replace(/\b(?:him|her|them|it)\b/i, full);
 }
+const HERE_NOW = /^\W*(?:(?:ok(?:ay)?|yes|so|and|no|great|good|please|can you|could you|can i|could i|i want to|i'd like to|let me|let's|just)[, .!]+)*(?:book|schedule|make|set up|pick|choose|get|give)(?: (?:me|us|it|my|a|an|the|free|demo|appointment|meeting|time|slot|one|up|for me|for us)){1,6} (?:right |straight )?(?:here|on (?:this|the) (?:screen|spot|thing)|from here)(?: (?:now|right now|please|and now))?\W*$/i;
 /** Everything he ordered in these words, when all of it is understood. */
 export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
+  if (HERE_NOW.test(said.replace(/[\u2018\u2019]/g, "'"))) return [{ name: 'demo.book', args: { way: 'here' } }]; // "Book me right here": his own demo, the free times on this screen, and only because he asks for it
+  if (asksLoss(said) && loses(said, c.store(), here.path)) return [{ name: 'ask.numbers', args: { question: said } }]; // "Which house is losing me money" is a question, and no press on the word House
+  { const k = vague(said); if (k) { const l = [{ name: 'idea.make', args: { what: k } }]; exact.add(l); return l; } } // "Build me an automation": which one, that comes out of his trade (ideas.ts)
   const parts_ = said.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean); if (parts_.length && question(parts_[parts_.length - 1])) return undefined; // a question changes nothing, whatever word comes last in it
   { const l = looseOrder(said, c, here.path); if (l) return l; } // the way people say it, right after something else (loose.ts)
   { const t = toThem(said); if (t) { const l = [{ name: 'message.these', args: t.words ? { words: t.words } : {} }]; if (!t.words) exact.add(l); return l; } } // "Text all of them": the ones his last question was about

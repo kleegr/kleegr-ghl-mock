@@ -9,6 +9,9 @@ import { usedAi } from '@/store/ai';
 import { canAsk } from '@/assistant/ask/head';
 import { lookAloud } from './askLook';
 import { answer } from './ask';
+import { loses, lossSaid } from './loses';
+import { nav } from '@/canvas/state';
+import { useStore } from '@/store/useStore';
 import { PhoneTalk, type Why } from './call';
 import { buildBase, nameFrom } from './knowledge/build';
 import { inBase, named, openGaps, QUOTA } from './knowledge/look';
@@ -100,9 +103,9 @@ export const commands: Command[] = [
       const w = str(a.which), off = /off|no|stop|false/.test(low(a.on)); let x = office(c, w), made = ''; if (!x) { if (off) throw new Problem(`There's no office job like that. There's ${c.store().officeAgents.slice(0, 4).map((y) => y.name).join(', ')}.`); const b = buildOffice(w, c.store()); if (!b.make) throw new Problem(b.say); x = c.store().addOfficeAgent({ ...b.make, on: false }); made = 'new, '; }
       if (a.on || made) c.store().updateOfficeAgent(x.id, { on: !off }); const ran = /^(y|true|now|ok|sure)/.test(low(a.now)) ? runOffice(x.id) : ''; await focus(c, 'office', x.id, { text: x.name }); const n = c.store().officeAgents.find((y) => y.id === x!.id)!, next = nextRun(n, c.store()); return { did: `${n.name}: ${made}${n.on ? 'on' : 'off'}. ${n.about.replace(/\.$/, '')}.${next ? ` ${next}.` : ''}${ran ? ` It worked once now: ${ran}` : ''}`, point: { text: n.name } };
     } },
-  { name: 'ask.numbers', does: 'answers any question about his business, counted from what stands in here: who owes, how many jobs, best customer, what came from Google, what\'s free, who didn\'t answer. In a bigger company also about its projects, stores, buildings, subs, workers, stock and machines, by their names: which building eats the most, where he loses money, who\'s behind, who the electrician at Ridge Road is, what waits for his yes', needs: { question: 'the question, in his words' }, screen: '/ask-ai', looks: true,
+  { name: 'ask.numbers', does: 'answers any question about his business, counted from what stands in here: who owes, how many jobs, best customer, what came from Google, what\'s free, who didn\'t answer. In a bigger company also about its projects, stores, buildings, subs, workers, stock and machines, by their names: which building eats the most, where he loses money, who\'s behind, who the electrician at Ridge Road is, what waits for his yes', needs: { question: 'the question, in his words' }, screen: (a) => { const x = loses(str(a.question), useStore.getState(), nav.path()); return x?.list ? `/lists/${x.list}` : '/ask-ai'; }, looks: true,
     async run(a, c) {
-      const q = str(a.question), s = c.store();
+      const s = c.store(), lost = loses(str(a.question), s, nav.path()), q = lossSaid(str(a.question), s); if (lost) return { did: lost.say, point: lost.row ? { id: lost.row } : undefined, ids: lost.row ? [lost.row] : undefined };
       if (canAsk()) { const x = await lookAloud(q, c.signal); if (x) return { did: `${x.say}${x.behind ? `\n(The lines behind it, only when he asks: ${x.behind})` : ''}`, point: 'ask.answer' }; }
       const r = answer(q, s); if (!r.topic) throw new Problem(`${r.say} I can tell you: ${r.next.slice(0, 3).join(' ')}`); s.addAskTurns(undefined, [{ who: 'you', text: q }, { who: 'ai', text: r.say, answer: r }]);
       if (r.aloud) return { did: r.aloud, point: 'ask.answer' };
