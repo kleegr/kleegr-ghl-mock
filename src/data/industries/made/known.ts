@@ -45,6 +45,8 @@ const SELL: Line[] = [
   [w('clocks?'), 'Wall clock 85; Grandfather clock 1900; Mantel clock 260; Clock, cleaned and set 140; Clock for an office 190; New movement 95'],
   [w('knife|knives|swords'), 'Chef\'s knife 95; Set of six knives 280; Knives for a restaurant 640; Knife block 60; Sharpening, five knives 40; Carving set 120'],
   [w('hats?|caps?|beavers?'), 'Felt hat 140; Hat, blocked and brushed 35; Two hats, father and son 260; Hat box 25; Summer hat 95; Rain cover 8'],
+  [w('electronics?|gadgets?|computers?|laptops?|televisions?|tvs?'), 'Laptop 780; Television, 55 inch 480; Camera with a lens 640; Headphones 95; Charger and cable 28; Five laptops for an office 3600'],
+  [w('house ?wares?|house ?goods|kitchen ?wares?|dishes|pots'), 'Set of pots 240; Dishes for twelve 380; Knives, set of six 85; Mixing bowls 38; Shelf for the bathroom 64; Everything for a first kitchen 890'],
   [w('shoes?|boots?|sneakers|slippers'), 'Shoes, everyday 89; Boots for the snow 120; Two pairs, brothers 165; Dress shoes 140; Slippers 32; Order for a school 780'],
   [w('handbags?|purses?|wallets?|belts?|leather goods|luggage|suitcases?|backpacks?'), 'Leather wallet 65; Handbag 180; Suitcase set, three pieces 260; Belt, cut to size 45; Backpack for school 58; Name pressed into it 20'],
   [w('ties|scarv?f?(?:es)?|shawls?|gloves|socks'), 'Silk tie 38; Wool scarf 45; Three ties, one box 95; Gloves, lined 42; Order for a wedding 320; Socks, a dozen 36'],
