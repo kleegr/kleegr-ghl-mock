@@ -21,6 +21,13 @@ export function everyday(words: string, k: Ours, last = ''): Reply | undefined {
   const w = words.toLowerCase().trim(), yes = /^(yes|yeah|yep|sure|ok(ay)?|please|yes please|of course|go ahead|perfect|great)\b/.test(w), l = sells(k), offer = k.free.length > 1;
   if (/put one aside for you\?$/.test(last) && yes) return { text: 'Done, one is put aside with your name on it. You can pick it up whenever we\'re open.', hand: true };
   if (/write that down for you\?$/.test(last) && yes) return { text: 'Done, it\'s written down. You hear from us today.', hand: true };
+  const told = !/\?/.test(w) && !/^(no|nope|never ?mind|yes|ok)\b/.test(w); if (/name or the number on the order/.test(last) && told) return { text: 'Thank you, I have it. Somebody looks where it is, and you get a text in a few minutes.', hand: true };
+  if (/Which name is it under\?/.test(last) && told && !/\d/.test(w)) return { text: 'Thank you. The office takes it off, and you get a text that it\'s done.', hand: true };
+  if (/What is it about\?$/.test(last) && told) return { text: 'Thank you, I\'m passing that on too. Anything else?', hand: true };
+  if (/Should I pass something on\?$/.test(last)) return yes ? { text: 'Gladly. What should I say?' } : /^no\b/.test(w) ? { text: 'No problem. What can I do for you?' } : told ? { text: 'I wrote it down, and it goes on today. Anything else?', hand: true } : undefined;
+  if (/What should I say\?$/.test(last) && told) return { text: 'I wrote it down, and it goes on today. Anything else?', hand: true };
+  if (/office call you\?$/.test(last)) return yes ? { text: 'Good. What\'s the best number?' } : /^no\b/.test(w) ? { text: 'No problem. What can I do for you?' } : undefined;
+  if (/best number\?$/.test(last) && /\d{3}/.test(w)) return { text: 'Thank you. Somebody calls you today.', hand: true };
   if (/tell you when it's back\?$/.test(last) && yes) return { text: 'Good, you hear from us the day it\'s here.', hand: true };
   if (/which one (is it|do you need)\?$/i.test(last) && /^(not sure|i don'?t know|no idea)/.test(w)) return { text: `No problem. Tell me in your words what's going on${offer ? `, or somebody looks at it: ${two(k.free)}` : ''}.`, offers: offer };
   // who's there

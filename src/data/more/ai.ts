@@ -16,7 +16,7 @@ export type StarterWhen = 'words' | 'form' | 'noshow' | 'late' | 'new' | 'missed
 export interface Starter { id: ID; agentId: ID; when: StarterWhen; /** For "words": what the customer writes. */ words: string; say: string; on: boolean; used: number }
 /** What the chat agent does by itself while it talks. */
 export type ActKind = 'field' | 'automation' | 'stop' | 'tag' | 'task';
-export interface AgentAct { id: ID; agentId: ID; kind: ActKind; /** When, in his words. For a field: nothing, it's filled as soon as the customer says it. */ when: string; /** The field, the automation (its id), the tag, or the to do. */ what: string; on: boolean; used: number }
+export interface AgentAct { id: ID; agentId: ID; kind: ActKind | /** On the phone: a text while they talk. `what` is the text. */ 'text'; /** When, in his words. For a field: nothing, it's filled as soon as the customer says it. */ when: string; /** The field, the automation (its id), the tag, or the to do. */ what: string; on: boolean; used: number }
 /** The AI keeps quiet with this customer until somebody lets it talk again. */
 export interface BotStop { id: ID; contactId: ID; agentId: ID; at: string; why: string }
 /** Taught once: a round of questions it does with one press, or the way he writes. */

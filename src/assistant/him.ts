@@ -11,6 +11,7 @@ import { bestOf } from '@/visit/best';
 import { more } from '@/shows/list';
 import { pick } from '@/shows/pick';
 import { player } from '@/shows/play';
+import { useStage } from '@/shows/stage';
 import '@/know'; // what he knows about all of Kleegr, it gives itself to ./cards
 import { answers, asksTrade } from './quick';
 import { Paper } from './paper';
@@ -22,7 +23,7 @@ import type { Talk } from './talk';
 
 export type Is = 'rest' | 'greets' | 'opens' | 'listens' | 'hears' | 'thinks' | 'talks' | 'mute';
 export interface Ask { /** What stands on it, four words at most. */ text: string; /** What it's as if he had said. */ says?: string; /** Or something the page does by itself. */ does?: () => void }
-export interface At { is: Is; /** What he says right now. */ line: string; /** What he heard. */ heard: string; /** One plain sentence for the page: why he can't talk or hear, and what to do. '' = everything is fine. */ note: string; /** The same in one word, for us: mic, device, day, money, off, voice, net. */ why: string; /** At most four small prompts, each one something somebody may really want next. */ asks: Ask[] }
+export interface At { is: Is; /** What he says right now. */ line: string; /** What he heard. */ heard: string; /** One plain sentence for the page: why he can't talk or hear, and what to do. '' = everything is fine. */ note: string; /** The same in one word, for us: mic, device, day, money, off, voice, net. */ why: string; /** Whom or what his finger is for right now: the man in front of him, or Kleegr above him (the very spot: shows/stage.ts, `spot()`). '' = neither. Chaim, Dec 27: "point to the people, try to be curious, talk to him, point to the screen. That's the main thing." */ aims: '' | 'you' | 'screen'; /** At most four small prompts, each one something somebody may really want next. */ asks: Ask[] }
 interface Seen { on(f: (e: { is: string; many?: boolean; /** what he says with it */ say?: string }) => void): () => void; /** Somebody pressed that he wants a picture: that's his yes. */ wanted?(): unknown; eyes(): { near: number } | null; camera: string; busy(on: boolean): void }
 interface Stage { voice(v: { say: (line: string) => Promise<void>; hush: () => void }): void; stop(): void; heard?(): void; on?: boolean }
 type There = { klSee?: Seen; klStage?: Stage; klAsks?: { set(l: Ask[] | null): void } };
@@ -50,7 +51,7 @@ const bag = (w: string): string[] => w.toLowerCase().match(/[a-z]{3,}/g) ?? [], 
 const COST: Ask = { text: 'What does it cost?' };
 
 class Him {
-  at: At = { is: 'rest', line: '', heard: '', note: '', why: '', asks: FIRST }; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** What the page does when somebody wants the free demo. */ demo: () => void = () => undefined; log: (what: string, data?: unknown) => void = () => undefined;
+  at: At = { is: 'rest', line: '', heard: '', note: '', why: '', aims: '', asks: FIRST }; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** What the page does when somebody wants the free demo. */ demo: () => void = () => undefined; log: (what: string, data?: unknown) => void = () => undefined;
   private t: Talk | null = null; private live: Line | null = null; private paper = new Paper(); private subs = new Set<(a: At) => void>(); private clock: ReturnType<typeof setInterval> | undefined;
   private busy = false; private wants: string | null = null; private line = ''; private note = ''; private why = ''; private opened = 0; private overAt = -1e9; private goneAt = 0; private step = 0; private stepOf = 0; private tries = 0; private again: ReturnType<typeof setTimeout> | undefined; private drops: number[] = []; private many = false; private used = new Set<string>(); private helloAt = -1e9; private said = 0; private touched = false; private firsts = 0;
 
@@ -183,7 +184,7 @@ class Him {
   private draw(): void {
     const t = this.t; if (!t) return; const v = t.get(), up = t.line.on; if (up && t.times.he > this.heardAt) { this.heardAt = t.times.he; if (!t.line.paper) this.hears(); }
     const is: Is = Sounds.playing ? 'greets' : this.busy && !up ? 'opens' : !up ? 'rest' : v.state === 'thinking' ? 'thinks' : t.line.paper ? 'mute' : v.state === 'talking' ? 'talks' : v.state === 'hearing' ? 'hears' : 'listens';
-    const a: At = { is, line: (up && v.line) || this.line, heard: up ? v.heard : '', note: this.note || v.note, why: this.why, asks: this.asks(v.line) }, was = this.at; if (a.is === was.is && a.line === was.line && a.heard === was.heard && a.note === was.note && a.why === was.why && a.asks.length === was.asks.length && a.asks.every((x, i) => x.text === was.asks[i].text)) return;
+    const a: At = { is, line: (up && v.line) || this.line, heard: up ? v.heard : '', note: this.note || v.note, why: this.why, aims: aims(is, (up && v.line) || this.line, v.hand || !!useStage.getState().point), asks: this.asks(v.line) }, was = this.at; if (a.is === was.is && a.line === was.line && a.heard === was.heard && a.note === was.note && a.why === was.why && a.aims === was.aims && a.asks.length === was.asks.length && a.asks.every((x, i) => x.text === was.asks[i].text)) return;
     const new_ = a.asks.map((x) => x.text).join() !== was.asks.map((x) => x.text).join(); this.at = a; if (new_) there().klAsks?.set(a.asks); this.subs.forEach((f) => f(a));
   }
   /** Three or four small prompts: answers to what he just asked, else what somebody in this business may want next. Never one that was pressed already. */
@@ -195,6 +196,12 @@ class Him {
     const l = [...said.slice(0, 3), ...fresh(next), ...fresh(best)], out: Ask[] = []; for (const a of l) if (out.length < 4 - end.length && ![...out, ...end].some((y) => alike(y.text, a.text))) out.push(a); return [...out, ...fresh(end)];
   }
 }
+/** What the sentence he's saying is about: Kleegr above him, or the one he talks to. While his hands are at something up there, it's up there. */
+export function aims(is: Is, line: string, busy: boolean): At['aims'] {
+  if (is === 'greets') return 'you'; if (busy) return 'screen'; if (is !== 'talks') return ''; const l = line.split(/(?<=[.!?\u2014])\s*/).filter((x) => /\w/.test(x)), s = l[l.length - 1] ?? '', short = (x = '') => x.split(/\s+/).length < 3, before = l[l.length - 2] ?? '';
+  if (UP.test(s) || ((short(s) || short(before)) && UP.test(before))) return 'screen'; return /\byou(?:r|rs)?\b|\byou\u2019?'?(?:re|ve|ll|d)\b|\?\s*$/i.test(s) ? 'you' : '';
+}
+const UP = /\b(?:look (?:up|at (?:that|this))|watch|up there|right there|over there|see (?:that|this|it|him|her|them)|there (?:it|he|she|they) (?:is|are|goes|go)|this one|that one|(?:it|he|she|that|this)(?:'s|\u2019s)? (?:is )?(?:in the|on the|your business)|on the (?:screen|board|calendar)|in the calendar|here's|here\u2019s|comes in)\b|^look\W*$|^there\b(?! (?:is|are|was) (?:no|never))/i;
 /** Was the microphone allowed on this device before? Then nobody is asked. */
 /** Is it so loud that words get lost? The voice in front of him stands less than 15 dB out of what goes on around him. */
 function noisy(): boolean { const h = (globalThis as { klNoise?: ReturnType<typeof Ear.now> }).klNoise ?? Ear.now(); return h.blocks > 150 && h.voice !== undefined && h.floor > -52 && h.voice - h.floor < 15; }
