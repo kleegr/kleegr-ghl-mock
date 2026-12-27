@@ -46,5 +46,7 @@ const IDEAS: Record<Idea, Follow> = {
     if (has(/^(?:(?:ok(?:ay)?|so|please)[, ]+)*(?:take (?:it|that) back|undo(?: (?:it|that))?|put (?:it|that|them) back)[.! ]*$/i, w)) return b.back();
     if (has(/^(?:(?:no+|nope|nah)[,. ]*)*(?:skip(?: (?:it|this|that)(?: one)?)?|not (?:that|this)(?: one)?|another one|something else|a different one|no+|nope|nah)[.! ]*$/i, w)) { b.other(); return true; }
     if (has(/^(?:(?:ok(?:ay)?|yes|yeah|yep|sure|avade|so|and|now|please)[,. ]*)*(?:do (?:it|that|them|all of (?:it|them)|this|all)|go(?: ahead| on| for it)?|press(?: (?:it|the button|me))?|next(?: one)?|what else|yes|yeah|yep|sure|ok(?:ay)?|all of them|show me)[.!? ]*$/i, w)) { b.press(); return true; } return false; } },
+  // only the character: nothing of its own to press, everything he says is an order, a page or a talk
+  5: { business: his, more: () => false },
 };
 export const ideaFor = (i: Idea): Follow => IDEAS[i];
