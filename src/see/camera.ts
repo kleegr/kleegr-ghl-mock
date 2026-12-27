@@ -9,7 +9,7 @@ type Ctx = Pick<CanvasRenderingContext2D, 'setTransform' | 'translate' | 'scale'
 /** Paints `part` of the upright picture over the whole of a canvas of W x H. mirror: as in a mirror, so they see themselves the way they know it. */
 export function paint(c: Ctx, from: CanvasImageSource, vw: number, vh: number, turn: Turn, part: Part, W: number, H: number, mirror = false): void {
   const [u, v] = turn % 180 ? [vh, vw] : [vw, vh]; c.setTransform(1, 0, 0, 1, 0, 0); if (mirror) { c.translate(W, 0); c.scale(-1, 1); }
-  c.scale(W / (part.w * u), H / (part.h * v)); c.translate(-part.x * u, -part.y * v); c.translate(u / 2, v / 2); c.rotate((turn * Math.PI) / 180); c.drawImage(from, -vw / 2, -vh / 2);
+  c.scale(W / (part.w * u), H / (part.h * v)); c.translate(-part.x * u, -part.y * v); c.translate(u / 2, v / 2); c.rotate((turn * Math.PI) / 180); c.drawImage(from, -vw / 2, -vh / 2); c.setTransform(1, 0, 0, 1, 0, 0); // what's drawn after it counts from the corner again
 }
 const SIZES: [number, number][] = [[320, 192], [256, 192], [224, 224], [192, 256], [192, 320]];
 /** How big the small picture for the finder is: about the shape of the camera's own, sides that can be divided by 32. */

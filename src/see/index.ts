@@ -15,7 +15,7 @@ import { ALL, light, open, paint, sizeFor, Upright, type Camera, type Part, type
 import { finder, type Finder, type Look } from './finder';
 import type { Face } from './engine/net';
 import { box, Keep } from './keep';
-import { frame, Picture, strangers, type Shot, type Told } from './picture';
+import { frame, gather, NEAR, Picture, strangers, type Shot, type Told } from './picture';
 import { Watch, type Eyes, type Sight } from './watch';
 
 export type SeeEvent = Sight | Told | { is: 'camera'; now: Seeing };
@@ -93,7 +93,7 @@ let friend: (() => { image: CanvasImageSource; w: number; h: number } | null) | 
 async function snap(): Promise<Shot | null> {
   if (!cam || !find) return null; const p = aim(1), [u, v] = cam.u(up.turn), c = document.createElement('canvas'), W = Math.min(1200, Math.max(480, Math.round(p.w * u))), H = Math.round(W * (p.wide ? 3 / 4 : 4 / 3)); c.width = W; c.height = H; const x = c.getContext('2d')!; paint(x, cam.video, cam.video.videoWidth, cam.video.videoHeight, up.turn, p, W, H); // not as in a mirror any more: letters read right
   // whoever walks by or stands far behind didn't say yes: their faces are made unclear before anybody sees it
-  const [w, h] = sizeFor(W, H), s = small(); s.c.width = w; s.c.height = h; s.x.drawImage(c, 0, 0, w, h); const d = s.x.getImageData(0, 0, w, h).data, seen = (await find.find([{ p: d.buffer as ArrayBuffer, w, h, gain: light(d).lift }])).faces[0].filter((f) => f.score > 0.45);
+  const [w, h] = sizeFor(W, H), s = small(); s.c.width = w; s.c.height = h; const cut = (q: Part) => { s.x.drawImage(c, q.x * W, q.y * H, q.w * W, q.h * H, 0, 0, w, h); const d = s.x.getImageData(0, 0, w, h).data; return { p: d.buffer as ArrayBuffer, w, h, gain: light(d).lift }; }, [one, ...parts] = (await find.find([ALL, ...NEAR].map(cut))).faces.map((l) => l.filter((f) => f.score > 0.45)), seen = gather(one, parts);
   const walks = watch.all.filter((o) => !o.stood && !o.greeted && Math.abs(o.vx) > 2 * o.w).map((o) => ({ x: (o.x - p.x) / p.w, y: (o.y - p.y) / p.h, w: o.w / p.w }));
   for (const f of strangers(seen, walks)) { const fw = f.w * W * 1.7, fh = f.h * H * 2, fx = f.x * W - fw / 2, fy = f.y * H - fh / 2, m = document.createElement('canvas'); m.width = 5; m.height = 6; m.getContext('2d')!.drawImage(c, fx, fy, fw, fh, 0, 0, 5, 6); x.save(); x.beginPath(); x.ellipse(f.x * W, f.y * H, fw / 2, fh / 2, 0, 0, 7); x.clip(); x.imageSmoothingEnabled = true; x.drawImage(m, fx, fy, fw, fh); x.restore(); }
   const him = friend?.(); if (him) { const fh = H * 0.46, fw = (fh * him.w) / him.h; x.drawImage(him.image, W - fw * 0.96, H - fh, fw, fh); }
