@@ -1,0 +1,79 @@
+{
+ "stands": {
+  "src": "stands-0269e49f67.mp4",
+  "matte": "right",
+  "man": {
+   "top": 0.0537,
+   "chin": 0.2114,
+   "x": 0.4919,
+   "foot": 0.9574,
+   "cut": 0.5056
+  },
+  "ends": {
+   "top": 0.0537,
+   "chin": 0.2114,
+   "x": 0.4919,
+   "foot": 0.9574,
+   "cut": 0.5056
+  },
+  "long": 5920,
+  "high": 1080,
+  "kind": "stands",
+  "standin": true,
+  "mouth": {
+   "face": "stands-0269e49f67.face.json",
+   "pics": "two-b41365e8.webp",
+   "k": 0.88525
+  }
+ },
+ "looks": {
+  "src": "looks-35933f346e.mp4",
+  "matte": "right",
+  "man": {
+   "top": 0.0537,
+   "chin": 0.2114,
+   "x": 0.4919,
+   "foot": 0.9574,
+   "cut": 0.5056
+  },
+  "ends": {
+   "top": 0.0537,
+   "chin": 0.2114,
+   "x": 0.4919,
+   "foot": 0.9574,
+   "cut": 0.5056
+  },
+  "long": 14720,
+  "high": 1080,
+  "kind": "looks",
+  "standin": true,
+  "mouth": {
+   "face": "looks-35933f346e.face.json",
+   "pics": "two-b41365e8.webp",
+   "k": 0.88525
+  }
+ },
+ "take a picture": {
+  "src": "take-a-picture-b4f1c01a5f.mp4",
+  "matte": "right",
+  "man": {
+   "top": 0.0528,
+   "chin": 0.2116,
+   "x": 0.5052,
+   "foot": 0.963,
+   "cut": 0.5079
+  },
+  "ends": {
+   "top": 0.0519,
+   "chin": 0.2108,
+   "x": 0.5019,
+   "foot": 0.963,
+   "cut": 0.5074
+  },
+  "long": 6040,
+  "high": 1080,
+  "kind": "move",
+  "when": "he takes out his phone, takes a picture of them and gives a thumbs up; 6 seconds",
+  "flash": 3.1
+ }
+}
