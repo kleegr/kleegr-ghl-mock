@@ -3,7 +3,8 @@ html.v2 .fr-top{background:#fff}html.v2:not(.kl-in) .fr-top{box-shadow:0 1px 0 r
 html.v2.kl-frame.kl-frame body{border-radius:0}
 .v2-none{display:none!important}
 /* the glass goes close, and steps back */
-html.v2.l6.kl-frame.kl-frame.kl-frame:not(.kl-in,.kl-wide) body{transform:translate(var(--v2-x,0px),var(--v2-y,0px)) scale(calc(var(--fr-k)*var(--fr-z)*var(--v2-z,1)));transition:transform .95s cubic-bezier(.32,.02,.14,1),scale .5s .2s cubic-bezier(.2,1.1,.36,1),opacity .34s .1s ease-out,visibility 0s}
+html.v2.l6.kl-frame.kl-frame.kl-frame:not(.kl-wide) body{transform:translate(var(--v2-x,0px),var(--v2-y,0px)) scale(calc(var(--fr-k)*var(--fr-z)*var(--v2-z,1)))}
+html.v2.l6.kl-frame.kl-frame.kl-frame:not(.kl-in,.kl-wide) body{transition:transform .95s cubic-bezier(.32,.02,.14,1),scale .5s .4s cubic-bezier(.2,1.1,.36,1),opacity .34s .42s ease-out,visibility 0s .4s}
 html.v2 .sy-light{--sy-line:3px}
 .v2-in{position:absolute;inset:0;color:#26215c;letter-spacing:-.024em}.v2-in>*{position:absolute}.v2 button{border:0;font:inherit;letter-spacing:inherit;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .v2-ball{left:calc(var(--cx) - var(--r)*1.1);top:calc(var(--cy) - var(--r)*1.1);width:calc(var(--r)*2.2);height:calc(var(--r)*2.2);padding:0;border-radius:50%;background:none}
