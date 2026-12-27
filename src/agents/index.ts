@@ -12,6 +12,7 @@
  * The talker says a piece only while it's being built, and "it's done" only when its state is 'stands', with the words of `did`.
  */
 import { create } from 'zustand';
+import { isOrder, told } from '@/tools/told';
 
 /** 'plays': nobody there, the demo plays without a sound. 'asks': somebody is there, his business isn't known. 'talks': it is, the small clean Kleegr stands there. 'builds', 'demo': steps 3 and 4. 'his': he plays with it. */
 export type Step = 'plays' | 'asks' | 'talks' | 'builds' | 'demo' | 'his';
@@ -96,7 +97,7 @@ const set = useVisitor.setState, get = useVisitor.getState;
 export const visitor = {
   get: (): Visitor => get(),
   /** TALK: something new about him. Lists are added to, never doubled. */
-  note(p: Partial<Omit<Notes, 'said'>>): void { const n = get().notes, add = (a: string[], b?: string[]) => [...a, ...(b ?? []).filter((x) => x.trim() && !a.some((y) => y.toLowerCase() === x.toLowerCase()))]; set((s) => ({ rev: s.rev + 1, notes: { ...n, ...p, size: { ...n.size, ...p.size }, people: [...n.people, ...(p.people ?? []).filter((x) => !n.people.some((y) => y.role === x.role && y.name === x.name))], today: add(n.today, p.today), hurts: add(n.hurts, p.hurts), yes: add(n.yes, p.yes), no: add(n.no, p.no) } })); },
+  note(p: Partial<Omit<Notes, 'said'>>): void { const n = get().notes, add = (a: string[], b?: string[]) => [...a, ...(b ?? []).filter((x) => x.trim() && !a.some((y) => y.toLowerCase() === x.toLowerCase()))]; set((s) => ({ rev: s.rev + 1, notes: { ...n, ...p, size: { ...n.size, ...p.size }, people: [...n.people, ...(p.people ?? []).filter((x) => !n.people.some((y) => y.role === x.role && y.name === x.name))], today: add(n.today, p.today?.filter((x) => !isOrder(x))), hurts: add(n.hurts, p.hurts?.filter((x) => !isOrder(x))), yes: add(n.yes, p.yes), no: add(n.no, p.no) } })); },
   /** TALK: it asks him this now; '' when he answered or skipped it. */
   asks(q: string): void { if (get().asks !== q) set({ asks: q }); },
   /** TALK: a sentence that was said. Nobody starts anew for it. */
@@ -117,7 +118,7 @@ export const visitor = {
 };
 /** An agent: it gets the notes as they are now, and a signal that ends when newer ones are there. `wait`: so long he has to be quiet with new notes before it begins (ms). */
 export function agent(run: (n: Notes, signal: AbortSignal) => Promise<void>, wait = 700): () => void {
-  let rev = 0, t: ReturnType<typeof setTimeout> | undefined, stop = new AbortController(); const off = useVisitor.subscribe((s) => { if (s.rev === rev) return; rev = s.rev; stop.abort(); clearTimeout(t); if (!s.rev || !s.notes.does) return; const mine = (stop = new AbortController()); t = setTimeout(() => { run(get().notes, mine.signal).catch((e) => { if (!mine.signal.aborted) console.warn('agent', e); }); }, wait); });
+  let rev = 0, t: ReturnType<typeof setTimeout> | undefined, stop = new AbortController(); const off = useVisitor.subscribe((s) => { if (s.rev === rev) return; rev = s.rev; stop.abort(); clearTimeout(t); if (!s.rev || !s.notes.does) return; const mine = (stop = new AbortController()); t = setTimeout(() => { const n = get().notes; run({ ...n, said: told(n.said) } /* an order that's done says nothing about his business (tools/told.ts) */, mine.signal).catch((e) => { if (!mine.signal.aborted) console.warn('agent', e); }); }, wait); });
   return () => { off(); stop.abort(); clearTimeout(t); };
 }
 /** The same for whoever works from the picture instead of the notes (DIRECTOR, LEARNER, the look): runs with every new profile, and its signal ends when a newer one is there. */

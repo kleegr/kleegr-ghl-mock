@@ -1,0 +1,9 @@
+/**
+ * What he TOLD about himself, without what he ordered (PLAYED.md, 38: "call Joel Klein" was done, and ten minutes later the plumber's Kleegr got built with "You can look for Joel Klein in your contacts"). An order is done and over: it says
+ * nothing about his business. Whoever thinks about him reads his sentences through here. A question ("can it send a bill?") and a wish that counts from now on ("text them when we're on the way") stay: those say what he needs.
+ */
+const FIRST = "(?:(?:please|now|and|ok(?:ay)?|hey|so|then|also|kleegr|just|can you|could you|would you|will you|i want you to|go ahead and|let's|let me)[, ]+)*", DO = 'call|dial|ring|text|email|message|whatsapp|open|show|go (?:to|back)|move|put|book|cancel|delete|remove|take (?:it|that|him|her) (?:back|off|out)|find|search|look (?:for|up)|send|tell|remind|mark|post|hang up|close|undo|stop|scroll|click|press|read|play',
+  HURTS = /^\W*(?:text|email|open|call) (?:messages?|jobs?|bills?|orders?|backs?|lists?|times?)\b(?!.{0,12}\b(?:to|from|for)\b)|\b(?:lost|forg[eo]t\w*|nobody|no one|don't|doesn't|can't|takes? (?:too long|forever|hours))\b/i, ORDER = new RegExp(`^\\W*${FIRST}(?:${DO})\\b`, 'i'), RULE = /\b(?:when(?:ever)?|if|unless|always|every|each|automatic\w*|by itself|from now on|never|as soon as|after (?:a|every|each|the)|before (?:a|every|each|the))\b/i, ASKS = /^\W*(?:can|could|does|do|will|is|how|what|who|where) (?:it|you|this|kleegr|they|my|i|we|the|people|customers?)\b.*\?\s*$/i;
+/** "Call Joel Klein", "open the calendar", "put weiss back". */
+export const isOrder = (w: string): boolean => !ASKS.test(w) && ORDER.test(w) && !RULE.test(w) && !HURTS.test(w);
+export const told = <T extends { who: string; text: string }>(said: T[]): T[] => said.filter((x, i) => !(x.who === 'he' ? isOrder(x.text) : i > 0 && said[i - 1].who === 'he' && isOrder(said[i - 1].text)));

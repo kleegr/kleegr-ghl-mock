@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+/** An order that's done says nothing about his business (src/tools/told.ts): what gets built for him comes only from what he told, asked for from now on, or complained about. And somebody new starts clean. */
+import { load, ok, end } from './lib/load.mjs';
+const { isOrder, told, visitor, useVisitor } = await load(`export { isOrder, told } from './src/tools/told.ts'; export { visitor, useVisitor } from './src/agents/index.ts';`);
+for (const w of ['call Joel Klein', 'Call klein please', 'open the calendar', 'can you text Malky that we are late', 'show me the bills', 'put weiss back', 'move all the cards to the first stage', 'send pappas the bill', 'ok now book Stern tomorrow at 3', 'find me brian', 'tell klein im running 10 min late', 'post a picture of the weiss house on instagram', 'go to payments']) ok(`an order: "${w}"`, isOrder(w));
+for (const w of ['plumbing, 6 guys', 'I forget to call people back', 'can it send a bill?', 'text them when we are on the way', 'text messages get lost', 'nobody writes up the job', 'open jobs are all over the place', 'call every customer after a job', 'we build houses, 9 houses now', 'people pay me late', 'remind them before every visit', 'does it answer my phone?', 'we do bathrooms', 'if a sub doesnt confirm by 6pm call me']) ok(`no order: "${w}"`, !isOrder(w));
+visitor.note({ does: 'plumbing', hurts: ['call Joel Klein', 'I forget to call people back'] }); visitor.said('he', 'call Joel Klein'); visitor.said('you', 'Calling Joel.'); visitor.said('he', 'plumbing, 6 guys');
+ok('a hurt is only a hurt', JSON.stringify(visitor.get().notes.hurts) === '["I forget to call people back"]', JSON.stringify(visitor.get().notes.hurts)); ok('Joel is gone for whoever builds', !JSON.stringify(told(visitor.get().notes.said)).includes('Joel'), JSON.stringify(told(visitor.get().notes.said)));
+visitor.fresh(); ok('somebody new: empty', !useVisitor.getState().notes.said.length && !useVisitor.getState().notes.hurts.length);
+end('somebody new starts clean');

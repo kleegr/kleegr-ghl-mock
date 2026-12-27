@@ -370,7 +370,7 @@ export class Talk {
       if (x.ok) { me.over = true; this.asked = this.lastDone = performance.now(); this.memory.turns.push({ who: 'screen', text: `asked: ${q} ${x.did}` }); out(x.did); led?.settled(false); this.settle(); return; }
     }
     // It stands there already: he only hears about it
-    if (this.chats && id && !why) { const s = this.soon_, w = words.trim(); if (s?.whole && performance.now() - s.at < 9000 && w.startsWith(s.words) && w.length - s.words.length < 4) { me.over = true; this.line.tell(s.line || `It's open now: ${this.where().slice(0, 220)}`, id); this.settle(); return; } }
+    if (this.chats && id && !why) { const s = this.soon_, w = words.trim(); if (s?.whole && performance.now() - s.at < 9000 && w.startsWith(s.words) && w.length - s.words.length < 4) { me.over = true; this.line.tell(s.line || (this.line.paper ? 'There it is.' : `It's open now: ${this.where().slice(0, 220)}`), id); this.settle(); return; } }
     // "How do I send a broadcast?": the show for it is ready, and starts without thinking about it
     if (this.chats && him && !why && !deep && !one && this.work.has('show.how')) { const s = howOf(words); if (s) { me.begun = true; this.set({ hand: true }); const r = await this.runs('show.how', { what: s.key }, me.ctl.signal, live); this.set({ hand: false }); if (!live()) { me.over = true; return; } this.o.log?.('do', { name: 'show.how', args: { what: s.key }, ok: r.ok, did: r.did || r.say, plain: true }); if (r.ok) { me.over = true; this.memory.turns.push({ who: 'screen', text: `done: ${r.did}` }); this.line.tell(r.did, id); this.settle(); return; } me.begun = false; } }
     // "Where is Klein holding?", "my jobs", "Klein paid": what the quiet way knew in the same second, he knows too

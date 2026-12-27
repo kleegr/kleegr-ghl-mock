@@ -14,6 +14,7 @@ import { asksOf, QUESTIONS } from '@/low/light/asks';
 import { see } from '@/see';
 import { useStage } from '@/shows/stage';
 import { useStore } from '@/store/useStore';
+import { human } from '@/tools/human';
 import { once } from './once';
 import { one } from '@/one';
 import { stays } from '@/agents/small';
@@ -77,6 +78,6 @@ export function usePage(): Page {
   const press = mute && !signs && !shows && !!(at.line || at.heard) && show.act !== 'idle' && (show.state === 'held' || show.state === 'off') ? next(at.asks, view === 'light' ? 3 : 2) : [];
   /* the one page: only the answers to a real question of its last sentence */ const real = one && spoken() && /\?["\u201d]?\s*$/.test(at.line) && at.asks.some((x) => /^(?:yes|no|nope|not now|sure)\b/i.test(x.text)) ? at.asks.slice(0, 3) : [];
   const ask = signs ? undefined : one ? (real.length ? { q: at.line, answers: real.map((x) => x.text), drawn: false } : undefined) : show.state === 'asks' && show.ask ? { q: show.ask.q, answers: (show.ask.answers ?? []).slice(0, 4), drawn: !!act?.picks } : press.length ? { q: '', answers: press.map((x) => x.text), drawn: false } : undefined;
-  return { room: r, view, act: show.act, stop: show.stop, done: show.done, state: show.state, nobody: show.act === 'idle', is, voice: at.is, line, heard: at.heard, knows: director.knows, ask,
+  return { room: r, view, act: show.act, stop: show.stop, done: show.done, state: show.state, nobody: show.act === 'idle', is, voice: at.is, line: human(line), heard: at.heard, knows: director.knows, ask,
     questions: one || signs || shows || show.act === 'idle' || show.state === 'asks' ? [] : asksOf(at.asks, talking, !!show.act), up, soon: at.is === 'opens' || at.is === 'greets', mute, signs, ...fixed };
 }

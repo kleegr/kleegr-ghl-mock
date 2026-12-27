@@ -8,8 +8,9 @@ import { useShow } from '@/agents/demo/show';
 import { nameSaid } from '@/data/named';
 import { useStore } from '@/store/useStore';
 import { everywhere } from '@/utils/perVisitor';
+import { forgets } from './loose';
 
-everywhere(useVisitor); everywhere(useShow); /* his own demonstration, also in the middle of it */
+useStore.subscribe((s, o) => { if (s.visitor !== o.visitor) forgets(); }); everywhere(useVisitor); everywhere(useShow); /* his own demonstration, also in the middle of it */
 
 /** What's his by name now; '' as long as he didn't say one. */
 export const hisCompany = (): string => visitor.get().notes.name;
