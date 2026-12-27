@@ -15,14 +15,15 @@ const Way = ({ title, line, onPress, children, tour }: { title: string; line: st
 );
 
 export function OwnerRules({ onTags, onFields }: { onTags: () => void; onFields: () => void }) {
-  const tags = useStore((s) => s.smartTags), toast = useStore((s) => s.pushToast), [two, keepTwo] = usePref(OWNERS.two, true), [a, keepA] = usePref(OWNERS.contact, true), [b, keepB] = usePref(OWNERS.deals, true), [now, setNow] = useState({ two, a, b });
-  const same = now.two === two && now.a === a && now.b === b, save = () => { keepTwo(now.two); keepA(now.a); keepB(now.b); toast({ title: 'Saved', variant: 'success' }); };
+  const tags = useStore((s) => s.smartTags), toast = useStore((s) => s.pushToast), [two, keepTwo] = usePref(OWNERS.two, true), [a, keepA] = usePref(OWNERS.contact, true), [b, keepB] = usePref(OWNERS.deals, true), [twice, keepTwice] = usePref(OWNERS.twice, true), [now, setNow] = useState({ two, a, b, twice });
+  const same = now.two === two && now.a === a && now.b === b && now.twice === twice, save = () => { keepTwo(now.two); keepA(now.a); keepB(now.b); keepTwice(now.twice); toast({ title: 'Saved', variant: 'success' }); };
   return (
     <div className="h-full overflow-y-auto px-5 pb-10 pt-6 md:px-[30px]" data-tour="opportunities.ownerRules">
       <h1 className="text-[28px] font-semibold leading-9 text-ink">Customize opportunity settings</h1>
       <div className="mt-8 max-w-[650px] space-y-5">
         <section className="rounded-lg border border-line bg-surface shadow-card">
           <div className="space-y-5 p-[18px]">
+            <div className="flex items-start gap-3 border-b border-line pb-5 text-sm [&>button]:-ml-1 [&>button]:-mt-1.5"><Switch on={now.twice} onChange={(v) => setNow({ ...now, twice: v })} label="Allow duplicate opportunities" /><div><p className="font-semibold text-ink">Allow duplicate opportunities</p><p className="text-ink-gray">{now.twice ? 'One contact can have more than one open opportunity in the same pipeline.' : 'A contact stands in a pipeline only once. A second opportunity for the same one doesn\'t get in.'}</p></div></div>
             <div className="flex items-start gap-3 text-sm [&>button]:-ml-1 [&>button]:-mt-1.5"><Switch on={now.two} onChange={(v) => setNow({ ...now, two: v })} label="Allow different owners for primary contacts and opportunities" /><div><p className="font-semibold text-ink">Allow different owners for primary contacts and opportunities</p><p className="text-ink-gray">{now.two ? 'Note: If setting is ON, workflows might stop assigning owners to opportunities.' : 'A contact and its open opportunities always have the same owner. Change one, and the other goes along.'}</p></div></div>
             {now.two && <><Tick on={now.a} set={(v) => setNow({ ...now, a: v })} title="Automatically make opportunity owner a follower of the primary contact" line="When an opportunity owner changes, the new owner is added as a follower of the opportunity's primary contact." hint="A follower sees everything that happens with the contact" /><Tick on={now.b} set={(v) => setNow({ ...now, b: v })} title="Automatically make primary contact owner a follower of their opportunities" line="When a primary contact owner changes, the new owner is added as a follower of all opportunities where that contact is the primary contact." hint="A follower sees everything that happens with the opportunity" /></>}
           </div>
