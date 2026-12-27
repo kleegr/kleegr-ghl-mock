@@ -10,7 +10,8 @@
  * The visit takes the first scene he hasn't seen from the newest plan (visit.ts), so a new plan changes only what hasn't begun. A scene that doesn't stand is left out, and nobody says a word about it.
  */
 import type { Case } from './show';
-import { ordersOf, pickIdea, usedIdea, type Idea } from '@/data/ideas';
+import { rule } from './stories/real';
+import { pickIdea, usedIdea, type Idea } from '@/data/ideas';
 import { unwrites, writes, written, type Coming } from './writes';
 import { demoOf } from './show';
 import type { Demo, Hands, Notes, Piece, Plan, PlanScene } from '../index';
@@ -20,7 +21,7 @@ import { became } from './end';
 import { homeOf, morning, opensHis, topOf } from './faces';
 import { overview } from './overview';
 import { shown } from './whole';
-import { calm, nameOf, S } from './stage';
+import { nameOf, S } from './stage';
 import { hasTalk, letsGoTalk, RESULT, same, talks, THEIRS } from './one';
 import { pays } from './pays';
 import { likelyOf, usual, storiesOf, type Story } from './stories';
@@ -89,9 +90,9 @@ const WAY: Record<string, string> = { builds: 'board paid in', visits: 'day in p
 /** A rule out of his own trade (data/ideas): "No heat, second night" for the plumber, "Lent out and not back" for the wig salon. The one the last visitor saw doesn't come again. */
 let his: { of: string; i?: Idea } | null = null;
 function ruleOf(n: Notes): Shot | undefined {
-  const of = `${n.does} ${n.hurts.join()}`; if (his?.of !== of && !seen.has('o.rule')) his = { of, i: pickIdea('automation', '', n.hurts.join('. '), (x) => x.name.length < 30) }; const i = his?.i; if (!i) return undefined;
+  const of = `${n.does} ${n.hurts.join()}`; if (his?.of !== of && !seen.has('o.rule')) his = { of, i: pickIdea('automation', '', n.hurts.join('. '), /* one that goes straight through: what splits needs the whole page */ (x) => x.name.length < 30 && x.parts.length > 1 && !/[[\]]/.test(x.parts[1]) && !/\b(?:she|her|he|his)\b/i.test(x.name)) }; const i = his?.i; if (!i) return undefined;
   const q = `\u201c${i.name}\u201d`, l = [`One of your rules: ${q}.`, `${q}. You switch it on once.`, `${q}: one rule, and it runs.`, `And this rule is yours: ${q}.`].filter((x) => x.length <= 54);
-  return { id: 'o.rule', page: '/automations', what: `the rule "${i.name}" builds itself: ${i.parts.slice(0, 2).join(', then ')}`, key: 'rule.his', say: vary('rule.his', l[0] ?? 'You switch it on once. Then it runs.', undefined, l.slice(1)), why: 'what Kleegr is', need: '', secs: 8, async do(h) { calm(); small.add('/automations?tab=workflows'); const r = await h.run('automation.make', ordersOf(i)[0].args); if (!r.ok) return ''; usedIdea(i); await h.wait(2600); return r.did || `"${i.name}" is on.`; } };
+  return { id: 'o.rule', page: '/automations', what: `the rule "${i.name}" builds itself: ${i.parts.slice(0, 2).join(', then ')}`, key: 'rule.his', say: vary('rule.his', l[0] ?? 'You switch it on once. Then it runs.', undefined, l.slice(1)), why: 'what Kleegr is', need: '', secs: 8, async do(h) { const r = await rule('', { name: i.name, when: i.parts[0].replace(/^\[[^\]]+\]\s*/, ''), steps: i.parts[1] }).do(h); if (r) usedIdea(i); return r; } };
 }
 /** What went by already with all of Kleegr doesn't come again. */ const SAW: Record<string, string> = { in: 'inbox', board: 'board', day: 'day', rule: 'rule', paid: 'paid', whole: 'morning' };
 const way = (n: Notes, l: PlanScene[], phone: boolean): Shot[] => (WAY[kindOf(n)] ?? 'in board paid').split(' ').filter((id) => !SAW[id] || !shown.has(`all.${SAW[id]}`)).flatMap((id): Shot[] => (id === 'in' && !phone ? [lands(n)] : id === 'rule' && ruleOf(n) ? [ruleOf(n)!] : l.filter((x) => x.id === `o.${id === 'in' ? 'inbox' : id}`).map((x) => ({ ...x, say: vary(x.id, x.say) }))));

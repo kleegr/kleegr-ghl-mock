@@ -24,7 +24,7 @@ async function builds(h: Hands, p: Pick<Part, 'kind' | 'name' | 'words' | 'page'
 const scene = (id: string, page: string, what: string, say: string, secs: number, f: (h: Hands) => Promise<string>): PlanScene => ({ id, page, what, say, why: '', need: '', secs, do: f });
 
 /** A rule. `has`: his Kleegr has one like it already, then it's that one. */
-export function rule(say: string, r: { name: string; when: string; steps: string[]; has?: RegExp }): Real {
+export function rule(say: string, r: { name: string; when: string; steps: string[] | string; has?: RegExp }): Real {
   const its = () => S().workflows.find((w) => same(w.name, r.name)) ?? (r.has ? S().workflows.find((w) => w.status === 'published' && r.has!.test(w.name)) : undefined);
   return { as: 'rule', ...scene('rule', '/automations', `the rule "${r.name}" builds itself`, say, 7, async (h) => {
     calm(); const w = its() ?? S().addWorkflow({ name: r.name, when: r.when, steps: r.steps, on: true }); small.add('/automations?tab=workflows'); small.shows(w.id); await builds(h, { kind: 'automation', name: w.name, words: linesOf(w, S()).slice(0, 5), page: `/automations/workflow/${w.id}`, from: w.id }, 300, 0.36); await h.wait(1500); return its()?.status === 'published' ? `"${w.name}" is switched on.` : ''; }) };
