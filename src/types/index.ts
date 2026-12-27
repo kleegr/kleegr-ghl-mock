@@ -273,6 +273,8 @@ export interface Calendar {
   seats?: number;
   days?: number[];
   starts?: number;
+  /** Single dates of a class: one more, at its own hour, or none that day. */
+  dates?: { day: string; off?: boolean; at?: number }[];
   /** A calendar of services: which ones. None = all of them. */
   serviceIds?: ID[];
   pay?: CalendarPay;

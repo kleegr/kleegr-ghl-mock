@@ -60,7 +60,7 @@ export const inClass = (d: Pick<D, 'appointments'>, c: Calendar, start: number):
 /** The days it's held, the full ones too. */
 function classDates(d: Pick<D, 'users'>, c: Calendar, from: number, days: number): number[] {
   const out: number[] = [], host = teamOf(d, c)[0], on = classDays(c), long = minutesOf(c) * MIN;
-  for (let i = 0; i <= days; i++) { const day = addDays(from, i), s = at(day, classStart(c)); if (on.includes(new Date(day).getDay()) && !rests(s, s + long) && !host?.daysOff?.includes(dayKey(day))) out.push(s); }
+  for (let i = 0; i <= days; i++) { const day = addDays(from, i), own = c.dates?.find((x) => x.day === dayKey(day)), s = at(day, own?.at ?? classStart(c)); if (!own?.off && (own || on.includes(new Date(day).getDay())) && !rests(s, s + long) && !host?.daysOff?.includes(dayKey(day))) out.push(s); }
   return out;
 }
 
