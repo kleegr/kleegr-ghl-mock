@@ -21,6 +21,7 @@ import { bald, choose, days, last, None, several } from './which';
 import { stepMeant } from './step';
 import { early, more } from './plain';
 import { vague } from './ideas';
+import { rowOrder } from './rows.press';
 import { throughSaid } from './through';
 import { callsHimself } from '@/people/himself';
 import { asksLoss, loses } from '@/modules/ai/loses';
@@ -220,8 +221,9 @@ function after(p: string, was: Order, c: Ctx): string {
 }
 /** Every word of it is understood: nobody asks back. */ const sure = (l: Order[]): Order[] => { exact.add(l); return l; };
 const HERE_NOW = /^\W*(?:(?:ok(?:ay)?|yes|so|and|no|great|good|please|can you|could you|can i|could i|i want to|i'd like to|let me|let's|just)[, .!]+)*(?:book|schedule|make|set up|pick|choose|get|give)(?: (?:me|us|it|my|a|an|the|free|demo|appointment|meeting|time|slot|one|up|for me|for us)){1,6} (?:right |straight )?(?:here|on (?:this|the) (?:screen|spot|thing)|from here)(?: (?:now|right now|please|and now))?\W*$/i;
-/** Everything he ordered in these words, when all of it is understood. */
-export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
+/** Everything he ordered in these words, when all of it is understood. What nothing else knows can still be a line on the page in front of him: "open the first one" (rows.press.ts). */
+export const orderOf = (said: string, c: Ctx, here: Here): Order[] | undefined => ordered(said, c, here) ?? (() => { const l = rowOrder(said); return l && sure(l); })();
+function ordered(said: string, c: Ctx, here: Here): Order[] | undefined {
   { const w = throughSaid(said); if (w !== undefined) return sure([{ name: 'deal.through', args: w ? { who: w } : {} }]); } // "Show me one from the start till he pays" (through.ts)
   if (callsHimself(said, c.store().account.name)) return sure([{ name: 'call.comes-in', args: { answered: 'himself' } }]); // "Let me call my own business": he's the customer, and his phone AI picks up
   if (HERE_NOW.test(said.replace(/[\u2018\u2019]/g, "'"))) return sure([{ name: 'demo.book', args: { way: 'here' } }]); // "Book me right here": his own demo, the free times on this screen, and only because he asks for it
