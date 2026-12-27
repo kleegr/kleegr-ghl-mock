@@ -1,5 +1,5 @@
 /** The rest of what a condition can look at (the everyday ones stand in automations.ts, `test`), and what it found, for the log. */
-import { inField, fieldName, listed, span, WEEK, YEAR } from '@/data/conds';
+import { inField, fieldName, listed, nthOf, span, WEEK, YEAR } from '@/data/conds';
 import type { Cond, Contact, Run } from '@/types';
 import { usd } from './base';
 import type { StoreState } from './useStore';
@@ -27,7 +27,7 @@ export function more(s: StoreState, t: Cond, r: Run, c: Contact): boolean | unde
     case 'owner': return low(s.users.find((u) => u.id === c.ownerId)?.name) === low(v);
     case 'appointment': return comes(s, r, c)?.status === (v || 'confirmed');
     case 'calendar': { const a = comes(s, r, c); return !!a && low(s.calendars.find((x) => x.id === a.calendarId)?.name) === low(v); }
-    case 'day': return listed(v).some((x) => new Date().getDay() === WEEK.findIndex((d) => low(d) === low(x)));
+    case 'day': return listed(v).some((x) => new Date().getDay() === WEEK.findIndex((d) => low(d) === low(x))) && (!t.nth || nthOf(new Date(), t.nth));
     case 'month': return listed(v).some((x) => YEAR.findIndex((m) => low(m) === low(x)) === new Date().getMonth());
     case 'time': { const [a, b] = span(v), m = new Date().getHours() * 60 + new Date().getMinutes(); return a <= b ? m >= a && m < b : m >= a || m < b; }
     case 'pressed': return low(r.vars?.pressed) === low(v);
