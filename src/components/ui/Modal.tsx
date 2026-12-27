@@ -54,7 +54,7 @@ if (one && typeof window !== 'undefined') for (const k of ['pointerdown', 'keydo
 function Told() {
   const t = useStore((s) => [...s.toasts].reverse().find((x) => !x.wrote)), his = useRef(new Map<number, boolean>()); if (!t) return null; if (!his.current.has(t.id)) his.current.set(t.id, Date.now() - pressed < 2500); if (!his.current.get(t.id)) return null;
   const Icon = t.variant === 'success' ? CheckCircle2 : Info;
-  return out(<div data-told role="status" className="pointer-events-none fixed inset-x-0 top-2 z-[60] flex justify-center"><p key={t.id} className="animate-in flex h-9 max-w-[480px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm text-ink shadow-pop"><Icon size={16} className={cx('shrink-0', t.variant === 'success' ? 'text-[#12b76a]' : 'text-brand')} /><b className="shrink-0 font-semibold">{t.title}</b>{t.description && <span className="min-w-0 truncate text-ink-muted">{t.description}</span>}</p></div>);
+  return out(<div data-told role="status" className="pointer-events-none fixed right-[272px] top-2 z-[60]"><p key={t.id} className="animate-in flex h-9 max-w-[400px] items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm text-ink shadow-pop"><Icon size={16} className={cx('shrink-0', t.variant === 'success' ? 'text-[#12b76a]' : 'text-brand')} /><b className="shrink-0 font-semibold">{t.title}</b>{t.description && <span className="min-w-0 truncate text-ink-muted">{t.description}</span>}</p></div>);
 }
 export function Toaster() { return one ? <Told /> : <Toasts />; }
 function Toasts() {
