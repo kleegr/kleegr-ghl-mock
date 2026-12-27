@@ -3,13 +3,12 @@ import { useState, type ReactNode } from 'react';
 import { ArrowDownAZ, LayoutGrid, List, MailCheck, Plus, Trash2 } from 'lucide-react';
 import type { Campaign } from '@/types';
 import { useStore } from '@/store/useStore';
-import { roll } from '@/data/rand';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { usePref } from '@/modules/settings/usePref';
 import { useGo } from '@/components/shell/useGo';
 import { Box, dayTime, Drawer, Field, Find, Head, INPUT, Pill, say, Table, type MenuItem } from '../../office/kit';
-import { Flip, Line, Parts, Pick, useFolders, Word } from './bits';
+import { Flip, Parts, Pick, useFolders, Word } from './bits';
 
 const ORDER = [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name, A to Z'], ['open', 'Opened the most']] as const;
 const at = (c: Campaign) => c.sentAt ?? c.sendAt ?? '';
@@ -33,11 +32,6 @@ export function useMailList(l: Campaign[], word: string, opened: (c: Campaign) =
 export function MailCards({ rows, open, state, letter, menu }: { rows: Campaign[]; open: (c: Campaign) => void; state: (c: Campaign) => ReactNode; letter: (c: Campaign) => ReactNode; menu: (c: Campaign) => ReactNode }) {
   return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{rows.map((c) => <article key={c.id} data-id={c.id} role="button" tabIndex={0} onClick={() => open(c)} className="cursor-pointer overflow-hidden rounded-lg border border-line bg-surface shadow-card hover:border-brand"><div className="pointer-events-none h-[170px] overflow-hidden bg-surface-sunken p-3"><div className="w-[200%] origin-top-left scale-50">{letter(c)}</div></div><div className="border-t border-line p-3.5"><p className="flex items-start gap-2"><b className="flex-1 text-sm font-semibold text-ink">{c.name}</b><span onClick={(e) => e.stopPropagation()}>{menu(c)}</span></p><p className="mt-1.5 flex items-center gap-2 text-13 text-ink-gray">{state(c)}{c.audienceSize} people</p></div></article>)}{!rows.length && <p className="py-14 text-center text-sm text-ink-gray sm:col-span-2 lg:col-span-3">Nothing like that.</p>}</div>;
 }
-/** Which of the two subjects was opened more. The rest got the better one. */
-export function Better({ c }: { c: Campaign }) {
-  if (!c.content.other) return null; const a = 0.36 + roll(`${c.id}a`) * 0.16, b = 0.36 + roll(`${c.id}b`) * 0.16, l: [string, number][] = [[c.content.subject ?? '', a], [c.content.other, b]];
-  return <Box title="Two subjects, half and half"><div className="space-y-3 p-4">{l.map(([w, n], i) => <div key={i}><p className="flex items-center gap-2 text-sm text-ink"><span className="min-w-0 flex-1 truncate">{w.replace(/\{first\}/g, 'Esty')}</span>{c.status === 'sent' && n === Math.max(a, b) && <Pill tone="green">Better</Pill>}<b className="font-semibold">{c.status === 'sent' ? `${Math.round(n * 100)}%` : ''}</b></p><span className="mt-1.5 block h-2 overflow-hidden rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: c.status === 'sent' ? `${n * 100}%` : 0 }} /></span></div>)}</div></Box>;
-}
 
 /** From whom, what stands under every email, who counts as "opened", and what was taken out as a file. */
 export function EmailSettings() {
@@ -56,9 +50,4 @@ export function EmailSettings() {
       {add !== null && <Drawer open width={440} onClose={() => setAdd(null)} title="Add an address" foot={<Button disabled={!/^\S+@\S+\.\w{2,}$/.test(add)} onClick={() => { setList([...list.split('\n').filter(Boolean), add.trim()].join('\n')); say('Added', 'A code went to that address.'); setAdd(null); }}>Add</Button>}><Field label="Email address" hint="A code goes there, so nobody writes in somebody else's name."><input autoFocus type="email" className={INPUT} value={add} onChange={(e) => setAdd(e.target.value)} placeholder={`office@${a.website}`} /></Field></Drawer>}
     </div>
   );
-}
-/** From whom, the gray line, and how fast: beside the subject, in the writer. */
-export function WriterMore({ preview, setPreview, from, setFrom, batch, setBatch }: { preview: string; setPreview: (v: string) => void; from: { name: string; address: string }; setFrom: (v: { name: string; address: string }) => void; batch: number; setBatch: (n: number) => void }) {
-  const a = useStore((s) => s.account), [list] = usePref('mail.senders', '');
-  return <><Field label="Preview text" hint="The gray line beside the subject. On a phone it's read first."><input className={INPUT} value={preview} onChange={(e) => setPreview(e.target.value)} /></Field><div className="grid gap-3 sm:grid-cols-2"><Field label="From name"><input className={INPUT} value={from.name} onChange={(e) => setFrom({ ...from, name: e.target.value })} /></Field><Field label="From email"><select className={INPUT} value={from.address} onChange={(e) => setFrom({ ...from, address: e.target.value })}>{[a.email, ...list.split('\n').filter(Boolean)].map((m) => <option key={m}>{m}</option>)}</select></Field></div><Line title="How they go out"><select aria-label="How they go out" value={batch} onChange={(e) => setBatch(Number(e.target.value))} className={cx(INPUT, '!w-auto')}><option value={0}>All at once</option><option value={50}>In small groups, 50 an hour</option><option value={100}>In small groups, 100 an hour</option><option value={500}>In small groups, 500 an hour</option></select></Line></>;
 }

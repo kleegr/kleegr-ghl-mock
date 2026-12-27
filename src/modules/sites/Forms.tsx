@@ -1,13 +1,12 @@
 /** Forms, surveys and quizzes: made here, filled in on the website, read here. */
 import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Plus, Sparkles } from 'lucide-react';
 import type { FieldType, FormDef, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { newId } from '@/store/base';
 import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
-import { cx, fullName } from '@/utils';
-import { AREA, Box, copy, dayTime, Drawer, Field, Find, INPUT, Number as Stat, Page, say, Switch, Table } from '../office/kit';
+import { AREA, Box, copy, dayTime, Drawer, Field, Find, Number as Stat, Page, say, Table } from '../office/kit';
 import { FormBuilder } from './build/FormBuilder';
 import { FormTop, FromReady, Submitted } from './more/FormNumbers';
 import { useFolders } from '../marketing/more/bits';

@@ -1,6 +1,6 @@
 /** One course in the office: chapters and lessons in their order, what stands in a lesson (film, words, files, quiz, homework), who learns and how it goes, how it looks, what it costs, and the learner's side of it. */
 import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, FileText, Plus, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Eye, FileText, Plus, Trash2, Upload, X } from 'lucide-react';
 import type { ID } from '@/types';
 import type { Course, Lesson, Quiz } from '@/data/office';
 import { useStore } from '@/store/useStore';

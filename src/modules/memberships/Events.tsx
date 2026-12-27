@@ -1,6 +1,6 @@
 /** Events: who comes, who's there, and the page people sign up on. Online ones are the webinars. */
 import { useState } from 'react';
-import { CalendarDays, Check, LayoutGrid, MapPin, Plus, Rows3, Search, Users, Video } from 'lucide-react';
+import { CalendarDays, Check, LayoutGrid, MapPin, Plus, Rows3, Search, Video } from 'lucide-react';
 import type { ID } from '@/types';
 import type { OfficeEvent } from '@/data/office';
 import { useStore } from '@/store/useStore';

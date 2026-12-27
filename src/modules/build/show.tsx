@@ -1,5 +1,5 @@
 /** How the parts look: in an email, on a page, in a pop-up. The same view in the builder and at the customer. */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronDown, Facebook, Globe, Instagram, Linkedin, Music2, Play, Youtube } from 'lucide-react';
 import { merged, type Bit, type Known, type Row } from '@/data/bits';
 import { useStore } from '@/store/useStore';
