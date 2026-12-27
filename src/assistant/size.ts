@@ -19,7 +19,7 @@ const MANY: Record<string, Many> = {
   staffing: { many: 'people out there', key: 'jobs', q: 'How many people do you send out?', answers: ['About ten', 'Fifty', 'Hundreds'], middle: 20, big: 50, each: 'every shift knows who\'s on it, who\'s missing and who has his papers' },
   'own-home-care': { many: 'aides', key: 'jobs', q: 'How many aides do you have?', answers: ['About ten', 'Fifty', 'Hundreds'], middle: 20, big: 50, each: 'every visit knows who goes, and whose papers run out' },
   'own-trucking': { many: 'trucks', key: 'jobs', q: 'How many trucks?', answers: ['Two or three', 'About ten', 'More'], middle: 4, big: 10, each: 'every truck has its driver, its load and its papers on one page' },
-  'medical-dental': { ...offices, each: 'every doctor has his own calendar, and the front desk sees all of them' }, school: { many: 'children', key: 'jobs', q: 'How many children?', answers: ['About fifty', 'A few hundred', 'More'], middle: 80, big: 250, each: 'every child has a page: the parents, the bus, what\'s paid' },
+  'medical-dental': { ...offices, each: 'every doctor has his own calendar, and the front desk sees all of them' }, 'own-medical-office': { ...offices, each: 'every doctor has his own calendar, and the front desk sees all of them' }, school: { many: 'children', key: 'jobs', q: 'How many children?', answers: ['About fifty', 'A few hundred', 'More'], middle: 80, big: 250, each: 'every child has a page: the parents, the bus, what\'s paid' },
 };
 export const manyOf = (trade = nowIndustry()?.key ?? ''): Many => MANY[trade] ?? { ...offices };
 
