@@ -49,6 +49,8 @@ tool-rental: rent | floor sander | Hi, do you have a floor sander for Sunday, on
 self-storage: rent | ten by ten | Hi, do you have a ten by ten from Sunday on? | yard | Ten by ten, a month
 vacation-rentals: rent | house with a pool | Hi, is the house with the pool still free, the first week of July? | cleaning | House with a pool, one week | The first week of July
 
+store: shop | item 1057 | Hi, do you still have the one from the picture? I can come {1} | back room | Item 1057
+service-company: visit | regular job | Hi, somebody told me about you. Can you help us this week? | does the jobs | A regular job
 retail: shop | pleated dress | Do you have the pleated dress in a 9? In navy, for Sunday | stock | Pleated dress, size 9
 childrens-clothing: shop | dress for | Hi, do you have the navy dress in a size 7? | stock | Navy dress, size 7
 bikes: shop | kids' bike | Hi, do you have a 20 inch bike for a boy of eight? | bike | Kids' bike, 20 inch
@@ -61,6 +63,7 @@ pharmacy: shop | first aid | Hi, we're a school and need first aid boxes. Do you
 sofer: shop | mezuzah, 12 | Hi, do you have a mezuzah, 12 centimeters? | . | Mezuzah, 12 centimeters
 toys: shop | wooden kitchen | Hi, do you have the wooden kitchen with the pots? | wrap
 used-cars: make | family minivan | Hi, I want to take the gray minivan. Can it be ready by {4}? | ready | Gray minivan, washed, with plates
+online: shop | item 1057 | Hi, is the one from the picture still there? It has to be here by {4} | pack | Item 1057
 e-commerce: shop | soap, three | Hi, do you have the three kinds of soap, wrapped as a present? | pack | Three kinds of soap
 
 auto-repair: make | front brakes | I dropped my key in your box. It shakes when I brake | brake | Front brakes

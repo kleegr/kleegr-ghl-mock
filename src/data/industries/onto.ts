@@ -3,7 +3,7 @@
  * "Warranty ends", "House plan"), and Contacts can show, filter and sort by it, as in the real one. The list behind it stays one of his own objects. Nothing new is made up here.
  * And where people heard of him, the way it is in this trade: nobody walks in to a plumber.
  */
-import type { Contact, Invoice, Opportunity, OwnList, Product } from '@/types';
+import type { Contact, Invoice, Opportunity, OwnList, Pipeline, Product } from '@/types';
 import { DAY as ONE, HOUR, overRest } from '../hours';
 import { roll } from '../rand';
 
@@ -47,7 +47,15 @@ export function heardOf(contacts: Contact[], key: string, kind = ''): Contact[] 
   const hat = [...from].map((name, i) => ({ name, at: roll(`${key}hat${i}`) })).sort((a, b) => a.at - b.at).map((x) => x.name); let n = 0;
   return contacts.map((c) => { const said = Object.entries(c.customFields).find(([k]) => SAID.test(k))?.[1], own = typeof said === 'string' ? (known.has(said) ? said : SOMEBODY.test(said) ? 'Referral' : '') : '', source = own || hat[n++ % hat.length]; return source === c.source ? c : { ...c, source }; });
 }
-export const cameBy = (opportunities: Opportunity[], contacts: Contact[]): Opportunity[] => { const by = new Map(contacts.map((c) => [c.id, c.source])); return opportunities.map((o) => { const s = by.get(o.contactId); return s && s !== o.source ? { ...o, source: s } : o; }); };
+/** A board of the office is no lead from Google: "give money back" was asked by one of his people, and a sub's bill came by email. */
+const INSIDE: [RegExp, string[]][] = [
+  [/needs your yes|needs my yes|^approvals?$/i, []], [/^buying$|^material$|purchase/i, ['Email', 'Email', 'Phone', 'Their website']], [/^bills from|bills to pay/i, ['Email', 'WhatsApp picture', 'Email', 'Paper']], [/insurance/i, ['The front desk', 'The doctor', 'The front desk', 'Billing']],
+  [/^changes$|change orders/i, ['The customer', 'The architect', 'The site', 'The customer']], [/^returns$|missing or broken|wrong item/i, ['WhatsApp picture', 'Phone', 'At the counter', 'Text']], [/repairs|service calls|things to fix/i, ['Phone', 'WhatsApp', 'Text', 'Phone']], [/^all orders$|^leases that end/i, ['Email', 'Phone', 'WhatsApp', 'Email']],
+];
+export const cameBy = (opportunities: Opportunity[], contacts: Contact[], boards: Pipeline[] = [], names: { id: string; name: string }[] = []): Opportunity[] => {
+  const by = new Map(contacts.map((c) => [c.id, c.source])), ways = new Map(boards.map((p) => [p.id, INSIDE.find(([re]) => re.test(p.name))?.[1]])), who = new Map(names.map((u) => [u.id, u.name.split(' ')[0]])); let n = 0;
+  return opportunities.map((o) => { const w = ways.get(o.pipelineId), s = !w ? by.get(o.contactId) : w.length ? w[n++ % w.length] : who.get(o.ownerId) ?? [...who.values()][n++ % Math.max(1, who.size)]; return s && s !== o.source ? { ...o, source: s } : o; });
+};
 
 /** Who's on a plan or has a membership pays every month, so he stands in Subscriptions, with this month's bill. One truth: ten house plans in the list are ten subscriptions. */
 export function everyMonth(invoices: Invoice[], lists: OwnList[], products: Product[], now: number): Invoice[] {

@@ -23,12 +23,13 @@ export function cleanNotes(v: unknown, said: string): Read {
   return out;
 }
 const many = (trade: string) => manyOf(trade, true);
+/** "Nine" behind "How many projects?" is no team of nine. */ let notTeam = ''; const NUMBER = /^\W*(?:(?:about|around|maybe|like|we have|just|only|over|more than|almost)\s+)*[\w,-]+(?:\s+(?:hundred|thousand|dozen))?\W*$/i;
 let last = '', stop: AbortController | null = null, timer: ReturnType<typeof setTimeout> | undefined;
 /** He said something. `trade`: the key of his business when it plainly stands in his words. `team`: how many they are, out of all he said so far (plan.ts). */
-export function noted(words: string, trade = '', team = '', log: (what: string, d?: unknown) => void = () => undefined): void {
+export function noted(words: string, trade = '', team = '', log: (what: string, d?: unknown) => void = () => undefined, /** what it asked him */ asked = visitor.get().asks): void {
   const w = words.trim(); if (!w || w === last) return; last = w; const n = visitor.get().notes, was = n.said[n.said.length - 1];
   if (was?.who === 'he' && w.startsWith(was.text)) was.text = w; else visitor.said('he', w); if (saysNothing(w)) return;
-  const s = learnsSize(w), size: Notes['size'] = {}; for (const [k, v] of [['people', team], ['jobs', s.jobs], ['places', s.places]] as const) { const x = v ? Math.round(count(String(v).toLowerCase())) : NaN; if (Number.isFinite(x) && x > 0 && x !== n.size[k]) size[k] = x; }
+  if (team && /\bhow many\b/i.test(asked) && !/\bpeople (?:work|do)|\bwork(?:s|ing)? with you\b/i.test(asked) && NUMBER.test(w)) notTeam = team; const s = learnsSize(w), size: Notes['size'] = {}; for (const [k, v] of [['people', team === notTeam ? '' : team], ['jobs', s.jobs], ['places', s.places]] as const) { const x = v ? Math.round(count(String(v).toLowerCase())) : NaN; if (Number.isFinite(x) && x > 0 && x !== n.size[k]) size[k] = x; }
   if (Object.keys(size).length || (trade && trade !== n.trade)) visitor.note({ ...(Object.keys(size).length ? { size } : {}), ...(trade && trade !== n.trade ? { trade, ...(n.does ? {} : { does: w.slice(0, 160) }) } : {}) });
   clearTimeout(timer); timer = setTimeout(() => void reads(log), 450);
 }
@@ -37,7 +38,7 @@ async function reads(log: (what: string, d?: unknown) => void): Promise<void> {
   const r = await deep('notes', { known: { does: n.does, name: n.name, size: n.size, people: n.people, today: n.today, hurts: n.hurts, yes: n.yes, no: n.no }, talk: n.said.slice(-8) }, my.signal).catch(() => undefined); if (my.signal.aborted || !r) return;
   const x = cleanNotes(r, said); if (!Object.keys(x).length) return; log('notes', x); visitor.note(x);
 }
-/** Somebody new. */ export const forgets = (): void => { last = ''; stop?.abort(); clearTimeout(timer); };
+/** Somebody new. */ export const forgets = (): void => { last = ''; notTeam = ''; stop?.abort(); clearTimeout(timer); };
 /** One thing that isn't known yet, and the question for it. `key`: where the answer goes. */
 export interface Open { what: string; q: string; key: 'does' | 'sells' | 'people' | 'jobs' | 'places' | 'hurts' | 'today' }
 /** "We have a chain of stores, six stores": how many, and not one word about what's in them. */

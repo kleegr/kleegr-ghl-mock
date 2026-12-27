@@ -1,4 +1,5 @@
 /** Everything of the office and marketing pages, made out of the same business plan. Made up; nothing on a Friday afternoon or a Saturday. */
+import { NOWHERE } from './general';
 import type { Contact, FormDef, ID, Product, Project, User } from '@/types';
 import { siteOf } from './addresses';
 import type { BusinessPlan } from './business';
@@ -112,9 +113,9 @@ export function officeData(p: BusinessPlan, x: { contacts: Contact[]; users: Use
     { id: 'gp_3', by: 'u_me', text: 'The new price list is under Files. Nothing went up.', at: past('gp3', 9, 12), likes: 12, answers: [] }] }];
   const guest = (k: string, count: number, from: number) => Array.from({ length: count }, (_, i) => ({ contactId: C(from + i * 2).id, at: past(`${k}${i}`, 1, 14) }));
   const events: OfficeEvent[] = [
-    { id: 'ev_1', name: 'Open house', about: `Come in, look around, ask what you want. Coffee and cake are on us.`, place: `20 Union Road, ${town}`, at: soon(7, 1110), places: 40, price: 0, guests: guest('e1', 17, 1) },
+    { id: 'ev_1', name: 'Open house', about: `Come in, look around, ask what you want. Coffee and cake are on us.`, place: town === NOWHERE ? 'At our place' : `20 Union Road, ${town}`, at: soon(7, 1110), places: 40, price: 0, guests: guest('e1', 17, 1) },
     { id: 'ev_3', name: own?.online[0] ?? `Online: your questions about ${n(1)}`, about: own?.online[1] ?? 'Half an hour on the screen, and then your questions. The link comes by text.', place: 'Online', at: soon(4, 1200), places: 100, price: 0, guests: guest('e3', 23, 2) },
-    { id: 'ev_2', name: own?.evening[0] ?? 'Evening for customers', about: own?.evening[1] ?? 'Look around, see what\'s new, and time for questions.', place: `20 Union Road, ${town}`, at: soon(14, 1140), places: 24, price: 18, guests: guest('e2', 9, 4) },
+    { id: 'ev_2', name: own?.evening[0] ?? 'Evening for customers', about: own?.evening[1] ?? 'Look around, see what\'s new, and time for questions.', place: town === NOWHERE ? 'At our place' : `20 Union Road, ${town}`, at: soon(14, 1140), places: 24, price: 18, guests: guest('e2', 9, 4) },
   ];
   const portal: PortalLogin[] = Array.from({ length: 11 }, (_, i) => ({ id: `pl_${i + 1}`, contactId: C(i * 3 + 1).id, invitedAt: past(`po${i}`, 10, 90), lastAt: chance(`pv${i}`, 0.75) ? past(`pw${i}`, 0, 9) : undefined }));
   const reports: SavedReport[] = [{ id: 'rep_1', name: 'Sunday morning', parts: ['money', 'deals', 'sources', 'people'], createdAt: past('rp1', 20, 60) }];
