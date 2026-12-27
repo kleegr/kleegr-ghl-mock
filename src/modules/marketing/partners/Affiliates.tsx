@@ -135,13 +135,13 @@ function Media() {
 }
 
 function Settings() {
-  const [days, setDays] = usePref('partner.days', '90'), [own, setOwn] = usePref('partner.self', false), [tell, setTell] = usePref('partner.tell', false), [apply, setApply] = usePref('partner.apply', true), web = useStore((s) => s.account.website), [terms, setTerms] = usePref('partner.terms', 'You get your part when the customer you sent has paid. Please send only people who asked you.');
+  const nav = useNavigate(), [days, setDays] = usePref('partner.days', '90'), [own, setOwn] = usePref('partner.self', false), [tell, setTell] = usePref('partner.tell', false), [apply, setApply] = usePref('partner.apply', true), web = useStore((s) => s.account.website), [terms, setTerms] = usePref('partner.terms', 'You get your part when the customer you sent has paid. Please send only people who asked you.');
   const line = (label: string, hint: string, on: boolean, set: (x: boolean) => void) => <div key={label} className="flex items-start gap-4 border-b border-line py-4 last:border-0"><span className="min-w-0 flex-1"><b className="block text-sm font-medium text-ink">{label}</b><span className="mt-0.5 block text-13 text-ink-gray">{hint}</span></span><Switch label={label} on={on} onChange={set} /></div>;
   return (
     <div data-tour="partners.settings">
       <Title title="Affiliate Settings" sub="What holds for all of them." />
       <Box className="max-w-[760px]"><div className="px-5">
-        {line('New partners can sign up by themselves', `Anybody can ask for a link at ${web}/partners.`, apply, setApply)}{line('Tell a partner about every sale', 'They get a message when somebody they sent has paid.', tell, setTell)}{line('A partner can buy over their own link', 'Off: their own bills bring them nothing.', own, setOwn)}
+        {line('New partners can sign up by themselves', `Anybody can ask for a link at ${web}/partners.`, apply, setApply)}{apply && <p className="border-b border-line py-3"><Button size="sm" variant="secondary" onClick={() => nav('/sites/partners')} data-tour="partners.page">Open the page</Button></p>}{line('Tell a partner about every sale', 'They get a message when somebody they sent has paid.', tell, setTell)}{line('A partner can buy over their own link', 'Off: their own bills bring them nothing.', own, setOwn)}
         <div className="space-y-4 py-4"><Field label="A click counts for" hint="Whoever comes back within these days still counts for the same partner."><select aria-label="A click counts for" className={cx(INPUT, '!w-44')} value={days} onChange={(e) => setDays(e.target.value)}>{['30', '60', '90', '180', '365'].map((d) => <option key={d} value={d}>{d} days</option>)}</select></Field><Field label="Terms"><textarea aria-label="Terms" rows={3} className={AREA} value={terms} onChange={(e) => setTerms(e.target.value)} /></Field></div>
       </div></Box>
     </div>
