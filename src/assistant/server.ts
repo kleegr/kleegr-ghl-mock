@@ -2,6 +2,8 @@ import { realNow } from '@/data/clock';
 import { Used, type Think } from './brain';
 
 /* The small server beside the page. It holds the key, opens a talk only for our own devices, and counts. */
+/** The newest one stands beside the page he uses, at /next/, with doors of its own, so that trying it changes nothing of his. */
+const NEXT = typeof location !== 'undefined' && /^\/next\//.test(location.pathname), HIM = NEXT ? '/api/n-him' : '/api/him', TALK = NEXT ? '/api/n-him' : '/api/talk', THINK = NEXT ? '/api/n-brain' : '/api/think';
 export interface Count { ok: boolean; why?: string; left?: number; minutesToday?: number; today?: number; total?: number; talks?: number }
 export interface Opened extends Count { id?: string; sdp?: string; max?: number; pass?: string; led?: boolean; /** it stands by until somebody speaks */ sleeps?: boolean }
 let pass = '', wrote = { pass: '', till: 0 }; const done = new Set<string>();
@@ -15,7 +17,7 @@ function call<T extends Count>(o: Record<string, unknown>, now = false): Promise
 async function send<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), PATIENCE[String(o.do)] ?? 5000);
   try {
-    const r = await fetch(o.him ? '/api/him' : o.led ? '/api/lead' : '/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive, signal: stop.signal });
+    const r = await fetch(o.him ? HIM : o.led ? '/api/lead' : TALK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive, signal: stop.signal });
     if ((r.headers.get('content-type') || '').includes('json')) { const j = (await r.json()) as T; Server.there = true; return j; } // anything else isn't us: no such door here, or the sign-in page of a Wi-Fi
     Server.there = r.status === 404 || r.status === 405; return { ok: false, why: Server.there ? 'none' : 'net' } as T;
   } catch { Server.there = false; return { ok: false, why: 'net' } as T; } finally { clearTimeout(t); }
@@ -47,7 +49,7 @@ export const Server = {
 
 /** The lines of the working brain, as they come. The last line is what it used. */
 export const think: Think = async (now, o) => {
-  const post = (p: string) => fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: p }), signal: o.signal });
+  const post = (p: string) => fetch(THINK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: p }), signal: o.signal });
   let w = o.kind === 'ask' || !pass ? await mine() : { pass, by: Used }; if (!w.pass) throw { code: 'off' };
   let r = await post(w.pass); if (r.status === 403 && (o.kind === 'ask' || o.kind === 'him')) { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); } // that pass was over: a new one, once
   if (!r.ok || !r.body) throw { code: r.status === 403 ? 'off' : 'error' };
@@ -61,7 +63,7 @@ export const think: Think = async (now, o) => {
  * back is JSON too, or undefined when it's no JSON. It may take 20 seconds: the talk goes on meanwhile. Throws when nobody is there, or it was stopped: whoever asks keeps what he has.
  */
 export async function deep<T = unknown>(who: 'builder' | 'demo' | 'notes', input: unknown, signal?: AbortSignal): Promise<T | undefined> {
-  const o = { kind: 'deep', who, now: JSON.stringify(input) }, post = (p: string) => fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...o, pass: p }), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(55_000)]) : AbortSignal.timeout(55_000) });
+  const o = { kind: 'deep', who, now: JSON.stringify(input) }, post = (p: string) => fetch(THINK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...o, pass: p }), signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(55_000)]) : AbortSignal.timeout(55_000) });
   let w = pass ? { pass, by: Used } : await mine(); if (!w.pass) throw { code: 'off' }; let r = await post(w.pass); if (r.status === 403) { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); }
   if (!r.ok) throw { code: 'error' }; const all = await r.text(), cut = all.indexOf('\u0000'); if (cut < 0) throw { code: 'error' }; const u = JSON.parse(all.slice(cut + 1)) as { error?: string; in?: number; cached?: number; out?: number }; if (u.error) throw { code: 'error' };
   const dear = who === 'notes' ? 1 : 10; w.by.in += (u.in || 0) * dear; w.by.cached += (u.cached || 0) * dear; w.by.out += (u.out || 0) * dear; // our server counts in the price of the small one
