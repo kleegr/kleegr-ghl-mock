@@ -130,7 +130,7 @@ export type Size = 'small' | 'middle' | 'big';
 /** One thing a big one has. `name`: the list, the board or the automation as it's called in his Kleegr. */
 export interface DeepPart { id: string; kind: 'object' | 'pipeline' | 'automation' | 'people' | 'numbers'; name: string; /** Why he needs it, one sentence, spoken. */ say: string; /** What in his words brings it up first. */ hears?: RegExp }
 /** `why`: one sentence why it stands there like this, with his numbers in it. `left`: what he doesn't need, one sentence. `boss`: the cards on the page with his numbers: name, list, field ('' = count), split by. */
-export interface Deep { why: (t: { people?: number; places?: number; jobs?: number }) => string; parts: DeepPart[]; left: string; boss: { name: string; list: string; field: string; by?: string }[] }
+export interface Deep { why: (t: { people?: number; places?: number; jobs?: number; /** What he has many of: "children". Nothing: jobs at once. */ what?: string }) => string; parts: DeepPart[]; left: string; boss: { name: string; list: string; field: string; by?: string }[] }
 export interface Industry {
   key: string;
   /** One trade can stand there in more than one size (deep/). */
