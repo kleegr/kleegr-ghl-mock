@@ -2,6 +2,7 @@
  * HOW DEEP IT GOES (Chaim, Dec 27, 1:27 AM: "from construction to real big stores... it has to be complicated stuff. At the same time it has to be very simple for that particular user. We have to implement some questions we should ask in order to be able to understand how complicated we should be").
  * One small question at a time, each one behind something he just saw, two or three are enough. Out of the answers: how big his business is, what he gets, what is left out, and the one sentence that says why. `node scripts/check-size.mjs`.
  */
+import { madeOf } from '@/data/industries/made/now';
 import { nowIndustry } from '@/store/industry';
 
 export type Size = 'small' | 'middle' | 'big';
@@ -13,7 +14,8 @@ const stores: Many = { many: 'stores', key: 'places', q: 'One store, or more?', 
 const offices: Many = { many: 'offices', key: 'places', q: 'One place, or more?', answers: ['One', 'Two or three', 'More'], middle: 2, big: 3, each: 'every office sees its own people, and you see all of it' };
 const projects: Many = { many: 'projects', key: 'jobs', q: 'How many projects at once?', answers: ['One or two', 'Five or six', 'More than ten'], middle: 3, big: 6, each: 'every project gets its own page, with the subs, the changes, the payments and who still has to sign' };
 const MANY: Record<string, Many> = {
-  construction: projects, 'own-developer': projects, retail: stores, 'own-grocery': stores, 'own-furniture': stores, 'own-wholesale': { many: 'orders', key: 'jobs', q: 'How many orders a day?', answers: ['About ten', 'Fifty', 'Hundreds'], middle: 20, big: 60, each: 'every store you sell to has its own prices, its own orders and what it still owes' },
+  construction: projects, 'own-developer': projects, retail: stores, 'own-store': stores, 'own-grocery': stores, 'own-furniture': stores, 'own-wholesale': { many: 'orders', key: 'jobs', q: 'How many orders a day?', answers: ['About ten', 'Fifty', 'Hundreds'], middle: 20, big: 60, each: 'every store you sell to has its own prices, its own orders and what it still owes' },
+  'own-factory': { many: 'orders', key: 'jobs', q: 'How many orders at once?', answers: ['About ten', 'Fifty', 'Hundreds'], middle: 10, big: 40, each: 'every order knows which machine it\'s on, by when it\'s promised and who still owes' },
   'e-commerce': { many: 'orders', key: 'jobs', q: 'How many orders a day?', answers: ['About ten', 'Fifty', 'Hundreds'], middle: 20, big: 100, each: 'every order knows where it is, and only the ones that got stuck come to you' },
   'property-management': { many: 'apartments', key: 'jobs', q: 'How many apartments?', answers: ['About twenty', 'A hundred', 'More'], middle: 30, big: 100, each: 'every building has its own page, with who lives there, what\'s broken and who still owes' },
   staffing: { many: 'people out there', key: 'jobs', q: 'How many people do you send out?', answers: ['About ten', 'Fifty', 'Hundreds'], middle: 20, big: 50, each: 'every shift knows who\'s on it, who\'s missing and who has his papers' },
@@ -23,7 +25,7 @@ const MANY: Record<string, Many> = {
 };
 export function manyOf(trade?: string): Many; export function manyOf(trade: string, known: true): Many | undefined;
 /** `known`: only for a business that's in the list, never the offices for everybody else. */
-export function manyOf(trade = nowIndustry()?.key ?? '', known = false): Many | undefined { return MANY[trade] ?? (known ? undefined : { ...offices }); }
+export function manyOf(trade = nowIndustry()?.key ?? '', known = false): Many | undefined { return MANY[trade] ?? (/^own-/.test(trade) && madeOf(trade)?.pack.kind === 'shop' ? stores : known ? undefined : { ...offices }); }
 
 const WORD: Record<string, number> = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, couple: 2, few: 4, several: 6, dozen: 12, dozens: 30, hundreds: 300, thousands: 3000 };
 const NUM = '(?:\\d[\\d,]*|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[- ](?:one|two|three|four|five|six|seven|eight|nine)|a couple(?: of)?|a few|a dozen|dozens|hundreds|thousands|(?:a |one |two |three |four |five |six |seven |eight |nine )?(?:hundred|thousand)(?: and)?(?: (?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety))?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|several)';

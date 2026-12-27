@@ -30,7 +30,7 @@ export function free(k: Kit, plan: KitPlan, taken: First[] = []): First[] {
 /** Those who buy here for themselves, not for a firm: for what a private customer does. */
 export const buys = (k: Kit, not: First[] = []): First[] => ALL_PEOPLE.map(([n]) => n).filter((n) => !BUYERS.some((b) => b.who === n) && !NEW_BUYERS.some((b) => b[0] === n) && !not.includes(n) && whoIs(k, n)[0] === k.roles[0] && !k.says[n]);
 
-export const TOWNS = ['Monsey', 'Spring Valley', 'Monroe', 'Lakewood', 'Brooklyn', 'Passaic'], RUNS = ['Mindy Frankel', 'Ruchy Wieder', 'Shea Grossman', 'Dovi Lerner', 'Chaya Adler', 'Sruly Roth'];
+/** Where they are he says himself. */ export const TOWNS = ['Office 1', 'Office 2', 'Office 3', 'Office 4', 'Office 5', 'Office 6'], RUNS = ['Mindy Frankel', 'Ruchy Wieder', 'Shea Grossman', 'Dovi Lerner', 'Chaya Adler', 'Sruly Roth'];
 export const FIRMS: [First, string][] = [['Nathan', 'Northfield Supply'], ['Stuart', 'Harbor Goods Co.'], ['Alan', 'Eastway Makers'], ['Elena', 'Silver Creek Trading'], ['Brian', 'Hudson Bay Imports'], ['Derek', 'Westfield Factory']];
 export const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 export const big = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
