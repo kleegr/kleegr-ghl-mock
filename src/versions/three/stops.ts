@@ -9,7 +9,7 @@ import { useStore } from '@/store/useStore';
 
 type S = ReturnType<typeof useStore.getState>;
 export interface Place { id: string; /** On the line. */ word: string; /** The number under it, '' when there's none. */ n: string; path: string; /** What a press on it says to the talk. */ says: string; /** What the line draws for it (pen.ts). */ pic: string }
-const n = (x: number) => x.toLocaleString('en-US'), usd = (x: number) => (x >= 100_000 ? `$${n(Math.round(x / 1000))}k` : `$${n(Math.round(x))}`), day = (t: string | number) => new Date(t).toDateString(), clip = (w: string) => (w.length <= 22 ? w : w.split(' ').slice(0, 2).join(' '));
+const n = (x: number) => x.toLocaleString('en-US'), usd = (x: number) => (x >= 1_000_000 ? `$${+(x / 1e6).toFixed(1)}M` : x >= 100_000 ? `$${n(Math.round(x / 1000))}k` : `$${n(Math.round(x))}`), day = (t: string | number) => new Date(t).toDateString(), clip = (w: string) => (w.length <= 22 ? w : w.split(' ').slice(0, 2).join(' '));
 interface Kind { id: string; at: RegExp; path: string; word: (s: S) => string; count: (s: S) => string; says: string; pic: string }
 /** In the order the work goes. */
 const KINDS: Kind[] = [

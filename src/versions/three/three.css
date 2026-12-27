@@ -1,8 +1,8 @@
 /* VERSION 3, one line. Units: 1080 is the whole width of the glass. */
 .v3-line{position:fixed;inset:0;z-index:2147482535;pointer-events:none;overflow:hidden;contain:strict}
 html.up-fr-keys .v3-line,html.up-kl-says .v3-line{opacity:0}
-html.v3.kl-in{animation:none!important;transform:none}/* people/People.tsx has a small .kl-in of its own */
-.v3-back{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(70% 34% at 12% 4%,rgb(150 100 255/.13),transparent),radial-gradient(64% 30% at 96% 30%,rgb(70 170 240/.12),transparent),radial-gradient(90% 34% at 50% 104%,rgb(150 110 255/.17),transparent),#fff}
+html.v3.kl-in{animation:none!important}/* people/People.tsx has a small .kl-in of its own */
+.v3-back{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 34% at 12% 4%,rgb(150 100 255/.13),transparent),radial-gradient(64% 30% at 96% 30%,rgb(70 170 240/.12),transparent),radial-gradient(90% 34% at 50% 104%,rgb(150 110 255/.17),transparent),#fff}
 html.v3.kl-frame .fr-top{z-index:2}
 /* Kleegr: a window on that paper. It comes when the line has drawn its frame, and it goes before the frame closes */
 html.v3.kl-frame.kl-frame.kl-frame body{border-radius:22px;box-shadow:0 0 0 1px rgb(110 80 220/.16),0 40px 90px -40px rgb(70 40 170/.45),0 14px 34px -18px rgb(30 20 90/.22);transition:opacity .3s .34s ease-out,visibility 0s .34s}
@@ -15,7 +15,7 @@ html.v3 .sy-light{--sy-line:3px;background:rgb(110 80 245/.05);box-shadow:0 0 0 
 /* the one sentence */
 .v3-say{position:absolute;left:40px;right:40px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:650;line-height:1.16;letter-spacing:-.026em}.v3-say span{text-wrap:balance;animation:v3-in .36s cubic-bezier(.2,.9,.3,1) both}.v3-say[data-big]{font-weight:800;letter-spacing:-.042em;line-height:1.04}
 @keyframes v3-in{from{opacity:0;transform:translateY(20px)}}
-.v3-words{position:absolute;left:30px;right:30px;top:var(--v3-words,1210px);margin:0;text-align:center;font-size:112px;line-height:1.02;font-weight:800;letter-spacing:-.046em;text-wrap:balance;animation:v3-in .42s .16s cubic-bezier(.2,.9,.3,1) both}.v3-words[data-long]{font-size:92px}
+.v3-words{position:absolute;left:30px;right:30px;top:var(--v3-words,1210px);margin:0;text-align:center;font-size:112px;line-height:1.02;font-weight:800;letter-spacing:-.046em;text-wrap:balance;animation:v3-in .42s .16s cubic-bezier(.2,.9,.3,1) both}.v3-words[data-long]{font-size:92px}.v3-words[data-low]{margin-top:62px}
 
 /* the bar */
 .v3-bar{position:absolute;left:50%;transform:translateX(-50%);width:max-content;min-width:640px;max-width:1010px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 12px 0 0;border-radius:999px;background:#fff;box-shadow:0 0 0 2px #ddd3fb,0 26px 54px -26px rgb(80 50 190/.55);pointer-events:auto;box-sizing:border-box}
@@ -40,12 +40,15 @@ html.v3 .sy-light{--sy-line:3px;background:rgb(110 80 245/.05);box-shadow:0 0 0 
 .v3-plan{position:absolute;left:0;width:1080px;pointer-events:none!important}.v3-plan h2{margin:0;padding:26px 50px 0;text-align:center;font-size:92px;line-height:1.02;font-weight:800;letter-spacing:-.045em;animation:v3-in .42s cubic-bezier(.2,.9,.3,1) both}.v3-plan h2[data-long]{font-size:66px}
 .v3-plan q{display:block;margin:20px 90px 0;text-align:center;font-size:42px;line-height:1.2;font-weight:550;letter-spacing:-.02em;color:#6a6190;text-wrap:balance;quotes:"\201c" "\201d";animation:v3-in .42s .1s both}
 .v3-one{position:relative}.v3-one svg{position:absolute;inset:0;overflow:visible}.v3-one path{fill:none;stroke-linecap:round;stroke-linejoin:round}.v3-pale{stroke:#ece6fd;stroke-width:12}.v3-pen{stroke:url(#v3-ink);stroke-width:14;transition:stroke-dashoffset .85s cubic-bezier(.45,.05,.3,1)}.v3-marks{stroke:url(#v3-ink);stroke-width:11;opacity:0;transition:opacity .35s .6s}.v3-marks[data-on]{opacity:1}
-.v3-thing{position:absolute;margin:0;width:500px;transform:translateX(-50%);text-align:center;letter-spacing:-.03em;opacity:0;transition:opacity .35s .35s,translate .45s .35s cubic-bezier(.2,.9,.3,1);translate:0 18px}.v3-thing[data-on]{opacity:1;translate:0 0}.v3-thing b{display:block;font-size:44px;line-height:1.08;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v3-thing em{display:block;margin-top:2px;font-style:normal;font-size:34px;font-weight:650;color:#6d3df5}
-.v3-end .v3-thing b{font-size:38px}.v3-end .v3-thing em{font-size:31px}
-.v3-ways{position:absolute;left:44px;right:44px;bottom:10px;height:360px;display:grid;grid-template-columns:1fr 316px;gap:24px;animation:v3-in .5s .5s both}.v3-ways>div{display:grid;grid-template-rows:1fr 1fr;gap:24px}.v3-ways button{border-radius:40px;background:#fff;box-shadow:0 0 0 2px #ddd3fb,0 26px 54px -26px rgb(80 50 190/.55);transition:transform .14s}.v3-ways button:active{transform:scale(.98)}
-.v3-ways>div>button{text-align:left;padding:0 44px!important}.v3-ways b{display:block;font-size:52px;line-height:1.05;font-weight:800;letter-spacing:-.04em}.v3-ways small{display:block;margin-top:8px;font-size:31px;font-weight:550;letter-spacing:-.02em;color:#6a6190}.v3-ways .v3-go{color:#fff;background:linear-gradient(115deg,#8b3df0,#4f7cf7 85%)}.v3-ways .v3-go small{color:#ece6ff}
-.v3-ways .v3-code{display:grid;place-items:center;align-content:center}.v3-ways .v3-code small{font-weight:700;color:#5b36d6}
+.v3-thing{position:absolute;margin:0;width:500px;transform:translateX(-50%);text-align:center;letter-spacing:-.03em;opacity:0;transition:opacity .35s .35s,translate .45s .35s cubic-bezier(.2,.9,.3,1);translate:0 18px}.v3-thing[data-on]{opacity:1;translate:0 0}.v3-thing b{display:block;font-size:44px;line-height:1.08;font-weight:750;text-wrap:balance}.v3-thing em{display:block;margin-top:2px;font-style:normal;font-size:34px;font-weight:650;color:#6d3df5}
+.v3-end .v3-thing b{font-size:42px}
+.v3-ways.v3-ways{top:var(--v3-ways,1500px);left:44px;width:992px;height:262px;display:grid;grid-template-columns:1fr 262px;gap:22px;animation:v3-in .5s .5s both}.v3-ways[data-big]{height:330px!important;grid-template-columns:1fr 330px!important}
+.v3-ways>div{display:grid;grid-template-rows:1fr 1fr;gap:20px}.v3-ways button{border-radius:36px;background:#fff;box-shadow:0 0 0 2px #ddd3fb,0 26px 54px -26px rgb(80 50 190/.55);transition:transform .14s}.v3-ways button:active{transform:scale(.98)}
+.v3-ways>div>button{text-align:left;padding:0 38px!important}.v3-ways b{display:block;font-size:46px;line-height:1.05;font-weight:800;letter-spacing:-.04em}.v3-ways small{display:block;margin-top:5px;font-size:27px;line-height:1.16;font-weight:550;letter-spacing:-.024em;color:#6a6190}.v3-ways[data-big] b{font-size:52px}.v3-ways[data-big] small{font-size:30px}.v3-ways .v3-go{color:#fff;background:linear-gradient(115deg,#8b3df0,#4f7cf7 85%)}.v3-ways .v3-go small{color:#ece6ff}
+.v3-ways .v3-code{display:grid;place-items:center;align-content:center}.v3-ways .v3-code small{font-weight:700;color:#5b36d6;margin-top:8px}
 
 /* what it understood */
 .v3-heard{position:absolute;left:30px;right:30px;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:16px 18px}.v3-heard span{display:block;padding:.3em .72em .34em;border-radius:999px;font-weight:700;line-height:1.1;letter-spacing:-.03em;color:#4a2fc4;background:linear-gradient(100deg,#f1e8ff,#e4f0ff);animation:v3-in .4s cubic-bezier(.2,1.2,.3,1) both}.v3-heard span[data-long]{font-size:.8em;font-weight:600;border-radius:34px;color:#4b4275;background:#f6f3ff}
 .v3-heard[data-goes] span{color:#fff;background:linear-gradient(100deg,#7a3cf0,#4f7cf7);animation:v3-goes 2.8s cubic-bezier(.3,.8,.3,1) both}@keyframes v3-goes{0%{opacity:0;transform:translateY(24px) scale(.8)}10%,72%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--v3-x),-230px) scale(.2)}}
+html.v3.kl-frame #kl-ai{visibility:hidden!important}/* the ball of before: here the ring is the only one */
+html.v3:has(.v3-say) .v3-tour .v3-words{display:none}/* without a voice its sentence has her name in it already */
