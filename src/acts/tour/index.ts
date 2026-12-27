@@ -72,7 +72,7 @@ export const act: Act = {
       say: (c) => `${before(reminder(her(c))!.before)}, the reminder goes out by itself. ${alone(c) ? 'And you were on another job.' : 'Nobody has to remember.'}`,
       do: async (c) => { const k = her(c), r = reminder(k)!; await c.wait(200); await c.point({ id: r.trigger }); await c.wait(900); await c.point({ id: r.step }); await c.wait(500); if (!k.said.includes('reminder')) { flies('sms', { id: r.step }, true); reminds(k); } await c.wait(900); } },
 
-    { id: 'paid', name: 'Paid', page: (c) => { const k = her(c); allIn(k); S().setFocus('invoice', billed(k)); return '/payments'; }, light: 'coin', say: (c) => { const w = who(her(c)); return `Job done? ${Up(w.she)} pays on ${w.hers} phone. ${usd(total(her(c)))}, it's yours.`; }, least: 2600,
+    { id: 'paid', name: 'Paid', page: (c) => { const k = her(c); allIn(k); S().setFocus('invoice', billed(k)); return '/payments'; }, light: 'coin', say: (c) => { const k = her(c), w = who(k), sum = usd(total(k)); return k.way.pays ? k.way.pays.replace('{his}', w.hers).replace('{sum}', sum) : `Job done? ${Up(w.she)} pays on ${w.hers} phone. ${sum}, it's yours.`; }, least: 2600,
       do: async (c) => { const k = her(c); S().setFocus('invoice', billed(k)); await c.wait(500); if (!k.said.includes('sent')) { flies('sms', 'payments.invoiceDetail', true); sends(k); await c.wait(900); } if (!k.said.includes('paid')) await brings(c, 'coin', { text: 'Sent', near: S().invoices.find((x) => x.id === k.bill)?.number }, () => pays(k)); await c.wait(120); await c.point({ text: 'Paid' }); await c.wait(800); } },
 
     { id: 'stars', name: 'The review', page: '/reputation?tab=reviews', light: 'star', say: 'Then it asks for the review. Five stars. Of course.',
