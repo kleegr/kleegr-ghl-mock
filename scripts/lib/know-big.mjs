@@ -37,3 +37,4 @@ BIG.push(
   ['He paid in Monsey and picks it up in Monroe', 'shops.pickup-other'], ['One bill at the end of the month for everything', 'whole.monthly-bill'], ['All day they ask when is it ready', 'office.ask-when'], ['The other side\'s lawyer, the bank, the broker, I need them all together', 'deal.outside-people'], ['The client should see only his own workers', 'staffing.client-view'],
   ['She complained about the nurse, the nurse shouldn\'t know', 'klticket.private'], ['He changes his mind every day', 'paper.versions'], ['Whoever cancels twice pays before he books again', 'rule.any'], ['Every new customer goes to Rivky, only Monsey goes to Moshe', 'rule.any'], ['If she says maybe, ask again in a month', 'rule.any'],
 );
+BIG.push(['Can it read what my foreman scribbled on a paper', 'ai.handwriting'], ['Can it read handwriting', 'ai.handwriting'], ['He pays cash, he shouldn\'t get a reminder', 'money.cash-check']);
