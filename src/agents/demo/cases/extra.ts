@@ -6,6 +6,7 @@ import type { Notes } from '../../index';
 import type { Act, Case, Who } from '../show';
 import { show } from '../show';
 import { allSaid, change, contact, dayIn, firmOf, fullOf, hears, listOf, low, num, one, put, cell, S, today, usd, writes } from '../his';
+import { anybody, apart } from './who';
 
 interface Wish { ask: string; what: string; price: number; costs: number }
 /** What somebody asks for in the middle, by what's being built. */
@@ -29,8 +30,8 @@ const WISHES: [RegExp, Wish][] = [
 const KINDS: [RegExp, RegExp][] = [[/kitchen/, /kitchen/i], [/\bhouses?\b|\bhomes?\b|villa|extension/, /\bhouses?\b|extension/i], [/apartment|building/, /apartment/i], [/school/, /school/i], [/store/, /stores/i], [/office/, /office/i], [/warehouse/, /warehouse/i]];
 
 export function extra(n: Notes): Case {
-  const said = allSaid(n), l = listOf('Projects'), want = KINDS.find(([w]) => w.test(said))?.[1], runs = l?.rows.filter((r) => /On time|Behind/.test(cell(l, r, 'Stands at')) && contact(cell(l, r, 'Customer'))) ?? [];
-  const row = l && ((want && runs.find((r) => want.test(`${cell(l, r, 'Job')} ${cell(l, r, 'What it is')}`))) || runs.find((r) => /Stores/.test(cell(l, r, 'What it is'))) || runs[0]), who = row ? contact(cell(l!, row, 'Customer')) : S().contacts.find((c) => !c.dnd && !!c.phone && !!c.firstName);
+  const said = allSaid(n), l = listOf('Projects'), want = KINDS.find(([w]) => w.test(said))?.[1], runs = l?.rows.filter((r) => /On time|Behind/.test(cell(l, r, 'Stands at')) && contact(cell(l, r, 'Customer'))).sort((a, b) => Number(apart(contact(cell(l, b, 'Customer')))) - Number(apart(contact(cell(l, a, 'Customer'))))) ?? [];
+  const row = l && ((want && runs.find((r) => want.test(`${cell(l, r, 'Job')} ${cell(l, r, 'What it is')}`))) || runs.find((r) => /Stores/.test(cell(l, r, 'What it is'))) || runs[0]), who = row ? contact(cell(l!, row, 'Customer')) : anybody();
   const job = row ? cell(l!, row, 'Job') : `${who?.lastName ?? 'His'} ${/bath/i.test(said) ? 'bathroom' : /kitchen/i.test(said) ? 'kitchen' : /roof/i.test(said) ? 'roof' : /basement/i.test(said) ? 'basement' : 'job'}`, w = WISHES.find(([k]) => k.test(`${job} ${row ? cell(l!, row, 'What it is') : said}`.toLowerCase()))![1], runsIt = row ? cell(l!, row, 'On the site') : '';
   const office = one(n, /secretar|office|phone|recept|assistant|girl|lady/i, /office|secretar|phone/i, 'the office'), site = one(n, /foreman|super|site|worker|crew|project manager/i, /runs the site|site|crew/i, 'on the site', (u) => !runsIt || u.name.startsWith(runsIt)), c = who?.firstName ?? 'Your customer', p = usd(w.price);
   /* a man alone, or a few: there's no office, Kleegr writes it down by itself. Alone he's on the job himself too */ const many = n.size.people ?? 40, alone = many <= 2, few = many <= 6 && !n.people.some((x) => /secretar|office|phone|recept|assistant/i.test(x.role)), out = alone ? 'boss' : 'site', me = alone ? 'You' : site.name;

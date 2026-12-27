@@ -4,6 +4,7 @@
  * Everything really happens in his Kleegr. The phone rings only by whoever told that he can't pick up: that was the one example everybody got (3:03 PM). The first touch, key or word ends it. acts/plays/lives.ts runs it.
  */
 import { his } from '../his';
+import { outside } from '@/store/outside';
 import { all, counts, glow } from '@/acts/build/raise';
 import { quietly } from '@/acts/tour/her';
 import { useCall } from '@/people/call';
@@ -17,7 +18,7 @@ const nap = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), usd = (
 const RING = 'day_life', used = new Set<ID>(); let n = 0, last = 0, runs = 0, busy = false;
 /** Whom one can name in a line: a person with a name. Never the same one twice. */
 const nameOf = (c?: Contact): string => (!c ? '' : c.firstName && c.lastName ? `${c.firstName} ${c.lastName}` : '');
-const known = (id: ID): Contact | undefined => { const c = S().contacts.find((x) => x.id === id); return c && !used.has(id) && !c.dnd && nameOf(c).length > 2 && nameOf(c).length < 24 ? c : undefined; };
+const known = (id: ID): Contact | undefined => { const c = S().contacts.find((x) => x.id === id); return c && !used.has(id) && !outside.has(id) && !c.dnd && nameOf(c).length > 2 && nameOf(c).length < 24 ? c : undefined; };
 const seenOn = (id: ID): boolean => { const e = at(id); if (!e) return false; const r = e.getBoundingClientRect(), m = document.querySelector('[data-shell] main')?.getBoundingClientRect(); return !!m && r.height > 0 && r.top >= m.top - 4 && r.bottom <= m.bottom + 4 && r.left >= m.left - 4 && r.right <= m.right + 4; };
 const lit = async (id: ID | undefined) => { await nap(90); const e = at(id); if (e) glow(e, 0, '109 61 245', 1700); };
 /** The numbers of his first page that changed with it, and only these. */

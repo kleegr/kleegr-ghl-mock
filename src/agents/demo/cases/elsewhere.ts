@@ -6,13 +6,14 @@ import type { Notes } from '../../index';
 import type { Case, Who } from '../show';
 import { show } from '../show';
 import { cell, change, contact, dayIn, fullOf, hears, isoIn, listOf, low, one, put, S, usd, writes } from '../his';
+import { anybody } from './who';
 
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 /** Nothing one can take from a shelf. */ const NOT = /gift|deliver|order|family|every (?:week|month)|account|wrap|sizing|clean|\bname\b|moved|office|school|dormitor|taking|set up|cut while|picture|present|a month|prizes|two pairs|used|repair|screen in/i;
 export function elsewhere(n: Notes): Case {
   const l = listOf('Stores'), stores = l?.rows.map((r) => ({ name: cell(l, r, 'Store'), runs: cell(l, r, 'Who runs it') })).filter((x) => x.name) ?? [], /* only a number he said himself */ many = (n.size.places ?? 0) > 1 ? NUM[n.size.places!] ?? String(n.size.places) : 'your', here = stores[0] ?? { name: 'Store 1', runs: '' }, far = stores[2] ?? stores[1] ?? { name: 'Store 2', runs: '' };
   const o = listOf('Special orders'), asks = o?.rows.find((r) => contact(cell(o, r, 'Customer')) && cell(o, r, 'What') && Number(cell(o, r, 'Price')) > 20), goods = S().products.filter((x) => x.price > 20 && x.price < 3000), g = goods.find((x) => !NOT.test(x.name)) ?? goods[0];
-  const who = asks ? contact(cell(o!, asks, 'Customer')) : S().contacts.find((c) => !c.dnd && !!c.phone && !!c.firstName), full = asks ? cell(o!, asks, 'What') : g?.name ?? 'Something from the window', what = full.split(',')[0], size = asks ? cell(o!, asks, 'Size') : '', color = asks ? cell(o!, asks, 'Color') : '', price = asks ? Number(cell(o!, asks, 'Price')) : g?.price ?? 68, thing = [full, color, size && `size ${size}`].filter(Boolean).join(', ');
+  const who = asks ? contact(cell(o!, asks, 'Customer')) : anybody(), full = asks ? cell(o!, asks, 'What') : g?.name ?? 'Something from the window', what = full.split(',')[0], size = asks ? cell(o!, asks, 'Size') : '', color = asks ? cell(o!, asks, 'Color') : '', price = asks ? Number(cell(o!, asks, 'Price')) : g?.price ?? 68, thing = [full, color, size && `size ${size}`].filter(Boolean).join(', ');
   const store = one(n, /manager/i, new RegExp(`(?:manager|runs).*${here.name}`, 'i'), 'runs the store'), van = one(n, /driver|van|warehouse/i, /van|driv/i, 'drives between the stores'), c = who?.firstName ?? 'Your customer', p = usd(price), day = dayIn(4);
   const people: Who[] = [
     { id: 'customer', kind: 'customer', name: c, role: 'your customer', screen: 'phone', sees: 'Only WhatsApp. No app, no password.', contact: who?.id },

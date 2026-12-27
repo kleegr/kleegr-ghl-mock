@@ -11,6 +11,7 @@ import { canvas, useCanvas } from '@/canvas/state';
 import { factsOf, round, stepSince } from '@/store/cardRules';
 import { FIRST, statusAt } from '@/store/cards';
 import { closeOf, closeOn } from '@/store/closes';
+import { outside } from '@/store/outside';
 import { readDay } from '@/assistant/time';
 import { at, workday } from '@/data/hours';
 import type { Opportunity, Pipeline, Stage } from '@/types';
@@ -80,7 +81,7 @@ function closeDay(said: string, o: Opportunity): string {
 }
 /** Made up on the spot, out of his own services and people who have nothing on the board yet. */
 function inventFor(c: Ctx, count: number, about: string) {
-  const s = c.store(), has = new Set(s.opportunities.filter((o) => o.status === 'open').map((o) => o.contactId)), free = [...s.contacts.filter((x) => !has.has(x.id)), ...s.contacts.filter((x) => has.has(x.id))], was = here(s).filter((o) => o.monetaryValue), usual = was.map((o) => o.monetaryValue).sort((a, b) => a - b)[Math.floor(was.length / 2)] || 1500;
+  const s = c.store(), has = new Set(s.opportunities.filter((o) => o.status === 'open').map((o) => o.contactId)), his = s.contacts.filter((x) => !outside.has(x.id)), free = [...his.filter((x) => !has.has(x.id)), ...his.filter((x) => has.has(x.id))], was = here(s).filter((o) => o.monetaryValue), usual = was.map((o) => o.monetaryValue).sort((a, b) => a - b)[Math.floor(was.length / 2)] || 1500;
   const kinds = about ? [{ name: about, price: 0 }] : s.products.filter((p) => p.type === 'one_time' && p.price > 0).map((p) => ({ name: p.name, price: p.price })), last = [...new Set(was.map((o) => o.name.split(', ').slice(1).join(', ')).filter(Boolean))].map((name) => ({ name, price: was.find((o) => o.name.endsWith(name))!.monetaryValue })), from = (about ? kinds : [...last, ...kinds]).filter((x) => x.name.length < 40);
   return Array.from({ length: count }, (_, i) => { const p = free[i % free.length], w = from[(i * 5 + 1) % Math.max(1, from.length)] ?? { name: 'new', price: usual }, step = usual > 20_000 ? 500 : usual > 1000 ? 50 : 5, v = Math.round(((w.price || usual) * (0.8 + ((i * 37) % 50) / 100)) / step) * step; return { name: `${label1(p)}, ${w.name.charAt(0).toLowerCase()}${w.name.slice(1)}`, contactId: p.id, monetaryValue: v, source: p.source }; });
 }

@@ -8,6 +8,7 @@ import { quietly } from '@/acts/tour/her';
 import { all } from '@/acts/build/raise';
 import { photoOf } from '@/channels/photos';
 import { given } from '@/store/ai';
+import { outside } from '@/store/outside';
 import { useStore } from '@/store/useStore';
 import type { Channel, ID } from '@/types';
 import type { Notes, PlanScene } from '../index';
@@ -128,7 +129,7 @@ function setOf(n: Notes): NonNullable<typeof his> { const k = like(n); if (his?.
 function comes(n: Notes, x: In, i: number): ID {
   const y = yOf(n), [by, w, says, o] = x, full = /^\d$/.test(w) ? y.who[Number(w) % y.who.length] : w.startsWith(' ') ? `${y.men[i % Math.max(1, y.men.length)] ?? 'Luis'}${w}` : w, [first, ...rest] = full.split(' '), last = rest.join(' ');
   let id = S().contacts.find((c) => `${c.firstName} ${c.lastName}`.trim() === full)?.id ?? '';
-  quietly(() => { if (!id) id = S().addContact({ firstName: first, lastName: last, email: /^\d$/.test(w) || !w.startsWith(' ') ? mailOf(full) : '', phone: `(845) 555-01${41 + i * 7}`, tags: [], source: by === 'w' ? 'WhatsApp' : by === 'e' ? 'Email' : 'Text', customFields: {} }).id; given.add(id); S().hear(id, says, { channel: CH[by], ...(o?.of ? { subject: o.of } : {}), ...(o?.pic && photoOf(o.pic) ? { attachments: [o.pic] } : {}) }); });
+  quietly(() => { if (!id) id = S().addContact({ firstName: first, lastName: last, email: /^\d$/.test(w) || !w.startsWith(' ') ? mailOf(full) : '', phone: `(845) 555-01${41 + i * 7}`, tags: [], source: by === 'w' ? 'WhatsApp' : by === 'e' ? 'Email' : 'Text', customFields: {} }).id; if (!/^\d$/.test(w)) outside.add(id); given.add(id); S().hear(id, says, { channel: CH[by], ...(o?.of ? { subject: o.of } : {}), ...(o?.pic && photoOf(o.pic) ? { attachments: [o.pic] } : {}) }); });
   return id;
 }
 const talk = (id: ID) => useStore.getState().conversations.find((c) => c.contactId === id)?.id;
