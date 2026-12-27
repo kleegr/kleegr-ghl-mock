@@ -18,5 +18,10 @@ export async function inFront<T>(c: Ctx, o: { box: string; /** What stands there
 }
 /** Something of a page that's still coming. */
 export async function there(tour: string, ms = 1400): Promise<boolean> { if (Meant.quick || typeof document === 'undefined' || !document.querySelector?.('[data-shell]')) return false; for (let t = 0; t < ms; t += 40) { if (stands(tour)) return true; await pause(40); } return stands(tour); }
+/** The phone at the top of the page: it opens, the name stands in it, and the green button is pressed. Only for the eye, the call itself is the order's. */
+export async function dials(c: Ctx, name: string): Promise<void> {
+  if (!(await there('topbar.dialer', 300))) return; if (!c.store().dialerOpen) await c.hand.click('topbar.dialer');
+  if (await there('phone.callButton', 800)) { await c.hand.fill('Name or number', name); await pause(300 / Speed.k); await (c.hand.tap ?? c.hand.point)('phone.callButton'); await pause(120 / Speed.k); } c.store().closeDialer();
+}
 /** The box under a talk opens on this channel (components/talk/MessageBox.tsx hears it). */
 export const opens = (channel: Channel, subject?: string) => { if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('talk-answer', { detail: { channel, subject, fresh: true } })); };
