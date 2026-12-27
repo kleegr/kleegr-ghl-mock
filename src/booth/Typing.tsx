@@ -35,6 +35,13 @@ function type(k: string): void {
   if (k === 'enter' && sends(e)) { e.blur(); shut(); return; } look();
 }
 
+/** He presses Done twice, as people do: the keys are gone after the first, and the second mustn't hit what lay behind them (it closed the window with everything he had written). */
+function shield(r?: DOMRect): void {
+  if (!r) return; const till = performance.now() + 500, KINDS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'] as const;
+  const stop = (e: MouseEvent) => { if (performance.now() < till && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { e.stopPropagation(); e.preventDefault(); } };
+  KINDS.forEach((n) => addEventListener(n, stop, true)); setTimeout(() => KINDS.forEach((n) => removeEventListener(n, stop, true)), 520);
+}
+
 const active = () => fieldOf(document.activeElement);
 /** The last few letters before the cursor, and what stands behind it: the line above the keys is only that long. */
 const piece = (s: string, at: number) => { const a = s.slice(0, at).split('\n').pop() ?? '', b = s.slice(at).split('\n')[0]; return [a.length > 44 ? `…${a.slice(-43)}` : a, b.slice(0, 24)]; };
@@ -57,7 +64,7 @@ export function Typing() {
   }, [on]);
   useEffect(() => { setSigns(false); }, [field]);
   useEffect(() => { setBig(kind === 'text' && (!words.slice(0, at).trim() || /[.?!]\s$/.test(words.slice(0, at)) || words[at - 1] === '\n')); }, [field, kind, words, at]);
-  if (!on || !field) return null; const [a, b] = piece(words, at), done = () => { field.blur(); shut(); };
+  if (!on || !field) return null; const [a, b] = piece(words, at), done = () => { const r = document.querySelector('.fr-keys')?.getBoundingClientRect(); field.blur(); shut(); shield(r); };
   return (
     <Place part="low" className="fr-keys">
       {/* data-pop: a list under the field stays open while he writes */}
