@@ -1,6 +1,7 @@
 /** The AI reads the numbers out loud and builds reports. Nothing here is typed in, all of it is counted. */
 import { write } from '@/modules/automations/write';
-import { standsUp } from '@/acts/build/asked';
+import { standsUp, still } from '@/acts/build/asked';
+import { rest } from '@/modules/automations/play';
 import type { Command } from '@/assistant/types';
 import { focus } from '@/assistant/hands/screen';
 import { nowIso } from '@/store/base';
@@ -37,7 +38,7 @@ export const commands: Command[] = [
     } },
   { name: 'report.make', does: 'builds a report of his own with the parts he wants: money, new customers, deals, where they come from, who did how much, calls, appointments, reviews, late bills', needs: { about: 'what he wants to see, in his words', 'when?': 'only when it should come to him by itself: every Friday at 8' }, screen: '/reporting?tab=custom',
     async run(a, c) { const w = str(a.about), when = str(a.when).replace(/^(?:on|at) /i, ''), x = c.store().addTo('reports', { name: nameOf(w), parts: partsOf(w, ownParts(w, c.store())), createdAt: nowIso() }); if (!(await standsUp(c, 'report', x.id, x.parts))) await focus(c, 'report', x.id, { text: x.name }); const did = `the report "${x.name}" is there: ${x.parts.map((k) => called(k, c.store())).join(', ')}${x.parts.filter((k) => k.startsWith('list:')).map((k) => ` (all together: ${ownSums(k, c.store())})`).join('')}, all from his own numbers`;
-      if (when && /\b(?:every|each|daily|weekly|monthly|morning|night|first of)\b/i.test(when) && !c.signal.aborted) { const r = await write.run({ name: x.name, when, start: 'clock', steps: [{ do: 'tell', who: 'me', words: `Your page is ready: ${x.name}` }], on: 'yes' }, c); return { did: `${did}. It comes by itself, ${r.did.replace(/^(?:rule|changed:) /, '')}`, point: r.point }; }
+      if (when && /\b(?:every|each|daily|weekly|monthly|morning|night|first of)\b/i.test(when) && !c.signal.aborted) { /* he reads his numbers first, then sees that they come by themselves */ if (!still()) await rest(2400); if (c.signal.aborted) return { did, point: { id: x.id } }; const r = await write.run({ name: x.name, when, start: 'clock', steps: [{ do: 'tell', who: 'me', words: `Your page is ready: ${x.name}` }], on: 'yes' }, c); return { did: `${did}. It comes by itself, ${r.did.replace(/^(?:rule|changed:) /, '')}`, point: r.point }; }
       return { did, point: { id: x.id } }; } },
   { name: 'report.why', does: 'says how much came in over a time, how it stands beside the time before it, and why it\'s more or less: "what did I make last month, and why less?"', needs: { 'when?': 'last month, this month, this week, this year. None means last month' }, screen: '/reporting?tab=custom', looks: true,
     async run(a, c) { const s = c.store(), w = str(a.when).toLowerCase() || 'last month', w0 = why(s, w); const r = s.reports.find((x) => x.parts.includes('money')) ?? s.reports[0]; if (r) await focus(c, 'report', r.id, { text: r.name }); return { did: w0.say, yes: w0.owed.length ? { name: 'invoice.remind', args: {} } : undefined }; } },
