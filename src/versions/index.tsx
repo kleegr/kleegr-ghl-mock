@@ -4,12 +4,12 @@ import { create } from 'zustand';
 import { near } from '@/canvas/near';
 import { guides, light } from '@/light';
 import { director, useDirector } from '@/director/director';
-import { act as idle } from '@/acts/idle';
+import { act as idle } from '@/acts/plays';
 import { demo, useBall } from '@/low/shared';
 import { him } from '@/assistant/him';
 import { taps } from '@/low/light/taps';
 import { wire } from '@/director/wire';
-import { runs } from '@/agents/visit';
+import { parts, runs } from '@/agents/visit';
 import { layout } from '@/frame/parts';
 import { Safe } from '@/utils/Safe';
 import { Own } from './Own';
@@ -23,7 +23,7 @@ import { one as ONE } from '@/one';
 import type { Version } from './types';
 import './versions.css';
 
-him.demo = demo;
+him.demo = demo; parts.plays = idle;
 /** One page now (demo-system/ONE.md). The three stay for us to look things up in. */
 export const all: Version[] = (ONE ? [quiet] : [one, two, three]).filter((v): v is Version => !!v);
 const said = /[?#&]v=([123])\b/.exec(typeof location === 'undefined' ? '' : `${location.search}${location.hash}`)?.[1];
