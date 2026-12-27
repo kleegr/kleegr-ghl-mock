@@ -63,7 +63,7 @@ const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eig
 export function pays(n: Notes): (PlanScene & { list?: boolean })[] {
   const rows = paysOf(n), goes = rows.filter((r) => r.is === 'goes'), look = rows.filter((r) => r.is === 'look'), stays = rows.filter((r) => r.is === 'stays'); if (!goes.length) return [];
   const page = (r: Row): PlanScene => ({ id: r.id, page: r.does!.shows.startsWith('/') ? r.does!.shows : '', what: `${r.kind}: the real page that does it`, say: r.does!.say, why: 'he pays for it today', need: '', secs: 5, async do(h: Hands) {
-    calm(); const s = r.does!.shows; if (!s.startsWith('/')) { const x = await h.run('feature.show', { what: s }); if (!x.ok) return ''; await h.wait(3600); return 'It stands there.'; }
+    calm(); const s = r.does!.shows; if (!s.startsWith('/')) { const x = await h.run('feature.show', { what: s }); if (!x.ok) return ''; await h.wait(s === 'sign' ? 5200 : 4200); return 'It stands there.'; }
     small.add(s); await h.go(s); const first = () => all('[data-shell] main tbody tr, [data-shell] main [data-id]').find((e) => e.offsetParent !== null); if (!(await stands(h, first))) return ''; await h.wait(500); await lights(h, first); await h.wait(2300); return 'It stands there.'; } });
   if (rows.length < 2) return [page(goes[0])];
   const key = rows.length, has = goes.slice(0, MOST), left = stays[0], list = (id: string, say: string, ms: number, done: boolean) => ({ id, list: true, page: 'team', what: done ? 'the list again: what goes, what stays' : 'what he pays for today, in one list', say, why: 'he named it himself', need: '', secs: Math.round(ms / 1000), async do(h: Hands) { usePays.setState({ rows, done }); await h.wait(ms); return 'The list stands there.'; } });

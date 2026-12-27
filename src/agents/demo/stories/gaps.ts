@@ -25,7 +25,7 @@ export const GAPS: Story[] = [
       { who: 'customer', say: `${x.now.first} heard back the same day.`, types: 'Thank you for calling back so fast', did: `${x.now.first} is happy.` },
       { who: 'boss', say: 'Longer than a day? It turns red, and tells you.', card: { tag: 'Tonight', title: 'Nobody waits for a call', rows: [['Wrote or called today', '41'], ['Heard back', '41']], good: 1, press: 'Good', did: 'You saw it' }, did: 'Nobody waits.' },
     ]),
-    after: () => [after('And the line is empty by the evening.', 'Call them back', [0, 1, 2, 3].map((row) => ({ row, now: { 'Waits since': 'Heard back today' } })))] },
+    after: () => [after('And by the evening everybody heard back.', 'Call them back', [0, 1, 2, 3].map((row) => ({ row, now: { 'Waits since': 'Heard back today' } })))] },
 
   { id: 'runsout', name: 'Papers that run out', need: 'runs.out', hears: /renew\w*|expir\w*|laps(?:e|es|ed)\b|deadlines?|violations?|(?:polic(?:y|ies)|leases?|contracts?|licen[sc]es?|permits?|insurance|certificates?|registrations?).{0,20}(?:runs? out|ran out|is over|are over|too late)/i,
     before: (x) => { const [one, many] = runs(x); return [page('What runs out, and when. The next one on top.', { name: `${many} that run out`, one: 'line', icon: 'calendar', cols: [['Whose', 'text'], ['What', 'text'], ['Runs out', 'date'], ['Stands at', 'choice']], rows: [[x.his.full, one, inDays(30), 'Asked'], [x.two.full, one, inDays(41), 'Soon'], [other(x, 2), one, inDays(56), 'Soon'], [other(x, 5), one, inDays(74), 'Good'], [other(x, 8), one, inDays(98), 'Good']], lit: 0 })]; },
