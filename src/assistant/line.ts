@@ -11,7 +11,8 @@ export interface LineEvents {
 export interface Line {
   readonly on: boolean; /** seconds this one may last */ readonly max: number;
   /** '' when it's open, else why not: mic, off, device, day, money, voice, net */
-  open(before: { role: 'user' | 'assistant' | 'developer'; content: string }[], ev: LineEvents, /** somebody else on this line, a customer who picks up */ as?: Role, /** the page leads: the voice says its lines, answers questions, and is quiet in between */ led?: boolean): Promise<string>;
+  open(before: { role: 'user' | 'assistant' | 'developer'; content: string }[], ev: LineEvents, /** somebody else on this line, a customer who picks up */ as?: Role, /** the page leads: the voice says its lines, answers questions, and is quiet in between */ led?: boolean, /** `him`: the character's own door and words. `sleeps`: it stands by until somebody speaks, and again when nobody does */ how?: { him?: boolean; sleeps?: boolean }): Promise<string>;
+  /** there's no voice in it: what it says is only read (paper.ts) */ readonly paper?: boolean; /** it stands by, and wakes up when somebody speaks */ readonly sleeps?: boolean;
   /** does the voice know by itself that the page leads? */ readonly led?: boolean;
   /** That's taken care of, and there's nothing to say about it. */ quiet(id: string): void;
   /** says it, in its own words */ tell(t: string, id?: string | null): void;
@@ -35,11 +36,11 @@ const probe = globalThis as unknown as Probe, trace = (what: string, data?: unkn
 const closing = new Set<Promise<void>>();
 
 export class LiveLine implements Line {
-  on = false; led = false; max = 600; private pc: RTCPeerConnection | null = null; private dc: RTCDataChannel | null = null; private ear: MediaStream | null = null; private out: HTMLAudioElement | null = null; private ev: LineEvents | null = null; private n = 0; private pass = ''; private shut: Promise<void> | null = null; private since = 0; private seconds = 0; private closed: (() => void) | null = null; private meter: AnalyserNode | null = null; private ctx: AudioContext | null = null; private bits = new Uint8Array(0);
+  on = false; led = false; sleeps = false; max = 600; private pc: RTCPeerConnection | null = null; private dc: RTCDataChannel | null = null; private ear: MediaStream | null = null; private out: HTMLAudioElement | null = null; private ev: LineEvents | null = null; private n = 0; private pass = ''; private shut: Promise<void> | null = null; private since = 0; private seconds = 0; private closed: (() => void) | null = null; private meter: AnalyserNode | null = null; private ctx: AudioContext | null = null; private bits = new Uint8Array(0);
   constructor() { addEventListener('pagehide', () => { if (!this.on && !this.pc) return; this.send({ type: 'session.close' }); void Server.end(this.pass, this.used(), false, true); }); }
-  private used() { return Math.max(this.seconds, this.since ? Math.ceil((performance.now() - this.since) / 1000) : 0); }
+  private standsBy = false; private used() { return Math.max(this.seconds, this.since ? Math.ceil((performance.now() - this.since) / 1000) : 0); }
 
-  async open(before: { role: string; content: string }[], ev: LineEvents, as?: Role, led = false): Promise<string> {
+  async open(before: { role: string; content: string }[], ev: LineEvents, as?: Role, led = false, how: { him?: boolean; sleeps?: boolean } = {}): Promise<string> {
     if (this.shut) await this.shut; if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
     const ear = await Ear.open(); if (!ear) return 'mic'; this.ear = ear;
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
@@ -50,9 +51,9 @@ export class LiveLine implements Line {
     try {
       await pc.setLocalDescription(await pc.createOffer()); if (pc.iceGatheringState !== 'complete') await within(new Promise<void>((r) => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r())), 2500, undefined);
       if (closing.size) await within(Promise.all([...closing]), 1800, []);
-      const r = await Server.start(pc.localDescription!.sdp, before, as, led);
+      const r = await Server.start(pc.localDescription!.sdp, before, as, led, how);
       // Closed while it was still opening: nobody would ever end it, and its pass would stay behind.
-      if (this.pc !== pc) { if (r.pass) void Server.end(r.pass, 0, false); return 'gone'; } if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.led = !!r.led; this.pass = r.pass || ''; this.since = performance.now();
+      if (this.pc !== pc) { if (r.pass) void Server.end(r.pass, 0, false); return 'gone'; } if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; } this.max = r.max || 600; this.led = !!r.led; this.standsBy = !!r.sleeps; this.pass = r.pass || ''; this.since = performance.now();
       await pc.setRemoteDescription({ type: 'answer', sdp: r.sdp });
       const why = await within(started, 12_000, 'net'); if (this.pc !== pc) return 'gone'; if (why) { await this.close(); return why; } this.on = true; return '';
     } catch { if (this.pc !== pc) return 'gone'; await this.close(); return 'net'; }
@@ -61,7 +62,7 @@ export class LiveLine implements Line {
     const t = e.type as string, ev = this.ev!; trace('< ' + t, e.delta ?? e.usage ?? e.error ?? (e.delegation as Any)?.id);
     if (t === 'session.input_transcript.delta') ev.heard(String(e.delta || '')); else if (t === 'session.output_transcript.delta') ev.spoken(String(e.delta || ''));
     else if (t === 'session.delegation.created') ev.hand(String((e.delegation as Any)?.id || ''));
-    else if (t === 'session.started') ok('');
+    else if (t === 'session.started') { this.sleeps = this.standsBy; ok(''); } else if (t === 'session.paused') this.sleeps = true; else if (t === 'session.resumed') this.sleeps = false;
     else if (t === 'session.usage.updated') this.seconds = Number((e.usage as Any)?.seconds) || this.seconds;
     else if (t === 'session.closed') { this.seconds = Number((e.usage as Any)?.seconds) || this.seconds; const mine = this.closed; this.closed = null; if (mine) mine(); else this.lost(String(e.reason || 'closed')); }
     else if (t === 'error') { console.warn('line', e.error); if (!this.on && !e.client_event_id) ok('voice'); }

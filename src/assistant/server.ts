@@ -3,7 +3,7 @@ import { Used, type Think } from './brain';
 
 /* The small server beside the page. It holds the key, opens a talk only for our own devices, and counts. */
 export interface Count { ok: boolean; why?: string; left?: number; minutesToday?: number; today?: number; total?: number; talks?: number }
-export interface Opened extends Count { id?: string; sdp?: string; max?: number; pass?: string; led?: boolean }
+export interface Opened extends Count { id?: string; sdp?: string; max?: number; pass?: string; led?: boolean; /** it stands by until somebody speaks */ sleeps?: boolean }
 let pass = '', wrote = { pass: '', till: 0 }; const done = new Set<string>();
 /** One after the other: the count travels with the answer, so two at once would lose one of them. */
 let row: Promise<unknown> = Promise.resolve();
@@ -15,7 +15,7 @@ function call<T extends Count>(o: Record<string, unknown>, now = false): Promise
 async function send<T extends Count>(o: Record<string, unknown>, keepalive = false): Promise<T> {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), PATIENCE[String(o.do)] ?? 5000);
   try {
-    const r = await fetch(o.led ? '/api/lead' : '/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive, signal: stop.signal });
+    const r = await fetch(o.him ? '/api/him' : o.led ? '/api/lead' : '/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), keepalive, signal: stop.signal });
     if ((r.headers.get('content-type') || '').includes('json')) { const j = (await r.json()) as T; Server.there = true; return j; } // anything else isn't us: no such door here, or the sign-in page of a Wi-Fi
     Server.there = r.status === 404 || r.status === 405; return { ok: false, why: Server.there ? 'none' : 'net' } as T;
   } catch { Server.there = false; return { ok: false, why: 'net' } as T; } finally { clearTimeout(t); }
@@ -40,7 +40,7 @@ export const Server = {
   },
   /** What it says on a visit (src/visit). It isn't in this page: only our own devices get it. */
   async lines(): Promise<Record<string, string | string[]> | undefined> { try { const r = await fetch('/api/lines', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(6000) }); if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return undefined; const j = (await r.json()) as { lines?: Record<string, string | string[]> }; return j.lines; } catch { return undefined; } },
-  async start(sdp: string, input: { role: string; content: string }[], as?: Role, led = false): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : led ? { led } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (led && !r.ok && /^(none|voice|off|error)$/.test(r.why ?? '')) { led = false; input = []; r = await once(); } /* that door is closed: then the usual one, so he never stands there without a voice */ if (r.ok) r.led = led; if (r.ok) pass = r.pass || ''; return r; },
+  async start(sdp: string, input: { role: string; content: string }[], as?: Role, led = false, how: { him?: boolean; sleeps?: boolean } = {}): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : led ? { led } : how.him ? { him: true, ...(how.sleeps ? { sleeps: true } : {}) } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (led && !r.ok && /^(none|voice|off|error)$/.test(r.why ?? '')) { led = false; input = []; r = await once(); } /* that door is closed: then the usual one, so he never stands there without a voice */ if (how.him && !r.ok && /^(none|off|error)$/.test(r.why ?? '')) { how = {}; r = await once(); } /* his own door isn't up yet: the talking salesman of before */ if (r.ok) r.led = led; if (r.ok) pass = r.pass || ''; return r; },
   /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
   async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },
 };
@@ -48,8 +48,8 @@ export const Server = {
 /** The lines of the working brain, as they come. The last line is what it used. */
 export const think: Think = async (now, o) => {
   const post = (p: string) => fetch('/api/think', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: p }), signal: o.signal });
-  let w = o.kind === 'ask' ? await mine() : { pass, by: Used }; if (!w.pass) throw { code: 'off' };
-  let r = await post(w.pass); if (r.status === 403 && o.kind === 'ask') { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); } // that pass was over: a new one, once
+  let w = o.kind === 'ask' || !pass ? await mine() : { pass, by: Used }; if (!w.pass) throw { code: 'off' };
+  let r = await post(w.pass); if (r.status === 403 && (o.kind === 'ask' || o.kind === 'him')) { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); } // that pass was over: a new one, once
   if (!r.ok || !r.body) throw { code: r.status === 403 ? 'off' : 'error' };
   const rd = r.body.getReader(), dec = new TextDecoder(); let all = '';
   for (;;) { const { done, value } = await rd.read(); if (done) break; all += dec.decode(value, { stream: true }); const cut = all.indexOf('\u0000'); o.onText(cut < 0 ? all : all.slice(0, cut)); }

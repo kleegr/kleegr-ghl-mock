@@ -65,9 +65,9 @@ ${talk || '(nothing yet)'}
 ${o.steer ? o.steer + '\n' + named(last, o) + '\n' : ''}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
 }
 
-type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK';
+type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK' | /** what he may want next: the small prompts */ 'NEXT';
 export type Line = { [K in Word]: { kind: K; text: string } }[Word] | { kind: 'DO'; name: string; args: Record<string, unknown>; text: string } | { /** "Want me to text her?", what the button says, and what happens after his yes */ kind: 'OFFER'; text: string; yes: string; name: string; args: Record<string, unknown>; /** one that stands ready (data/sell.ts) */ key?: string };
-const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING|PICK|OFFER)\**\s*:?\**\s*(.*)$/i;
+const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING|PICK|NEXT|OFFER)\**\s*:?\**\s*(.*)$/i;
 /** Reads the lines that are finished. `done` = the answer is complete, so the last one counts too. */
 export function read(text: string, from: number, done: boolean): { lines: Line[]; next: number } {
   const all = text.split('\n'), end = done ? all.length : all.length - 1, out: Line[] = [];
