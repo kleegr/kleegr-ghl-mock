@@ -1,0 +1,44 @@
+/**
+ * THE PROFILER, the second of the four agents (Chaim, Dec 27, 1:22 PM: "That lane will always take the information from the first lane and will create a profile for this user ... What is it that this user needs to see in the Kleegr platform in order for it to be a wow for him").
+ * With every sentence of his the first picture stands in the same moment (read.ts), and a few seconds later a better one (deep.ts). Nobody waits for it: it only writes `profile`, and whoever needs it reads what stands there. What he says while the deep model still thinks
+ * is in the picture at once, on top of what was thought before; and when he turns out to be somebody else, everything thought before is gone.
+ */
+import { nowIndustry } from '@/store/industry';
+import { useStore } from '@/store/useStore';
+import { useVisitor, visitor, type Need, type Notes, type Profile } from '../index';
+import { everyOf } from '../builder/decide';
+import { helps } from '../builder/helps';
+import { canOf } from './can';
+import { deeper } from './deep';
+import { head } from './heads';
+import { kindOf } from './kinds';
+import { askedAlready, noes, picture } from './read';
+
+/** Where it stands in HIS Kleegr: the list, the board or the rule of his own business that ends that headache. */
+export function onHis(p: Profile, n: Notes): Profile {
+  const s = useStore.getState(); if (!nowIndustry() || (!s.lists.length && !s.pipelines.length)) return p; /* his isn't open yet */ let l: ReturnType<typeof everyOf> = []; try { l = everyOf(n); } catch { return p; } const used = new Set<string>();
+  return { ...p, sees: p.sees.map((x): Need => { const c = canOf(x.id), like = head(x.ends)?.like ?? head(c?.ends[0] ?? '')?.like; if (!like || !c || !/^(?:board|lists|rules|papers|money|tickets|calendar|numbers|forms|team)$/.test(c.area)) return x; const kinds: Record<string, string[]> = { board: ['pipeline', 'object'], lists: ['object', 'pipeline'], rules: ['automation'], papers: ['object', 'pipeline'], forms: ['object'], team: ['sees'], money: ['bill', 'object'], tickets: ['pipeline', 'object'], calendar: ['calendar'], numbers: ['report', 'object'] }; const b = l.filter((y) => kinds[c.area].includes(y.kind) && !used.has(y.id)).map((y) => ({ y, p: helps(like, y) })).sort((a, z) => z.p - a.p)[0]; if (!b || b.p < 6) return x; used.add(b.y.id); return { ...x, his: { page: b.y.page, name: b.y.name, ...(b.y.from ? { from: b.y.from } : {}) } }; }) };
+}
+/** What was thought before, held against what he said since: a new headache comes on top, a no goes out, and a question that was asked is gone. */
+export function onTop(now: Profile, mind: Profile, n: Notes): Profile {
+  const no = noes(n), told = (p: Profile) => p.hurts.filter((h) => h.sure === 'said'), fresh = told(now).filter((h) => !told(mind).some((x) => (h.id ? x.id === h.id : x.words === h.words))), top = now.sees.filter((s) => s.sure === 'said' && fresh.some((h) => h.id === s.ends)).slice(0, 2), old = mind.sees.filter((s) => !no.includes(canOf(s.id)?.area ?? '') && !top.some((x) => x.id === s.id));
+  const hurts = [...told(mind), ...fresh, ...mind.hurts.filter((h) => h.sure === 'likely' && !fresh.some((x) => x.id === h.id))]; return { ...now, kind: mind.kind || now.kind, hurts: hurts.slice(0, 7), sees: [...old.slice(0, 1), ...top, ...old.slice(1)].slice(0, now.size === 'alone' ? 4 : 6), not: [...now.not.filter((x) => x.said), ...mind.not.filter((x) => !now.not.some((y) => y.said && y.id === x.id))].slice(0, 6), ask: mind.ask && !askedAlready(mind.ask.q, n) && !fresh.length ? mind.ask : now.ask, line: fresh.length || !mind.line ? now.line : mind.line };
+}
+
+/** How long he has to be quiet before the deep model begins. */ const QUIET = 650;
+export function start(): () => void {
+  let was: Notes | null = null, seen = '', mind: Profile | null = null, who = '', since = 0, t: ReturnType<typeof setTimeout> | undefined, stop = new AbortController();
+  const what = (n: Notes) => JSON.stringify([n.does, n.trade, n.name, n.size, n.people, n.today, n.hurts, n.yes, n.no, n.steps, n.waits, n.keeps, n.tried, n.runs, n.asked, n.said.filter((x) => x.who === 'he').map((x) => x.text)]);
+  const first = (n: Notes): Profile => { const v = visitor.get(), p = picture(n, v.rev, v.learned, since); return onHis(mind ? onTop(p, mind, n) : p, n); };
+  const write = (n: Notes) => { try { visitor.profile(first(n)); } catch (e) { console.warn('profile', e); } };
+  async function thinks(n: Notes, signal: AbortSignal): Promise<void> { const v = visitor.get(), base = picture(n, v.rev, v.learned, since), p = await deeper(n, base, v.learned, signal); if (!p || signal.aborted) return; mind = p; visitor.profile(onHis({ ...p, rev: visitor.get().rev }, n)); }
+  const off = useVisitor.subscribe((s) => {
+    if (s.notes === was) return; const before = was; was = s.notes; if (!s.rev && !s.notes.said.length) { stop.abort(); clearTimeout(t); mind = null; seen = who = ''; since = 0; return; }
+    const n = s.notes, now = what(n); if (now === seen) { /* only the question it asked is new: it isn't asked twice */ if (before && s.profile?.ask && askedAlready(s.profile.ask.q, n)) setTimeout(() => { if (was === n) write(n); }, 0); return; } seen = now;
+    const k = `${n.trade}|${kindOf(n)}`; if (k !== who) { /* he turns out to be somebody else */ if (who && who.split('|')[1] && who.split('|')[1] !== k.split('|')[1]) { mind = null; since = Math.max(0, n.said.filter((x) => x.who === 'he').length - 1); } who = k; }
+    stop.abort(); clearTimeout(t); setTimeout(() => { if (was === n) write(n); }, 0); if (!n.does && n.said.filter((x) => x.who === 'he').length < 2) return; const mine = (stop = new AbortController()); t = setTimeout(() => void thinks(n, mine.signal), QUIET);
+  });
+  return () => { off(); stop.abort(); clearTimeout(t); };
+}
+/** His Kleegr was opened, or another one: the pages stand somewhere else now. */
+export const again = (): void => { const { notes, profile } = visitor.get(); if (profile) useVisitor.setState({ profile: onHis({ ...profile, sees: profile.sees.map(({ his: _, ...s }) => s) }, notes) }); };

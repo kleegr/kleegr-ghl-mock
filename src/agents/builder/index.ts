@@ -11,6 +11,7 @@ import { opens, shuts } from './opens';
 import { outPiece, pieceOf, piecesOf } from './pieces';
 import { saysOf } from './decide';
 import { wishesFrom } from './wish';
+import { again as profileAgain, start as profiler } from '../profile';
 
 /** The last decision, to know what stands behind an idea or a piece by its id. */
 let last: Decision | undefined; const known = new Map<string, Choice>();
@@ -25,11 +26,11 @@ function writes(d: Decision, n: Notes): void {
   visitor.pieces([...goesOut(n), ...more, ...(done ? [] : piecesOf(d, n).filter((p) => !ids.has(p.id)))]); visitor.ideas([...(done ? d.in.filter((c) => !ids.has(c.id)) : []), ...d.ideas].filter((c) => !here.includes(c.id)).map((c) => ({ id: c.id, ...c.idea })));
 }
 async function builds(n: Notes, signal: AbortSignal): Promise<void> {
-  if (opens(n)) { known.clear(); if (visitor.get().pieces.length) useVisitor.setState({ pieces: [], ideas: [] }); } if (!useStore.getState().lists.length && !useStore.getState().pipelines.length) return;
+  if (opens(n)) { known.clear(); if (visitor.get().pieces.length) useVisitor.setState({ pieces: [], ideas: [] }); profileAgain(); } if (!useStore.getState().lists.length && !useStore.getState().pipelines.length) return;
   const d = decide(n); writes(d, n); const better = await deeper(n, d, real(), signal); if (better && !signal.aborted) writes(better, n);
 }
 /** Runs as long as the page is there. */
-export function start(): () => void { wishesFrom(() => ({ ideas: [...(last?.ideas ?? []), ...visitor.get().ideas.flatMap((i) => known.get(i.id) ?? [])].filter((c, i, l) => l.findIndex((x) => x.id === c.id) === i && !real().some((p) => p.id === c.id)), here: visitor.get().pieces.filter((p) => p.way === 'in' && p.state !== 'no').flatMap((p) => known.get(p.id) ?? []), all: everyOf(visitor.get().notes), now: () => decide(visitor.get().notes).in })); const off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); } /* he said what goes wrong by him, and nobody wrote it down yet: it counts at once */ else if (s.notes.said !== was.notes.said && s.rev === was.rev && s.notes.does && troubles(s.notes).length > troubles(was.notes).length) setTimeout(() => visitor.note({}), 0); }); return () => { off(); gone(); }; }
+export function start(): () => void { wishesFrom(() => ({ ideas: [...(last?.ideas ?? []), ...visitor.get().ideas.flatMap((i) => known.get(i.id) ?? [])].filter((c, i, l) => l.findIndex((x) => x.id === c.id) === i && !real().some((p) => p.id === c.id)), here: visitor.get().pieces.filter((p) => p.way === 'in' && p.state !== 'no').flatMap((p) => known.get(p.id) ?? []), all: everyOf(visitor.get().notes), now: () => decide(visitor.get().notes).in })); const thinks = profiler(), off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); } /* he said what goes wrong by him, and nobody wrote it down yet: it counts at once */ else if (s.notes.said !== was.notes.said && s.rev === was.rev && s.notes.does && troubles(s.notes).length > troubles(was.notes).length) setTimeout(() => visitor.note({}), 0); }); return () => { thinks(); off(); gone(); }; }
 /** For the checks, and to look at in the page. */
 export const decided = (): Decision | undefined => last;
 export { saysOf };

@@ -23,6 +23,8 @@ export interface Notes {
   /** Whom he named: "my secretary Malky", "two project managers". */ people: { role: string; name?: string; many?: number }[];
   /** What he works with today: Excel, WhatsApp, paper. */ today: string[]; /** What bothers him, in his words, the worst first. */ hurts: string[];
   /** He said yes or no to these (ideas by id, or in his words). */ yes: string[]; no: string[];
+  /** How one customer goes through by him, in his order and his words: "they call", "I measure", "I wait". */ steps?: string[]; /** On whom he waits: "the city, for the permit". */ waits?: string[]; /** Programs he wants to keep. */ keeps?: string[];
+  /** What he had before, and why it didn't work. */ tried?: string[]; /** Who in his office would work with it. */ runs?: string; /** His own questions about Kleegr, short, each once. */ asked?: string[];
   /** The talk as it was, the last thirty sentences. */ said: { who: 'he' | 'you'; text: string }[];
 }
 export type State = /** thought of, may still change */ 'waits' | 'builds' | 'stands' | /** it didn't work: nobody says a word of it */ 'failed' | /** he doesn't want it */ 'no';
@@ -52,16 +54,17 @@ export interface Demo { /** "Mrs. Weiss wants a new kitchen" */ title: string; p
 export type Sure = 'said' | 'likely';
 /** One thing about him. `words`: his own, when he said it. */
 export interface Fact { text: string; sure: Sure; words?: string }
-/** What bothers him. `id` names the kind of headache (know/needs.ts), the same in every trade. */
+/** What bothers him. `id` names the kind of headache (profile/heads.ts), the same in every trade. */
 export interface Hurt extends Fact { id: string }
 /** Can he have it? 'yes': clients have it today. 'first': yes, something has to be done before. 'switch': our team switches it on. 'plan': an extra on some plans. 'build': our team builds it for him. 'soon' and 'no' never stand in `sees`. */
 export type Has = 'yes' | 'first' | 'switch' | 'plan' | 'build' | 'soon' | 'no';
 /** One thing he has to see. */
 export interface Need {
-  /** The thing Kleegr can do (know/needs.ts): 'extras.sign', 'bill.chase'. */ id: string; /** Four or five words: "Extras get signed first". */ name: string;
+  /** The thing Kleegr can do (profile/can.ts): 'extras', 'bill.again'. */ id: string; /** Four or five words: "Extras get signed first". */ name: string;
   /** One short sentence, why just this for just him, for the other agents to say in their own words. A likely trouble stands in it as likely. */ why: string;
   /** Whether that reason is his own word or ours. */ sure: Sure; /** The headache it ends (Hurt.id), '' = none, it's the wow. */ ends: string; /** Where one sees it in the demo: '/opportunities'. */ page: string;
-  /** Orders of the assistant's that show it, the best first, as in know/cards.json: 'bill.make {"who":"Klein"}'. The names in them are only examples. */ show: string[]; /** The cards of know/cards.json that know everything about it. */ cards: string[]; has: Has;
+  /** Orders of the assistant's that show it, the best first, as in know/cards.json: 'bill.make {"who":"Klein"}'. The names in them are only examples. */ show: string[]; /** The cards of know/cards.json that know everything about it. */ cards: string[]; has: Has; /** What has to be said with it, so that nobody promises too much: "It doesn't show where the truck is." */ but?: string;
+  /** Where it stands in HIS Kleegr, when his own business has a page for it: his board, his list, his rule, by its name. Better than `page` when it's there. */ his?: { page: string; name: string; from?: string };
 }
 /** What he does not need, so that nobody shows it, offers it or talks about it. `said`: he said no himself, it never comes back in any form. */
 export interface Not { id: string; name: string; why: string; said: boolean; /** Pages that stay out. */ pages: string[] }
@@ -75,7 +78,7 @@ export interface Profile {
   /** Who stands there, one sentence only out of his own words: "He builds houses with 40 people, and the extras never get billed." Safe to say. */ line: string;
   /** What he does, how big, whom he has, how he works today. */ facts: Fact[]; /** The worst first, what he said before what's likely. */ hurts: Hurt[]; is: Manner;
   /** What he has to see to say wow, best first, at most six. The first one ends his headache when he said one. */ sees: Need[]; /** He doesn't need it. */ not: Not[];
-  /** The one thing still unknown that would change the most, as a hint: the talker uses it when the talk gives room for it, once, and never one after the other. null = nothing is worth a question now. */ ask: { what: string; q: string; why: string } | null;
+  /** The one thing still unknown that would change the most, as a hint: the talker uses it when the talk gives room for it, once, and never one after the other. `why`: the reason, said with it ("so I show you the right size"). null = nothing is worth a question now. */ ask: { what: string; q: string; why: string } | null;
 }
 /** One scene of his demonstration. `do` is what really happens on the page, and it throws when he talks or presses (Hands). */
 export interface PlanScene { id: string; /** '/opportunities' */ page: string; /** What happens there, for whoever reads the plan: "the change order goes out and he signs". */ what: string; /** The one spoken line. */ say: string; /** Why for him. */ why: string; /** Need.id it shows, '' = none. */ need: string; /** Seconds. */ secs: number; /** Whose screen, when it's somebody's (Person.id). */ who?: string; do(h: Hands): Promise<string> }
@@ -97,7 +100,7 @@ const set = useVisitor.setState, get = useVisitor.getState;
 export const visitor = {
   get: (): Visitor => get(),
   /** TALK: something new about him. Lists are added to, never doubled. */
-  note(p: Partial<Omit<Notes, 'said'>>): void { const n = get().notes, add = (a: string[], b?: string[]) => [...a, ...(b ?? []).filter((x) => x.trim() && !a.some((y) => y.toLowerCase() === x.toLowerCase()))]; set((s) => ({ rev: s.rev + 1, notes: { ...n, ...p, size: { ...n.size, ...p.size }, people: [...n.people, ...(p.people ?? []).filter((x) => !n.people.some((y) => y.role === x.role && y.name === x.name))], today: add(n.today, p.today?.filter((x) => !isOrder(x))), hurts: add(n.hurts, p.hurts?.filter((x) => !isOrder(x))), yes: add(n.yes, p.yes), no: add(n.no, p.no) } })); },
+  note(p: Partial<Omit<Notes, 'said'>>): void { const n = get().notes, add = (a: string[], b?: string[]) => [...a, ...(b ?? []).filter((x) => x.trim() && !a.some((y) => y.toLowerCase() === x.toLowerCase()))]; set((s) => ({ rev: s.rev + 1, notes: { ...n, ...p, size: { ...n.size, ...p.size }, people: [...n.people, ...(p.people ?? []).filter((x) => !n.people.some((y) => y.role === x.role && y.name === x.name))], today: add(n.today, p.today?.filter((x) => !isOrder(x))), hurts: add(n.hurts, p.hurts?.filter((x) => !isOrder(x))), /* his steps come in order: the longer telling counts */ steps: (p.steps?.length ?? 0) >= (n.steps?.length ?? 0) ? (p.steps ?? n.steps ?? []).slice(0, 8) : n.steps, waits: add(n.waits ?? [], p.waits).slice(0, 4), keeps: add(n.keeps ?? [], p.keeps).slice(0, 4), tried: add(n.tried ?? [], p.tried).slice(0, 3), asked: add(n.asked ?? [], p.asked).slice(-8), yes: add(n.yes, p.yes), no: add(n.no, p.no) } })); },
   /** TALK: it asks him this now; '' when he answered or skipped it. */
   asks(q: string): void { if (get().asks !== q) set({ asks: q }); },
   /** TALK: a sentence that was said. Nobody starts anew for it. */

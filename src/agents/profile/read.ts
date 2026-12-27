@@ -1,0 +1,123 @@
+/**
+ * THE FIRST PICTURE OF HIM, in the same moment, by plain rules and without a server (Chaim, Dec 27, 1:22 PM: "will create a profile for this user: what he does, how he actually is, and what type of profile ... What is it that this user needs to see").
+ * Out of the notes and out of every sentence of his: what he does, how big, what bothers him (his words before what's only likely), how he talks, what he has to see, best first, what he doesn't need, and the one thing worth knowing next.
+ * Only what he said is 'said'. Everything else is about businesses like his and stays 'likely'. The deep model (deep.ts) thinks about the same and makes it better.
+ */
+import { best, card } from '@/know';
+import { breath } from '../builder/breath';
+import { knownHurt, short, twoOf, WRONG } from '../builder/helps';
+import type { Fact, Hurt, Learned, Manner, Need, Not, Notes, Profile } from '../index';
+import { areaOf, AREAS, canOf, canOfCard, CANS, type Can, type Kind, type Size } from './can';
+import { head, headOf, HEADS } from './heads';
+import { atLeast, kindInfo, kindOf, manyAsk, sizeOf } from './kinds';
+
+const ASKS = /\?\s*$|^\W*(?:(?:ok(?:ay)?|so|and|but|well|yes|yeah|no|wait|hey|hi)[\s,]+)*(?:can|could|does|do (?:i|you|they|we)|how|what|when|where|why|who|is|are|will|would|show|open|build|make|give|let me|let's|go|put|i want to see|i wanna see)\b/i;
+/** "dont", "cant", "nobodys": the way people write on a screen. */
+const plain = (t: string): string => t.replace(/[\u2019`]/g, "'").replace(/\b(do|does|did|is|are|was|were|has|have|had|would|should|could|wo|ca)nt\b/gi, "$1n't").replace(/\s+/g, ' ').trim();
+const he = (n: Notes): string[] => n.said.filter((x) => x.who === 'he').map((x) => plain(x.text)).filter(Boolean);
+const cut = (t: string, most = 16): string => { const w = t.replace(/^(?:(?:and|but|so|also|well|um+|uh+|yes|yeah|then|because|like|you know)[\s,]+)+(?=\w)/i, '').replace(/[\s.!,;?]+$/, '').split(/\s+/); return w.length > most ? w.slice(0, most).join(' ') : w.join(' '); };
+const same = (a: string, b: string): boolean => { const x = a.toLowerCase().replace(/[^a-z0-9 ]/g, ''), y = b.toLowerCase().replace(/[^a-z0-9 ]/g, ''); return !!x && !!y && (x.includes(y) || y.includes(x)); };
+/** Words that say how much it bothers him. */ const LOUD = /\b(?:worst|biggest|most|crazy|kills?|killing|hate|every (?:single )?(?:day|time|week|night)|all day|always|nightmare|disaster|headaches?|can'?t (?:take|stand)|number one|main (?:thing|problem)|drives? me)\b/i;
+
+export interface Told { /** What bothers him, the worst first. */ hurts: Hurt[]; /** What he asked for: things to show, how often. */ asked: { can: Can; words: string; times: number }[] }
+/** What goes wrong by him, out of the notes and out of every sentence, and what he asked about. The same thing twice is worse than two things once. */
+export function told(n: Notes, k: Kind = '', /** So many of his sentences were about another business: what can't bother this one falls out. */ since = 0): Told {
+  const old = new Set<string>(), l: { id: string; words: string; p: number; at: number }[] = [], asked = new Map<string, { can: Can; words: string; times: number }>(); let at = 0;
+  const add = (words: string, p: number) => { const w = cut(plain(words)); if (!w) return; const id = about(w, k), was = l.find((x) => (id ? x.id === id : !x.id && same(x.words, w))); at++; if (!was) l.push({ id, words: w, p: p + (LOUD.test(w) ? 3 : 0), at }); else if (!same(was.words, w)) { was.p += 4; if (LOUD.test(w)) was.p += 2; } };
+  for (const h of n.hurts) twoOf(h).forEach((x) => add(x, 6));
+  he(n).slice(0, since).forEach((t) => HEADS.forEach((h) => { if (h.is.test(short(t)) && !CANS.some((c) => c.wow && c.for?.includes(k) && c.ends.includes(h.id))) old.add(h.id); }));
+  for (const t of he(n)) for (const s of t.split(/(?<=[.!?])\s+/)) {
+    const w = s.replace(/[.!]+$/, '').trim(); if (w.split(/\s+/).length < 2) continue;
+    if (ASKS.test(s)) { /* the same thing again, in other words */ const once = [...asked.values()].find((a) => { const x = big(a.words); return [...big(w)].some((y) => x.has(y)); }); if (once) { once.times++; continue; } const c = wants(w); if (c) { const was = asked.get(c.id); if (!was) asked.set(c.id, { can: c, words: cut(w), times: 1 }); else if (!same(was.words, w)) was.times++; } continue; }
+    if (NOT_NEEDED.test(w)) continue; const parts = w.split(/\s+/).length > 15 || /,/.test(w) ? [...new Set([...breath(w), ...twoOf(w)])] : twoOf(w);
+    const bad = parts.filter((x) => !n.hurts.some((h) => same(h, x)) && x !== n.does && isHurt(x)), known = bad.filter((x) => headOf(x)); /* what's only half of a thought says nothing beside the half that does */ for (const x of known.length ? known : bad) add(x, 5);
+  }
+  // what he told in his steps counts too: on whom he waits, what he tried before
+  for (const x of n.waits ?? []) add(`we wait for ${x.replace(/^(?:on|for) /i, '')}`, 4); for (const x of n.tried ?? []) add(`we had ${x.replace(/^(?:we )?(?:had|tried) /i, '')} and nobody used it`, 3);
+  for (const q of n.asked ?? []) { const c = wants(q); if (c && !asked.has(c.id)) asked.set(c.id, { can: c, words: cut(q), times: 1 }); }
+  const hurts = l.filter((x) => !old.has(x.id)).sort((a, b) => b.p - a.p || a.at - b.at).slice(0, 6).map(({ id, words }): Hurt => ({ id, text: head(id)?.name ?? words, sure: 'said', words })); return { hurts, asked: [...asked.values()].sort((a, b) => b.times - a.times) };
+}
+/** The long words of a question: what it's about. */ const big = (t: string) => new Set((t.toLowerCase().match(/[a-z]{6,}/g) ?? []).map((x) => x.replace(/(?:ing|ed|es|s)$/, '')).filter((x) => !/^(?:kleeg|kleegr|custom|people|system|really|always|should|could|somebod|everyth|someth)/.test(x)));
+/** A complaint, and not only a word that could be one. */
+const isHurt = (x: string): boolean => { const id = headOf(x); return id ? !HEADS.find((h) => h.id === id)!.soft || WRONG.test(short(x)) : knownHurt(x); };
+/** "People don't show up" are his workers when he sends people, and his patients when he's a dentist. */
+const about = (w: string, k: Kind): string => { const id = headOf(w); if (/^(?:crew|noshow)$/.test(id) && !/\b(?:workers?|crews?|subs?|aides?|nurses?|drivers?|guys|cleaners?|guards?|teachers?|technicians?|customers?|patients?|clients?|appointments?|shifts?|call(?:s|ed|ing)? (?:out|in sick))\b/i.test(w)) return /^(?:hours|events|visits|fixes|deals|office|food|school|files)$/.test(k) ? 'noshow' : 'crew'; return id; };
+const NOT_NEEDED = /\b(?:i|we) (?:really |also )?(?:don'?t|do not|won'?t|never) (?:really )?(?:need|want|use|have|like|do)\b/i;
+/** What he asks about ("can it remind my customers?"): the card that knows it, and the line it belongs to. */
+export function wants(words: string): Can | undefined {
+  const b = best(words), c = b && b.s >= 1.3 ? canOfCard(b.c.id) : undefined, h = headOf(words); if (c && !c.wow) return undefined; /* about Kleegr itself: the talker answers that */ if (c && (!h || c.ends.includes(h))) return c; return (h ? CANS.filter((x) => x.wow && x.ends[0] === h).sort((x, y) => y.wow - x.wow)[0] : undefined) ?? c;
+}
+
+const count = (l: string[], r: RegExp): number => l.filter((t) => r.test(t)).length, most = (x: number): number => Math.max(0, Math.min(3, Math.round(x)));
+/** How he talks, only that. */
+export function manner(n: Notes): Manner {
+  const l = he(n), w = l.map((t) => t.split(/\s+/).length), few = w.filter((x) => x < 3).length, long = w.filter((x) => x > 14).length, q = l.filter((t) => ASKS.test(t)).length;
+  return {
+    hurry: most(count(l, /\b(?:quick(?:ly)?|hurry|no time|don'?t have (?:the )?time|one minute|two minutes|short(?:er)?|get to the point|just show|come on|faster|i have to go|gotta go)\b/i) * 1.6 ),
+    doubts: most(count(l, /\b(?:tried|had) (?:\w+ ){0,4}(?:system|program|software|crm|before)|\bnobody (?:uses|used)|\bdoes it really|\bfor real\b|\btoo good|\bwhat'?s the catch|\bcatch\b|\bcomplicated\b|\bexpensive\b|\bdon'?t (?:believe|trust|need (?:this|it|a system))|\bnot sure\b|\bwhy (?:should|would) i\b|\bi (?:already )?have (?:a |my )?(?:system|program|spreadsheet|crm|excel)|\bworks? fine\b|\bnever works?\b/i) * 1.5 + (n.tried?.length ? 1.5 : 0)),
+    curious: most(q * 0.7 + count(l, /\b(?:what else|how does|how do you|and can it|interesting|tell me more|show me more)\b/i)),
+    technical: most(count(l, /\b(?:api|webhooks?|integrat\w*|zapier|csv|crm|database|backend|sql|oauth|hipaa|sso|server|cloud|encrypt\w*|automation|pipeline|trigger|export|import)\b/i) * 1.5),
+    quiet: most(l.length > 1 && !long ? (few / l.length) * 3 : 0),
+    warm: most(count(l, /\b(?:wow|nice|cool|beautiful|amazing|i like|love (?:it|this)|great|perfect|geshmak|unbelievable|i need (?:this|that)|haha|lol)\b/i) * 1.3),
+  };
+}
+
+const NUM = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+function facts(n: Notes): Fact[] {
+  const out: Fact[] = [], put = (text: string, words?: string) => { if (text.trim()) out.push({ text, sure: 'said', ...(words ? { words } : {}) }); }; if (n.does) put(n.does, n.does); if (n.name) put(`The business is called ${n.name}`);
+  if (n.size.people) put(n.size.people === 1 ? 'Works alone' : NUM(n.size.people, 'person', 'people')); if (n.size.jobs) put(`${n.size.jobs} at the same time`); if (n.size.places) put(NUM(n.size.places, 'place', 'places'));
+  for (const p of n.people) put(`${p.many ? `${p.many} ` : ''}${p.role}${p.name ? `: ${p.name}` : ''}`); for (const t of n.today) put(`Works today with ${t}`, t); if (n.steps?.length) put(`One customer goes: ${n.steps.join(', ')}`); for (const w of n.waits ?? []) put(`Waits for ${w}`, w); for (const k of n.keeps ?? []) put(`Wants to keep ${k}`, k); for (const t of n.tried ?? []) put(`Tried before: ${t}`, t); if (n.runs) put(`Would run it: ${n.runs}`); return out;
+}
+/** Safe to say, only his words: "Construction, we build apartment buildings, 40 people. "The extras never get billed.""" */
+function lineOf(n: Notes, hurts: Hurt[]): string { if (!n.does) return ''; const s = n.size, size = [s.people ? (s.people === 1 ? 'alone' : `${s.people} people`) : '', s.places && s.places > 1 && !n.does.includes(String(s.places)) ? `${s.places} places` : ''].filter((x) => x && !n.does.toLowerCase().includes(x)).join(', '), w = hurts.find((h) => h.sure === 'said')?.words; return `${cut(n.does, 20)}${size ? `, ${size}` : ''}.${w ? ` "${w[0].toUpperCase()}${w.slice(1)}."` : ''}`; }
+
+/** What he said no to: an id of a piece ("bill", "agent:x") or his own words. */
+const KINDS_OF_PIECE: Record<string, string> = { bill: 'money', calendar: 'calendar', agent: 'phone', form: 'forms', sees: 'team', report: 'numbers' };
+export const noes = (n: Notes): string[] => [...new Set(n.no.flatMap((w) => { const k = KINDS_OF_PIECE[w.split(':')[0]]; return k ? [k] : /^[a-z]+:/.test(w) ? [] : [areaOf(w)].filter(Boolean); }))];
+/** Nothing in his words speaks for it. */
+const SPEAKS: Record<string, RegExp> = { store: /\bstores?\b|\bshops?\b|\bonline\b|\bsell/i, courses: /\bteach|\bcourse|\blesson|\bschool|\btrain/i, field: /\bdriv|\btechnician|\bdeliver|\binstall|\bvans?\b|\btrucks?\b|\bservice calls?/i, marketing: /\bads?\b|\bmarketing|\bcustomers\b|\breviews?\b|\binstagram|\bfacebook/i, calendar: /\bappointment|\bcalendar|\bbook|\bschedul/i, team: /\bpeople\b|\bpartner/i };
+const WHY_NOT: Record<string, string> = { store: 'You don\'t sell out of a shopping cart.', courses: 'You don\'t teach lessons.', field: 'Nobody of yours drives from house to house.', marketing: 'Your customers come because somebody told them about you.', calendar: 'Nobody makes an appointment to buy from you.', team: 'It\'s only you.', numbers: 'You know your numbers without a report.', tasks: 'It\'s only you, nobody has to be told.' };
+function leaves(n: Notes, k: Kind, size: Size): Not[] {
+  const all = [n.does, ...n.hurts, ...he(n)].join('. '), no = noes(n), l: Not[] = no.map((id) => { const a = AREAS.find((x) => x.id === id)!; return { id, name: a.name, why: 'You said you don\'t need it.', said: true, pages: a.pages }; });
+  for (const id of [...kindInfo(k).not, ...(size === 'alone' ? ['team', 'tasks', 'numbers'] : [])]) { if (l.some((x) => x.id === id) || SPEAKS[id]?.test(all)) continue; const a = AREAS.find((x) => x.id === id); if (a && k) l.push({ id, name: a.name, why: WHY_NOT[id] ?? 'It has nothing to do with your day.', said: false, pages: a.pages }); } return l.slice(0, 6);
+}
+
+const COSTS: Record<string, number> = { yes: 0, first: 0.6, switch: 1, plan: 1, build: 1.6 };
+const orders = (c: Can): string[] => { for (const id of c.cards) { const l = id.endsWith('*') ? undefined : card(id)?.show; if (l?.length) return l.slice(0, 3); } return []; };
+/** Why just this for just him, in words one can say to him. What's only likely is said about others. */
+export const whyOf = (c: Can, h: Hurt | undefined, k: Kind): string => h?.sure === 'said' && h.words ? `You said "${h.words}." ${c.does}` : h ? `Most ${kindInfo(k).many} ${head(h.id)?.most ?? 'have that'}. ${c.does}` : c.does;
+export const needOf = (c: Can, h: Hurt | undefined, k: Kind, why = whyOf(c, h, k), sure: Need['sure'] = h?.sure ?? 'likely'): Need => ({ id: c.id, name: c.name, why, sure, ends: h?.id ?? '', page: c.page, show: orders(c), cards: c.cards.filter((x) => !x.endsWith('*')).slice(0, 6), has: c.has, ...(c.but ? { but: c.but } : {}) });
+const wordsOf = (n: Notes): string => [n.does, ...n.hurts, ...he(n)].join('. ');
+/** May he see it at all: it's for such a business, he's that big, and he didn't say no. */
+export const fits = (c: Can, k: Kind, size: Size, n: Notes, no = noes(n)): boolean => c.wow > 0 && !!c.page && !/^(?:soon|no)$/.test(c.has) && (!c.for || !k || c.for.includes(k) || !!c.also?.test(wordsOf(n))) && (!c.only || c.only.test(wordsOf(n))) && atLeast(size, c.from) && (!c.places || (n.size.places ?? 0) > 1 || /\b(?:stores|locations|branches|chain|offices)\b/i.test(n.does)) && !no.includes(c.area);
+/** What he has to see, best first: his own headache all the way, then what he asked for, then what makes people like him call a friend over. */
+export function sees(n: Notes, k: Kind, size: Size, hurts: Hurt[], asked: Told['asked']): Need[] {
+  const no = noes(n), i = kindInfo(k), may = CANS.filter((c) => fits(c, k, size, n, no)), out: { c: Can; h?: Hurt; words?: string }[] = [], has = (c: Can) => out.some((x) => x.c.id === c.id), push = (c: Can | undefined, h?: Hurt, words?: string) => { if (c && !has(c) && out.length < 6) out.push({ c, h, words }); };
+  const wow = (c: Can) => { const w = i.wow.indexOf(c.id); return c.wow + (w >= 0 ? 2.4 - w * 0.3 : 0) + (c.for ? 0.8 : 0) + (c.also?.test(wordsOf(n)) ? 2 : 0) - COSTS[c.has]; };
+  const ends = (id: string) => may.filter((c) => c.ends.includes(id)).sort((a, b) => (wow(b) + (b.ends[0] === id ? 3 : b.ends[1] === id ? 1.2 : 0)) - (wow(a) + (a.ends[0] === id ? 3 : a.ends[1] === id ? 1.2 : 0)));
+  const said = hurts.filter((h) => h.sure === 'said'), again = asked.find((a) => a.times > 1); if (again && fits(again.can, k, size, n, no)) push(again.can, undefined, again.words);
+  said.forEach((h, at) => { if (!h.id) { push(may.find((c) => c.id === (/\b(?:list|many|each|every|where|find|piece|which)\b/i.test(h.words ?? '') ? 'own.list' : 'rule')), h); return; } const l = ends(h.id); /* what stands there ends this one too */ if (at && l[0] && has(l[0])) return; push(l[0], h); const two = l.slice(1).find((c) => c.area !== l[0].area || (c.wow > 2 && c.ends[0] === h.id)); if (!at && said.length < 3 && two) push(two, h); });
+  for (const a of asked) if (fits(a.can, k, size, n, no)) push(a.can, undefined, a.words);
+  const likely = hurts.filter((h) => h.sure === 'likely'), rest = may.filter((c) => !has(c)).map((c) => ({ c, h: likely.find((h) => c.ends.includes(h.id)), p: wow(c) + Math.max(0, ...likely.map((h, at) => (c.ends[0] === h.id ? 2.2 - at * 0.3 : c.ends.includes(h.id) ? 1 - at * 0.15 : 0))) })).sort((a, b) => b.p - a.p);
+  /* not three of one corner, and not twice the same headache */ const areas = new Map<string, number>(); out.forEach((x) => areas.set(x.c.area, (areas.get(x.c.area) ?? 0) + 1)); const ended = new Set(out.map((x) => x.h?.id).filter(Boolean)); const room = size === 'alone' ? 3 : 6;
+  for (const twice of [false, true]) for (const x of rest) { if (out.length >= Math.max(room, Math.min(out.length, 6))) break; if (has(x.c) || (areas.get(x.c.area) ?? 0) > (twice ? 2 : /^(?:rules|money)$/.test(x.c.area) ? 1 : 0) || (!twice && x.h && ended.has(x.h.id))) continue; areas.set(x.c.area, (areas.get(x.c.area) ?? 0) + 1); if (x.h) ended.add(x.h.id); push(x.c, x.h); }
+  return out.map((x) => (x.words ? needOf(x.c, x.h, k, `You asked: "${x.words}?" ${x.c.does}`, 'said') : needOf(x.c, x.h, k)));
+}
+
+/** It was asked already, in these or nearly these words: never twice. */
+const SMALL = new Set('the and for you your who what when does how that this with then right them they have are is it a an of or in on so me i show one'.split(' ')), bag = (t: string) => new Set((t.toLowerCase().match(/[a-z']{3,}/g) ?? []).filter((w) => !SMALL.has(w)));
+export const askedAlready = (q: string, n: Notes): boolean => { const a = bag(q); return n.said.some((x) => { if (x.who !== 'you') return false; const b = bag(x.text), hit = [...a].filter((w) => b.has(w)).length; return hit >= Math.min(a.size, Math.max(2, Math.ceil(a.size * 0.5))); }); };
+/** The one thing that would change the most, as a guess or a friendly question with its reason (Chaim, Dec 27, 1:34 PM). The first that wasn't asked yet; he's in a hurry or says little: nothing after what he does. */
+export function nextAsk(n: Notes, k: Kind, size: Size, hurts: Hurt[], is: Manner): Profile['ask'] {
+  const i = kindInfo(k), l: NonNullable<Profile['ask']>[] = [], short_ = is.hurry > 1 || is.quiet > 1; if (!n.does) return askedAlready('what do you do, what kind of business', n) ? null : { what: 'does', q: 'What do you do?', why: 'so I can show you your own business, and not somebody else\'s' };
+  const m = manyAsk(k); if (!size || (m.key === 'places' && !n.size.places) ) l.push({ what: m.key, q: m.q, why: m.why }); const said = hurts.filter((h) => h.sure === 'said'); if (short_) return l.find((x) => !askedAlready(x.q, n)) ?? null;
+  if (!said.length) l.push({ what: 'day', q: i.day, why: 'so I start where it hurts you' }); for (const h of said) if (h.id && i.next[h.id]) l.push({ what: h.id, q: i.next[h.id], why: 'so I build exactly that' });
+  if (!said.length) for (const id of i.most) if (i.next[id]) { l.push({ what: id, q: i.next[id], why: 'so I show you that one first' }); break; } return l.find((x) => !askedAlready(x.q, n)) ?? null;
+}
+
+/** All of it. `learned`: what earlier visitors of his kind told moves only what's likely. */
+export function picture(n: Notes, rev: number, learned: Learned | null = null, since = 0): Profile {
+  const k = kindOf(n), size = sizeOf(n), i = kindInfo(k), t = told(n, k, since), have = new Set(t.hurts.map((h) => h.id)), more = learned && learned.visits > 2 && learned.trade === n.trade ? learned.hurts.filter((h) => h.times > 1).map((h) => h.id).filter((id) => head(id)) : [];
+  const likely = !n.does ? [] : [...new Set([...((size === 'alone' && i.alone) || i.most), ...more])].map((id, at) => ({ id, p: at - (more.includes(id) ? 2.5 - more.indexOf(id) * 0.5 : 0) })).sort((a, b) => a.p - b.p).map((x) => x.id).filter((id) => !have.has(id)).slice(0, Math.max(2, 5 - t.hurts.length)).map((id): Hurt => ({ id, text: head(id)!.name, sure: 'likely' }));
+  const hurts = [...t.hurts, ...likely], is = manner(n); return { rev, by: 'rules', trade: n.trade, kind: k ? i.many : '', size, line: lineOf(n, hurts), facts: facts(n), hurts, is, sees: n.does || t.asked.length || t.hurts.length ? sees(n, k, size, hurts, t.asked) : [], not: leaves(n, k, size), ask: nextAsk(n, k, size, hurts, is) };
+}
