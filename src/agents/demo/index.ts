@@ -3,16 +3,33 @@
  * First out of his own Kleegr, at once and without a server. What he didn't say isn't made up as if he had: the people without a name of his get the ones that stand in his Kleegr. `node scripts/check-demo.mjs`.
  */
 import { agent, visitor, type Notes } from '../index';
+import { nowIndustry } from '@/store/industry';
 import { elsewhere } from './cases/elsewhere';
 import { extra } from './cases/extra';
-import { allSaid, listOf } from './his';
+import { gift, missing, money, order, paper, repair, time } from './cases/kinds';
+import { askOf, way } from './cases/ways';
+import { listOf } from './his';
+import { withHis } from './said';
 import { demoOf, type Case } from './show';
 
 /** Which case is his. */
 export function pick(n: Notes): Case {
-  const w = allSaid(n), stores = /\bstores?\b|\bshops?\b|\bretail\b|supermarket|grocer/.test(n.does.toLowerCase()) && ((n.size.places ?? 0) > 1 || !!listOf('Between the stores')); if (stores || (listOf('Between the stores') && !listOf('Projects'))) return elsewhere(n);
-  void w; return extra(n);
+  const key = nowIndustry()?.key ?? '', w = `${key} ${n.does}`.toLowerCase(), hurt = n.hurts.join(' . ').toLowerCase();
+  // what bothers him comes first, whatever he does
+  if (/\bow(?:e|es|ing)\b|\bcollect|\blate (?:bills?|payments?)|\bget(?:ting)? paid|\bdon'?t pay|\bpay(?:s|ing)? (?:late|me late)|\bchas(?:e|ing)\b|open bills/.test(hurt)) return money(n);
+  if (/\bcalls? (?:out|in sick)|\bcan'?t come|\bdoesn'?t (?:show|come)|\bdon'?t (?:show|come)|\bnobody (?:shows|comes)|\bshort (?:of )?(?:people|staff|workers)|\bmissing (?:people|workers|shifts?)/.test(hurt) && /staff|care|nurs|clean|secur|guard|aide|driver|bus|restaurant|cater/.test(w)) return missing(n);
+  if (listOf('Between the stores') && !listOf('Projects')) return elsewhere(n);
+  if (listOf('Projects') || /construct|build(?:er|ing company)|remodel|contractor|kitchen|bathroom|roof|floor(?!ist)|paint|interior|closet|cabinet/.test(w)) if (!listOf('On the machines')) return extra(n);
+  if ((listOf('All orders') || listOf('Wholesale orders')) && !(askOf() && (n.size.people ?? 12) < 25)) return order(n);
+  if (/property-management|landlord|apartments/.test(w) && listOf('Apartments')) return repair(n);
+  if (/^staffing|home-care|nursing-home|office-cleaning|security|guards/.test(w)) return missing(n);
+  if (askOf()) return way(n);
+  if (/^school$|\bschool (?:for|of)\b|yeshiva/.test(key + ' ' + n.does.toLowerCase()) && !/tutor|lesson|driving/.test(n.does.toLowerCase())) return paper(n);
+  if (/medical-(?!billing|suppl)|medical center|dental|clinic|therap|salon|barber|gym|tutor|lessons|groom|art-classes|driving-school|appointment/.test(w)) return time(n);
+  if (/mortgage|insurance|law-firm|accounting|title|adjuster|permits|grant|payroll|business-loans|lawyer|school|camp|day-care/.test(w)) return paper(n);
+  if (/nonprofit/.test(w)) return gift(n);
+  return way(n);
 }
-export const make = (n: Notes) => demoOf(pick(n));
+export const make = (n: Notes) => demoOf(withHis(pick(n), n));
 export const start = () => agent(async (n, signal) => { if (!signal.aborted) visitor.demo(make(n)); });
 export { Screens } from './Screens';

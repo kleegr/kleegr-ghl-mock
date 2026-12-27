@@ -38,7 +38,7 @@ export function elsewhere(n: Notes): Case {
       { id: 'gives', who: 'store', sees: ['boss'], say: `In the store it lies ready with a name on it. No looking, no waiting.`, act: () => {
         show.turn('gives', 'yes'); const a = listOf('Asked for, not here'), r = a?.rows.find((x) => cell(a, x, 'Stands at') === 'Not here'), t = r ? { what: cell(a!, r, 'What'), size: cell(a!, r, 'Size'), often: Number(cell(a!, r, 'How often this month')) } : { what, size, often: 5 };
         show.card({ who: 'boss', tag: 'Asked for, and you don\'t have it', title: `${t.what}${t.size ? `, size ${t.size}` : ''}`, line: `${cap(NUM[t.often] ?? String(t.often))} people asked for it this month.`, scene: 'orders', press: 'Order 24', no: 'Not now', did: 'Ordered, 24 of them' }); return 'It\'s picked up.'; } },
-      { id: 'orders', who: 'boss', sees: ['store'], say: 'And you see all your stores on one page, and what people ask for that you don\'t have yet.', act: () => {
+      { id: 'orders', who: 'boss', sees: ['store'], say: 'And you see all your stores on one page. What people ask for and you don\'t have stands there too.', act: () => {
         show.turn('orders', 'yes', { did: 'Ordered, 24 of them' }); const a = listOf('Asked for, not here'), r = a?.rows.find((x) => cell(a, x, 'Stands at') === 'Not here'); change('Asked for, not here', r?.id, { 'Stands at': 'Ordered' }); return 'It\'s ordered.';
       }, no: () => { show.turn('orders', 'no', { did: 'Not now' }); return 'Nothing was ordered.'; } },
     ],
