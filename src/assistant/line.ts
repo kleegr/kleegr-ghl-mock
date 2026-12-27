@@ -20,6 +20,7 @@ export interface Line {
   /** its voice, quiet or not */ hush(on: boolean): void;
   /** the microphone */ mic(on: boolean): void;
   /** how loud it's talking right now, 0 to 1 */ level(): number;
+  /** the sound itself, the newest 1024 samples of it, for his mouth. null: nothing to hear */ sound?(): { data: Float32Array; rate: number } | null;
   close(): Promise<void>;
 }
 
@@ -75,7 +76,9 @@ export class LiveLine implements Line {
   rule(t: string) { this.add('session.instructions.append', t); }
   hush(on: boolean) { if (this.out) this.out.muted = on; }
   mic(on: boolean) { this.ear?.getAudioTracks().forEach((t) => { t.enabled = on; }); }
-  private listen(s: MediaStream) { try { this.ctx ||= new AudioContext(); const a = this.ctx.createAnalyser(); a.fftSize = 512; this.ctx.createMediaStreamSource(s).connect(a); this.meter = a; this.bits = new Uint8Array(a.fftSize); } catch { this.meter = null; } }
+  private listen(s: MediaStream) { try { this.ctx ||= new AudioContext(); const a = this.ctx.createAnalyser(); a.fftSize = 1024; a.smoothingTimeConstant = 0; this.ctx.createMediaStreamSource(s).connect(a); this.meter = a; this.bits = new Uint8Array(a.fftSize); } catch { this.meter = null; } }
+  private wave = new Float32Array(1024);
+  sound() { if (!this.on || !this.meter || !this.ctx) return null; this.meter.getFloatTimeDomainData(this.wave as Float32Array<ArrayBuffer>); return { data: this.wave, rate: this.ctx.sampleRate }; }
   level() { if (!this.meter) return 0; this.meter.getByteTimeDomainData(this.bits as Uint8Array<ArrayBuffer>); let m = 0; for (const x of this.bits) m = Math.max(m, Math.abs(x - 128)); return Math.min(1, m / 70); }
   private lost(why: string) { const ev = this.ev, was = this.on; this.drop(); void Server.end(this.pass, this.used(), why !== 'net'); if (was) ev?.gone(why); }
   /** Lets go of the microphone and everything else. */

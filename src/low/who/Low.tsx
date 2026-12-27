@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { Mic } from 'lucide-react';
 import { create } from 'zustand';
 import { begin, byPress, demo, say, Space, useBall, useSpace, useVoice } from '../shared';
-import { roomOf, useBody } from './body';
+import { enters, roomOf, useBody } from './body';
+import { Him } from './him/Him';
 import './who.css';
 
 export interface Ask { /** What stands on it, four words at most. */ text: string; /** What it's as if he had said. Without it: the text itself. */ says?: string; /** Or something the page does by itself. */ does?: () => void }
@@ -16,6 +17,7 @@ const FIRST: Ask[] = [{ text: 'What can you do?', says: 'What can you do for me?
 const use = create<{ list: Ask[] }>()(() => ({ list: FIRST }));
 export const asks = { set: (list: Ask[] | null) => use.setState({ list: list?.length ? list.slice(0, 4) : FIRST }), get: () => use.getState().list };
 if (typeof window !== 'undefined') Object.assign(window, { klAsks: asks });
+enters(Him);
 
 export function Low() {
   const { H, last, phone, wide } = useSpace(), Body = useBody(), v = useVoice(), list = use((s) => s.list), k = parseFloat(document.documentElement.style.getPropertyValue('--fr-k')) || 1, up = !!v && v.state !== 'rest', r = roomOf({ H, last, phone, wide, k, asks: list.length + 1 });
