@@ -63,6 +63,8 @@ export interface Company {
 
 export interface Contact {
   id: ID;
+  /** A card on file that the office put there, or took off. Nothing said: he has one once he paid by card. */
+  card?: 'kept' | 'none';
   firstName: string;
   lastName: string;
   email: string;
@@ -747,6 +749,8 @@ export interface Product {
   every?: 'weekly' | 'monthly' | 'yearly';
   /** So many free days before the first payment, a fee once at the start, and after how many payments it ends. */
   trial?: number; setup?: number; times?: number;
+  /** What it costs him. Customers never see it. */
+  cost?: number;
   /** No tax goes on it. */
   noTax?: boolean;
 }
@@ -817,6 +821,8 @@ export interface Invoice {
   tips?: boolean;
   /** What he added. It's in the total. */
   tip?: number;
+  /** What the card cost, on top, when he passes that on (Commerce Settings > Miscellaneous Charges). */
+  cardFee?: number;
   /** Names of what goes along with it. */
   files?: string[];
   /** Bought on the page of this product, not billed by hand. */
@@ -870,6 +876,8 @@ export interface CommerceSettings {
   origin: { name: string; street: string; town: string; zip: string };
   repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean; /** The card didn't go through: tried again so many days later, each time. */ tries: { id: ID; days: number }[]; /** None of them worked: it's cancelled. */ giveUp: boolean; /** A bill of its own goes out for what didn't come in. */ bill: boolean };
   charges: { id: ID; name: string; amount: number; percent: boolean }[];
+  /** One percent on top for whoever pays by card, there where it's ticked. */
+  processing?: { on: boolean; name: string; percent: number; where: ('invoice' | 'link' | 'store')[] };
   link: { button: string; thanks: string; qty: boolean; code: boolean; theme: 'plain' | 'soft' | 'dark' | 'bold'; /** Colors out of this look of the business. */ brand?: ID; ground?: string; color?: string };
   /** How his bills go out, and what comes along from the price list. Empty words = the usual ones. */
   bills: { fromName: string; fromEmail: string; subject: string; invoice: string; estimate: string; /** What stands about a product comes on the line. */ about: boolean; /** Its number too. */ sku: boolean; /** Something new on a bill comes into the price list. */ keep: boolean };

@@ -22,7 +22,7 @@ export interface MoneySlice extends CommerceSlice {
   /** Without an amount: the whole rest. With less than the rest it stays open for what's missing. */
   /** Gives money back: all that came in, or so much of it, the last payment first. How much really went back. */
   refundInvoice: (id: ID, o?: { amount?: number; why?: string; tell?: boolean; /** Only out of this payment. */ payment?: ID }) => number;
-  payInvoice: (id: ID, how?: Invoice['paidBy'], amount?: number, tip?: number, /** What the office wrote down: a note, the day it came. */ o?: { note?: string; at?: string; onFile?: boolean }) => void;
+  payInvoice: (id: ID, how?: Invoice['paidBy'], amount?: number, tip?: number, /** What the office wrote down: a note, the day it came. */ o?: { note?: string; at?: string; onFile?: boolean; /** The processing charge on this payment. It's in `amount` like the tip. */ fee?: number }) => void;
   /** It doesn't count any more, its number stays. The reason when it can't be: money came in on it. */
   voidInvoice: (id: ID) => string | undefined;
   /** On hold, and on again: nothing goes out meanwhile. */
@@ -63,7 +63,7 @@ const taxed = (l: InvoiceLineItem[], t?: Invoice['taxed'] | null) => ({ ...sums(
 const again = (v: { lineItems: InvoiceLineItem[]; tax: number; taxed?: Invoice['taxed'] }, items?: NewInvoice['items'], tax?: Invoice['taxed'] | null) => { const l = items ? lines(items) : v.lineItems; return tax !== undefined || v.taxed ? taxed(l, tax === undefined ? v.taxed : tax) : sums(l, v.tax); };
 
 /** What went on top of it later: a late fee, a tip. */
-const onTop = (v: Pick<Invoice, 'lateFee' | 'tip'>) => (v.lateFee ?? 0) + (v.tip ?? 0);
+const onTop = (v: Pick<Invoice, 'lateFee' | 'tip' | 'cardFee'>) => (v.lateFee ?? 0) + (v.tip ?? 0) + (v.cardFee ?? 0);
 export const lateFeeOf = (sum: number, f: LateFee) => cents(f.percent ? (sum * f.amount) / 100 : f.amount);
 /** When it goes on: so many days after it was due, never on a Saturday. */
 export const lateAt = (v: Pick<Invoice, 'dueAt' | 'late'>) => (v.late ? weekday(+new Date(v.dueAt) + v.late.days * DAY) : Infinity);
@@ -120,7 +120,7 @@ export const paperWords = (c: Named, d: Paper) => `Hi ${c?.firstName || 'there'}
 /** The receipt, word for word as it goes out. Commerce Settings shows it with these. */
 export function receiptWords(r: CommerceSettings['receipts'], a: Pick<Account, 'name' | 'email'>, c: Pick<Contact, 'firstName' | 'lastName'>, v: Invoice, p: Payment): { subject: string; body: string } {
   const is: Record<string, string> = { first: c.firstName || c.lastName, name: `${c.firstName} ${c.lastName}`.trim(), amount: usd(p.amount), number: p.receipt ?? '', business: r.fromName || a.name, for: v.name ?? 'your invoice', invoice: v.number }, fill = (w: string) => w.replace(/\{(\w+)\}/g, (all, k: string) => is[k] ?? all);
-  const open = dueOf(v), rows = [...v.lineItems.map((l) => `${l.qty > 1 ? `${l.qty} x ` : ''}${l.name}: ${usd(cents(l.qty * l.unitPrice))}`), ...(v.tax ? [`Tax: ${usd(v.tax)}`] : []), ...(v.lateFee ? [`Late fee: ${usd(v.lateFee)}`] : []), ...(v.tip ? [`Tip: ${usd(v.tip)}`] : []), `Total: ${usd(v.total)}`, `Paid now: ${usd(p.amount)}`, ...(open ? [`Still open: ${usd(open)}`] : [])];
+  const open = dueOf(v), rows = [...v.lineItems.map((l) => `${l.qty > 1 ? `${l.qty} x ` : ''}${l.name}: ${usd(cents(l.qty * l.unitPrice))}`), ...(v.tax ? [`Tax: ${usd(v.tax)}`] : []), ...(v.lateFee ? [`Late fee: ${usd(v.lateFee)}`] : []), ...(v.tip ? [`Tip: ${usd(v.tip)}`] : []), ...(v.cardFee ? [`Processing charge: ${usd(v.cardFee)}`] : []), `Total: ${usd(v.total)}`, `Paid now: ${usd(p.amount)}`, ...(open ? [`Still open: ${usd(open)}`] : [])];
   return { subject: fill(r.subject), body: `${r.title} ${is.number}\n\n${fill(r.words)}\n\n${rows.join('\n')}\n\n${is.business}\n${r.fromEmail || a.email}` };
 }
 
@@ -173,7 +173,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       set((s) => ({ invoices: replace(s.invoices, id, first ? (v.total > 0 ? { status: 'sent', sentAt: nowIso(), ...(v.repeat?.from ? { issuedAt: nowIso(), repeat: { ...v.repeat, from: undefined, set: undefined } } : {}) } : { status: 'paid', sentAt: nowIso(), paidAt: nowIso() }) : { reminders: [...(v.reminders ?? []), nowIso()] }) }));
       get().write(v.contactId, words, { channel: o?.channel, auto: o?.auto, subject: subject(o, `Invoice ${v.number}`, v), ref: { kind: 'invoice', id } });
       if (first) get().emit('invoice.sent', { contactId: v.contactId, ref: { kind: 'invoice', id }, vars: { amount: usd(v.total) } });
-      if (first && v.recurring && v.repeat?.card && v.total > 0 && cardOnFile(get().invoices, v.contactId)) get().payInvoice(id, 'card', undefined, undefined, { onFile: true });
+      if (first && v.recurring && v.repeat?.card && v.total > 0 && cardOnFile(get(), v.contactId)) get().payInvoice(id, 'card', undefined, undefined, { onFile: true });
     },
     chargeLate: (id) => {
       const v = get().invoices.find((x) => x.id === id); if (!v?.late || v.lateFee || v.status === 'paid' || v.status === 'draft') return; const fee = lateFeeOf(v.subtotal, v.late); if (fee <= 0) return;
@@ -185,7 +185,8 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     },
     pauseRepeat: (id, on) => { const v = get().invoices.find((x) => x.id === id); if (!v?.recurring) return; set((s) => ({ invoices: replace(s.invoices, id, { repeat: { ...v.repeat, pausedAt: on ? nowIso() : undefined }, ...(on || nextBill({ ...v, repeat: { ...v.repeat, pausedAt: undefined } }) > Date.now() ? {} : { issuedAt: nowIso() }) }) })); get().happened(v.contactId, 'invoice', `${plainName(v)} ${on ? 'is on hold' : 'goes on'}`, { kind: 'invoice', id }); },
     payInvoice: (id, how = 'card', amount, tip, o) => {
-      const was = get().invoices.find((x) => x.id === id); if (!was || was.status === 'paid' || was.voidAt) return; const v = tip && tip > 0 ? { ...was, tip: cents((was.tip ?? 0) + tip), total: cents(was.total + tip) } : was; if (v !== was) set((s) => ({ invoices: replace(s.invoices, id, { tip: v.tip, total: v.total }) })); const open = dueOf(v), got = Math.min(open, amount === undefined ? open : cents(amount)); if (got <= 0 && open > 0) return;
+      const was = get().invoices.find((x) => x.id === id); if (!was || was.status === 'paid' || was.voidAt) return; const top = Math.max(0, tip ?? 0), fee = Math.max(0, o?.fee ?? 0), v = top || fee ? { ...was, ...(top ? { tip: cents((was.tip ?? 0) + top) } : {}), ...(fee ? { cardFee: cents((was.cardFee ?? 0) + fee) } : {}), total: cents(was.total + top + fee) } : was; if (v !== was) set((s) => ({ invoices: replace(s.invoices, id, { tip: v.tip, cardFee: v.cardFee, total: v.total }) })); const open = dueOf(v), got = Math.min(open, amount === undefined ? open : cents(amount)); if (got <= 0 && open > 0) return;
+      if (how === 'card' && !o?.onFile && person(v.contactId)?.card === 'none') get().updateContact(v.contactId, { card: undefined }); // he paid with it again: it's kept again
       const all = got >= open, note = get().commerce.notify, receipt = got > 0 ? receiptNo() : undefined, payments = [...paymentsOf(v), ...(got > 0 || !open ? [{ id: newId('pay'), amount: got, how, at: o?.at ?? nowIso(), ...(receipt ? { receipt } : {}), ...(o?.note?.trim() ? { note: o.note.trim() } : {}), ...(o?.onFile ? { onFile: true } : {}) }] : [])], ref = { kind: 'invoice' as const, id };
       set((s) => ({ invoices: replace(s.invoices, id, { payments, ...(all ? { status: 'paid', paidAt: nowIso(), paidBy: how, ...(v.fail && !v.fail.over ? { fail: { ...v.fail, over: 'paid' as const } } : {}) } : v.status === 'draft' ? { status: 'sent' } : {}) }) })); if (!all && v.plan) { const n = get().invoices.find((x) => x.id === id)!, day = planDay(n); if (day) set((s) => ({ invoices: replace(s.invoices, id, { ...day, status: +new Date(day.dueAt) > Date.now() ? 'sent' : n.status }) })); }
       get().happened(v.contactId, 'invoice', `Paid ${usd(got)}${all ? '' : ` of ${usd(v.total)}`}, ${v.number}`, ref); 
