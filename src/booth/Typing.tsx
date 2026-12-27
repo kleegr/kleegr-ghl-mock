@@ -35,12 +35,8 @@ function type(k: string): void {
   if (k === 'enter' && sends(e)) { e.blur(); shut(); return; } look();
 }
 
-/** He presses Done twice, as people do: the keys are gone after the first, and the second mustn't hit what lay behind them (it closed the window with everything he had written). */
-function shield(r?: DOMRect): void {
-  if (!r) return; const till = performance.now() + 500, KINDS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'] as const;
-  const stop = (e: MouseEvent) => { if (performance.now() < till && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { e.stopPropagation(); e.preventDefault(); } };
-  KINDS.forEach((n) => addEventListener(n, stop, true)); setTimeout(() => KINDS.forEach((n) => removeEventListener(n, stop, true)), 520);
-}
+/** He presses Done twice, as people do: the keys are gone after the first, and the second mustn't hit what lay behind them (it closed the window with everything he had written). So their place stays taken for half a second more. */
+function shield(k: HTMLElement | null): void { if (!k?.parentElement) return; const c = k.cloneNode(false) as HTMLElement; c.style.height = `${k.offsetHeight}px`; c.style.opacity = '0'; c.setAttribute('aria-hidden', 'true'); c.setAttribute('data-shield', ''); k.parentElement.append(c); setTimeout(() => c.remove(), 500); }
 
 const active = () => fieldOf(document.activeElement);
 /** The last few letters before the cursor, and what stands behind it: the line above the keys is only that long. */
@@ -64,7 +60,7 @@ export function Typing() {
   }, [on]);
   useEffect(() => { setSigns(false); }, [field]);
   useEffect(() => { setBig(kind === 'text' && (!words.slice(0, at).trim() || /[.?!]\s$/.test(words.slice(0, at)) || words[at - 1] === '\n')); }, [field, kind, words, at]);
-  if (!on || !field) return null; const [a, b] = piece(words, at), done = () => { const r = document.querySelector('.fr-keys')?.getBoundingClientRect(); field.blur(); shut(); shield(r); };
+  if (!on || !field) return null; const [a, b] = piece(words, at), done = () => { shield(document.querySelector<HTMLElement>('.fr-keys:not([data-shield])')); field.blur(); shut(); };
   return (
     <Place part="low" className="fr-keys">
       {/* data-pop: a list under the field stays open while he writes */}
