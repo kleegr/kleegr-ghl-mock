@@ -35,7 +35,7 @@ export interface CommerceSlice extends DeepSlice {
   /** Somebody buys: the bill, with coupon, gift card and shipping, paid right away. */
   placeOrder: (x: NewOrder) => Invoice;
   /** It went out, or it's ready to be picked up. The customer hears about it, unless words is null. */
-  finishOrder: (id: ID, words?: string | null) => void;
+  finishOrder: (id: ID, words?: string | null, o?: { track?: string; carrier?: string }) => void;
   remindCheckout: (id: ID, o?: { words?: string; channel?: SendBy; coupon?: ID }) => void;
   /** The customer comes back to the cart and buys it. */
   finishCheckout: (id: ID, o?: Pick<NewOrder, 'code' | 'gift' | 'way'>) => Invoice | undefined;
@@ -171,8 +171,8 @@ export const commerceSlice = (set: Set, get: Get): CommerceSlice => {
       if (x.code) get().takeCoupon(v.id, x.code); if (x.gift) get().payWithGift(x.gift, v.id); get().payInvoice(v.id, 'card'); const now = bill(v.id) ?? v;
       if (c.notify.thanks && may(x.contactId)) { const is = orderVars(get().contacts.find((y) => y.id === x.contactId), now, get()), own = hisWords(get(), 'thanks', is); get().write(x.contactId, own.words ?? `Hi ${is.first}, thank you! Your order is in: ${is.items}, ${is.amount}. We write you when it's ready.`, { auto: 'Order confirmation', ref: { kind: 'invoice', id: v.id } }); } return now;
     },
-    finishOrder: (id, words) => {
-      const v = bill(id); if (!v) return; const s = get(); set((x) => ({ invoices: replace(x.invoices, id, { order: { from: orderFrom(v) ?? 'shop', ...v.order, done: nowIso() } }) }));
+    finishOrder: (id, words, o) => {
+      const v = bill(id); if (!v) return; const s = get(); set((x) => ({ invoices: replace(x.invoices, id, { order: { from: orderFrom(v) ?? 'shop', ...v.order, ...(o?.track ? { track: o.track, carrier: o.carrier } : {}), done: nowIso() } }) }));
       if ((words || (words === undefined && s.commerce.notify.ready)) && may(v.contactId)) s.write(v.contactId, words ?? hisWords(s, 'ready', orderVars(s.contacts.find((y) => y.id === v.contactId), v, s)).words ?? readyWords(first(v.contactId), v, s.commerce, s.account), { ref: { kind: 'invoice', id } });
     },
     remindCheckout: (id, o) => { const x = get().checkouts.find((y) => y.id === id); if (!x || x.orderId || !may(x.contactId)) return; const c = o?.coupon ? get().coupons.find((y) => y.id === o.coupon) : undefined; set((s) => ({ checkouts: replace(s.checkouts, id, { reminders: [...x.reminders, nowIso()] }) })); const own = cartSays(get(), x, c); get().write(x.contactId, o?.words ?? own.words, { channel: o?.channel, subject: o?.channel === 'email' ? own.subject : undefined, ref: { kind: 'checkout', id } }); },

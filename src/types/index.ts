@@ -820,7 +820,7 @@ export interface Invoice {
   /** Bought on the page of this product, not billed by hand. */
   link?: ID;
   /** It came as an order: from where, how it gets to the customer, and when it went out. */
-  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string; /** Which of his places it's picked up at. */ place?: string };
+  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string; /** Which of his places it's picked up at. */ place?: string; /** The number the carrier gave it. */ track?: string; carrier?: string };
   /** The rate that `tax` was counted with. It's counted again when the items change. */
   taxed?: { name: string; rate: number };
   /** The coupon that was taken off. Its amount stands as a line of its own. */

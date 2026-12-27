@@ -42,5 +42,14 @@ export function billPdf(a: Account, b: SheetData): string {
   return p.file();
 }
 export const downloadBill = (a: Account, b: SheetData) => saveBlob(`${b.number}.pdf`, new Blob([billPdf(a, b)], { type: 'application/pdf' }));
+/** The slip for the box: what's in it and where it goes, without prices. */
+export function slipPdf(a: Account, o: { number: string; at: string; from: string[]; to: string[]; things: { name: string; qty: number }[]; track?: string }): string {
+  const p = new Paper(); p.text(a.name, 48, { size: 15, bold: true }); p.text('Packing slip', 564, { size: 15, right: true }); p.y += 26; p.rule(); p.y += 20; const top = p.y;
+  p.text('Ships from', 48, { bold: true }); for (const l of o.from) { p.y += 13; p.text(l, 48, { gray: true }); } const low = p.y; p.y = top; p.text('Ships to', 300, { bold: true }); for (const l of o.to) { p.y += 13; p.text(l, 300, { gray: true }); } p.y = Math.max(low, p.y) + 26;
+  for (const [k, v] of [['Order', o.number], ['Order date', longDay(o.at)], ...(o.track ? [['Tracking number', o.track]] : [])]) { p.text(k, 48, { bold: true }); p.text(v, 160, { gray: true }); p.y += 14; } p.y += 14;
+  p.text('Item', 48, { bold: true }); p.text('Qty', 564, { bold: true, right: true }); p.y += 8; p.rule(48, 564, true); p.y += 16; for (const l of o.things) for (const [i, w] of wrap(plain(l.name), 10, 440).entries()) { p.need(20); p.text(w, 48); if (!i) p.text(String(l.qty), 564, { right: true }); p.y += 16; }
+  return p.file();
+}
+export const downloadSlip = (a: Account, o: Parameters<typeof slipPdf>[1]) => saveBlob(`packing-slip-${o.number}.pdf`, new Blob([slipPdf(a, o)], { type: 'application/pdf' }));
 /** A paper to sign, page by page as its words stand. */
 export function downloadPaper(title: string, words: string, signed?: string) { const p = new Paper(); p.text(title, 48, { size: 16, bold: true }); p.y += 28; for (const l of wrap(words.split('\n').map(plain).join('\n'), 10.5, 516)) { p.need(16); p.text(l, 48, { size: 10.5 }); p.y += 15; } if (signed) { p.need(40); p.y += 24; p.text(signed, 48, { bold: true }); } saveBlob(`${title.replace(/[^\w ]+/g, '').trim().replace(/ +/g, '-').toLowerCase() || 'document'}.pdf`, new Blob([p.file()], { type: 'application/pdf' })); }
