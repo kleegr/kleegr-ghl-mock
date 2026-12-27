@@ -6,6 +6,7 @@ import { framed } from '@/frame/parts';
 import { offerOf, pageOf, pointed } from './about';
 import { howOf, pageFor } from './soon';
 import { kindLine, kindOf, thinks, SWITCH } from './kind';
+import { madeHere, nobodysYet } from './fitsize';
 import { learnsSize } from './size';
 import { num } from './num';
 import { canAsk, Hands } from './ask/head';
@@ -177,7 +178,7 @@ export class Talk {
   /** Straight from his press: opens the line. After a pause it goes on where it was. */
   async start(after = '', trade = '', back = false): Promise<void> {
     if (this.view.call) return; if (this.opening || (this.line.on && this.view.state !== 'rest')) return; this.opening = true; const my = ++this.run, again = this.view.paused && this.memory.turns.length > 1; this.stopTimer('left');
-    if (!again) this.memory = blank(); this.over.clear(); this.set({ state: 'thinking', line: again ? this.view.line : '', heard: '', note: '', paused: false, doing: again ? this.view.doing : '' });
+    if (!again) { this.memory = blank(); nobodysYet(); } this.over.clear(); this.set({ state: 'thinking', line: again ? this.view.line : '', heard: '', note: '', paused: false, doing: again ? this.view.doing : '' });
     if (trade) { this.memory = blank(); this.over.clear(); this.memory.turns.push({ who: 'he', text: `${trade} (pressed on the screen)` }); const f = await this.work.run('business.fit', { does: trade }, new AbortController().signal); if (f.ok) { this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: ${f.did}` }); } this.set({ heard: trade }); }
     if (this.view.away && !(await this.net.now())) { this.opening = false; if (my === this.run) this.lost(again || !!trade); return; } // nothing there yet: no waiting, and what he pressed is done
     this.after('slow', 4000, () => { if (this.opening) this.set({ note: 'One moment, the internet is slow here.' }); });
@@ -357,7 +358,7 @@ export class Talk {
         if (r.ok) {
           if (x.name === 'business.fit') { if (/before stays/.test(r.did)) this.memory.notes = []; this.memory.biz = Biz.name || this.memory.biz; this.memory.does = Biz.does; }
           this.memory.turns.push({ who: 'screen', text: `done: ${r.did}${r.unseen ? `. But he can't see it, ${r.unseen}: SHOW it now` : ''}` }); if (r.unseen) this.o.log?.('unseen', `${x.name}: ${r.unseen}`); if (!r.looks && x.name !== 'business.fit') { this.lastDone = performance.now(); this.set({ doing: r.did }); }
-          if (x.name === 'shows.need' && this.chats) this.built = { name: x.name, did: `${String(x.args.words ?? '').slice(0, 160)} => ${r.did}`, n: this.spokeN() }; if (!r.looks && MAKES_.test(x.name)) this.built = { name: x.name, did: x.name === 'automation.write' ? JSON.stringify({ ...x.args, change: undefined }) : r.did, n: this.spokeN() }; if (x.name === 'act.knows') { if (id) this.line.know(`Noted, the show knows it now. Nothing to read out.`); continue; } if (x.name === 'know.card' && id) { this.line.know(`What Kleegr really does there, for you to answer him out of, in your own words, never read out: ${r.did.slice(0, 700)}`, id); continue; }
+          if (x.name === 'shows.need' && this.chats) this.built = { name: x.name, did: `${String(x.args.words ?? '').slice(0, 160)} => ${r.did}`, n: this.spokeN() }; if (!r.looks && MAKES_.test(x.name)) { madeHere(r.at); this.built = { name: x.name, did: x.name === 'automation.write' ? JSON.stringify({ ...x.args, change: undefined }) : r.did, n: this.spokeN() }; } if (x.name === 'act.knows') { if (id) this.line.know(`Noted, the show knows it now. Nothing to read out.`); continue; } if (x.name === 'know.card' && id) { this.line.know(`What Kleegr really does there, for you to answer him out of, in your own words, never read out: ${r.did.slice(0, 700)}`, id); continue; }
           if (r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), about: TELLS, yes: async () => { const z = await this.work.run(y.name, y.args, new AbortController().signal); return z.ok ? z.did : `It did NOT happen. ${z.say}`; } }; } else if (!r.looks) Hands.offer = null;
           if (FREE.has(x.name) && !(this.chats && x.name === 'shows.need')) shown.push(r.did); else { did.push(r.did); if (r.looks) looked.push({ did: r.did, name: x.name, who: String(x.args.who ?? '') }); } continue;
         }
