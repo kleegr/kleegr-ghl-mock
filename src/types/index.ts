@@ -799,6 +799,8 @@ export interface Invoice {
   part?: { of: ID; no: number; all: number; label?: string };
   /** Only the deposit, asked for when this estimate got its yes. The bill for all of it grows out of this one, so nobody is billed twice. */
   depositOf?: ID;
+  /** Only a part of its job, the job isn't billed yet with it. */
+  jobPart?: boolean;
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
   repeat?: Repeat;
