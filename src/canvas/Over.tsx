@@ -24,7 +24,7 @@ function Brings({ s }: { s: Stands }) {
   useEffect(() => {
     if (s.there) return; const p = pieceOf(s); let n = 0;
     const t = setInterval(() => {
-      const main = shell()?.querySelector<HTMLElement>('main'); if (++n > 46) { clearInterval(t); return; } if (!main || bare(nav.path()) !== bare(s.path) || (main.textContent ?? '').trim().length < 12) return;
+      const main = shell()?.querySelector<HTMLElement>('main'); if (++n > 46) { clearInterval(t); return; } if (!main || bare(nav.path()) !== bare(s.path) || ((main.textContent ?? '').trim().length < 12 && (shell()?.querySelector('.sy-layer')?.textContent ?? '').trim().length < 12 /* a builder takes the whole page (frame/glass.ts) */)) return;
       const e = part(p, s.args); if (e === null && n < 22) return; /* that part may still be on its way */ clearInterval(t); if (e) reveal(e); near.look(e ?? undefined); canvas.here(s.id);
     }, 60);
     return () => clearInterval(t);

@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+/** "Open the first one": which line he counts to, in his words, and what is no line at all (src/tools/rows.press.ts). Which line that is on a page, only a screen shows. */
+import { app } from './lib/app.mjs';
+const m = await app({ rowSaid: '@/tools/rows.press' }); m.openIndustry('construction'); let right = 0; const wrong = [], is = (q, name) => { const o = m.work.order(q)?.[0]?.name; if (name === 'row.open' ? o === name : o !== 'row.open') right++; else wrong.push(`${q} => ${o}`); };
+for (const q of ['open the first one', 'Open the last one', 'can you open the second one?', 'press the third', 'open number 3', 'click on the top one', 'show me the last bill', 'ok, open the first customer', 'open the third job please', 'let me see the second one', 'tap the last card', "I'd like to see the first one"]) is(q, 'row.open');
+for (const q of ['show me the last month', 'open the first of January', 'show me the first of the month', 'open the first page', 'show me the second floor', 'press the first button', 'open the next one', 'who was the first one?', 'the first one said no', 'text the first one', 'call the last one', 'move the first one to signed', 'delete the last one', 'open the invoices', 'show me my customers', 'take the first one', 'pick the second one']) is(q, 'other');
+wrong.forEach((x) => console.log('WRONG', x)); console.log(`the line he counts to: ${right} right, ${wrong.length} wrong`); process.exit(wrong.length ? 1 : 0);
