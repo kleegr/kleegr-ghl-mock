@@ -40,7 +40,7 @@ const inbox: Moment = { id: 'inbox', line: 'Every message in one inbox', page: '
   async goes(c) { const k = guest(c); comes(k, 'call'); S().setFocus('conversation', k.id); await stands(c, () => row(c)); await close(c, [list(), thread()], { high: 0.5 }); glow(row(c)!); await c.wait(900);
     for (const x of ['sms', 'whatsapp', 'email'] as const) { comes(k, x); await c.wait(80); const e = row(c); if (e) glow(e, 0, '109 61 245', 900); await c.wait(1250); } } };
 const phone: Moment = { id: 'phone', line: 'It picks up when you can\u2019t', page: '/conversations', up: list,
-  async goes(c) { const k = guest(c); rings(k); await c.wait(500); await close(c, [box()], { most: 2.6 }); await c.wait(700); picksUp(k); await c.wait(2100); useCall.setState((s) => (s.call ? { call: { ...s.call, lines: [...s.call.lines, { who: 'us', text: 'Twelve apartments, no problem. I\u2019m sending somebody to look at it this week.' }] } } : {})); await c.wait(2600); hangsUp(); } };
+  async goes(c) { const k = guest(c); rings(k); await c.wait(500); await close(c, [box()], { most: 2.6 }); await c.wait(700); picksUp(k); await c.wait(90); glide.to([box()], { most: 2.6, ms: 700 }); await c.wait(2100); useCall.setState((s) => (s.call ? { call: { ...s.call, lines: [...s.call.lines, { who: 'us', text: 'Twelve apartments, no problem. I\u2019m sending somebody to look at it this week.' }] } } : {})); await c.wait(90); glide.to([box()], { most: 2.6, ms: 700 }); await c.wait(2800); hangsUp(); } };
 const wa = () => one(`${MAIN} [data-tour="whatsapp.chat"]`);
 const answer: Moment = { id: 'answer', line: 'WhatsApp answers by itself', page: '/whatsapp', whole: 700, before(c) { comes(guest(c), 'whatsapp'); }, opens(c) { useWa.setState({ info: false }); useWa.getState().go(talkOf(guest(c).id) ?? null); }, up: wa,
   async goes(c) { const k = guest(c); await close(c, [wa()], { high: 0.5 }); types(k, true); await c.wait(900); types(k, false); answers(k); await c.wait(90); near(says(k.way.smart)); await c.wait(2800); types(k, true); await c.wait(1200); saysYes(k); await c.wait(90); near(says(k.way.yes)); } };
@@ -78,4 +78,7 @@ const ALL = [phone, inbox, answer, week, board, team, alone, paid, stars, post, 
 export const act: Act = { id: 'idle', title: 'Nobody there', loop: true,
   begins(c) { keeps(); delete c.keep.round; pane.on(); pane.says(''); pane.covers(true); glide.whole(); }, stops: () => ALL.map((m, i) => moment(m, !i)),
   /** Somebody is there, in the middle of it: what stands on the page stays, it's his now. */
-  ends() { letGo(); bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); pane.goes(); glide.leaves(typeof event === 'object' && event?.type === 'pointerdown', pane.off); } };
+  ends() {
+    const e = typeof event === 'object' && event?.type === 'pointerdown' ? event : undefined; /* his finger is on the call: it's a real one from now on, and what he pressed on it happens */ if ((e?.target as Element | undefined)?.closest?.('[data-tour="phone.call"]')) useCall.setState((s) => (s.call ? { call: { ...s.call, id: `call_${Date.now()}` } } : {}));
+    letGo(); bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); pane.goes(); glide.leaves(!!e, pane.off);
+  } };
