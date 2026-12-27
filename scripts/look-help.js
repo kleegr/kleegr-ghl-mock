@@ -12,6 +12,7 @@ window.look = async (S, w, h) => {
 };
 window.D = () => { const s = useDirector.getState(); return [s.act, s.stop, s.state, s.view, s.line].join(' / '); };
 window.say_ = async (w) => {
+  kleegrAlone.here(); // his finger is no real one here: somebody is there
   const box = () => document.querySelector('input[aria-label="Write to me"],[data-tour="who.write"]'); // as a visitor does it: he touches it, then he writes
   if (!box()) { document.querySelector('[data-tour="who.him"],[data-tour="who.talk"]')?.click(); for (let i = 0; i < 40 && !box(); i++) await nap(100); await nap(300); }
   const i = box(); if (!i) { klHim.write(w); return 'write'; }
