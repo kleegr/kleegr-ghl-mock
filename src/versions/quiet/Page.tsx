@@ -63,8 +63,7 @@ export function Page({ p }: { p: P }) {
       </div>
       <div className="q-line" role="status">{line && <p key={line} data-yours={line === YOURS || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, p.ask || go ? 680 : 1024) }}>{line}</p>}{go && !p.ask && <span className="q-answers"><button type="button" data-yes="" data-tour="visit.go" {...byPress(() => (held ? visit.goes() : void visit.builds()))}>{go}</button></span>}{p.ask && p.ask.answers.length > 0 && <span className="q-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</span>}</div>
       {!p.signs && (step === 'talks' || step === 'his') && <Also one={step === 'his'} top={f.foot - high + 22} high={high - 40} wide={wide} />}
-      {demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h }}><Screens demo={demo} scene={scene} room={{ w: 1080, h: p.room.kleegr.h, wide, phone }} /></div>}
       {wide && <span className="q-win"><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
-    </div></Stage>
+    </div>{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}</Stage>
   </>;
 }
