@@ -8,10 +8,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ID, User } from '@/types';
 import { useStore } from '@/store/useStore';
 import { isThere, rests } from '@/store/calendars';
+import { useShell } from '@/components/shell/useShell';
 import { useLit } from '@/people/lit';
 import { cx } from '@/utils';
 import { useGrab } from '../grab';
-import { titled, type Block, HOUR, MIN, PER_MIN, at, clockWords, hourWords, lanes, minuteOf, midnight, rangeWords, sameDay } from '../time';
+import { titled, type Block, HOUR, MIN, PER_MIN, at, clockWords, hourWords, lanes, minuteOf, midnight, rangeWords, shortRange, sameDay } from '../time';
 
 interface Pull { how: 'move' | 'top' | 'bottom' | 'new'; a?: Block; col: number; /** A new one starts at this minute. */ minute: number; w: number; dx: number; dy: number }
 /** What was pulled: where it stood, for the way back. */
@@ -26,7 +27,7 @@ export function Grid({ columns, list, onOpen, onNew, onPulled, wide }: { columns
   // two hours he's offered far apart, ten and four: the day gets as tight as it has to, so both are there
   const hour = mins.length > 1 && box.current ? Math.max(36, Math.min(fits, (box.current.clientHeight - 76 - 190) / ((Math.max(...mins) - Math.min(...mins) + 75) / 60))) : fits, perMin = hour / 60;
   useLayoutEffect(() => { const b = box.current; if (!b) return; const fit = () => setHour(Math.max(HOUR, Math.floor((b.clientHeight - 76) / 14))); fit(); const o = new ResizeObserver(fit); o.observe(b); return () => o.disconnect(); }, []);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now()), slim = useShell((x) => x.slim) && columns.length > 3;
   const [pull, setPull] = useState<Pull | null>(null);
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(t); }, []);
   useEffect(() => { const first = list.length ? Math.min(...list.map((a) => minuteOf(a.startTime))) : 480; box.current?.scrollTo({ top: Math.max(0, (hour > HOUR ? 420 : Math.min(first, Math.max(480, minuteOf(Date.now()) - 180))) * perMin - (hour > HOUR ? 10 : 24)) }); }, [hour, columns[0]?.day.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -85,7 +86,7 @@ export function Grid({ columns, list, onOpen, onNew, onPulled, wide }: { columns
                     className={cx('absolute flex flex-col items-stretch justify-start overflow-hidden rounded border-l-[4.5px] px-1.5 pt-[3px] text-left text-xs leading-[14px] text-white', held ? 'opacity-40' : 'hover:brightness-95', 'group select-none', a.status === 'cancelled' && 'line-through opacity-60', lit.visit === a.id && 'kl-fill z-[8]')}
                     style={{ top: minuteOf(a.startTime) * perMin + 1, height: high, left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 5px)`, backgroundColor: color, borderLeftColor: a.blocked ? '#667085' : '#8396c3', WebkitTouchCallout: 'none' }}
                   >
-                    <span className="font-semibold" style={{ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: Math.max(1, Math.floor((high - 20) / 14)), overflow: 'hidden' }}>{titled(a, contacts.find((c) => c.id === a.contactId))}</span>{high > 28 && <span className="block truncate">{rangeWords(a)}</span>}
+                    <span className="font-semibold" style={{ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: Math.max(1, Math.floor((high - 20) / 14)), overflow: 'hidden' }}>{titled(a, contacts.find((c) => c.id === a.contactId))}</span>{high > 28 && <span className="block truncate">{slim || of > 1 ? shortRange(a) : rangeWords(a)}</span>}
                     {!fixed && (['top', 'bottom'] as const).map((how) => <i key={how} data-pull={how} title={how === 'top' ? 'Pull for another start' : 'Pull to make it longer or shorter'} onPointerDown={(e) => { e.stopPropagation(); grab(e, { how, a, col: i, minute: 0, w: width(e.currentTarget) }); }} className={cx('absolute inset-x-0 cursor-ns-resize', how === 'top' ? 'top-0 h-[6px]' : 'bottom-0', how === 'bottom' && (high > 40 ? 'h-3' : 'h-[6px]'))}>{how === 'bottom' && high > 40 && <b className="absolute bottom-[3px] left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-white/70 opacity-0 group-hover:opacity-100" />}</i>)}
                   </button>
                 );
