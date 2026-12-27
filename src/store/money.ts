@@ -81,6 +81,8 @@ export const paymentsOf = (v: Invoice): Payment[] => v.payments ?? (v.status ===
 /** What went back of it. */
 export const wentBack = (v: Invoice) => cents(paymentsOf(v).reduce((t, p) => t + (p.back?.amount ?? 0), 0));
 export const cameIn = (v: Invoice) => cents(paymentsOf(v).reduce((t, p) => t + p.amount, 0));
+/** Every payment as if it were a bill of its own: what really stayed of it, and the day it came. The dashboard, the reports, the customer's page and Transactions all count with it. */
+export const takings = (l: Invoice[]): Invoice[] => l.flatMap((v) => (v.voidAt ? [] : paymentsOf(v).flatMap((p) => { const n = cents(p.amount - (p.back?.amount ?? 0)); return n > 0 ? [{ ...v, status: 'paid' as const, total: n, paidAt: p.at, paidBy: p.how }] : []; })));
 /** What's still open. */
 export const dueOf = (v: Invoice) => Math.max(0, cents(v.total - cameIn(v)));
 

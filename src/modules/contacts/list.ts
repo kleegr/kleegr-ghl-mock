@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
-import { dueOf } from '@/store/money';
+import { dueOf, takings } from '@/store/money';
 import { perVisitor } from '@/utils/perVisitor';
 import { fullName } from '@/utils';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
@@ -39,7 +39,7 @@ export const typeOf = (c: Contact) => String(c.customFields.type || (c.tags.incl
 function look(s: Store): ListField[] {
   const now = Date.now(), users = new Map(s.users.map((u) => [u.id, u.name])), firms = new Map(s.companies.map((c) => [c.id, c.name])), own = (k: string) => (c: Contact) => { const v = c.customFields[k]; return v === undefined || v === '' ? undefined : (v as Val); };
   const deals = sums(s.opportunities, (o) => o.contactId, () => 1), worth = sums(s.opportunities.filter((o) => o.status === 'open'), (o) => o.contactId, (o) => o.monetaryValue), visits = sums(s.appointments.filter((a) => a.status !== 'cancelled' && !a.blocked), (a) => a.contactId, () => 1);
-  const bills = s.invoices.filter((v) => v.status !== 'draft'), paid = sums(bills.filter((v) => v.status === 'paid'), (v) => v.contactId, (v) => v.total), owes = sums(bills.filter((v) => ['sent', 'viewed', 'overdue', 'partial'].includes(v.status)), (v) => v.contactId, dueOf);
+  const bills = s.invoices.filter((v) => v.status !== 'draft'), paid = sums(takings(bills), (v) => v.contactId, (v) => v.total), owes = sums(bills.filter((v) => ['sent', 'viewed', 'overdue', 'partial'].includes(v.status)), (v) => v.contactId, dueOf);
   const next = new Map<string, string>(); for (const a of [...s.appointments].sort((x, y) => +new Date(x.startTime) - +new Date(y.startTime))) if (+new Date(a.startTime) > now && a.status !== 'cancelled' && !next.has(a.contactId)) next.set(a.contactId, a.startTime);
   const some = (get: ListField['get']) => () => uniq(s.contacts.flatMap((c) => { const v = get(c); return Array.isArray(v) ? v : [v === undefined ? undefined : String(v)]; })).map((x): [string, string] => [x, x]);
   const F = (group: string, id: string, name: string, icon: LucideIcon, kind: Kind, width: number, get: ListField['get'], more: Partial<ListField> = {}): ListField => ({ group, id, name, icon, kind, width, get, ...((kind === 'tags' || kind === 'choice') && !more.options ? { options: some(get) } : {}), ...more });

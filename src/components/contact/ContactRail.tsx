@@ -3,6 +3,8 @@
  * opens: the contact, what hangs on it, opportunities, tasks, notes, appointments, documents,
  * payments, tickets. Everything here is read from the store and changed in it.
  */
+import { invoiceState } from '@/modules/payments/lib/words';
+import { dueOf, takings } from '@/store/money';
 import { num } from '@/assistant/num';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowDownUp, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Keyboard, PenLine, Plus, RefreshCw, Search, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
@@ -119,10 +121,10 @@ function Panel({ contact, active, label, onClose, wide }: { contact: Contact; ac
   }
   if (active === 'payments') {
     const bills = mine(s.invoices);
-    const open = bills.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((n, i) => n + i.total, 0);
+    const open = bills.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((n, i) => n + dueOf(i), 0);
     rows = [
-      ...(bills.length ? [<p key="sum" className={cx(CARD, 'flex justify-between text-sm text-ink-strong')}><span>Paid <b className="font-medium text-good">{moneyCents(bills.filter((i) => i.status === 'paid').reduce((n, i) => n + i.total, 0))}</b></span><span>Open <b className={cx('font-medium', open ? 'text-bad' : 'text-ink')}>{moneyCents(open)}</b></span></p>] : []),
-      ...bills.map((i) => <div key={i.id} data-id={i.id} className={cx(CARD, 'text-sm')}><div className="flex justify-between gap-2"><button onClick={() => go('/payments?tab=invoices', ['invoice', i.id])} className="truncate font-medium text-ink hover:text-brand">{i.name ?? i.number}</button><span className="font-medium text-ink">{moneyCents(i.total)}</span></div><p className="mt-0.5 flex justify-between text-13 text-ink-gray"><span>{i.number}, {dayYear(i.issuedAt)}</span><Said word={i.status} /></p>{i.status !== 'paid' && <p className="mt-2.5 flex gap-2">{i.status === 'draft' && <Button size="xs" onClick={() => { s.sendInvoice(i.id); saved('Invoice sent'); }}>Send</Button>}<Button size="xs" variant="secondary" onClick={() => { s.payInvoice(i.id, 'check'); saved('Marked as paid'); }}>Paid by check</Button></p>}</div>),
+      ...(bills.length ? [<p key="sum" className={cx(CARD, 'flex justify-between text-sm text-ink-strong')}><span>Paid <b className="font-medium text-good">{moneyCents(takings(bills).reduce((n, i) => n + i.total, 0))}</b></span><span>Open <b className={cx('font-medium', open ? 'text-bad' : 'text-ink')}>{moneyCents(open)}</b></span></p>] : []),
+      ...bills.map((i) => <div key={i.id} data-id={i.id} className={cx(CARD, 'text-sm')}><div className="flex justify-between gap-2"><button onClick={() => go('/payments?tab=invoices', ['invoice', i.id])} className="truncate font-medium text-ink hover:text-brand">{i.name ?? i.number}</button><span className="font-medium text-ink">{moneyCents(i.total)}</span></div><p className="mt-0.5 flex justify-between text-13 text-ink-gray"><span>{i.number}, {dayYear(i.issuedAt)}</span><span>{invoiceState(i).text}</span></p>{i.status !== 'paid' && !i.voidAt && <p className="mt-2.5 flex gap-2">{i.status === 'draft' && <Button size="xs" onClick={() => { s.sendInvoice(i.id); saved('Invoice sent'); }}>Send</Button>}<Button size="xs" variant="secondary" onClick={() => { s.payInvoice(i.id, 'check'); saved('Marked as paid'); }}>Paid by check</Button></p>}</div>),
     ];
     form = <Quick fields={[['name', 'What for', ''], ['value', 'Amount', '']]} save="Send the invoice" onCancel={() => setAdding(false)} onSave={(v) => { const n = (num(v.value) ?? 0); if (!(n > 0)) return; const inv = s.addInvoice({ contactId: contact.id, name: v.name || 'Payment', items: [{ name: v.name || 'Payment', unitPrice: n }] }); s.sendInvoice(inv.id); saved(`${contact.firstName} has the invoice`); }} />;
   }
