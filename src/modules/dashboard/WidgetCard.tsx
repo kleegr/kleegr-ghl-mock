@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/primitives';
 import { Win } from '@/components/ui/Pop';
 import { anyMetric, titleOf } from './custom';
 import { Who } from './cards';
+import { useGo } from '@/components/shell/useGo';
+import { behind, pressed } from './behind';
 
 /** How high the cards stand, as in Kleegr. What doesn't fit goes by the finger, inside the card. */
 const HIGH: Partial<Record<DashWidget['kind'], string>> = {
@@ -44,7 +46,7 @@ export interface WidgetCardProps {
 export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove, onCopy, dragHandleProps, dragging }: WidgetCardProps) {
   const lists = useStore((x) => x.lists), prefs = useStore((x) => x.prefs), s = { lists, prefs }, usual = WIDGET_META[widget.kind], meta = { ...usual, title: titleOf(widget, s) }, drawn = widget.kind === 'metric' ? anyMetric(widget.metric, s)?.draw : undefined, bare = ELEMENTS.has(widget.kind);
   const place = placeOfDashboard({ id: useStore((x) => x.dashboardOn) }), high = widget.high ? { height: widget.high } : undefined;
-  const basis = widget.basis ?? 'status';
+  const basis = widget.basis ?? 'status', go = useGo();
   const sub = meta.scoped ? `(${BASIS_LABEL[basis]})` : BY_DAYS.has(widget.kind) ? `(${ctx.range.label})` : null;
 
   const handle = editing && <button {...dragHandleProps} aria-label={`Move ${meta.title}`} title="Move" className="-ml-3 grid h-8 w-4 shrink-0 cursor-grab touch-none place-items-center text-ink-subtle hover:text-ink-gray active:cursor-grabbing"><GripVertical size={15} /></button>, dots = editing && <Dots widget={widget} title={meta.title} onChange={onChange} onCopy={onCopy} onRemove={onRemove} />;
@@ -58,8 +60,9 @@ export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove
       data-widget={widget.kind}
       data-id={widget.kind === 'made' ? widget.id : undefined}
       data-part={`${place}/${widget.id}`}
+      onClick={editing ? undefined : (e) => { const to = behind(widget, useStore.getState()); if (to && !pressed(e.target, e.currentTarget)) go(to); }}
       style={high}
-      className={cx(high ? '' : drawn ? (drawn === 'number' ? 'h-[200px]' : 'h-[416px]') : HIGH[widget.kind] ?? 'h-full', 'flex flex-col rounded-lg border border-line bg-surface', dragging && 'opacity-60')}
+      className={cx(high ? '' : drawn ? (drawn === 'number' ? 'h-[200px]' : 'h-[416px]') : HIGH[widget.kind] ?? 'h-full', 'flex flex-col rounded-lg border border-line bg-surface', !editing && 'cursor-pointer', dragging && 'opacity-60')}
     >
       <header style={{ background: 'var(--khead, transparent)' }} className={cx('rounded-t-lg flex shrink-0 items-center justify-between gap-2 border-b border-line px-4', sub && !isKpi(widget.kind) ? 'min-h-[74px]' : 'min-h-[56px]')}>
         {handle}<div className="min-w-0 flex-1">

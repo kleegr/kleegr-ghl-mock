@@ -20,7 +20,7 @@ export function stores(t: When, o: { key: string; towns: string[]; runs: string[
       const r = (w: string) => luck(`${o.key}${store}${day}${w}`), friday = dow(day) === 5, take = o.size[i] * (friday ? 0.62 : dow(day) === 0 ? 1.34 : 0.84 + r('a') * 0.34), cash = cent(take * (0.16 + r('c') * 0.1)), gift = cent(take * 0.015 * r('g')), cards = cent(take - cash - gift), back = cent(take * (0.012 + r('b') * 0.034));
       return { store, day, cash, cards, gift, back, net: total([cash, cards, gift, -back]), people: Math.round(take / (46 + r('p') * 14)), off: r('o') > 0.86 ? cent((r('o2') - 0.6) * 40) : 0, who: r('w') > 0.5 ? o.runs[i] : 'The evening shift' };
     });
-    closings.push(...mine); const now = add(mine, (c) => c.net), before = cent(now * (0.86 + luck(`${o.key}${store}before`) * 0.2)), goal = round(now * (0.93 + luck(`${o.key}${store}goal`) * 0.16), 1000);
+    closings.push(...mine); const now = add(mine, (c) => c.net), before = cent(now * (0.86 + luck(`${o.key}${store}before`) * 0.2)), goal = round(now * ([0.95, 0.97, 1.05, 0.96, 1.07][i % 5] + (luck(`${o.key}${store}goal`) - 0.5) * 0.02), 1000) /* most of them made it, two didn't: that's the one he asks about */;
     rows.push({ store, runs: o.runs[i], people: o.people[i], now, before, goal, back: add(mine, (c) => c.back) });
     const weights = o.depts.map((d) => 6 + luck(`${o.key}${store}${d.name}`) * 14), all = weights.reduce((a, b) => a + b, 0), share = weights.map((w) => Math.round((w / all) * 1000) / 10); share[share.length - 1] = Math.round((100 - share.slice(0, -1).reduce((a, b) => a + b, 0)) * 10) / 10;
     parts(now, share).forEach((x, k) => depts.push({ store, dept: o.depts[k].name, now: x, goal: round(goal * (share[k] / 100) * (0.9 + luck(`${store}${k}`) * 0.2), 100) }));

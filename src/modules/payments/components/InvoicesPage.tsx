@@ -25,7 +25,7 @@ export const OWING: InvoiceView = { ...ALL, groups: ['due', 'late'], sort: { key
 interface Props { onOpen: (id: ID) => void; onNew: (o?: { every?: Invoice['recurring']; template?: ID }) => void; onEdit: (id: ID) => void; onSend: (id: ID) => void; onPay: (id: ID) => void; onPhone: (id: ID) => void; onSettings: () => void }
 
 export function InvoicesPage(on: Props) {
-  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>(), [off, setOff] = useState<Invoice>(), [win, setWin] = useState<'import'>();
+  const go = useGo(), all_ = useStore((s) => s.invoices), invoices = useMemo(() => all_.filter((v) => !v.contactId.startsWith('c_own_')), [all_]) /* what the register took in is no bill to anybody: it counts in the reports (data/industries/deep/past.ts) */, contacts = useStore((s) => s.contacts), [view, setView] = useKept<InvoiceView>('invoices', ALL), [gone, setGone] = useState<ID>(), [off, setOff] = useState<Invoice>(), [win, setWin] = useState<'import'>();
   const put = (p: Partial<InvoiceView>) => { setView({ ...view, only: undefined, ...p }); pages.toFirst(); };
 
   const rows = useMemo(() => {
