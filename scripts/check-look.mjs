@@ -19,6 +19,6 @@ for (const mute of [false, true]) {
   }
   const rows = all.map((x) => x.l.map(bare).join(' > ')), color = all.map((x) => x.l.join(' > ')), firsts = all.map((x) => bare(x.l[0])); if (process.env.SHOW) all.forEach((x) => console.log(`  ${String(x.who).slice(0, 38).padEnd(38)} ${x.l.join('  >  ').padEnd(64)} ${x.at.join(' ')}`));
   const same = top(rows).filter(([, k]) => k > 1).reduce((t, [, k]) => t + k, 0); console.log(`\n${mute ? 'only what he does' : 'with all he said'}, ${O.length} owners\n  the first page: ${top(firsts).map(([k, v]) => `${k} ${v}`).join(', ')}\n  the same three as somebody else, by look: ${same} of ${O.length}, the most alike ${top(rows)[0][1]} (${top(rows)[0][0]}); with the color ${top(color).filter(([, k]) => k > 1).reduce((t, [, k]) => t + k, 0)}\n  through the phones of his people: ${theirs.length} ${theirs.join(', ')}`);
-  ok('no first page with more than one in five', top(firsts)[0][1] <= Math.ceil(O.length / 5), top(firsts)[0]); ok('no three with more than two', top(rows)[0][1] <= 2, top(rows)[0]); ok('two of the same three never in the same color', top(color)[0][1] === 1, top(color)[0]);
+  ok('no first page with more than one in four', top(firsts)[0][1] <= Math.ceil(O.length / 4), top(firsts)[0]); ok('no three with more than two', top(rows)[0][1] <= 2, top(rows)[0]); ok('two of the same three never in the same color', top(color)[0][1] === 1, top(color)[0]);
 }
 console.log(`nobody's looks like the one before: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

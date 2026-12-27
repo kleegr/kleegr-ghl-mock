@@ -7,7 +7,7 @@ import type { DashboardConfig, DashWidget, WidgetSpan } from '@/modules/dashboar
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { TURN } from '../home/moment';
-import { whatOf, type What } from '../home/read';
+import { numbersOf, whatOf, type What } from '../home/read';
 import { wayOf, type HomeWay } from '../home/ways';
 import type { Hands, Notes } from '../index';
 import { small } from '../small';
@@ -18,7 +18,7 @@ import { all, rise } from '@/acts/build/raise';
 import { partOf, put, type As } from './stories/real';
 
 /** What opens first for him, and what it's called. */
-export const homeOf = (n: Notes): { w: HomeWay; d?: What } => { const s = S(), w = wayOf(s.plan.kit ?? '', n.does, n.trade); return { w, d: whatOf(s, nowIndustry(), w) }; };
+export const homeOf = (n: Notes): { w: HomeWay; d?: What; nums: { name: string; value: string }[] } => { const s = S(), w = wayOf(s.plan.kit ?? '', n.does, n.trade), x = nowIndustry(); return { w, d: whatOf(s, x, w), nums: numbersOf(s, x).slice(0, 3) }; };
 /** Who or what stands on top of it, by its name. */
 export const topOf = (d?: What): string => { if (!d) return ''; const w = d.way === 'road' ? d.men[0]?.stops[0]?.name : d.way === 'bars' ? d.tracks[0]?.name : d.way === 'doors' ? d.blocks[0]?.name : d.way === 'due' ? d.cards[0]?.title : d.way === 'seats' ? d.seats[0]?.title : d.way === 'tickets' ? d.groups.find((g) => g.cards.length)?.cards[0]?.title : d.way === 'homes' ? d.homes[0]?.title : d.way === 'talks' ? d.talks[0]?.name : ''; return String(w ?? '').split(/, /)[0]; };
 /** The usual page is his first one again, when a page of the demonstration stood in its place. */

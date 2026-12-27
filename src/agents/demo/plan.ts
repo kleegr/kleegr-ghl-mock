@@ -73,10 +73,10 @@ export function ordered(l: Story[], n: Notes): Story[] {
 /** His own begins: his page, his name, his things (Chaim, Dec 27, 3:25 PM: it goes over by itself). By his name when he gave one, and what stands there right now, so that nobody hears the sentence of the one before. */
 const cap = (w: string) => w.replace(/^[a-z]/, (x) => x.toUpperCase());
 function own(n: Notes): Shot {
-  const x = xOf(reads(n)), him = n.called?.split(' ')[0] ?? '', firm = nameOf(n), { w, d } = homeOf(n), top = topOf(d), name = low_(w.name);
-  /* what stands there, by its own name, and who's on top of it */ const facts = [name, ...(top && top.length < 26 ? [`${name}. It begins with ${top}`, `on top stands ${top}`, `first of all, ${top}`] : [])].filter((f) => f.length < 42);
+  const x = xOf(reads(n)), him = n.called?.split(' ')[0] ?? '', firm = nameOf(n), { w, d, nums } = homeOf(n), top = topOf(d), name = low_(w.name);
+  /* what stands there, by its own name, and who's on top of it */ const facts = [name, ...(top && top.length < 26 ? [`${name}. It begins with ${top}`, `on top stands ${top}`, `first of all, ${top}`] : []), ...nums.map((y) => (/owe|wait|come/i.test(y.name) ? `${low_(y.name)} ${y.value}` : `${y.value} ${low_(y.name)}`))].filter((f) => f.length < 42);
   if (!facts.length) facts.push(`your ${x.many}, your people, your money`);
-  const says = facts.flatMap((f) => (him ? [`${him}, yours is ready. ${cap(f)}.`, `Look, ${him}, here\u2019s yours. ${cap(f)}.`, `${him}, I\u2019m done with yours. ${cap(f)}.`, `Ready, ${him}: ${f}.`] : firm ? [`${firm} is ready. ${cap(f)}.`, `Here it is, ${firm}. ${cap(f)}.`, `${firm}: ${f}.`] : [`Yours is ready. ${cap(f)}.`, `Look, here\u2019s yours: ${f}.`, `I\u2019m done with yours. ${cap(f)}.`, `Ready. This one is you: ${f}.`])).filter((w) => w.length <= 54);
+  const says = facts.flatMap((f) => (him ? [`${him}, yours is ready. ${cap(f)}.`, `Look, ${him}, here\u2019s yours. ${cap(f)}.`, `${him}, I\u2019m done with yours. ${cap(f)}.`, `Ready, ${him}: ${f}.`] : firm ? [`${firm} is ready. ${cap(f)}.`, `Here it is, ${firm}. ${cap(f)}.`, `${firm}: ${f}.`] : [`Yours is ready. ${cap(f)}.`, `Look, here\u2019s yours: ${f}.`, `I\u2019m done with yours. ${cap(f)}.`, `This is your Kleegr: ${f}.`])).filter((w) => w.length <= 54);
   return { id: 'own.page', page: '/', as: `first:${d?.way ?? 'numbers'}, ${w.menu}`, what: 'his own company stands there, the way his trade works, with his name and his color', say: vary('own.page', says[0] ?? 'Yours is ready. Look.', undefined, says.slice(1)), why: 'his own', need: '', secs: 4, asked: true, do: (h) => opensHis(n, h) };
 }
 const low_ = (w: string) => w.replace(/^[A-Z](?=[a-z ])/, (y) => y.toLowerCase());
