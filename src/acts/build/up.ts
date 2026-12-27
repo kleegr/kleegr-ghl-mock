@@ -29,22 +29,16 @@ const calm = () => near.hold(WAIT);
 // ── the board ──
 const COL = '[data-tour="opportunities.stageColumn"]', CARD = '[data-tour="opportunities.card"]', BOARD = '[data-tour="opportunities.board"]';
 function board(p: Part): Up {
-  const cols = () => all(COL), list = () => one(BOARD), named = (w: string) => S().pipelines.find((x) => x.id === p.from)?.stages.find((x) => x.name === w)?.id;
-  /** So far to the side that this column stands whole at the right. */
-  const upTo = (e: HTMLElement): number => { const b = list(); if (!b) return 0; const r = e.getBoundingClientRect(), q = b.getBoundingClientRect(), k = q.width / (b.offsetWidth || q.width || 1) || 1; return Math.max(b.scrollLeft, b.scrollLeft + (r.right - q.right) / k + 74); };
-  const comes = (e: HTMLElement | undefined, c: Ctx) => { if (!e || e.hasAttribute('data-bwin')) return; const to = upTo(e), b = list(); if (b && to > b.scrollLeft) slide(b, to, 620, c.signal); const h = e.querySelector<HTMLElement>('header'); there(e); if (h) { unfold(h); glow(h, 180); writes(h.querySelector<HTMLElement>('p span') ?? undefined, 200); empty(h.querySelectorAll<HTMLElement>('p')[1]); } };
+  const cols = () => all(COL), list = () => one(BOARD);
+  /** A column comes with its name, and in the same breath what's in it lands on it. Those one doesn't see yet stand there already: nothing slides to the side by itself. */
+  const comes = (e: HTMLElement | undefined): boolean => { if (!e || e.hasAttribute('data-bwin')) return false; there(e); const l = all(CARD, e); l.forEach(there); if (far(e)) return false; rise(e, 0, 26); const h = e.querySelector<HTMLElement>('header'); if (h) { writes(h.querySelector<HTMLElement>('p span') ?? undefined, 120); glow(h, 120); } l.slice(0, 9).forEach((x, i) => rise(x, 220 + i * 90, 34)); return true; };
+  const far = (e: HTMLElement): boolean => { const b = list(); return !!b && e.getBoundingClientRect().left > b.getBoundingClientRect().right - 40; };
   let its = 0;
   return {
     opens() { const w = S().pipelines.find((x) => x.id === p.from); if (w && !w.paint) S().updatePipeline(w.id, { paint: 'tint' }); S().setBoard({ pipeline: p.from, words: '', table: false }); veil('board'); its = nth(); return '/opportunities'; },
-    async begins(c) { calm(); const b = list(); if (b) b.scrollLeft = 0; writes(one('[data-tour="opportunities.pipelineSelector"] button span'), 900, 700); await c.wait(300); },
-    async brings(c, i) { calm(); const id = named(p.words[i]), l = cols(); comes(l.find((e) => e.dataset.id === id) ?? l[i], c); },
-    async ends(c) {
-      calm(); for (const e of cols()) if (!e.hasAttribute('data-bwin')) { await c.wait(260); comes(e, c); } await c.wait(700);
-      // the way back: every column gets what's in it
-      const l = cols(), b = list(), back = b && b.scrollLeft > 8; if (back) slide(b, 0, 1500 + l.length * 90, c.signal); let at = 0;
-      for (const e of back ? [...l].reverse() : l) { const cards = all(CARD, e); cards.forEach((x, i) => { there(x); rise(x, at + Math.min(i, 6) * 85); }); counts(e.querySelectorAll<HTMLElement>('header p')[1], Math.min(1100, 380 + cards.length * 90), at); at += cards.length ? 240 : 90; }
-      await c.wait(at + 1300); bare(its);
-    },
+    async begins(c) { calm(); const b = list(); if (b) b.scrollLeft = 0; writes(one('[data-tour="opportunities.pipelineSelector"] button span'), 0, 420); for (const e of cols()) if (far(e)) comes(e); comes(cols()[0]); await c.wait(400); },
+    async brings(c, i) { calm(); void i; if (comes(cols().find((e) => !e.hasAttribute('data-bwin')))) await c.wait(520); },
+    async ends(c) { calm(); for (const e of cols()) if (comes(e)) await c.wait(620); await c.wait(1300); bare(its); },
   };
 }
 
@@ -92,14 +86,16 @@ function sheet(x: Sheet): Up {
     settles: x.settles,
   };
 }
-/** A page of its own: its fields stand on top one after the other, then everything he has fills it. */
+/** A page of its own: its name writes itself, and column after column comes with everything in it. So there's never an empty table, and he reads it from the first second. */
 function rows(p: Part): Up {
-  const PAGE = '[data-tour="lists.page"]', heads = () => all(`${PAGE} thead th[data-id]`), list = () => S().lists.find((x) => x.id === p.from);
-  return sheet({ veil: 'rows', page: () => `/lists/${p.from}`, of: (i) => { const id = list()?.fields.find((f) => f.name === p.words[i])?.id, l = heads(); return [l.find((e) => e.dataset.id === id) ?? l[i]].filter(Boolean); },
-    how(e, at) { if (e.tagName === 'TR') { rise(e, at, 16); return; } const b = e.querySelector<HTMLElement>('button') ?? e; unfold(b, at); writes(b.querySelector<HTMLElement>('span') ?? undefined, at + 160); glow(e, at + 100); },
-    async first(c) { writes(one(`${PAGE} h1`), 700, 600); await c.wait(200); }, all: () => [...heads(), ...all(`${PAGE} tbody tr`)], gap: 65,
-    /* back to where each line says what it is */ async last(c) { for (let b = heads()[0]?.parentElement; b && b.tagName !== 'BODY'; b = b.parentElement) if (b.scrollLeft > 8) { slide(b, 0, 700, c.signal); await c.wait(720); return; } },
-    /* he cut in: he wants to see it from its beginning too */ settles() { for (let b = heads()[0]?.parentElement; b && b.tagName !== 'BODY'; b = b.parentElement) if (b.scrollLeft > 8) b.scrollTo({ left: 0, behavior: 'smooth' }); } });
+  const PAGE = '[data-tour="lists.page"]', seen = (e: HTMLElement) => e.offsetWidth > 0, heads = () => all(`${PAGE} thead th`).map((e, i) => ({ e, i })).filter((x) => seen(x.e)), lines = () => all(`${PAGE} tbody tr`), left = () => heads().filter((x) => !x.e.hasAttribute('data-bwin')); let its = 0;
+  const come = (x: { e: HTMLElement; i: number } | undefined): void => { if (!x) return; there(x.e); const b = x.e.querySelector<HTMLElement>('button') ?? x.e; rise(b, 0, 14); lines().forEach((r, n) => { const c = r.children[x.i] as HTMLElement | undefined; if (!c) return; there(c); const k = c.firstElementChild as HTMLElement | null; if (n < 24 && k) rise(k, 60 + n * 34, 12); }); };
+  return {
+    opens() { veil('rows'); its = nth(); return `/lists/${p.from}`; },
+    async begins(c) { calm(); writes(one(`${PAGE} h1`), 0, 420); come(left()[0]); await c.wait(500); },
+    async brings(c) { calm(); if (!left().length) return; come(left()[0]); await c.wait(260); },
+    async ends(c) { calm(); for (let l = left(); l.length; l = left()) { come(l[0]); await c.wait(330); } await c.wait(1000); const r = lines()[0]; if (r) glow(r, 0, '124 58 237', 1000); bare(its); await c.wait(700); },
+  };
 }
 /** Every kind of visit gets its colour at the side, and its visits fall into the week. */
 function days(p: Part): Up {

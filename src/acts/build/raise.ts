@@ -36,6 +36,9 @@ export function draws(p: SVGPathElement, at = 0, ms = 260): void { const n = p.g
 /** It comes up from below into its place, quietly. */
 export function rise(e: HTMLElement, at = 0, by = 30): void { const p = spring(0.72, 11, 720); play(e, p.map((x, i) => ({ transform: `translateY(${((1 - x) * by).toFixed(2)}px) scale(${(0.965 + 0.035 * x).toFixed(4)})`, opacity: Math.min(1, i / 6) })), { duration: 720, delay: at }); }
 
+/** He doesn't need it: it goes away to the side, and stays away. */
+export const leaves = (e: HTMLElement, at = 0): void => { try { e.animate?.([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-26px)' }], { duration: 300, delay: at, fill: 'forwards', easing: 'ease-in' }); } catch { /* it simply goes with the others */ } };
+
 /** The list goes to the side, softly. Over when it's there; somebody talks: it stands still. */
 let sliding = 0;
 export function slide(e: HTMLElement | undefined, to: number, ms: number, signal: AbortSignal): void {

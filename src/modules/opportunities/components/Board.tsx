@@ -5,7 +5,7 @@
  * shape, and its colored labels are his own choice (src/store/cards.ts).
  */
 import { Few } from '@/utils/Few';
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ID, Opportunity, Pipeline, Stage } from '@/types';
@@ -53,7 +53,7 @@ function Column({ stage, shut, onShut, ...p }: BoardProps & { stage: Stage; shut
   const sum = moneyCents(mine.reduce((n, o) => n + o.monetaryValue, 0));
   if (shut) return <button ref={setNodeRef} data-id={stage.id} onClick={onShut} aria-label={`Open ${stage.name}`} className={cx('flex w-11 shrink-0 flex-col items-center gap-3 rounded border border-t-2 border-line border-t-[#e0e0e0] bg-surface py-3 text-ink hover:bg-surface-sunken', isOver && '!border-brand')}><ChevronRight size={16} />{color && <i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />}<span className="text-sm font-semibold [writing-mode:vertical-rl]">{stage.name}</span><span className="text-xs text-ink-gray">{mine.length}</span></button>;
   return (
-    <section data-tour="opportunities.stageColumn" data-id={stage.id} aria-label={stage.name} className="flex w-[305px] shrink-0 flex-col">
+    <section data-tour="opportunities.stageColumn" data-id={stage.id} aria-label={stage.name} style={tint ? { '--col': tint.backgroundColor } as CSSProperties : undefined} className="flex w-[305px] shrink-0 flex-col">
       <header style={tint} className="mb-4 h-[58px] shrink-0 rounded-b border-x border-b border-t-2 border-line border-t-[#e0e0e0] bg-surface px-2 pt-2 shadow-xs">
         <p className="flex items-center justify-between text-sm font-bold text-ink"><span className="truncate">{dot}{stage.name}</span><button onClick={onShut} aria-label={`Fold ${stage.name}`} title="Fold" className="relative ml-auto grid h-6 w-6 shrink-0 place-items-center text-ink-strong before:absolute before:-inset-2.5"><ChevronLeft size={16} /></button>{p.chosen.length > 0 && p.onAll && <input type="checkbox" className="tick ml-1.5 shrink-0" aria-label={`Choose all in ${stage.name}`} checked={mine.length > 0 && mine.every((o) => p.chosen.includes(o.id))} onChange={(e) => p.onAll!(mine.map((o) => o.id), e.target.checked)} />}</p>
         <p className="text-xs text-ink-gray">{mine.length} <span data-word>{mine.length === 1 ? "opportunity" : "opportunities"}</span> <span data-sum className="ml-1.5 font-medium text-ink">{/\.00$/.test(sum) ? <>{sum.slice(0, -3)}<span data-cents>.00</span></> : sum}</span></p>
