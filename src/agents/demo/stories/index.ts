@@ -24,6 +24,7 @@ import { GOODS } from './goods';
 import { xOf, type Story as Told } from './say';
 import { saysIt } from './says';
 import { TALK } from './talk';
+import { whenOf } from './when';
 import { WORK } from './work';
 
 export interface Story { id: string; name: string; need: string; before?(n: Notes): PlanScene[]; case?(n: Notes): Case | undefined; after?(n: Notes): PlanScene[]; /** It's this one, whatever his trade is. */ sure?: boolean }
@@ -55,7 +56,7 @@ const ENDS: Record<string, string> = { cost: 'budget', extras: 'extras', spend: 
 /** Its story, when it fits his trade; two of them fit another way when they don't. */
 /** Two on one day. With people on the road the day is who drives where. A hall, a dentist, a rental: whoever says yes first has it, and nobody can take it again. */
 const DRIVE = new Set(['builds', 'visits', 'fixes', 'rides', 'care', '']), taken = (n: Notes): Story => ({ id: 'day', name: 'One day, given once', need: 'calendar', case: (x) => brief(pick(reads(x))) }), /** One who cancels in the morning is an empty chair at the dentist. With a truck, a crew or a hall it's the whole day. */ CHAIR = new Set(['hours', 'files', 'school', 'care', 'office', 'stores', 'deals', 'giving', '']),
-  fits = (s: Story | undefined, n: Notes): Story | undefined => (s?.sure ? s : s?.id === 'schedule' && !DRIVE.has(kindOf(n)) ? taken(n) : s?.id === 'noshow' && /^(?:events|food)$/.test(kindOf(n)) ? taken(n) : s?.id === 'noshow' && !CHAIR.has(kindOf(n)) ? fromNew(NEW.find((x) => x.id === 'cancels')!) : s);
+  fits = (s: Story | undefined, n: Notes): Story | undefined => (s?.sure ? s : /* he misses them by day: no story about ten at night */ s?.id === 'missed' && !whenOf(n).night ? fromNew(NEW.find((x) => x.id === 'rush')!) : s?.id === 'schedule' && !DRIVE.has(kindOf(n)) ? taken(n) : s?.id === 'noshow' && /^(?:events|food)$/.test(kindOf(n)) ? taken(n) : s?.id === 'noshow' && !CHAIR.has(kindOf(n)) ? fromNew(NEW.find((x) => x.id === 'cancels')!) : s);
 const ending = (id: string, n: Notes): Story | undefined => fits(ending_(id, n), n), ending_ = (id: string, n: Notes): Story | undefined => { const s = ENDS[id] ?? id, o = OLD.find((x) => x.id === s); /* whoever lends things out: they don't come back */ if (id === 'returns' && /\brent|lend|gemach|equipment|scaffold|\btools?\b/i.test(n.does)) return byId('back'); if (id === 'crew' && OLD.find((x) => x.id === 'callout')!.ok(n)) return byId('callout'); if (id === 'stock' && listOf('Between the stores')) return byId('between'); if (s === 'sells' && !(n.size.places && n.size.places > 1) && !/stores?|shops?|locations?|branch|restaurant|super ?market|chain/i.test([n.does, ...n.said.map((x) => x.text)].join(' '))) return byId('numbers'); return o && !o.ok(n) ? (s === 'orders' ? byId('everywhere') : /* no job that runs for months: one more wish is a price and a signature */ s === 'extras' ? byId('sign') : undefined) : byId(s); };
 export function storiesOf(n: Notes): Story[] {
   const v = visitor.get(), byProfile = (v.profile?.hurts ?? []).filter((h) => h.sure === 'said').filter((h) => !h.words || !isHe(plain(h.words))), one = (w: string): Story | undefined => { const s = found(w, n)[0]; return s && (saysIt(w, n.does) || (WIDE[s.id] ?? 0) >= 7 || itSaid(w) || sounds(w, 0.7) || (s.id === 'twice' && /paper|excel|spread ?sheet/.test(w))) ? s : undefined; }, out: Story[] = [], /* "They don't show up" is one of the three */ CAME = ['crew', 'callout', 'noshow'], put = (s?: Story) => { if (s && !out.some((x) => x.id === s.id || (CAME.includes(s.id) && CAME.includes(x.id)))) out.push(s); };
@@ -75,20 +76,20 @@ function byWords(w: string, n: Notes): Story[] {
 /** Whoever lives from appointments. */
 const HOURS = /salon|\bwigs?\b|sheitel|barber|\bnails?\b|\bspa\b|dent(?:al|ist)|doctor|clinic|medical|therap|photograph|optic|optom|massage|tutor|coach|consult|\bgym\b|fitness|lash|makeup|law/i;
 /** So sure is a word: "budget" means one thing, "messages" and "on paper" stand in many sentences. */
-const WIDE: Record<string, number> = { everywhere: 3, twice: 3, where: 4, me: 5, low: 5, wrong: 5, waiting: 5, schedule: 5, sees: 4, more: 4, sign: 5, reviews: 6, hours: 6, followup: 7.5, noshow: 7, crew: 8, callout: 8, budget: 8, extras: 8, owed: 7, missed: 7, back: 8, orders: 8, billing: 8, callback: 8, runsout: 7, home: 8, parts: 9, delivered: 9, service: 9, tasks: 7, lost: 8, many: 8, numbers: 5, hire: 9, sells: 8, papers: 7, quotes: 7, status: 7, unused: 6, leaves: 7, tenants: 6, between: 8 };
+const WIDE: Record<string, number> = { everywhere: 3, twice: 3, where: 4, me: 5, low: 5, wrong: 5, waiting: 5, schedule: 5, sees: 4, more: 4, sign: 5, reviews: 6, hours: 6, followup: 7.5, noshow: 7, crew: 8, callout: 8, budget: 8, extras: 8, owed: 7, missed: 7, rush: 7, back: 8, orders: 8, billing: 8, callback: 8, runsout: 7, home: 8, parts: 9, delivered: 9, service: 9, tasks: 7, lost: 8, many: 8, numbers: 5, hire: 9, sells: 8, papers: 7, quotes: 7, status: 7, unused: 6, leaves: 7, tenants: 6, between: 8 };
 const weight = (id: string, m: RegExpMatchArray) => (WIDE[id] ?? 5) * 10 + Math.min(9, m[0].length / 3);
 const fromOld = (s: (typeof OLD)[number]): Story => ({ id: s.id, name: s.name, need: s.need, case: (n) => brief(s.f(reads(n))), after: AFTER[s.id] });
 /** And then his own page, where it stands already. */
 const AFTER: Record<string, () => PlanScene[]> = {
-  extras: () => (listOf('Changes') ? [line('Changes', () => listOf('Changes')?.rows[0]?.id, 'And on your page it stands with the others.')] : []),
-  owed: () => [stood('And in your books it says paid.', '/payments?tab=invoices', () => { const v = S().invoices.filter((x) => x.status === 'paid').sort((a, b) => +new Date(b.paidAt ?? 0) - +new Date(a.paidAt ?? 0))[0]; return v && fullOf(contact(v.contactId)); })],
+  extras: () => (listOf('Changes') ? [line('Changes', () => listOf('Changes')?.rows[0]?.id, 'You see every extra in one list, with its price.')] : []),
+  owed: () => [stood('You see in your books that it\u2019s paid.', '/payments?tab=invoices', () => { const v = S().invoices.filter((x) => x.status === 'paid').sort((a, b) => +new Date(b.paidAt ?? 0) - +new Date(a.paidAt ?? 0))[0]; return v && fullOf(contact(v.contactId)); })],
 };
 /** One short line for every press. */ const brief = (c: Case): Case => ({ ...c, acts: c.acts.map((a) => ({ ...a, say: shortOf(c, a.id) })) });
 const fromNew = (s: Told): Story => ({ id: s.id, name: s.name, need: s.need, before: s.before && ((n) => s.before!(xOf(reads(n)))), case: s.acts && ((n) => s.acts!(xOf(reads(n)))), after: s.after && ((n) => s.after!(xOf(reads(n)))) });
 export const byId = (id: string): Story | undefined => { const o = OLD.find((s) => s.id === id), s = NEW.find((x) => x.id === id); return o ? fromOld(o) : s ? fromNew(s) : undefined; };
 export const ALL = (): string[] => [...OLD.map((s) => s.id), ...NEW.map((s) => s.id)];
 /** What most of his trade know (profile/kinds.ts), as stories, and the ones that nobody saw lately first. The answered call and the one inbox only for whoever told it himself (Chaim, 3:03 PM: "always bringing back people to the same example"). */
-const ONLY = new Set(['missed', 'many', 'everywhere']);
+const ONLY = new Set(['missed', 'rush', 'many', 'everywhere']);
 export const likelyOf = (n: Notes): Story[] => { const k = kindInfo(kindOf(n)), l = sizeOf(n) === 'alone' && k.alone ? [...k.alone, ...k.most] : k.most, out: Story[] = []; for (const id of l) { const s = ending(id, n); if (s && !ONLY.has(s.id) && s.id !== 'day' && !out.some((x) => x.id === s.id)) out.push(s); } return out.map((s, i) => ({ s, p: least(s.id) * 1.5 + i })).sort((a, b) => a.p - b.p).map((x) => x.s); };
 /** Nothing bothers him yet: what most businesses of his kind know. Nobody says it's his. */
 export const usual = (n: Notes): Story | undefined => (n.does ? { id: 'usual', name: 'What most of his kind know', need: '', case: (x) => brief(pick(reads(x))) } : undefined);

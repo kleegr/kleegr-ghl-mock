@@ -2,7 +2,7 @@
  * ONE SHORT LINE AT A TIME (Chaim, Dec 27, 8:58 AM: "It's too much, it's too busy"). Whatever has to be read stands there as one row, and the next one comes when this one is read. Nobody writes shorter for it: a text is cut where one
  * would take a breath. `beats` cuts it, `long` says how long one of them stands (ms), `takes` all of them. The page (versions/quiet) shows them, the visit waits as long as they take.
  */
-/** What fits in one row, in letters. */ const ROW = 46;
+/** What fits in one row, in letters. A line up to here stands there whole: half of it alone ("Somebody has it.") says nothing to whoever looks up just now (played on Dec 27, 6:33 PM). */ const ROW = 54;
 const words = (t: string) => t.split(/\s+/).filter(Boolean).length, up = (t: string) => t.replace(/^(["\u201c]?)([a-z])/, (_, q: string, c: string) => q + c.toUpperCase());
 /** Where a sentence may be cut: behind a comma or a colon, or in front of a small word that begins something new. */
 const CUT = /,\s+|:\s+|;\s+|\s+(?=(?:and|but|so|because|from|with|without|before|when|where|until|that)\s)/g;
@@ -13,7 +13,7 @@ function halves(t: string): string[] {
 /** The rows of a text, in their order. A question stays whole, so that its answers stand beside all of it. */
 export function beats(text: string): string[] {
   if (text.includes('\n')) return text.split('\n').map((x) => x.trim()).filter(Boolean); /* cut already */ const l = (text.match(/\S.*?(?:[.!?\u2026]+["\u201d]?(?=\s|$)|$)/g) ?? []).map((x) => x.trim()).filter(Boolean), out: string[] = [];
-  for (const s of l) { const was = out[out.length - 1]; /* "Okay." and "Yes or no." don't stand alone */ if (was && (words(was) < 3 || words(s) < 3) && was.length + s.length < ROW) { out[out.length - 1] = `${was} ${s}`; continue; } out.push(...(/\?["\u201d]?$/.test(s) && s.length < 74 ? [s] : halves(s).map((x, i, a) => { const y = i ? up(x) : x; return i < a.length - 1 && !/[.!?:]$/.test(y) ? y : y; }))); }
+  for (const s of l) { const was = out[out.length - 1]; /* "Okay." and "Yes or no." don't stand alone */ if (was && was.length + s.length < ROW) { out[out.length - 1] = `${was} ${s}`; continue; } out.push(...(/\?["\u201d]?$/.test(s) && s.length < 74 ? [s] : halves(s).map((x, i, a) => { const y = i ? up(x) : x; return i < a.length - 1 && !/[.!?:]$/.test(y) ? y : y; }))); }
   return out;
 }
 /** A story told in rows: three of them at most. What only hangs on the row before goes first; what he said himself stays, with its answer. */

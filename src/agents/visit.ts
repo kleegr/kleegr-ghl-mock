@@ -132,7 +132,7 @@ async function sets(): Promise<void> {
 // ── all of Kleegr goes by, while he talks ──
 const tour = { on: false, /** It went by, or it was cut off for his own. */ over: false, my: 0, ctl: new AbortController(), page: '', goes: false, at: 0, part: 0, /** He wants his own now. */ want: false, skip: false, /** So many parts stood there to their end. */ parts: 0 };
 /** A question to him is open: all of Kleegr stands still until he answers, or until he only wants to look. */ let asked_ = '', askedAt = -9999; const ANSWERS = 15_000, asksHim = (): boolean => { const l = him.at.line, q = visitor.get().asks || (/\?["\u201d]?\s*$/.test(l) ? l : ''); if (q && q !== asked_) { asked_ = q; askedAt = now(); } /* it goes from the line and comes back: it's the same one, and he had his time */ return !!q && (talk()?.times.he ?? 0) < askedAt + 300 && now() - askedAt < ANSWERS * pace.k; };
-const speaks = () => /^(?:hears|thinks)$/.test(him.at.is), LEAST = (): number => (aches() ? 6 : 8) /* who told what bothers him waits for that one */, MOST_ = 11, LONG = 82_000;
+const speaks = () => /^(?:hears|thinks)$/.test(him.at.is), LEAST = (): number => (aches() ? 3 : 8) /* who told what bothers him waits for that one: three pieces of the whole, and then his (played on Dec 27, 6:33 PM: 40 seconds were too long for him) */, MOST_ = 11, LONG = 82_000;
 /** It moves on its own page, and while he speaks it stands still. */
 const beside = (signal: AbortSignal): Hands => {
   const h = hands(signal, false); return { ...h, go: async (page) => { tour.goes = true; try { await h.go(page); tour.page = here(); } finally { tour.goes = false; } }, wait: async (ms) => { await h.wait(ms); for (let i = 0; i < 120 && (speaks() || asksHim()); i++) await h.wait(150 / pace.k); } };
@@ -157,7 +157,7 @@ async function rests(my: number, moved: boolean): Promise<void> {
   }
 }
 /** His own is ready: all of Kleegr went by, eight parts of it, calmly, so that he knows what it is as a whole; and enough is known of him (PROFILE's `enough`), or it went by long enough. "Show me mine": at once. */
-const ready = (): boolean => { const v = visitor.get(), t = (now() - tour.at) / pace.k, deep = v.profile?.by === 'deep' && v.profile.rev === v.rev; return tour.want || (tour.parts >= LEAST() && (t > LONG || (!!v.profile?.enough && (deep || t > 34_000)))); };
+const ready = (): boolean => { const v = visitor.get(), t = (now() - tour.at) / pace.k, deep = v.profile?.by === 'deep' && v.profile.rev === v.rev; return tour.want || (tour.parts >= LEAST() && (t > (aches() ? 30_000 : LONG) || (!!v.profile?.enough && (deep || t > (aches() ? 15_000 : 34_000))))); };
 async function tours(): Promise<void> {
   const my = ++tour.my; Object.assign(tour, { on: true, over: false, want: false, skip: false, parts: 0, at: now(), page: '' }); newWhole(); small.only([]); let last: Part | undefined; await sleep(120); /* his trade's things are laid out */ if (my !== tour.my) return;
   for (;;) {
