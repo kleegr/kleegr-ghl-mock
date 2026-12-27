@@ -1,0 +1,4 @@
+window.nap=ms=>new Promise(r=>setTimeout(r,ms)); window.line_=()=>[...document.querySelectorAll('.q-line p')].map(e=>e.textContent).join(' / ');
+window.rec=()=>{window.LL=[];const t0=performance.now();let w='';clearInterval(window.rt);window.rt=setInterval(()=>{const l=line_(),b=[...document.querySelectorAll('.q-answers button')].map(e=>e.textContent).join('|');const v=klVisitor.get();const k=v.step+(v.held?' HELD':'')+' | '+l+' | '+b;if(k!==w){w=k;LL.push(((performance.now()-t0)/1000).toFixed(1)+' '+k)}},100)};
+window.till=async(re,ms=40000)=>{const t=performance.now();while(performance.now()-t<ms){if(re.test(line_()))return 'yes '+((performance.now()-t)/1000).toFixed(1);await nap(60);}return 'no'};
+window.fresh_=async()=>{klVisit1.ends();klVisitor.fresh();klVisitor.step('asks');await nap(400)};
