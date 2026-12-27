@@ -30,7 +30,8 @@ type Tells = { tells?: (thought: string, o: { back?: string; act: ActId }) => Pr
 let pace = 1;
 
 export function wire(): () => void {
-  director.add(idle, hello, tour, build, works, end);
+  document.documentElement.classList?.toggle('kl-in', useView.getState().v !== 'kleegr');
+  director.add(...(director.act('idle') ? [] : [idle]) /* a version may have its own */, hello, tour, build, works, end);
   director.use({
     async go(page) { if (nav.path() === page) return; nav.go(page); for (let i = 0; i < 40 && nav.path().split('?')[0] !== page.split('?')[0]; i++) await wait(16); stay.turns?.(); await wait(140); },
     point: (t) => Hand.point(t), press: (t) => Hand.click(t), type: (t, w) => Hand.fill(t, w),
@@ -53,6 +54,6 @@ export function wire(): () => void {
   // for us: `act=tour&trade=plumbing&pace=0.3` behind the address plays one act alone
   const q = (k: string) => new RegExp(`[?#&]${k}=([\\w.-]+)`).exec(`${location.search}${location.hash}`)?.[1], alone = q('act') as ActId | undefined;
   if (alone) { director.follows = q('on') === '1'; const t = setTimeout(() => { const k = q('trade'); if (k) openIndustry(k); (globalThis as { kleegrAlone?: { here(): void } }).kleegrAlone?.here(); director.leave(); void director.play(alone, { pace: Number(q('pace')) || undefined, from: q('stop') }); }, 1500); offs.push(() => clearTimeout(t)); } else if (useAlone.getState().mode === 'empty') mode('empty', ''); else if (useAlone.getState().mode === 'his') mode('his', '');
-  return () => { offs.forEach((f) => f()); director.leave(); };
+  return () => { offs.forEach((f) => f()); director.leave(); document.documentElement.classList?.remove('kl-in'); };
 }
 export { useView, now };

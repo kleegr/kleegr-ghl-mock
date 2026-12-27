@@ -5,4 +5,4 @@ import type { View } from './types';
 
 export const useView = create<{ v: View }>()(() => ({ v: 'light' }));
 /** Over when it stands there. */
-export async function shows(v: View): Promise<void> { const was = useView.getState().v; if (was === v) return; useView.setState({ v }); document.documentElement?.classList?.toggle('l6-in-it', v !== 'kleegr'); if (v === 'kleegr') await light.open(); else { light.home(); await new Promise((r) => setTimeout(r, 380)); } }
+export async function shows(v: View): Promise<void> { const was = useView.getState().v; if (was === v) return; useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v !== 'kleegr'); if (v === 'kleegr') await light.open(); else { light.home(); await new Promise((r) => setTimeout(r, 380)); } }
