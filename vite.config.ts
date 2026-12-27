@@ -44,12 +44,32 @@ const keptFiles = (): Plugin => {
   };
 };
 
+/** The versions and ideas from before the one page stay in the code to look things up in, but no visitor's tablet has to load them. `VITE_OLD=1` takes them along. */
+const oldOnes = (): Plugin => ({
+  name: 'old-ones', enforce: 'pre', apply: 'build',
+  resolveId(id, from) { return !process.env.VITE_OLD && from && ((/src\/versions\/index\.tsx$/.test(from) && /^\.\/(one|two|three)$/.test(id)) || (/src\/frame\/Low\.tsx$/.test(from) && /low\/(one|two|three|four)\/Low$/.test(id))) ? '\0old-one' : null; },
+  load(id) { return id === '\0old-one' ? 'export const version = null, Low = null;' : null; },
+});
+
+/**
+ * The charts measure every word of theirs in a span on the page: each time the whole page is laid out anew, 68 times on the first screen alone, and the screen stood still for three seconds. A canvas
+ * measures the same letters without touching the page.
+ */
+const quickLetters = (): Plugin => ({
+  name: 'quick-letters', apply: 'build',
+  transform(code, id) {
+    if (!/recharts\/es6\/util\/DOMUtils\.js$/.test(id)) return null;
+    const at = code.indexOf('export var getStringSize = '), end = code.indexOf('export var getOffset = '); if (at < 0 || end < 0) this.error('recharts changed: look at quickLetters in vite.config.ts');
+    return { code: `${code.slice(0, at)}import { sizeOf } from '@/utils/letters';\nexport var getStringSize = sizeOf;\n${code.slice(end)}`, map: null };
+  },
+});
+
 /** The code itself is written down to browsers from 2020. What the look needs at least is newer, Chrome or Edge 105: src/booth/browser.ts says why. */
 const OLDEST = ['es2020', 'chrome87', 'edge88', 'safari14', 'firefox78'];
 
 export default defineConfig(({ mode }) => ({
   base: mode === 'page' ? './' : '/',
-  plugins: [react(), firstScreen(), ...(mode === 'page' ? [plainFiles()] : [keptFiles()])],
+  plugins: [oldOnes(), quickLetters(), react(), firstScreen(), ...(mode === 'page' ? [plainFiles()] : [keptFiles()])],
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },

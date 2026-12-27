@@ -34,8 +34,8 @@ html.kl-phone .q-open p{font-size:66px;line-height:78px}
 .q-also{position:absolute;left:28px;right:28px;padding:14px 26px 6px 34px;border-radius:36px;background:#f6f3ff;pointer-events:auto;overflow:hidden;animation:q-in .3s ease-out both}.q-also h2{margin:0 0 6px;font-size:38px;line-height:62px;font-weight:750;letter-spacing:-.025em}
 
 .q-says{display:flex;flex-direction:column;gap:14px;padding:10px 26px 0}.q-says h2{margin:0;line-height:64px;padding-left:10px}.q-says>button{flex:none;box-sizing:border-box;width:100%;padding:0 34px;border:0;border-radius:28px;background:#fff;color:#1c1833;box-shadow:inset 0 0 0 2.5px #d4c8fa;font-size:36px;font-weight:650;letter-spacing:-.02em;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s}.q-says>button:active{background:#6d3df5;color:#fff}.q-says[data-waits]>button{opacity:.4}.q-answers button[data-hang]{background:#d92d20;color:#fff;box-shadow:none}
-.q-in[data-wide] .q-also.q-says{left:var(--q-left);right:auto;bottom:auto;top:var(--q-line);width:calc(var(--q-wide) - 320px);height:var(--q-line-h);flex-direction:row;padding:0;border-radius:0;background:none;box-shadow:none}.q-in[data-wide] .q-says>button{flex:1 1 0;min-width:0;height:var(--q-line-h);padding:0 26px;font-size:30px;line-height:34px;white-space:normal}.q-in[data-wide]:has(.q-says) .q-line{justify-content:flex-end}
-/* on the phone with his own company: the call is what it's about, so it's big in his Kleegr */html.q-calls [data-call-in]{zoom:1.5!important}html.q-calls.kl-wide [data-call-in]{zoom:1.35!important}html.q-calls [data-tour="phone.hangUp"]{display:none}.q-in[data-wide]:has(.q-says) .q-line p{display:none}
+.q-in[data-wide] .q-also.q-says{left:var(--q-left);right:auto;bottom:auto;top:var(--q-line);width:calc(var(--q-wide) - 320px);height:var(--q-line-h);flex-direction:row;padding:0;border-radius:0;background:none;box-shadow:none}.q-in[data-wide] .q-says>button{flex:1 1 0;min-width:0;height:var(--q-line-h);padding:0 26px;font-size:30px;line-height:34px;white-space:normal}.q-in[data-wide][data-says] .q-line{justify-content:flex-end}
+/* on the phone with his own company: the call is what it's about, so it's big in his Kleegr */html.q-calls [data-call-in]{zoom:1.5!important}html.q-calls.kl-wide [data-call-in]{zoom:1.35!important}html.q-calls [data-tour="phone.hangUp"]{display:none}.q-in[data-wide][data-says] .q-line p{display:none}
 
 
 
@@ -59,4 +59,4 @@ html.q.kl-frame [class*="backdrop-blur"]{-webkit-backdrop-filter:none!important;
 
 /* held in the hand: a size bigger */html.kl-phone .q-says>button{font-size:50px}html.kl-phone .q-says h2{font-size:52px;line-height:88px}
 /* the call has only begun: what he could say comes when the other one is through */.q-says[data-bare]{background:none;box-shadow:none}.q-says[data-bare] h2{display:none}
-/* nothing about recording stands on the glass (Chaim, Dec 27, 3:41 PM) */html.q-calls [data-call-in] .text-bad:has(>.animate-pulse){display:none}
+/* nothing about recording stands on the glass (Chaim, Dec 27, 3:41 PM) */html.q-calls [data-call-in] [data-rec]{display:none}

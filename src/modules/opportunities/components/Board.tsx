@@ -101,7 +101,7 @@ function Body({ deal: o, look, facts, chosen, onOpen, onContact }: BoardProps & 
   const what = (l: (typeof lines)[number]) => l.f.kind === 'tags' && l.words ? <span className="flex flex-wrap gap-1">{tags.map((t) => <span key={t} className="max-w-full truncate rounded-full bg-[#f2f4f7] px-2 text-xs leading-[18px] text-ink-muted">{t}</span>)}</span> : <span className={cx('block truncate', l.late && 'font-medium text-bad')} title={l.words}>{l.f.kind === 'money' && /\.\d\d$/.test(l.words) ? <>{l.words.slice(0, -3)}<span data-cents>{l.words.slice(-3)}</span></> : l.words || '-'}</span>;
   return (
     <div className="px-2 pb-1.5 pt-2">
-      <div className={cx('flex h-7 items-center gap-2', chosen.length ? 'pr-6' : '[@media(hover:hover)]:group-hover:pr-6')}>
+      <div data-top className={cx('flex h-7 items-center gap-2', chosen.length ? 'pr-6' : '[@media(hover:hover)]:group-hover:pr-6')}>
         <button data-name onClick={stop(() => onContact(o.contactId))} className="min-w-0 flex-1 truncate text-left text-sm font-medium text-ink hover:underline">{o.name}</button>
         {look.face && owner && <span data-face className="flex"><Avatar name={owner.name} size="xs" className="!bg-[#d1e0ff] ring-1 ring-[#b2ccff]" /></span>}
       </div>

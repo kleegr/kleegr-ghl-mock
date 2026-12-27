@@ -9,7 +9,7 @@ export { forget } from './trade';
 export type { Card } from './find';
 
 let it: Finder | null = null;
-export const ready: Promise<void> = import('./cards.json').then((m) => { it = finder((m as unknown as { default: Card[] }).default); }).catch(() => { /* then he knows what his text says */ });
+export const ready: Promise<void> = import('./cards.json').then(async (m) => { if (typeof requestIdleCallback === 'function') await new Promise((r) => { requestIdleCallback(r, { timeout: 5000 }); }); /* after the first screen, not in the middle of it */ it = finder((m as unknown as { default: Card[] }).default); }).catch(() => { /* then he knows what his text says */ });
 
 /** Orders that build a thing out of its parts: there the example is the pattern (steps, fields, when and then). In all others the name, the words and the sum are somebody's: they're left open, so that nobody takes an example for his. */
 const BUILDS = /^(?:board\.(?:make|add|step)|part\.make|list\.remind|automation\.make|form\.make|dashboard\.make|report\.make|team\.sees|calendar\.add) /, KEEP = /^(?:how|channel|kind|do|sure|often|every|days|fields|steps|to|by|on|off|which|status|is|says|part|as)$/;

@@ -50,7 +50,7 @@ export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, pa
 
   return (
     <div className="flex h-full min-h-0">
-      <div className="min-w-0 flex-1 overflow-y-auto px-6 pb-10 pt-[31px]">
+      <div data-flows className="min-w-0 flex-1 overflow-y-auto px-6 pb-10 pt-[31px]">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <h1 className="text-[28px] font-medium leading-9 text-ink">Workflows list</h1>
           <button type="button" onClick={onMaps} data-tour="automations.mapsButton" className="mr-auto flex h-9 items-center gap-2 whitespace-nowrap rounded-lg border border-line px-3 text-sm font-semibold text-ink-strong shadow-xs hover:bg-surface-sunken"><MapSign />Workflow Maps<Beta /></button>
@@ -73,7 +73,7 @@ export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, pa
           <button type="button" disabled={!list} onClick={() => setSide('list')} className="mb-2 ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-ink-strong hover:text-ink disabled:text-ink-subtle"><SlidersHorizontal size={14} />Customize list</button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div data-find className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setSide('filter')} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium', asked ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong text-ink-strong hover:bg-surface-sunken')}><Filter size={14} />Advanced filters{asked > 0 && ` ( ${asked} )`}</button>
           {sel.length > 0 && show !== 'deleted' && <span role="toolbar" aria-label="With the chosen ones" className="flex h-9 max-w-full items-center overflow-x-auto rounded-lg border border-line-strong text-13 font-medium text-ink-strong [&>*:last-child]:border-r-0 [&>*]:flex [&>*]:h-full [&>*]:shrink-0 [&>*]:items-center [&>*]:gap-1.5 [&>*]:whitespace-nowrap [&>*]:border-r [&>*]:border-line [&>*]:px-3 [&>button:hover]:bg-surface-sunken">
             <span>{sel.length} selected</span><button type="button" onClick={() => setSel(fits.map((w) => w.id))}>Select all</button><button type="button" aria-label="None of them" onClick={() => setSel([])}><X size={15} /></button><button type="button" onClick={() => setMoving(sel)}><FolderInput size={15} />Move</button>

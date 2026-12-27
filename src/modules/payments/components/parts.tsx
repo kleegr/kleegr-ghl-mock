@@ -169,8 +169,8 @@ export const Label = ({ text, must, children, className, hint }: { text: string;
 );
 export const FIELD = 'h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-gray focus:border-brand focus:ring-2 focus:ring-brand/20';
 export const AREA = 'w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm leading-6 text-ink outline-none placeholder:text-ink-gray focus:border-brand focus:ring-2 focus:ring-brand/20';
-export const Box = ({ title, right, children, className }: { title?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={cx('rounded-xl border border-line bg-surface p-5 shadow-card', className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-base font-semibold text-ink">{title}</h2>{right}</div>}{children}</section>
+export const Box = ({ title, right, children, className, off }: { title?: string; right?: ReactNode; children: ReactNode; className?: string; /** the coupons: his small Kleegr leaves them out (agents/small.css) */ off?: boolean }) => (
+  <section data-off={off || undefined} className={cx('rounded-xl border border-line bg-surface p-5 shadow-card', className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-base font-semibold text-ink">{title}</h2>{right}</div>}{children}</section>
 );
 /** Two or three choices joined together, the chosen one light blue. */
 export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; label: string; icon?: LucideIcon }[]; value: T; onChange: (v: T) => void }) {

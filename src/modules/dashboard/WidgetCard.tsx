@@ -75,7 +75,7 @@ export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove
         </div>
       </header>
       {meta.scoped && (
-        <div className="flex shrink-0 gap-2 px-4 pt-4">
+        <div data-choose className="flex shrink-0 gap-2 px-4 pt-4">
           <SelectField
             label={`Pipeline of ${meta.title}`} value={widget.pipelineId ?? ctx.primaryPipelineId} className="w-[220px] max-w-full"
             options={[...(meta.allowAllPipelines ? [{ value: 'all', label: 'All pipelines' }] : []), ...pipelines.map((p) => ({ value: p.id, label: p.name }))]}

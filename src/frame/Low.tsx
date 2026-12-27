@@ -8,5 +8,5 @@ import { Versions as Light } from '@/versions';
 import { See } from '@/see/See';
 import { Safe } from '@/utils/Safe';
 
-const Idea = { 1: One, 2: Two, 3: Three, 4: Four, 5: Light }[idea];
+const Idea = ({ 1: One, 2: Two, 3: Three, 4: Four, 5: Light } as Record<number, typeof Light | null>)[idea] ?? Light; /* the old ones aren't in a build (vite.config.ts, `VITE_OLD=1` takes them along) */
 export const Low = () => <><Safe name="below" small><Idea /></Safe><Safe name="eyes" small><See /></Safe></>;

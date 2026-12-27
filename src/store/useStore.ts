@@ -246,6 +246,17 @@ const fresh = () => { const data: DemoData = generateDemoData(); return { ...dat
 /** A change on a card doesn't start its days over, only another step does. */
 const stepped = (o: Opportunity, patch: OpportunityPatch, now: string) => ({ stepAt: patch.stageId && patch.stageId !== o.stageId ? now : stepSince(o) });
 
+/**
+ * How it stood when it was fresh the last time. Starting over makes all of the data anew and draws the whole Kleegr from nothing: at the start of the page that happened three times and for every next visitor
+ * twice, because two asked for it one after the other. Fresh stays fresh: before anybody touched it, and in the same breath.
+ */
+let begun: StoreState | undefined, hot = false, touched = false;
+if (typeof window !== 'undefined') for (const x of ['pointerdown', 'keydown']) window.addEventListener?.(x, () => { touched = true; }, { capture: true, once: true });
+const LOOSE = new Set(['toasts', 'sidebarCollapsed', 'searchOpen', 'dialerOpen', 'lastTick']);
+function nothingSince(now: StoreState): boolean {
+  if (!hot && (now.visitor || touched || performance.now() > 60_000)) return false; const s = (begun ??= useStore.getInitialState());
+  return (Object.keys(now) as (keyof StoreState)[]).every((k) => now[k] === s[k] || typeof now[k] === 'function' || LOOSE.has(k));
+}
 export const useStore = create<StoreState>((write, get, api) => {
   // every amount goes through one door: src/store/sane.ts
   const set = ((p: Partial<StoreState> | ((s: StoreState) => Partial<StoreState>)) => { const was = get(), next = typeof p === 'function' ? p(was) : p; if (was && next !== was && refuse(was, next)) return; write(next); }) as typeof write;
@@ -322,6 +333,7 @@ export const useStore = create<StoreState>((write, get, api) => {
   closeHelp: () => set({ activeHelpKey: null }),
 
   resetDemo: () => {
+    if (nothingSince(get())) return;
     const demoRevision = get().demoRevision + 1;
     setClock();
     set({
@@ -343,6 +355,7 @@ export const useStore = create<StoreState>((write, get, api) => {
       helpMode: false,
       activeHelpKey: null,
     });
+    begun = get(); hot = true; setTimeout(() => { hot = false; }, 0);
   },
 
   addContact: (input) => {

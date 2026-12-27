@@ -114,7 +114,7 @@ export function Opportunities() {
             </div>
             {menu === 'list' && <div className="relative z-30 h-0 px-6"><span data-pop role="menu" className={cx(pop, '!top-0 w-[260px] !rounded !p-1.5')}>{([[false, LayoutGrid, 'Board view', 'View opportunities as cards in each stage.'], [true, List, 'List view', 'View opportunities in a table format.']] as const).map(([v, Icon, name, line]) => <button key={name} role="menuitem" onClick={() => { setMenu(null); s.setBoard({ table: v }); setSide('list'); }} className="flex w-full items-start gap-2.5 rounded p-2 text-left hover:bg-[#f3f3f5]"><Icon size={16} className="mt-0.5 shrink-0 text-ink-gray" /><span><span className="block text-sm font-medium text-ink">{name}</span><span className="block text-xs leading-4 text-ink-gray">{line}</span></span></button>)}</span></div>}
 
-            <div data-row="tools" className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 px-6 py-2">
+            <div data-row="tools" data-picked={picked.length > 0 || undefined} className="flex min-h-[56px] shrink-0 flex-wrap items-center gap-2 px-6 py-2">
               {picked.length ? (
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span data-tour="opportunities.picked" className="mr-2 flex h-[34px] items-center rounded-full bg-[#eff4ff] px-4 font-medium text-brand-link">{picked.length} {picked.length === 1 ? 'opportunity' : 'opportunities'} selected</span>

@@ -28,7 +28,8 @@ const PAYS: (Paid & { hears: RegExp })[] = pays.map((x) => ({ kind: x.kind, line
 const AT: [RegExp, string][] = [[/^(?:QuickBooks Online|Xero|Wave)$/, '/payments?tab=books'], [/^(?:Stripe|PayPal|Authorize\.net|NMI|Square)$/, '/payments?tab=integrations'], [/^Zelle$/, '/payments?tab=invoices'], [/^Fax$/, '/documents'], [/^(?:Telegram|Facebook|Instagram)$/, '/conversations'], [/^WhatsApp$/, '/settings/whatsapp'], [/^Google reviews$/, '/reputation'], [/calendar$/, '/calendars?tab=connections'], [/^Excel$/, '/contacts?tab=imports']];
 const whole = (x: Row): Known => {
   const own = x.has ? PAYS.find((p) => p.kind === x.has) : undefined, state = x.state as State;
-  return { name: x.name, state, ready: state === 'ready' || state === 'team', line: x.say, ...(x.has ? { has: x.has, keep: x.keep } : {}), ...(x.goes ? { goes: x.goes } : {}), at: own?.at ?? AT.find(([r]) => r.test(x.name))?.[1] ?? (state === 'no' ? '/contacts?tab=imports' : PAGES), ...(own ? { show: own.show } : {}), hears: heard(x.hears), everyday: !!x.everyday };
+  const p = { name: x.name, state, ready: state === 'ready' || state === 'team', line: x.say, ...(x.has ? { has: x.has, keep: x.keep } : {}), ...(x.goes ? { goes: x.goes } : {}), at: own?.at ?? AT.find(([r]) => r.test(x.name))?.[1] ?? (state === 'no' ? '/contacts?tab=imports' : PAGES), ...(own ? { show: own.show } : {}), everyday: !!x.everyday };
+  /* made when it's asked for: four hundred at once held up the start */ let r: RegExp | undefined; return Object.defineProperty(p, 'hears', { get: () => (r ??= heard(x.hears)) }) as Known;
 };
 const ALL: Known[] = programs.map(whole);
 const TRADE: Record<string, string> = {
@@ -40,14 +41,15 @@ const TRADE: Record<string, string> = {
   out: 'QuickBooks Online|Jobber|Google Calendar', in: 'Google Calendar|Square|QuickBooks Online', shop: 'Square|Shopify|QuickBooks Online', online: 'Shopify|WooCommerce|ShipStation', order: 'QuickBooks Online|Square|Google Calendar', cases: 'QuickBooks Online|Google Calendar|Outlook mail', rent: 'QuickBooks Online|Google Calendar|Square', class: 'Google Calendar|Zoom|QuickBooks Online',
   events: 'Google Calendar|HoneyBook|QuickBooks Online', broker: 'QuickBooks Online|Google Sheets|Outlook mail', shifts: 'Google Sheets|QuickBooks Online|Bullhorn', rides: 'QuickBooks Online|Google Calendar|Google Sheets',
 };
-const bare = ({ hears: _h, everyday: _e, ...x }: Known): Program => x, kept = new Map<string, Program[]>();
+const bare = ({ everyday: _e, ...x }: Known): Program => x as Program /* what it hears stays behind: it can't be copied */, kept = new Map<string, Program[]>();
 /** The three or four he most likely works with. */
 export function programsOf(key = ''): Program[] { const l = TRADE[key] ?? KIND[madeOf(key)?.pack.kind ?? ''] ?? KIND.out, was = kept.get(l); if (was) return was; const x = l.split('|').map((n) => bare(ALL.find((y) => y.name === n)!)); kept.set(l, x); return x; }
 
 const low = (w: string) => w.replace(/[\u2018\u2019`]/g, "'").replace(/\s+/g, ' ').trim();
+/** One look for all of them: in most sentences there is none, and four hundred looks were a tenth of a second. */ let any: RegExp | undefined;
 /** Every program in his words, in the order he said them: the first name that fits counts, from top to bottom, and what it took is gone for the next one. */
 function named(said: string): { x: Known; at: number; w: string }[] {
-  let w = low(said); const out: { x: Known; at: number; w: string }[] = [];
+  let w = low(said); const out: { x: Known; at: number; w: string }[] = []; any ??= heard(programs.map((x) => x.hears).join('|')); if (!any.test(w)) return out;
   for (const x of ALL) { const m = x.hears.exec(w); if (!m) continue; const lead = m[0].length - m[0].replace(/^[^\p{L}\p{N}]/u, '').length, at = m.index + lead, it = w.slice(at, m.index + m[0].length); out.push({ x, at, w: it }); w = `${w.slice(0, at)}${'\u0001'.repeat(it.length)}${w.slice(at + it.length)}`; }
   return out.sort((a, b) => a.at - b.at);
 }

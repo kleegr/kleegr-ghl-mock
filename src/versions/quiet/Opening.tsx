@@ -14,7 +14,7 @@ import { STRIP } from '@/frame/parts';
 export function Opening({ H, x, top, phone, wide, gone, hello, hears }: { H: number; x: number; top: number; phone: boolean; wide: boolean; gone: boolean; hello: boolean; hears: boolean }) {
   const box = useRef<HTMLDivElement>(null), big = hello ? HELLO : BIG, /** The words stand over the face, as on the tall glass, only lower ones (room.ts). */ side = wide && !!besideOf(1080 + 2 * x, H), strip = wide && !side, W = strip ? OPEN_WIDE - 100 : 1008, high = strip ? H - STRIP : side ? footOf(H, false).foot - top - 8 : openHigh(phone);
   useLayoutEffect(() => {
-    let on = true; const fit = () => { if (!on) return; const l = [...(box.current?.querySelectorAll<HTMLElement>('b') ?? [])]; for (const e of l) { e.style.fontSize = '100px'; const w = e.offsetWidth; if (w) e.style.fontSize = `${Math.min(strip ? MOST * 1.12 : MOST, (W / w) * 100).toFixed(1)}px`; }
+    let on = true; const fit = () => { if (!on) return; const l = [...(box.current?.querySelectorAll<HTMLElement>('b') ?? [])]; for (const e of l) e.style.fontSize = '100px'; const wides = l.map((e) => e.offsetWidth) /* all of them measured at once: one by one the whole page is laid out for each line */; l.forEach((e, i) => { if (wides[i]) e.style.fontSize = `${Math.min(strip ? MOST * 1.12 : MOST, (W / wides[i]) * 100).toFixed(1)}px`; });
       const all = box.current; if (side && all) { const by = (high - 128) / (all.querySelector('h1')?.offsetHeight || 1); if (by < 1) for (const e of l) e.style.fontSize = `${(parseFloat(e.style.fontSize) * by).toFixed(1)}px`; } };
     fit(); void document.fonts?.ready?.then(fit); return () => { on = false; };
   }, [W, wide, hello, high]);

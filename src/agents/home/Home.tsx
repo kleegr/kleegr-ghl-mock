@@ -19,6 +19,6 @@ export function Home() {
     <div data-tour="dashboard.page" className="hm font-page" data-way={d?.way} data-nums={w.nums}>
       <header className="hm-top"><h1>{w.name}</h1><span>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span></header>
       <Nums list={nums} go={go} />
-      <div className="hm-main">{d && <Block d={d} opens={opens} />}</div>
+      <div className="hm-main" data-way={d?.way}>{d && <Block d={d} opens={opens} />}</div>
     </div>);
 }
