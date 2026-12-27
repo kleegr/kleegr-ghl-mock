@@ -21,7 +21,7 @@ import { place } from '@/frame/parts';
 import { footOf, listHigh, ROW, rows } from './room';
 import './quiet.css';
 
-const YOURS = 'This is your Kleegr. Touch anything.';
+const YOURS = 'What do you do? Tell me, or just touch. This is your Kleegr.';
 /** He touched something in Kleegr, or talked, or wrote: he knows it's his now. Somebody new is told again. */
 function useHis(did: boolean): boolean {
   const who = useStore((s) => s.visitor), [his, set] = useState(false); useEffect(() => { set(false); }, [who]); useEffect(() => { if (did) set(true); }, [did]);
@@ -48,7 +48,7 @@ function Also({ top, high, wide }: { top: number; high: number; wide: boolean })
   return <div className="q-also" style={wide ? undefined : { top, height: high }}><h2>We can also do this</h2>{ideas.map((x) => <div key={x.id} className="q-idea" style={{ height: ROW }}><p><b>{x.name}</b><span>{x.why}</span></p><button type="button" data-tour="also.no" {...byPress(() => visitor.answers(x.id, false))}>No</button><button type="button" data-yes="" data-tour="also.yes" {...byPress(() => visitor.answers(x.id, true))}>Yes</button></div>)}</div>;
 }
 export function Page({ p }: { p: P }) {
-  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, his = useHis(on || !!p.heard), said = useRead(p.line, !!p.ask), step = useVisitor((s) => s.step), held = useVisitor((s) => s.held), ready = useVisitor((s) => s.step === 'talks' && s.pieces.some((x) => x.state === 'waits')), demo = useVisitor((s) => (s.step === 'demo' ? s.demo : null)), scene = useVisit((s) => s.scene), told = useVisit((s) => s.line), line = told || said || (his || p.signs || step !== 'plays' && step !== 'asks' ? '' : YOURS), go = held ? 'Go on' : ready ? 'Build mine' : '', Screens = parts.Screens, high = wide ? 0 : listHigh(phone);
+  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, his = useHis(on || !!p.heard), said = useRead(p.line, !!p.ask), step = useVisitor((s) => s.step), held = useVisitor((s) => s.held), ready = useVisitor((s) => s.step === 'talks' && s.pieces.some((x) => x.state === 'waits')), demo = useVisitor((s) => (s.step === 'demo' ? s.demo : null)), scene = useVisit((s) => s.scene), told = useVisit((s) => s.line), line = (step === 'talks' ? said || told : told || said) || (his || p.signs || step !== 'plays' && step !== 'asks' ? '' : YOURS), go = held ? 'Go on' : ready ? 'Build mine' : '', Screens = parts.Screens, high = wide ? 0 : listHigh(phone);
   useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); return () => { off(); h.classList.remove('q'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { light.is(p.is); }, [p.is]);
   // its home is the round place in the button. Nobody there: act 0 has it
@@ -62,7 +62,7 @@ export function Page({ p }: { p: P }) {
         <Write p={p} />
       </div>
       <div className="q-line" role="status">{line && <p key={line} data-yours={line === YOURS || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, p.ask || go ? 680 : 1024) }}>{line}</p>}{go && !p.ask && <span className="q-answers"><button type="button" data-yes="" data-tour="visit.go" {...byPress(() => (held ? visit.goes() : void visit.builds()))}>{go}</button></span>}{p.ask && p.ask.answers.length > 0 && <span className="q-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</span>}</div>
-      {!p.signs && <Also top={f.foot - high + 22} high={high - 40} wide={wide} />}
+      {!p.signs && (step === 'talks' || step === 'his') && <Also top={f.foot - high + 22} high={high - 40} wide={wide} />}
       {demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h }}><Screens demo={demo} scene={scene} room={{ w: 1080, h: p.room.kleegr.h, wide, phone }} /></div>}
       {wide && <span className="q-win"><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
     </div></Stage>
