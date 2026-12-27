@@ -41,7 +41,7 @@ function made(r: Rec, end: Visit['end']): Visit {
   }
   const names: Record<string, string> = { ...r.names }; for (const x of talked) for (const f of x.refs ?? []) names[f.split('#')[0]] = nameOf(f);
   return {
-    v: 1, id: r.id, at: r.at, secs: Math.max(0, Math.round((r.last - r.from) / 1000)), end, step: r.step, screen: `${innerWidth}x${innerHeight}`, does: n.does, trade: n.trade, kind: kindOf(n.trade), called: r.called || (industryOf(n.trade)?.label ?? ''), names, name: n.name, size: n.size, people: n.people, today: n.today, hurts: n.hurts, aches: r.aches, saw: [...r.saw], yes: n.yes, no: n.no,
+    v: 1, id: r.id, at: r.at, secs: Math.max(0, Math.round((r.last - r.from) / 1000)), end, step: r.step, screen: `${innerWidth}x${innerHeight}`, does: n.does, trade: n.trade, kind: kindOf(n.trade), called: r.called || (industryOf(n.trade)?.label ?? ''), names, name: n.name, size: n.size, people: n.people, today: n.today, hurts: n.hurts, steps: n.steps ?? [], waits: n.waits ?? [], keeps: n.keeps ?? [], tried: n.tried ?? [], runs: n.runs ?? '', asked: n.asked ?? [], aches: r.aches, saw: [...r.saw], yes: n.yes, no: n.no,
     talk: talked.slice(-160), pages: [...r.pages].map(([page, p]) => ({ page, ...p, secs: Math.round(p.secs) })).filter((p) => p.secs || p.presses), presses: r.presses, code: r.code, gave: r.gave, built: r.built, demo: r.demo ? { title: r.demo.title, of: r.demo.of, seen: r.demo.seen.size, stopped: r.demo.stopped } : null, last: r.page,
   };
 }
