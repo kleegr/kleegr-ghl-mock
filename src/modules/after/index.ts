@@ -21,7 +21,7 @@ interface Pic { kind: Kind; at: number; data: string }
 export interface Parcel { id: string; at: number; visit: Visit; /** His demonstration, scrambled (mine/keep.ts). `code` opens it: it stands only in the link in the email. */ demo?: { id: string; data: string; code: string }; pics: { kind: Kind; data: string }[]; badge?: Badge }
 
 let pics: Pic[] = [], badge: Badge | undefined, face: string | undefined, held: Held | undefined;
-const no = () => !!(globalThis as { klNoKeep?: boolean }).klNoKeep, text = (x: unknown, n: number) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, n) : ''), MOST = 700_000;
+const no = () => !!(globalThis as { klNoKeep?: boolean }).klNoKeep, text = (x: unknown, n: number) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, n) : ''), MOST = 500_000, /** The server takes about four megabytes at once. */ ALL = 3_200_000;
 const read = async (b: Blob): Promise<string> => { const a = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
 /** Whose picture is it? One that comes too late, when he's gone already, belongs to nobody. */ let who = 0;
 const drop = () => { who++; pics = []; badge = undefined; face = undefined; held = undefined; };
@@ -57,7 +57,8 @@ const his = (v: Visit): string[] => [...new Set([v.gave.phone, v.gave.email, ...
 async function left(v: Visit): Promise<void> {
   const mine = { pics, badge, face, held }; drop(); if (!talked(v)) return; let demo: Parcel['demo'];
   try { const l = mine.held && pack(his(v), mine.held); if (l) demo = await seal(mine.face ? { ...l, face: mine.face } : l); } catch (e) { console.warn('after', e); }
-  await lay({ id: v.id, at: Date.now(), visit: v, ...(demo ? { demo } : {}), pics: mine.pics.map(({ kind, data }) => ({ kind, data })), ...(mine.badge ? { badge: mine.badge } : {}) }); await sends();
+  let room = ALL; const l = [...mine.pics].reverse().filter((p) => (room -= p.data.length) > 0).reverse();
+  await lay({ id: v.id, at: Date.now(), visit: v, ...(demo ? { demo } : {}), pics: l.map(({ kind, data }) => ({ kind, data })), ...(mine.badge ? { badge: mine.badge } : {}) }); await sends();
 }
 /** Runs as long as the page is there. */
 export function start(): () => void {
