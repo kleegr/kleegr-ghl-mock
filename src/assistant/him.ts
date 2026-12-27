@@ -12,7 +12,7 @@ import { more } from '@/shows/list';
 import { pick } from '@/shows/pick';
 import { director, useDirector } from '@/director/director';
 import { cueOf } from './along';
-import { facts } from './plan';
+import { facts, ORDERS } from './plan';
 import { learnsSize } from './size';
 import { makesSize } from './fitsize';
 /** He has no time: the short way. */ const HURRY = /\b(?:quick(?:ly)?|fast|short|one minute|a minute|two minutes|a second|in a hurry|in a rush|double[- ]?parked|no time|to the point|the point)\b/i;
@@ -80,7 +80,7 @@ class Him {
   // ── what a finger does ──
   press(): void { Sounds.wake(); this.touched = true; const t = this.t; this.log('pressed'); if (!t) { this.wants ??= ''; return; } if (this.busy) return; if (t.line.on && t.line.paper) { void this.tryVoice(true); return; } if (t.line.on) { if (t.get().state === 'talking') t.cut(); else if (t.line.sleeps) void this.wakes(); return; } void this.hello('press'); }
   write(words: string): void {
-    const w = words.trim(); Sounds.wake(); this.touched = true; if (!w) return; this.used.add(w.toLowerCase()); const t = this.t; if (!t) { this.wants = w; return; } this.step = 0; Sounds.stop();
+    const w = words.trim(); Sounds.wake(); this.touched = true; if (!w) return; this.used.add(w.toLowerCase()); const t = this.t; if (!t) { this.wants = w; return; } this.step = 0; Sounds.stop(); setTimeout(() => { if (this.t === t) this.learns(w); }, 80);
     if (this.busy) { this.wants = w; return; } if (!t.line.on) { void this.hello('press', w); return; } if (t.line.paper && !this.thinks) { void this.local(w); return; }
     if (t.line.sleeps) { t.memory.turns.push({ who: 'he', text: w }); this.trade(w); void this.wakes(); return; } void t.type(w);
   }
@@ -199,10 +199,16 @@ class Him {
   }
   /** What he told goes to the show: what gets built and what's asked hangs on it. And "skip that", "build mine", "go on" happen in the same second. */
   private learnt = 0; private asksFor: { key: string; at: number } | null = null;
-  private learns(): void {
-    const t = this.t!, x = t.times; if (!x.he || x.he === this.learnt || now() - x.he < 350 * this.pace) return; this.learnt = x.he; const w = this.lastHe(), f = facts(t.memory.turns, t.memory.biz), k = director.knows, put = (a: string, b: string) => { if (b && k[a] !== b) { k[a] = b; this.log('knows', { [a]: b }); } };
-    put('team', f.team); put('reach', f.reach.join(', ')); put('hurts', f.hurts.map((h) => h.words).join(' / ')); put('asked', f.asked.join(', ')); for (const [a, b] of Object.entries(learnsSize(w))) put(a, b); if (HURRY.test(w)) put('hurry', 'yes'); put('name', f.name); if (!k.does) put('does', t.memory.does || f.label); const q = this.asksFor; if (q && !k[q.key] && !ASKS_BACK.test(w) && x.he > q.at - 1500 * this.pace && x.he - q.at < 15_000 * this.pace) put(q.key, w.slice(-120)); this.asksFor = null;
-    { const a = useDirector.getState().act, why = !a || a === 'idle' || a === 'hello' ? makesSize(k) : undefined; if (why) { this.log('as big as he is', why); if (!t.line.paper) t.line.know(`[screen] His Kleegr above you became as big as he is this second. Why it looks like this, for one sentence of yours: ${why}`); } }
+  /** He said how big he is, and nobody made it so big yet: it waits for his trade to stand there, and for a show to be over. Never at the moment he asks for a page. */
+  private toSize = false;
+  private sizes(): void {
+    if (!this.toSize || !nowIndustry()) return; const a = useDirector.getState().act; if (a && a !== 'idle' && a !== 'hello') return; this.toSize = false; const why = makesSize(director.knows); if (!why) return;
+    this.log('as big as he is', why); if (!this.t!.line.paper) this.t!.line.know(`[screen] His Kleegr above you became as big as he is this second. Why it looks like this, for one sentence of yours: ${why}`);
+  }
+  /** `wrote`: he wrote or pressed it, so nobody heard him say anything. */ private learns(wrote = ''): void {
+    this.sizes(); const t = this.t!, x = wrote ? { ...t.times, he: now() } : t.times; if (!wrote) { if (!x.he || x.he === this.learnt || now() - x.he < 350 * this.pace) return; this.learnt = x.he; } const w = wrote || this.lastHe(), f = facts(t.memory.turns, t.memory.biz), k = director.knows, put = (a: string, b: string) => { if (b && k[a] !== b) { k[a] = b; this.log('knows', { [a]: b }); if (/^(?:team|people|places|jobs)$/.test(a)) this.toSize = true; } };
+    put('team', f.team); put('reach', f.reach.join(', ')); put('hurts', f.hurts.map((h) => h.words).join(' / ')); put('asked', f.asked.join(', ')); if (!ORDERS.test(w)) for (const [a, b] of Object.entries(learnsSize(w))) put(a, b); if (HURRY.test(w)) put('hurry', 'yes'); put('name', f.name); if (!k.does) put('does', t.memory.does || f.label); const q = this.asksFor; if (q && !k[q.key] && !ORDERS.test(w) && !ASKS_BACK.test(w) && !steers(w, true) && x.he > q.at - 1500 * this.pace && x.he - q.at < 15_000 * this.pace) put(q.key, w.slice(-120)); this.asksFor = null;
+    this.sizes();
     const s = useDirector.getState(), d = steers(w, s.act !== '' && s.act !== 'idle' && s.act !== 'hello', s.name); if (!d) return; this.log('he steers the show', d); if (d === 'skip') director.skip(); else if (d === 'on') director.goes(); else if (d === 'leave') director.leave(); else if (director.act(d) && (d !== 'build' || nowIndustry())) void director.play(d); else return; if (!t.line.paper) t.line.know(`[show] That happens already, the show does it. No word about it and nothing to hand over: the next [show] line comes in a second.`);
   }
   /** He began to talk: a show stands still in the same moment. */ private hears(): void { const s = there().klStage; if (s?.heard) s.heard(); else s?.stop(); Sounds.stop(); }

@@ -56,6 +56,6 @@ export const pieces: Piece[] = [
 ];
 const on = () => { const c = useCanvas.getState(); return c.on && !c.whole ? c : null; }, big = () => on()?.stands.find((x) => x.where === 'big');
 /** Somebody calls, or is called: that's what one sees, whoever started it. */
-useCall.subscribe((s, was) => { if (s.call && s.call.id !== was.call?.id && on() && !/^call/.test(big()?.name ?? '')) void canvas.show('call', { who: s.call.contactId, answered: s.call.by }).catch(() => undefined); });
+useCall.subscribe((s, was) => { if (s.call && s.call.id !== was.call?.id && s.call.id !== 'day_tour' /* the tour rings over the inbox, and stays there */ && on() && !/^call/.test(big()?.name ?? '')) void canvas.show('call', { who: s.call.contactId, answered: s.call.by }).catch(() => undefined); });
 /** A command opened somebody else's talk (somebody new writes): the piece goes along. */
 useLive.subscribe((s, was) => { if (!s.asked || s.asked === was.asked || useCall.getState().call) return; const b = big(), id = s.asked.id; if (!b || !/^(talk|whatsapp|email)$/.test(b.name) || b.args.who === id || useStore.getState().contacts.find((c) => c.id === id) === undefined) return; void canvas.show(b.name, { ...b.args, who: id, words: undefined }).catch(() => undefined); });
