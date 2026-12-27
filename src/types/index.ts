@@ -743,6 +743,8 @@ export interface Product {
   sizes?: { id: ID; name: string; price: number; minutes?: number }[];
   /** A subscription: how often it's paid. Nothing said: every month. */
   every?: 'weekly' | 'monthly' | 'yearly';
+  /** So many free days before the first payment, a fee once at the start, and after how many payments it ends. */
+  trial?: number; setup?: number; times?: number;
   /** No tax goes on it. */
   noTax?: boolean;
 }
@@ -761,13 +763,15 @@ export interface InvoiceLineItem {
   noTax?: boolean;
   /** On a paper to sign: he may choose it, and it counts only once he did (`picked`). */
   pick?: boolean; picked?: boolean;
+  /** Only on the first bill of what repeats: the setup fee. */
+  once?: boolean;
   /** Which of its prices: small, large. */
   sizeId?: ID;
 }
 /** One price paid in parts, each on its own day: percent of it, or dollars. The last one takes what's over. */
 export interface PayPlan { by: 'percent' | 'fixed'; parts: { id: ID; name?: string; share: number; dueAt: string }[] }
 /** How a repeating bill goes on: every second week, so many times, until a day, the card by itself. */
-export interface Repeat { /** Every so many weeks, months, years. */ every?: number; /** The first one goes out then, once somebody pressed Start (`set`). */ from?: string; set?: boolean; until?: string; times?: number; /** Which one of them this is, 1 for the first. */ no?: number; /** So many days before it's due. */ ahead?: number; /** The card on file is charged by itself. */ card?: boolean; /** It came to its end, nobody cancelled it. */ over?: boolean; /** On hold until somebody presses Resume. */ pausedAt?: string }
+export interface Repeat { /** Every so many weeks, months, years. */ every?: number; /** The first one goes out then, once somebody pressed Start (`set`). */ from?: string; set?: boolean; until?: string; times?: number; /** Which one of them this is, 1 for the first. */ no?: number; /** So many days before it's due. */ ahead?: number; /** The card on file is charged by itself. */ card?: boolean; /** It came to its end, nobody cancelled it. */ over?: boolean; /** It began with so many free days, with his card left there. */ trial?: number; /** On hold until somebody presses Resume. */ pausedAt?: string }
 /** What goes on top when it isn't paid so many days after the due date. */
 export interface LateFee { amount: number; percent: boolean; days: number }
 export interface Invoice {

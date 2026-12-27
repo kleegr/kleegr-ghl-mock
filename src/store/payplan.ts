@@ -1,5 +1,5 @@
 /** One bill paid in parts, each on its own day: a deposit, the rest later. Also how a repeating bill goes on: every second week, so many times, until a day, the card by itself. money.ts does it, the pages and the customer's phone read it here. */
-import type { Contact, Estimate, ID, Invoice, InvoiceLineItem, PayPlan } from '@/types';
+import type { Contact, Estimate, ID, Invoice, InvoiceLineItem, PayPlan, Product } from '@/types';
 import { DAY } from '@/data/hours';
 import { cameIn, cut, dueOf } from './money';
 
@@ -43,7 +43,14 @@ export const isLast = (v: Invoice, next: number): boolean => { const r = v.repea
 /** The state of a repeating bill, for its list. */
 export const repeatState = (v: Invoice): 'draft' | 'scheduled' | 'on' | 'paused' | 'over' | 'off' => (v.voidAt || (v.stoppedAt && !v.repeat?.over) ? 'off' : v.repeat?.over ? 'over' : v.repeat?.pausedAt ? 'paused' : v.status === 'draft' ? (v.repeat?.from && v.repeat.set ? 'scheduled' : 'draft') : 'on');
 
+/* ── how a subscription begins ── */
+/** "14 days free, then $40 every month", "$25 setup fee", "12 payments" */
+export const startWords = (p: Pick<Product, 'type' | 'trial' | 'setup' | 'times'>): string[] => (p.type !== 'recurring' ? [] : [p.trial ? `${p.trial} days free` : '', p.setup ? `${p.setup.toLocaleString('en-US', { style: 'currency', currency: 'USD' }).replace(/\.00$/, '')} setup fee` : '', p.times ? `${p.times} payment${p.times === 1 ? '' : 's'}` : ''].filter(Boolean));
+export const SETUP = 'Setup fee';
+/** What he pays on the day he buys it: with free days only the setup fee. */
+export const itemsNow = <T extends object>(p: Pick<Product, 'type' | 'trial' | 'setup'>, line: T): (T | { productId: ID; name: string; qty: number; unitPrice: number; once: true })[] => (p.type !== 'recurring' ? [line] : [...(p.trial ? [] : [line]), ...(p.setup ? [{ productId: '', name: SETUP, qty: 1, unitPrice: p.setup, once: true as const }] : [])]);
+
 /* ── the card on file ── */
 /** Whoever paid by card once has it on file. The number itself stays with the processor. */
-export const cardOnFile = (invoices: Invoice[], contactId?: ID): { last: string; until: string } | undefined => (contactId && invoices.some((v) => v.contactId === contactId && (v.paidBy === 'card' || v.payments?.some((p) => p.how === 'card'))) ? { last: '4242', until: '08/29' } : undefined);
+export const cardOnFile = (invoices: Invoice[], contactId?: ID): { last: string; until: string } | undefined => (contactId && invoices.some((v) => v.contactId === contactId && (v.paidBy === 'card' || !!(v.repeat?.trial && v.link) || v.payments?.some((p) => p.how === 'card'))) ? { last: '4242', until: '08/29' } : undefined);
 export const firstOf = (c?: Pick<Contact, 'firstName' | 'lastName'>) => c?.firstName || c?.lastName || 'there';

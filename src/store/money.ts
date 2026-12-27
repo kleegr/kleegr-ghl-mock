@@ -4,9 +4,9 @@ import { answered, hasProducts, linesOf, sumOf, wordsOf } from '@/modules/paymen
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { commerceSlice, COUPON, orderFrom, stateIn, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 import { billVars, deepDue, fillIn, takenOff } from './moneyDeep';
-import { cardOnFile, isLast, nowDue, planAgain, planDay, repeatState, taxBase } from './payplan';
+import { cardOnFile, isLast, itemsNow, SETUP, nowDue, planAgain, planDay, repeatState, taxBase } from './payplan';
 
-export interface NewInvoice { contactId: ID; items: { name: string; qty?: number; unitPrice: number; productId?: ID; about?: string; photos?: string[]; noTax?: boolean; sizeId?: ID }[]; name?: string; status?: Invoice['status']; dueInDays?: number; jobId?: ID; recurring?: Invoice['recurring']; repeat?: Invoice['repeat']; /** Paid in parts, inside this one bill. */ plan?: PayPlan; part?: Invoice['part']; depositOf?: ID; note?: string; link?: ID; order?: Invoice['order']; /** Nothing said: what Commerce Settings puts on every new one. null = none. */ tax?: Invoice['taxed'] | null }
+export interface NewInvoice { contactId: ID; items: { name: string; qty?: number; unitPrice: number; productId?: ID; about?: string; photos?: string[]; noTax?: boolean; sizeId?: ID; once?: boolean }[]; name?: string; status?: Invoice['status']; dueInDays?: number; jobId?: ID; recurring?: Invoice['recurring']; repeat?: Invoice['repeat']; /** Paid in parts, inside this one bill. */ plan?: PayPlan; part?: Invoice['part']; depositOf?: ID; note?: string; link?: ID; order?: Invoice['order']; /** Nothing said: what Commerce Settings puts on every new one. null = none. */ tax?: Invoice['taxed'] | null }
 /** The name of a service in the middle of a sentence. "Somebody comes and looks" is one, too. */
 const low = (x = '') => (/^(somebody|someone) /i.test(x) ? 'the visit' : /^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x);
 export type SendBy = 'sms' | 'email' | 'whatsapp';
@@ -54,7 +54,7 @@ export interface MoneySlice extends CommerceSlice {
 }
 
 const cents = (n: number) => Math.round(n * 100) / 100;
-export const lines = (items: NewInvoice['items']): InvoiceLineItem[] => items.map((x) => ({ productId: x.productId ?? '', name: x.name, qty: x.qty ?? 1, unitPrice: cents(x.unitPrice), ...(x.about?.trim() ? { about: x.about.trim() } : {}), ...(x.photos?.length ? { photos: x.photos } : {}), ...(x.noTax ? { noTax: true } : {}), ...(x.sizeId ? { sizeId: x.sizeId } : {}) }));
+export const lines = (items: NewInvoice['items']): InvoiceLineItem[] => items.map((x) => ({ productId: x.productId ?? '', name: x.name, qty: x.qty ?? 1, unitPrice: cents(x.unitPrice), ...(x.about?.trim() ? { about: x.about.trim() } : {}), ...(x.photos?.length ? { photos: x.photos } : {}), ...(x.noTax ? { noTax: true } : {}), ...(x.sizeId ? { sizeId: x.sizeId } : {}), ...(x.once ? { once: true } : {}) }));
 export const total = (l: InvoiceLineItem[]) => cents(l.reduce((t, x) => t + x.qty * x.unitPrice, 0));
 const sums = (l: InvoiceLineItem[], tax = 0) => ({ lineItems: l, subtotal: total(l), tax, total: cents(total(l) + tax) });
 export const taxOf = (sum: number, t?: Invoice['taxed'] | null) => (t ? Math.max(0, cents((sum * t.rate) / 100)) : 0);
@@ -206,13 +206,17 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     billAgain: (id) => {
       const v = get().invoices.find((x) => x.id === id); if (!v?.recurring) return undefined; const name = plainName(v), month = new Date().toLocaleDateString('en-US', { month: 'long' });
       const how = get().commerce.repeats;
-      const next = get().addInvoice({ contactId: v.contactId, name: name === v.name ? name : `${name}, ${month}`, items: withoutCoupon(v), recurring: v.recurring, repeat: { ...v.repeat, no: (v.repeat?.no ?? 1) + 1, from: undefined, set: undefined, pausedAt: undefined, over: undefined }, note: v.note, dueInDays: v.repeat?.ahead ?? how.dueDays, tax: v.taxed }); if (v.late || v.tips || v.files || v.fields || v.quiet) get().updateInvoice(next.id, { late: v.late, tips: v.tips, files: v.files, fields: v.fields, quiet: v.quiet }); get().sendInvoice(next.id, { channel: how.by === 'chat' ? undefined : how.by });
+      const next = get().addInvoice({ contactId: v.contactId, name: name === v.name ? name : `${name}, ${month}`, items: withoutCoupon(v).filter((l) => !l.once), recurring: v.recurring, repeat: { ...v.repeat, no: (v.repeat?.no ?? 1) + 1, from: undefined, set: undefined, pausedAt: undefined, over: undefined }, note: v.note, dueInDays: v.repeat?.ahead ?? how.dueDays, tax: v.taxed }); if (v.late || v.tips || v.files || v.fields || v.quiet) get().updateInvoice(next.id, { late: v.late, tips: v.tips, files: v.files, fields: v.fields, quiet: v.quiet }); get().sendInvoice(next.id, { channel: how.by === 'chat' ? undefined : how.by });
       const last = get().invoices.find((x) => x.id === next.id); if (last && isLast(last, nextBill(last))) set((s) => ({ invoices: replace(s.invoices, next.id, { stoppedAt: nowIso(), repeat: { ...last.repeat, over: true } }) })); return next;
     },
     payByLink: (productId, contactId, qty = 1, o) => {
       const p = get().products.find((x) => x.id === productId); if (!p) return undefined;
       const { size, ...rest } = o ?? {}, z = p.sizes?.find((x) => x.id === size) ?? p.sizes?.[0], name = z ? `${p.name}, ${z.name}` : p.name;
-      return get().placeOrder({ contactId, from: 'link', name, items: [{ productId, name, qty, unitPrice: z?.price ?? p.price, sizeId: z?.id }], link: productId, recurring: p.type === 'recurring' ? p.every ?? 'monthly' : undefined, ...rest });
+      const main = { productId, name, qty, unitPrice: z?.price ?? p.price, sizeId: z?.id }, sub = p.type === 'recurring', every = p.every ?? 'monthly', now = itemsNow(p, main);
+      if (sub && p.trial) { // free days first: the bill stands ready, goes out on that day and his card pays it. The setup fee is paid today
+        const v = get().addInvoice({ contactId, name, items: [main], link: productId, recurring: every, dueInDays: 0, repeat: { trial: p.trial, times: p.times, from: new Date(weekday(Date.now() + p.trial * DAY)).toISOString(), set: true } }); return now.length ? get().placeOrder({ contactId, from: 'link', name: `${name}, ${SETUP.toLowerCase()}`, items: now, link: productId, ...rest }) : v;
+      }
+      return get().placeOrder({ contactId, from: 'link', name, items: now, link: productId, recurring: sub ? every : undefined, ...(sub && p.times ? { repeat: { times: p.times } } : {}), ...rest });
     },
     removeInvoice: (id) => set((s) => ({ invoices: s.invoices.filter((v) => v.id !== id), estimates: s.estimates.map((e) => (e.invoiceId === id ? { ...e, status: 'accepted' as const, invoiceId: undefined } : e)), jobs: s.jobs.map((j) => (j.invoiceIds.includes(id) ? { ...j, invoiceIds: j.invoiceIds.filter((x) => x !== id) } : j)) })),
 

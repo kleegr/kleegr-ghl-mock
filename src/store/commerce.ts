@@ -10,7 +10,7 @@ type Item = NewInvoice['items'][number];
 /** How it gets to the customer: picked up ('pickup', or 'pickup:<place>' where there are several), or one of the shipping prices by its id. */
 export type Way = 'pickup' | ID;
 export const isPickup = (w?: Way) => !!w && /^pickup(:|$)/.test(w);
-export interface NewOrder { contactId: ID; items: Item[]; from: OrderFrom; name?: string; link?: ID; recurring?: Invoice['recurring']; /** A coupon's code. */ code?: string; /** A gift card's code: it pays first, the card pays the rest. */ gift?: string; way?: Way; /** Where it goes, for the tax there. */ state?: string }
+export interface NewOrder { contactId: ID; items: Item[]; from: OrderFrom; name?: string; link?: ID; recurring?: Invoice['recurring']; repeat?: Invoice['repeat']; /** A coupon's code. */ code?: string; /** A gift card's code: it pays first, the card pays the rest. */ gift?: string; way?: Way; /** Where it goes, for the tax there. */ state?: string }
 
 export interface CommerceSlice extends DeepSlice {
   commerce: CommerceSettings;
@@ -98,7 +98,7 @@ export function quote(s: { commerce: CommerceSettings; coupons: Coupon[]; giftCa
 const SHOP = 'Order from the shop';
 /** An order is a bill that came by itself: from the shop, over a payment link, or a gift card. */
 export const orderFrom = (v: Pick<Invoice, 'order' | 'link' | 'name'>): OrderFrom | undefined => v.order?.from ?? (v.link ? 'link' : v.name === SHOP ? 'shop' : undefined);
-export const ordersOf = (l: Invoice[]) => l.filter((v) => orderFrom(v));
+export const ordersOf = (l: Invoice[]) => l.filter((v) => orderFrom(v) && !(v.status === 'draft' && v.repeat?.from)); // what begins after free days is an order on the day it's paid
 export const cartSum = (x: { items: InvoiceLineItem[] }) => cents(x.items.reduce((t, l) => t + l.qty * l.unitPrice, 0));
 export const thingsIn = (l: { name: string; qty?: number }[]) => l.map((x) => ((x.qty ?? 1) > 1 ? `${x.qty} x ${x.name}` : x.name)).join(', ');
 const orderName = (l: Item[]) => (l.length > 1 ? `${l[0].name} and ${l.length - 1} more` : l[0]?.name ?? 'Order');
@@ -167,7 +167,7 @@ export const commerceSlice = (set: Set, get: Get): CommerceSlice => {
 
     placeOrder: (x) => {
       const c = get().commerce, sum = x.items.reduce((t, l) => t + (l.qty ?? 1) * l.unitPrice, 0), rate = x.way && !isPickup(x.way) ? c.shipping.rates.find((r) => r.id === x.way) : undefined, ship = rate && { name: `Shipping, ${rate.name}`, unitPrice: shipPrice(rate, shipBase(c, sum)) };
-      const v = get().addInvoice({ contactId: x.contactId, name: x.name ?? orderName(x.items), items: [...x.items, ...(ship ? [ship] : [])], status: 'sent', dueInDays: 0, link: x.link, recurring: x.recurring, ...(x.state && c.taxZones?.length ? { tax: taxNow(c, x.state) ?? null } : {}), order: { from: x.from, way: isPickup(x.way) ? 'pickup' : rate ? 'ship' : undefined, place: placeOf(c, x.way)?.name } });
+      const v = get().addInvoice({ contactId: x.contactId, name: x.name ?? orderName(x.items), items: [...x.items, ...(ship ? [ship] : [])], status: 'sent', dueInDays: 0, link: x.link, recurring: x.recurring, repeat: x.repeat, ...(x.state && c.taxZones?.length ? { tax: taxNow(c, x.state) ?? null } : {}), order: { from: x.from, way: isPickup(x.way) ? 'pickup' : rate ? 'ship' : undefined, place: placeOf(c, x.way)?.name } });
       if (x.code) get().takeCoupon(v.id, x.code); if (x.gift) get().payWithGift(x.gift, v.id); get().payInvoice(v.id, 'card'); const now = bill(v.id) ?? v;
       if (c.notify.thanks && may(x.contactId)) { const is = orderVars(get().contacts.find((y) => y.id === x.contactId), now, get()), own = hisWords(get(), 'thanks', is); get().write(x.contactId, own.words ?? `Hi ${is.first}, thank you! Your order is in: ${is.items}, ${is.amount}. We write you when it's ready.`, { auto: 'Order confirmation', ref: { kind: 'invoice', id: v.id } }); } return now;
     },

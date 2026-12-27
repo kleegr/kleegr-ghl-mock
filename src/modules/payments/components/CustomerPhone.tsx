@@ -10,7 +10,7 @@ import { out } from '@/canvas/home';
 import { BatteryFull, CheckCircle2, CreditCard, Lock, Minus, Plus, Signal, Wifi, X, XCircle } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cameIn, dueOf } from '@/store/money';
-import { nowDue, partsOf, type Part } from '@/store/payplan';
+import { itemsNow, nowDue, partsOf, startWords, type Part } from '@/store/payplan';
 import { priceSeen, quote, ratesTo, shipBase, stateIn, taxNow, taxWords, waysTo, type Way } from '@/store/commerce';
 import { canBuy, fieldsOn, lacks } from '@/store/moneyDeep';
 import { knownAs, usd } from '@/store/base';
@@ -106,13 +106,13 @@ const NoCards = () => { const a = useStore((s) => s.account); return <p classNam
 const NotYet = ({ what }: { what: string }) => <p className="rounded-xl bg-surface-sunken px-4 py-3 text-center text-[13px] leading-[18px] text-ink-muted">This {what} wasn't sent yet. The customer can answer once it is.</p>;
 
 /** The card that's already there, and the second it takes. */
-function CardStep({ amount, name, onPaid, onBack }: { amount: number; name: string; onPaid: () => void; onBack: () => void }) {
+function CardStep({ amount, name, free, onPaid, onBack }: { amount: number; name: string; /** Free days first: what comes after them. */ free?: string; onPaid: () => void; onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (!busy) return; const t = setTimeout(onPaid, 900); return () => clearTimeout(t); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Page foot={<><Press pay tour="payments.phonePayNow" off={busy} onPress={() => setBusy(true)}>{busy ? 'One moment…' : `Pay ${cash(amount)}`}</Press>{!busy && <Press plain tour="payments.phoneBack" onPress={onBack}>Back</Press>}</>}>
+    <Page foot={<><Press pay tour="payments.phonePayNow" off={busy} onPress={() => setBusy(true)}>{busy ? 'One moment…' : amount > 0 ? `Pay ${cash(amount)}` : 'Start'}</Press>{!busy && <Press plain tour="payments.phoneBack" onPress={onBack}>Back</Press>}</>}>
       <Top />
-      <p className="mt-6 text-sm text-ink-gray">You're paying</p><p className="text-3xl font-semibold leading-10 text-ink">{cash(amount)}</p>
+      <p className="mt-6 text-sm text-ink-gray">You're paying</p><p className="text-3xl font-semibold leading-10 text-ink">{cash(amount)}</p>{free && <p className="mt-1 text-sm text-ink-muted">{free}</p>}
       <p className="mb-2 mt-7 text-sm font-medium text-ink">Pay with</p>
       <div className="flex items-center gap-3 rounded-xl border-2 border-brand bg-brand-soft p-4"><span className="grid h-9 w-12 place-items-center rounded-md bg-[#101828] text-white"><CreditCard size={18} /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-ink">Card ending in {CARD.last}</p><p className="truncate text-xs text-ink-gray">{name}, until {CARD.until}</p></div><CheckCircle2 size={20} className="text-brand" /></div>
       <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-gray"><Lock size={12} />The office never sees your card number.</p>
@@ -212,21 +212,21 @@ function CartPage({ id }: { id: ID }) {
 
 function BuyPage({ id }: { id: ID }) {
   const p = useStore((s) => s.products.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), first = contacts[12] ?? contacts[0], [name, setName] = useState(first ? `${first.firstName} ${first.lastName}` : ''), [phone, setPhone] = useState(first?.phone ?? ''), [qty, setQty] = useState(1), [card, setCard] = useState(false), [bill, setBill] = useState<ID>(), [size, setSize] = useState<ID>(), z = p?.sizes?.find((x) => x.id === size) ?? p?.sizes?.[0], cost = z?.price ?? p?.price ?? 0;
-  const v = useStore((s) => s.invoices.find((x) => x.id === bill)), buy = useStore((s) => s.payByLink), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast), words = useStore((s) => s.commerce.link), money = useStore((s) => s.commerce), can = useStore((s) => cardsOn(s.account)), who = knownAs(contacts, name, phone)?.id, most = Math.min(99, canBuy(p)), { q, o, bits, short, nowhere } = useQuote(p ? [{ productId: p.id, name: z ? `${p.name}, ${z.name}` : p.name, qty, unitPrice: cost, sizeId: z?.id }] : [], who);
+  const v = useStore((s) => s.invoices.find((x) => x.id === bill)), buy = useStore((s) => s.payByLink), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast), words = useStore((s) => s.commerce.link), money = useStore((s) => s.commerce), can = useStore((s) => cardsOn(s.account)), who = knownAs(contacts, name, phone)?.id, most = Math.min(99, canBuy(p)), { q, o, bits, short, nowhere } = useQuote(p ? itemsNow(p, { productId: p.id, name: z ? `${p.name}, ${z.name}` : p.name, qty, unitPrice: cost, sizeId: z?.id }) : [], who), free = p?.type === 'recurring' ? p.trial : undefined, begins = p ? startWords(p) : [];
   if (!p) return <Page><Result good={false} title="This page isn't there any more" line="Ask the office." /></Page>;
   const sum = q.due;
   const paid = () => {
     const words = name.trim().split(/\s+/), same = knownAs(contacts, name, phone);
     const c = same ?? addContact({ firstName: words.length > 1 ? words.slice(0, -1).join(' ') : '', lastName: words[words.length - 1], phone, email: '', source: 'Payment link', tags: ['new'] }), made = buy(p.id, c.id, qty, { ...o, size: z?.id });
-    setCard(false); setBill(made?.id); toast({ title: 'Payment came in', description: `${name.trim()} bought ${p.name}, ${cash(made?.total ?? sum)}`, variant: 'success' });
+    setCard(false); setBill(made?.id); toast(made?.status === 'draft' ? { title: 'Free trial started', description: `${name.trim()}, ${p.name}`, variant: 'success' } : { title: 'Payment came in', description: `${name.trim()} bought ${made?.name ?? p.name}, ${cash(made?.total ?? sum)}`, variant: 'success' });
   };
-  if (card) return <Dress><CardStep amount={sum} name={name} onBack={() => setCard(false)} onPaid={paid} /></Dress>;
-  if (v) return <Dress><Page><Top /><Result good title={words.thanks || 'Paid, thank you!'} line={`${v.name}, ${cash(v.total)}`} /><div className="mt-6 space-y-2"><Row a="Receipt" b={v.number} /><Row a="Paid" b={dayTime(v.paidAt ?? v.issuedAt)} /></div><Say id={p.id} contactId={v.contactId} /></Page></Dress>;
+  if (card) return <Dress><CardStep amount={sum} name={name} free={free ? `${cash(cost * qty)} on ${day(Date.now() + free * 864e5)}, unless you cancel before.` : undefined} onBack={() => setCard(false)} onPaid={paid} /></Dress>;
+  if (v) return <Dress><Page><Top /><Result good title={v.status === 'draft' ? 'Your free trial started' : words.thanks || 'Paid, thank you!'} line={v.status === 'draft' ? `${v.name}, ${cash(v.total)} on ${day(v.repeat?.from ?? v.dueAt)}` : `${v.name}, ${cash(v.total)}`} />{v.status !== 'draft' && <div className="mt-6 space-y-2"><Row a="Receipt" b={v.number} /><Row a="Paid" b={dayTime(v.paidAt ?? v.issuedAt)} /></div>}<Say id={p.id} contactId={v.contactId} /></Page></Dress>;
   return (
-    <Dress><Page foot={p.link === false ? <p className="text-center text-sm text-ink-muted">This page is switched off.</p> : short ? <Gone what={p.name} left={short.left} /> : nowhere ? <Far /> : !can && sum > 0 ? <NoCards /> : <Press tour="payments.phoneBuy" off={!name.trim() || !phone.trim()} onPress={() => (sum > 0 ? setCard(true) : paid())}>{sum > 0 ? `${words.button.trim() || 'Buy for'} ${cash(sum)}` : 'Place the order'}</Press>}>
+    <Dress><Page foot={p.link === false ? <p className="text-center text-sm text-ink-muted">This page is switched off.</p> : short ? <Gone what={p.name} left={short.left} /> : nowhere ? <Far /> : !can && sum > 0 ? <NoCards /> : <Press tour="payments.phoneBuy" off={!name.trim() || !phone.trim()} onPress={() => (sum > 0 || free ? setCard(true) : paid())}>{free ? 'Start the free trial' : sum > 0 ? `${words.button.trim() || 'Buy for'} ${cash(sum)}` : 'Place the order'}</Press>}>
       <Top />
       <div className="mt-5 grid h-28 place-items-center rounded-xl text-4xl font-semibold" style={{ background: `${p.color ?? '#155eef'}1a`, color: p.color ?? '#155eef' }}>{p.name[0]}</div>
-      <p className="mt-4 text-lg font-semibold text-ink">{p.name}</p>{p.about && <p className="mt-0.5 text-sm text-ink-muted">{p.about}</p>}<Beside id={p.id} className="mt-1" />
+      <p className="mt-4 text-lg font-semibold text-ink">{p.name}</p>{p.about && <p className="mt-0.5 text-sm text-ink-muted">{p.about}</p>}<Beside id={p.id} className="mt-1" />{begins.length > 0 && <p data-tour="payments.phoneStart" className="mt-2 rounded-xl bg-good-soft px-3.5 py-2.5 text-sm font-medium text-good">{begins.join(', ')}{free ? `. The first ${cash(cost * qty)} on ${day(Date.now() + free * 864e5)}` : ''}.</p>}
       {!!p.sizes?.length && <div className="mt-3 flex flex-wrap gap-2" data-tour="payments.phoneSizes">{p.sizes.map((x) => <button key={x.id} type="button" data-id={x.id} aria-pressed={x.id === z?.id} onClick={() => setSize(x.id)} className={cx('min-h-11 rounded-xl border px-3.5 text-sm font-semibold', x.id === z?.id ? 'border-brand bg-[#f5f8ff] text-brand-link' : 'border-line-strong text-ink')}>{x.name}</button>)}</div>}
       <div className="mt-3 flex items-center justify-between"><p className="text-2xl font-semibold text-ink">{cash(priceSeen(money, cost, o.state))}{p.type === 'recurring' && <span className="text-sm font-normal text-ink-gray"> a {PER[p.every ?? 'monthly']}</span>}{money.prices?.taxed && q.tax > 0 && <span className="block text-13 font-normal text-ink-gray">with the tax in it</span>}</p>{words.qty && <div className="flex items-center rounded-lg border border-line-strong"><button type="button" aria-label="One less" disabled={qty < 2} onClick={() => setQty(qty - 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Minus size={16} /></button><span className="w-6 text-center text-sm font-semibold" aria-label="How many">{qty}</span><button type="button" aria-label="One more" disabled={qty >= most} onClick={() => setQty(qty + 1)} className="grid h-11 w-11 place-items-center disabled:opacity-40"><Plus size={16} /></button></div>}</div>
       <label className="mt-5 block text-sm font-medium text-ink">Your name<input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
