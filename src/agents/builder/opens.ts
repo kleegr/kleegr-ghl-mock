@@ -3,7 +3,7 @@
  * It begins anew only when he turns out to be another business, or a much bigger one, never because of one more sentence.
  */
 import { tradeOf } from '@/assistant/ready';
-import { nowIndustry } from '@/store/industry';
+import { haveTeam, nowIndustry } from '@/store/industry';
 import { openSized, sizedAs, type Told } from '@/store/sized';
 import { useStore } from '@/store/useStore';
 import type { ID, OwnList } from '@/types';
@@ -16,13 +16,15 @@ const NONE = /^\W*(?:hi|hello|hey|yes|no|ok(?:ay)?|nothing|i don'?t know|just lo
 const toldOf = (n: Notes): Told => ({ does: n.trade || n.does, trade: n.does, people: n.size.people, places: n.size.places, jobs: n.size.jobs, runs: n.today.join(', '), said: allOf(n) });
 /** What he is, in one word: when it changes, his Kleegr begins anew. '' = nobody knows yet. */
 export function whoIs(n: Notes): string { const w = n.trade || n.does; if (!w.trim() || (!n.trade && NONE.test(w))) return ''; const { key, size, how } = sizedAs({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); return [key.startsWith('own-') && /^own-\d+$/.test(key) ? n.does.toLowerCase() : key, size, how ?? ''].join('|'); }
-let open = '', at: unknown;
+let open = '', at: unknown, team = 0;
 /** true: it's another Kleegr now, whatever was built stands no more. */
 export function opens(n: Notes): boolean {
-  const who = whoIs(n); if (!who) return false; const v = S().visitor, stands = visitor.get().pieces.some((p) => p.way === 'in' && p.id !== 'inbox' && (p.state === 'stands' || p.state === 'builds')), same = v === at && !!nowIndustry() && (who === open || (stands && who.split('|')[0] === open.split('|')[0])); /* it's being built already, and he only says how many they are: his pages stay */ if (!same) { openSized({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); if (n.size.jobs) onlySo(n.size.jobs); open = who; } at = S().visitor;
+  const who = whoIs(n); if (!who) return false; const v = S().visitor, stands = visitor.get().pieces.some((p) => p.way === 'in' && p.id !== 'inbox' && (p.state === 'stands' || p.state === 'builds')), same = v === at && !!nowIndustry() && (who === open || (stands && who.split('|')[0] === open.split('|')[0])); /* it's being built already, and he only says how many they are: his pages stay */ if (!same) { openSized({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); if (n.size.jobs) onlySo(n.size.jobs); open = who; team = 0; } at = S().visitor;
+  // "not six people, sixteen": as many as he said work there, and nothing starts over
+  const p = n.size.people; if (p && p !== team && !nowIndustry()?.deep) haveTeam(p < 2 ? 1 : p - 1, { names: n.people.flatMap((x) => (x.name ? [x.name] : [])) }); if (p) team = p;
   if (n.name && S().account.name !== n.name) S().setAccount({ name: n.name }); hisPeople(n); return !same;
 }
-/** Nobody stands there any more. */ export const shuts = (): void => { open = ''; at = undefined; };
+/** Nobody stands there any more. */ export const shuts = (): void => { open = ''; at = undefined; team = 0; };
 
 /** "Nine projects": then nine stand there, and not fourteen, with everything that hangs on them. */
 export function onlySo(jobs: number): void {
@@ -33,7 +35,7 @@ export function onlySo(jobs: number): void {
 /** "My secretary Malky": Malky sits there from now on, in the place of whoever does that. */
 function hisPeople(n: Notes): void {
   for (const p of n.people) { if (!p.name) continue; const s = S(), name = p.name.trim(); if (!name || s.users.some((u) => u.name.toLowerCase().split(' ')[0] === name.toLowerCase().split(' ')[0])) continue; const w = (p.role.toLowerCase().match(/[a-z]{4,}/g) ?? []).map((x) => x.replace(/s$/, '')), alike: [RegExp, RegExp][] = [[/secretar|office|front desk|reception/, /office|desk|front/i], [/bookkeep|account|bills?/, /bill|bank|money|book/i], [/manager|foreman|super/, /manager|runs the site|foreman/i], [/driver|deliver/, /driv|van|truck/i], [/sales|seller/, /sales|sell|prices/i]];
-    const free = s.users.filter((u) => !u.isCurrentUser && !n.people.some((q) => q.name && u.name.startsWith(q.name))), u = free.find((x) => w.some((y) => (x.title ?? '').toLowerCase().includes(y))) ?? free.find((x) => alike.some(([r, t]) => r.test(p.role.toLowerCase()) && t.test(x.title ?? ''))); if (u) calls(u.id, u.name, name);
+    const free = s.users.filter((u) => !u.isCurrentUser && !n.people.some((q) => q.name && u.name.startsWith(q.name))), u = free.find((x) => w.some((y) => (x.title ?? '').toLowerCase().includes(y))) ?? free.find((x) => alike.some(([r, t]) => r.test(p.role.toLowerCase()) && t.test(x.title ?? ''))); if (u) calls(u.id, u.name, name); else { const x = free.find((y) => !y.field && y.sees !== 'no-money') ?? free[0]; if (x) { calls(x.id, x.name, name); S().updateStaff(x.id, { title: p.role.replace(/^./, (c) => c.toUpperCase()) }); } }
   }
 }
 /** Everywhere: also where he runs a project or a store. */
