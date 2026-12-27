@@ -10,5 +10,5 @@ import { keep } from './seen';
 export function PartsLayer() {
   const { pathname } = useLocation(), parts = useStore((s) => s.parts), cover = useStore(moneyCovered); standing(pathname);
   useLayoutEffect(() => { keep(pathname, parts, pageWords({ parts }), cover); }, [pathname, parts, cover]);
-  return <style>{'[data-gone]{display:none!important}'}</style>;
+  return <style>{'[data-gone]{display:none!important}html[data-covered] [data-cents]{display:none}'}</style>;
 }

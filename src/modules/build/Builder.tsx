@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, ChevronRight, Columns2, Copy, FileText, GripVertical, Italic, Layers, LayoutGrid, Monitor, PanelTop, Rows3, Search, SlidersHorizontal, Plus, Redo2, Smartphone, Sparkles, Trash2, Underline, Undo2, X } from 'lucide-react';
 import { bitOf, copyBit, dropAt, dropBit, freshRow, MERGE, moveBit, moveRow, newRow, rowOf, setBit, setRow, splitRow, stepBit, type Bit, type BitKind, type Row } from '@/data/bits';
 import { useStore } from '@/store/useStore';
+import { useShell } from '@/components/shell/useShell';
 import { cx } from '@/utils';
 import { AREA, Dots, INPUT, Switch } from '../office/kit';
 import { mail as writeMail } from '../office/write';
@@ -35,20 +36,21 @@ function Write({ value, set, rows = false }: { value: string; set: (v: string) =
 
 const WORDY: BitKind[] = ['text', 'head', 'sub', 'list', 'button'];
 export interface Tab { id: string; label: string; I: React.ElementType; view: ReactNode }
-export function Builder({ rows, put, c, phone, mail, groups, blocks = [], tabs = [], start = 'parts', tour, empty, frame, links, part, bar }: {
+export function Builder({ rows, put, c, phone, mail, groups, blocks = [], tabs = [], start = 'parts', tour, empty, frame, links, part, bar, top }: {
   rows: Row[]; put: (rows: Row[], key?: string) => void; c: Ctx; phone: boolean; mail?: boolean;
   /** The parts at the left, in groups. */ groups: [string, BitKind[]][]; blocks?: { name: string; row: () => Row }[]; tabs?: Tab[]; start?: string; tour: string; empty?: ReactNode;
   /** The paper around it: what stands above and below, how wide. */ frame: (body: ReactNode) => ReactNode;
   /** Where a button can lead here. */ links: [string, string][];
   /** A page is built over the whole window, with the signs in one bar on top, as in the real one: what stands in its middle and at its right, the line under it, how big the page is drawn (0 = as it fits). */ bar?: { mid: ReactNode; right: ReactNode; under?: ReactNode; zoom: number; onZoom?: (now: number) => void };
+  /** An email: what stands in the middle and at the right of the bar with the signs. */ top?: { mid: ReactNode; right: ReactNode };
   /** Ready sections of a page: their name and their settings. */ part?: { name: (b: Bit) => string; knobs: (b: Bit, set: (x: Partial<Bit>, key?: string) => void, all: (f: (l: Row[]) => Row[]) => void) => ReactNode };
 }) {
-  const [pick, setPick] = useState<string | null>(null), [tab, setTab_] = useState(start), [left, setLeft] = useState(true), [right, setRight] = useState(true), [face, setFace] = useState<Face>('general'), [rail, setRail] = useState(''), [look, setLook] = useState(''), paper = useRef<HTMLDivElement>(null), [fits, setFits] = useState(1), setTab = (t: string) => { setTab_(t); setLeft(true); }, [pictures, setPictures] = useState<Bit | null>(null), s = useStore, ctx = useMemo<Ctx>(() => ({ ...c, phone, press: undefined }), [c, phone]);
+  const [pick, setPick] = useState<string | null>(null), [tab, setTab_] = useState(start), [left, setLeft] = useState(() => !(top && useShell.getState().tiny)), [sets, setSets] = useState(false), quiet = useRef(false), [right, setRight] = useState(true), [face, setFace] = useState<Face>('general'), [rail, setRail] = useState(''), [look, setLook] = useState(''), paper = useRef<HTMLDivElement>(null), [fits, setFits] = useState(1), setTab = (t: string) => { setTab_(t); setLeft(true); setSets(false); quiet.current = true; setTimeout(() => { quiet.current = false; }, 0); }, [pictures, setPictures] = useState<Bit | null>(null), s = useStore, ctx = useMemo<Ctx>(() => ({ ...c, phone, press: undefined }), [c, phone]);
   // in a page the piece one works on is orange and its section green, as in the real one
   const RED = bar ? 'bg-[#f97316]' : 'bg-brand', RIM = bar ? 'outline-2 outline-[#f97316]' : 'outline-2 outline-brand', GREEN = bar ? 'bg-[#12a150]' : 'bg-brand', EDGE = bar ? 'outline-2 outline-[#12a150]' : 'outline-2 outline-brand';
   useLayoutEffect(() => { const e = paper.current; if (!bar || !e) return; const f = () => setFits(phone ? 1 : Math.min(1, Math.max(0.3, (e.clientWidth - 32) / 1100))); f(); if (typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(f); o.observe(e); return () => o.disconnect(); }, [!!bar, phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const zoom = bar ? bar.zoom || fits : 1; useEffect(() => bar?.onZoom?.(zoom), [zoom]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (pick) setRight(true); }, [pick]);
+  useEffect(() => { if (pick) setRight(true); if (!quiet.current) setSets(!!pick); }, [pick]);
   const nameOf = (b: Bit) => (b.kind === 'part' && part ? part.name(b) : label(b, mail)), bit = bitOf(rows, pick), row = rowOf(rows, pick), patch = (x: Partial<Bit>, key = '') => bit && put(setBit(rows, bit.id, x), key && `${bit.id}${key}`);
   const add = (h: Held, to: string) => {
     const place = to === 'gap|end' ? `gap|${rows.length}` : to;
@@ -117,6 +119,28 @@ export function Builder({ rows, put, c, phone, mail, groups, blocks = [], tabs =
           </aside>}
         </div>
         <nav aria-label="Where it stands" className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto border-t border-line bg-surface px-3 text-xs font-medium text-ink-strong"><button type="button" onClick={() => setPick(null)} className={cx('flex h-6 items-center gap-1.5 rounded px-1.5', !row && 'bg-ai-soft')}><FileText size={13} />Page</button>{row && <><ChevronRight size={12} className="text-ink-subtle" /><button type="button" onClick={() => setPick(row.id)} className={cx('flex h-6 items-center gap-1.5 whitespace-nowrap rounded px-1.5', !bit && 'bg-[#d3f8df]')}><PanelTop size={13} className="text-[#12a150]" />{row.full ? nameOf(row.cols[0][0]) : row.name || 'Section'}</button></>}{row && !row.full && <><ChevronRight size={12} className="text-ink-subtle" /><span className="flex items-center gap-1.5 whitespace-nowrap px-1.5"><Columns2 size={13} className="text-brand" />{row.cols.length} Column Row</span></>}{bit && row && !row.full && <><ChevronRight size={12} className="text-ink-subtle" /><span className="flex items-center gap-1.5 whitespace-nowrap px-1.5"><LayoutGrid size={13} className="text-[#9e77ed]" />{['1st', '2nd', '3rd', '4th'][ci] ?? `${ci + 1}th`} Column</span></>}{bit && !row?.full && <><ChevronRight size={12} className="text-ink-subtle" /><span className="flex h-6 items-center gap-1.5 whitespace-nowrap rounded bg-[#ffead5] px-1.5 text-[#c4320a]">{nameOf(bit)}</span></>}</nav>
+        {under}
+      </div>
+    );
+  }
+  // an email, as in the real one: the signs in a bar on top, one panel at the left that shows what one adds or the settings of what's picked, and the letter on a gray ground
+  if (top) {
+    const tile = (k: BitKind) => { const I = NAME[k][1], n = NAME[k][0]; return <button key={k} type="button" data-part={k} {...drag.take({ new: k, label: n })} onClick={() => add({ new: k, label: n }, place())} className="flex min-h-[84px] flex-col items-center justify-center gap-2 rounded border border-line bg-surface px-1 text-center text-13 font-medium text-ink-strong hover:border-brand hover:text-brand-link"><I size={24} strokeWidth={1.5} />{n}</button>; };
+    const own = tabs.find((t) => t.id === tab), title = sets && (bit || row) ? (bit ? nameOf(bit) : row!.name || 'Section') : tab === 'parts' || tab === 'rows' ? 'Template elements' : tab === 'layers' ? 'Layers' : own?.label ?? '', AI = own?.id === 'ai' && !(sets && (bit || row));
+    const signs: [string, string, React.ElementType][] = [['parts', 'Add Elements', Plus], ...tabs.filter((t) => t.id === 'ai').map((t): [string, string, React.ElementType] => [t.id, t.label, t.I]), ['layers', 'Layers', Layers], ...tabs.filter((t) => t.id !== 'ai').map((t): [string, string, React.ElementType] => [t.id, t.label, t.I])];
+    return (
+      <div className="flex min-h-0 flex-1 flex-col" data-tour={tour}>
+        <div className="flex h-[41px] shrink-0 items-center gap-1 border-b border-line bg-surface px-3"><span role="group" aria-label="What to add" className="flex flex-1 items-center gap-1">{signs.map(([k, v, I]) => { const on = left && !(sets && pick) && (tab === k || (k === 'parts' && tab === 'rows')); return <button key={k} type="button" aria-label={v} title={v} aria-pressed={on} onClick={() => (on ? setLeft(false) : setTab(k))} className={cx('grid h-8 w-8 place-items-center rounded', on ? (k === 'ai' ? 'bg-ai-soft' : 'bg-surface-behind') : 'hover:bg-surface-sunken', k === 'ai' ? 'text-[#6938ef]' : 'text-ink-strong')}><I size={18} strokeWidth={1.8} /></button>; })}</span><span className="flex items-center gap-2">{top.mid}</span><span className="flex flex-1 items-center justify-end gap-1">{top.right}</span></div>
+        <div className="relative flex min-h-0 flex-1 gap-4 bg-surface-behind p-4">
+          {left && <aside className="absolute inset-y-4 left-4 z-10 flex w-[290px] shrink-0 flex-col rounded-lg bg-surface shadow-pop md:static md:shadow-card xl:w-[333px]" data-tour={`${tour}.parts`}>
+            <div className="flex h-11 shrink-0 items-center gap-1 pl-4 pr-2">{AI && own && <own.I size={15} className="text-[#6938ef]" />}<b className="flex-1 truncate text-15 font-semibold text-ink">{title}</b>{sets && (bit || row) && <button type="button" aria-label="Take it out" title="Delete" onClick={drop} className={cx(ICON, 'hover:!text-bad')}><Trash2 size={15} /></button>}<button type="button" aria-label={sets && pick ? 'Done' : 'Close the panel'} title="Close" onClick={() => { if (sets && pick) setPick(null); else setLeft(false); }} className={ICON}><X size={16} /></button></div>
+            {sets && (bit || row) ? <div className="min-h-0 flex-1 space-y-4 overflow-y-auto border-t border-line p-4" data-tour={`${tour}.look`}>{knobs}</div>
+              : tab === 'parts' || tab === 'rows' ? <><div role="tablist" aria-label="Template elements" className="mx-4 grid shrink-0 grid-cols-2 border-b border-line">{([['parts', 'Elements'], ['rows', 'Layouts']] as const).map(([k, v]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('-mb-px h-9 border-b-2 text-sm font-medium', tab === k ? 'border-brand text-brand-link' : 'border-transparent text-ink-strong')}>{v}</button>)}</div>
+                <div className="min-h-0 flex-1 overflow-y-auto p-4">{tab === 'parts' ? <div className="grid grid-cols-3 gap-2.5">{groups.flatMap(([, l]) => l).map(tile)}</div> : <><div className="grid grid-cols-2 gap-2.5">{LAY.map(([n, k, sh]) => { const r = () => newRow(k, [], { share: sh }); return <button key={n} type="button" {...drag.take({ new: 'row', label: JSON.stringify(r()) })} onClick={() => addRow(r())} className={card}><span className="flex h-6 w-14 gap-1">{(sh ?? Array.from({ length: k }, () => 1)).map((w, i) => <span key={i} className="rounded-sm bg-brand-soft ring-1 ring-brand-line" style={{ flex: w }} />)}</span>{n}</button>; })}</div>{!!blocks.length && <><p className="mb-2 mt-5 text-13 font-semibold text-ink-strong">Ready blocks</p><div className="space-y-2">{blocks.map((b) => <button key={b.name} type="button" onClick={() => addRow(b.row())} className="flex h-11 w-full items-center gap-2 rounded border border-line px-3 text-left text-13 font-medium text-ink-strong hover:border-brand hover:text-brand-link"><Plus size={14} />{b.name}</button>)}</div></>}</>}</div></>
+              : AI ? <div className="flex min-h-0 flex-1 flex-col px-4 pb-3">{own?.view}</div> : <div className="min-h-0 flex-1 overflow-y-auto border-t border-line p-4">{tab === 'layers' && LAYERS}{own?.view}</div>}
+          </aside>}
+          <div ref={paper} className="min-w-0 flex-1 overflow-y-auto rounded-lg" data-build="" data-tour={`${tour}.canvas`} onClick={() => { setPick(null); }}>{frame(canvas)}</div>
+        </div>
         {under}
       </div>
     );

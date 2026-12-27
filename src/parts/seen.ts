@@ -116,7 +116,7 @@ const soon = () => { if (!frame) frame = document.hidden ? (setTimeout(sweep, 0)
 
 /** The page says what holds now. Nothing to do: nothing runs. */
 export function keep(at: string, parts: PartChange[], words: Record<string, string>, cover = false) {
-  screen = at; rules = parts.filter((p) => p.seen); names = words; covered = cover; const busy = cover || rules.length > 0 || Object.keys(names).length > 0;
+  screen = at; rules = parts.filter((p) => p.seen); names = words; covered = cover; document.documentElement.toggleAttribute('data-covered', cover); /* the cents of a card stand by themselves */ const busy = cover || rules.length > 0 || Object.keys(names).length > 0;
   if (busy && !watch) { watch = new MutationObserver(soon); watch.observe(document.body, { childList: true, subtree: true, characterData: true }); }
   if (!busy && watch) { watch.disconnect(); watch = null; }
   if (busy || hidden.size || changed.size || attrs.size) sweep();
