@@ -4,7 +4,7 @@
  */
 export const NOWHERE = 'your town';
 const NAMES: [RegExp, string][] = [
-  [/^(?:retail|e-commerce|own-(?:store|online|hardware-store|grocery|furniture|childrens-clothing|judaica-books|jewelry|toys|optical|pharmacy|lighting|sewing-machines|bikes|flowers|music|phone-computer-repair|bakery))$/, 'Store'], [/^(?:mortgage|accounting|law-firm|real-estate|own-(?:title-company|medical-billing|architect|translator-notary|business-loans|public-adjuster))$/, 'Office'],
+  [/^(?:retail|e-commerce|own-(?:store|online|hardware-store|grocery|furniture|childrens-clothing|ladies-clothing|mens-clothing|shoe-store|judaica-books|jewelry|toys|optical|pharmacy|lighting|sewing-machines|bikes|flowers|music|phone-computer-repair|bakery))$/, 'Store'], [/^(?:mortgage|accounting|law-firm|real-estate|own-(?:title-company|medical-billing|architect|translator-notary|business-loans|public-adjuster))$/, 'Office'],
   [/^(?:insurance|marketing-agency|travel-agency|staffing|own-(?:recruiting|home-care|virtual-assistants))$/, 'Agency'], [/^(?:medical-dental|own-medical-office)$/, 'Practice'], [/^restaurant$/, 'Restaurant'], [/^(?:salon-spa|own-(?:barber|dog-grooming))$/, 'Salon'], [/^(?:auto-repair|own-(?:framing|print-shop|embroidery|tailor|shoe-repair|upholstery|engraving))$/, 'Shop'],
   [/^event-venue$/, 'Hall'], [/^gym$/, 'Gym'], [/^nonprofit$/, 'Organization'], [/^school$/, 'School'], [/^own-day-camp$/, 'Camp'],
 ];

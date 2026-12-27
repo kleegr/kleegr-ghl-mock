@@ -9,6 +9,13 @@ const T = `
 home-services: visit | no heat | We have no heat, it's 58 in here and the baby is up
 electricians: visit | no power | Half the house is dark. Can somebody come today?
 solo-contractor: visit | faucet | Hi, our kitchen faucet drips all night. Can you put in a new one?
+bathrooms: visit | tub out | Hi, our tub leaks into the kitchen. Can you make it a shower?
+kitchens: visit | come and measure | Hi, our kitchen is from the seventies. Can somebody come and measure?
+home-builder: visit | walk the lot | Hi, we bought a lot on Cedar Lane. What does a house with five bedrooms cost?
+knife-sharpening: visit | set of twelve | Hi, I have a butcher store and my knives are always dull. Do you come?
+ladies-clothing: shop | simcha | Hi, do you have the navy dress in a 14? The simcha is {1} | seamstress | Navy dress, size 14
+mens-clothing: shop | two pants | Hi, do you have a black suit in a 40 long? I need it {2} | tailor | Black suit, 40 long
+shoe-store: shop | everyday shoes | Hi, do you have black shoes in a 13 wide? | stock | Black shoes, 13 wide
 appliance-repair: visit | washer or dryer | Hi, our dryer runs and runs, and the towels stay wet. Can somebody come?
 blinds: visit | roller shade | Hi, I need a shade for the kitchen window. Can you measure it and put it up?
 cameras-alarms: visit | four cameras | Hi, I need four cameras in my store. Can you put them up this week? | . | Four cameras for a store

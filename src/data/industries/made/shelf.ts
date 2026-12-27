@@ -6,6 +6,13 @@ import ambulette from './shelf/ambulette';
 import applianceRepair from './shelf/appliance-repair';
 import architect from './shelf/architect';
 import artClasses from './shelf/art-classes';
+import bathrooms from './shelf/bathrooms';
+import homeBuilder from './shelf/home-builder';
+import kitchens from './shelf/kitchens';
+import knifeSharpening from './shelf/knife-sharpening';
+import ladiesClothing from './shelf/ladies-clothing';
+import mensClothing from './shelf/mens-clothing';
+import shoeStore from './shelf/shoe-store';
 import bakery from './shelf/bakery';
 import balloonsBooths from './shelf/balloons-booths';
 import barber from './shelf/barber';
@@ -144,6 +151,7 @@ export const SHELF: Record<string, string> = {
   'swim-lessons': swimLessons, tailor, 'tool-rental': toolRental, towing, toys, 'translator-notary': translatorNotary,
   trees, trucking, tutoring, upholstery, 'used-cars': usedCars, videographer,
   'web-design': webDesign,
+  bathrooms, 'home-builder': homeBuilder, kitchens, 'knife-sharpening': knifeSharpening, 'ladies-clothing': ladiesClothing, 'mens-clothing': mensClothing, 'shoe-store': shoeStore,
   store: anyStore, wholesale: anyWholesale, factory: anyFactory, online: anyOnline, 'service-company': anyService,
  
   architect, 'building-supplies': buildingSupplies, fulfillment, 'glass-mirrors': glassMirrors, ironwork, 'medical-supplies': medicalSupplies, optical, pharmacy, platters, 'title-company': titleCompany, 'vacation-rentals': vacationRentals, 'water-damage': waterDamage,

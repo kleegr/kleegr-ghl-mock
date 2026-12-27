@@ -33,10 +33,11 @@ export const madeOf = (key?: string): Made | undefined => (key?.startsWith('own-
 /** The one that was made out of these very words. */
 export const madeBy = (words: string): Made | undefined => madeOf(heard.get(plain(words)));
 /** A business out of his own words, at once and without anybody's help: his thing, his prices, what goes wrong. The AI makes it better while the talk goes on (assistant/fit.ts). */
-export function madeFrom(said: string): Made { const was = madeBy(said); if (was) return was; const x = putMade(whole({}, said), undefined, said); x.done = false; return x; }
+export function madeFrom(said: string): Made { const was = madeBy(said) ?? shelved(said); if (was) return was; const x = putMade(whole({}, said), undefined, said); x.done = false; return x; }
 
 /** How people say the ones on the shelf. Without the internet the words that only make it likely count too: better a business close to his than a thin one. */
 const words = (name: string, i: 0 | 1) => (SHELF[name].match(/^HEARS: (.+)$/m)?.[1].split('|')[i] ?? '').split(',').map(plain).filter(Boolean);
+/** "Shoe store", word for word one that's written ahead. */ function shelved(said: string): Made | undefined { const w = plain(said).replace(/^(?:i|we) (?:have|own|run) (?:an? )?|^an? /, ''), name = Object.keys(SHELF).find((x) => words(x, 0).includes(w)) ?? Object.keys(SHELF).find((x) => words(x, 1).includes(w)); return name ? madeOf(`own-${name}`) : undefined; }
 for (const name of Object.keys(SHELF)) learn(`own-${name}`, { strong: words(name, 0).join('|') }, true);
 /** What can stand in front of a thing without making another thing out of it: used books are books, hospital beds aren't furniture. */
 const NEUTRAL = /^(?:new|used|old|custom|small|big|large|commercial|residential|kosher|cheap|nice|fancy|luxury|office|home|house|kids|childrens|mens|ladies|womens|wholesale|retail|modern|beautiful|high|end|quality|local|heimish|jewish|all|kinds|of|and|the|full|service|professional|private|mobile|emergency)$/;
@@ -44,6 +45,6 @@ const NEUTRAL = /^(?:new|used|old|custom|small|big|large|commercial|residential|
 export function likely(said: string): Made | undefined {
   if (/\b(polish|rent|supply|buy|refinish|lease|wholesale|manufacture)(s|ing)?\b/i.test(said)) return undefined; const t = ` ${plain(said)} `, h = hear(said), mine = plain(h.thing), kind = kindOf(said); let best = '', len = 0;
   const plainWork = /^(inspections?|repairs?|repairing|rentals?|delivery|deliveries|cleaning|testing|lessons|installations?|classes)$/;
-  for (const name of Object.keys(SHELF)) for (const w of words(name, 1)) { if (w.length <= len || !t.includes(` ${w} `)) continue; if ((/^(teach|person)$/.test(h.verb) && kindOf(SHELF[name].match(/^KIND: (\w+)/m)?.[1] ?? '') !== kind) || (plainWork.test(w) && mine.split(' ').some((x) => !NEUTRAL.test(x)))) continue; if (` ${mine} `.includes(` ${w} `)) { const more = ` ${mine} `.replace(` ${w} `, ' ').split(' ').filter((x) => x && !NEUTRAL.test(x)), all = ` ${[...words(name, 0), ...words(name, 1)].join(' ')} `; if (more.some((x) => !all.includes(` ${x} `)) || kindOf(SHELF[name].match(/^KIND: (\w+)/m)?.[1] ?? '') !== kind) continue; } best = name; len = w.length; }
+  for (const name of Object.keys(SHELF)) for (const w of words(name, 1)) { if (w.length <= len || !t.includes(` ${w} `)) continue; if ((/^(teach|person)$/.test(h.verb) && kindOf(SHELF[name].match(/^KIND: (\w+)/m)?.[1] ?? '') !== kind) || (plainWork.test(w) && mine.split(' ').some((x) => !NEUTRAL.test(x)))) continue; if (/\bclean(?:s|ing|ers?)?\b/i.test(said) && !/clean/.test([...words(name, 0), ...words(name, 1)].join(' '))) continue; if (` ${mine} `.includes(` ${w} `)) { const more = ` ${mine} `.replace(` ${w} `, ' ').split(' ').filter((x) => x && !NEUTRAL.test(x)), all = ` ${[...words(name, 0), ...words(name, 1)].join(' ')} `; if (more.some((x) => !all.includes(` ${x} `)) || kindOf(SHELF[name].match(/^KIND: (\w+)/m)?.[1] ?? '') !== kind) continue; } best = name; len = w.length; }
   return best ? madeOf(`own-${best}`) : undefined;
 }

@@ -10,6 +10,13 @@ art-classes | i One class, to try | Hi, my daughter draws all day long. Do you h
 bakery | s Two-layer cake, 20 people | Hi, I need a cake for Sunday, for twenty people | Gladly. Which flavor, and what should stand on it? | Chocolate, and "Welcome home"
 balloons-booths | o Balloon arch, ten feet | Hi, we're opening our store on Sunday. Can you make us an arch? | Gladly. Which colors, and at what time do you open? | Blue and white, at 11
 barber | i Boy's haircut | Hi, can I bring three boys this week? | Sure. Is afternoon good, and do they come together? | Yes, all three together | Good, I have one after the other for you.
+bathrooms | o Tub out, shower in | Hi, our tub leaks into the kitchen. Can you make it a shower? | We can. Which floor is it on, and what's the address? | Second floor. 14 Maple Lane | We come and look. You get a text with the day and the hour.
+home-builder | o Walk the lot | Hi, we bought a lot. What does a house with five bedrooms cost? | Let's walk it together. Where is it, and do you have a plan already? | On Cedar Lane, next to number 22. No plan yet
+kitchens | o Come and measure | Hi, we want a new kitchen before Pesach. Is there time? | There is, if we measure this month. How long is the kitchen, and what's the address? | About fourteen feet. 22 Cedar Lane
+knife-sharpening | o Butcher, a set of twelve, a week | Hi, my knives are always dull. Do you come to the store? | Every week. How many knives, and where are you? | Twelve. 14 Main Street, in the back
+ladies-clothing | s Dress for a simcha | Hi, do you have the navy dress in a 14? | We do. Should I put it away, and when is the simcha? | Yes please, it's next week
+mens-clothing | s Suit, two pants | Hi, do you have a black suit in a 40 long? | We do. When do you need it, and are the pants for you to shorten or for us? | Next week. You do it, please
+shoe-store | s Everyday shoes | Hi, do you have black shoes in a 13 wide? | We do. Do you come to try them, or should I put them away? | Put them away, I come tomorrow
 bikes | s Tune-up, everything tight | Hi, the brakes on my son's bike don't hold any more | We fix that. When can you bring it, and does it need anything else? | Today. The bell too, please | Good. It's ready tomorrow, and the bill comes to your phone.
 blinds | o Measure at your house | Hi, we need shades for the whole new house | Gladly. How many windows, and what's the address? | Fourteen. 22 Cedar Lane | We come and measure. You get a text with the day and the hour.
 bounce-houses | o Castle, all day | Hi, do you have a castle for Sunday? Twenty children | We do. How old are they, and is it grass or a driveway? | From 4 to 9, on grass
