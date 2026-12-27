@@ -10,6 +10,7 @@ import { answer, onDay, unpaid, waiting } from './ask';
 import { nameOf, type State } from './askRead';
 import { doDeed, readDeed } from './deeds';
 import { choreLine, choreName, EVENTS, happened, reaches, readChore, runChore, type Event } from './more/chores';
+import './more/talk';
 import { JOB_NAME, jobIn, runMore, type MoreJob } from './more/jobs';
 
 type Job = 'review' | 'brief' | 'morning' | 'post' | 'mail' | 'words' | 'chore' | MoreJob;
