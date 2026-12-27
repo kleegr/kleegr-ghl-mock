@@ -26,11 +26,13 @@ export function cleanNotes(v: unknown, said: string): Read {
 const many = (trade: string) => manyOf(trade, true);
 /** "Nine" behind "How many projects?" is no team of nine. */ let notTeam = ''; const NUMBER = /^\W*(?:(?:about|around|maybe|like|we have|just|only|over|more than|almost)\s+)*[\w,-]+(?:\s+(?:hundred|thousand|dozen))?\W*$/i;
 let last = '', stop: AbortController | null = null, timer: ReturnType<typeof setTimeout> | undefined;
+/** How many people, projects and places plainly stand in his words, only what's new. */
+export function sizesIn(w: string, team: string, was: Notes['size'] = {}): Notes['size'] { const s = learnsSize(w), size: Notes['size'] = {}; for (const [k, v] of [['people', team], ['jobs', s.jobs], ['places', s.places]] as const) { const x = v ? Math.round(count(String(v).toLowerCase())) : NaN; if (Number.isFinite(x) && x > 0 && x !== was[k]) size[k] = x; } return size; }
 /** He said something. `trade`: the key of his business when it plainly stands in his words. `team`: how many they are, out of all he said so far (plan.ts). */
 export function noted(words: string, trade = '', team = '', log: (what: string, d?: unknown) => void = () => undefined, /** what it asked him */ asked = visitor.get().asks): void {
   const w = words.trim(); if (!w || w === last) return; last = w; const n = visitor.get().notes, was = n.said[n.said.length - 1];
   if (was?.who === 'he' && w.startsWith(was.text)) was.text = w; else visitor.said('he', w); if (saysNothing(w)) return;
-  if (team && /\bhow many\b/i.test(asked) && !/\bpeople (?:work|do)|\bwork(?:s|ing)? with you\b/i.test(asked) && NUMBER.test(w)) notTeam = team; const s = learnsSize(w), size: Notes['size'] = {}; for (const [k, v] of [['people', team === notTeam ? '' : team], ['jobs', s.jobs], ['places', s.places]] as const) { const x = v ? Math.round(count(String(v).toLowerCase())) : NaN; if (Number.isFinite(x) && x > 0 && x !== n.size[k]) size[k] = x; }
+  if (team && /\bhow many\b/i.test(asked) && !/\bpeople (?:work|do)|\bwork(?:s|ing)? with you\b/i.test(asked) && NUMBER.test(w)) notTeam = team; const size = sizesIn(w, team === notTeam ? '' : team, n.size);
   if (Object.keys(size).length || (trade && trade !== n.trade)) visitor.note({ ...(Object.keys(size).length ? { size } : {}), ...(trade && trade !== n.trade ? { trade, ...(n.does ? {} : { does: w.slice(0, 160) }) } : {}) });
   clearTimeout(timer); timer = setTimeout(() => void reads(log), 450);
 }

@@ -100,7 +100,7 @@ const NOBODY: Notes = { does: '', trade: '', name: '', size: {}, people: [], tod
 const empty = (): Visitor => ({ whole: false, step: 'plays', notes: { ...NOBODY }, rev: 0, profile: null, plan: null, learned: null, pieces: [], ideas: [], demo: null, held: false, asks: '' });
 export const useVisitor = create<Visitor>()(empty);
 const set = useVisitor.setState, get = useVisitor.getState;
-/** Six trucks are no six branches (PLAYED, round 5): places are places only when one of these words was said. */ const PLACE = /\b(?:stores?|shops?|offices?|places?|locations?|branch(?:es)?|build\w*|homes?|houses|hotels?|motels?|restaurants?|clinics?|schools?|warehouses?|show ?rooms?|centers?|stations?|laundromats?|gyms?|salons?|pharmac\w+|super ?markets?|groceries|plants?|factor\w+|halls?|sites?|cities|towns|washes|pools|yeshivas?|camps?|bakeries|shuls?|units|apartments|properties)\b/i;
+/** Six trucks are no six branches (PLAYED, round 5): places are places only when one of these words was said. */ export const PLACE = /\b(?:stores?|shops?|offices?|places?|locations?|branch(?:es)?|build\w*|homes?|houses|hotels?|motels?|restaurants?|clinics?|schools?|warehouses?|show ?rooms?|centers?|stations?|laundromats?|gyms?|salons?|pharmac\w+|super ?markets?|groceries|plants?|factor\w+|halls?|sites?|cities|towns|washes|pools|yeshivas?|camps?|bakeries|shuls?|units|apartments|properties)\b/i;
 /** "I am from Rosen Builders", "my name is Moshe": who he is, and nobody's headache. */ const WHO = /^\W*(?:(?:hi|hello|so|well|um+|uh+)[, ]+)*(?:(?:i'?m|i am|we'?re|we are|this is|it'?s) (?:from|with|here (?:from|with)) (?!.*\b(?:never|nobody|always|don'?t|can'?t|problem|headache|late|lost|too)\b)|my name(?:'s| is)\b)/i;
 
 export const visitor = {

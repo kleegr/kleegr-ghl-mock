@@ -10,7 +10,8 @@ import { haveTeam, hisWay, nowIndustry } from '@/store/industry';
 import { openSized, sizedAs, type Told } from '@/store/sized';
 import { useStore } from '@/store/useStore';
 import type { ID, OwnList } from '@/types';
-import { visitor, type Notes } from '../index';
+import { nameSaid } from '@/data/named';
+import { PLACE, visitor, type Notes } from '../index';
 import { allOf } from './decide';
 import { plain, plainAgain } from './plain';
 
@@ -20,17 +21,20 @@ const NONE = /^\W*(?:hi|hello|hey|yes|no|ok(?:ay)?|nothing|i don'?t know|just lo
 const toldOf = (n: Notes): Told => ({ does: n.trade || n.does, trade: n.does, people: n.size.people, places: n.size.places, jobs: n.size.jobs, runs: n.today.join(', '), said: allOf(n) });
 /** What he is, in one word: when it changes, his Kleegr begins anew. '' = nobody knows yet. */
 export function whoIs(n: Notes): string { const w = n.trade || n.does; if (!w.trim() || (!n.trade && NONE.test(w))) return ''; const { key, size, how } = sizedAs({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); /* made out of his own words: the same thing said another way is the same business ('four shoe stores', 'stores, sells shoes') */ const made = /^own-\d+$/.test(key) ? madeOf(key)?.industry.label.toLowerCase() : undefined; return [made ?? key, size, how ?? '', /* six stores and not the four that stood there before he said it */ size === 'big' ? n.size.places ?? '' : '', size === 'big' ? n.size.jobs ?? '' : ''].join('|'); }
-let open = '', at: unknown, team = 0;
+let open = '', at: unknown, team = 0, early = false;
 /** true: it's another Kleegr now, whatever was built stands no more. */
 export function opens(n: Notes): boolean {
   const who = whoIs(n); if (!who) return false; const v = S().visitor, stands = visitor.get().pieces.some((p) => p.way === 'in' && p.id !== 'inbox' && (p.state === 'stands' || p.state === 'builds')), same = v === at && !!nowIndustry() && (who === open || (stands && who.split('|')[0] === open.split('|')[0])); /* it's being built already, and he only says how many they are: his pages stay */ if (!same) { const told = { ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }; openSized({ ...told, name: n.name || generalName(sizedAs(told).key, { ...n.size, said: n.does }), town: NOWHERE }); if (n.size.jobs) onlySo(n.size.jobs); plays(n.does); open = who; team = 0; plainAgain(); } at = S().visitor; plain(`${allOf(n)} ${n.does}`);
   // "not six people, sixteen": as many as he said work there, and nothing starts over
   const p = n.size.people; if (p && p !== team && !nowIndustry()?.deep) haveTeam(p < 2 ? 1 : p - 1, { names: n.people.flatMap((x) => (x.name ? [x.name] : [])) }); if (p) team = p;
-  if (n.name && S().account.name !== n.name) S().setAccount({ name: n.name }); hisPeople(n); return !same;
+  if (n.name && S().account.name !== n.name) S().setAccount({ name: n.name }); hisPeople(n); const new_ = !same || early; early = false; return new_;
 }
 hisWay.opens = (key) => !!open && at === S().visitor && nowIndustry()?.key === key;
 hisWay.again = () => { const v = visitor.get(); if (/^(?:asks|talks)$/.test(v.step) && !v.pieces.some((p) => p.state === 'stands' || p.state === 'builds')) { open = ''; opens(v.notes); } };
-/** Nobody stands there any more. */ export const shuts = (): void => { open = ''; at = undefined; team = 0; plainAgain(); };
+/** The one who talks heard his trade: it opens right here, out of the same words the notes get a moment later, so they open nothing any more. What's built on it begins with the notes, like always. */
+hisWay.comes = (key, said, size) => { if (!goes_ || hisWay.opens(key)) return; const v = visitor.get(), n = v.notes, w = said.trim(), t = n.said[n.said.length - 1]; opens({ ...n, trade: key, does: n.does || w.slice(0, 160), name: nameSaid(w, v.asks, n.name) || n.name, size: { ...n.size, ...(size.places && !PLACE.test(`${allOf(n)} ${w}`) ? { ...size, places: undefined, ...(n.size.jobs || size.jobs ? {} : { jobs: size.places }) } : size) }, said: t?.who === 'he' && t.text === w ? n.said : [...n.said, { who: 'he', text: w }] }); early = true; };
+/** The builder is there (index.ts). */ let goes_ = false; export const goesOn = (on: boolean): void => { goes_ = on; };
+/** Nobody stands there any more. */ export const shuts = (): void => { early = false; open = ''; at = undefined; team = 0; plainAgain(); };
 
 /** "Nine projects": then nine stand there, and not fourteen, with everything that hangs on them. */
 export function onlySo(jobs: number): void {

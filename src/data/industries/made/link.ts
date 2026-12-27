@@ -2,6 +2,7 @@
  * His own link or the name over his door, and what can be read out of it here, without asking anybody: "monseyglass.com" is Monsey Glass, and they do glass. Nothing goes out of this
  * room: no page is opened, nobody is asked about him. `door` keeps the name over the door as long as he stands here, so every way that opens his business puts it on.
  */
+import { behindIt } from '../../named';
 import { PEOPLE, TOWNS } from '../../people';
 import { SHELF } from './shelf';
 import { single } from './thing';
@@ -34,7 +35,7 @@ export function ownOf(said: string): Own | undefined {
     const w = [...loud.map((x) => x.toLowerCase()), ...m[1].toLowerCase().split('-').flatMap(cut)].filter((x, i, a) => !(i && i === a.length - 1 && /^(inc|llc|corp|ltd)$/.test(x))); return { name: w.map((x, i) => up(!NAMES.has(x) && !THINGS.has(x) && x.endsWith('s') && NAMES.has(x.slice(0, -1)) ? `${x.slice(0, -1)}'s` : x, i)).join(' '), does: does(w), link: `${loud.join('')}${m[1]}.${m[2]}`.toLowerCase() };
   }
   const END = `["”]?(?:[,.!?]|\\s+(?:and we|and i|we do|we|i)\\b|$)`, c = (t.match(new RegExp(`\\b(?:called|named|name is)\\s+["“]?([a-z0-9][a-z0-9'&.\\- ]{2,40}?)${END}`, 'i')) ?? /* "my company is Weiss Doors": written like a name, or it's only what he does */ t.match(new RegExp(`\\b(?:[Bb]usiness|[Cc]ompany|[Ss]tore|[Ss]hop|[Oo]ffice|[Ww]e are|[Ww]e're|[Ff]rom)(?:'s| is)? ["“]?([A-Z0-9][\\w'&.-]*(?: (?:[A-Z0-9&][\\w'&.-]*|and|of|the|by|&)){1,5}?)${END}`)))?.[1], firm = /(?:\b(?:llc|inc|corp|ltd|and sons|bros|brothers|enterprises)|& ?sons)\b/i.test(t) && t.split(' ').length < 7 && !/^(i|we|my|our)\b/i.test(t), titled = /^[A-Z0-9][\w'&.-]*(?: (?:[A-Z0-9&][\w'&.-]*|and|of|the|by|&)){1,5}$/.test(t.replace(/[.!]$/, '')) && !/^(I|I'm|We|My|Our|Hi|Yes|No|Show|Free|Something|What|How)\b/.test(t);
-  const name = (c ?? (firm || titled ? t : '')).replace(/[,.]?\s*\b(?:llc|inc|corp|ltd)\b\.?/gi, '').replace(/[.,!?]+$/, '').trim(), w = name.split(/[\s&]+/).map((x) => x.toLowerCase().replace(/[^a-z0-9']/g, '')).filter(Boolean); if (!w.length || w.length > 6) return undefined;
+  const c_ = c || firm || titled ? '' : behindIt(t); if (c_) return { name: c_, does: '' }; /* what he does stands in front of it */ const name = (c ?? (firm || titled ? t : '')).replace(/[,.]?\s*\b(?:llc|inc|corp|ltd)\b\.?/gi, '').replace(/[.,!?]+$/, '').trim(), w = name.split(/[\s&]+/).map((x) => x.toLowerCase().replace(/[^a-z0-9']/g, '')).filter(Boolean); if (!w.length || w.length > 6) return undefined;
   const d = does(w), W = known(); if (!c && !firm && (!d || w.every((x) => SMALL.test(x) || THINGS.has(x) || (!PLAIN.has(x) && W.has(x) && !NAMES.has(x))) || (w.length === 2 && NAMES.has(w[0]) && w[0] !== 'simcha'))) return undefined; /* "Kitchens and Baths" is what he does, "Joel Stone" is himself */ if (c && /^(a|an|the|it|that|this|him|me|you|us|them)$/i.test(name)) return undefined; if (w.length === 1 && NAMES.has(w[0])) return undefined;
   return { name: /[A-Z]/.test(name) ? name : name.split(' ').map((x, i) => up(x.toLowerCase(), i)).join(' '), does: d };
 }
