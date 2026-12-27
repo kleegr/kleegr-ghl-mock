@@ -15,6 +15,7 @@ import { justCame } from './comes';
 import { lookAt, stands, usePlay } from './play';
 import { hearSteps, stageNamed, staffNamed } from './understand';
 import { inWords, plain } from './words';
+import { condsOf, lateOf, startFrom } from './outline';
 
 const str = (v: unknown, n = 400) => String(v ?? '').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/\s+/g, ' ').trim().slice(0, n), cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s), low = (s: string) => (/^[A-Z][a-z' ]/.test(s) && !/^I\b/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const id = (() => { let n = 0; return () => `st_w${Date.now().toString(36)}_${n++}`; })(), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -28,8 +29,8 @@ const TALKS = new Set<StepKind>(['sms', 'email', 'whatsapp']), BY: Partial<Recor
 
 function box(o: Record<string, unknown>): Step[] {
   if (o.if !== undefined) {
-    const raw = o.if as unknown, own: Partial<Cond> | undefined = typeof raw === 'object' && raw ? (raw as Cond) : undefined, words = str(own ? (raw as { words?: string }).words : raw, 120).replace(/^if\s+/i, '').replace(/[.?]+$/, ''), read = own?.of ? (own as Cond) : testOf(words)?.test, test: Cond = read && read.of && read.of !== 'custom' ? read : { of: 'custom', value: words };
-    return [{ id: id(), kind: 'if', label: cap(words) || STEP_LABEL.if, test, yes: boxes(o.yes ?? o.then), no: boxes(o.no ?? o.else ?? o.otherwise) }];
+    const raw = o.if as unknown, own: Partial<Cond> | undefined = typeof raw === 'object' && raw ? (raw as Cond) : undefined, words = str(own ? (raw as { words?: string }).words : raw, 120).replace(/^if\s+/i, '').replace(/[.?]+$/, ''), seen = own?.of ? (own as Cond) : testOf(words)?.test, late = own?.of ? undefined : lateOf(words), more = seen && seen.of !== 'custom' ? undefined : condsOf(words), read = late?.cond ?? (seen && seen.of !== 'custom' ? seen : more?.conds[0]?.of === 'ai' ? seen ?? more.conds[0] : more?.conds[0]), test: Cond = read && read.of && read.of !== 'custom' ? read : { of: 'custom', value: words };
+    return [...(late ? [late.wait] : []), { id: id(), kind: 'if', label: cap(words) || STEP_LABEL.if, test, ...(!late && more && read === more.conds[0] && more.conds.length > 1 ? { tests: more.conds.slice(1), any: more.any } : {}), yes: boxes(o.yes ?? o.then), no: boxes(o.no ?? o.else ?? o.otherwise) }];
   }
   if (o.wait !== undefined) { const w = str(o.wait, 60), m = Number(w) || minutesIn(w) || 1440, answer = !!o.answer || /answer|repl|until/i.test(w); return [{ id: id(), kind: answer ? 'wait.reply' : 'wait', label: STEP_LABEL[answer ? 'wait.reply' : 'wait'], minutes: Math.max(1, Math.round(Math.min(m, 1_100_000))), ...(o.before ? { before: true } : {}) }]; }
   const deed = str(o.do ?? o.kind, 20).toLowerCase().replace(/[^a-z]/g, ''), kind = DO[deed], words = str(o.words ?? o.text ?? o.say), whom = str(o.who ?? o.to, 40).replace(/^(?:to )?(?:my |the |a )/i, ''), me = isMe(str(o.who ?? o.to, 40)), who = whom && !(/^owners?$/i.test(whom) && !me) ? staffNamed(whom) : undefined; if (!kind && /shift|worker|next|replace/i.test(str(o.do, 40)) && !/off/i.test(str(o.do, 40))) return [{ id: id(), kind: 'sms', label: STEP_LABEL.sms, name: 'Text the next one who is free', who: 'Tag: Free', text: words || 'Somebody can\'t come today. Can you take it? Write yes.' }];
@@ -52,14 +53,18 @@ const PAYS = /\b(?:sub|subs|subcontractors?|suppliers?|vendors?|workers?|drivers
 const each = (l: Step[], f: (x: Step) => Step): Step[] => l.map((x) => { const y = f(x); return y.kind === 'if' ? { ...y, yes: each(y.yes ?? [], f), no: each(y.no ?? [], f) } : y; });
 /** The evening before, and a day to wait for an answer: then he has been there already. */
 const inTime = (l: Step[], t: Trigger): Step[] => { const m = t.minutes ?? 0; if (t.kind !== 'appointment.before' || !m) return l; const w = l.filter((x) => x.kind.startsWith('wait')), sum = w.reduce((n, x) => n + (x.minutes ?? 0), 0); return sum < m ? l : l.map((x) => (x.kind.startsWith('wait') ? { ...x, minutes: Math.max(30, Math.min(x.minutes ?? 60, Math.round(m / (w.length * 5 + 1) / 30) * 30)) } : x)); };
-const boxes = (v: unknown): Step[] => list(v).slice(0, 14).flatMap((x) => (typeof x === 'string' ? hearSteps([x], []) : x && typeof x === 'object' ? box(x as Record<string, unknown>) : []));
+/** He wrote the wait himself, and the question brings one too: one is enough. */
+const once = (l: Step[]): Step[] => l.filter((x, i) => !(x.kind.startsWith('wait') && l[i - 1]?.kind.startsWith('wait') && l[i + 1]?.kind === 'if' && x.minutes === l[i - 1].minutes));
+const boxes = (v: unknown): Step[] => once(list(v).slice(0, 14).flatMap((x) => (typeof x === 'string' ? hearSteps([x], []) : x && typeof x === 'object' ? box(x as Record<string, unknown>) : [])));
 
 const KINDS = new Set<string>(TRIGGERS.map((t) => t.kind)), LATE = /^(?:appointment\.before|invoice\.overdue|deal\.still|list\.date|birthday)$/;
 /** What starts it. A thing nobody can see from here (rain, a check that bounced) starts with a tag that somebody puts on. */
 function start(a: Args): { t: Trigger; blind: boolean } {
   const when = cap(str(a.when, 120).replace(/^(?:when(?:ever)?|if|as soon as|once)\s+/i, '').replace(/\.+$/, '')), s = str(a.start, 40), own = KINDS.has(s) ? (s as TriggerKind) : startOf(when)?.kind, phone = /\bcalls?\b|\bphone\b|\brings?\b/i.test(when) && !/\b(?:nobody|no one|missed|not) \b/i.test(when);
   const kind: TriggerKind = own && !(own === 'call.missed' && phone && !KINDS.has(s)) ? own : phone ? 'ivr' : 'tag.added', m = Number(a.minutes) || minutesIn(when), only = str(a.only, 60) || (kind === 'tag.added' ? when : ''), stage = kind === 'deal.stage' && only ? stageNamed(only) : undefined;
-  return { t: { id: id(), kind, label: when || 'Something happens', ...(LATE.test(kind) ? { minutes: m ?? 1440 } : {}), ...(kind === 'deal.stage' ? (stage ? { only: stage } : {}) : only ? { only } : {}) }, blind: kind === 'tag.added' && !/\btag/i.test(when) };
+  // "on Tuesday", "over 10,000": not only in its name, it really starts only then
+  const only1 = kind === 'tag.added' || kind === 'clock' ? [] : startFrom(when, []).conds.filter((c) => c.of !== 'ai' && !(c.of === 'amount' && LATE.test(kind)));
+  return { t: { id: id(), kind, ...(only1.length ? { filters: only1 } : {}), label: when || 'Something happens', ...(LATE.test(kind) ? { minutes: m ?? 1440 } : {}), ...(kind === 'deal.stage' ? (stage ? { only: stage } : {}) : only ? { only } : {}) }, blind: kind === 'tag.added' && !/\btag/i.test(when) };
 }
 
 const same = (a: Step, b: Step) => a.kind === b.kind && (a.text ?? '') === (b.text ?? '') && a.label === b.label && a.userId === b.userId && a.minutes === b.minutes && a.who === b.who && a.name === b.name;
