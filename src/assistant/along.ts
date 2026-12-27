@@ -39,12 +39,13 @@ export function talkOfPlan(parts: Part[], knows: Record<string, string>): Talk {
 /** Behind the last part. */
 export const talkOfEnd = (parts: Part[], knows: Record<string, string>): Talk => ({ first: `That's it! That's ${knows.name || 'your own Kleegr'}, and it's all one thing now.`, names: parts.map(calledOf), means: 'And everything knows everything.', joke: `${(MANY[parts.length] ?? String(parts.length)).replace(/^./, (x) => x.toUpperCase())} parts, and I didn't even stop for coffee.` });
 
+/** No comma left standing where something was too long, or empty. */ const whole = (l: string[]) => l.map((x) => x.replace(/[,;:\s]+$/, ''));
 /** As it stands there when nobody hears it, and what the voice gets it out of. */
-const lineOf = (t: Talk, from: number) => { const l = t.names.slice(from); return [from ? '' : t.first, l.length ? `${l.map((x) => (/[.?!]$/.test(x) ? x : `${x}.`)).join(' ')}` : '', t.means].filter(Boolean).join(' '); };
+const lineOf = (t: Talk, from: number) => { const l = whole(t.names.slice(from)); return [from ? '' : t.first, l.length ? `${l.map((x) => (/[.?!]$/.test(x) ? x : `${x}.`)).join(' ')}` : '', t.means].filter(Boolean).join(' '); };
 const known = new Map<string, { t: Talk; from: number }>();
 /** The cue for the voice, when this line is one of these talks (him.tells asks). */
 export function cueOf(line: string): { cue: string; words: number } | undefined {
-  const k = known.get(line); if (!k) return undefined; const { t, from } = k, names = t.names.slice(from);
+  const k = known.get(line); if (!k) return undefined; const { t, from } = k, names = whole(t.names.slice(from));
   return { words: line.split(/\s+/).length, cue: `[show] You build this right now, and you talk the whole time until it stands: ${names.length + (from ? 2 : 4)} short sentences, one right behind the other, happy, no pause and no question, like somebody who loves his work and explains it while his hands do it. ${from ? 'He talked in the middle of it and has his answer: lead back with three or four natural words that hang on what you two just said, and go on with what is still missing.' : `First what comes and why: "${t.first}"`} Then each of these by exactly this name and in this order, a few words of yours to each, it drops in the moment you say it: ${names.map((x) => `"${x}"`).join(', ')}. Then what it's worth to him: "${t.means}"${t.joke ? ` Only if it fits right now, dry and quick: "${t.joke}"` : ''}` };
 }
 const bare = (t: string) => t.toLowerCase().replace(/[\u2019`]/g, '\'').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ');
