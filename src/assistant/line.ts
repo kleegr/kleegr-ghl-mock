@@ -47,7 +47,7 @@ export class LiveLine implements Line {
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
     pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); if (!how.ear) Ear.mouth(out.srcObject as MediaStream); };
     this.ear.getAudioTracks().forEach((t) => pc.addTrack(t, this.ear!));
-    const dc = (this.dc = pc.createDataChannel('oai-events')), gone = () => { if (this.on && this.pc === pc) this.lost('net'); }, started = new Promise<string>((ok) => { dc.onmessage = (e) => { try { this.take(JSON.parse(e.data as string) as Any, ok); } catch { /* not for us */ } }; });
+    const dc = (this.dc = pc.createDataChannel('oai-events')), gone = () => { if (this.on && this.pc === pc) this.lost('net'); }, started = new Promise<string>((ok) => { /* standing by, OpenAI's page doesn't say that `session.started` comes before the first word. The channel is open: then he's there, and nobody waits for him in vain */ dc.onopen = () => { if (this.standsBy) setTimeout(() => { if (this.pc === pc && !this.on) { this.sleeps = this.standsBy; ok(''); } }, 1500); }; dc.onmessage = (e) => { try { this.take(JSON.parse(e.data as string) as Any, ok); } catch { /* not for us */ } }; });
     dc.onclose = () => { trace('state', 'channel closed'); gone(); }; pc.oniceconnectionstatechange = () => trace('state', `ice ${pc.iceConnectionState}`); pc.onconnectionstatechange = () => { trace('state', pc.connectionState); if (/failed|closed/.test(pc.connectionState)) gone(); else if (pc.connectionState === 'disconnected') setTimeout(() => { if (pc.connectionState !== 'connected') gone(); }, 3000); };
     try {
       await pc.setLocalDescription(await pc.createOffer()); if (pc.iceGatheringState !== 'complete') await within(new Promise<void>((r) => pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && r())), 2500, undefined);
@@ -61,6 +61,7 @@ export class LiveLine implements Line {
   }
   private take(e: Any, ok: (why: string) => void) {
     const t = e.type as string, ev = this.ev!; trace('< ' + t, e.delta ?? e.usage ?? e.error ?? (e.delegation as Any)?.id);
+    /* it hears or talks: then it's awake, also when nobody said so (standby can be refused, and then it never slept) */ if (this.sleeps && /^session\.(?:input_transcript|output_transcript)\.delta$|^session\.delegation\.created$/.test(t)) this.sleeps = false;
     if (t === 'session.input_transcript.delta') ev.heard(String(e.delta || '')); else if (t === 'session.output_transcript.delta') ev.spoken(String(e.delta || ''));
     else if (t === 'session.delegation.created') ev.hand(String((e.delegation as Any)?.id || ''));
     else if (t === 'session.started') { this.sleeps = this.standsBy; ok(''); } else if (t === 'session.paused') this.sleeps = true; else if (t === 'session.resumed') this.sleeps = false;
