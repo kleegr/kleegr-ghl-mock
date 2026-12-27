@@ -5,6 +5,7 @@
  */
 import type { ID, Run, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import type { PlanStep } from './business';
+import { condWords } from './conds';
 import { DAY, MIN, nextOpen, overRest } from './hours';
 import { MORE_LABEL, moreInWords } from './moreSteps';
 import { isMore, STARTS, startInWords } from './starts';
@@ -174,7 +175,12 @@ export const allSteps = (l: Step[] = []): Step[] => l.flatMap((s) => [s, ...allS
 /** Changes a list of steps anywhere in the tree. */
 export const mapSteps = (l: Step[], f: (s: Step) => Step | Step[] | null): Step[] =>
   l.flatMap((s) => { const r = f({ ...s, ...(s.yes ? { yes: mapSteps(s.yes, f) } : {}), ...(s.no ? { no: mapSteps(s.no, f) } : {}) }); return r === null ? [] : r; });
+/** What a wait waits for, the everyday ones. (testLabel in spoken.ts says it too, but that file reads this one.) */
+const WAITS: Partial<Record<string, [string, string]>> = { answered: ['the customer answered', "the customer didn't answer"], paid: ["it's paid", "it isn't paid"], booked: ['the customer booked', "the customer didn't book"], signed: ["it's signed", "it isn't signed"], us: ['one of us wrote back', 'nobody of us wrote back'], done: ["it's done", "it isn't done"], new: ["it's a new customer", 'the customer was here before'], closed: ["we're closed", "we're open"], stars: ['the stars are in', 'there are no stars yet'] };
 export const stepLine = (s: Step): string => {
+  if (s.kind === 'wait' && s.test) return `Wait until: ${[s.test, ...(s.tests ?? [])].map((t) => condWords(t) ?? WAITS[t.of]?.[t.not ? 1 : 0] ?? `${t.value ?? ''}`).join(s.any ? ' or ' : ' and ')}${s.minutes ? `, at most ${spell(s.minutes)}` : ''}`;
+  if (s.kind === 'wait' && s.until) return `Wait until ${new Date(s.until).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+  if (s.kind === 'wait' && s.after) return `Wait until ${spell(s.minutes ?? 1440)} after the appointment`;
   if (s.kind === 'wait') return s.before ? `Wait until ${spell(s.minutes ?? 1440)} before the appointment` : `Wait ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'wait.reply') return `Wait for an answer, up to ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'if') return s.label;

@@ -3,6 +3,7 @@ import { BarChart3, Check, Copy, CopyPlus, Move, MoveDown, Pause, Play, Plus, St
 import type { Step, Trigger, User } from '@/types';
 import { cx } from '@/utils';
 import { KindIcon } from '../kinds';
+import { condsLine } from '../branches';
 import { H, TRIGGER_H, W, type Box } from '../layout';
 import { Dots } from '../shared';
 import { boxWords, plain, triggerKind, triggerLine, upper } from '../words';
@@ -34,7 +35,7 @@ export const StepBox = memo(function StepBox({ box, step, users, on, glow, deeds
 });
 
 export function TriggerBox({ box, trigger, on, came, glow, onPick, onCopy, onRemove, onStats }: { box: Box; trigger: Trigger; on: boolean; came: number; glow: Glow; onPick: () => void; onCopy: () => void; onRemove: () => void; onStats: () => void }) {
-  const kind = triggerKind(trigger), narrow = !!(trigger.only || trigger.says || trigger.closed || trigger.who), line = narrow || trigger.minutes ? upper(trigger.label) || triggerLine(trigger) : 'No filters applied';
+  const kind = triggerKind(trigger), narrow = !!(trigger.only || trigger.says || trigger.closed || trigger.who), more = trigger.filters?.length ? condsLine(trigger.filters, trigger.any) : '', line = [narrow || trigger.minutes ? upper(trigger.label) || triggerLine(trigger) : '', more].filter(Boolean).join('. ') || 'No filters applied';
   return (
     <div className="absolute transition-[left,top] duration-200 [&:has([role=menu])]:z-30" style={{ left: box.x, top: box.y, width: W, height: TRIGGER_H }}>
       <div role="button" tabIndex={0} data-id={trigger.id} data-tour="automations.triggerNode" aria-label={`Starts when: ${trigger.label}`} aria-pressed={on} onClick={onPick} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick(); } }}

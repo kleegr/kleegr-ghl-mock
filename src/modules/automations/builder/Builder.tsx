@@ -10,7 +10,7 @@ import { moreStep, realName } from '@/data/moreSteps';
 import { useStore } from '@/store/useStore';
 import type { ID, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import { cx, initials } from '@/utils';
-import { again, takeBack, useTale } from '../history';
+import { again, backOf as talesBack, takeBack, useTale } from '../history';
 import { endTrial, lookAt, usePlay } from '../play';
 import { Switch } from '../shared';
 import { startWeek, stopWeek, useWeek } from '../week';
@@ -26,9 +26,11 @@ import { SettingsTab } from './SettingsTab';
 import { StepPanel } from './StepPanel';
 import { TestPanel } from './TestPanel';
 import { TriggerPanel } from './TriggerPanel';
+import { saveVersion } from '../versions';
+import { VersionsPanel } from './VersionsPanel';
 
 type Tab = 'builder' | 'settings' | 'history' | 'logs';
-type Side = { kind: 'step' | 'trigger'; id: ID } | { kind: 'add'; where: Where } | { kind: 'add-trigger'; instead?: ID } | { kind: 'test' } | null;
+type Side = { kind: 'step' | 'trigger'; id: ID } | { kind: 'add'; where: Where } | { kind: 'add-trigger'; instead?: ID } | { kind: 'test' } | { kind: 'versions' } | null;
 const TABS: [Tab, string][] = [['builder', 'Builder'], ['settings', 'Settings'], ['history', 'Enrollment history'], ['logs', 'Execution logs']];
 let made = 0;
 
@@ -55,6 +57,7 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
   useEffect(() => { useShell.getState().setFull(true); return () => useShell.getState().setFull(false); }, []);
   // Leaving takes the test with it, and the clock goes back. A week that's played stands still until he comes back.
   useEffect(() => () => { endTrial(); stopWeek(); usePlay.setState({ remarks: null }); }, []);
+  useEffect(() => { const id = w.id, from = tale.back; return () => { if (from !== talesBack(id)) saveVersion(id, 'Edited'); }; }, [w.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (remarks) { setRail(null); setAi(true); } }, [remarks]);
   useEffect(() => { if (trial) { setTab('builder'); setSide({ kind: 'test' }); } }, [trial]);
   useEffect(() => { if (week) { setTab('builder'); setSide(null); } }, [!!week]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -78,7 +81,7 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
   const close = () => { endTrial(); setSide(null); }, round = 'grid h-9 w-9 place-items-center rounded-lg border border-line text-ink-muted hover:bg-surface-sunken disabled:pointer-events-none disabled:text-line-strong';
 
   const panel = week ? <div className="h-full w-[380px] shrink-0"><WeekPanel /></div>
-    : side?.kind === 'test' ? <TestPanel workflow={w} onClose={close} />
+    : side?.kind === 'test' ? <TestPanel workflow={w} onClose={close} /> : side?.kind === 'versions' ? <VersionsPanel workflow={w} onClose={() => setSide(null)} />
       : step ? <StepPanel workflow={w} step={step} first={at === 0} last={!row || at === row.length - 1} deeds={deeds} onClose={() => setSide(null)} />
         : trigger ? <TriggerPanel workflow={w} trigger={trigger} onClose={() => setSide(null)} onOther={() => setSide({ kind: 'add-trigger', instead: trigger.id })} />
           : side?.kind === 'add' ? <PickStep onPick={(k, fill) => add(k, side.where, fill)} onClose={() => setSide(null)} />
@@ -96,7 +99,7 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span title={me?.name} className="hidden h-8 w-8 place-items-center rounded-full bg-[#fcceee] text-xs font-medium text-ink-muted sm:grid">{me ? initials(me.name.split(' ')[0], me.name.split(' ')[1]) : ''}</span>
-          <button type="button" aria-label="What it did" title="What it did" onClick={() => setTab('logs')} className={cx(round, 'hidden sm:grid')}><FileClock size={16} /></button>
+          <button type="button" aria-label="Version history" title="Version history" aria-pressed={side?.kind === 'versions'} data-tour="automations.versionsButton" onClick={() => { setTab('builder'); setSide(side?.kind === 'versions' ? null : { kind: 'versions' }); }} className={cx(round, 'hidden sm:grid')}><FileClock size={16} /></button>
           <button type="button" aria-label="Take back" title="Take back" disabled={!tale.back || building} onClick={() => takeBack(w.id)} className={round} data-tour="automations.undo"><Undo2 size={16} /></button>
           <button type="button" aria-label="Do it again" title="Do it again" disabled={!tale.ahead || building} onClick={() => again(w.id)} className={round} data-tour="automations.redo"><Redo2 size={16} /></button>
           <span role="status" className="grid h-9 place-items-center rounded-lg bg-brand-off px-3 text-sm font-semibold text-white">Saved</span>
