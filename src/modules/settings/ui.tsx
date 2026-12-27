@@ -62,7 +62,7 @@ export function Sieve({ label, value, options, onPick }: { label: string; value:
     <Popover open={open} setOpen={setOpen} align="left" width="w-48" trigger={(
       <span className="inline-flex h-7 items-center gap-1 rounded-full border border-line-strong bg-surface pl-3 pr-1.5 text-13 text-ink-strong">
         <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5">{label}<b className="rounded bg-surface-behind px-1.5 py-0.5 font-medium text-ink">{options.find((o) => o[0] === value)?.[1] ?? 'All'}</b><ChevronDown size={13} /></button>
-        <button onClick={() => onPick('')} aria-label={`Clear ${label}`} className="grid h-5 w-5 place-items-center rounded-full text-ink-gray hover:bg-surface-behind"><X size={12} /></button>
+        {value && <button onClick={() => onPick('')} aria-label={`Clear ${label}`} className="grid h-5 w-5 place-items-center rounded-full text-ink-gray hover:bg-surface-behind"><X size={12} /></button>}
       </span>
     )}>
       <div className="max-h-72 overflow-y-auto py-1">{[['', 'All'] as [string, string], ...options].map(([v, n]) => <button key={v} onClick={() => { onPick(v); setOpen(false); }} className={cx('flex h-9 w-full items-center px-3 text-left text-sm hover:bg-surface-sunken', v === value ? 'font-medium text-brand-link' : 'text-ink-strong')}>{n}</button>)}</div>

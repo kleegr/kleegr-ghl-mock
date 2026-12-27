@@ -110,8 +110,8 @@ export function ContactsView() {
       )}
       {!look.board && (
         <div className="mx-3 mb-2 flex h-[42px] shrink-0 items-center gap-3 border-x border-b border-line px-3 text-13 text-ink-strong">
-          <span className="hidden sm:inline">Rows per page</span>
-          <span className="relative hidden items-center rounded bg-[#f2f4f7] sm:inline-flex"><select aria-label="Rows per page" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }} className="h-[30px] cursor-pointer appearance-none bg-transparent pl-2.5 pr-7 outline-none">{[10, 20, 50, 100].map((n) => <option key={n}>{n}</option>)}</select><ChevronDown size={13} className="pointer-events-none absolute right-2" /></span>
+          <span data-later="" className="hidden sm:inline">Rows per page</span>
+          <span data-later="" className="relative hidden items-center rounded bg-[#f2f4f7] sm:inline-flex"><select aria-label="Rows per page" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }} className="h-[30px] cursor-pointer appearance-none bg-transparent pl-2.5 pr-7 outline-none">{[10, 20, 50, 100].map((n) => <option key={n}>{n}</option>)}</select><ChevronDown size={13} className="pointer-events-none absolute right-2" /></span>
           <span>{group ? `${found.length} in all` : `${found.length ? (at - 1) * size + 1 : 0}\u2013${Math.min(found.length, at * size)} of ${found.length}`}</span>
           {!group && <span className="ml-auto flex items-center gap-3"><button type="button" disabled={at < 2} onClick={() => setPage(at - 1)} className={step}>Previous</button><span>Page {at} of {pages}</span><button type="button" disabled={at >= pages} onClick={() => setPage(at + 1)} className={step}>Next</button></span>}
         </div>)}
