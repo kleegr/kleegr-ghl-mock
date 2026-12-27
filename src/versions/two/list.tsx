@@ -12,7 +12,7 @@ import { byPress } from '@/frame/steady';
 import { CREDIT, LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 
-const WHAT: Record<Part['kind'], string> = { pipeline: 'where each one stands', object: 'a page only you have', automation: 'runs by itself', calendar: 'who goes where, and when', form: 'on the phone, no paper', agent: 'when nobody picks up', bill: 'nobody has to chase' };
+const WHAT: Record<Part['kind'], string> = { pipeline: 'where each one stands', object: 'a page only you have', automation: 'runs by itself', calendar: 'who goes where, and when', form: 'on the phone, no paper', agent: 'when nobody picks up', bill: 'nobody has to chase', sees: 'everybody his own work', report: 'one page for the boss' };
 /** What was built stays known until the end, also when that act is over. */
 export const useBuilt = create<{ parts: Part[] }>()(() => ({ parts: [] }));
 usePlanView.subscribe((s) => { if (s.parts.length) useBuilt.setState({ parts: s.parts }); });
