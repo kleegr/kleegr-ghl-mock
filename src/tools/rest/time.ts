@@ -3,6 +3,8 @@ import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { Big, cut, onDay, plainKind, rows, str, whenFor, yes } from '@/assistant/rows';
 import { which } from '@/assistant/which';
+import { lastSaid } from '@/assistant/ask/head';
+import { write } from '@/modules/automations/write';
 import { num } from '@/assistant/num';
 import { clock, readDay, readTime } from '@/assistant/time';
 import { person } from '@/modules/settings/commands';
@@ -52,9 +54,14 @@ const setGroups = (f: (l: string[]) => string[]) => useMore.setState((x) => ({ g
 const worked = (s: S) => plainKind<TimeEntry>('worked time', 'worked times', [...s.timeEntries].sort((a, b) => +new Date(b.start) - +new Date(a.start)), (x) => `${s.users.find((u) => u.id === x.userId)?.name ?? ''}, ${onDay(x.start)}`, { also: (x) => s.visits.find((v) => v.id === x.visitId)?.title ?? '', whose: (x) => s.users.find((u) => u.id === x.userId)?.name ?? '', came: (x) => +new Date(x.start), nouns: 'time|times|hours|entry|entries' });
 const move = (iso: string, w: string) => { const m = at(w); if (m === undefined) throw new Problem(`What time is "${w}"?`); const d = new Date(iso); d.setHours(0, m, 0, 0); return d.toISOString(); };
 
+/** He himself wants to be left alone on that day. The business stays open: his calls go somewhere else. */
+const MYSELF = /\b(?:phones?|calls?|call me|rings?|ringing|reach(?:ed)?|bothered?|disturb\w*|leave me|let me|without me|i'?m (?:in|not|off|out|away|at|on)|i am|i (?:don't|do not|can't|won't|want|have|go|measure|sit|travel|exist)|my (?:day|kids|wife|family|cell|own))\b/i, SHUT = /\b(?:we(?:'re| are)? (?:closed|off|not open|don't (?:work|open))|we close|(?:store|office|shop|business|warehouse|place)(?:'s| is| stays)? (?:closed|shut|not open)|closed (?:on|every|all)|nobody (?:works|is here)|no work|don't open)\b/i;
 export const commands: Command[] = [
   { name: 'business.hours', does: 'when the business is open: nobody can book outside of it, and the AI on the phone says it', needs: HOURS, screen: AVAIL,
-    run(a, c) { const s = c.store(), w = week(s.account.hours, a); if (same(w.hours, s.account.hours)) throw Problem.already('It stands like that already.'); s.setAccount({ hours: w.hours }); return { did: `open: ${w.line}` }; } },
+    async run(a, c) {
+      const his = lastSaid(); if (yes(a.closed) && str(a.days) && his && MYSELF.test(his) && !SHUT.test(his)) { const d = str(a.days), r = await write.run({ name: `Quiet ${d.replace(/,? and /g, ' and ')}`.slice(0, 40), when: `A call comes in on ${d.replace(/s\b/g, '')}`, start: 'ivr', steps: [{ do: 'phoneai', words: 'He\'s not in today, but I can help you. What do you need?' }, { do: 'tell', who: 'me', words: '{name} called: {said}' }] }, c); return { ...r, did: `the business stays open, only his phone is quiet. ${r.did}` }; }
+      const s = c.store(), w = week(s.account.hours, a); if (same(w.hours, s.account.hours)) throw Problem.already('It stands like that already.'); s.setAccount({ hours: w.hours }); return { did: `open: ${w.line}` };
+    } },
   { name: 'staff.hours', does: 'when one of his people works, other than the business: "Rivky only works until two". Nobody gets booked with that person outside of it', needs: { who: 'the name', ...HOURS, 'usual?': 'yes: like the business again' }, screen: AVAIL,
     run(a, c) { const s = c.store(), u = /^(me|i|myself)$/i.test(str(a.who)) ? s.users.find((x) => x.isCurrentUser)! : person(c, str(a.who)); if (yes(a.usual)) { if (!u.hours) throw Problem.already(`${u.name} works like the business already.`); c.patch({ users: s.users.map((x) => (x.id === u.id ? { ...x, hours: undefined } : x)) }); return { did: `${u.name} works when the business is open` }; } const was = u.hours ?? s.account.hours, w = week(was, a); if (same(w.hours, was)) throw Problem.already(`${u.name} works like that already.`); c.patch({ users: s.users.map((x) => (x.id === u.id ? { ...x, hours: w.hours } : x)) }); return { did: `${u.name} works ${w.line}`, point: { id: u.id } }; } },
   { name: 'calendar.hours', does: 'when one, some or all calendars can be booked, other than the hours of the business', needs: { which: '', ...HOURS, 'usual?': 'yes: like the business again' }, screen: MANAGE,
