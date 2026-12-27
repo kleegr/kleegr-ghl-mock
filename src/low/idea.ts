@@ -6,7 +6,7 @@
  *   2  just press       src/low/two     what he wants, on big buttons, and it happens. No talking needed
  *   3  be the customer  src/low/three   a phone: he writes to his own business, and sees above what Kleegr does with it
  *   4  just say it      src/low/four    the ball and one example of what he can say
- *   5  only him         src/low/who     the character on a clean place, a few small prompts beside him
+ *   5  the living light src/low/light   a ball of light with eyes that talks, flies to what it talks about, and one question at a time (Chaim, Dec 27: "that's much better. I like it"). Before it: the storekeeper, src/low/who
  * Every idea is a folder of its own with one entry, `Low`. What they may use together: shared.tsx.
  */
 export type Idea = 1 | 2 | 3 | 4 | 5;

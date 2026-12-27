@@ -11,6 +11,7 @@
  * first talk on a phone. Now it stands there the way it stands on a tablet held up: SCREEN is how big it thinks it is, everything on it comes out nearly twice as big.
  */
 import { create } from 'zustand';
+import { idea } from '@/low/idea';
 import { useBooth } from '@/booth/flag';
 import { smaller } from './eyes';
 import { vars, where } from '@/low/where';
@@ -61,10 +62,12 @@ function tell(h: HTMLElement, t: Told): void {
   const set = (n: string, v: string | number) => h.style.setProperty(`--fr-${n}`, typeof v === 'number' ? `${v}px` : v), from = TALK + t.long;
   set('k', String(t.k)); set('z', String(t.z)); set('x', t.x); set('bx', t.bx); set('free', t.free); set('w', t.w); set('wh', t.wh); set('his-w', HIS.W); set('his-h', HIS.H); set('top-y', 0); set('top-h', t.top); set('page-y', t.top); set('page-h', t.page); set('talk-y', from); set('talk-h', t.H - from); set('low-y', from); set('low-h', t.H - from); set('mid', BALL - TALK); set('long', t.long);
 }
+/** Since Dec 27 (EXPERIENCE.md) Kleegr is a whole tall screen, no strip in the middle. */
+const tall = idea === 5;
 /** The real Kleegr on this glass. */
 function desk(h: HTMLElement): void {
   const wide = innerWidth > innerHeight, phone = !wide && isPhone(), k = wide ? Math.max(0.36, Math.min(0.62, innerHeight / 1250)) : Math.min(innerWidth / WIDE, innerHeight / 1800), H = innerHeight / k, full = innerWidth / k, long = wide ? H - STRIP / 2 - BALL : Math.max(0, H - (phone ? 1905 : 1920));
-  const top = wide ? 0 : phone ? 150 : 172, W = wide ? Math.max(DESK.W, Math.round(innerWidth)) : DESK.W, w = wide ? full : WIDE, z = w / W, page = wide ? H - STRIP : DESK.H * z, foot = top + page, x = Math.max(0, full - WIDE) / 2;
+  const top = wide ? 0 : phone ? 150 : 172, W = wide ? Math.max(DESK.W, Math.round(innerWidth)) : DESK.W, w = wide ? full : WIDE, z = w / W, page = wide ? H - STRIP : tall ? Math.max(DESK.H * z, H - top - (phone ? 740 : 600)) /* Kleegr as big as it goes, the living light under it */ : DESK.H * z, foot = top + page, x = Math.max(0, full - WIDE) / 2;
   BUILD[0].high = top; BUILD[1].high = page; Object.assign(SYS, { phone, wide, W, z, H: Math.round(page / z), x: 0, y: 0 });
   tell(h, { k, x, bx: wide ? 0 : x, free: 0, w, wh: page, z: 1, long, H, top, page });
   const mid = BALL + long, from = wide ? 24 : foot + 24 /* signing up (modules/close): under the desktop, down to the ball. On a wide glass there's no room under it */, room = (wide ? foot : mid - 80) - from - 12, first = foot + (H - foot) * (phone ? 0.36 : 0.3);
