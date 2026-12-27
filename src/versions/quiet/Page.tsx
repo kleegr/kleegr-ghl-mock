@@ -1,0 +1,60 @@
+/**
+ * THE ONE PAGE (Chaim, Dec 27, 8:58 AM: "It doesn't show me anywhere that it's for me and that I can also work on it ... as a user, you would never know." "If I don't talk, don't talk to me."). Kleegr stands above,
+ * whole, and every press of his goes to it. Here only what's under it: one line (that it's his, later the short answer, when nobody hears it), and the bar: talk, or write. The bar never changes its places.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowUp, Square } from 'lucide-react';
+import { Code } from '@/frame/Code';
+import { Pen } from '@/frame/pen';
+import { byPress } from '@/frame/steady';
+import { light } from '@/light';
+import { useDraft } from '@/low/shared';
+import { LINK } from '@/modules/close/offer';
+import { useStore } from '@/store/useStore';
+import { fits } from '../once';
+import type { Page as P } from '../page';
+import { Stage } from '../Stage';
+import { footOf } from './room';
+import './quiet.css';
+
+const YOURS = 'This is your Kleegr. Touch anything.';
+/** He touched something in Kleegr, or talked, or wrote: he knows it's his now. Somebody new is told again. */
+function useHis(did: boolean): boolean {
+  const who = useStore((s) => s.visitor), [his, set] = useState(false); useEffect(() => { set(false); }, [who]); useEffect(() => { if (did) set(true); }, [did]);
+  useEffect(() => { const f = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell]')) setTimeout(() => set(true), 250); }; addEventListener('pointerdown', f, true); return () => removeEventListener('pointerdown', f, true); }, []); return his;
+}
+/** What it said is read, and then it's gone: also at his next press in Kleegr. */
+function useRead(line: string, stays: boolean): string {
+  const [gone, set] = useState(''); useEffect(() => { if (!line || stays) return; const off = () => set(line), t = setTimeout(off, 5000 + line.split(/\s+/).length * 380), f = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell]')) off(); }; const w = setTimeout(() => addEventListener('pointerdown', f, true), 500); return () => { clearTimeout(t); clearTimeout(w); removeEventListener('pointerdown', f, true); }; }, [line, stays]);
+  useEffect(() => { if (!line) set(''); }, [line]); return line === gone ? '' : line;
+}
+/** How loud he is, and how loud it is: five small beams in the button. */
+function Beams({ p }: { p: P }) {
+  const box = useRef<HTMLSpanElement>(null); useEffect(() => { let f = 0, s = 0; const step = (t: number) => { f = requestAnimationFrame(step); const v = Math.max(p.hears(), p.is === 'talks' ? p.loud() : 0); s += (v - s) * 0.3; const l = box.current?.children; if (l) for (let i = 0; i < l.length; i++) (l[i] as HTMLElement).style.transform = `scaleY(${(0.2 + s * (0.5 + 0.4 * Math.sin(t / 110 + i * 1.7))).toFixed(3)})`; }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f); }, [p.is]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className="q-beams" ref={box} aria-hidden><i /><i /><i /><i /><i /></span>;
+}
+function Write({ p }: { p: P }) {
+  const [w, set] = useDraft(), send = () => { if (!w.trim()) return; set(''); p.write(w); };
+  return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder="Or write what you want done" aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
+}
+
+export function Page({ p }: { p: P }) {
+  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, his = useHis(on || !!p.heard), said = useRead(p.line, !!p.ask), line = said || (his || p.signs ? '' : YOURS);
+  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); return () => { off(); h.classList.remove('q'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { light.is(p.is); }, [p.is]);
+  // its home is the round place in the button. Nobody there: act 0 has it
+  useLayoutEffect(() => { const b = p.nobody ? { x: 540, y: H * (wide ? 0.42 : 0.4), r: wide ? 200 : 250 } : wide ? { x: 74 - x, y: H - 75, r: 40 } : { x: 28 + f.high / 2, y: f.bar + f.high / 2, r: f.high * 0.36 }, s = { x: (x + b.x) * k, y: b.y * k, r: b.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
+  const style = { '--q-bar': `${f.bar}px`, '--q-high': `${wide ? 104 : f.high}px`, '--q-line': `${f.line}px`, '--q-line-h': `${f.lineHigh}px`, '--q-font': `${wide ? 38 : f.font * 0.9}px`, '--q-x': `${-x}px` } as React.CSSProperties;
+  return <>
+    {createPortal(<div ref={box} className="l6-sky q-sky" aria-hidden />, document.documentElement)}
+    <Stage className="q-stage"><div id="kl-light" className="q-in" data-is={p.voice} data-wide={wide || undefined} data-nobody={p.nobody || undefined} data-signs={p.signs || undefined} style={style}>
+      <div className="q-bar">
+        <button type="button" className="q-talk" data-tour="who.talk" data-up={p.up || undefined} data-soon={p.soon || undefined} aria-pressed={on} onClick={p.begin}><span ref={ball} className="q-ball" /><span className="q-word">{p.up ? 'I\u2019m listening' : p.soon ? 'One second' : 'Talk to me'}</span>{p.up ? <><Beams p={p} /><i className="q-stop" aria-label="Stop"><Square aria-hidden /></i></> : null}</button>
+        <Write p={p} />
+      </div>
+      <div className="q-line" role="status">{line && <p key={line} data-yours={line === YOURS || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, p.ask ? 640 : 1024) }}>{line}</p>}{p.ask && p.ask.answers.length > 0 && <span className="q-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</span>}</div>
+      {wide && <span className="q-win"><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
+    </div></Stage>
+  </>;
+}
