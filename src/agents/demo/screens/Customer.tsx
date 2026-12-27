@@ -1,9 +1,9 @@
 /** The customer's phone: only the talk on WhatsApp, a paper to sign or to pay in it, and the line to write. He can write there himself, as the customer. */
 import { ArrowUp, Check, ChevronLeft, FileText } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { useStore } from '@/store/useStore';
 import { hears } from '../his';
-import { next, play, show, useShow, type Line, type Who } from '../show';
+import { useName } from './bits';
+import { play, show, toType, useShow, type Line, type Who } from '../show';
 
 /** He really signs, with his finger. A tap signs too. */
 function Sign({ scene, on }: { scene: string; on: boolean }) {
@@ -18,10 +18,10 @@ function Paper({ p }: { p: NonNullable<Line['paper']> }) {
     {done ? <p className="tm-did"><Check aria-hidden />{p.did}</p> : p.sign ? <small className="tm-hint">{p.press}</small> : <button type="button" className="tm-b tm-main" data-tour="team.pay" data-now={press || undefined} onClick={() => play.press(p.scene)}>{p.press}</button>}</div>;
 }
 export function Customer({ who }: { who: Who }) {
-  const chat = useShow((s) => s.chat), typed = useShow((s) => s.typed), done = useShow((s) => s.done), now = useShow((s) => s.now), us = useStore((s) => s.account.name), [own, set] = useState(''), foot = useRef<HTMLDivElement>(null), waits = !!now && !done.length, words = waits ? typed || own : own;
-  useEffect(() => { foot.current?.scrollIntoView({ block: 'end' }); }, [chat.length]);
-  const send = () => { if (waits) { if (own.trim() && own.trim() !== now.first) now.first = own.trim(); set(''); if (next()) play.press(now.acts[0].id); return; } if (!own.trim()) return; show.line('he', own.trim()); hears(who.contact, own.trim()); useShow.setState((s) => ({ fresh: s.now?.people.some((p) => p.kind === 'office' || p.kind === 'store') ? [...new Set([...s.fresh, s.now.people.find((p) => p.kind === 'office' || p.kind === 'store')!.id])] : s.fresh })); set(''); };
+  const chat = useShow((s) => s.chat), typed = useShow((s) => s.typed), press = useShow((s) => s.press), now = useShow((s) => s.now), us = useName(), [own, set] = useState(''), foot = useRef<HTMLDivElement>(null); useShow((s) => s.done); useShow((s) => s.stopped);
+  const turn = toType(), words = own || typed; useEffect(() => { foot.current?.scrollIntoView({ block: 'end' }); }, [chat.length]);
+  const send = () => { const w = own.trim(); set(''); if (turn) { play.press(turn.scene); return; } if (!w) return; show.line('he', w); hears(who.contact, w); const desk = now?.people.find((p) => p.kind === 'office' || p.kind === 'store') ?? now?.people.find((p) => p.kind === 'boss'); if (desk) useShow.setState((s) => ({ fresh: [...new Set([...s.fresh, desk.id])] })); };
   return <div className="tm-wa"><header><ChevronLeft aria-hidden /><i className="tm-face" style={{ width: 40, height: 40, fontSize: 17, background: '#155eef' }}>{us[0]}</i><b>{us}</b></header>
     <div className="tm-chat"><p className="tm-day">Today</p>{chat.map((l) => <div key={l.id} className="tm-say" data-from={l.from}><p>{l.text}</p>{l.paper && <Paper p={l.paper} />}</div>)}<div ref={foot} /></div>
-    <form onSubmit={(e) => { e.preventDefault(); send(); }}><input value={words} onChange={(e) => { useShow.setState({ typed: '' }); set(e.target.value); }} placeholder={waits ? now.first : 'Message'} aria-label={`Write as ${who.name}`} data-tour="team.write" maxLength={200} /><button type="submit" aria-label="Send" data-tour="team.send" data-now={useShow((s) => s.press) === now?.acts[0].id && waits ? true : undefined}><ArrowUp aria-hidden /></button></form></div>;
+    <form onSubmit={(e) => { e.preventDefault(); send(); }}><input value={words} onChange={(e) => { useShow.setState({ typed: '' }); set(e.target.value); }} placeholder={turn?.text ?? 'Message'} aria-label={`Write as ${who.name}`} data-tour="team.write" maxLength={200} /><button type="submit" aria-label="Send" data-tour="team.send" data-now={(!!turn && press === turn.scene) || undefined}><ArrowUp aria-hidden /></button></form></div>;
 }
