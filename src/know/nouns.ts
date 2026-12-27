@@ -2,7 +2,7 @@
  * "Can it make a reel?", "Do you have a cash register?", "Is there an app?": one thing by its name, in a question of five words. There the name alone says which card it is, though it stands on twenty others too.
  * Only for such short questions and wishes (`ASKS`); in a story the same word is only a word. The first card of a line gets the most.
  */
-export const ASKS = /^\W*(?:(?:and|so|uh|um|okay|ok|also|but|well|tell me|listen|yeah|nu|now|then|what if|what about|how about) )*(?:(?:can|could|does|do|is|are|will|would|did|has|have) (?:it|i|you|he|she|kleegr|the (?:system|thing|ai|light)|we|this|that|there|they|one|two|three|my|your|a|somebody|customers?|people)\b|(?:i|we) (?:want|need|would like|wanna|have to have)\b|(?:make|give|build|show|get) (?:me|us)\b|you (?:have|do|got|make)\b|how (?:do|can|does|would)\b|what about\b|how about\b)/i;
+export const ASKS = /^\W*(?:(?:and|so|uh|um|okay|ok|also|but|well|tell me|listen|yeah|nu|now|then|what if|what about|how about) )*(?:(?:will|would) (?:it|you|kleegr|this)\b|(?:can|could|does|do|is|are|did|has|have) (?:it|i|you|he|she|kleegr|the (?:system|thing|ai|light)|we|this|that|there|they|one|two|three|my|your|a|somebody|customers?|people)\b|(?:i|we) (?:want|need|would like|wanna|have to have)\b|(?:make|give|build|show|get) (?:me|us)\b|you (?:have|do|got|make)\b|how (?:do|can|does|would)\b|what about\b|how about\b)/i;
 export const NOUNS: [RegExp, string][] = [
   [/\b(?:reels?|tik ?toks?|shorts)\b|\bvideos? (?:on|to|for) (?:instagram|facebook|youtube)\b/i, 'post.reel post.plan ai.videos'],
   [/\bstor(?:y|ies)\b.{0,20}\b(?:instagram|facebook)\b|\b(?:instagram|facebook) stor(?:y|ies)\b/i, 'post.reel post.plan'],
