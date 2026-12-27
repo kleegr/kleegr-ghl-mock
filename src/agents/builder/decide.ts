@@ -13,6 +13,9 @@ import { partsNow, type SizedPart } from '@/store/sized';
 import { useStore } from '@/store/useStore';
 import type { ID, OwnList } from '@/types';
 import type { Notes } from '../index';
+import { canOf } from '../profile/can';
+import { head } from '../profile/heads';
+import { cornerOf, noes, notFor, picture } from '../profile/read';
 import { lessOf, menuOf } from './less';
 import { hoursOf, runsOut } from './make';
 import { and, called, doesOf, end, ideaOf, low, readOf, RULES, sentence, spell, up, shortOf } from './words';
@@ -80,10 +83,14 @@ export function troubles(n: Notes): string[] {
     /* one plain sentence, or everything in one breath */ if (words < 16 && w !== n.does && !n.does.includes(w) && !/,/.test(w) && knownHurt(w)) put(w); else if (w.length < 700) breath(w).filter((y) => !LEAVES.test(y) && y !== n.does).forEach(put);
   } return out.slice(0, 6);
 }
+const corner = (c: Choice): string => cornerOf(c.kind, c.idea.name);
+/** No to "Payments": then no "Bills they pay by phone" either. `all`: where the name behind an answer by finger stands. */
+export const refuses = (n: Notes, all: Choice[]): ((c: Choice) => boolean) => { const no = new Set([...noes(n), ...all.filter((c) => n.no.some((w) => meant(c, w))).map(corner)].filter(Boolean)); return (c) => no.has(corner(c)) || n.no.some((w) => meant(c, w)); };
 export function decide(n0: Notes): Decision {
   const n: Notes = { ...n0, hurts: troubles(n0).flatMap((h) => { /* two complaints in one sentence: each one gets its own piece */ return twoOf(h); }).slice(0, 6) };
   const deep = !!nowIndustry()?.deep, alone = n.size.people === 1, ids_ = new Set(ownOf(n).map((c) => c.id));
-  const has = everyOf(n).filter((c) => !n.no.some((w) => meant(c, w))), own = has.filter((c) => ids_.has(c.id));
+  /* a wholesaler gets no calendar to book in, unless he speaks of one */ const every = everyOf(n), skips = notFor(n).filter((x) => /^(?:calendar|courses|store|field)$/.test(x)), foreign = (c: Choice) => skips.includes(corner(c)) && !n.yes.some((w) => meant(c, w)) && !n.hurts.some((h) => answers(h, c) >= 3);
+  const has = every.filter((c) => !n.no.some((w) => meant(c, w)) && !foreign(c)), own = has.filter((c) => ids_.has(c.id));
   // his own sentences first: each one gets the piece that answers it best, and each piece answers only one of them
   const taken = new Map<Choice, string>(), more = extras(n, has); for (const h of n.hurts) { const best = [...has, ...more].filter((c) => !taken.has(c)).map((c) => ({ c, p: more.includes(c) ? (helps(h, c) > 6 ? helps(h, c) : 0) : answers(h, c) })).sort((a, b) => b.p - a.p)[0]; if (best && best.p >= 3) { taken.set(best.c, h); if (more.includes(best.c)) has.push(best.c); } }
   // something runs out and nobody hears it, and his Kleegr has no place for that: it gets one
@@ -92,11 +99,13 @@ export function decide(n0: Notes): Decision {
   const middle = [...new Set([...(back ? [back] : []), ...[...taken.keys()].filter((c) => !first.includes(c) && !last.includes(c)).slice(0, 3), ...own.filter((c) => has.includes(c) && c.kind !== 'sees' && c.kind !== 'report').map((c, i) => ({ c, i, p: Math.max(0, ...n.hurts.map((h) => answers(h, c))) })).sort((a, b) => Number(b.p > 3) * b.p - Number(a.p > 3) * a.p || a.i - b.i).map((y) => y.c)])], cap = Math.max(1, room - first.length - last.length), auto = middle.some((c) => c.kind === 'automation' && taken.has(c)), pick = middle.filter((c) => c.kind !== 'automation' || taken.has(c) || !auto).slice(0, cap), rule = own.find((c) => c.kind === 'automation' && has.includes(c));
   if (rule && !pick.some((c) => c.kind === 'automation') && pick.length > 1) { const i = [...pick].reverse().findIndex((c) => !taken.has(c) && c !== back); if (i >= 0) pick[pick.length - 1 - i] = rule; else pick.push(rule); }
   const list = [...new Set([...first, ...pick, ...wants, ...last])].map((c) => { const q = end(taken.get(c) ?? '').replace(/^(?:(?:and|but|so|also|well|um|uh|yes|yeah|then)[\s,]+)+(?=\w)/i, '').replace(/^\w/, (x) => x.toUpperCase()); const at = [...taken.keys()].indexOf(c) + 1, z = at ? { ...c, first: at } : c; return q && q.split(/\s+/).length < 19 ? { ...z, because: q } : z; }), ids = new Set(list.map((c) => c.id)), names = new Set(list.flatMap((c) => [c.idea.name, /* a list that watches its own days brings its warning along */ ...(c.kind === 'object' && /month before|runs? out/i.test(c.say) ? ['A warning before papers run out'] : [])])), rest = has.filter((c) => !ids.has(c.id));
-  const ideas: Choice[] = []; for (const c of [...rest.filter((c) => taken.has(c)), ...rest.filter((c) => c.kind === 'sees' && (n.size.people ?? 0) > 3), ...rest.filter((c) => own.includes(c) && c.kind !== 'sees'), ...rest.filter((c) => !own.includes(c) && (c.kind !== 'automation' || RULES.some((r) => r.is.test(c.name))))]) if (!names.has(c.idea.name)) { names.add(c.idea.name); ideas.push(c); }
+  const never = refuses(n, every);
+  /* in the order of what he has to see (the profiler), and what no head of his asks for comes last */ const sees = picture(n, 0).sees.map((x) => ({ area: canOf(x.id)?.area, like: head(x.ends || canOf(x.id)?.ends[0] || '')?.like ?? '' })), rank = (c: Choice): number => { const i = sees.findIndex((x) => x.area === corner(c) || (!!x.like && helps(x.like, c) > 5)); return i < 0 ? 9 : i; }, by = (l: Choice[]) => l.map((c, i) => ({ c, i, r: rank(c) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.c);
+  const ideas: Choice[] = []; for (const c of [...rest.filter((c) => taken.has(c)), ...by([...rest.filter((c) => c.kind === 'sees' && (n.size.people ?? 0) > 3), ...rest.filter((c) => own.includes(c) && c.kind !== 'sees'), ...rest.filter((c) => !own.includes(c) && (c.kind !== 'automation' || RULES.some((r) => r.is.test(c.name))))])]) if (!names.has(c.idea.name)) { names.add(c.idea.name); if (!never(c)) ideas.push(c); }
   return { less: lessOf(n), in: list, ideas: mix(ideas), why: whyOf(n) };
 }
-/** Not four of one kind. */
-function mix(l: Choice[]): Choice[] { const out: Choice[] = [], n: Partial<Record<Kind, number>> = {}; for (const most of [1, 2, 9]) for (const c of l) { if (out.length > 5 || out.includes(c) || (n[c.kind] ?? 0) >= most) continue; n[c.kind] = (n[c.kind] ?? 0) + 1; out.push(c); } return out; }
+/** Not four of one kind, and not three times money. */
+function mix(l: Choice[]): Choice[] { const out: Choice[] = [], n = new Map<string, number>(), of = (c: Choice) => [c.kind, `at ${cornerOf(c.kind, `${c.idea.name}. ${c.idea.why}`)}`].filter((x) => x !== 'at '); for (const most of [1, 2, 9]) for (const c of l) { if (out.length > 5 || out.includes(c) || of(c).some((x) => (n.get(x) ?? 0) >= most)) continue; of(c).forEach((x) => n.set(x, (n.get(x) ?? 0) + 1)); out.push(c); } return out; }
 /** All the sentences of the pieces, in their order. */
 export const saysOf = (l: Choice[], n: Notes): string[] => { let q = 0; return l.map((c, i) => (c.whole ? c.say : sentence(c, i, c.because ? q++ : 0, n))); };
 
