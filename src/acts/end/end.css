@@ -1,0 +1,14 @@
+/* The end (Ends.tsx): stands where Kleegr stood. Units: 1080 wide. */
+.en{position:absolute;left:0;right:0;top:var(--fr-page-y);height:var(--fr-page-h);display:flex;flex-direction:column;justify-content:center;gap:54px;padding:0 60px}
+.en h2{margin:0;text-align:center;font-size:92px;line-height:1.05;font-weight:800;letter-spacing:-.04em;text-wrap:balance;animation:en-in .5s cubic-bezier(.2,.9,.3,1) both}.en h2[data-long]{font-size:68px}
+.en-parts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.en-parts span{display:grid;justify-items:center;padding:28px 10px 26px;border-radius:32px;background:#fff;box-shadow:0 0 0 2px #e6defc,0 20px 40px -26px rgb(88 48 200/.5);animation:en-in .5s cubic-bezier(.2,.9,.3,1) both}
+.en-parts i{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;color:#fff;background:linear-gradient(140deg,#8a4bf6,#4f7cf7)}.en-parts span:nth-child(3n+2) i{background:linear-gradient(140deg,#4f7cf7,#2fb4e8)}.en-parts span:nth-child(3n) i{background:linear-gradient(140deg,#d4537e,#8a4bf6)}.en-parts svg{width:44px;height:44px;stroke-width:2.1}
+.en-parts b{margin-top:16px;max-width:100%;font-size:36px;line-height:42px;font-weight:700;letter-spacing:-.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.en-parts small{margin-top:4px;font-size:30px;line-height:36px;font-weight:500;color:#6d6488}
+.en-ways{display:grid;grid-template-columns:1fr 330px;gap:24px;animation:en-in .5s .6s cubic-bezier(.2,.9,.3,1) both}.en-ways>div{display:grid;gap:24px}
+.en button{border:0;font:inherit;text-align:left;color:#26215c;background:#fff;border-radius:36px;box-shadow:0 0 0 3px #cbbcfa,0 22px 44px -22px rgb(88 48 200/.5);cursor:pointer;transition:transform .14s}.en button:active{transform:translateY(4px)}
+.en-ways>div>button{display:flex;align-items:center;gap:30px;min-height:172px;padding:0 34px}.en-ways>div svg{flex:none;width:66px;height:66px;stroke-width:1.9;color:#6d3df5}.en-ways b{display:block;font-size:48px;line-height:54px;font-weight:750;letter-spacing:-.03em}.en-ways small{display:block;margin-top:4px;font-size:32px;line-height:40px;font-weight:500;color:#6d6488}
+.en .en-demo{color:#fff;background:linear-gradient(120deg,#6d3df5,#4f6cf7);box-shadow:0 26px 50px -22px rgb(88 48 200/.8)}.en .en-demo :is(svg,small){color:#fff}
+.en .en-code{display:grid;place-items:center;align-content:center;gap:12px}.en-code small{margin:0!important;font-weight:650!important;color:#5b2fe0!important}
+.kl-phone .en{gap:46px;padding:0 44px}
+.kl-wide .en{justify-content:center;gap:24px}.kl-wide .en h2{font-size:54px}.kl-wide .en-parts{grid-template-columns:repeat(6,1fr)}
+@keyframes en-in{from{opacity:0;transform:translateY(34px)}}
