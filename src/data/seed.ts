@@ -5,6 +5,7 @@
  *
  * Everything is made up. Nothing stands on a Friday afternoon or a Saturday.
  */
+import { anyTown, NOWHERE } from './general';
 import { withSite } from './more/field';
 import { settingsData } from './settings';
 import type { Calendar } from '@/types';
@@ -38,10 +39,10 @@ const usd = (n: number) => '$' + n.toLocaleString('en-US');
 export const QUIET = OPEN;
 
 export function makeAccount(p: BusinessPlan): Account {
-  const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'mybusiness', t = TOWNS.find((x) => x[0] === p.town) ?? [p.town, '10977', 52, 50];
+  const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'mybusiness', t = TOWNS.find((x) => x[0] === p.town) ?? [p.town, p.town === NOWHERE ? '' : '10977', 52, 50];
   return {
-    name: p.name, owner: p.owner, trade: p.trade, logoText: p.name.split(/\s+/).filter((w) => /^[A-Z0-9]/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
-    phone: '(845) 555-0100', email: `office@${siteOf(p.name)}`, website: `www.${siteOf(p.name)}`, street: '20 Union Road', town: String(t[0]), state: 'NY', zip: String(t[1]), hours: OPEN, timezone: 'America/New_York', color: p.color, work: p.work,
+    name: p.name, owner: p.owner, trade: anyTown(p.trade, p.town), logoText: p.name.split(/\s+/).filter((w) => /^[A-Z0-9]/i.test(w)).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+    phone: '(845) 555-0100', email: `office@${siteOf(p.name)}`, website: `www.${siteOf(p.name)}`, street: p.town === NOWHERE ? 'Your street' : '20 Union Road', town: String(t[0]), state: p.town === NOWHERE ? '' : 'NY', zip: String(t[1]), hours: OPEN, timezone: 'America/New_York', color: p.color, work: p.work,
   };
 }
 
