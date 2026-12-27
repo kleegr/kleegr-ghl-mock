@@ -7,6 +7,7 @@
  *   him.press()            somebody pressed him, or "Talk to me". him.write('...') is as if somebody had said it. him.hold(true) while a finger holds him, in a hall that's too loud
  */
 import { ways } from '@/modules/close/ways';
+import { isPhone } from '@/frame/parts';
 import { learnedLine } from '@/agents/learn/table';
 import { wantsNothing } from '@/agents/learn/record';
 import { one } from '@/one';
@@ -477,7 +478,7 @@ class Him {
     const s = useDirector.getState(), d = steers(w, s.act !== '' && s.act !== 'idle' && s.act !== 'hello', s.name); if (!d) return; this.log('he steers the show', d); if (d === 'skip') director.skip(); else if (d === 'on') director.goes(); else if (d === 'leave') director.leave(); else if (director.act(d) && (d !== 'build' || nowIndustry())) void director.play(d); else return; if (!t.line.paper) t.line.know(`[show] That happens already, the show does it. No word about it and nothing to hand over: the next [show] line comes in a second.`);
   }
   /** "Okay, let's schedule a meeting." */ private meets(w: string): boolean { if (!MEETS_IT.test(w.replace(/[\u2018\u2019]/g, "'"))) return false; if (now() - this.met_ > 3000) { this.met_ = now(); this.log('he wants a meeting'); this.demo(); } return true; } private met_ = -9999;
-  private books(): string { return ways.text || ways.email ? 'Good. Put in your number, or scan the code.' : 'Good. Scan the code with your phone.'; }
+  private books(): string { return ways.text || ways.email ? 'Good. Put in your number, or scan the code.' : isPhone() ? 'Good. Press kleegr.com/show.' /* he holds the phone it would be scanned with */ : 'Good. Scan the code with your phone.'; }
   /** One page for the three agents: what he told goes there, and the voice hears what's still open, once for every new thing. Nothing is guessed: "Hello" is no business. */
   private notes(w: string, team: string): void {
     if (this.meets(w)) return;
