@@ -4,7 +4,7 @@ const p = await page('/sites');
 let right = 0; const wrong = [], ok = (w, y) => (y ? right++ : wrong.push(w)), S = () => p.useStore.getState(), has = (w) => document.body.textContent.includes(w);
 const step = async (w, f) => { try { await f(); } catch (e) { wrong.push(`${w}: ${String(e.message).slice(0, 220)}`); } };
 const skip = async (ms) => { const real = Date.now; const t = real() + ms; Date.now = () => t; await p.do(() => S().tick()); Date.now = real; };
-for (const key of process.argv[2] ? [process.argv[2]] : ['home-services', 'retail', 'medical-dental', 'legal', 'construction']) {
+for (const key of process.argv[2] ? [process.argv[2]] : ['home-services', 'retail', 'medical-dental', 'law-firm', 'construction']) {
   await p.openIndustry(key); const at = (w) => `${key}, ${w}`;
   await step(at('live chat'), async () => {
     await p.go('/contacts'); await p.go('/sites?tab=chat-widget'); await p.press('New'); await p.press([...document.querySelectorAll('button')].find((b) => /^Live chat/.test(b.textContent))); ok(at('a new box is there'), S().chats[0].kind === 'live' && !S().chats[0].on);

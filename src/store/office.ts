@@ -1,5 +1,5 @@
 /** What the office and marketing pages do to the store. One way to add, change and take away for all their lists, and the few things that are more than that. */
-import { lessonsOf } from './learning';
+import { award, lessonsOf } from './learning';
 import { reviewIn } from './asking';
 import type { ID, Message, Task, Ticket } from '@/types';
 import type { OfficeData } from '@/data/office';
@@ -42,6 +42,8 @@ export interface OfficeSlice {
   joinEvent: (eventId: ID, contactId: ID) => boolean;
   checkIn: (eventId: ID, contactId: ID, here?: boolean) => void;
   joinCourse: (courseId: ID, contactId: ID) => void;
+  /** A certificate or a badge for somebody, with the email that brings it. */
+  award: (certificateId: ID, contactId: ID) => boolean;
   finishLesson: (courseId: ID, contactId: ID, lessonId: ID, done?: boolean) => void;
   sayInGroup: (groupId: ID, words: string, o?: { by?: ID; under?: ID }) => void;
   /** His customer gets a link to sign in: bills, papers, appointments, files. */
@@ -105,9 +107,10 @@ export const officeSlice = (set: Set, get: Get): OfficeSlice => {
     joinEvent: (id, contactId) => { const e = get().events.find((x) => x.id === id); if (!e || e.guests.length >= e.places || e.guests.some((g) => g.contactId === contactId)) return false; on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: [{ contactId, at: nowIso() }, ...x.guests] } : x))); return true; },
     checkIn: (id, contactId, here = true) => on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: x.guests.map((g: { contactId: ID }) => (g.contactId === contactId ? { ...g, here } : g)) } : x))),
     joinCourse: (id, contactId) => on('courses', (l) => l.map((x) => (x.id === id && !x.students.some((q: { contactId: ID }) => q.contactId === contactId) ? { ...x, students: [{ contactId, at: nowIso(), done: [] }, ...x.students] } : x))),
+    award: (id, contactId) => award(get, set, id, contactId),
     finishLesson: (id, contactId, lessonId, done = true) => {
       on('courses', (l) => l.map((x) => (x.id === id ? { ...x, students: x.students.map((q: { contactId: ID; done: ID[] }) => (q.contactId === contactId ? { ...q, last: nowIso(), done: done ? [...new globalThis.Set([...q.done, lessonId])] : q.done.filter((y) => y !== lessonId) } : q)) } : x)));
-      const c = get().courses.find((x) => x.id === id), q = c?.students.find((x) => x.contactId === contactId); if (!c || !q || !lessonsOf(c).every((x) => q.done.includes(x.id)) || get().prefs.find((p) => p.id === 'course.cert')?.value === false) return; if (done && !get().certificates.some((x) => x.courseId === id)) on('certificates', (l) => [...l, { id: newId('cert'), name: `${c.name}, finished`, courseId: id, words: `finished "${c.name}".`, given: [] }]); on('certificates', (l) => l.map((x) => (x.courseId === id && !x.given.some((g: { contactId: ID }) => g.contactId === contactId) ? { ...x, given: [{ contactId, at: nowIso() }, ...x.given] } : x)));
+      const c = get().courses.find((x) => x.id === id), q = c?.students.find((x) => x.contactId === contactId); if (!c || !q || !lessonsOf(c).every((x) => q.done.includes(x.id)) || get().prefs.find((p) => p.id === 'course.cert')?.value === false) return; if (done && !get().certificates.some((x) => x.courseId === id)) on('certificates', (l) => [...l, { id: newId('cert'), name: `${c.name}, finished`, courseId: id, words: `finished "${c.name}".`, given: [] }]); get().certificates.filter((x) => x.courseId === id).forEach((x) => { award(get, set, x.id, contactId); });
     },
     sayInGroup: (id, words, o = {}) => { const text = words.trim(), by = o.by ?? 'u_me'; if (!text) return; on('groups', (l) => l.map((g) => (g.id !== id ? g : { ...g, posts: o.under ? g.posts.map((p: { id: ID; answers: object[] }) => (p.id === o.under ? { ...p, answers: [...p.answers, { id: newId('ga'), by, text, at: nowIso() }] } : p)) : [{ id: newId('gp'), by, text, at: nowIso(), likes: 0, answers: [] }, ...g.posts] }))); },
     invite: (contactId) => { const s = get(), c = s.contacts.find((x) => x.id === contactId); if (!c) return; if (!s.portal.some((x) => x.contactId === contactId)) on('portal', (l) => [{ id: newId('pl'), contactId, invitedAt: nowIso() }, ...l]); s.write(contactId, `Hi ${c.firstName || c.lastName}, from now on you find your bills, papers and appointments in one place: ${s.account.website}/portal`, { channel: c.email ? 'email' : 'sms', subject: `Your page at ${s.account.name}` }); },

@@ -2,7 +2,7 @@
 /** The page builder, funnels and forms the way one really uses them: a section with columns, parts in it, their look, undo, the phone, a ready section taken apart, a pop-up, published and opened; a funnel of three steps with a second version; a form with conditions, filled in for real; a survey with slides that jump; a quiz with points. */
 import { end, ok } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
-const p = await page('/sites?tab=websites', { funnelNumbers: '@/modules/sites/build/Funnels', toRows: '@/modules/sites/build/convert' }), S = () => p.useStore.getState(), T = process.argv.slice(2).length ? process.argv.slice(2) : ['home-services', 'medical-dental', 'legal'];
+const p = await page('/sites?tab=websites', { funnelNumbers: '@/modules/sites/build/Funnels', toRows: '@/modules/sites/build/convert' }), S = () => p.useStore.getState(), T = process.argv.slice(2).length ? process.argv.slice(2) : ['home-services', 'medical-dental', 'law-firm'];
 const words = (t) => { const e = p.find(t); return e ? p.words(e) : ''; };
 for (const k of T) {
   await p.do(() => p.openIndustry(k)); await p.go('/sites?tab=forms'); await p.go('/sites?tab=websites'); const n0 = S().pages.length;

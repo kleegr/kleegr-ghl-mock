@@ -46,7 +46,7 @@ export interface GoogleStep { id: ID; label: string; help: string; done: boolean
 export interface Redirect { id: ID; from: string; to: string; used: number; at?: string }
 export interface Domain { id: ID; name: string; for: string; ok: boolean }
 /** Given to whoever finished. */
-export interface Certificate { id: ID; name: string; courseId: ID; words: string; given: { contactId: ID; at: string }[] }
+export interface Certificate { id: ID; name: string; courseId: ID; words: string; given: { contactId: ID; at: string; /** How often it was looked at and passed on. */ seen?: number; shared?: number }[]; look?: { style?: 'classic' | 'modern' | 'dark'; color?: string; head?: string; sign?: string; role?: string; seal?: boolean } }
 export interface Timer { id: ID; name: string; ends: string; color: string; /** It runs from the moment each one opens it, so many minutes. */ minutes?: number; ink?: string; /** Which parts stand on it. */ units?: ('days' | 'hours' | 'minutes' | 'seconds')[]; round?: number; /** What stands there when it's over. None: zeros. */ after?: string; /** Words over it. */ top?: string }
 
 
