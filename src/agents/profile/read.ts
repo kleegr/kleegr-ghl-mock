@@ -12,7 +12,7 @@ import { head, headOf, HEADS } from './heads';
 import { heard, heardIn, meantBy, sameWords } from './heard';
 import { nearest } from './tell';
 import { atLeast, kindInfo, kindOf, manyAsk, sizeOf } from './kinds';
-import { ANSWERS, CALLS, lately, other, PHONE, WRITES } from './lately';
+import { ANSWERS, CALLS, justNow, lately, other, PHONE, WRITES } from './lately';
 
 const ASKS = /\?\s*$|^\W*(?:(?:ok(?:ay)?|so|and|but|well|yes|yeah|no|wait|hey|hi)[\s,]+)*(?:can|could|does|do (?:i|you|they|we)|how|what|when|where|why|who|is|are|will|would|show|open|build|make|give|let me|let's|go|put|i want to see|i wanna see)\b/i;
 /** "dont", "cant", "nobodys": the way people write on a screen. */
@@ -114,7 +114,7 @@ export function sees(n: Notes, k: Kind, size: Size, hurts: Hurt[], asked: Told['
   const again = asked.find((a) => a.times > 1); if (again && fits(again.can, k, size, n, no)) push(again.can, undefined, again.words); const corner = (c: Can) => out.some((x) => x.c.area === c.area || x.c.page === c.page);
   said.forEach((h, at) => { if (!h.id) { push(may.find((c) => c.id === (/\b(?:list|many|each|every|where|find|piece|which)\b/i.test(h.words ?? '') ? 'own.list' : 'rule')), h); return; } const l = ends(h.id); /* what stands there ends this one too */ if (at && l[0] && has(l[0])) return; /* the next headache gets a thing out of another part of Kleegr, when one ends it as well */ push((at ? l.find((c) => !corner(c) && c.ends.indexOf(h.id) <= Math.max(1, l[0]?.ends.indexOf(h.id) ?? 0)) : undefined) ?? l[0], h); const two = l.slice(1).find((c) => c.area !== l[0].area || (c.wow > 2 && c.ends[0] === h.id)); if (!at && said.length < 3 && two) push(two, h); });
   for (const a of asked) if (fits(a.can, k, size, n, no)) push(a.can, undefined, a.words);
-  const likely = hurts.filter((h) => h.sure === 'likely'), rest = may.filter((c) => !has(c)).map((c) => ({ c, h: likely.find((h) => c.ends.includes(h.id)), p: wow(c) - lately(c.id) + Math.max(0, ...likely.map((h, at) => (c.ends[0] === h.id ? 2.2 - at * 0.3 : c.ends.includes(h.id) ? 1 - at * 0.15 : 0))) })).sort((a, b) => b.p - a.p);
+  const likely = hurts.filter((h) => h.sure === 'likely'), rest = may.filter((c) => !has(c)).map((c) => ({ c, h: likely.find((h) => c.ends.includes(h.id)), p: wow(c) - lately(c.id) - (justNow(c.id) ? 2 : 0) + Math.max(0, ...likely.map((h, at) => (c.ends[0] === h.id ? 2.2 - at * 0.3 : c.ends.includes(h.id) ? 1 - at * 0.15 : 0))) })).sort((a, b) => b.p - a.p);
   /* not three of one corner, and not twice the same headache */ const areas = new Map<string, number>(); out.forEach((x) => areas.set(x.c.area, (areas.get(x.c.area) ?? 0) + 1)); const ended = new Set(out.map((x) => x.h?.id).filter(Boolean)); const room = size === 'alone' ? 3 : 6;
   for (const twice of [false, true]) for (const x of rest) { if (out.length >= Math.max(room, Math.min(out.length, 6))) break; if (has(x.c) || (!calls && PHONE.test(x.c.id) && out.length < 4) || (!writes && ANSWERS.test(x.c.id) && !out.length) || (areas.get(x.c.area) ?? 0) > (twice ? 2 : /^(?:rules|money)$/.test(x.c.area) ? 1 : 0) || (!twice && x.h && ended.has(x.h.id))) continue; areas.set(x.c.area, (areas.get(x.c.area) ?? 0) + 1); if (x.h) ended.add(x.h.id); push(x.c, x.h); }
   return three(out.map((x) => (x.words ? needOf(x.c, x.h, k, `You asked: "${x.words}?" ${x.c.does}`, 'said') : needOf(x.c, x.h, k))), writes);

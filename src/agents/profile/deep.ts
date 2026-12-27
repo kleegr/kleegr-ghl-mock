@@ -9,7 +9,7 @@ import type { Hurt, Learned, Need, Notes, Profile } from '../index';
 import { AREAS, canOf, type Kind } from './can';
 import { head, headOf } from './heads';
 import { kindInfo, KINDS, kindOf, sizeOf } from './kinds';
-import { lately, PHONE } from './lately';
+import { lately, latest, PHONE } from './lately';
 import { askedAlready, fits, needOf, noes, speaksOfCalls, three } from './read';
 
 interface Answer { kind?: string; many?: string; line?: string; hurts?: { id?: string; text?: string; words?: string }[]; likely?: (string | { id?: string; text?: string })[]; sees?: { id?: string; name?: string; why?: string; ends?: string }[]; not?: { id?: string; why?: string }[]; ask?: { q?: string; why?: string; what?: string; yes?: string } | null; is?: Record<string, unknown> }
@@ -49,7 +49,7 @@ export function read(a: Answer | undefined, base: Profile, n: Notes): Profile | 
 /** What it gets: only what he said, and the first picture. */
 export function input(n: Notes, base: Profile, learned: Learned | null): Record<string, unknown> {
   const { said, ...rest } = n, notes = Object.fromEntries(Object.entries(rest).filter(([, v]) => (Array.isArray(v) ? v.length : v && (typeof v !== 'object' || Object.keys(v).length))));
-  return { notes, talk: said.slice(-16), first: { kind: kindOf(n), size: base.size, hurts: base.hurts.map((h) => (h.sure === 'said' ? `${h.id || 'other'}: ${h.words}` : `${h.id}, likely`)), sees: base.sees.map((s) => s.id), not: base.not.map((x) => x.id) }, no: noes(n), ...(learned && learned.visits > 1 ? { before: learned.asked.slice(0, 6).map((x) => x.words) } : {}) };
+  return { notes, talk: said.slice(-16), first: { kind: kindOf(n), size: base.size, hurts: base.hurts.map((h) => (h.sure === 'said' ? `${h.id || 'other'}: ${h.words}` : `${h.id}, likely`)), sees: base.sees.map((s) => s.id), not: base.not.map((x) => x.id) }, no: noes(n), ...(latest().length ? { lately: latest() } : {}), ...(learned && learned.visits > 1 ? { before: learned.asked.slice(0, 6).map((x) => x.words) } : {}) };
 }
 /** undefined = nobody there, nothing better, or he said something new meanwhile: what stands there stays. */
 export async function deeper(n: Notes, base: Profile, learned: Learned | null, signal: AbortSignal): Promise<Profile | undefined> {

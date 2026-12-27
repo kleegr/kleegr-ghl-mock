@@ -8,6 +8,7 @@ import { linesOf } from '@/modules/automations/words';
 import { useStore } from '@/store/useStore';
 import type { Notes, Piece } from '../index';
 import { TAKES_BACK } from '../profile/back';
+import { latest } from '../profile/lately';
 import { allOf, everyOf, type Choice, type Decision, type Make } from './decide';
 import { thereIs } from './make';
 
@@ -42,5 +43,5 @@ export function read(a: Answer | undefined, d: Decision, n: Notes, by: Map<strin
 /** undefined = nobody there, or nothing better: what was decided stays. */
 export async function deeper(n: Notes, d: Decision, stands: Piece[], signal: AbortSignal): Promise<Decision | undefined> {
   const { may, by } = mayOf(n), ref = (id: string) => [...by].find(([, c]) => c.id === id)?.[0] ?? id;
-  try { const a = await deep<Answer>('builder', { notes: { ...n, asked: undefined, said: n.said.slice(-14) }, may, first: d.in.map((c) => ({ use: ref(c.id), ...(c.because ? { because: c.because } : {}) })), stands: stands.map((p) => p.name) }, signal); return signal.aborted ? undefined : read(a, d, n, by, stands); } catch { return undefined; }
+  try { const a = await deep<Answer>('builder', { notes: { ...n, asked: undefined, said: n.said.slice(-14) }, may, first: d.in.map((c) => ({ use: ref(c.id), ...(c.because ? { because: c.because } : {}) })), stands: stands.map((p) => p.name), ...(latest(true).length ? { lately: latest(true) } : {}) }, signal); return signal.aborted ? undefined : read(a, d, n, by, stands); } catch { return undefined; }
 }
