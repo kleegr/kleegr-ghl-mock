@@ -15,7 +15,8 @@ const LESS = /\b(?:forget|remove|without|out|drop|no longer|instead|any ?more|ca
 /** Small things put right without asking: it's on only when he says so, and what the start waited for already isn't waited for again. Says what it did. */
 export function tidyRule(args: Record<string, unknown>, words: string): string {
   const did: string[] = []; if (args.on !== undefined && !/^(?:no|false|off)$/i.test(String(args.on)) && !SWITCHED.test(words)) { delete args.on; did.push('stays a draft'); }
-  const l = stepsIn(args.steps), at = times(String(args.when ?? '')), same = (s?: Step) => !!s?.wait && !(s as { answer?: unknown }).answer && times(s.wait).some((x) => at.includes(x)); let cut = false;
+  const l = stepsIn(args.steps); if (l[0]?.if && args.when) { const w = String(args.when), n = w.replace(/[,;]?\s+(?:but |and )?(?:not (?:for|in|on|if|when|the|from|with|to|at|between)|except|unless|excluding|only (?:for|if|on|in))\b.*$/i, '').trim(); if (n !== w && n.split(/\s+/).length > 2) { args.when = n; did.push('the exception stands once, in its question'); } } /* "An appointment is marked no show, but not for kids" asked the same thing twice */
+  const at = times(String(args.when ?? '')), same = (s?: Step) => !!s?.wait && !(s as { answer?: unknown }).answer && times(s.wait).some((x) => at.includes(x)); let cut = false;
   const less = (x: Step[]): Step[] => { if (same(x[0]) && x.length > 1) { cut = true; return x.slice(1); } if (x[0]?.if) return [{ ...x[0], ...(x[0].yes ? { yes: less(x[0].yes) } : {}), ...(x[0].no ? { no: less(x[0].no) } : {}) }, ...x.slice(1)]; return x; };
   if (l.length && at.length && !/\bbefore\b/i.test(String(args.when))) { const n = less(l); if (cut) { args.steps = typeof args.steps === 'string' ? JSON.stringify(n) : n; did.push('waits only once'); } }
   return did.join(', ');

@@ -29,6 +29,10 @@ import { Server } from './server';
 import { Sounds } from './sounds';
 import type { Line } from './line';
 import { onlyYes, type Talk } from './talk';
+import { kindOf } from './kind';
+import { inIt } from '@/modules/automations/keeps';
+import { usePlay } from '@/modules/automations/play';
+import { useStore } from '@/store/useStore';
 import { Hands } from './ask/head';
 
 export type Is = 'rest' | 'greets' | 'opens' | 'listens' | 'hears' | 'thinks' | 'talks' | 'mute';
@@ -66,6 +70,7 @@ const COST: Ask = { text: 'What does it cost?' };
 class Him {
   at: At = { is: 'rest', line: '', heard: '', note: '', why: '', aims: '', asks: FIRST }; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** What the page does when somebody wants the free demo. */ demo: () => void = () => undefined; log: (what: string, data?: unknown) => void = () => undefined;
   private t: Talk | null = null; private live: Line | null = null; private paper = new Paper(); private subs = new Set<(a: At) => void>(); private clock: ReturnType<typeof setInterval> | undefined;
+  /** When he got a rule without a voice: the next minutes a short sentence changes that one. */ private ruleAt = 0;
   private busy = false; private wants: string | null = null; private line = ''; private note = ''; private why = ''; private opened = 0; private overAt = -1e9; private goneAt = 0; private step = 0; private stepOf = 0; private tries = 0; private again: ReturnType<typeof setTimeout> | undefined; private drops: number[] = []; private many = false; private used = new Set<string>(); private helloAt = -1e9; private said = 0; private touched = false; private firsts = 0;
 
   /** The page is there. Whoever pressed him before that gets his answer now. */
@@ -154,9 +159,15 @@ class Him {
     // a finger or a word of his stopped it: "go on" goes on from there
     if (player.left && /^\W*(?:yes|yeah|yep|sure|ok(?:ay)?|please|go on|go ahead|continue|keep going|carry on)\b/i.test(w)) { await plays('show.go-on', {}); return; } if (player.left && /^\W*(?:no|nope|not now|stop|enough)\b/i.test(w)) { player.forget(); t.next_ = { at: now(), asks: more() }; tell('OK. Pick another one, or ask me.'); return; }
     if (this.trade(w)) { /* the show goes on with it by itself: nothing to ask him now */ tell(useDirector.getState().act ? 'Okay! I\u2019m making it yours.' : 'Look up, that\u2019s your business now. What do you want to see?'); return; }
+    // "Wednesday too", "but not for my wife", "forget that part", "turn it on": the rule he just got changes in front of him
+    if (this.ruleAt && now() - this.ruleAt < 240_000) {
+      const k = kindOf(w, 'automation.write'), done_ = (did: string) => { const s = did.split(/\.?\s+"/)[0].trim(); return `${s ? s[0].toUpperCase() + s.slice(1) : 'Done'}.`; };
+      if (/^\W*(?:(?:ok(?:ay)?|yes|and|now|please|good)[, .!]+)*(?:turn|switch|put) (?:it|that|this|the rule) on\W*$/i.test(w)) { const r = await run('automation.switch', { on: 'yes' }); if (!mine()) return; t.next_ = { at: now(), asks: ['Try it', ...more(2)] }; tell(r.ok ? 'It\u2019s on. From now on it runs by itself.' : plain_(r.say)); return; }
+      if ((k.adds && !k.wish || inIt(useStore.getState().workflows.find((x) => x.id === usePlay.getState().near), w)) && w.split(/\s+/).length < 14) { const r = await run('automation.step', { do: 'say', words: w }); if (!mine()) return; this.ruleAt = now(); t.next_ = { at: now(), asks: ['Try it', 'Turn it on', ...more(1)] }; tell(r.ok ? done_(r.did) : 'I couldn\u2019t put that part in, so it stands the way it was. With my voice I can do it.'); return; }
+    }
     // something that should run by itself: it's built, no lesson about it
     const l_ = t.work.order(w), says_ = !!l_ && /^(?:phone|message|post|status|talkback|call)\./.test(l_[0].name) && !!t.lead?.sure?.(w, l_); /* "call Klein and ask if tomorrow at 9 is good" is a call, and no rule */
-    const wish = says_ ? undefined : wishOf(w); if (wish) { const r = await run('automation.make', { when: wish.when, steps: wish.steps }); if (!mine()) return; if (r.ok) { const n = r.did.match(/"([^"]+)"/)?.[1]; t.next_ = { at: now(), asks: ['Try it', ...more(2)] }; tell(`There it is${n ? `: "${n}"` : ''}. It isn\u2019t switched on yet.${wish.rest ? ` The other part, "${wish.rest}", needs my voice.` : ''}`); return; } }
+    const wish = says_ ? undefined : wishOf(w); if (wish) { const r = await run('automation.make', { when: wish.when, steps: wish.steps }); if (!mine()) return; if (r.ok) { this.ruleAt = now(); const n = r.did.match(/"([^"]+)"/)?.[1]; t.next_ = { at: now(), asks: ['Try it', ...more(2)] }; tell(`There it is${n ? `: "${n}"` : ''}. It isn\u2019t switched on yet.${wish.rest ? ` The other part, "${wish.rest}", needs my voice.` : ''}`); return; } }
     if (/^\W*try it\b/i.test(w)) { const r = await run('automation.try', {}); if (!mine()) return; if (r.ok) { t.next_ = { at: now(), asks: more() }; tell('That\u2019s what happens, step by step. Nobody pressed anything.'); return; } }
     const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
     const need = needs(w); if (need) { tell((await t.lead?.brings?.(need, w, '').catch(() => '')) || 'Look up.'); return; }

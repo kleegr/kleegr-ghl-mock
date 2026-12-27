@@ -10,6 +10,8 @@ for (const w of ['Turn it on', 'OK, switch that on', 'Yes do it', 'and put it on
 { const a = { when: 'A quote goes out', steps: [{ wait: '3 days' }, text] }; m.tidyRule(a, 'three days after a quote text them'); ok('a wait of its own stays', a.steps.length === 2, a); }
 { const a = { when: '2 weeks before the lease ends', steps: [{ wait: '2 weeks' }, text] }; m.tidyRule(a, 'x'); ok('two weeks before, then two weeks: both stay', a.steps.length === 2, a); }
 { const a = { when: 'A store skips two weeks', steps: JSON.stringify([{ wait: '2 weeks' }, task]) }; m.tidyRule(a, 'x'); ok('steps as text', m.stepsIn(a.steps).length === 1 && typeof a.steps === 'string', a); }
+{ const a = { when: 'An appointment is marked no show, but not for kids', steps: [{ if: "It's not a child", yes: [text], no: [] }] }; m.tidyRule(a, 'But not for kids'); ok('the exception stands once', a.when === 'An appointment is marked no show', a); }
+{ const a = { when: 'A call comes in on Tuesday, not on holidays', steps: [text] }; m.tidyRule(a, 'x'); ok('without a question it stays in the start', /holidays/.test(a.when), a); }
 const was = JSON.stringify({ when: '90 days before a lease ends', steps: [text, { wait: '2 weeks', answer: true }, { if: 'They answered', yes: [], no: [task] }] });
 ok('two times in one start', /second rule/.test(m.wrongRule({ change: 'yes', when: '90 days before a residential lease ends, or 180 days before a commercial lease ends', steps: [text] }, 'Commercial tenants a hundred and eighty days', was)));
 ok('the task fell out', /LOST/.test(m.wrongRule({ change: 'yes', when: '90 days before a lease ends', steps: [text] }, 'And tell the super too', was)));

@@ -16,6 +16,8 @@ import { spoken } from '@/store/base';
 import { Sane } from '@/store/sane';
 import { useStore } from '@/store/useStore';
 import { BIG, bigKind, EXTRA, firmWay, isBig, isLittle } from './big';
+import { storesWay } from './bigStores';
+import { nowIndustry } from '@/store/industry';
 import { forFamilies, jobWay } from './job';
 import { anyWay, LITTLE, WAYS, type Way } from './ways';
 
@@ -27,7 +29,7 @@ export function quietly<T>(f: () => T): T { const { emit, pushToast, ticketHears
 /** Who comes to him: a big one gets a big one's customer (big.ts). */
 export const wayOf = (knows: Record<string, string> = {}): Way => {
   const s = S(), key = s.plan.kit ?? '', l = s.products.filter((x) => x.price > 0), p = l.find((x) => x.kind === 'service' && x.price >= 100) ?? l.find((x) => x.price >= 100) ?? l[0] ?? s.products[0];
-  if (isBig(knows)) { if (BIG[key]) return BIG[key]; } if (isBig(knows) && !forFamilies(key)) { const kind = bigKind(), job = kind === 'firms' ? jobWay(key, s.pipelines.map((b) => b.name)) : undefined; if (job) return job; const g = kind === 'firms' ? p : l.find((x) => !EXTRA.test(x.name)) ?? p; return firmWay(kind, g?.name ?? s.plan.work?.one ?? 'An order', g?.price ?? 0); }
+  if (isBig(knows)) { if (BIG[key]) return BIG[key]; } if (isBig(knows) && !forFamilies(key)) { const kind = bigKind(), store = kind === 'stores' ? storesWay(`${key.replace(/-/g, ' ')} ${nowIndustry()?.label ?? ''}`) : undefined; if (store) return store; const job = kind === 'firms' ? jobWay(key, s.pipelines.map((b) => b.name)) : undefined; if (job) return job; const g = kind === 'firms' ? p : l.find((x) => !EXTRA.test(x.name)) ?? p; return firmWay(kind, g?.name ?? s.plan.work?.one ?? 'An order', g?.price ?? 0); }
   const w = (isLittle(knows) && LITTLE[key]) || WAYS[key]; if (w) return w; return anyWay(p?.name ?? s.plan.work?.one ?? 'An appointment', p?.price ?? 0, s.plan.asks);
 };
 
