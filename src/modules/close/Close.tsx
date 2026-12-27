@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
+import { shut } from '@/booth/Typing';
 import { HOME_PLAN } from '@/data/business';
 import { realNow } from '@/data/clock';
 import { framed, useFrame } from '@/frame/parts';
@@ -11,7 +12,7 @@ import { takeHome } from '../mine';
 import { Words } from './Here';
 import { PATH } from './index';
 import { keepsLooking, real } from './real';
-import { done, GONE, typed, useClose } from './state';
+import { done, GONE, LOOKS, typed, useClose } from './state';
 
 real.keep.use(async (forget) => (await takeHome(forget))?.code);
 
@@ -21,7 +22,7 @@ export function CloseDoor() { const wanted = useClose((s) => s.wanted), go = use
 function stays() {
   const forget = () => useClose.getState().clear(), holds = () => { const s = useClose.getState(); return typed() || done(s.step) || s.step === 'when'; }, touch = (e: Event) => { if (e.isTrusted && holds()) useClose.getState().put({}); }, on = ['pointerdown', 'keydown'] as const; on.forEach((n) => addEventListener(n, touch, true));
   const a = useStore.subscribe((s, was) => { if (s.demoRevision !== was.demoRevision && s.plan === HOME_PLAN) forget(); }), b = useShow.subscribe((s, was) => { if (s.mode === 'plays' && was.mode !== 'plays') forget(); });
-  const t = setInterval(() => { const s = useClose.getState(); if (!s.busy && holds() && realNow() - s.touched > GONE * 1000) forget(); }, 500);
+  const t = setInterval(() => { const s = useClose.getState(), n = (realNow() - s.touched) / 1000; if (!s.busy && holds() && n > (typed() || done(s.step) ? GONE : LOOKS)) { shut(); forget(); } }, 500);
   const c = keepsLooking(); return () => { on.forEach((n) => removeEventListener(n, touch, true)); a(); b(); c(); clearInterval(t); };
 }
 /** A page of its own, beside the tall screen: the code, the address, the offer, our team. */

@@ -23,5 +23,5 @@ export const isMail = (v: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim
 export const done = (s: Step) => s === 'booked' || s === 'sent' || s === 'home' || s === 'called';
 /** Did he write anything about himself? */
 export const typed = () => { const s = useClose.getState(); return !!(s.name || s.phone || s.email || s.to || s.home); };
-/** Nobody touches it: he's asked once, and then nothing of him is left on the glass (the lane's rule, Dec 27: within twenty seconds). Seconds. */
-export const ASKED = 11, GONE = 19;
+/** Nobody touches it: he's asked once, and then nothing of him is left on the glass (the lane's rule, Dec 27: within twenty seconds). LOOKS: he only looks at the days, and nothing of him stands there yet. Seconds. */
+export const ASKED = 12, GONE = 19, LOOKS = 45;

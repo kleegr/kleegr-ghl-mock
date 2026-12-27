@@ -17,7 +17,7 @@ import { Keys } from './Keys';
 import { Here } from './Here';
 import { CREDIT } from './offer';
 import { about, NOT, real, why } from './real';
-import { ASKED, phoneLook, useClose } from './state';
+import { ASKED, phoneLook, typed, useClose } from './state';
 import { ways } from './ways';
 import './questions.css';
 
@@ -77,6 +77,6 @@ function Time() {
         </div>
       </Place>
       {field && <Place part="asks" className="ak-keys" style={{}}><div style={{ zoom: field === 'phone' ? 1.32 : 1.23 }}><Keys kind={field} value={v[field]} now={() => useClose.getState()[field]} onChange={(x) => write(field, x)} /></div></Place>}
-      {idle > ASKED && !booked && !v.busy && <Place part="asks" className="ak-still" style={{ top: 0, height: '100%' }}><button type="button" onClick={() => put({})}>Still there?</button></Place>}
+      {idle > ASKED && !booked && !v.busy && typed() && <Place part="asks" className="ak-still" style={{ top: 330, height: 120 }}><p role="status">Still there?</p></Place>}
     </>);
 }
