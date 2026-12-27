@@ -94,7 +94,7 @@ export const visit = {
   async team(who: string): Promise<boolean> {
     const s = visitor.get(), d = s.demo; if (!d || !parts.Screens || !whoIs(s.notes) || s.step === 'builds') return false; if (s.step === 'demo') { useVisit.setState({ aside: false }); glass(); visit.holds(); if (who) show.look(who); return true; }
     ctl.abort(); visit.goes(); on = true; began = performance.now(); const my = ++turn, last = d.scenes.at(-1)!; visitor.step('demo'); useVisit.setState({ scene: last.id, aside: false }); const its = (d as { its?: Case }).its; if (its) play.begin(its); if (who) show.look(who);
-    void (async () => { if ((await through(my, d.title, teamLine(), (h) => last.do(h), true)) === null || my !== turn) return; on = false; visitor.step('his'); useVisit.setState({ scene: '', line: '' }); void later(); })(); return true;
+    void (async () => { if ((await through(my, d.title, teamLine(), (h) => last.do(h), true)) === null || my !== turn) return; on = false; visitor.step('his'); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); void later(); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 9000); })(); return true;
   },
   /** Somebody new, or he wants none of it. */
   ends(): void { turn++; on = false; ctl.abort(); visit.goes(); useVisit.setState({ line: '', scene: '', aside: false }); },

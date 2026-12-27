@@ -6,7 +6,7 @@ import { agent, useVisitor, visitor, type Demo, type Notes } from '../index';
 import { nowIndustry } from '@/store/industry';
 import { elsewhere } from './cases/elsewhere';
 import { extra } from './cases/extra';
-import { gift, missing, money, order, paper, repair, time } from './cases/kinds';
+import { gift, missing, money, ORDERS, order, paper, repair, time } from './cases/kinds';
 import { askOf, way } from './cases/ways';
 import { deep } from '@/assistant/server';
 import { asks, head, sound } from './head';
@@ -26,6 +26,7 @@ export function pick(n: Notes): Case {
   /* one big store: he never said that he has more of them */ if (listOf('Between the stores') && !listOf('Projects') && !/wholesale|distribut|manufactur|factory/.test(w)) return way(n);
   if (listOf('Projects') || /construct|build(?:er|ing company)|remodel|contractor|kitchen|bathroom|roof|floor(?!ist)|paint|interior|closet|cabinet/.test(w)) if (!listOf('On the machines')) return extra(n);
   if ((listOf('All orders') || listOf('Wholesale orders')) && !(askOf() && (n.size.people ?? 12) < 25)) return order(n);
+  /* "I'm a wholesaler", and no more than that: a shop orders by the case, nobody comes to a house */ if (!askOf() && n.size.people !== 1 && /wholesal|distribut|\bimport|factory|factories|manufactur/.test(w) && ORDERS.some((x) => listOf(x))) return order(n);
   if (/property-management|landlord|apartments/.test(w) && listOf('Apartments')) return repair(n);
   if (/^staffing|home-care|nursing-home|office-cleaning|security|guards/.test(w)) return missing(n);
   if (askOf()) return way(n);
