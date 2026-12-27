@@ -10,8 +10,14 @@ import { clashes, couldTake, leaves, say } from './gone';
 
 const str = (v: unknown) => String(v ?? '').trim();
 const ME = /^(me|mine|myself|my own|the owner|back|i)$/i;
+/** "Hershy's out, give his to Shimmy": he talks about his own people, and in his business there is one. That one comes onto the team. Nobody who stands there as a customer. */
+export function his(c: Ctx, words: string, /** It's about the team for sure: a customer may have the same name. */ sure = false): User | undefined {
+  const w = words.trim(), kin = /^(?:brother|sister|son|daughter|wife|husband|father|mother|partner|cousin|nephew|uncle|brother-in-law|son-in-law)$/i.test(w); if (!kin && (!/^[A-Z][a-z'\u2019-]{2,}(?: [A-Z][a-z'\u2019-]+)?$/.test(w) || /^(?:Every\w*|All|Any\w*|Some\w*|No\w*|The|They|Them|Team|Office|Sales\w*|Who\w*|Manager|Crew|Staff|Store|Whoever|Others?|Sun\w*day|Monday|Tuesday|Wednesday|Thursday|Friday)\b/.test(w))) return undefined;
+  const s = c.store(), low = w.toLowerCase(); if (s.contacts.some((x) => `${x.firstName} ${x.lastName}`.toLowerCase() === low ? !sure : (!low.includes(' ') && (x.lastName.toLowerCase() === low)))) return undefined; return s.addStaff({ name: kin ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w, title: kin ? w[0].toUpperCase() + w.slice(1).toLowerCase() : 'Team' });
+}
 export function person(c: Ctx, words: string): User {
   const all = c.store().users.filter((u) => !u.isCurrentUser), w = words.replace(/^(my|the|our)\s+/i, ''), hit = sameWords(all, w, (u) => u.name, 0.6) ?? all.find((u) => u.name.toLowerCase().split(' ').includes(w.toLowerCase())) ?? all.find((u) => alike(w, u.title ?? '') > 0.5) ?? (/^(?:[a-z]+ )?(?:drivers?|workers?|technicians?|crew|guys?|team|people|helpers?)$/.test(w) ? all.find((u) => u.field && u.role !== 'admin') : /^(?:[a-z]+ )?(?:secretary|office|girl|desk)$/.test(w) ? all.find((u) => !u.field && u.role !== 'admin') : undefined);
+  if (!hit) { const own = his(c, w); if (own) return own; }
   if (!hit) throw new Problem(`There's nobody called ${words}. On the team: ${all.map((u) => u.name.split(' ')[0]).join(', ')}.`); return hit;
 }
 /** One, some, everybody, everybody but her. He himself always sees everything. */

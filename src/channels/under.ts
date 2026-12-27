@@ -38,6 +38,6 @@ export function match(): void {
 }
 export function startUnder(): () => void {
   let t: ReturnType<typeof setTimeout> | undefined; const soon = () => { if (!busy) { clearTimeout(t); t = setTimeout(match, 60); } };
-  const every = setInterval(() => { const n = Date.now(); if (S().posts.some((p) => isMade(p.id) && out(p) && n - +new Date(p.at) < 9e5)) match(); }, 1500), off = useStore.subscribe((s, was) => { if (s.visitor !== was.visitor || s.demoRevision !== was.demoRevision) both.clear(); if ((s.posts !== was.posts || s.messages !== was.messages) && s.posts.some((p) => isMade(p.id))) soon(); });
+  const every = setInterval(() => { const n = Date.now(); if (S().posts.some((p) => isMade(p.id) && out(p) && n - +new Date(p.at) < 9e5)) match(); }, 1500), off = useStore.subscribe((s, was) => { if (s.visitor !== was.visitor || s.demoRevision !== was.demoRevision) both.clear(); if (s.posts !== was.posts && !busy && s.messages.some((m) => m.comment_ && !s.posts.some((p) => p.id === m.comment_!.post))) { match(); return; } /* the post is gone, and what stood under it in the same moment: nobody opens a talk that's just going */ if ((s.posts !== was.posts || s.messages !== was.messages) && s.posts.some((p) => isMade(p.id))) soon(); });
   return () => { clearInterval(every); clearTimeout(t); off(); };
 }
