@@ -19,6 +19,8 @@ export function pathOf(s: StoreState, r: ReviewRequest): { opens?: number; write
 }
 export function* reviewsDue(get: Get, set: Put, from: number, to: number): Generator<{ at: number; run: () => void }> {
   const s = get(), inside = (t?: number): t is number => t !== undefined && t > from && t <= to;
+  // whoever was asked for a video: not everybody likes to be seen, some do it the same evening
+  for (const c of s.clips) { if (c.status !== 'sent' || !isMade(c.id) || here.id?.() === c.contactId || roll(`${c.id}v`) > 0.6) continue; const t = +new Date(c.at) + (0.02 + roll(`${c.id}t`) ** 2 * 20) * HOUR; if (inside(t)) yield { at: t, run: () => { const p = get().contacts.find((x) => x.id === c.contactId); set((z) => ({ clips: z.clips.map((x) => (x.id === c.id ? { ...x, status: 'came', at: new Date(t).toISOString(), seconds: 14 + Math.floor(roll(`${c.id}s`) * 40), words: GOOD[Math.floor(roll(`${c.id}w`) * GOOD.length)] } : x)) })); get().tell({ type: 'task', title: 'A video came in', body: p ? `${p.firstName} ${p.lastName}`.trim() : '', link: '/reputation?tab=testimonials' }); } }; }
   for (const r of s.reviews) if (inside(r.due) && !r.replied) yield { at: r.due, run: () => { const x = get().reviews.find((y) => y.id === r.id); if (x && !x.replied && x.due) get().answerReview(r.id, x.suggested ?? thanks(x, get().account)); } };
   for (const r of s.reviewRequests) {
     if (r.status === 'reviewed' || !isMade(r.id) || here.id?.() === r.contactId) continue; const p = pathOf(s, r), find = () => get().reviewRequests.find((x) => x.id === r.id), put = (x: Partial<ReviewRequest>) => set((z) => ({ reviewRequests: z.reviewRequests.map((y) => (y.id === r.id ? { ...y, ...x } : y)) }));

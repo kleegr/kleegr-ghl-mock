@@ -42,3 +42,10 @@ export function heart(set: Put, group: ID, post: ID, who: ID, on?: boolean) { se
 /** Points like on the real page: a post counts more than an answer, an answer more than a heart. */
 export function board(g: Group): { id: ID; points: number; posts: number; answers: number }[] { const m = new Map<ID, { id: ID; points: number; posts: number; answers: number }>(), add = (id: ID, n: number, k?: 'posts' | 'answers') => { const x = m.get(id) ?? { id, points: 0, posts: 0, answers: 0 }; x.points += n; if (k) x[k] += 1; m.set(id, x); }; g.members.forEach((id) => add(id, 0)); g.posts.forEach((p) => { add(p.by, 5 + p.likes, 'posts'); p.answers.forEach((a) => add(a.by, 3, 'answers')); p.hearts?.forEach((h) => add(h, 1)); }); return [...m.values()].sort((x, y) => y.points - x.points); }
 export const freshPost = (x: Partial<Group['posts'][number]> & { by: ID; text: string }): Group['posts'][number] => ({ id: newId('gp'), at: new Date(Date.now()).toISOString(), likes: 0, answers: [], ...x });
+/** Somebody has earned it: it stands with him, and goes out by email as he set it. */
+export function award(get: Get, set: Put, id: ID, who: ID) {
+  const s = get(), x = s.certificates.find((y) => y.id === id), c = s.contacts.find((y) => y.id === who); if (!x || !c || x.given.some((g) => g.contactId === who)) return false;
+  set((z) => ({ certificates: z.certificates.map((y) => (y.id === id ? { ...y, given: [{ contactId: who, at: new Date(Date.now()).toISOString() }, ...y.given] } : y)) }));
+  if (pref(s, 'cred.mail', true) && !c.dnd) { const link = `${s.account.website}/credentials/${id.slice(-4)}${who.replace(/\W/g, '').slice(-4)}`, fill = (w: string) => w.replace(/\{first\}/g, c.firstName || c.lastName).replace(/\{link\}/g, link); get().write(who, fill(pref(s, 'cred.words', 'Hi {first}, you did it. Your certificate is here: {link}. Show it to whoever should see it.')), { channel: c.email ? 'email' : 'sms', subject: fill(pref(s, 'cred.subject', 'Here is your certificate, {first}')), auto: x.name }); }
+  return true;
+}
