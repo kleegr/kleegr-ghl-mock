@@ -15,18 +15,18 @@ import type { Act, ActId, Ctx, Stop, View } from './types';
 /** Somebody talks: whatever was under way ends here. */
 export class Held extends Error { constructor() { super('held'); } }
 export type State = 'off' | 'plays' | 'asks' | 'held';
-export interface Now { act: ActId | ''; title: string; stop: string; name: string; /** 3 of 7 */ i: number; of: number; done: string[]; state: State; view: View; ask: { key: string; q: string; answers?: string[] } | null; /** What's said right now, for whoever shows it when nobody hears it. */ line: string }
-export const useDirector = create<Now>()(() => ({ act: '', title: '', stop: '', name: '', i: 0, of: 0, done: [], state: 'off', view: 'light', ask: null, line: '' }));
+export interface Now { act: ActId | ''; title: string; stop: string; name: string; /** 3 of 7 */ i: number; of: number; done: string[]; state: State; view: View; ask: { key: string; q: string; answers?: string[] } | null; /** Nobody answered it yet and it went on: the buttons stay, his finger may be on the way. */ late: { key: string; q: string; answers?: string[] } | null; /** What's said right now, for whoever shows it when nobody hears it. */ line: string }
+export const useDirector = create<Now>()(() => ({ act: '', title: '', stop: '', name: '', i: 0, of: 0, done: [], state: 'off', view: 'light', ask: null, late: null, line: '' }));
 /** What it plays on. The page gives it (wire.ts), a test gives its own. */
 export interface Tools {
   go(page: string): Promise<void>; point(t: Target): Promise<boolean>; press(t: Target): Promise<boolean>; type(t: Target, words: string): Promise<boolean>; run(name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<{ ok: boolean; did: string }>;
   /** `back`: it was held before, and this is where it goes on: "The first call". */ say(line: string, o: { back?: string; act: ActId }): Promise<void>; /** Whatever moves or talks stands still. */ still(): void;
-  voice(): boolean; trade(): string; store(): ReturnType<typeof useStore.getState>; become(shape: string): Promise<void>; view(v: View): Promise<void>; speed(pace: number): void; log?(what: string, data?: unknown): void;
+  voice(): boolean; trade(): string; store(): ReturnType<typeof useStore.getState>; become(shape: string): Promise<void>; view(v: View): Promise<void>; speed(pace: number): void; /** Somebody stands there and moves. */ near?(): boolean; /** He pressed or wrote an answer: what else it says about him. */ told?(words: string): void; log?(what: string, data?: unknown): void;
 }
 /** What comes by itself behind an act. */
 const THEN: Partial<Record<ActId, ActId>> = { hello: 'tour', tour: 'build', build: 'works', works: 'end' };
 /** So long an answer is waited for; no stop may take longer than that, it would hang. */
-const ANSWER = 7000, LONGEST = 45_000, LEAST = 900;
+const ANSWER = 8000, /** Somebody stands there: his hand may be on the way. */ STANDS = 14_000, /** Its buttons stay so much longer while it goes on. */ LATE = 24_000, LONGEST = 45_000, LEAST = 900;
 const set = useDirector.setState, get = useDirector.getState;
 
 export class Director {
@@ -45,10 +45,11 @@ export class Director {
   skip(): void { const s = get().state; if (s === 'off') return; this.skips = true; if (s === 'held') this.goes(); else { this.ctl.abort(); this.tools?.still(); } }
   leave(): void { if (get().state === 'off') return; this.turn++; this.end(); }
   /** His answer to the small question of a stop. */
-  answer(words: string): void { const a = get().ask; if (a) this.knows[a.key] = words; this.answers?.(words); }
+  answer(words: string): void { const a = get().ask ?? get().late; if (a) { this.knows[a.key] = words; if (a === get().late) set({ late: null }); this.tools?.told?.(words); } this.answers?.(words); }
+  private lateTill: ReturnType<typeof setTimeout> | undefined; private stays(a: Now['ask']): void { clearTimeout(this.lateTill); set({ late: a }); if (a) this.lateTill = setTimeout(() => { if (get().late === a) set({ late: null }); }, LATE * Math.max(0.2, this.pace)); }
   /** Somebody new. */
   fresh(): void { this.leave(); this.knows = {}; this.keep = {}; this.over.clear(); }
-  private end(): void { const a = this.acts.get(get().act as ActId); this.ctl.abort(); this.tools?.still(); this.wakes?.(); this.wakes = null; this.answers = null; this.skips = false; set({ act: '', title: '', stop: '', name: '', i: 0, of: 0, done: [], state: 'off', ask: null, line: '' }); try { a?.ends?.(); } catch (e) { console.warn('act ends', e); } }
+  private end(): void { const a = this.acts.get(get().act as ActId); this.ctl.abort(); this.tools?.still(); this.wakes?.(); this.wakes = null; this.answers = null; this.skips = false; set({ act: '', title: '', stop: '', name: '', i: 0, of: 0, done: [], state: 'off', ask: null, line: '' }); this.stays(null); try { a?.ends?.(); } catch (e) { console.warn('act ends', e); } }
 
   // ── an act ──
   async play(id: ActId, o: { from?: string; pace?: number } = {}): Promise<'over' | 'left' | 'none'> {
@@ -69,7 +70,7 @@ export class Director {
     const t = this.tools!, t0 = performance.now(), page = val(s.page, c), view = s.view ?? (page ? 'kleegr' : get().view); if (view !== get().view) set({ view }); await this.or(t.view(view), c.signal); /* an answer in between may have brought another one */
     const shape = val(s.light, c); if (shape) void t.become(shape).catch(() => undefined); if (page) await c.go(page); const line = val(s.say, c) ?? '', said = line ? this.says(line, c.signal, { act: act.id, back: back ? s.name : undefined }) : Promise.resolve(); said.catch(() => undefined);
     const spot = val(s.spot, c); if (spot) await c.point(spot); if (s.do && does) await s.do(c); ok(); await said; const left = (s.least ?? LEAST) * this.pace - (performance.now() - t0); if (left > 0) await c.wait(left / Math.max(0.001, this.pace));
-    const a = val(s.ask, c); if (!a || this.knows[a.key]) return; set({ state: 'asks', ask: a }); const answered = new Promise<void>((r) => { this.answers = () => r(); }); try { await this.says(a.q, c.signal, { act: act.id }); await this.or(Promise.race([answered, new Promise<void>((r) => setTimeout(r, ANSWER * this.pace))]), c.signal); } finally { this.answers = null; set({ ask: null }); }
+    const a = val(s.ask, c); if (!a || this.knows[a.key]) return; this.stays(null); set({ state: 'asks', ask: a }); let his = false; const answered = new Promise<void>((r) => { this.answers = () => { his = true; r(); }; }), t1 = performance.now(), waits = async () => { for (;;) { const ms = (performance.now() - t1) / Math.max(0.001, this.pace); if (his || signal_.aborted || ms > STANDS || (ms > ANSWER && !t.near?.())) return; await new Promise((r) => setTimeout(r, 120)); } }, signal_ = c.signal; try { await this.says(a.q, c.signal, { act: act.id }); await this.or(Promise.race([answered, waits()]), c.signal); if (!his && a.answers?.length && !act.picks) this.stays(a); } finally { this.answers = null; set({ ask: null }); }
   }
   private async says(line: string, signal: AbortSignal, o: { act: ActId; back?: string }): Promise<void> { if (signal.aborted) throw new Held(); set({ line }); this.lineAt = performance.now(); await this.or(this.tools!.say(line, o), signal); if (get().line === line) set({ line: '' }); }
   /** Over when it's over, or in the same moment when somebody talks. */

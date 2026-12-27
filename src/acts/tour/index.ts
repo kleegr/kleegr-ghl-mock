@@ -9,7 +9,7 @@ import { along } from '@/assistant/along';
 import type { Act, Ctx, Stop } from '@/director/types';
 import { asksNext, type Question } from '@/assistant/size';
 import { useStore } from '@/store/useStore';
-import { allIn, answers, billed, carded, comes, hangsUp, her, knows, lands, letGo, lit, moved, moves, pays, picksUp, reminder, reminds, rings, saysYes, sends, talkOf, thanks, total, types, worth, type Kept, type Sign } from './her';
+import { allIn, answers, billed, boardOf, carded, comes, hangsUp, her, knows, lands, letGo, lit, moved, moves, pays, picksUp, reminder, reminds, rings, saysYes, sends, talkOf, thanks, total, types, worth, type Kept, type Sign } from './her';
 import { clears, flies, FLIGHT, useSigns } from './signs';
 import { Way } from './Way';
 
@@ -61,7 +61,7 @@ export const act: Act = {
     { id: 'day', name: 'The calendar', page: (c) => { lit({ hours: [her(c).at] }); return '/calendars'; }, light: 'calendar', say: (c) => `${Up(who(her(c)).she)} picked the hour alone. No phone tennis.`, least: 2600,
       do: async (c) => { const k = her(c); if (!k.visit) { lit({ hours: [k.at] }); await c.wait(300); await brings(c, 'day', 'calendars.offered', () => { const id = lands(k); lit({ visit: id }); }); } else lit({ visit: k.visit }); await c.wait(120); await c.point({ id: k.visit! }); await c.wait(700); } },
 
-    { id: 'board', name: 'The board', page: (c) => { const k = her(c); if (k.card) lit({ card: k.card }); return '/opportunities'; }, light: 'paper', say: (c) => `Every job is a card. ${Up(who(her(c)).hers)} card says ${usd(worth(her(c)))}.`,
+    { id: 'board', name: 'The board', page: (c) => { const k = her(c), b = boardOf(k); if (b) S().setBoard({ pipeline: b.id, words: '', table: false }); if (k.card) lit({ card: k.card }); return '/opportunities'; }, light: 'paper', say: (c) => `Every job is a card. ${Up(who(her(c)).hers)} card says ${usd(worth(her(c)))}.`,
       do: async (c) => {
         const k = her(c); if (!k.card) await brings(c, 'card', 'opportunities.stageColumn', () => { lit({ card: carded(k) }); }); else lit({ card: k.card }); await c.wait(160); await c.point({ id: k.card! });
         for (const n of moves(k)) { await c.wait(650); moved(k, n); await c.wait(120); await c.point({ id: k.card! }); } await c.wait(300);
@@ -72,7 +72,7 @@ export const act: Act = {
       say: (c) => `${before(reminder(her(c))!.before)}, the reminder goes out by itself. ${alone(c) ? 'And you were on another job.' : 'Nobody has to remember.'}`,
       do: async (c) => { const k = her(c), r = reminder(k)!; await c.wait(200); await c.point({ id: r.trigger }); await c.wait(900); await c.point({ id: r.step }); await c.wait(500); if (!k.said.includes('reminder')) { flies('sms', { id: r.step }, true); reminds(k); } await c.wait(900); } },
 
-    { id: 'paid', name: 'Paid', page: (c) => { const k = her(c); allIn(k); S().setFocus('invoice', billed(k)); return '/payments'; }, light: 'coin', say: (c) => { const w = who(her(c)); return `Job done? ${Up(w.she)} pays on ${w.hers} phone. ${usd(total(her(c)))}, it's yours.`; }, least: 2600,
+    { id: 'paid', name: 'Paid', page: (c) => { const k = her(c); allIn(k); S().setFocus('invoice', billed(k)); return '/payments'; }, light: 'coin', say: (c) => { const k = her(c), w = who(k), sum = usd(total(k)); return k.way.pays ? k.way.pays.replace('{his}', w.hers).replace('{sum}', sum) : `Job done? ${Up(w.she)} pays on ${w.hers} phone. ${sum}, it's yours.`; }, least: 2600,
       do: async (c) => { const k = her(c); S().setFocus('invoice', billed(k)); await c.wait(500); if (!k.said.includes('sent')) { flies('sms', 'payments.invoiceDetail', true); sends(k); await c.wait(900); } if (!k.said.includes('paid')) await brings(c, 'coin', { text: 'Sent', near: S().invoices.find((x) => x.id === k.bill)?.number }, () => pays(k)); await c.wait(120); await c.point({ text: 'Paid' }); await c.wait(800); } },
 
     { id: 'stars', name: 'The review', page: '/reputation?tab=reviews', light: 'star', say: 'Then it asks for the review. Five stars. Of course.',

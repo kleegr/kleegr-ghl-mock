@@ -10,15 +10,16 @@ import type { Part } from './plan';
 import { sizeOf } from './size';
 
 const n = (x: number) => (Number.isNaN(x) ? undefined : Math.round(x)), told = (k: Record<string, string>) => { const s = sizeOf(k); return { people: n(s.people), places: n(s.places), jobs: n(s.jobs) }; };
+/** "600 boys", "25 vans": what he has many of, in his word. */ const whatOf = (k: Record<string, string>): { what?: string } => { const many = sizeOf(k).many; return k.things ? { what: k.things } : many.key === 'jobs' ? { what: many.many } : {}; };
 /** What came of it, in one sentence for the voice. undefined = nothing changed. A man alone loses what he'd never open, a wholesaler with fifteen people is no store with a counter (store/sized.ts, sizedAs). */
 export function makesSize(knows: Record<string, string>): string | undefined {
   const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || x.deep) return undefined; const small = useStore.getState().plan.size === 'small';
-  const t: Told = { ...told(knows), trade: knows.does, size: s.size }; if (s.size !== 'small' && (t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
+  const t: Told = { ...told(knows), trade: knows.does, size: s.size, ...whatOf(knows) }; if (s.size !== 'small' && (t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
   const as = sizedAs(t); if (as.size === 'middle' || (as.size === 'small' ? small : !industryOf(x.key, 'big')?.deep)) return undefined;
   return openSized({ ...t, ...(knows.name ? { name: knows.name } : {}), runs: knows.runs, sees: knows.sees, said: (knows.hurts ?? '').replace(/ \/ /g, '. ') })?.why;
 }
 /** Why it looks like this, when the big one stands there. */
-export const deepWhy = (knows: Record<string, string>): string => nowIndustry()?.deep?.why(told(knows)) ?? '';
+export const deepWhy = (knows: Record<string, string>): string => nowIndustry()?.deep?.why({ ...told(knows), ...whatOf(knows) }) ?? '';
 /** The parts of the big one: what answers his own sentence first, then the backbone, then who sees what and the page for the boss. Six, so it stays calm. */
 export function deepParts(knows: Record<string, string>): Part[] {
   const l = partsNow([(knows.hurts ?? '').replace(/ \/ /g, '. '), knows.runs, knows.sees].filter(Boolean).join('. ')); if (!l.length) return []; const last = l.filter((p) => p.kind === 'people' || p.kind === 'numbers'), main = l.filter((p) => !last.includes(p)), auto = main.find((p) => p.kind === 'automation'), first = main.slice(0, 4); if (auto && !first.includes(auto)) first[3] = auto;
