@@ -7,7 +7,7 @@ export const DEAL = { open: CHART[0], won: CHART[1], lost: CHART[2], abandoned: 
 
 /** $7.58M, $38.5K, $950 */
 export function shortMoney(n: number): string {
-  const cut = (v: number, unit: string) => `$${v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2).replace(/\.?0+$/, '')}${unit}`;
+  const cut = (v: number, unit: string) => `$${v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '')}${unit}`;
   if (n >= 1e6) return cut(n / 1e6, 'M');
   if (n >= 1e4) return cut(n / 1e3, 'K');
   return `$${Math.round(n).toLocaleString('en-US')}`;
