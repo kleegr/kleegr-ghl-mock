@@ -68,7 +68,7 @@ const plan = (x: Industry) => (t: When): KitPlan => {
     ],
     calendars: [...base.calendars, 'Wholesale and makers'],
     chats: [
-      { who: 'Oscar', ago: 0.4, channel: 'whatsapp', words: [`Same as last time please, for the store. And 24 more ${s.goods[2].name.toLowerCase()}`] },
+      { who: 'Oscar', ago: 0.4, channel: 'whatsapp', words: [`Same as last time please, for the store. And 24 x ${s.goods[2].name.toLowerCase()}`] },
       ...(waits ? [{ who: waits.buyer.who, ago: 1.3, channel: 'email' as const, subject: `Order ${waits.no}`, words: ['Did you get my order? When does it go out?', `Hi ${waits.buyer.who}, it's here, ${money(waits.worth)}. With what's still open it's over what we agreed on, so somebody has to look at it first. You hear from me today.`, 'Ok. I can send a check for the old one tomorrow'] }] : []),
       ...(truck && truck.buyer.who !== 'Oscar' ? [{ who: truck.buyer.who, ago: 2.6, channel: 'whatsapp' as const, words: ['Is my order on the way?', 'It\'s on the truck since this morning. The driver calls half an hour before.', 'Great, the back door please'] }] : []),
       { who: late.who, ago: 20, channel: 'whatsapp', words: ['I need another case for the weekend', `Hi ${late.who}, with pleasure. There's one old bill of ${money(late.late)} open. When that's in, it goes out the same day.`, 'I thought my partner paid that. I check'] },

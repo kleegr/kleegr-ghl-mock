@@ -3,7 +3,7 @@
  * node scripts/check-works.mjs [trade ...]   SHOW=1 prints what's said, SIZE=big the big ones, HOLD=1 also holds the first of them at every stop, REAL=1 at the pace of the show
  */
 console.error = () => {}; const { page } = await import('./lib/page.mjs');
-const p = await page('/launchpad', { director: '@/director/director', useDirector: '@/director/director', built: '@/acts/build', works: '@/acts/works', live: '@/acts/works/live', INDUSTRIES: '@/data/industries', given: '@/store/ai' }), S = p.useStore.getState, D = p.useDirector.getState, only = process.argv.slice(2), nap = (ms) => new Promise((r) => setTimeout(r, ms));
+const p = await page('/launchpad', { director: '@/director/director', useDirector: '@/director/director', built: '@/acts/build', works: '@/acts/works', live: '@/acts/works/live', INDUSTRIES: '@/data/industries', given: '@/store/ai', openSized: '@/store/sized' }), S = p.useStore.getState, D = p.useDirector.getState, only = process.argv.slice(2), nap = (ms) => new Promise((r) => setTimeout(r, ms));
 (await import('./lib/real.mjs')).real(); let right = 0, wrong = 0; const ok = (n, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  WRONG', n, '|', String(why).slice(0, 300)); } };
 let said = [], trade = '', points = []; const PACE = process.env.REAL ? 1 : 0, BIG = process.env.SIZE === 'big';
 p.director.follows = false; p.director.add(p.built); p.director.add(p.works);
@@ -11,7 +11,7 @@ p.director.use({
   go: async (to) => { globalThis.go(to); await nap(PACE ? 400 : 20); }, point: async (t) => { points.push([D().stop, t]); return true; }, press: async () => true, type: async () => true, run: async () => ({ ok: true, did: '' }),
   say: async (l) => { said.push([D().stop, l]); await nap(PACE ? 1500 : 1); }, still: () => {}, voice: () => false, trade: () => trade, store: S, become: async () => {}, view: async () => {}, speed: () => {},
 });
-const fresh = async () => { p.director.fresh(); if (process.env.SIZE === 'small') Object.assign(p.director.knows, { team: 'just me', people: '1', hurts: 'nobody picks up when I work' }); if (BIG) Object.assign(p.director.knows, { people: '60', team: 'sixty people', jobs: '14', places: '4', hurts: 'the changes get lost' }); await p.do(() => p.openIndustry(trade)); await p.wait(40); };
+const fresh = async () => { p.director.fresh(); if (process.env.SIZE === 'small') Object.assign(p.director.knows, { team: 'just me', people: '1', hurts: 'nobody picks up when I work' }); if (BIG) Object.assign(p.director.knows, { people: '60', team: 'sixty people', jobs: '14', places: '4', hurts: 'the changes get lost' }); await p.do(() => (BIG && process.env.ANY ? (Object.assign(p.director.knows, { does: trade }), p.openSized({ does: trade, people: 60, places: 4 })) : p.openIndustry(trade))); await p.wait(40); };
 const counts = () => { const s = S(); return { visits: s.appointments.length, deals: s.opportunities.length, bills: s.invoices.length, runs: s.runs.length }; };
 async function plays(n) {
   said = []; points = []; const was = counts(), r = await p.director.play('works', { pace: PACE }), l = p.director.keep.build.live; await nap(20); const now = counts(), first = S().contacts.find((x) => x.id === l.who)?.firstName;
