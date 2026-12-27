@@ -52,7 +52,7 @@ export function Calendars() {
   const [kind, setKind] = useState<'Meetings' | 'Services' | 'Rentals'>('Meetings');
   const [shown, setShown] = useState<Shown>(EVERYTHING);
   // it stands open beside the calendar, where there's room for both
-  const [panel, setPanel] = useState(() => !cut && !useShell.getState().narrow);
+  const [panel, setPanel] = useState(() => !cut && !useShell.getState().narrow && !useShell.getState().slim);
   const [menu, setMenu] = useState<'view' | 'kind' | 'more' | 'date' | null>(null);
   const [open, setOpen] = useState<ID | null>(null), [tips, setTips] = useState(false);
   const [pulled, setPulled] = useState<Pulled | null>(null), [book, setBook] = useState<{ day?: Date; minute?: number; minutes?: number; userId?: ID; calendarId?: ID; edit?: ID } | null>(null);

@@ -24,8 +24,10 @@ const plain = (h: string, b: string) => (b ? Big(h.replace(/\b(?:get |save )?\d{
 /** What he sells that these words are about. */
 const goods = (w: string, s: Of) => { const low = w.toLowerCase(); return s.products.find((p) => low.includes(p.name.toLowerCase())) ?? s.products.find((p) => p.name.toLowerCase().split(/\W+/).some((k) => k.length > 4 && !/^(first|today|visit|quick|every|small|large|whole|check|price|house|other|night|month|years?|hours?)$/.test(k) && low.includes(k.replace(/s$/, '')))); };
 const id = (w: string) => { let n = 7; for (const c of w) n = (n * 31 + c.charCodeAt(0)) % 1679616; return n.toString(36); };
-const said = (s: Of) => { const l = s.reviews.filter((r) => r.rating === 5).map((r) => r.text.split(/(?<=[.!])\s/)[0]).filter((w) => w.length > 12 && w.length < 60); return l.find((w) => /night|same day|on time|clean|minute|hour|first|happy|great|best|never|again|before/i.test(w)) ?? l[0]; };
+const said = (s: Of) => { const l = s.reviews.filter((r) => r.rating === 5).map((r) => r.text.split(/(?<=[.!])\s/)[0]).filter((w) => w.length > 12 && w.length < 60); return l.find((w) => /thank|love|nice|perfect|fast|quick|clean|honest|great|good|happy|best|recommend|wonder|amaz|easy|fair|same day|on time|minutes|fixed|works|never/i.test(w)); };
 
+/** What of his a post is about, by its short name: "outlet or switch". Nothing when it's about something else. */
+export function topic(p: { text: string; picture?: string }, s: Of): string | undefined { const x = goods(`${p.text} ${p.picture?.startsWith('design:') ? '' : bare(p.picture ?? '')}`, s)?.name.split(',')[0]; return x && (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x); }
 /** One picture. The same words always give the same one. */
 export function artFor(src: string, text: string, size: Size, s: Of): Design {
   const a = s.account, b = badge(`${src} ${text}`), h = /^logo\b/i.test(src) ? a.name : plain(hook(src, about(src).length > 2 ? '' : text), b), p = goods(`${src} ${text}`, s), look = [0, 4, 3, 1, 5][Math.floor(roll(`look${src}${text.slice(0, 20)}`) * 5)];
@@ -33,10 +35,10 @@ export function artFor(src: string, text: string, size: Size, s: Of): Design {
 }
 /** The film: it stops somebody, says what it is, lets a customer talk, and tells what to do. About ten seconds. */
 export function scenes(src: string, text: string, s: Of): Design[] {
-  const a = s.account, w = `${bare(src)} ${text}`, b = badge(w), p = goods(w, s), h = plain(hook(src, text), b), r = said(s), art = `${bare(src)} ${p?.name ?? ''} ${a.trade}`, k = id(w.slice(0, 90)), base = { size: 'story' as const, badge: '', button: '', color: a.color, art, at: '', moves: true, safe: true }, what = p && p.name.toLowerCase() !== h.toLowerCase() ? p.name.split(',')[0] : Big(mainThing(s as StoreState));
+  const a = s.account, w = `${bare(src)} ${text}`, b = badge(w), p = goods(w, s), h = plain(hook(src, text), b), r = said(s), art = `${bare(src)} ${p?.name ?? ''} ${a.trade}`, k = id(w.slice(0, 90)), base = { size: 'story' as const, badge: '', button: '', color: a.color, art, at: '', moves: true, safe: true }, main = Big(mainThing(s as StoreState)), same = (x: string) => x.toLowerCase() === h.toLowerCase(), what = p && !same(p.name.split(',')[0]) ? p.name.split(',')[0] : !same(main) ? main : p?.kind === 'product' ? 'In the store now' : 'One call, and it\'s done';
   return [
     { ...base, id: `f${k}0`, name: h, look: 3, head: h, sub: `${a.name}, ${a.town}`, badge: b },
-    { ...base, id: `f${k}1`, name: what, look: 0, head: Big(what), sub: p && p.price > 0 && !b ? `$${Math.round(p.price).toLocaleString('en-US')}, and you know it before we start` : calm(s as StoreState) ? 'Every question gets an answer' : `In ${a.town} and all around` },
+    { ...base, id: `f${k}1`, name: what, look: 0, head: Big(what), sub: p && p.price > 0 && !b ? `$${Math.round(p.price).toLocaleString('en-US')}${p.kind === 'product' ? '' : ', and you know it before we start'}` : calm(s as StoreState) ? 'Every question gets an answer' : `In ${a.town} and all around` },
     ...(r ? [{ ...base, id: `f${k}2`, name: 'What they say', look: 2, head: `"${r}"`, sub: 'A customer of ours' }] : []),
     { ...base, id: `f${k}3`, name: 'The end', look: 4, head: 'Call or write us', sub: 'We answer, also at night', button: a.phone },
   ];

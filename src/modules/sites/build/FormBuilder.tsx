@@ -1,10 +1,11 @@
 /** The builder of forms, surveys and quizzes: questions taken from the left and put in, moved by hand, each with its settings and its conditions; slides; the look; what happens after it's sent; and how it gets out to people. */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlignLeft, ArrowDown, ArrowLeft, ArrowUp, AtSign, Calendar, CheckSquare, ChevronDownSquare, CircleDot, Copy, DollarSign, Eye, EyeOff, FileText, GripVertical, Hash, Heading, Image as ImageIcon, MapPin, Paperclip, PenLine, Phone, Plus, Star, ToggleLeft, Trash2, Type, User, Zap } from 'lucide-react';
 import type { FormDef, FormLook, ID, ListField } from '@/types';
 import { useStore } from '@/store/useStore';
 import { newId } from '@/store/base';
 import { useGo } from '@/components/shell/useGo';
+import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { AREA, Box, copy, Drawer, Field, INPUT, say, Switch } from '../../office/kit';
@@ -27,6 +28,8 @@ const nameOf = (f: ListField) => PARTS.flatMap(([, l]) => l).find(([, , x]) => x
 
 export function FormBuilder({ kind, id, back }: { kind: Kind; id: ID; back: () => void }) {
   const f = useStore((s) => s[kind].find((x) => x.id === id))!, account = useStore((s) => s.account), pages = useStore((s) => s.pages), flows = useStore((s) => s.workflows), { updateForm, changeIn, addBlock, answerSurvey } = useStore.getState(), go = useGo(), [pick, setPick] = useState<ID | null>(null), [live, setLive] = useState(false), [tab, setTab] = useState<'parts' | 'look' | 'after'>('parts'), [phone, setPhone] = useState(false), [slide, setSlide] = useState(0), [out, setOut] = useState(false), [pic, setPic] = useState(false), slidy = kind !== 'forms';
+  // the builder takes the whole window, as in the real one
+  useEffect(() => { useShell.getState().setFull(true); return () => useShell.getState().setFull(false); }, []);
   const set = (p: Partial<FormDef>) => { const patch = { ...p, updatedAt: new Date().toISOString() }; if (kind === 'forms') updateForm(id, patch); else changeIn(kind, id, patch); }, steps = useSteps<ListField[]>(f.fields, (fields) => set({ fields })), q = f.fields.find((x) => x.id === pick), change = (x: Partial<ListField>, key = '') => q && steps.put(f.fields.map((y) => (y.id === q.id ? { ...y, ...x } : y)), key && `${q.id}${key}`), count = Math.max(0, ...f.fields.map((x) => x.page ?? 0)) + 1, at = Math.min(slide, Math.max(count - 1, slide));
   const on = pages.find((p) => p.blocks.some((b) => b.formId === id || (b.rows ?? []).some((r) => r.cols.flat().some((x) => x.of === id)))) ?? (kind === 'forms' && f.name === 'Sign up' ? pages.find((p) => /sign/i.test(p.slug)) : undefined), url = `${account.website}/f/${f.id.replace(/\W/g, '').slice(-6)}`, mine = flows.filter((w) => w.triggers?.some((t) => /^(form\.submitted|survey\.done|quiz\.done)$/.test(t.kind) && (!t.only || t.only === f.name)));
   /** Puts it so far down on this slide. */
