@@ -37,6 +37,7 @@ export interface Light {
   /** Looks there: an element, a place on the glass, 'you'. null: it looks around by itself. */ look(at: Element | { x: number; y: number } | 'you' | null, seconds?: number): void;
   /** A piece gets built: some points fly out, draw it, and it pops up. Many at once are fine. Over when it stands. */ make(e: Element): Promise<void>;
   /** A spark runs from one place to another: a customer on the way, two parts that belong together. */ send(from: Element | Box, to: Element | Box, color?: [number, number, number]): Promise<void>;
+  /** He began to talk: whatever it is right now, it's the ball again and looks at him. */ faces(): void;
   /** Where it flies to next, it comes out of this: a word he said that becomes true there. */ from(e: Element | null): void;
   /** Bursts into any piece of an act's own drawing and becomes it. Show it in the same moment. */ openAt(e: Element): Promise<void>;
   /** That piece dissolves and flies back into it. Take it away when it's over. */ closeAt(e: Element): Promise<void>;
@@ -72,6 +73,7 @@ export const light: Light = {
   },
   place(s) { spot = s; },
   is(what) { const was = now; now = what; const l = body; if (!l) return; if (what === 'listens') { l.talk(false); l.listen(() => hear()); } else if (what === 'talks') l.talk(() => talk()); else { l.talk(false); l.listen(false); } if (what === 'thinks') l.think(true); else if (was === 'thinks') l.think(false); if (what === 'greets') { l.talk(() => talk()); if (was !== 'greets') { l.look('you', 5); l.hop(); } } },
+  faces() { const l = body; if (!l) return; if (l.state.is === 'shape') { turn++; l.again(); } l.look('you', 4); },
   ears(t, h) { talk = t; hear = h; }, eyes(w) { who = w; },
   point(e) { if (e instanceof HTMLElement) near.mark(e); else near.rest(); }, press: () => near.tap(),
   async become(shape, o = {}) { const l = body, me = ++turn; if (!l || !shape) return; await l.become(known(shape), { size: o.size }); const s = o.stays ?? 1.7; if (s > 0) setTimeout(() => { if (me === turn && body === l) l.again(); }, s * 1000); },

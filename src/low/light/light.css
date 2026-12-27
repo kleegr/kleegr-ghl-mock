@@ -6,7 +6,7 @@
 .l6-line{left:50%;bottom:calc(100% - var(--l6-line-y));transform:translateX(-50%);width:max-content;max-width:min(920px,92%);margin:0;text-align:center;text-wrap:balance;font-weight:650;font-size:var(--l6-line-font);line-height:1.18;letter-spacing:-.024em;color:var(--k-ink);animation:l6-up .34s ease-out both}
 @keyframes l6-up{from{opacity:0;transform:translate(-50%,16px)}}
 /* short answers to a small question of the act */
-.l6-answers{left:50%;top:var(--l6-ask-y);transform:translateX(-50%);width:max-content;max-width:1040px;height:var(--l6-ask-h);display:flex;align-items:center;justify-content:center;gap:16px}.l6-low .l6-answers button{height:86%;padding:0 .8em;border-radius:999px;white-space:nowrap;font-weight:700;font-size:calc(var(--l6-ask-font)*.8);letter-spacing:-.024em;color:#5b2fe0;background:#fff;box-shadow:0 0 0 3px #cbbcfa,0 18px 36px -18px rgb(88 48 200/.5);animation:l6-turn .36s cubic-bezier(.2,.9,.3,1) both}.l6-low .l6-answers button:active{background:#f3eeff}
+.l6-answers{left:50%;top:var(--l6-ask-y);transform:translateX(-50%);width:max-content;max-width:1040px;height:var(--l6-ask-h);display:flex;align-items:center;justify-content:center;gap:16px}.l6-low .l6-answers button{height:86%;padding:0 .8em;border-radius:999px;white-space:nowrap;font-weight:700;font-size:inherit;letter-spacing:-.024em;color:#5b2fe0;background:#fff;box-shadow:0 0 0 3px #cbbcfa,0 18px 36px -18px rgb(88 48 200/.5);animation:l6-turn .36s cubic-bezier(.2,.9,.3,1) both}.l6-low .l6-answers button:active{background:#f3eeff}
 /* the one line one can press */
 .l6-low .l6-ask{left:var(--l6-ask-x);top:var(--l6-ask-y);height:var(--l6-ask-h);transform:translateX(-50%);width:max-content;min-width:640px;max-width:1000px;padding:0 1.1em;border-radius:999px;display:grid;place-items:center;overflow:hidden;white-space:nowrap;font-weight:700;font-size:var(--l6-ask-font);letter-spacing:-.026em;color:#5b2fe0;background:#fff;box-shadow:0 0 0 3px #cbbcfa,0 22px 44px -20px rgb(88 48 200/.5);transition:transform .14s,background .14s}
 .l6-low .l6-ask:active{transform:translateX(-50%) translateY(4px);background:#f3eeff}.l6-ask span{display:block;animation:l6-turn .42s cubic-bezier(.2,.9,.3,1) both}@keyframes l6-turn{from{opacity:0;transform:translateY(60%)}}
@@ -26,10 +26,8 @@
 html.l6 .sy-light{--sy-line:2px;background:rgb(140 38 242/.045);box-shadow:0 0 0 var(--sy-line) rgb(140 38 242/.55),0 10px 34px -8px rgb(76 29 149/.45)}html.l6 .sy-light[data-on]{transition:opacity .22s .34s ease-out}html.l6.kl-phone .sy-light{--sy-line:4px}
 /* Kleegr in the light, and out of it (mode.ts, 'asked') */
 html.l6.kl-frame.kl-frame body{transition:transform .72s cubic-bezier(.2,1.12,.36,1),opacity .34s ease-out,visibility 0s}
-html.l6.l6-in-it.kl-frame.kl-frame body{transform:translate(calc(var(--l6-x) - var(--fr-k)*(var(--fr-bx,0px) + var(--fr-free))),calc(var(--l6-y) - var(--fr-k)*var(--fr-page-y))) scale(.02);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.6,0,.8,.3),opacity .4s .08s,visibility 0s .5s}
+html.l6.kl-in.kl-frame.kl-frame body{transform:translate(calc(var(--l6-x) - var(--fr-k)*(var(--fr-bx,0px) + var(--fr-free))),calc(var(--l6-y) - var(--fr-k)*var(--fr-page-y))) scale(.02);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.6,0,.8,.3),opacity .4s .08s,visibility 0s .5s}
 @media (prefers-reduced-motion:reduce){.l6-low *{animation:none!important}}
 
-/* an act's own drawing: over Kleegr and the bottom, under the light */
-.l6-own{position:fixed;top:0;width:1080px;z-index:2147482530;pointer-events:none;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#26215c}.l6-own>*{pointer-events:auto}
 .l6-one{position:static!important}.l6-one>*{position:absolute}
 html.l6.kl-frame #kl-ai{display:none!important}

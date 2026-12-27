@@ -284,9 +284,9 @@ export class Light {
     let shut = 0; const lid = m === 'thinks' ? .16 : m === 'curious' ? .05 : 0; if (t > this.blinkAt) { const k = t - this.blinkAt; if (k < .12) { shut = 1; } else if (m !== 'sleeps') { this.blinkAt = t + (this.blinks++ % 4 === 2 ? .16 : 1.7 + Math.random() * 3.4); } } E.shut.to = shut; E.lid.to = lid;
     const f = this.base.is === 'shape' ? this.forms[this.base.form].c?.thing.eyes ?? null : null, sh = this.base.is === 'shape'; E.on.to = this.there.to && (!sh || f) ? 1 : 0; for (const s of [E.lid, E.shut, E.low, E.arc, E.big, E.pupil, E.on, E.odd, E.zz]) s.step(dt);
     // on a thing the eyes sit where the thing has room for them
-    if (sh && f) { this.mix.to = 1; this.fs = f; } else if (!sh) this.mix.to = 0; this.mix.step(dt);
+    if (sh && f) { this.mix.to = 1; this.fs = f; this.eyeOn = this.base.form; } else if (!sh) this.mix.to = 0; this.mix.step(dt);
   }
-  private mix = new Spring(0, 70, .9); private fs = { x: 50, y: 50, s: 1 };
+  private mix = new Spring(0, 70, .9); private fs = { x: 50, y: 50, s: 1 }; /** the thing they sit on, or sat on last */ private eyeOn = 0;
 
   draw(): void {
     const p = this.paint, t = this.now, R = this.r.x * this.puff.x, on = clamp(this.there.x) * clamp(this.full.x), talk = this.voice.level, hear = this.ear.level; p.clear();
@@ -294,10 +294,10 @@ export class Light {
     for (const B of this.boxes) if (B.frame && B.on.x > .02) p.frame({ x: B.x - 4, y: B.y - 4, w: B.w + 8, h: B.h + 8, r: B.r + 4, on: clamp(B.on.x), run: fract((t - B.born) * B.speed) });
     for (const F of this.forms) if (F.c && F.pic && F.on.x > .01) p.pic(F.pic);
     p.dots(this.at, this.rgb, 0, this.n);
-    const E = this.eyes, eo = clamp(E.on.x); if (eo < .02) return; const F = this.forms[this.base.form], mx = clamp(this.mix.x), T = this.tilt.x, e: Eye = { x: 0, y: 0, w: 0, h: 0, on: eo, lid: 0, low: 0, arc: 0, pupil: E.pupil.x, turn: 0, lx: this.lx.x, ly: this.ly.x }, nod = talk * .035;
+    const E = this.eyes, eo = clamp(E.on.x); if (eo < .02) return; const F = this.forms[this.eyeOn], left = this.base.is === 'shape' ? 0 : 1, mx = clamp(this.mix.x), T = this.tilt.x, e: Eye = { x: 0, y: 0, w: 0, h: 0, on: eo, lid: 0, low: 0, arc: 0, pupil: E.pupil.x, turn: 0, lx: this.lx.x, ly: this.ly.x }, nod = talk * .035;
     for (const s of [-1, 1]) {
       const a = this.lx.x * .52 + s * .335, b = this.ly.x * .44 - .09 - nod, X = Math.sin(a) * Math.cos(b), Y = Math.sin(b), k = Math.cos(a) / Math.cos(.335); let x = this.x.x + (X * Math.cos(T) - Y * Math.sin(T)) * R * .96, y = this.y.x + (Y * Math.cos(T) + X * Math.sin(T)) * R * .96, w = R * .172 * Math.max(.45, k), h = R * .235 * (1 - .12 * Math.abs(this.ly.x)), tu = T;
-      if (mx > .01 && F.c) { const q = this.fs, S = F.s * .5 * q.s, ex = (q.x - 50) / 100 + s * .16 * q.s * 1.1 + this.lx.x * .035, ey = (q.y - 50) / 100 + this.ly.x * .025; this.lay(F, ex, ey, .06); x += (this.g[0] - x) * mx; y += (this.g[1] - y) * mx; w += (S * .15 * Math.max(.3, Math.cos(F.yaw)) - w) * mx; h += (S * .205 - h) * mx; tu = T * (1 - mx) + F.body.turn * mx; }
+      if (mx > .01 && F.c) { const q = this.fs, S = F.s * .5 * q.s, ex = (q.x - 50) / 100 + s * .16 * q.s * 1.1 + this.lx.x * .035, ey = (q.y - 50) / 100 + this.ly.x * .025; this.lay(F, ex, ey, .06); x += (this.g[0] + (this.x.x - F.x) * left - x) * mx; y += (this.g[1] + (this.y.x - F.y) * left - y) * mx; w += (S * .15 * Math.max(.3, Math.cos(F.yaw)) - w) * mx; h += (S * .205 - h) * mx; tu = T * (1 - mx) + F.body.turn * mx; }
       const wk = t - this.winkAt, zz = Math.max(clamp(E.zz.x), s > 0 ? clamp(Math.min(wk / .06, (.5 - wk) / .07)) : 0); const od = 1 + s * .13 * E.odd.x, big = E.big.x * od * (.4 + .6 * eo), bl = clamp(E.lid.x); e.x = x; e.y = y; e.w = w * big * (1 + .08 * clamp(E.shut.x)); e.h = h * big * (1 - .92 * clamp(E.shut.x) * (1 - clamp(E.arc.x)) * (1 - zz)); e.lid = bl; e.low = clamp(E.low.x, 0, .5); e.arc = zz > .02 ? -zz : clamp(E.arc.x); e.turn = tu + s * .05 * E.odd.x; p.eye(e);
     }
   }

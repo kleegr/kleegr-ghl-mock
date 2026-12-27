@@ -4,7 +4,7 @@ import { Low as One } from '@/low/one/Low';
 import { Low as Two } from '@/low/two/Low';
 import { Low as Three } from '@/low/three/Low';
 import { Low as Four } from '@/low/four/Low';
-import { Low as Light } from '@/low/light/Low';
+import { Versions as Light } from '@/versions';
 import { See } from '@/see/See';
 import { Safe } from '@/utils/Safe';
 

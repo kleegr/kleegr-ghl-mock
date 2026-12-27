@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { him } from '@/assistant/him';
 import { useNear } from '@/canvas/near';
+import { useDirector } from '@/director/director';
 import { light } from '@/light';
 import { belongs, caught, lastSaid } from './words';
 import './heard.css';
@@ -21,9 +22,9 @@ export function Heard() {
     written.tell = take; const off = him.on((a) => { if (a.is === 'rest' && was !== 'rest') setSaid(''); else if (a.heard && a.heard !== had) take(a.heard); was = a.is; had = a.heard; }); return () => { off(); written.tell = () => undefined; };
   }, []);
   // whatever goes on on the page after his sentence comes out of his own word
-  useEffect(() => { let n = useNear.getState().n; return useNear.subscribe((s) => { if (s.n === n) return; n = s.n; if (!s.e || s.hand || performance.now() - at.current > 20_000) return; const { pieces: p, done: d } = now.current, open = p.filter((x) => x.hit && !d.includes(x.hit)); if (!open.length) return; const w = open.find((x) => belongs(x.text, s.e!.textContent ?? '')) ?? open[0], e = box.current?.querySelector(`[data-hit="${w.hit}"]`); if (!e) return; light.from(e); at.current = performance.now(); setDone((l) => [...l, w.hit]); }); }, []);
+  useEffect(() => { let n = useNear.getState().n; return useNear.subscribe((s) => { if (s.n === n) return; n = s.n; if (!s.e || s.hand || performance.now() - at.current > 20_000) return; const { pieces: p, done: d } = now.current, open = p.filter((x) => x.hit && !d.includes(x.hit)); if (!open.length) return; const w = open.find((x) => belongs(x.text, s.e!.textContent ?? '')) ?? (useDirector.getState().state === 'plays' ? undefined : open[0]), e = w && box.current?.querySelector(`[data-hit="${w.hit}"]`); if (!w || !e) return; light.from(e); at.current = performance.now(); setDone((l) => [...l, w.hit]); }); }, []);
   useEffect(() => { if (!said) return; const t = setInterval(() => { if (performance.now() - at.current > STAYS) setSaid(''); }, 500); return () => clearInterval(t); }, [said]);
   useEffect(() => { document.documentElement.classList.toggle('v1-heard', !!said); return () => document.documentElement.classList.remove('v1-heard'); }, [said]);
   if (!said) return null; const long = said.length > 74;
-  return <div ref={box} className="v1-said" data-long={long || undefined} role="status" aria-label={`You said: ${said}`}><p>{pieces.map((p, i) => (p.hit ? <b key={`${i}${p.text}`} data-hit={p.hit} data-done={done.includes(p.hit) || undefined}>{p.text}</b> : <span key={i}>{p.text}</span>))}</p></div>;
+  return <div ref={box} className="v1-said" data-long={long || undefined} role="status" aria-label={`You said: ${said}`}><p>{pieces.map((p, i) => (p.hit ? <b key={`${i}${p.text}`} data-hit={p.hit} data-short={p.text.length < 25 || undefined} data-done={done.includes(p.hit) || undefined}>{p.text}</b> : <span key={i}>{p.text}</span>))}</p></div>;
 }
