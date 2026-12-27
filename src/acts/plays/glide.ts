@@ -30,10 +30,10 @@ export const glide = {
   },
   /** The tablet was turned: the same place, on the new glass. */
   again(): void { if (root().classList.contains('kl-idle')) last(); },
-  /** Somebody is there. `pressed`: his finger is on it right now, and what he pressed must not move away from under it. */
-  leaves(pressed: boolean, over: () => void): void {
+  /** Somebody is there. `pressed`: what his finger is on right now. It must not move away from under it, and when it was on its way itself (a card that flies to the next step), it's pressed all the same. */
+  leaves(pressed: Element | null, over: () => void): void {
     last = () => undefined;
     let went = false; const my = ++turn, go = () => { if (went) return; went = true; off(); put(1, 0, 0, BACK); setTimeout(() => { if (my !== turn) return; /* it plays again already */ root().classList.remove('kl-idle'); for (const n of ['z', 'x', 'y', 'ms']) root().style.removeProperty(`--id-${n}`); over(); }, BACK + 40); };
-    const lifts = () => setTimeout(go, 60), off = () => { removeEventListener('click', lifts, true); removeEventListener('pointercancel', lifts, true); clearTimeout(t); }, t = setTimeout(go, pressed ? 900 : 0); if (pressed) { addEventListener('click', lifts, true); addEventListener('pointercancel', lifts, true); }
+    const lifts = (e: Event) => { const on = e.target as Node | null; if (e.type === 'click' && e.isTrusted && pressed?.isConnected && !pressed.contains(on)) { e.preventDefault(); e.stopImmediatePropagation(); pressed.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } setTimeout(go, 60); }, off = () => { removeEventListener('click', lifts, true); removeEventListener('pointercancel', lifts, true); clearTimeout(t); }, t = setTimeout(go, pressed ? 900 : 0); if (pressed) { addEventListener('click', lifts, true); addEventListener('pointercancel', lifts, true); }
   },
 };
