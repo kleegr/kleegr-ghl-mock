@@ -10,7 +10,7 @@ export const PEOPLE: [string, string][] = [
 export const MORE_PEOPLE: [string, string][] = [
   ['Chaskel', 'Lieber'], ['Yumi', 'Stauber'], ['Nathan', 'Fogelman'], ['Shimmy', 'Ostrov'], ['Berl', 'Kahane'], ['Mutty', 'Halpert'], ['Yonah', 'Markus'], ['Volvi', 'Tessler'], ['Aron', 'Lipsky'], ['Henoch', 'Wachter'],
   ['Itzik', 'Reiner'], ['Bentzi', 'Ungar'], ['Leibish', 'Karp'], ['Meilech', 'Zinger'], ['Fishel', 'Drexler'], ['Getzy', 'Frisch'], ['Hillel', 'Baum'], ['Oscar', 'Vargas'], ['Miguel', 'Santos'], ['Andrew', 'Kellerman'],
-  ['Brian', 'Foster'], ['Peter', 'Olsen'], ['Victor', 'Moreno'], ['Dennis', 'Quinn'], ['Raymond', 'Cruz'], ['Gary', 'Hudson'], ['Paul', 'Becker'], ['Alan', 'Whitman'], ['Stuart', 'Webb'], ['Philip', 'Grant'],
+  ['Brian', 'Hollis'], ['Peter', 'Olsen'], ['Victor', 'Moreno'], ['Dennis', 'Quinn'], ['Raymond', 'Cruz'], ['Gary', 'Hudson'], ['Paul', 'Becker'], ['Alan', 'Whitman'], ['Stuart', 'Webb'], ['Philip', 'Grant'],
   ['Ralph', 'Marino'], ['Vincent', 'Romano'], ['Marcus', 'Reed'], ['Derek', 'Shaw'], ['Helen', 'Park'], ['Monica', 'Silva'], ['Janet', 'Cole'], ['Susan', 'Pryor'], ['Brenda', 'Wells'], ['Carol', 'Dunn'],
   ['Rosa', 'Mendez'], ['Elena', 'Petrov'], ['Olga', 'Kozak'], ['Judy', 'Barnes'], ['Shaindel', 'Wasser'], ['Frady', 'Binder'], ['Chumi', 'Lobel'], ['Yides', 'Korn'], ['Brany', 'Holtz'], ['Mirel', 'Ringel'],
   ['Suri', 'Pilchik'], ['Etty', 'Basch'], ['Ruchel', 'Gellis'], ['Devory', 'Haber'], ['Sheva', 'Krauthamer'], ['Tzipora', 'Lax'], ['Nechy', 'Mehl'], ['Golda', 'Sperber'], ['Yitty', 'Wagner'], ['Dassy', 'Traub'],

@@ -24,7 +24,7 @@ async function plays(n, o = {}) {
   for (const [s, l] of said) ok(`${n}: ${s}, whole words`, !/undefined|NaN|[{}]/.test(l), l);
 }
 /** SIZE=big: a company with fourteen jobs or sixty people: more of it, still one after the other. */ const BIG = process.env.SIZE === 'big';
-const list = p.INDUSTRIES.map((i) => i.key).filter((k) => !only.length || only.includes(k));
+/** ANY="elevators; sewing machines": businesses nobody has a page for. */ const list = process.env.ANY ? process.env.ANY.split(/\s*;\s*/) : p.INDUSTRIES.map((i) => i.key).filter((k) => !only.length || only.includes(k));
 for (trade of list) { await fresh(); await plays(trade); if (process.env.SHOW) for (const [a, l] of said) console.log(`   ${a.padEnd(10)} ${l}`); }
 if (process.env.HOLD) { trade = list[0]; await fresh(); const ids = ['plan', ...p.planFor({}).filter((x) => p.upOf(x)).map((x) => x.id), 'whole'];
   for (const stop of ids) for (const ms of [1, 30, 120]) { await fresh(); let n = 0, bare = true; const off = p.director.on((x) => { if (x.stop !== stop || x.state !== 'plays' || n) return; n = 1; setTimeout(() => { p.director.hold('talk'); setTimeout(() => { bare = !veil(); p.director.goes(); }, 30); }, ms); }); await plays(`${trade}, held at ${stop} after ${ms}`); off(); ok(`${trade}: all of it stands there while he talks, ${stop} after ${ms}`, bare); }
