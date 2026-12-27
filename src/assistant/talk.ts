@@ -140,6 +140,7 @@ export class Talk {
   }
   subscribe = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
   get = () => this.view;
+  /** Is it really making a sound right now? The page stayed at "talking" for a second after its last word, and he already talked. */ private aloud(): boolean { return this.line.level() > 0.03 && performance.now() - this.lastYou < 1500; }
   private set(p: Partial<View>) { this.view = { ...this.view, ...p }; this.subs.forEach((f) => f()); }
   private after(name: string, ms: number, f: () => void) { clearTimeout(this.t[name]); this.t[name] = setTimeout(f, ms); }
   private stopTimer(...n: string[]) { n.forEach((x) => clearTimeout(this.t[x])); }
@@ -247,7 +248,7 @@ export class Talk {
     if (l.length > 160) l.splice(0, 40); if (who === 'he') this.lastHe = at; else this.lastYou = at; return [...l].reverse().find((x) => x.who === who)!.text;
   }
   private heard(t: string) {
-    if (!t) return; if (this.his?.broke || this.broken) { this.stopTimer('hush'); this.line.hush(false); this.broken = false; if (this.his) this.his.broke = false; } this.stopTimer('quiet2'); this.alive(20_000); const all = this.say2('he', t); this.set({ heard: clean(all, 400).slice(-160), state: this.view.state === 'talking' ? 'talking' : 'hearing' });
+    if (!t) return; if (this.his?.broke || this.broken) { this.stopTimer('hush'); this.line.hush(false); this.broken = false; if (this.his) this.his.broke = false; } this.stopTimer('quiet2'); this.alive(20_000); const all = this.say2('he', t); this.set({ heard: clean(all, 400).slice(-160), state: this.view.state === 'talking' && (!one || this.aloud()) ? 'talking' : 'hearing' });
     const w = this.turns[this.turns.length - 1]; if (w && !w.over && !w.begun) this.after('more', 220, () => { if (!w.over && !w.begun && !(w.asks && asking([...this.memory.turns].reverse().find((x) => x.who === 'he')?.text || '', this.asked > 0) === w.asks)) { w.ctl.abort(); w.over = true; void this.hand(w.id); } });      // he went on talking before anything had begun
     if (one) this.after('ends', 480, () => this.took()); this.after('settle', 900, () => this.settle()); if (this.leads) { const anew = this.anew; this.anew = false; this.leads.heard(all, anew); return; } if (this.chats) this.catches(all); else this.after('peek', 260, () => this.peek(all));
     if (one) return; /* what he only tells is told: nothing starts because of it (ONE.md) */
@@ -289,7 +290,7 @@ export class Talk {
   async drops(): Promise<'cut' | 'ran' | ''> { const on = this.turns.filter((y) => !y.over), ran = on.filter((y) => y.begun); for (const y of on) { y.cut = true; for (const j of y.jobs) if (j.state === 'waits') j.dropped = true; y.queue.length = 0; if (!y.begun) { y.over = true; y.ctl.abort(); } } for (let i = 0; i < 100 && ran.some((y) => !y.over); i++) await pause(80); return ran.length ? 'ran' : on.length ? 'cut' : ''; }
   /** He stopped talking, and it isn't plain at once what he means: the ring runs around the ball in the same moment, so he sees that he was heard. */
   wonders() { if (!this.line.on || this.view.state === 'rest' || this.view.state === 'talking') return; this.set({ state: 'thinking' }); this.after('settle', 3500, () => this.settle()); }
-  /** He stopped talking, and it's not talking yet: the page shows in the same moment that he was heard (a hard sentence is thought about for two or three seconds). */ private took() { if (!this.line.on || this.view.state === 'rest' || this.view.state === 'talking' || performance.now() - this.lastHe < 400) return; this.set({ state: 'thinking' }); this.after('settle', 2600, () => this.settle()); }
+  /** He stopped talking, and it's not talking yet: the page shows in the same moment that he was heard (a hard sentence is thought about for two or three seconds). */ private took() { if (!this.line.on || this.view.state === 'rest' || (this.view.state === 'talking' && this.aloud()) || performance.now() - this.lastHe < 400) return; this.set({ state: 'thinking' }); this.after('settle', 2600, () => this.settle()); }
   private settle() { if (this.view.state === 'rest') return; if (this.line.level() > 0.04) { this.after('settle', 300, () => this.settle()); return; } this.set({ state: this.turns.some((x) => !x.over) ? 'thinking' : 'listening' }); }
 
   /** A part of the show plays right now, and nobody talks into it (him.ts knows). */ showIsOn: () => boolean = () => false;
