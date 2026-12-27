@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { ears } from '@/director/ears';
 import { byPress, page } from '@/low/shared';
 import { useStore } from '@/store/useStore';
+import { once } from '../once';
 import { useTurns, type Page as P } from '../page';
 import { Stage } from '../Stage';
 import type { Desk, Glass } from '@/frame/parts';
@@ -24,6 +25,8 @@ import './three.css';
 export const desk = (g: Glass): Desk => { const x = g.phone ? 14 : 28, y = g.top + 4; return { x, y, w: 1080 - 2 * x, h: g.H - y - (g.phone ? 776 : 664), W: g.phone ? 1120 : 1160 }; };
 
 interface Where { /** The ring's middle where it's alone, and how big. */ ring: { x: number; y: number; r: number }; /** The ground it stands on. */ ground: number; /** The one sentence. */ words: { y: number; font: number; h: number }; bar: { y: number; h: number; font: number }; sign: { y: number; font: number }; from: number; step: number; most: number; label: number; font: number }
+/** As big as it may be, and all of it on the glass: a long answer gets smaller letters, never a cut line. */
+export const fits = (t: string, font: number, high: number): number => { let f = font; while (high && f > 24 && Math.ceil((t.length * f * 0.5) / 960 + 0.25) * f * 1.18 > high) f -= 1; return f; };
 /** Where everything is, in units, from the top of the glass. */
 export function whereOf(p: Pick<P, 'room' | 'view' | 'nobody'>): Where {
   const { H, last, phone, wide, kleegr, k } = p.room, foot = kleegr.y + kleegr.h, full = innerWidth / k; if (wide) { const r = Math.min(52, (H - foot) * 0.3), g = foot + (H - foot) / 2 + r; return p.view === 'light' ? { ring: { x: 540, y: H * 0.36, r: 190 }, ground: H * 0.36 + 190, words: { y: H * 0.36 + 240, font: 64, h: 160 }, bar: { y: H - 170, h: 96, font: 36 }, sign: { y: H - 62, font: 28 }, from: 120, step: 160, most: 5, label: 0, font: 26 } : { ring: { x: -full / 2 + 540 + 90, y: g - r, r }, ground: g, words: { y: foot - 70, font: 28, h: 60 }, bar: { y: g - 88, h: 80, font: 28 }, sign: { y: H, font: 1 }, from: -full / 2 + 540 + 90, step: 150, most: 0, label: 0, font: 22 }; }
@@ -33,9 +36,6 @@ export function whereOf(p: Pick<P, 'room' | 'view' | 'nobody'>): Where {
   const r = phone ? 100 : 84, ground = foot + (phone ? 40 : 38) + 2 * r, bar = { h: phone ? 128 : 100, font: phone ? 50 : 40, y: 0 }; bar.y = last - bar.h - (phone ? 84 : 0); const most = phone ? 3 : 5, side = phone ? 140 : 110, label = ground + (phone ? 34 : 34), free = bar.y - label - (phone ? 120 : 84), under = H - bar.y - bar.h - (phone ? 84 : 60), words = under > 150 || under > free ? { y: bar.y + bar.h + 66, h: Math.max(90, Math.min(150, under)), font: 46 } : { y: bar.y - Math.min(free, 150) - 10, h: Math.min(free, 150), font: phone ? 50 : 44 };
   return { ring: { x: 540, y: ground - r, r }, ground, words, bar, sign: { y: bar.y + bar.h + 14, font: phone ? 44 : 32 }, from: side, step: (1080 - 2 * side) / most, most, label, font: phone ? 42 : 29 };
 }
-
-/** Without a voice two of its sentences can come together ("Hi! Hello! What do you do? Hi! What do you do?"): each one once, and one greeting. */
-export const once = (t: string): string => { const l = t.match(/\S.*?(?:[.!?\u2026]+["\u201d]?(?=\s|$)|$)/g) ?? [t], hi = /^(?:hi|hello|hey)[!.,]*$/i; const last = l.filter((x, i) => l.lastIndexOf(x) === i), greets = last.filter((x) => hi.test(x)).length; let n = 0; return last.filter((x) => !hi.test(x) || ++n === greets).join(' '); };
 
 /** One bar for everything: with a voice it's a question to press and the microphone, without one it's written into, and an empty one asks what stands in it. */
 function Bar({ p, w }: { p: P; w: Where }) {
@@ -66,7 +66,7 @@ export function Page({ p: said }: { p: P }) {
       <div id="kl-three" data-is={p.voice} data-view={p.view} data-wide={p.room.wide || undefined}>
         {along && !p.signs && <div className="v3-stops">{[<Stop key="home" s={{ word: name, n: team, pic: places.some((x) => x.pic === 'house') ? 'people' : 'house' }} x={w.from} w={w} on={at < 0} go={() => { ears.his(); page('/'); }} />, ...places.map((s, i) => <Stop key={s.id} s={s} x={w.from + (i + 1) * w.step} w={w} on={i === at} lit={made.includes(s.id)} go={() => go(s)} />)]}</div>}
         <button type="button" className="v3-ring" data-tour="who.him" aria-label="Talk to me" onClick={p.begin} style={{ left: cx - w.ring.r, top: w.ring.y - w.ring.r, width: w.ring.r * 2, height: w.ring.r * 2 }} />
-        {words && !p.nobody && <p key={words} className="v3-say" role="status" data-big={big || undefined} style={{ top: w.words.y, height: w.words.h, fontSize: w.words.font * (words.length > (big ? 34 : 70) ? (big ? 0.68 : 0.82) : 1) }}><span>{words}</span></p>}
+        {words && !p.nobody && <p key={words} className="v3-say" role="status" data-big={big || undefined} style={{ top: w.words.y, height: w.words.h, fontSize: fits(words, w.words.font * (words.length > (big ? 34 : 70) ? (big ? 0.68 : 0.82) : 1), p.room.wide ? 0 : w.words.h) }}><span>{words}</span></p>}
         {!p.nobody && !p.signs && (big || !p.line) && <Heard knows={p.knows} all={big} top={big ? Math.max(p.room.kleegr.y + 10, w.ring.y - w.ring.r * 1.27 - 250) /* over its head, where a picture it draws doesn't reach */ : w.words.y} high={big ? 220 : w.words.h} font={big ? w.words.font * 0.56 : w.words.font * 1.05} left={along ? w.from : 540} />}
         <Bar p={p} w={w} />
         {!p.mute && !p.ask && w.sign.font > 1 && !p.nobody && <p className="v3-sign" data-up={p.up || undefined} style={{ top: w.sign.y, fontSize: w.sign.font }}>{p.up ? 'I\u2019m listening' : p.soon ? 'One second' : 'Talk to me'}</p>}

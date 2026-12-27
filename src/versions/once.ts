@@ -1,0 +1,2 @@
+/** Without a voice two of its sentences can come together ("Hi! Hello! What do you do? Hi! What do you do?"): each one once, and one greeting. */
+export const once = (t: string): string => { const l = t.match(/\S.*?(?:[.!?\u2026]+["\u201d]?(?=\s|$)|$)/g) ?? [t], hi = /^(?:hi|hello|hey)[!.,]*$/i; const last = l.filter((x, i) => l.lastIndexOf(x) === i), greets = last.filter((x) => hi.test(x)).length; let n = 0; return last.filter((x) => !hi.test(x) || ++n === greets).join(' '); };
