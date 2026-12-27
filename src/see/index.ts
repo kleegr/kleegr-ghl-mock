@@ -1,17 +1,20 @@
 /**
- * SEE: the character's eyes. He notices that somebody is there and takes real pictures, all of it in this page: no picture of anybody is sent or kept, nobody is recognized.
- *   see.on((e) => …)      passing (wave, no sound), came (greet once), stays, left; for the picture asks, phone, count, snap, shows, putaway, each with what he says (`e.say`)
+ * SEE: the character's eyes. He notices that somebody is there, all of it in this page, and nobody is recognized. He takes real pictures, and only one that somebody said yes to, with their email, is kept
+ * for Kleegr (picture.ts, keep.ts). Whoever only walks by or talks to him is never kept or sent.
+ *   see.on((e) => …)      passing (wave, no sound), came (greet once), stays, left; for the picture asks, phone, count, snap, shows, who, kept, putaway, each with what he says (`e.say`)
  *   see.eyes()            where he looks, good for every frame; null = he sees nobody
  *   see.camera            'off' nobody asked for it · 'on' · 'dark' covered or no light · 'none' refused or missing. Only with 'on' he may say that he sees somebody
  *   see.busy(true)        he's in a talk: no waving, no greeting
- *   see.picture           ask(), yes(), no(), again(), away(). Without a yes there's no picture
+ *   see.picture           ask(), yes(), no(), again(), away(), then who({ name, email }), save('all' | 'parent'). Without a yes there's no picture, without an email nothing is kept
  *   see.start()           opens the camera (the browser asks once). On the screen at the show it starts by itself; on a visitor's own computer only when a picture is wanted
  * How it's told apart: watch.ts. The finder: engine/net.ts. More: demo-system/SEE.md. Checks: scripts/check-see.mjs
  */
 import { booth } from '@/booth/flag';
+import { useStore } from '@/store/useStore';
 import { ALL, light, open, paint, sizeFor, Upright, type Camera, type Part, type Turn } from './camera';
 import { finder, type Finder, type Look } from './finder';
 import type { Face } from './engine/net';
+import { box, Keep } from './keep';
 import { frame, Picture, strangers, type Shot, type Told } from './picture';
 import { Watch, type Eyes, type Sight } from './watch';
 
@@ -94,9 +97,11 @@ async function snap(): Promise<Shot | null> {
   const walks = watch.all.filter((o) => !o.stood && !o.greeted && Math.abs(o.vx) > 2 * o.w).map((o) => ({ x: (o.x - p.x) / p.w, y: (o.y - p.y) / p.h, w: o.w / p.w }));
   for (const f of strangers(seen, walks)) { const fw = f.w * W * 1.7, fh = f.h * H * 2, fx = f.x * W - fw / 2, fy = f.y * H - fh / 2, m = document.createElement('canvas'); m.width = 5; m.height = 6; m.getContext('2d')!.drawImage(c, fx, fy, fw, fh, 0, 0, 5, 6); x.save(); x.beginPath(); x.ellipse(f.x * W, f.y * H, fw / 2, fh / 2, 0, 0, 7); x.clip(); x.imageSmoothingEnabled = true; x.drawImage(m, fx, fy, fw, fh); x.restore(); }
   const him = friend?.(); if (him) { const fh = H * 0.46, fw = (fh * him.w) / him.h; x.drawImage(him.image, W - fw * 0.96, H - fh, fw, fh); }
-  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.9)); if (!blob) return null; const url = URL.createObjectURL(blob); return { url, wide: p.wide, free: () => { URL.revokeObjectURL(url); c.width = c.height = 1; } };
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.9)); if (!blob) return null; const url = URL.createObjectURL(blob); return { url, wide: p.wide, blob, free: () => { URL.revokeObjectURL(url); c.width = c.height = 1; } };
 }
-const picture = new Picture({ ready: () => state === 'on' && !!cam, many: () => watch.group().length > 1, snap, tell, changed: () => { document.documentElement.classList.toggle('kl-picture', picture.at.is !== 'rest'); if (picture.at.is === 'phone') paints(); changed(); } });
+/** What waits on this device for Kleegr. Only our own screens ever ask the server (see wakes): on anybody else's computer nothing is kept, and the question there says so. */
+const keeper = new Keep(box()), ours = () => booth() || read(KEY.on) === '1';
+const picture = new Picture({ saves: () => ours() && keeper.may, keep: (g, wait) => keeper.put(g, wait), forget: (id) => keeper.forget(id), here: () => state === 'on' && watch.here, ready: () => state === 'on' && !!cam, many: () => watch.group().length > 1, snap, tell, changed: () => { document.documentElement.classList.toggle('kl-picture', picture.at.is !== 'rest'); if (picture.at.is === 'phone') paints(); changed(); } });
 
 export const see = {
   on(f: (e: SeeEvent) => void): () => void { ears.add(f); return () => { ears.delete(f); }; }, draws(f: () => void): () => void { draws.add(f); return () => { draws.delete(f); }; },
@@ -109,15 +114,16 @@ export const see = {
   friend(f: typeof friend) { friend = f; },
   /** For the live picture during a talk: gives the stream for the voice's line, or null while it isn't allowed. */ live, get seesTalk(): boolean { return !!live_; },
   /** For our own people: remember on this device that the camera is wanted, turn it by hand, take another one. */
-  keeps(on: boolean) { keep(KEY.on, on ? '1' : null); if (on) void start(); else stop(); }, turns(t: Turn | null) { keep(KEY.turn, t === null ? null : String(t)); up = new Upright(t === null ? null : String(t)); }, async takes(id: string | null) { keep(KEY.id, id); if (cam) { stop(); await start(); } },
-  /** How it's doing, for the checks and the morning page. */ get now() { return { camera: state, turn: up.turn, sure: up.sure, far: +watch.k.toFixed(3), ...sums, ms: Math.round(sums.ms), size: cam ? `${cam.video.videoWidth} x ${cam.video.videoHeight}` : '', people: watch.all.map((p) => ({ x: +p.x.toFixed(2), m: +p.m.toFixed(1), stands: !!p.stood, looks: +p.front.toFixed(1), sure: +p.score.toFixed(2) })), here: watch.here }; }, log, watch,
+  /** What waits here for Kleegr, and when the last one went. */ keeper, keeps(on: boolean) { keep(KEY.on, on ? '1' : null); if (on) { void start(); keeper.starts(); } else { stop(); keeper.ends(); } }, turns(t: Turn | null) { keep(KEY.turn, t === null ? null : String(t)); up = new Upright(t === null ? null : String(t)); }, async takes(id: string | null) { keep(KEY.id, id); if (cam) { stop(); await start(); } },
+  /** How it's doing, for the checks and the morning page. */ get now() { return { camera: state, keeps: picture.saves, waiting: keeper.waiting, sent: keeper.last, server: keeper.said, turn: up.turn, sure: up.sure, far: +watch.k.toFixed(3), ...sums, ms: Math.round(sums.ms), size: cam ? `${cam.video.videoWidth} x ${cam.video.videoHeight}` : '', people: watch.all.map((p) => ({ x: +p.x.toFixed(2), m: +p.m.toFixed(1), stands: !!p.stood, looks: +p.front.toFixed(1), sure: +p.score.toFixed(2) })), here: watch.here }; }, log, watch,
 };
 export type See = typeof see;
 /** On the screen at the show (or a device where our people switched it on) the camera opens by itself; when the browser still has to ask, with the first press. */
 export function wakes(): () => void {
-  const touch = () => { watch.touched(performance.now()); if (watch.k !== Number(read(KEY.k))) keep(KEY.k, String(watch.k)); if (picture.at.is === 'shows') picture.stays(); }; addEventListener('pointerdown', touch, true);
+  const touch = () => { watch.touched(performance.now()); if (watch.k !== Number(read(KEY.k))) keep(KEY.k, String(watch.k)); if (picture.at.is === 'shows' || picture.at.is === 'who') picture.stays(); }; addEventListener('pointerdown', touch, true);
   let off = () => undefined as void; const first = () => { off(); void start(); };
-  if (booth() || read(KEY.on) === '1') void (async () => { const p = await navigator.permissions?.query({ name: 'camera' as PermissionName }).catch(() => null); if (!p || p.state === 'prompt') { addEventListener('pointerup', first, true); off = () => removeEventListener('pointerup', first, true); } else if (p.state === 'granted') void start(); else set('none'); })();
-  return () => { removeEventListener('pointerdown', touch, true); off(); };
+  if (ours()) keeper.starts(); const next = useStore.subscribe((x, y) => { if (x.visitor !== y.visitor) picture.left(); }); // the next visitor: nothing of the one before stands there
+  if (ours()) void (async () => { const p = await navigator.permissions?.query({ name: 'camera' as PermissionName }).catch(() => null); if (!p || p.state === 'prompt') { addEventListener('pointerup', first, true); off = () => removeEventListener('pointerup', first, true); } else if (p.state === 'granted') void start(); else set('none'); })();
+  return () => { removeEventListener('pointerdown', touch, true); off(); next(); keeper.ends(); };
 }
 if (typeof window !== 'undefined') Object.assign(window, { klSee: see });
