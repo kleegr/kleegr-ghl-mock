@@ -1,0 +1,10 @@
+/** Posts whose hour comes: they go out where the page is connected. Where it isn't, it's written on the post and he hears about it. */
+import type { Place } from '@/data/office';
+import type { StoreState } from './useStore';
+import type { Get, Set as Put } from './base';
+
+export const PLACE_NAME: Record<Place, string> = { facebook: 'Facebook', instagram: 'Instagram', linkedin: 'LinkedIn', google: 'Google listing', youtube: 'YouTube', tiktok: 'TikTok', pinterest: 'Pinterest', threads: 'Threads' };
+export const joined = (s: Pick<StoreState, 'connections'>, p: Place) => s.connections.find((c) => c.id === `social.${p}`)?.on ?? ['facebook', 'instagram', 'google'].includes(p);
+export function* postsDue(get: Get, set: Put, from: number, to: number): Generator<{ at: number; run: () => void }> {
+  for (const p of get().posts) { if (p.status !== 'planned' || p.waits) continue; const at = +new Date(p.at); if (at <= from || at > to) continue; yield { at, run: () => { const s = get(), off = p.to.filter((x) => !joined(s, x)); if (!off.length) return; set((x) => ({ posts: x.posts.map((q) => (q.id === p.id ? { ...q, failed: off } : q)) })); s.tell({ type: 'task', title: 'A post did not go out', body: `${off.map((x) => PLACE_NAME[x]).join(' and ')} is not connected.`, link: '/marketing/email?tab=social' }); } }; }
+}

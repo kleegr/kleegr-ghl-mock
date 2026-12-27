@@ -20,13 +20,13 @@ const named = (k: Trigger['kind'], s: StoreState): [string, string, { value: str
   return /^(course|lesson)/.test(k) ? ['Which course', 'Any course', l(s.courses)] : /^group/.test(k) ? ['Which group', 'Any group', l(s.groups)] : k === 'link.clicked' ? ['Which link', 'Any link', l(s.links)] : k === 'event.joined' ? ['Which event', 'Any event', l(s.events)] : k === 'survey.done' ? ['Which survey', 'Any survey', l(s.forms)] : undefined;
 };
 /** What starts it, and what narrows it down. */
-export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow: Workflow; trigger: Trigger; onClose: () => void; onOther: () => void }) {
+export function TriggerPanel({ workflow, trigger, onClose, onOther, onDrop }: { workflow: Workflow; trigger: Trigger; onClose: () => void; onOther: () => void; onDrop?: () => void }) {
   const s = useStore(), kind = triggerKind(trigger), tags = useMemo(() => [...new Set(s.contacts.flatMap((c) => c.tags))].slice(0, 10), [s.contacts]);
   const change = (patch: Partial<Trigger>) => { const t = { ...trigger, ...patch }, own = Object.keys(patch).every((k) => /^(filters|any|name)$/.test(k)); s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? { ...t, label: own ? t.label : triggerLine(t) } : x)) }); };
   const pick = (label: string, any: string, options: { value: string; label: string }[]) => { const now = options.find((o) => o.value.toLowerCase() === (trigger.only ?? '').toLowerCase())?.value ?? ''; return <div><span className={LABEL}>{label}</span><SelectField label={label} tall value={now} options={[{ value: '', label: any }, ...options]} onChange={(v) => change({ only: v || undefined })} className="w-full" /></div>; };
   const more = startFor(trigger), base = more?.real.replace(/,.*$/, '') ?? '', family = STARTS.filter((x) => x.real.replace(/,.*$/, '') === base && x.kind !== 'list.date');
   const usual = base || (kind?.label ?? 'Trigger'), own = kind?.label ?? usual, was = useRef(trigger); if (was.current.id !== trigger.id) was.current = trigger;
-  const cancel = () => { if (was.current !== trigger) s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? was.current : x)) }); onClose(); };
+  const cancel = () => { if (onDrop) { onDrop(); return; } if (was.current !== trigger) s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? was.current : x)) }); onClose(); };
   const names = (l: string[]) => [...new Set(l)].map((x) => ({ value: x, label: x }));
 
   return (

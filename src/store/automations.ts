@@ -1,5 +1,7 @@
 import { due as sequenceDue } from './sequence';
 import { mailingDue } from './mailing';
+import { postsDue } from './posting';
+import { reviewsDue } from './asking';
 import { num } from '@/assistant/num';
 import { given, ownThing } from './ai';
 import type { Cond, Opportunity, Contact, FocusKind, Hours, ID, Invoice, Message, OwnList, Run, Show, Step, Trigger, TriggerKind, Workflow } from '@/types';
@@ -54,6 +56,8 @@ export interface AutomationSlice {
   tryWorkflow: (workflowId: ID, contactId: ID, o?: { real?: boolean; slow?: boolean; ref?: Run['ref']; vars?: Run['vars']; from?: string }) => Run | undefined;
   /** Would this one start for him by itself, as far as its filters go? Undefined when it would, otherwise what's in the way. */
   keptOut: (workflowId: ID, contactId: ID) => string | undefined;
+  /** What this step would do with this customer right now: which way, until when. For the ones that only decide or wait. */
+  stepSays: (step: Step, contactId: ID, workflowId?: ID) => string;
   /** Doesn't wait any longer at this step: "Move to next step". */
   hurryRun: (runId: ID) => void;
   /** A few steps for somebody, outside of an automation's own run: what happens with the one who was taken. */
@@ -120,10 +124,17 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   }
   /** Runs the steps that are due, until it has to wait. */
   function go(id: ID) { for (let i = 0; i < 60 && !busy.has(id) && one(id); i++); }
+  /** The workflow was changed while he stood in a wait: he goes on in it the way it is now. */
+  function caughtUp(w: Workflow, r: Run): Run {
+    const last = r.log[r.log.length - 1], all = w.lastUpdatedAt && last && +new Date(w.lastUpdatedAt) > +new Date(last.at) ? allSteps(w.steps) : []; if (!all.length || all.some((x) => x.kind === 'loop')) return r;
+    const from = (l: Step[], id: ID, after: Step[]): Step[] | undefined => { for (let i = 0; i < l.length; i++) { if (l[i].id === id) return [...l.slice(i), ...after]; for (const b of [l[i].yes, l[i].no]) { const n = b && from(b, id, [...l.slice(i + 1), ...after]); if (n) return n; } } return undefined; };
+    const stood = last!.id ? all.find((x) => x.id === last!.id && x.kind === 'wait') : undefined, next = r.left.find((x) => all.some((y) => y.id === x.id)), left = stood && r.waitsAt !== stood.id ? from(w.steps ?? [], stood.id, [])?.slice(1) : next ? from(w.steps ?? [], next.id, []) : []; if (!left) return r; patchRun(r.id, { left }); return { ...r, left };
+  }
   /** One step. True when there may be more to do right now. */
   function one(id: ID): boolean {
-    const s = get(), r = s.runs.find((x) => x.id === id), w = r && s.workflows.find((x) => x.id === r.workflowId), c = r && s.contacts.find((x) => x.id === r.contactId);
-    if (!r || r.endedAt) return false; if (!w || !c) { finish(r, 'Gone'); return false; } if (r.at > Date.now()) return false;
+    const s = get(), was = s.runs.find((x) => x.id === id), w = was && s.workflows.find((x) => x.id === was.workflowId), c = was && s.contacts.find((x) => x.id === was.contactId);
+    if (!was || was.endedAt) return false; if (!w || !c) { finish(was, 'Gone'); return false; } if (was.at > Date.now()) return false;
+    const r = caughtUp(w, was);
     const step = r.left[0], byHand = s.held === id, rush = r.rush && !byHand, mins = step?.minutes ?? 1440, log = (did: string, name?: string, ref?: Run['ref'], why?: string) => [...r.log, { at: nowIso(), step: name ?? step.label, did, id: step.id, ref, ...(why ? { why } : {}) }]; if (!step) { finish(r); return false; }
     if (step.off) { patchRun(id, { left: r.left.slice(1), log: log('Paused, so it goes past it', STEP_LABEL[step.kind]) }); return true; }
     // "at any hour" is for the answer right away, what comes days later goes out in the day
@@ -359,6 +370,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     for (const l of s.lists) if (l.tell) for (const r of l.rows) { const at = +new Date(String(r.values[l.tell.fieldId])) - l.tell.days * DAY, tell = l.tell, id = whose(s, l, r); if (at && inside(at)) yield { at, run: () => { const c = get().contacts.find((x) => x.id === id), words = tellWords(get(), l, r); if (!words) return; if (tell.to === 'customer' && c) { /* the way he writes himself, not the way the last bill went out */ const v = new Set(get().conversations.filter((x) => x.contactId === c.id).map((x) => x.id)), his = get().messages.filter((m) => v.has(m.conversationId) && m.direction === 'inbound' && m.channel !== 'call' && !m.event).pop()?.channel; get().write(c.id, words, { auto: l.many, channel: his ?? 'sms' }); } else get().tell({ type: 'task', title: l.many, body: words, link: `/lists/${l.id}` }); } }; }
     yield* sequenceDue(s, from, to);
     yield* mailingDue(get, set, from, to);
+    yield* postsDue(get, set, from, to);
+    yield* reviewsDue(get, set, from, to);
     for (const c of s.campaigns) if (c.status === 'scheduled' && c.sendAt && inside(+new Date(c.sendAt))) yield { at: +new Date(c.sendAt), run: () => { get().sendCampaign(c.id); } };
   }
 
@@ -431,7 +444,14 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       const s = get(), w = s.workflows.find((x) => x.id === id), l = w?.triggers ?? []; if (!w || !l.length) return undefined; if (beenIn(w, contactId)) return 'Went through already, and re-entry is off';
       const x = { contactId, ...about(w, contactId) }; if (l.some((t) => passes(t, x))) return undefined; const c = s.contacts.find((y) => y.id === contactId), t = l[0]; return t.filters?.length && c ? `Doesn't fit the filters: ${t.filters.filter((f) => !holds(f, { id: '', kind: 'if', label: '' }, { id: '', workflowId: '', contactId, startedAt: nowIso(), left: [], at: 0, log: [], ref: x.ref, vars: x.vars }, c)).map((f) => testLabel(f)).join(t.any ? ' or ' : ' and ')}` : undefined;
     },
-    hurryRun: (id) => { const r = get().runs.find((x) => x.id === id); if (!r || !open(r)) return; const waits = r.waitsForReply || r.waitsAt; patchRun(id, { at: Date.now(), waitsForReply: false, waitsAt: undefined, ...(waits ? { left: r.left.slice(1) } : {}), log: [...r.log, { at: nowIso(), step: 'Moved to the next step', did: 'By hand, before the time was up' }] }); go(id); },
+    stepSays: (step, contactId, workflowId) => {
+      const s = get(), c = s.contacts.find((x) => x.id === contactId), w = s.workflows.find((x) => x.id === workflowId); if (!c) return ''; const r: Run = { id: '', workflowId: workflowId ?? '', contactId, startedAt: nowIso(), left: [], at: 0, log: [], ...(w ? about(w, contactId) : {}) }, sees1 = (x: Step) => { const l = sees(x, r, c); return l ? ` ${l}.` : ''; };
+      if (step.kind === 'if') { for (let x: Step | undefined = step, i = 1; x; i++) { if (test(x, r, c)) return `Goes the way of "${x.way || (step.no?.[0]?.elseIf ? `Branch ${i}` : 'Yes')}".${sees1(x)}`; const n: Step | undefined = x.no?.length === 1 && x.no[0].elseIf ? x.no[0] : undefined; if (!n) return `Goes the way of "${x.other || (i > 1 ? 'None' : 'No')}".${sees1(step)}`; x = n; } return ''; }
+      if (step.kind === 'wait' && step.test) return test(step, r, c) ? `It is so already, so it goes right on.${sees1(step)}` : `Waits until it is so.${sees1(step)}`;
+      const mins = step.minutes ?? 1440, a = step.before || step.after ? comes(r, c) : undefined; if ((step.before || step.after) && !a) return 'Nothing on the calendar, so it goes right on.'; const t = step.until ? +new Date(step.until) : step.after ? +new Date(a!.endTime) + mins * MIN : step.before ? remindAt(+new Date(a!.startTime), mins, w?.hours ?? s.account.hours ?? OPEN) : nextOpen(Date.now() + mins * MIN, mins < 360 && !w?.hours ? ANY : w?.hours ?? s.account.hours ?? OPEN), due = inTime(step, t);
+      return due <= Date.now() ? 'That time is over, so it goes right on.' : step.kind === 'wait.reply' ? `Waits for an answer, at most until ${spoken(due)}.` : `Waits until ${spoken(due)}.`;
+    },
+    hurryRun: (id) => { const r0 = get().runs.find((x) => x.id === id), w = get().workflows.find((x) => x.id === r0?.workflowId); if (!r0 || !open(r0)) return; const r = w ? caughtUp(w, r0) : r0; const waits = r.waitsForReply || r.waitsAt; patchRun(id, { at: Date.now(), waitsForReply: false, waitsAt: undefined, ...(waits ? { left: r.left.slice(1) } : {}), log: [...r.log, { at: nowIso(), step: 'Moved to the next step', did: 'By hand, before the time was up' }] }); go(id); },
     stepRun: (id) => { one(id); },
     letGo: () => { const r = get().runs.find((x) => x.id === get().held); if (r && open(r)) finish(r, 'Test closed'); set({ held: null }); },
     sampleFor: (w) => sample(w),

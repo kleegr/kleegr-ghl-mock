@@ -52,6 +52,6 @@ export function BitView({ b, c, words }: { b: Bit; c: Ctx; /** In the builder: w
 export const gone = (x: { hide?: 'phone' | 'computer' }, phone?: boolean) => x.hide === (phone ? 'phone' : 'computer');
 /** All of it, for whoever reads it. */
 export function Rows({ rows, c }: { rows: Row[]; c: Ctx }) {
-  return <>{rows.filter((r) => !gone(r, c.phone)).map((r) => <div key={r.id} style={{ background: r.bg, padding: `${r.pad ?? 8}px ${c.phone ? 18 : c.look.mail ? 28 : 40}px` }}><div style={gridOf(r, c.phone)}>{r.cols.map((col, i) => <div key={i} className="min-w-0">{col.filter((b) => !gone(b, c.phone)).map((b) => <div key={b.id} data-id={b.id} style={{ padding: `${padOf(b)}px 0` }}><BitView b={b} c={c} /></div>)}</div>)}</div></div>)}</>;
+  return <>{rows.filter((r) => !gone(r, c.phone)).map((r) => <div key={r.id} style={{ background: r.bg, padding: r.full ? 0 : `${r.pad ?? 8}px ${c.phone ? 18 : c.look.mail ? 28 : 40}px` }}><div style={gridOf(r, c.phone)}>{r.cols.map((col, i) => <div key={i} className="min-w-0">{col.filter((b) => !gone(b, c.phone)).map((b) => <div key={b.id} data-id={b.id} style={{ padding: b.kind === 'part' ? 0 : `${padOf(b)}px 0` }}><BitView b={b} c={c} /></div>)}</div>)}</div></div>)}</>;
 }
 export const gridOf = (r: Row, phone?: boolean): CSSProperties => ({ display: 'grid', gap: 20, alignItems: 'start', gridTemplateColumns: phone && !r.side ? '1fr' : (r.share ?? r.cols.map(() => 1)).map((n) => `minmax(0,${n}fr)`).join(' ') });
