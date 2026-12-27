@@ -31,3 +31,6 @@ html.q .sy-light{--sy-line:2.5px;background:rgb(109 61 245/.05);box-shadow:0 0 0
 .q-win{display:flex;align-items:center;gap:22px;flex:none;font-size:56px;line-height:1}.q-win svg{display:block}
 .q-in[data-signs] .q-line{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.q-line p{animation:none}}
+
+/* a blurred background costs time on the big glass, and shows the page several times where it's made smaller */
+html.q.kl-frame [class*="backdrop-blur"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
