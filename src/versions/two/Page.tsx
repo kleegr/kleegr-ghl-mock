@@ -18,7 +18,7 @@ import { light } from '@/light';
 import { useStore } from '@/store/useStore';
 import { useTurns, type Page as P } from '../page';
 import { Stage } from '../Stage';
-import { Space } from '@/low/shared';
+import { Space, useDraft } from '@/low/shared';
 import { camera, marked } from './camera';
 import { low } from './desk';
 import { chipsOf } from './chips';
@@ -34,7 +34,7 @@ export function roomOf(p: Pick<P, 'room' | 'view'>): { ball: { x: number; y: num
   return { ball: p.view === 'light' ? { x: 540, y: 172 + (bar.y - 172) * (phone ? 0.36 : 0.41), r: phone ? 270 : 262 } : { x: bar.x + h / 2 + 4, y: bar.y + h / 2, r: h * 0.42 }, bar, f };
 }
 function Write({ p }: { p: P }) {
-  const [w, set] = useState(''), send = () => { if (!w.trim()) return; set(''); p.write(w); };
+  const [w, set] = useDraft(), send = () => { if (!w.trim()) return; set(''); p.write(w); };
   return <form className="v2-write" onSubmit={(e) => { e.preventDefault(); send(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder="Ask me anything" aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
 }
 /** How loud he is, as five little beams. They stand still when nobody talks. */

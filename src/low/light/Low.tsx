@@ -13,13 +13,13 @@ import { Safe } from '@/utils/Safe';
 import { Heard, written } from '@/versions/one/Heard';
 import { useTurns, type Page } from '@/versions/page';
 import { fits } from '@/versions/once';
-import { byPress, Space, useSpace } from '../shared';
+import { byPress, Space, useDraft, useSpace } from '../shared';
 import { roomOf } from './room';
 import './light.css';
 
 /** No voice here: then it's written to. */
 function Write({ p }: { p: Page }) {
-  const [w, set] = useState(''), send = () => { if (!w.trim()) return; set(''); written.tell(w); p.write(w); };
+  const [w, set] = useDraft(), send = () => { if (!w.trim()) return; set(''); written.tell(w); p.write(w); };
   return <form className="l6-sign l6-write" onSubmit={(e) => { e.preventDefault(); send(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder="Or write to me" aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
 }
 /** The one line. It changes by itself, and stands still while a finger is on it. */
