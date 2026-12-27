@@ -41,6 +41,8 @@ import { does, mayBe } from './does';
 import { what } from './what';
 import { how, lightUp, type How } from './how';
 import { stage } from '@/shows/stage';
+import { asksTeam } from '@/agents/demo/team';
+import { visitor } from '@/agents';
 import { them } from '@/parts/these';
 import { aside, asksHow, asksWhat, EASY, HOW, lost, plainly } from './calm';
 import { idea } from '@/low/idea';
@@ -256,7 +258,7 @@ export class Leads implements Lead {
   /** The voice asked him something, and this is his short answer to it: "who sends the bills?" "the bookkeeper". No order, no page and no other business: whoever thinks takes it. */
   private answers_(w: string): boolean { const q = [...this.talk.memory.turns].reverse().find((x) => x.who === 'you')?.text.slice(-160) ?? ''; return /\?/.test(q) && !WHATDO.test(q) && w.split(/\s+/).length < 7 && !CLAIMS.test(w) && !/\?\s*$/.test(w) && !/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey|no)[, ]+)*(?:show|open|let|see|go|put|make|send|text|call|bring|pull|move|add|book|cancel|take|how|what|where|who|when|why|which|can|could|do|does|is|are|give|tell|remind|find|start|stop|back)\b/i.test(w); }
   /** He asks before Kleegr even stands there ("Meet Laura"): then it comes up with the answer. "Here are your departments" over an empty glass is nothing. */
-  quick(words: string): (() => Promise<string>) | undefined { const f = this.quick_(words); return f && (async () => { const r = await f(); if (useView.getState().v === 'light') void comesUp('kleegr'); return r; }); }
+  quick(words: string): (() => Promise<string>) | undefined { /* "What does my secretary see?": his team stands there already (assistant/him.ts), the voice only hears about it */ if (/^(?:demo|his)$/.test(visitor.get().step) && asksTeam(words) !== undefined) return async () => 'his team stands there now, one screen for each of them. He presses on whoever he wants'; const f = this.quick_(words); return f && (async () => { const r = await f(); if (useView.getState().v === 'light') void comesUp('kleegr'); return r; }); }
   /** The one quiet page (ONE.md: "Try to be really sharp"): only what's surely that and nothing else goes without thinking. A number that stands there, where a customer holds, what happened with one, a page by its name. No guess out of one word: "Open the reviews" opened
    *  a rule with that word in its name, "Who works today?" read a line out of a list. The thinking part takes one second. */
   private surely_(words: string, does = true): (() => Promise<string>) | undefined {
@@ -320,7 +322,9 @@ export class Leads implements Lead {
   byName(w: string): string {
     const id = this.whom ?? this.shown, c = id && S().contacts.find((x) => x.id === id); if (!c || S().contacts.some((x) => x.lastName && x.lastName.length > 2 && new RegExp(`\\b${x.lastName.replace(/[^A-Za-z' -]/g, '')}\\b`).test(w))) return w; const who = `${c.firstName} ${c.lastName}`.trim();
     const note = w.match(/^\W*(?:(?:ok(?:ay)?|and|please)[, ]+)*(?:put|make|add|write|leave) (?:a|this|the) note(?: that| saying)?[:,]? (?!on |for |about |to )(.{3,})$/i); if (one && note) return `put a note on ${who}: ${note[1]}`;
-    return w.replace(/^(\W*(?:write down|note(?: down)?|remember|put down)\b.+ (?:at|for|in|on|with)) (?:his|her|their) (house|home|place|event|party|office|store|building|apartment|kitchen|wedding|job|yard|shop|order|file|account)\b/i, `$1 ${who}'s $2`).replace(/\b(?:mark|put|make|set) (?:it|that|this)(?: one)?(?: as| to| down as)? paid\b/i, `mark ${who} paid`).replace(/\b(send|text|call|write|e-?mail|remind|tell|ask|bill|charge|book|move|cancel|give|thank|answer|show|open|invite|follow up with|get back to|to|for|with|from|about) (?:him|her|that (?:customer|one|lady|guy|man)|the (?:lady|guy|customer|man))\b(?! (?:own|\w+ (?:is|to))\b)/i, `$1 ${who}`).replace(/\b(put|get|squeeze) (?:him|her) (in|down|on)\b/i, `$1 ${who} $2`);
+    w = w.replace(/^(\W*(?:write down|note(?: down)?|remember|put down)\b.+ (?:at|for|in|on|with)) (?:his|her|their) (house|home|place|event|party|office|store|building|apartment|kitchen|wedding|job|yard|shop|order|file|account)\b/i, `$1 ${who}'s $2`);      // "Write down no dogs at his house"
+    if (one) w = w.replace(/^(\W*(?:(?:ok(?:ay)?|so|and|now|yes)[, ]+)*)(?:he|she) (?=(?:said|wants|called|paid|signed|needs|cancell?ed|owes)\b)/i, `$1${who} `);
+    return w.replace(/\b(?:mark|put|make|set) (?:it|that|this)(?: one)?(?: as| to| down as)? paid\b/i, `mark ${who} paid`).replace(/\b(send|text|call|write|e-?mail|remind|tell|ask|bill|charge|book|move|cancel|give|thank|answer|show|open|invite|follow up with|get back to|to|for|with|from|about) (?:him|her|that (?:customer|one|lady|guy|man)|the (?:lady|guy|customer|man))\b(?! (?:own|\w+ (?:is|to))\b)/i, `$1 ${who}`).replace(/\b(put|get|squeeze) (?:him|her) (in|down|on)\b/i, `$1 ${who} $2`);
   }
   /** His words in English, when he said them in Yiddish. */ private yid: string | undefined;
   /** What his words sounded like, when that wasn't plain. */ private sounds: Sensed | undefined;

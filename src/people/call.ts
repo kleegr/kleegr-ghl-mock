@@ -32,7 +32,7 @@ export interface Line { who: 'caller' | 'us'; text: string }
 export interface LiveCall {
   id: string; /** Date.now() when it began: what stands there since then came of it. */ at: number; contactId: ID; way: 'out' | 'in'; by: By; state: 'rings' | 'talks' | 'over'; lines: Line[];
   /** Being said right now. */ now?: { who: Line['who']; text: string }; /** performance.now() when somebody picked up. */ since?: number; seconds?: number;
-  voice: boolean; /** Somebody reads the lines aloud. */ aloud?: boolean; muted: boolean; held: boolean; /** The visitor is the one who calls in or gets called. */ guest: boolean;
+  voice: boolean; /** Somebody reads the lines aloud. */ aloud?: boolean; muted: boolean; held: boolean; /** He said something and they think about it: no new answers to press before they're through. */ turn?: boolean; /** The visitor is the one who calls in or gets called. */ guest: boolean;
   did: string[]; about: string; why?: string; /** The visitor hears "press 1 for..." and has to press. */ menu?: boolean; booked?: number; /** What came of it: "sends the new card". */ got?: string; ended?: string; /** Another kind of customer: angry, in a hurry (moods.ts). */ mood?: Mood; /** He stopped being the customer in the middle of it, and said this to the helper (role.ts). */ out?: string; /** What the phone AI knows by now, and what it's about in three words. */ desk?: Notes; title?: string; /** The text went out while they talked. */ texted?: boolean; /** It goes through WhatsApp. */ wa?: boolean; /** Nobody picked up: a message is being left. */ mail?: boolean; /** What he promised on the phone: yes to the price, or to pay the bill. He does it when he has hung up. */ will?: { do: 'yes' | 'pay'; id: ID };
 }
 interface CallState { call: LiveCall | null; /** The one before, whole. */ last: (LiveCall & { summary: string; callId?: ID }) | null; open: boolean; setOpen: (open: boolean) => void }
@@ -126,6 +126,12 @@ function steps(id: string, words: string): boolean { const out = on(id) ? stepsO
 /** The visitor says something on the call, typed or tapped. */
 export async function talk(words: string) {
   const c = now(); if (!c || c.state !== 'talks' || !words.trim()) return; const id = c.id, w = words.trim(); if (steps(id, w)) return;
+  if (c.held) patch({ held: false }); /* whoever talks isn't on hold any more */
+  if (!c.voice) { while (on(id) && (now()?.turn || now()?.now)) await wait(120); if (!on(id)) return; } /* one after the other: he waits until they're through */
+  patch({ turn: true }); try { await hisLine(id, w); } finally { if (now()?.id === id) patch({ turn: false }); }
+}
+async function hisLine(id: string, w: string) {
+  const c = now(); if (!c) return;
   if (c.menu) { const m = S().phoneRules.menu, key = m.find((x) => w.includes(x.key)) ?? m[0]; patch({ menu: false }); if (await say(id, 'caller', `Pressed ${key.key}`, false)) { note(key.words.replace(/^(for|about) /, '')); await say(id, 'us', helloNow()); } return; }
   if (c.guest) { if (await say(id, 'caller', w, false)) void ourTurn(id, w); return; }
   if (!(await say(id, 'us', w, false))) return; if (c.way === 'out' && !/^(hi|hello)[^a-z]*\w*[.!]?$/i.test(w)) { const p = contact(c.contactId), why = p && hellos(p, c.about).find((x) => w.toLowerCase().includes(x.say.toLowerCase().slice(0, 24))); if (!c.lines.some((l) => l.who === 'us')) patch({ about: why ? why.about : `"${gist(w)}"` }); }
@@ -142,7 +148,7 @@ const wished = (c: LiveCall, p: Contact): string[] | undefined => {
 };
 /** Three things he could say now. */
 export function sayable(): string[] {
-  const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now || (c.by !== 'you' && !c.guest)) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
+  const c = now(); if (!c || c.state !== 'talks' || c.voice || c.now || c.turn || (c.by !== 'you' && !c.guest)) return []; const p = contact(c.contactId); if (!p) return []; const s = S(), n = c.lines.filter((l) => l.who === (c.guest ? 'caller' : 'us')).length;
   if (c.menu) return s.phoneRules.menu.slice(0, 3).map((m) => `Press ${m.key}: ${m.words}`);
   // he's his own customer: what people say there, the price, the robot, and what fits to her last question
   if (c.guest) {
