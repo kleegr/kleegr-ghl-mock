@@ -55,7 +55,7 @@ async function through(my: number, name: string, say: string, f: (h: Hands) => P
     ctl = new AbortController(); const s = ctl.signal, told = tells(say, name, s); told.catch(() => undefined);
     try { const did = await or(f(hands(s, again)), s); await told; await or(sleep(700 * pace.k), s); return did; } catch (e) {
       if (my !== turn) return null; if (!(e instanceof Stopped) && !s.aborted) { console.warn('visit', name, e); return ''; }
-      useVisit.setState({ line: '' }); visitor.held(true); await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false);
+      useVisit.setState({ line: '' }); visitor.held(true); await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false); /* a window he opened doesn't stand over what goes on */ for (let i = 0; i < 3 && document.querySelector('[role=dialog]'); i++) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(260); }
     }
   }
 }
