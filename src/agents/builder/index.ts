@@ -10,6 +10,7 @@ import { deeper } from './deep';
 import { opens, shuts } from './opens';
 import { outPiece, pieceOf, piecesOf } from './pieces';
 import { saysOf } from './decide';
+import { wishesFrom } from './wish';
 
 /** The last decision, to know what stands behind an idea or a piece by its id. */
 let last: Decision | undefined; const known = new Map<string, Choice>();
@@ -28,7 +29,7 @@ async function builds(n: Notes, signal: AbortSignal): Promise<void> {
   const d = decide(n); writes(d, n); const better = await deeper(n, d, real(), signal); if (better && !signal.aborted) writes(better, n);
 }
 /** Runs as long as the page is there. */
-export function start(): () => void { const off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); } /* he said what goes wrong by him, and nobody wrote it down yet: it counts at once */ else if (s.notes.said !== was.notes.said && s.rev === was.rev && s.notes.does && troubles(s.notes).length > troubles(was.notes).length) setTimeout(() => visitor.note({}), 0); }); return () => { off(); gone(); }; }
+export function start(): () => void { wishesFrom(() => ({ ideas: [...(last?.ideas ?? []), ...visitor.get().ideas.flatMap((i) => known.get(i.id) ?? [])].filter((c, i, l) => l.findIndex((x) => x.id === c.id) === i && !real().some((p) => p.id === c.id)), here: visitor.get().pieces.filter((p) => p.way === 'in' && p.state !== 'no').flatMap((p) => known.get(p.id) ?? []) })); const off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); } /* he said what goes wrong by him, and nobody wrote it down yet: it counts at once */ else if (s.notes.said !== was.notes.said && s.rev === was.rev && s.notes.does && troubles(s.notes).length > troubles(was.notes).length) setTimeout(() => visitor.note({}), 0); }); return () => { off(); gone(); }; }
 /** For the checks, and to look at in the page. */
 export const decided = (): Decision | undefined => last;
 export { saysOf };

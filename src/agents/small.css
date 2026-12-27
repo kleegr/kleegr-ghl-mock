@@ -14,7 +14,7 @@ html.kl-small [data-tour="opportunities.pipelineSelector"]>button{width:216px}ht
 html.kl-small [data-tour="lists.page"] :is([data-row="views"],[data-row="tools"],[data-tour="lists.import"],[aria-label="More"]){display:none!important}html.kl-small [data-tour="lists.page"] [data-row="views"]~div{padding-top:14px}
 html.kl-small [data-tour="lists.page"] table :is(th,td):is(:first-child,:nth-child(n+7)){display:none!important}html.kl-small [data-tour="lists.page"] table{font-size:15px}html.kl-small [data-tour="lists.page"] :is(td){height:50px}
 /* the bills */
-html.kl-small [data-tour="payments.summary"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html.kl-small [data-tour="payments.summary"],html.kl-small [data-small="two"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html.kl-small [data-tour="payments.invoiceList"] :is(th:nth-child(2),td:nth-child(2),th:nth-child(4),td:nth-child(4)){display:none!important}
 html.kl-small [data-tour="payments.invoiceList"] td:first-child{width:40%!important}
 /* the calendar */
