@@ -25,7 +25,7 @@ export interface DeskSlice {
   updateRow: (listId: ID, rowId: ID, values: Record<ID, string | number | boolean>) => void;
   removeRow: (listId: ID, rowId: ID) => void;
 
-  addPage: (x: { name: string; blocks: Omit<PageBlock, 'id'>[]; color?: string; dark?: boolean }) => SitePage;
+  addPage: (x: { name: string; blocks: Omit<PageBlock, 'id'>[]; color?: string; dark?: boolean; /** Which website it's a page of; nothing = the main one. */ site?: string }) => SitePage;
   /** words = what was asked for; it stands in the history and can be gone back to. */
   changePage: (id: ID, patch: Partial<SitePage>, words?: string) => void;
   changeBlock: (pageId: ID, blockId: ID, patch: Partial<PageBlock>) => void;
@@ -61,7 +61,7 @@ export const deskSlice = (set: Set, get: Get): DeskSlice => {
     updateRow: (listId, rowId, values) => list(listId, (l) => ({ rows: l.rows.map((r) => (r.id === rowId ? { ...r, values: { ...r.values, ...values } } : r)) })),
     removeRow: (listId, rowId) => list(listId, (l) => ({ rows: l.rows.filter((r) => r.id !== rowId) })),
 
-    addPage: (x) => { const p: SitePage = { id: newId('page'), name: x.name, slug: `/${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, published: false, color: x.color ?? get().account.color, dark: x.dark, blocks: x.blocks.map((b) => ({ ...b, id: newId('pb') })), versions: [], updatedAt: nowIso() }; set((s) => ({ pages: [p, ...s.pages] })); return p; },
+    addPage: (x) => { const p: SitePage = { id: newId('page'), name: x.name, slug: `/${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, published: false, color: x.color ?? get().account.color, dark: x.dark, ...(x.site ? { site: x.site } : {}), blocks: x.blocks.map((b) => ({ ...b, id: newId('pb') })), versions: [], updatedAt: nowIso() }; set((s) => ({ pages: [p, ...s.pages] })); return p; },
     changePage: (id, patch, words) => (words ? page(id, () => patch, words) : set((s) => ({ pages: replace(s.pages, id, { ...patch, updatedAt: nowIso() }) }))),
     changeBlock: (id, blockId, patch) => page(id, (p) => ({ blocks: replace(p.blocks, blockId, patch) }), 'Changed by hand'),
     addBlock: (id, b, at) => { const n = { ...b, id: newId('pb') }; page(id, (p) => ({ blocks: put(p.blocks, n, at) }), 'Something added'); return n; },

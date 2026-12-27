@@ -16,7 +16,7 @@ import { flowDown, FLOW, hush, lookAt, seeAll, usePlay } from '@/modules/automat
 import { boxComes, GROUND, LITTLE_ONES, START, STEP, topOf } from '@/modules/automations/comes';
 import { linesOf } from '@/modules/automations/words';
 import { useStore } from '@/store/useStore';
-import { all, bare, counts, draws, empty, glow, grow, one, rise, slide, there, unfold, veil, writes } from './raise';
+import { all, bare, nth, counts, draws, empty, glow, grow, one, rise, slide, there, unfold, veil, writes } from './raise';
 import './build.css';
 
 export interface Up { opens(c: Ctx): string; begins(c: Ctx): Promise<void>; brings(c: Ctx, i: number): Promise<void>; ends(c: Ctx): Promise<void>; /** It works from now on, also when somebody cut in before it was switched on. */ settles?(): void }
@@ -31,8 +31,9 @@ function board(p: Part): Up {
   /** So far to the side that this column stands whole at the right. */
   const upTo = (e: HTMLElement): number => { const b = list(); if (!b) return 0; const r = e.getBoundingClientRect(), q = b.getBoundingClientRect(), k = q.width / (b.offsetWidth || q.width || 1) || 1; return Math.max(b.scrollLeft, b.scrollLeft + (r.right - q.right) / k + 74); };
   const comes = (e: HTMLElement | undefined, c: Ctx) => { if (!e || e.hasAttribute('data-bwin')) return; const to = upTo(e), b = list(); if (b && to > b.scrollLeft) slide(b, to, 620, c.signal); const h = e.querySelector<HTMLElement>('header'); there(e); if (h) { unfold(h); glow(h, 180); writes(h.querySelector<HTMLElement>('p span') ?? undefined, 200); empty(h.querySelectorAll<HTMLElement>('p')[1]); } };
+  let its = 0;
   return {
-    opens() { const w = S().pipelines.find((x) => x.id === p.from); if (w && !w.paint) S().updatePipeline(w.id, { paint: 'tint' }); S().setBoard({ pipeline: p.from, words: '', table: false }); veil('board'); return '/opportunities'; },
+    opens() { const w = S().pipelines.find((x) => x.id === p.from); if (w && !w.paint) S().updatePipeline(w.id, { paint: 'tint' }); S().setBoard({ pipeline: p.from, words: '', table: false }); veil('board'); its = nth(); return '/opportunities'; },
     async begins(c) { calm(); const b = list(); if (b) b.scrollLeft = 0; writes(one('[data-tour="opportunities.pipelineSelector"] button span'), 900, 700); await c.wait(300); },
     async brings(c, i) { calm(); const id = named(p.words[i]), l = cols(); comes(l.find((e) => e.dataset.id === id) ?? l[i], c); },
     async ends(c) {
@@ -40,7 +41,7 @@ function board(p: Part): Up {
       // the way back: every column gets what's in it
       const l = cols(), b = list(), back = b && b.scrollLeft > 8; if (back) slide(b, 0, 1500 + l.length * 90, c.signal); let at = 0;
       for (const e of back ? [...l].reverse() : l) { const cards = all(CARD, e); cards.forEach((x, i) => { there(x); rise(x, at + Math.min(i, 6) * 85); }); counts(e.querySelectorAll<HTMLElement>('header p')[1], Math.min(1100, 380 + cards.length * 90), at); at += cards.length ? 240 : 90; }
-      await c.wait(at + 1300); bare();
+      await c.wait(at + 1300); bare(its);
     },
   };
 }
@@ -58,12 +59,13 @@ function automation(p: Part): Up {
   const named = (): number[] => { const x = w(), plan = way(); if (!x || !plan) return []; return linesOf(x, S()).flatMap((t, i) => (LITTLE.test(t) ? [] : [plan.boxes.find((b) => b.id === x.steps![i].id)?.y ?? 0])).slice(0, p.words.length); };
   const eye = (y: number, big: number) => { const b = way()?.boxes.filter((x) => x.kind !== 'add-trigger').sort((m, n) => Math.abs(m.y - y) - Math.abs(n.y - y))[0]; if (b) lookAt(b.id, big); };
   const start = () => { const g = one(GROUND), t = one(START, g); if (!t || t.hasAttribute('data-bwin')) return; eye(0, 1.35); between(0, 1, 0); };
+  let its = 0;
   return {
-    opens() { const x = w(); usePlay.setState({ eye: null, whole: null, flow: null }); if (x?.status === 'published') S().switchWorkflow(x.id, false); hush(); veil('auto'); return `/automations/workflow/${p.from}`; },
+    opens() { const x = w(); usePlay.setState({ eye: null, whole: null, flow: null }); if (x?.status === 'published') S().switchWorkflow(x.id, false); hush(); veil('auto'); its = nth(); return `/automations/workflow/${p.from}`; },
     async begins(c) { calm(); seeAll(p.from!, 0.4); writes(one(`[data-tour="automations.builder"] header button[data-id="${p.from}"] span`), 900, 700); await c.wait(3000); start(); await c.wait(900); },
     async brings(c, i) { calm(); start(); const ys = named(), y = ys[i]; if (y === undefined) return; const last = i >= ys.length - 1, g = one(GROUND), from = Math.max(1, ...all(`${STEP}[data-bwin]`, g).map((e) => topOf(e) + 1)); eye(y, 1.35); between(from, y + 1, 240); if (!last) return; /* what hangs behind the last name comes with it: ends() */ },
     async ends(c) {
-      calm(); await c.wait(700); seeAll(p.from!, 0.4); await c.wait(500); const ms = between(1, Infinity, 210); await c.wait(ms + 500); bare(); hush();
+      calm(); await c.wait(700); seeAll(p.from!, 0.4); await c.wait(500); const ms = between(1, Infinity, 210); await c.wait(ms + 500); bare(its); hush();
       if (w()?.status !== 'published') { await c.press('automations.publishToggle'); if (w()?.status !== 'published') S().switchWorkflow(p.from!, true); hush(); } await c.wait(500); calm(); runs(p.from!); await c.wait(Math.min(5200, (way()?.bottom ?? 800) * FLOW + 700));
     },
     settles() { if (w()?.status !== 'published') S().switchWorkflow(p.from!, true); },
@@ -79,11 +81,12 @@ function into(e: HTMLElement | undefined, c: Ctx, air = 74): void { if (!e) retu
 const news = (l: HTMLElement[]) => l.filter((e) => !e.hasAttribute('data-bwin'));
 function sheet(x: Sheet): Up {
   const come = (l: HTMLElement[], gap: number): number => { const n = news(l); n.forEach((e, i) => { there(e); if (i > 26) return; /* nobody sees those down there come */ (x.how ?? ((y, at) => { rise(y, at); }))(e, i * gap, i); }); return Math.min(27, n.length) * gap; };
+  let its = 0;
   return {
-    opens() { const page = x.page(); veil(x.veil); return page; },
+    opens() { const page = x.page(); veil(x.veil); its = nth(); return page; },
     async begins(c) { calm(); await x.first?.(c); },
     async brings(c, i) { calm(); const l = x.of(i); into(l[0], c); come(l, 70); },
-    async ends(c) { calm(); await c.wait(500); const ms = come(x.all(), x.gap ?? 60); await c.wait(ms + 900); bare(); await x.last?.(c); },
+    async ends(c) { calm(); await c.wait(500); const ms = come(x.all(), x.gap ?? 60); await c.wait(ms + 900); bare(its); await x.last?.(c); },
     settles: x.settles,
   };
 }

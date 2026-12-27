@@ -121,7 +121,7 @@ class Scene {
     const dt = Math.min(0.05, this.last ? (ms - this.last) / 1000 : 0.016); this.last = ms; this.t += dt; const a = this.at, v = this.v, o = this.to, w = this.w, d = 2 * this.damp * w, n = dt > 0.02 ? 2 : 1, q = dt / n;
     for (let j = 0; j < n; j++) for (const c of ['x', 'y', 'r'] as const) { v[c] += (w * w * (o[c] - a[c]) - d * v[c]) * q; a[c] += v[c] * q; }
     this.quake *= Math.exp(-dt * 7); const sh = this.quake + this.tremble, sx = sh * Math.sin(this.t * 61), sy = sh * Math.sin(this.t * 47 + 1), k = this.k; const at = (c: 'x' | 'y' | 'r') => a[c] + v[c] * LEADS[c][0] + (w * w * (o[c] - a[c]) - d * v[c]) * LEADS[c][1]; light.place({ x: (this.x0 + at('x') + sx) * k, y: (at('y') + sy) * k, r: Math.max(30, at('r')) * k });
-    for (const x of this.notes) this.note(x, dt); if (useNear.getState().e && document.documentElement.classList.contains('l6-in-it')) near.rest(); /* what changed on a page nobody sees is nothing to point at */
+    for (const x of this.notes) this.note(x, dt); if (useNear.getState().e && document.documentElement.classList.contains('kl-in')) near.rest(); /* what changed on a page nobody sees is nothing to point at */
   }
   private note(n: Note, dt: number): void {
     if (n.is === 'away' || n.is === 'inside') { if (n.o) n.o = 0; if (n.e.style.opacity !== '0') n.e.style.opacity = '0'; return; } n.t += dt; const L = this.at;
