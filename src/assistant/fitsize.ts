@@ -9,7 +9,7 @@ import { useStore } from '@/store/useStore';
 import type { Part } from './plan';
 import { sizeOf } from './size';
 
-const n = (x: number) => (Number.isNaN(x) ? undefined : Math.round(x)), told = (k: Record<string, string>) => { const s = sizeOf(k); return { people: n(s.people), places: n(s.places), jobs: n(s.jobs) }; };
+const n = (x: number) => (Number.isNaN(x) ? undefined : Math.round(x)), told = (k: Record<string, string>) => { const s = sizeOf(k); return { people: n(s.people), places: n(s.places), jobs: s.many.many === 'children' ? undefined /* four hundred children are no jobs */ : n(s.jobs) }; };
 /** What came of it, in one sentence for the voice. undefined = nothing changed. A man alone loses what he'd never open, a wholesaler with fifteen people is no store with a counter (store/sized.ts, sizedAs). */
 export function makesSize(knows: Record<string, string>): string | undefined {
   const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || x.deep) return undefined; const small = useStore.getState().plan.size === 'small';
