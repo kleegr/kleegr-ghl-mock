@@ -1,0 +1,5 @@
+/* The character (Him.tsx). His window and his stick are moved by figure/index.js, nothing here touches them. */
+.him{position:absolute;inset:0;pointer-events:none}
+.him .him-hit{position:absolute;left:0;top:0;width:84px;height:204px;transform-origin:0 0;pointer-events:auto;background:none;border-radius:42px;opacity:0;cursor:pointer}
+.him-still{position:absolute;max-width:none;transform-origin:50% 94%;animation:him-breathes 3.4s ease-in-out infinite alternate}@keyframes him-breathes{to{transform:scale(1.008,1.014)}}
+@media (prefers-reduced-motion:reduce){.him-still{animation:none}}
