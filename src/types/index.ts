@@ -388,6 +388,9 @@ export interface Trigger {
   fresh?: boolean;
   /** Only while the office is closed: "when a customer writes at night". */
   closed?: boolean;
+  /** "Add filters": all of these have to be so (`any`: one of them). */
+  filters?: Cond[];
+  any?: boolean;
   /** "Scheduler": which customers it runs for on that day, "Everybody", "Tag: VIP". None = once, for the team. */
   who?: string;
 }
@@ -405,6 +408,9 @@ export type MoreStepKind =
   | 'appointment.status' | 'appointment.note' | 'deal.find' | 'deal.remove' | 'deal.owner' | 'charge' | 'invoice.every' | 'stock'
   | 'ads' | 'audit' | 'partner' | 'course' | 'course.off' | 'certificate' | 'portal' | 'group' | 'group.off' | 'points' | 'company';
 
+/** One thing that's so or not: of an If / else, a filter on a start, or what a wait waits for. */
+export interface Cond { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about' | /** What stands in one field of his card: `field` and `op`. */ 'field' | /** Where his opportunity stands. */ 'stage' | 'deal' | 'owner' | 'appointment' | 'calendar' | 'day' | 'link' | 'opened' | /** Which start brought him in. */ 'start'; value?: string; not?: boolean; field?: string; op?: 'is' | 'not' | 'has' | 'hasnt' | 'empty' | 'filled' | 'more' | 'less'; /** "Split": how much of what's left goes this way, 0 to 1. */ share?: number }
+
 export interface Step {
   id: ID;
   kind: StepKind;
@@ -416,8 +422,27 @@ export interface Step {
   minutes?: number;
   /** "Wait": until so long before the appointment, instead of so long from now. */
   before?: boolean;
-  /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about'; value?: string; not?: boolean };
+  /** For "if": answered, a tag, paid, a word in the last message, family. On a wait: it waits until this is so. */
+  test?: Cond;
+  /** The conditions after the first one, all of them or (`any`) one of them. */
+  tests?: Cond[];
+  any?: boolean;
+  /** "If / else" with more than one branch: the name of this one, and of the one for everybody else. The next branch is an if by itself, alone in `no`, with `elseIf`. */
+  way?: string;
+  other?: string;
+  elseIf?: boolean;
+  /** "Wait": until this day and hour ("2026-12-30T09:00"), or so long after the appointment. */
+  until?: string;
+  after?: boolean;
+  /** It only goes on inside these hours. */
+  window?: Hours;
+  /** "Goal": who gets here without it goes on, stops, or waits until it happens. `only`: which tag, which link. */
+  miss?: 'on' | 'end' | 'wait';
+  only?: string;
+  /** An email's subject, what stands on top of a word to the team. */
+  subject?: string;
+  /** Goes along: names of files. */
+  files?: string[];
   yes?: Step[];
   no?: Step[];
   /** Paused: it stands there, the run goes past it. */
@@ -466,7 +491,11 @@ export interface Run {
   /** Stops here until the customer answers or the time is up. */
   waitsForReply?: boolean;
   /** id = the step, ref = the record it made or changed. */
-  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID } }[];
+  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID }; /** What a condition found: "Tags: VIP". */ why?: string }[];
+  /** What brought him in: the name of the start, "Added by hand", "Test". */
+  from?: string;
+  /** Stands at this step until something is so, or the time is up. */
+  waitsAt?: ID;
   ref?: { kind: FocusKind; id: ID };
   /** Which line of a list it's about, by list: also when he no longer stands on it. */
   rows?: Record<ID, ID>;
@@ -642,9 +671,11 @@ export interface Review {
   contactId?: ID;
   /** Written by the AI, not posted yet. */
   suggested?: string;
+  /** The AI posts it then, by itself. */
+  due?: number;
 }
 
-export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed' }
+export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed'; /** How often he was asked, and when last. */ asked?: number; lastAt?: string }
 
 export interface Call {
   id: ID;
@@ -1015,14 +1046,21 @@ export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; 
 
 /* ── the account's own lists ─────────────────────────────────────────── */
 export type FieldType = 'text' | 'choice' | 'date' | 'money' | 'number' | 'yesno' | 'picture' | 'signature' | 'customer' | 'sum' | 'link';
-export interface ListField { id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean; /** For "link": which list it points into, one of his own by id, or "jobs", "deals", "staff"... (src/parts/source.ts) */ of?: string }
+/** On a form, survey or quiz: how a question looks and what it does there. */
+export type AskLook = 'email' | 'phone' | 'long' | 'many' | 'file' | 'rating' | 'address' | 'head' | 'words' | 'picture' | 'terms' | 'hidden';
+export interface AskRule { of: ID; is: 'is' | 'not' | 'has' | 'filled' | 'empty'; value?: string }
+export interface ListField { /** Forms only, all of them. */ look?: AskLook; hint?: string; help?: string; half?: boolean; /** Shows only then. */ when?: AskRule; /** Which slide of a survey it stands on. */ page?: number; /** An answer leads to another slide, to the end, or out. */ jump?: { value: string; to: number | 'end' | 'out' }[]; /** Quiz: what each answer is worth. */ points?: Record<string, number>; /** The answer also stands on the contact, under this name. */ keep?: boolean; /** What it starts with. */ start?: string; id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean; /** For "link": which list it points into, one of his own by id, or "jobs", "deals", "staff"... (src/parts/source.ts) */ of?: string }
 export interface ListRow { id: ID; values: Record<ID, string | number | boolean>; createdAt: string; /** Who takes care of it, who follows it, and what was written about it. */ ownerId?: ID; followers?: ID[]; notes?: Note[] }
 export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string; /** A sentence about it. */ about?: string; /** Two with the same name don't go in. */ unique?: boolean; /** What the window for a new one asks, in this order: fields, and associations as "tie:id". Missing: every field. */ ask?: ID[] }
 
 /* ── pages and forms ─────────────────────────────────────────────────── */
-export interface FormDef { id: ID; name: string; fields: ListField[]; thanks: string; /** Words on the button. */ button?: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string> }[]; createdAt: string; updatedAt?: string }
-export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot'; title?: string; text?: string; button?: string; formId?: ID; /** A number that stands big: a special price. */ price?: number; /** Letters bigger than usual. */ size?: 'big' | 'huge'; /** Services with or without their prices, and which ones. */ prices?: boolean; serviceIds?: ID[]; /** The price stands over the title. */ priceUp?: boolean; /** What the form asks. */ fields?: ListField[]; /** The picture he picked. */ src?: string; /** The button's own color, when he said one for the button. */ buttonColor?: string }
-export interface SitePage { id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string; starred?: boolean; /** The talk that made it. */ talk?: { who: 'you' | 'ai'; text: string }[] }
+/** The look of a form: its colors, letters, corners, where the names of the questions stand. */
+export interface FormLook { color?: string; paper?: string; ink?: string; font?: string; round?: number; width?: number; labels?: 'top' | 'left' | 'inside'; wide?: boolean; shadow?: boolean; line?: string }
+export interface FormDef { look?: FormLook; /** After it's sent: the words, a page, or the next step of the funnel. */ after?: 'words' | 'link' | 'next'; to?: string; /** Tags for whoever fills it in. */ tags?: string[]; /** Tell the office. */ quiet?: boolean; /** What stands there for whoever is sent out by an answer. */ out?: string; /** One line over the slides that says how far he is. */ bar?: boolean; /** Opened during the visit. */ seen?: number; /** Quiz: from so many points on he sees this. */ results?: { from: number; title: string; text: string }[]; id: ID; name: string; fields: ListField[]; thanks: string; /** Words on the button. */ button?: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string>; /** The page he filled it in on. */ page?: ID }[]; createdAt: string; updatedAt?: string }
+export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot' | /** Built out of single parts (data/bits.ts). */ 'rows'; rows?: import('@/data/bits').Row[]; /** Its own ground, the space inside, the side it stands on, and where it isn't shown. */ bg?: string; pad?: number; align?: 'left' | 'center' | 'right'; hide?: 'phone' | 'computer'; title?: string; text?: string; button?: string; formId?: ID; /** A number that stands big: a special price. */ price?: number; /** Letters bigger than usual. */ size?: 'big' | 'huge'; /** Services with or without their prices, and which ones. */ prices?: boolean; serviceIds?: ID[]; /** The price stands over the title. */ priceUp?: boolean; /** What the form asks. */ fields?: ListField[]; /** The picture he picked. */ src?: string; /** The button's own color, when he said one for the button. */ buttonColor?: string }
+/** Comes over the page: right away, after so many seconds, after so much of the page, when he wants to leave, or from a button. */
+export interface PagePopup { on: boolean; when: 'after' | 'scroll' | 'leave' | 'button'; n: number; width: number; rows: import('@/data/bits').Row[] }
+export interface SitePage { popup?: PagePopup; font?: string; ground?: string; seo?: { title?: string; about?: string }; /** Opened during the visit. */ seen?: number; id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string; starred?: boolean; /** The talk that made it. */ talk?: { who: 'you' | 'ai'; text: string }[] }
 
 /* ── the account itself ──────────────────────────────────────────────── */
 export interface Account {

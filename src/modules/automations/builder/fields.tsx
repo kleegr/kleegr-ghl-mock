@@ -25,8 +25,8 @@ export function WordsField({ label, value, onChange, placeholder, pills = true, 
           <button type="button" aria-label="Undo" title="Undo" disabled={!past.length} onClick={() => { setAhead([value, ...ahead]); onChange(past[past.length - 1]); setPast(past.slice(0, -1)); }} className={sign}><Undo2 size={16} /></button>
           <button type="button" aria-label="Redo" title="Redo" disabled={!ahead.length} onClick={() => { setPast([...past, value]); onChange(ahead[0]); setAhead(ahead.slice(1)); }} className={sign}><Redo2 size={16} /></button>
         </div>
-        <textarea id={id} ref={area} rows={rows} value={value} placeholder={placeholder} onChange={(e) => type(e.target.value)} className="block w-full resize-none bg-transparent px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-gray" />
-      </div> : <textarea id={id} ref={area} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={AREA} />}
+        <textarea id={id} aria-label={label} ref={area} rows={rows} value={value} placeholder={placeholder} onChange={(e) => type(e.target.value)} className="block w-full resize-none bg-transparent px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-gray" />
+      </div> : <textarea id={id} aria-label={label} ref={area} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={AREA} />}
       {foot && <p className="mt-1 text-right text-xs text-ink-gray">{foot}</p>}
       {pills && (!tools || list) && <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Put in">{PILLS.map(([key, name]) => <button key={key} type="button" onClick={() => put(key)} title={`{${key}}`} className="h-7 rounded-full border border-brand-line bg-brand-soft px-2.5 text-xs font-medium text-brand-link hover:bg-[#dbe6ff]">{name}</button>)}</div>}
     </div>
@@ -42,7 +42,7 @@ export function TimeField({ label, minutes, onChange, least = 1 }: { label: stri
       <label htmlFor={id} className={LABEL}>{label}</label>
       <div className="flex items-center gap-2">
         <button type="button" aria-label="Less" onClick={() => onChange(Math.max(least, n - 1) * unit)} className="grid h-9 w-9 place-items-center rounded border border-line-strong text-lg text-ink-muted hover:bg-surface-sunken">−</button>
-        <input id={id} type="number" min={least} max={999} value={n} onChange={(e) => onChange(Math.min(999, Math.max(least, Math.round(Number(e.target.value)) || least)) * unit)} className="field h-9 w-16 text-center" />
+        <input id={id} aria-label={label} type="number" min={least} max={999} value={n} onChange={(e) => onChange(Math.min(999, Math.max(least, Math.round(Number(e.target.value)) || least)) * unit)} className="field h-9 w-16 text-center" />
         <button type="button" aria-label="More" onClick={() => onChange((n + 1) * unit)} className="grid h-9 w-9 place-items-center rounded border border-line-strong text-lg text-ink-muted hover:bg-surface-sunken">+</button>
         <SelectField label={`${label}, in`} value={String(unit)} options={UNITS} onChange={(u) => onChange(Math.max(least, n) * Number(u))} className="flex-1 [&>select]:h-9" />
       </div>
@@ -60,7 +60,7 @@ export function LineField({ label, value, onChange, options, placeholder }: { la
   return (
     <div>
       <label htmlFor={id} className={LABEL}>{label}</label>
-      <input id={id} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="field h-10" />
+      <input id={id} aria-label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="field h-10" />
       {!!options?.length && <div className="mt-2 flex flex-wrap gap-1.5">{options.map((o) => <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)} className={cx('h-7 rounded px-2 text-[13px]', o === value ? 'bg-brand-soft font-medium text-brand-link' : 'bg-[#f2f4f7] text-ink-muted hover:bg-line')}>{o}</button>)}</div>}
     </div>
   );

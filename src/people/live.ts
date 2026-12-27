@@ -3,6 +3,7 @@
  * by an automation, arrives on somebody's phone. He reads it, takes his time, does what it asks
  * for and writes back. Nothing leaves the page.
  */
+import { here } from '@/store/asking';
 import { create } from 'zustand';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -261,3 +262,5 @@ export function start(): () => void {
   });
   running = () => { off(); running = null; }; return running;
 }
+/** Whose phone stands here answers a review request himself. */
+here.id = () => useLive.getState().mine;

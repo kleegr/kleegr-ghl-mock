@@ -20,7 +20,6 @@ import { pageFrom } from './builder';
 import { Editor } from './Editor';
 import { Forms } from './Forms';
 import { slugOf } from './LivePage';
-import { traffic } from './traffic';
 import { PhotoArt } from './PhotoArt';
 import { ArticleMore, BlogSettings } from './more/BlogMore';
 import { Chats } from './more/Chats';
@@ -30,6 +29,7 @@ import { WordPress } from './more/WordPress';
 import { HomeRow, Parts, useFolders } from '../marketing/more/bits';
 import { Codes } from './more/Codes';
 import { MakeNew, upload } from './more/Kept';
+import { Funnels } from './build/Funnels';
 import { Beside, GroupBar, inGroup } from '../payments/more/shop';
 import { canBuy } from '@/store/moneyDeep';
 import { priceSeen } from '@/store/commerce';
@@ -63,24 +63,6 @@ function Websites({ open }: { open: (id: ID) => void }) {
       {folders.layer}<HomeRow home={folders.home} here={folders.open?.name} recent={recent} setRecent={setRecent}><Find value={find} onChange={setFind} label="Search for websites" /></HomeRow>
       <div data-tour="sites.grid"><Table top={find ? [] : folders.top} rows={l.filter((p) => (find || folders.here(p.id)) && p.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => (recent ? (a.updatedAt < b.updatedAt ? 1 : -1) : a.name.localeCompare(b.name)))} onRow={(p) => open(p.id)} cols={[{ head: 'Name', wide: true, cell: (p) => <span data-tour="sites.card"><span className="block text-ink-strong">{p.name}</span><span className="text-13 text-ink-gray">{account.website}{p.slug === '/' ? '' : p.slug}</span></span> }, { head: 'Last updated', cell: (p) => <span className="text-ink-muted">{stamp(p.updatedAt)}</span>, hide: 'sm' }, { head: 'Website pages', cell: (p) => <span className="text-ink-muted">1 Page{!p.published && ', draft'}</span>, hide: 'md' }]} menu={(p) => [{ label: 'Edit', run: () => open(p.id) }, { label: 'Preview', run: () => go(`/sites/${slugOf(p.slug)}`) }, { label: 'Clone', run: () => { addPage({ name: `${p.name}, copy`, blocks: p.blocks, color: p.color, dark: p.dark }); } }, ...folders.menu(p.id), upload(p), { label: 'Share', run: () => copy(`${account.website}${p.slug === '/' ? '' : p.slug}`, 'Link copied') }, { label: 'Delete', bad: true, run: () => { removePage(p.id); say('Deleted'); } }]} /></div>
       {ask !== null && <Drawer open onClose={() => setAsk(null)} title="Build with AI" foot={<Button className="!border-[#6938ef] !bg-[#6938ef]" disabled={!ask.trim()} onClick={build}><Sparkles size={15} />Build it</Button>}><Field label="What is the page for?"><textarea autoFocus rows={4} className={AREA} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={idea} /></Field><button type="button" onClick={() => setAsk(idea)} className="mt-3 rounded-full bg-ai-soft px-3 py-1.5 text-left text-13 font-medium text-[#5925dc]">{idea}</button></Drawer>}
-    </div>
-  );
-}
-
-function Funnels({ open }: { open: (id: ID) => void }) {
-  const pages = useStore((s) => s.pages), forms = useStore((s) => s.forms), deals = useStore((s) => s.opportunities), apps = useStore((s) => s.appointments), account = useStore((s) => s.account), products = useStore((s) => s.products), { addPage, removePage, changePage } = useStore.getState(), go = useGo(), [at, setAt] = useState<ID | null>(null), [find, setFind] = useState(''), [ask, setAsk] = useState<string | null>(null), [recent, setRecent] = useState(true), folders = useFolders('funnels', 'funnels');
-  const seen = traffic(pages, forms), l = pages.filter((p) => p.blocks.some((b) => b.kind === 'form')).map((p) => { const f = forms.find((x) => x.id === p.blocks.find((b) => b.kind === 'form')?.formId) ?? forms[0], who = new Set(seen.sent(p).map((r) => r.contactId)), came = seen.came(p); return { id: p.id, p, steps: [['Saw the page', Math.max(seen.page(p.id), came)], [`Filled in "${f?.name}"`, came], ['Has an appointment or a deal', [...who].filter((c) => apps.some((a) => a.contactId === c) || deals.some((d) => d.contactId === c)).length], ['Became a customer', [...who].filter((c) => deals.some((d) => d.contactId === c && d.status === 'won')).length]] as [string, number][] }; }), x = l.find((q) => q.id === at);
-  const make = (words: string) => { const n = addPage(pageFrom(words, account, products, forms)); if (!n.blocks.some((b) => b.kind === 'form')) useStore.getState().addBlock(n.id, { kind: 'form', formId: forms[0]?.id }); changePage(n.id, { published: true }); setAsk(null); setAt(n.id); };
-  if (x) return (
-    <div data-id={x.id}><Back to="Funnels" onClick={() => setAt(null)} /><Head title={x.p.name} sub={`${account.website}${x.p.slug === '/' ? '' : x.p.slug}`}><Button variant="secondary" onClick={() => go(`/sites/${slugOf(x.p.slug)}`)}><ExternalLink size={15} />Preview</Button><Button onClick={() => open(x.id)}>Edit</Button></Head>
-      <div className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">{x.steps.map(([label, n], i) => <div key={label} className="bg-surface p-4"><p className="text-13 text-ink-gray">{i + 1}. {label}</p><p className="mt-1 text-2xl font-semibold text-ink">{n.toLocaleString('en-US')}</p><span className="mt-2 block h-2 rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.max(2, (n / Math.max(1, x.steps[0][1])) * 100)}%` }} /></span>{i > 0 && <p className="mt-1.5 text-xs text-ink-gray">{x.steps[i - 1][1] ? Math.round((n / x.steps[i - 1][1]) * 100) : 0}% of the step before</p>}</div>)}</div>
-    </div>
-  );
-  return (
-    <div data-tour="sites.funnels"><Head title="Funnels" sub="Create and manage funnels to generate leads, appointments and receive payments.">{folders.icon}<Button variant="secondary" className="!border-[#bdb4fe] !text-[#5925dc]" onClick={() => setAsk('')}><Sparkles size={15} />Build with AI</Button><MakeNew label="New funnel" blank={() => make('')} from={(x) => open(addPage({ ...x, name: `${x.name}, new` }).id)} /></Head>
-      {folders.layer}<HomeRow home={folders.home} here={folders.open?.name} recent={recent} setRecent={setRecent}><Find value={find} onChange={setFind} label="Search for funnels" /></HomeRow>
-      <Table top={find ? [] : folders.top} rows={l.filter((q) => (find || folders.here(q.id)) && q.p.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => (recent ? (a.p.updatedAt < b.p.updatedAt ? 1 : -1) : a.p.name.localeCompare(b.p.name)))} onRow={(q) => setAt(q.id)} cols={[{ head: 'Name', wide: true, cell: (q) => <span className="text-ink-strong">{q.p.name}</span> }, { head: 'Last updated', cell: (q) => <span className="text-ink-muted">{stamp(q.p.updatedAt)}</span>, hide: 'sm' }, { head: 'Funnel steps', cell: (q) => <span className="text-ink-muted">{q.steps.length} Steps</span>, hide: 'md' }]} menu={(q) => [{ label: 'Edit', run: () => open(q.id) }, { label: 'Clone', run: () => { addPage({ name: `${q.p.name}, copy`, blocks: q.p.blocks, color: q.p.color, dark: q.p.dark }); } }, ...folders.menu(q.id), upload(q.p), { label: 'Share', run: () => copy(`${account.website}${q.p.slug === '/' ? '' : q.p.slug}`, 'Link copied') }, { label: 'Delete', bad: true, run: () => { removePage(q.id); say('Deleted'); } }]} />
-      {ask !== null && <Drawer open onClose={() => setAsk(null)} title="Build with AI" foot={<Button className="!border-[#6938ef] !bg-[#6938ef]" disabled={!ask.trim()} onClick={() => make(ask)}><Sparkles size={15} />Build it</Button>}><Field label="What is the funnel for?"><textarea autoFocus rows={4} className={AREA} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={`A free look at ${products[1]?.name.toLowerCase() ?? 'the work'}, with a form`} /></Field></Drawer>}
     </div>
   );
 }

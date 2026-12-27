@@ -13,7 +13,8 @@ import { cx, fullName } from '@/utils';
 import { AREA, Box, copy, dayTime, Dots, Drawer, Field, Find, Head, INPUT, Number as Stat, onColor, Page, Pill, say, stamp, Switch, Table, usd } from '../office/kit';
 import { PhotoArt } from '../sites/PhotoArt';
 import { Emails } from './Emails';
-import { Logo, Social } from './Social';
+import { Logo, Social, usePost } from './Social';
+import { PostRoom } from './social/PostRoom';
 import { closeRoom, MailRoom, useRoom } from './more/MailRoom';
 import { TemplateRoom } from './more/TemplateRoom';
 import { Brands } from './more/BrandMore';
@@ -27,6 +28,7 @@ export function Marketing({ type }: { type: 'email' | 'sms' }) {
   useFocus('campaign', (id) => { const p = posts.find((x) => x.id === id), c = campaigns.find((x) => x.id === id); setTab(p ? 'social' : c?.type === 'sms' ? 'texts' : 'emails'); setFocus(id ?? null); });
   const room = useRoom((s) => s.id), inRoom = tab === 'emails' && room && campaigns.some((c) => c.id === room && c.status !== 'sent');
   if (inRoom) return <MailRoom key={room} id={room} back={closeRoom} sent={(id) => { closeRoom(); setFocus(id); }} />; if (tab === 'emails' && room?.startsWith('mk')) return <TemplateRoom key={room} id={room} />;
+  const post = usePost((s) => s.at); if (tab === 'social' && post) return <PostRoom key={post.id ?? 'new'} post={(post.id && posts.find((x) => x.id === post.id)) || post} onClose={() => usePost.setState({ at: null })} />;
   return (
     <Page gray={tab === 'snippets' || tab === 'trigger-links'} title={TABS.find((t) => t.id === tab)?.label ?? 'Marketing'}>
       <div>
