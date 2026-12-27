@@ -1,6 +1,6 @@
 /** His own demonstration (src/agents/demo): every case played to its end, with the visit's hand and with his own finger, and what each of his people sees. `SAY=1` prints the screens. */
 import { app } from './lib/app.mjs';
-const m = await app({ openSized: '@/store/sized', useStore: '@/store/useStore', make: '@/agents/demo', Screens: '@/agents/demo', useShow: '@/agents/demo/show', play: '@/agents/demo/show', show: '@/agents/demo/show', 'createElement as h': 'react', 'renderToString as draw_': 'react-dom/server' });
+const m = await app({ openSized: '@/store/sized', useStore: '@/store/useStore', make: '@/agents/demo', Screens: '@/agents/demo', useVisitor: '@/agents', useShow: '@/agents/demo/show', play: '@/agents/demo/show', show: '@/agents/demo/show', 'createElement as h': 'react', 'renderToString as draw_': 'react-dom/server' });
 let right = 0, wrong = 0; const ok = (w, x, d = '') => { if (x) right++; else { wrong++; console.log('  FAIL', w, d); } };
 const note = (p) => ({ does: '', trade: '', name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], said: [], ...p }), hands = (stop) => ({ signal: new AbortController().signal, again: false, notes: note({}), go: async () => {}, run: async () => ({ ok: true, did: '' }), point: async () => true, wait: async () => { if (stop?.()) throw new Error('held'); } });
 const text = (x) => x.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' | ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/(?: *\| *)+/g, ' | ');
@@ -14,10 +14,30 @@ const VISITORS = [
   ['four stores', { does: 'four clothing stores', people: 60, places: 4 }, { does: 'clothing stores', size: { people: 60, places: 4 } }],
   ['six supermarkets', { does: 'supermarkets', people: 200, places: 6 }, { does: 'supermarkets', size: { people: 200, places: 6 } }],
   ['three furniture stores', { does: 'furniture stores', people: 40, places: 3 }, { does: 'furniture stores', size: { people: 40, places: 3 }, people: [{ role: 'driver', name: 'Mendel' }] }],
-];
+  ['a food wholesaler', { does: 'food wholesale', people: 45 }, { does: 'food wholesale', size: { people: 45 } }],
+  ['a closet factory', { does: 'we manufacture closets', people: 60 }, { does: 'we manufacture closets', size: { people: 60 } }],
+  ['a property manager', { does: 'property management', people: 25, jobs: 400 }, { does: 'property management', size: { people: 25, jobs: 400 }, people: [{ role: 'super', name: 'Pedro' }] }],
+  ['a staffing company', { does: 'staffing', people: 30, jobs: 200 }, { does: 'staffing', size: { people: 30, jobs: 200 } }],
+  ['a home care agency', { does: 'home care agency', people: 40, jobs: 150 }, { does: 'home care agency', size: { people: 40 }, hurts: ['aides call out in the morning'] }],
+  ['mortgage, nine officers', { does: 'mortgage', people: 14 }, { does: 'mortgage', size: { people: 14 }, people: [{ role: 'loan officer', name: 'Yanky' }] }],
+  ['a broker alone', { does: 'mortgage broker, just me', people: 1 }, { does: 'mortgage broker', size: { people: 1 } }],
+  ['an insurance office', { does: 'insurance', people: 12 }, { does: 'insurance', size: { people: 12 } }],
+  ['a law firm', { does: 'law firm', people: 9 }, { does: 'law firm', size: { people: 9 } }],
+  ['medical centers', { does: 'medical centers', people: 130, places: 4 }, { does: 'medical centers', size: { people: 130, places: 4 } }],
+  ['a salon', { does: 'hair salon', people: 4 }, { does: 'hair salon', size: { people: 4 } }],
+  ['a plumber alone', { does: 'plumber', people: 1 }, { does: 'plumber', size: { people: 1 } }],
+  ['plumbing, 12 people', { does: 'plumbing', people: 12 }, { does: 'plumbing', size: { people: 12 } }],
+  ['somebody who is owed money', { does: 'electricians', people: 14 }, { does: 'electricians', size: { people: 14 }, hurts: ['everybody owes me money'] }],
+  ['trucking', { does: 'trucking', people: 40 }, { does: 'trucking', size: { people: 40 } }],
+  ['a caterer', { does: 'catering', people: 20 }, { does: 'catering', size: { people: 20 } }],
+  ['boat repairs, listed nowhere', { does: 'boat repairs', people: 6 }, { does: 'boat repairs', size: { people: 6 } }],
+  ['a printing shop', { does: 'printing shop', people: 14 }, { does: 'printing shop', size: { people: 14 } }],
+  ['one clothing store', { does: 'clothing store', people: 6 }, { does: 'clothing store', size: { people: 6, places: 1 } }],
+  ['a school', { does: 'school for boys', people: 60 }, { does: 'school for boys', size: { people: 60 } }],
+].filter((v) => !process.env.ONLY || v[0].includes(process.env.ONLY));
 for (const [name, told, n] of VISITORS) {
-  m.openSized(told); const d = m.make(note(n)), c = d.its; console.log(`${name}: ${d.title} (${c.id})`); ok(`${name}: three or four people`, d.people.length >= (n.size.people <= 2 ? 2 : 3) && d.people.length <= 4); ok(`${name}: five to seven scenes`, d.scenes.length >= 5 && d.scenes.length <= 7);
-  if (n.people?.[0] && (c.id === 'extra' || n.people[0].role === 'driver')) ok(`${name}: whom he named is there`, d.people.some((p) => p.name === n.people[0].name), JSON.stringify(d.people));
+  m.openSized(told); const d = m.make(note(n)), c = d.its; console.log(`${name}: ${d.title} (${c.id})`); ok(`${name}: three or four people`, d.people.length >= ((n.size.people ?? 9) <= 5 ? 2 : 3) && d.people.length <= 4); ok(`${name}: five to seven scenes`, d.scenes.length >= 5 && d.scenes.length <= 7);
+  if (n.people?.[0]) ok(`${name}: whom he named is there`, d.people.some((p) => p.name === n.people[0].name), JSON.stringify(d.people));
   m.play.begin(c); let k = 0; for (const s of d.scenes) { ok(`${name} ${s.id}: a sentence of 26 words at most`, s.say.split(/\s+/).length <= 26, s.say); ok(`${name} ${s.id}: good words`, !BAD.test(s.say), s.say); if (process.env.SAY) console.log(`\n  "${s.say}"`);
     /* cut in the middle: it begins there again, and nothing is there twice */ if (k === 1) { let i = 0; await s.do(hands(() => ++i > 1)).catch(() => {}); ok(`${name}: held, nothing pressed`, !m.useShow.getState().done.includes(s.id)); }
     if (k++ === 2) m.play.press(s.id); const did = await s.do(hands()); ok(`${name} ${s.id}: something happened`, !!did && m.useShow.getState().done.includes(s.id), did); const n0 = m.useShow.getState().cards.length + m.useShow.getState().chat.length; m.play.press(s.id); ok(`${name} ${s.id}: a second press does nothing`, m.useShow.getState().cards.length + m.useShow.getState().chat.length === n0);
@@ -26,4 +46,15 @@ for (const [name, told, n] of VISITORS) {
   /* the boss says no, and then yes after all */ if (c.id === 'extra') { m.play.again(); m.play.press('asks'); if (d.scenes.some((s) => s.id === 'office')) m.play.press('office'); m.play.press('boss', false); ok(`${name}: he said no`, m.useShow.getState().stopped && /can't do that one/.test(m.useShow.getState().chat.at(-1).text)); ok(`${name}: after a no nothing goes on`, (await d.scenes.find((s) => s.id === 'signs').do(hands())) === ''); m.play.press('boss'); ok(`${name}: yes after all`, m.useShow.getState().done.includes('boss') && !m.useShow.getState().stopped); }
   const wide = text(m.draw_(m.h(m.Screens, { demo: d, room: { w: 2002, h: 1100 } }))); ok(`${name}: lying wide too`, wide.length > 200);
 }
+// his own words in it: eight facts told, at least five of them in the demonstration, and none he didn't tell (HIS-ASKS 13)
+const FACTS = [
+  ['a builder with everything told', { does: 'construction', people: 40, jobs: 9 }, { does: 'construction', name: 'Ridgeline Builders', size: { people: 40, jobs: 9 }, people: [{ role: 'foreman', name: 'Dovid' }, { role: 'secretary', name: 'Malky' }], today: ['WhatsApp', 'Excel'], hurts: ['extras never get billed'] }, [/Ridgeline Builders/, /40 people/, /nine projects/, /Dovid/, /Malky/, /spreadsheet/, /"extras never get billed\."/, /WhatsApp/], 'nine projects'],
+  ['a chain with everything told', { does: 'clothing stores', people: 60, places: 4 }, { does: 'clothing stores', name: 'Little Pleats', size: { people: 60, places: 4 }, people: [{ role: 'store manager', name: 'Bracha' }, { role: 'driver', name: 'Yanky' }], today: ['paper'], hurts: ['every store has its own list'] }, [/Little Pleats/, /60 people/, /four stores/, /Bracha/, /Yanky/, /paper/, /"every store has its own list\."/], ''],
+  ['a mortgage office with everything told', { does: 'mortgage', people: 14 }, { does: 'mortgage', name: 'Harbor Lane', size: { people: 14 }, people: [{ role: 'loan officer', name: 'Yanky' }, { role: 'secretary', name: 'Suri' }], today: ['email'], hurts: ['clients don\'t send the papers'] }, [/Harbor Lane/, /14 people/, /Yanky/, /Suri/, /emails/, /"clients don't send the papers\."/], ''],
+];
+for (const [name, told, n, want, said] of FACTS) {
+  m.openSized(told); const notes = note({ ...n, said: said ? [{ who: 'he', text: said }] : [] }); m.useVisitor.setState({ notes }); const d = m.make(notes), c = d.its; m.play.begin(c); let all = ''; for (const s of d.scenes) { m.play.press(s.id); m.useShow.setState({ on: s.who }); all += ' ' + s.say + ' ' + text(m.draw_(m.h(m.Screens, { demo: d, room: { w: 1080, h: 1500 } }))); } all += ' ' + d.people.map((p) => `${p.name} ${p.role}`).join(' ');
+  const got = want.filter((w) => w.test(all)); ok(`${name}: ${got.length} of ${want.length} facts are in it`, got.length >= Math.max(5, want.length - 1), want.filter((w) => !w.test(all)).map(String));
+}
+{ m.openSized({ does: 'construction', people: 20 }); const notes = note({ does: 'construction', size: { people: 20 } }); m.useVisitor.setState({ notes }); const all = m.make(notes).scenes.map((s) => s.say).join(' '); ok('he told nothing about his week: nothing is told back', !/You told me|today\. Here/.test(all), all.match(/.{30}You told me.{40}/)?.[0]); }
 console.log(`his own demonstration: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
