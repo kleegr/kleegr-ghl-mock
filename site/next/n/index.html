@@ -11,6 +11,7 @@
       content="Kleegr, a demo with made-up data: customers, messages, calendar, jobs, invoices, automations and AI in one place."
     />
     <title>Kleegr demo</title>
+    <script>try { if (localStorage.getItem('kl.next.deaf')) navigator.mediaDevices.getUserMedia = () => (window.klMic ? window.klMic() : Promise.reject(new DOMException('no microphone in a try', 'NotAllowedError'))); } catch { /* as always */ }</script>
     <script src="../inside.js"></script>
     <script defer src="./app.js"></script>
     <link rel="stylesheet" data-late href="./app.css" media="print" onload="this.media='all'">
