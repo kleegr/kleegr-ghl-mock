@@ -9,7 +9,7 @@ import type { Show } from '@/shows/play';
 /** He asks how something is done, or wants it shown: then it's played for him. */
 const HOW = /\b(?:how (?:do|does|can|could|would|should|will) (?:i|we|you|one|it|they|my)|how to|show (?:me|us) how|demonstrate|explain)\b/i;
 /** He asks whether Kleegr can, or has it: then the page it's about stands there while the voice answers. "Can you text Klein" is an order and no question. */
-const HAS = /^(?:(?:so|and|but|ok(?:ay)?|now|yeah|also|what if|tell me),? )*(?:(?:can|could|does|do|will|would|is|are) (?:it|i|we|they|my|the|a|people|customers|somebody|someone|there)\b|(?:do|have) you (?:have|got|do)\b|you (?:have|got)\b.*\?|what about\b)/i;
+const HAS = /^(?:(?:so|and|but|ok(?:ay)?|now|yeah|also|what if|tell me),? )*(?:(?:can|could|does|do|will|would|is|are) (?:it|this|kleegr|kleeger|clear|the (?:system|program|software)|i|we|they|my|the|a|people|customers|somebody|someone|there)\b|(?:do|have) you (?:have|got|do)\b|you (?:have|got)\b.*\?|what about\b)/i;
 /** The last thing he said, by itself. */
 export const lastOf = (all: string) => all.trim().split(/(?<=[.!?])\s+/).filter((x) => /\w/.test(x)).pop()?.trim() ?? '';
 /** One of his customers in it: then the thinking part takes that one, and no example. */
