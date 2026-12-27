@@ -38,7 +38,7 @@ const TAG = 'inline-flex h-[21px] items-center gap-1 rounded border border-line 
 export function Card({ t, s, open, on, picking, pick, done, drag }: { t: Task; s: Status; open: () => void; on: boolean; picking: boolean; pick: () => void; done: () => void; drag: object }) {
   const hidden = useSpace((x) => x.hidden), c = useStore((x) => x.contacts.find((y) => y.id === t.contactId)), has = (k: (typeof hidden)[number]) => !hidden.includes(k), steps = t.steps ?? [], small = 'grid h-6 w-6 place-items-center rounded text-ink-muted hover:bg-surface-sunken';
   return (
-    <article data-tour="tasks.row" data-id={t.id} role="button" tabIndex={0} aria-label={t.title} onClick={picking ? pick : open} onKeyDown={(e) => e.key === 'Enter' && open()} {...drag} className={cx('group relative cursor-pointer rounded-md border bg-surface px-[7px] pb-2 pt-2.5 hover:border-line-strong hover:shadow-card', on ? 'border-brand' : 'border-transparent')}>
+    <article data-tour="tasks.row" data-id={t.id} data-piece={t.id} role="button" tabIndex={0} aria-label={t.title} onClick={picking ? pick : open} onKeyDown={(e) => e.key === 'Enter' && open()} {...drag} className={cx('group relative cursor-pointer rounded-md border bg-surface px-[7px] pb-2 pt-2.5 hover:border-line-strong hover:shadow-card', on ? 'border-brand' : 'border-transparent')}>
       <h4 className={cx('line-clamp-2 text-[15px] leading-5 text-ink', s.group === 'done' && 'text-ink-muted')}>{t.title}</h4>
       {has('about') && t.description && <AlignLeft size={14} className="mt-1.5 text-ink-gray" />}
       {has('contact') && c && <p className="mt-1 truncate text-13 text-brand-link">{fullName(c)}</p>}
