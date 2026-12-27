@@ -13,6 +13,7 @@ export interface Way {
   /** What stands on their page by itself, and the note about it. `thing`: the way one says it. */ about: Record<string, string>; thing: string; note: string;
   card: string; worth?: number; steps: number[]; sum: Line[]; stars: string;
   /** What's said when it's paid, when nobody pays that alone on a phone. {his} and {sum}. */ pays?: string;
+  /** The board the card stands on, when it isn't his first: where the big ones are (job.ts). */ board?: string;
 }
 const SHIFRA = { first: 'Shifra', last: 'Perl', she: true }, DOVI = { first: 'Dovi', last: 'Kohn', she: false }, LAURA = { first: 'Laura', last: 'Grant', she: true }, BRIAN = { first: 'Brian', last: 'Foster', she: false }, ZELDA = { first: 'Zelda', last: 'Kohn', she: true };
 

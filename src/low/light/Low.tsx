@@ -12,6 +12,7 @@ import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
 import { Heard, written } from '@/versions/one/Heard';
 import { useTurns, type Page } from '@/versions/page';
+import { fits } from '@/versions/once';
 import { byPress, Space, useSpace } from '../shared';
 import { roomOf } from './room';
 import './light.css';
@@ -40,7 +41,7 @@ export function Low({ p }: { p: Page }) {
     <Space className="l6-low" stays>
       <div id="kl-light" className="l6-in" data-is={p.voice} data-view={view} data-wide={wide || undefined} style={{ '--l6-ask-x': px(r.ask.x), '--l6-w': px(1080 - 412 - 28), '--l6-ask-y': px(r.ask.y), '--l6-ask-h': px(r.ask.h), '--l6-ask-font': px(r.ask.font), '--l6-line-y': px(r.line.y), '--l6-line-font': px(r.line.font), '--l6-sign-y': px(r.sign.y), '--l6-sign-h': px(r.sign.h), '--l6-sign-font': px(r.sign.font) } as React.CSSProperties}>
         <button type="button" className="l6-ball" data-tour="who.him" aria-label="Talk to me" onClick={p.begin} style={{ left: r.ball.x - r.ball.r * 1.1, top: r.ball.y - r.ball.r * 1.1, width: r.ball.r * 2.2, height: r.ball.r * 2.2 }} />
-        {p.line && <p key={p.line} className="l6-line" role="status">{p.line}</p>}
+        {p.line && <p key={p.line} className="l6-line" role="status" style={wide || view === 'light' ? undefined : { fontSize: fits(p.line, r.line.font, r.line.y - 14, 1080 - 412 - 28) }}>{p.line}</p>}
         {p.ask ? !p.ask.drawn && p.ask.answers.length > 0 && <div className="l6-answers" style={{ fontSize: wide ? 28 : Math.min(r.ask.font * 0.8, (view === 'light' ? 1000 : 640) / (p.ask.answers.reduce((n, a) => n + a.length * 0.54 + 1.7, 0) + 0.4 * p.ask.answers.length)) }}>{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</div> : <One list={p.questions} fit={(w) => (wide ? undefined : Math.min(r.ask.font, (view === 'light' ? 990 : 630) / (w.length * 0.52 + 2.3)))} press={(a) => { if (!a.does) written.tell(a.says ?? a.text); p.press(a); }} />}
         {!p.ask && !p.signs && <Safe name="heard" small><Heard /></Safe>}
         {p.mute ? <Write p={p} /> : <button type="button" className="l6-sign l6-talk" data-tour="who.talk" data-up={p.up || undefined} data-soon={p.soon || undefined} aria-pressed={p.up} onClick={p.begin}><Mic aria-hidden /><span>{p.up ? 'I\u2019m listening' : p.soon ? 'One second' : 'Talk to me'}</span></button>}

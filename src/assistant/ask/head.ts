@@ -23,6 +23,8 @@ export const Hands = {
   /** What was said out loud before, so "and last week?" means something there too. */ talk: null as (() => Turned[]) | null,
   /** What the last spoken answer offered to do. His next yes does it. */ offer: null as { at: number; yes: () => Promise<string>; /** only when the voice asked about that just now */ about?: RegExp } | null,
 };
+/** What he said last, in his own words: "Tuesdays the phone has to leave me alone" closes no business. */
+export const lastSaid = (): string => { const l = Hands.talk?.() ?? []; for (let i = l.length - 1; i >= 0; i--) if (l[i].who === 'he') return l[i].text; return ''; };
 export const canAsk = () => Brain.ready() && Brain.writes;
 
 /** These belong to the talk out loud, not to a page he writes on. */
