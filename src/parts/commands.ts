@@ -1,3 +1,4 @@
+import { standsUp } from '@/acts/build/asked';
 import { meant } from '@/assistant/one';
 import { nth } from '@/assistant/which';
 import { isMain, land, mainList, says } from '@/modules/special/put';
@@ -126,7 +127,7 @@ export const commands: Command[] = [
         if (first.length > 1 && names.length) return onHisPage(c, first.map((v, i) => (names[i] ? `${names[i]}: ${v}` : '')).filter(Boolean).join('; ')); if (first[0]) return onHisPage(c, first[0]);
         const l = mainList()!; await c.go('/special'); return { did: `${l.many} stand there already, ${l.rows.length} of them, with who each one fits. Nothing new was made` };
       }
-      const r = said(() => build(c.store, a as unknown as Ask)); if (r.path.startsWith('/lists/') || r.path.startsWith('/own/')) stirs('menu/new'); await c.go(r.path); await opened(c, r.path, r.listId); return { did: r.did, point: { id: r.id, text: str(a.name) } }; } },
+      const r = said(() => build(c.store, a as unknown as Ask)); if (r.path.startsWith('/lists/') || r.path.startsWith('/own/')) stirs('menu/new'); const l0 = r.path.startsWith('/lists/') ? c.store().lists.find((x) => x.id === r.listId) : undefined; if (!(l0 && (await standsUp(c, 'object', l0.id, l0.fields.map((f) => f.name))))) await c.go(r.path); await opened(c, r.path, r.listId); return { did: r.did, point: { id: r.id, text: str(a.name) } }; } },
   { name: 'part.change', does: 'changes a list or a piece he made: puts a field in or takes one out, shows only some, turns it into a board, a chart or a count', needs: { what: 'its name', 'add?': 'new fields, like in part.make', 'take?': 'fields that go out', 'name?': '', 'kind?': 'like in part.make', 'only?': 'which ones', 'by?': 'group by', 'sum?': '' },
     async run(a, c) { const r = said(() => change(c.store, a as never)); await c.go(r.path); return { did: r.did, point: { id: r.id, text: a.add ? fieldsFrom(str(a.add), c.store())[0]?.name : str(a.what) } }; } },
   { name: 'part.list', does: 'says what stands on this page and can go out or be changed, and what is out now', looks: true,

@@ -62,7 +62,7 @@ export function Conversations() {
         </div>
         {row && (
           <div data-tour="conversations.contactContext" className="hidden min-h-0 md:flex">
-            {panel && <div className="my-2 ml-2 w-[232px] overflow-hidden rounded-lg border border-line xl:w-[300px]"><Safe small name="contact panel" at={`${row.contact.id} ${panel}`}><RailPanel contact={row.contact} active={panel} onClose={() => setPanel(null)} /></Safe></div>}
+            {panel && <div className="my-2 ml-2 w-[214px] overflow-hidden rounded-lg border border-line xl:w-[300px]"><Safe small name="contact panel" at={`${row.contact.id} ${panel}`}><RailPanel contact={row.contact} active={panel} onClose={() => setPanel(null)} /></Safe></div>}
             <ContactRail withContact active={panel} onPick={setPanel} />
           </div>
         )}</>}

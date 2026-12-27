@@ -3,6 +3,7 @@ import { knows, lists } from './knows';
 import { names } from '@/shows/names';
 import { fullName } from './people';
 import type { Command, Store } from './types';
+import { writtenOut } from '@/modules/automations/writeOut';
 
 /* What the working brain gets to see, and how its answer is read. It answers in lines, so the hand starts on the first one while the rest is still coming. What it and the voice are told lies on the server, not in here. */
 export interface Turn { who: 'he' | 'you' | 'screen'; text: string }
@@ -18,6 +19,7 @@ export function tell(s: Store): string {
   const wait = s.conversations.filter((c) => c.unread).slice(0, 6); out.push('Waiting for an answer: ' + (wait.map((c) => { const m = s.messages.filter((x) => x.conversationId === c.id).pop(); return `${who(c.contactId)} on ${c.channel}: "${(m?.body || '').slice(0, 80)}"`; }).join('; ') || 'nobody'));
   const inv = s.invoices.slice(0, 10); if (inv.length) out.push('Invoices: ' + inv.map((i) => `${i.number} ${who(i.contactId)} $${i.total} ${i.status}`).join('; '));
   const r = s.workflows.slice(0, 8); if (r.length) out.push('Rules that run by themselves: ' + r.map((x) => `${x.name} (${x.status === 'published' ? 'on' : 'off'})`).join(', '));
+  const on = [...s.workflows].filter((x) => x.steps?.length && +new Date(x.lastUpdatedAt ?? 0) > now - 18e5).sort((a, b) => +new Date(b.lastUpdatedAt!) - +new Date(a.lastUpdatedAt!))[0]; if (on) out.push(`The rule he's talking about (what he says next may change it: automation.step with his words for one small thing, or automation.make again with this name and the whole line with the difference in it): "${on.name}", ${writtenOut(on)}`);
   const t = s.tasks.filter((x) => x.status === 'open').slice(0, 6); if (t.length) out.push('To do: ' + t.map((x) => x.title).join('; '));
   out.push('Customers: ' + s.contacts.slice(0, 40).map(fullName).join(', ')); out.push('Team: ' + s.users.map((u) => u.name).join(', '));
   return out.join('\n');

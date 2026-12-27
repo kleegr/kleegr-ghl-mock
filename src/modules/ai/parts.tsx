@@ -36,9 +36,9 @@ export function Whole({ label, className, children, tour }: { label: string; cla
 /** `low`: as the phone agents have it. */
 export function StatCard({ label, value, line, on, onClick, tour, low }: { label: string; value: string; line?: string; on?: boolean; onClick?: () => void; tour?: string; low?: boolean }) {
   return (
-    <button type="button" onClick={onClick} data-tour={tour} aria-pressed={on} className={cx('min-w-0 rounded-lg border bg-surface px-6 text-left shadow-card', low ? 'min-h-[109px] pb-3 pt-2.5' : 'min-h-[154px] py-6', on ? cx('border-[#84adff]', low && '!bg-[#f5f8ff]') : 'border-line hover:border-line-strong')}>
-      <span className={cx('block truncate font-medium', low ? 'text-base text-ink-strong' : 'text-sm text-ink-muted')}>{label}</span>
-      <span className={cx('block truncate text-[30px] font-medium text-ink', low ? 'mt-1 leading-9' : 'mt-3 leading-[38px]')}>{value}</span>
+    <button type="button" onClick={onClick} data-tour={tour} aria-pressed={on} className={cx('min-w-0 rounded-lg border bg-surface px-4 text-left shadow-card xl:px-6', low ? 'min-h-[109px] pb-3 pt-2.5' : 'min-h-[154px] py-6', on ? cx('border-[#84adff]', low && '!bg-[#f5f8ff]') : 'border-line hover:border-line-strong')}>
+      <span className={cx('block font-medium', low ? 'truncate text-base text-ink-strong' : 'min-h-[20px] text-sm leading-5 text-ink-muted')}>{label}</span>
+      <span className={cx('block truncate text-[24px] font-medium text-ink xl:text-[30px]', low ? 'mt-1 leading-9' : 'mt-3 leading-[38px]')}>{value}</span>
       {line && <span className={cx('block truncate text-xs text-ink-muted', low ? 'mt-1.5' : 'mt-3')}>{line}</span>}
     </button>
   );

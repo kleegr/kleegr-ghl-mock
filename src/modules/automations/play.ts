@@ -9,7 +9,7 @@ import { framed } from '@/frame/parts';
 import { awake, lent } from '@/people/live';
 import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
-import type { ID, Step } from '@/types';
+import type { Cond, ID, Step } from '@/types';
 import { allSteps, STEP_LABEL } from '@/data/rules';
 import { justCame, known } from './comes';
 import type { Remark } from './understand';
@@ -102,8 +102,8 @@ async function goOn(mine: number, pace: number) {
   }
 }
 /** `byHand`: he pressed it himself, so he also answers for the customer. When the voice tries one, the customer answers by himself. */
-export async function startTrial(workflowId: ID, contactId: ID, pace = 700, said?: string, byHand?: boolean): Promise<ID | undefined> {
-  endTrial(); if (byHand) lent.id = contactId; const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true, ...(said ? { vars: { said } } : {}) }); if (!run) return undefined;
+export async function startTrial(workflowId: ID, contactId: ID, pace = 700, said?: string, byHand?: boolean, /** As if it were this moment: next Tuesday at ten. */ at?: number, /** Taken as so: he's tagged VIP. */ so: Cond[] = []): Promise<ID | undefined> {
+  endTrial(); if (at) store().goAhead(at, true); if (byHand) lent.id = contactId; const mine = ++turn, s = store(), had = new Set(s.messages.map((m) => m.id)), run = s.tryWorkflow(workflowId, contactId, { slow: true, ...(said ? { vars: { said } } : {}) }); if (!run) return undefined; if (so.length) store().pretend(run.id, so);
   set({ trial: { workflowId, contactId, runId: run.id, done: {}, now: null, state: 'going', had } }); await rest(pace / 2); if (mine === turn) await goOn(mine, pace); return run.id;
 }
 /** He was asked something and somebody lives in his phone: a few seconds for him, before the hours jump. True when he answered. */
@@ -130,13 +130,18 @@ const BACK: [RegExp, string][] = [[/^birthday/, 'Thank you!'], [/^(deal|estimate
 export const wants = (text = '') => /\?|\b(still|send (us|me)|reply|write|pay|checking|bring)\b/i.test(text);
 const backTo = (kind: string, text = '') => (!wants(text) ? 'Thank you!' : /yes or no|do you (still )?want|write yes/i.test(text) ? 'Yes, please.' : /\b(send (us|me)|bring)\b/i.test(text) ? 'Okay, you get it today.' : BACK.find(([re]) => re.test(kind))?.[1] ?? 'Thank you!');
 /** All of it with one customer, from the first box to the last: the waits go by, and he answers by himself, or with these words. */
-export async function playThrough(workflowId: ID, contactId: ID, o: { pace?: number; says?: string; signal?: AbortSignal } = {}): Promise<void> {
-  const pace = o.pace ?? 520, near = usePlay.getState().near === workflowId, flow = store().workflows.find((w) => w.id === workflowId), kind = flow?.triggers?.[0]?.kind ?? ''; let says = o.says || (near ? backTo(kind, allSteps(flow?.steps).find((x) => wentOut(STEP_LABEL[x.kind]) && x.text)?.text) : ''), waited = !!o.says; const own = await startTrial(workflowId, contactId, pace, undefined, near);
+export async function playThrough(workflowId: ID, contactId: ID, o: { pace?: number; says?: string; signal?: AbortSignal; at?: number; /** What he writes at the beginning. */ said?: string; so?: Cond[]; /** What he answers on the way, when it isn't his own words: '' is nothing. */ back?: string; /** Nobody here answers for the customer, and nobody waits for it: he answers by himself, at once. */ alone?: boolean } = {}): Promise<void> {
+  const pace = o.pace ?? 520, near = usePlay.getState().near === workflowId, flow = store().workflows.find((w) => w.id === workflowId), kind = flow?.triggers?.[0]?.kind ?? ''; let says = o.says || (o.back !== undefined ? o.back : near || o.alone ? backTo(kind, allSteps(flow?.steps).find((x) => wentOut(STEP_LABEL[x.kind]) && x.text)?.text) : ''), waited = !!o.says; const own = await startTrial(workflowId, contactId, pace, o.said, near, o.at, o.so);
+  const once = new Set<string>();
   // only its own run: somebody else may have started the next one with another customer meanwhile
   for (let i = 0; i < 9 && own && usePlay.getState().trial?.runId === own && usePlay.getState().trial?.state === 'waits' && !o.signal?.aborted; i++) {
+    const okay = runOf(usePlay.getState().trial)?.left[0]; if (okay?.kind === 'wait' && okay.test?.of === 'tag' && !okay.test.not && okay.test.value) { await rest(pace * 2); await does(() => store().addTagToContacts([contactId], okay.test!.value!), pace); if (usePlay.getState().trial?.state === 'waits') { store().pretend(own, [okay.test]); await goOn(++turn, pace); } continue; }
+    if (okay?.kind === 'wait' && okay.test && flow?.stopOnReply === false && own) { await goBy(turn, true); store().pretend(own, [okay.test]); await goOn(++turn, pace); continue; } // the bill gets paid, the paper gets signed
+    // "if it isn't paid yet" after a wait: the first time it isn't, the second time it is
+    const due = runOf(usePlay.getState().trial), nx = okay?.kind === 'if' && due && due.at > Date.now() ? okay.test : undefined; if (nx?.not && ['paid', 'signed', 'booked', 'done'].includes(nx.of) && flow?.stopOnReply === false && own) { const at = due!.at; await goBy(turn, true); store().pretend(own, [once.has(nx.of) ? { ...nx, not: undefined } : nx]); once.add(nx.of); store().goAhead(at, true); await goOn(++turn, pace); continue; }
     const mine = turn, r = runOf(usePlay.getState().trial), quiet = r?.log[r.log.length - 1]?.step === 'Quiet time', out = !!r?.log.some((l) => wentOut(l.step));
     if (says && out && waited && !quiet) { if (near) await rest(1500); if (mine !== turn) return; await answer(says, pace); says = ''; }
-    else if (near && says && out && !quiet && (r?.waitsForReply || flow?.stopOnReply)) { await goBy(mine, true); if (mine !== turn) return; await answer(says, pace); says = ''; } else if (quiet || near || !(await hears(pace))) { waited ||= !quiet; await jump(pace); }
+    else if ((near || o.alone) && says && out && !quiet && (r?.waitsForReply || flow?.stopOnReply)) { await (near ? goBy(mine, true) : rest(1300)); if (mine !== turn) return; await answer(says, pace); says = ''; } else if (quiet || near || o.alone || !(await hears(pace))) { waited ||= !quiet; await jump(pace); }
   }
 }
 /** Closes the test. When the clock was moved for it, it goes back, and only the run stays in the history. */
