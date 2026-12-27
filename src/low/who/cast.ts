@@ -42,7 +42,9 @@ class Cast {
   private head: Head | null = null; private from: Head | null = null; private to: Head | null = null; private t0 = 0; private ms = 1; private raf = 0; private last: Record<string, Take | undefined> = {}; private waved = false;
   /** For the tests and for us: what plays, and where. */ get at() { return { kind: this.on?.kind ?? '', near: this.near, head: this.head, waits: this.next?.kind ?? '' }; }
 
-  set(c: Clips): void { this.clips = c; if (this.box && (!this.on || this.on.take === STILL)) this.goes_(); }
+  private sets = new Set<() => void>(); /** Whenever a clip more is there. */ onSet(f: () => void): () => void { this.sets.add(f); f(); return () => { this.sets.delete(f); }; }
+  has(k: Lists): boolean { return !!this.clips[k]?.length; }
+  set(c: Clips): void { this.clips = c; for (const f of this.sets) f(); if (this.box && (!this.on || this.on.take === STILL)) this.goes_(); }
   live(t: Take | null): void { const was = this.lives; this.lives = t; if (!this.box || was === t) return; if (t) { if (this.near && this.on?.kind !== 'comes') this.brings(t, 'live'); } else if (this.on?.kind === 'live' || this.next?.kind === 'live') this.goes_(); }
   /** The movements he has. */ get can(): string[] { return Object.entries(this.clips.moves ?? {}).filter(([, t]) => !t.own).map(([k]) => k); }
   /** Each with when it fits. */ get says(): string[] { return Object.entries(this.clips.moves ?? {}).filter(([, t]) => !t.own).map(([k, t]) => (t.when ? `${k} (${t.when})` : k)); }
