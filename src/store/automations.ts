@@ -14,7 +14,8 @@ import { testLabel } from '@/data/spoken';
 import { trade } from '@/data/industries/fits';
 import { GOES_OUT } from '@/data/moreSteps';
 import { isMade, newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
-import { lateAt, repeatsDue } from './money';
+import { depositOn, lateAt, repeatsDue } from './money';
+import { notesDue } from './calNotes';
 import { ACTS, decides } from './moreActs';
 import { found, more as moreConds } from './conds';
 import { folks } from './starts';
@@ -56,6 +57,8 @@ export interface AutomationSlice {
   tryWorkflow: (workflowId: ID, contactId: ID, o?: { real?: boolean; slow?: boolean; ref?: Run['ref']; vars?: Run['vars']; from?: string }) => Run | undefined;
   /** Would this one start for him by itself, as far as its filters go? Undefined when it would, otherwise what's in the way. */
   keptOut: (workflowId: ID, contactId: ID) => string | undefined;
+  /** What this step would do with this customer right now: which way, until when. For the ones that only decide or wait. */
+  stepSays: (step: Step, contactId: ID, workflowId?: ID) => string;
   /** Doesn't wait any longer at this step: "Move to next step". */
   hurryRun: (runId: ID) => void;
   /** A few steps for somebody, outside of an automation's own run: what happens with the one who was taken. */
@@ -122,10 +125,17 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   }
   /** Runs the steps that are due, until it has to wait. */
   function go(id: ID) { for (let i = 0; i < 60 && !busy.has(id) && one(id); i++); }
+  /** The workflow was changed while he stood in a wait: he goes on in it the way it is now. */
+  function caughtUp(w: Workflow, r: Run): Run {
+    const last = r.log[r.log.length - 1], all = w.lastUpdatedAt && last && +new Date(w.lastUpdatedAt) > +new Date(last.at) ? allSteps(w.steps) : []; if (!all.length || all.some((x) => x.kind === 'loop')) return r;
+    const from = (l: Step[], id: ID, after: Step[]): Step[] | undefined => { for (let i = 0; i < l.length; i++) { if (l[i].id === id) return [...l.slice(i), ...after]; for (const b of [l[i].yes, l[i].no]) { const n = b && from(b, id, [...l.slice(i + 1), ...after]); if (n) return n; } } return undefined; };
+    const stood = last!.id ? all.find((x) => x.id === last!.id && x.kind === 'wait') : undefined, next = r.left.find((x) => all.some((y) => y.id === x.id)), left = stood && r.waitsAt !== stood.id ? from(w.steps ?? [], stood.id, [])?.slice(1) : next ? from(w.steps ?? [], next.id, []) : []; if (!left) return r; patchRun(r.id, { left }); return { ...r, left };
+  }
   /** One step. True when there may be more to do right now. */
   function one(id: ID): boolean {
-    const s = get(), r = s.runs.find((x) => x.id === id), w = r && s.workflows.find((x) => x.id === r.workflowId), c = r && s.contacts.find((x) => x.id === r.contactId);
-    if (!r || r.endedAt) return false; if (!w || !c) { finish(r, 'Gone'); return false; } if (r.at > Date.now()) return false;
+    const s = get(), was = s.runs.find((x) => x.id === id), w = was && s.workflows.find((x) => x.id === was.workflowId), c = was && s.contacts.find((x) => x.id === was.contactId);
+    if (!was || was.endedAt) return false; if (!w || !c) { finish(was, 'Gone'); return false; } if (was.at > Date.now()) return false;
+    const r = caughtUp(w, was);
     const step = r.left[0], byHand = s.held === id, rush = r.rush && !byHand, mins = step?.minutes ?? 1440, log = (did: string, name?: string, ref?: Run['ref'], why?: string) => [...r.log, { at: nowIso(), step: name ?? step.label, did, id: step.id, ref, ...(why ? { why } : {}) }]; if (!step) { finish(r); return false; }
     if (step.off) { patchRun(id, { left: r.left.slice(1), log: log('Paused, so it goes past it', STEP_LABEL[step.kind]) }); return true; }
     // "at any hour" is for the answer right away, what comes days later goes out in the day
@@ -253,8 +263,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       case 'review': if (c.dnd) return "Doesn't want messages, left out"; if (s.reviewRequests.some((x) => x.contactId === c.id && Date.now() - +new Date(x.at) < 30 * DAY)) return 'Was asked this month already, so not twice'; s.requestReview(c.id, { words: text || undefined, auto }); on('review', get().reviewRequests[0]); return text || 'Asked for a review';
       case 'book': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, pick a time that's good for you: ${s.account.website}/book`, { auto, ref: { kind: 'day', id: 'book' } })); return text || 'Sent the booking link';
       case 'invoice': {
-        const what = step.what && fill(step.what, r, c), part = what?.match(/^(.*?)[,:]?\s*(\d+)\s*%/), from = !part ? undefined : ((r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost')?.monetaryValue) || num(r.vars?.amount)) || undefined;
-        const fee = Number(what?.match(/\$\s?([\d,.]*\d)/)?.[1].replace(/,/g, '')) || undefined, v = fee ? s.addInvoice({ contactId: c.id, name: what!.split(',')[0] || 'Fee', items: [{ name: what!.split(',')[0] || 'Fee', unitPrice: fee }], dueInDays: 3 }) : from ? s.addInvoice({ contactId: c.id, name: part![1] || 'Deposit', items: [{ name: part![1] || 'Deposit', unitPrice: (from * Number(part![2])) / 100 }], dueInDays: 3 }) : billOf(r, c); if (!v) return 'No open invoice'; s.sendInvoice(v.id, { words: text ? text.replace(/\{sum\}/g, usd(v.total)) : undefined, auto }); on('invoice', v); return `Sent ${v.number}, ${usd(v.total)}`;
+        const what = step.what && fill(step.what, r, c), part = what?.match(/^(.*?)[,:]?\s*(\d+)\s*%/), yes = s.estimates.find((x) => (r.ref?.kind === 'estimate' ? x.id === r.ref.id : x.contactId === c.id && x.status === 'accepted') && !x.invoiceId) /* the bill for all of it grows out of this deposit later */, from = !part ? undefined : ((r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost')?.monetaryValue) || num(r.vars?.amount)) || undefined;
+        const fee = Number(what?.match(/\$\s?([\d,.]*\d)/)?.[1].replace(/,/g, '')) || undefined, v = fee ? s.addInvoice({ contactId: c.id, name: what!.split(',')[0] || 'Fee', items: [{ name: what!.split(',')[0] || 'Fee', unitPrice: fee }], dueInDays: 3 }) : from ? s.addInvoice({ contactId: c.id, name: part![1] || 'Deposit', items: [{ name: part![1] || 'Deposit', unitPrice: (from * Number(part![2])) / 100 }], dueInDays: 3, ...(yes && !depositOn(s.invoices, yes.id) ? { depositOf: yes.id, jobId: yes.jobId, ...(yes.tax ? { tax: null } : {}) } : {}) }) : billOf(r, c); if (!v) return 'No open invoice'; s.sendInvoice(v.id, { words: text ? text.replace(/\{sum\}/g, usd(v.total)) : undefined, auto }); on('invoice', v); return `Sent ${v.number}, ${usd(v.total)}`;
       }
       case 'estimate': { const e = s.estimates.find((x) => x.contactId === c.id && (x.status === 'draft' || x.status === 'sent')) ?? (() => { const what = forWhat(r, c); return what && s.addEstimate({ contactId: c.id, ...what }); })(); if (!e) return 'No open estimate'; s.sendEstimate(e.id, { words: text || undefined, auto }); on('estimate', e); return `Sent ${e.number}`; }
       case 'document': { const name = step.what && fill(step.what, r, c), d = s.papers.find((x) => x.contactId === c.id && x.status !== 'completed' && (!name || same(x.title, name))) ?? (name ? s.addPaper({ contactId: c.id, title: name, body: fill(step.body ?? '', r, c), value: r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : undefined }) : undefined); if (!d) return 'No paper to sign'; s.sendPaper(d.id, { words: text || undefined, auto }); on('document', d); return `Sent "${d.title}"`; }
@@ -334,7 +344,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   /** Unless it rests then. */
   const begin = (w: Workflow, x: Happening, t?: Trigger) => { if (t && !passes(t, x)) return; if (!resting(get(), w.id, atNow || Date.now()) && !beenIn(w, x.contactId)) start(w, { ...x, from: x.from ?? (t ? t.name || t.label : undefined) }); };
   function* clocked(from: number, to: number): Generator<{ at: number; run: () => void }> {
-    yield* repeatsDue(get, from, to);
+    yield* repeatsDue(get, from, to); yield* notesDue(get, set, from, to);
     const s = get(), on = s.workflows.filter((w) => w.status === 'published'), before = on.flatMap((w) => (w.triggers ?? []).filter((t) => t.kind === 'appointment.before').map((t) => ({ w, t, m: t.minutes ?? 1440 })));
     const inside = (t: number) => t > from && t <= to;
     for (const a of s.appointments) {
@@ -435,7 +445,14 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       const s = get(), w = s.workflows.find((x) => x.id === id), l = w?.triggers ?? []; if (!w || !l.length) return undefined; if (beenIn(w, contactId)) return 'Went through already, and re-entry is off';
       const x = { contactId, ...about(w, contactId) }; if (l.some((t) => passes(t, x))) return undefined; const c = s.contacts.find((y) => y.id === contactId), t = l[0]; return t.filters?.length && c ? `Doesn't fit the filters: ${t.filters.filter((f) => !holds(f, { id: '', kind: 'if', label: '' }, { id: '', workflowId: '', contactId, startedAt: nowIso(), left: [], at: 0, log: [], ref: x.ref, vars: x.vars }, c)).map((f) => testLabel(f)).join(t.any ? ' or ' : ' and ')}` : undefined;
     },
-    hurryRun: (id) => { const r = get().runs.find((x) => x.id === id); if (!r || !open(r)) return; const waits = r.waitsForReply || r.waitsAt; patchRun(id, { at: Date.now(), waitsForReply: false, waitsAt: undefined, ...(waits ? { left: r.left.slice(1) } : {}), log: [...r.log, { at: nowIso(), step: 'Moved to the next step', did: 'By hand, before the time was up' }] }); go(id); },
+    stepSays: (step, contactId, workflowId) => {
+      const s = get(), c = s.contacts.find((x) => x.id === contactId), w = s.workflows.find((x) => x.id === workflowId); if (!c) return ''; const r: Run = { id: '', workflowId: workflowId ?? '', contactId, startedAt: nowIso(), left: [], at: 0, log: [], ...(w ? about(w, contactId) : {}) }, sees1 = (x: Step) => { const l = sees(x, r, c); return l ? ` ${l}.` : ''; };
+      if (step.kind === 'if') { for (let x: Step | undefined = step, i = 1; x; i++) { if (test(x, r, c)) return `Goes the way of "${x.way || (step.no?.[0]?.elseIf ? `Branch ${i}` : 'Yes')}".${sees1(x)}`; const n: Step | undefined = x.no?.length === 1 && x.no[0].elseIf ? x.no[0] : undefined; if (!n) return `Goes the way of "${x.other || (i > 1 ? 'None' : 'No')}".${sees1(step)}`; x = n; } return ''; }
+      if (step.kind === 'wait' && step.test) return test(step, r, c) ? `It is so already, so it goes right on.${sees1(step)}` : `Waits until it is so.${sees1(step)}`;
+      const mins = step.minutes ?? 1440, a = step.before || step.after ? comes(r, c) : undefined; if ((step.before || step.after) && !a) return 'Nothing on the calendar, so it goes right on.'; const t = step.until ? +new Date(step.until) : step.after ? +new Date(a!.endTime) + mins * MIN : step.before ? remindAt(+new Date(a!.startTime), mins, w?.hours ?? s.account.hours ?? OPEN) : nextOpen(Date.now() + mins * MIN, mins < 360 && !w?.hours ? ANY : w?.hours ?? s.account.hours ?? OPEN), due = inTime(step, t);
+      return due <= Date.now() ? 'That time is over, so it goes right on.' : step.kind === 'wait.reply' ? `Waits for an answer, at most until ${spoken(due)}.` : `Waits until ${spoken(due)}.`;
+    },
+    hurryRun: (id) => { const r0 = get().runs.find((x) => x.id === id), w = get().workflows.find((x) => x.id === r0?.workflowId); if (!r0 || !open(r0)) return; const r = w ? caughtUp(w, r0) : r0; const waits = r.waitsForReply || r.waitsAt; patchRun(id, { at: Date.now(), waitsForReply: false, waitsAt: undefined, ...(waits ? { left: r.left.slice(1) } : {}), log: [...r.log, { at: nowIso(), step: 'Moved to the next step', did: 'By hand, before the time was up' }] }); go(id); },
     stepRun: (id) => { one(id); },
     letGo: () => { const r = get().runs.find((x) => x.id === get().held); if (r && open(r)) finish(r, 'Test closed'); set({ held: null }); },
     sampleFor: (w) => sample(w),

@@ -39,7 +39,7 @@ export const stage = {
   heard() { if (stage.on && performance.now() - began > 900) stage.stop(); },
   /** The real page stands there, so there's something to point at. */
   get can() { return typeof document !== 'undefined' && !!document.querySelector('[data-shell] main'); },
-  begins(title: string, of: number, step: number) { began = performance.now(); useStage.setState({ on: true, title, step, of, say: '' }); },
+  begins(title: string, of: number, step: number) { began = performance.now(); useStage.setState({ on: true, title, step, of, say: '', point: null }); },
   /** Somebody talks or touches: everything stands still at once. */
   stop() { if (!useStage.getState().on) return; voice?.hush?.(); for (const f of [...ends]) f(); },
   onStop(f: () => void): () => void { ends.add(f); return () => { ends.delete(f); }; },

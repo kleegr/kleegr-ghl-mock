@@ -1,6 +1,7 @@
 /** How times, sums and people are written on the field pages. */
 import type { Contact, Estimate, FieldRequest, Invoice, JobStatus, User, VisitStatus } from '@/types';
 import { MIN } from '@/data/hours';
+import { invoiceState, isLate, isPart } from '@/modules/payments/lib/words';
 
 /** Whose clock the hours are read on: '' is the office's. The schedule's menu sets it (schedule/look.ts, useField.ts). */
 let away = '';
@@ -58,6 +59,8 @@ export const ESTIMATE: Record<Estimate['status'], Look> = {
 export const INVOICE: Record<Invoice['status'], Look> = {
   draft: { label: 'Draft', cls: GRAY }, sent: { label: 'Sent', cls: BLUE }, paid: { label: 'Paid', cls: GREEN }, overdue: { label: 'Overdue', cls: RED },
 };
+/** A bill as it stands: taken back, partly paid and late are said too. */
+export const billLook = (v: Invoice): Look => { const s = invoiceState(v); return s.text === 'Void' || s.text === 'Refunded' || s.text === 'Scheduled' ? { label: s.text, cls: s.tone === 'blue' ? BLUE : GRAY } : v.status !== 'paid' && v.status !== 'draft' && isPart(v) ? { label: 'Partially paid', cls: ORANGE } : isLate(v) ? INVOICE.overdue : INVOICE[v.status]; };
 /** The dot before a visit's status, and its pill inside a job. */
 export const DOT: Record<VisitStatus, string> = { pending: '#f79009', onway: '#2970ff', checkedin: '#2970ff', completed: '#12b76a', noshow: '#f04438', cancelled: '#98a2b3', invalid: '#98a2b3' };
 export const VISIT_PILL: Record<VisitStatus, string> = { pending: ORANGE, onway: BLUE, checkedin: BLUE, completed: GREEN, noshow: RED, cancelled: GRAY, invalid: GRAY };

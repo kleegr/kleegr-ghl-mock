@@ -23,7 +23,7 @@ import type { BoxDeeds } from './Boxes';
 const CALLED: Partial<Record<Step['kind'], string>> = { sms: 'SMS', email: 'Email' };
 const SAYS: Partial<Record<Step['kind'], string>> = { sms: 'Sends a text message to the contact', email: 'Sends an email to the contact', whatsapp: 'Sends a WhatsApp message to the contact', tag: 'Adds a tag to the contact', untag: 'Removes a tag from the contact', wait: 'Waits before the next action', notify: 'Sends a notification to your team', task: 'Adds a task to the contact', assign: 'Assigns the contact to a user', note: 'Adds a note to the contact', if: 'Goes on in one of two ways', 'deal.add': 'Creates an opportunity for the contact', 'deal.move': 'Updates the opportunity of the contact', invoice: 'Sends an invoice to the contact', review: 'Sends a review request to the contact' };
 /** Everything about one box, changed right where it stands. */
-export function StepPanel({ workflow, step, first, last, deeds, onClose }: { workflow: Workflow; step: Step; first: boolean; last: boolean; deeds: Pick<BoxDeeds, 'copy' | 'move' | 'remove'>; onClose: () => void }) {
+export function StepPanel({ workflow, step, first, last, deeds, onClose, onDrop }: { workflow: Workflow; step: Step; first: boolean; last: boolean; deeds: Pick<BoxDeeds, 'copy' | 'move' | 'remove'>; onClose: () => void; /** It was only just put in: "Cancel" takes it out. */ onDrop?: () => void }) {
   const s = useStore(), contacts = s.contacts, people = s.users, change = (patch: Partial<Step>) => s.updateStep(workflow.id, step.id, patch);
   const tags = useMemo(() => [...new Set(contacts.flatMap((c) => c.tags))].slice(0, 10), [contacts]);
   const somebody = useMemo(() => fits(workflow, about.who), [workflow.id, contacts.length]) /* eslint-disable-line react-hooks/exhaustive-deps */;
@@ -32,7 +32,7 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
   const [part, setPart] = useState<'setup' | 'test'>('setup'), [look, setLook] = useState<'edit' | 'stats'>('edit'), [who, setWho] = useState<ID>(), was = useRef(step), real = realName(kind) ?? STEP_LABEL[kind], usual = CALLED[kind] ?? real;
   if (was.current.id !== step.id) was.current = step;
   // "Cancel": as it was when it was opened
-  const cancel = () => { if (was.current !== step) change({ ...Object.fromEntries(Object.keys(step).map((k) => [k, undefined])), ...was.current }); onClose(); };
+  const cancel = () => { if (onDrop) { onDrop(); return; } if (was.current !== step) change({ ...Object.fromEntries(Object.keys(step).map((k) => [k, undefined])), ...was.current }); onClose(); };
   const move = 'grid h-8 w-8 place-items-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink disabled:pointer-events-none disabled:text-line-strong', tab = (on: boolean) => cx('-mb-px h-11 border-b-2 px-1 text-sm font-medium', on ? 'border-brand text-brand-link' : 'border-transparent text-ink-muted hover:text-ink');
 
   return (

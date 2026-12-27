@@ -9,12 +9,13 @@ import { phoneWords } from '@/components/talk/channels';
 import { cx, fullName } from '@/utils';
 import { out } from '@/canvas/home';
 import { and, dueNow, isThere, kindOf, minutesOf, nextInTurn, openings, payWords, rests, seatsOf, teamOf, whoTakes, type Opening } from '@/store/calendars';
+import { againDays, againWords, titleFor, whereOf, type Again } from '@/store/calNotes';
 import { StatusPick } from './StatusPick';
 import { MIN, at, clockWords, field, midnight, minuteOf, sameDay } from '../time';
 
 const Lab = ({ label, need, children }: { label: string; need?: boolean; children: ReactNode }) => <div className="text-sm font-medium text-ink-strong"><p className="mb-1.5">{label}{need && <span className="text-bad"> *</span>}</p>{children}</div>;
 
-export function BookWindow({ start, contactId, edit, onClose }: { start?: { day: Date; minute?: number; userId?: ID; calendarId?: ID }; contactId?: ID; edit?: Appointment; onClose: () => void }) {
+export function BookWindow({ start, contactId, edit, onClose }: { start?: { day: Date; minute?: number; /** Pulled over the calendar: so long. */ minutes?: number; userId?: ID; calendarId?: ID }; contactId?: ID; edit?: Appointment; onClose: () => void }) {
   const s = useStore();
   const [tab, setTab] = useState<'appointment' | 'blocked'>(edit?.blocked ? 'blocked' : 'appointment');
   const [calendarId, setCalendarId] = useState(edit?.calendarId ?? start?.calendarId ?? s.calendars[0]?.id ?? '');
@@ -31,12 +32,13 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
   const [day, setDay] = useState(() => { let d = midnight(edit ? +new Date(edit.startTime) : start?.day ?? Date.now()); if (!edit && !start) for (let i = 0; i < 8 && (!hoursOf(d) || (sameDay(d, Date.now()) && minuteOf(Date.now()) + 60 > hoursOf(d)![1])); i++) d = new Date(+d + 86_400_000); return midnight(d); });
   const [custom, setCustom] = useState(!!edit || start?.minute !== undefined);
   const [minute, setMinute] = useState<number | null>(edit ? minuteOf(edit.startTime) : start?.minute ?? null);
-  const [last, setLast] = useState<number | null>(null);
+  const [last, setLast] = useState<number | null>(start?.minutes ?? null);
   const [who, setWho] = useState<ID | undefined>(edit?.contactId ?? contactId);
   const [q, setQ] = useState('');
   const [note, setNote] = useState<string | null>(null);
   const [place, setPlace] = useState(edit?.location ?? '');
   const [own, setOwn] = useState(!!edit?.location);
+  const [again, setAgain] = useState<Again | null>(null);
   const [status, setStatus] = useState<Appointment['status']>(edit?.status ?? 'confirmed');
   const contact = s.contacts.find((c) => c.id === who);
   const length = custom ? last ?? minutes : minutes, same = edit && edit.calendarId === calendar.id ? edit : undefined;
@@ -56,10 +58,10 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
   const save = () => {
     if (!ready) return;
     const startTime = at(date, from).toISOString(), endTime = new Date(+at(date, from) + lasts * MIN).toISOString();
-    const rest = { calendarId: calendar.id, title: title.trim() || (blocked ? 'Blocked' : `${service?.name ?? calendar.name}: ${contact ? fullName(contact) : ''}`), startTime, endTime, serviceId: service?.id ?? same?.serviceId, notes: about?.trim() || undefined, location: place.trim() || undefined };
+    const rest = { calendarId: calendar.id, title: title.trim() || (blocked ? 'Blocked' : calendar.titled ? titleFor(calendar, service?.name ?? calendar.name, contact) : `${service?.name ?? calendar.name}: ${contact ? fullName(contact) : ''}`), startTime, endTime, serviceId: service?.id ?? same?.serviceId, notes: about?.trim() || undefined, location: place.trim() || (blocked ? undefined : own ? undefined : whereOf(s, calendar, undefined, contact)) };
     const gets = person ? { userId: person, withIds: undefined } : whoTakes(s, calendar, +new Date(startTime), +new Date(endTime), { serviceId: service?.id, except: edit?.id });
     if (edit) { s.updateAppointment(edit.id, { ...rest, ...(same && fixed ? {} : { withIds: undefined, ...gets }), contactId: who ?? edit.contactId, status }); s.pushToast({ title: 'Appointment saved', variant: 'success' }); }
-    else { s.addAppointment({ ...rest, ...gets, contactId: blocked ? '' : who!, status, blocked: blocked || undefined }); if (blocked) s.pushToast({ title: 'Time blocked', description: words(from), variant: 'success' }); }
+    else { const made = s.addAppointment({ ...rest, ...gets, contactId: blocked ? '' : who!, status, blocked: blocked || undefined }); if (again && custom && kind !== 'class') { const n = s.repeatOn(made.id, again); s.pushToast({ title: `${n} of them stand in the calendar`, description: `${againWords(again)}, from ${from === undefined ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`, variant: 'success' }); } else if (blocked) s.pushToast({ title: 'Time blocked', description: words(from), variant: 'success' }); }
     if (note?.trim() && who) s.addContactNote(who, note.trim());
     onClose();
   };
@@ -90,6 +92,8 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
                     ? <Lab label="From, and for how long"><span className="flex gap-1.5"><input type="time" step={900} aria-label="From" className={cx(BIG, '!px-2 !text-sm font-normal')} value={`${String(Math.floor((from ?? 540) / 60)).padStart(2, '0')}:${String((from ?? 540) % 60).padStart(2, '0')}`} onChange={(e) => { const [h, m] = e.target.value.split(':').map(Number); if (!Number.isNaN(h)) setMinute(h * 60 + m); }} /><span className="w-24 shrink-0"><Pick label="How long" value={String(length)} options={[...new Set([15, 30, 45, 60, 90, 120, 180, 240, 480, length])].sort((a, b) => a - b).map((m) => [String(m), m < 60 ? `${m} m` : `${m / 60} h`])} onPick={(v) => setLast(Number(v))} /></span></span></Lab>
                     : <Lab label="Slot">{slots.length ? <Pick label="Slot" value={String(from)} options={slots.map((m) => [String(m), words(m)])} onPick={(v) => setMinute(Number(v))} /> : <p className="flex h-10 items-center text-sm font-normal text-ink-gray">Nothing free on that day</p>}</Lab>}
                 </div>
+                {custom && !edit && <div data-tour="calendars.again"><label className="flex cursor-pointer items-center gap-2.5 font-medium text-ink-strong"><input type="checkbox" className="tick" aria-label="Recurring Event" checked={!!again} onChange={() => setAgain(again ? null : { unit: 'week', every: 1, times: 8 })} />Recurring Event</label>
+                  {again && <div className="mt-3 space-y-2"><div className="flex flex-wrap items-center gap-2 font-normal text-ink-muted">Every<input type="number" min="1" max="12" aria-label="Every how many" value={again.every} onChange={(e) => setAgain({ ...again, every: Math.max(1, Math.min(12, Number(e.target.value) || 1)) })} className={cx(BIG, '!w-16 !text-sm font-normal')} /><span className="w-28"><Pick label="Day, week or month" value={again.unit} options={[['day', again.every > 1 ? 'Days' : 'Day'], ['week', again.every > 1 ? 'Weeks' : 'Week'], ['month', again.every > 1 ? 'Months' : 'Month']]} onPick={(u) => setAgain({ ...again, unit: u as 'week' })} /></span>, <input type="number" min="2" max="52" aria-label="How many times" value={again.times} onChange={(e) => setAgain({ ...again, times: Math.max(2, Math.min(52, Number(e.target.value) || 2)) })} className={cx(BIG, '!w-16 !text-sm font-normal')} />times</div><p className="text-13 font-normal text-ink-gray">{((l) => `The last one ${new Date(l[l.length - 1]).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}. Days you're closed are left out.`)(againDays(+at(date, from ?? 540), again, (t) => !!s.account.hours[new Date(t).getDay()] && !rests(t, t + lasts * MIN)))}</p></div>}</div>}
                 {shut && <p className="font-normal text-bad">Closed from Friday 1 PM until Sunday.</p>}
               </div>
             </Lab>}

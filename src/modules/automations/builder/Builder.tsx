@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { out } from '@/canvas/home';
 import { useNavigate } from 'react-router-dom';
 import { Map as MapIcon, ArrowLeft, FileClock, PanelLeft, Pencil, Plus, Redo2, Undo2 } from 'lucide-react';
 import { useShell } from '@/components/shell/useShell';
+import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/primitives';
 import { allSteps, mapSteps, STEP_LABEL, triggerFromWords } from '@/data/rules';
 import type { Where } from '@/store/automations';
@@ -17,6 +18,7 @@ import { startWeek, stopWeek, useWeek } from '../week';
 import { WeekPanel } from '../WeekPanel';
 import { testLine, triggerLine, USUAL } from '../words';
 import { AiPanel } from './AiPanel';
+import { leftOf } from '../left';
 import { nowhere, putThere, type Held } from './carry';
 import { Ground } from './Ground';
 import { PickStep, PickTrigger } from './PickPanel';
@@ -76,18 +78,23 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
   /** The box right before this one, in its row. */
   const at1 = (id: ID) => { const row = rowOf(w.steps ?? [], id); return row[row.findIndex((x) => x.id === id) - 1]?.id; }, dropAt = (id: ID, where: Where) => { const l = w.steps ?? [], n = putThere(l, { what: 'move', ids: [id], title: '' }, where); if (n !== l && JSON.stringify(n) !== JSON.stringify(l)) { s.updateWorkflow(w.id, { steps: n }); lookAt(id); } };
   const [stats, setStats] = useState(false), runs = useStore((x) => (stats ? x.runs : NONE)), numbers = useMemo(() => { if (!stats) return undefined; const m = new Map(allSteps(w.steps).map((x) => [x.id, { all: 0, now: 0 }])); for (const r of runs) if (r.workflowId === w.id) { const seen = new Set(r.log.map((l) => l.id ?? '')); for (const id of seen) { const n = m.get(id); if (n) n.all++; } const wait = r.endedAt ? undefined : r.waitsForReply || r.waitsAt ? r.left[0]?.id : [...r.log].reverse().find((l) => l.id)?.id, n = wait ? m.get(wait) : undefined; if (n) { if (!seen.has(wait!)) n.all++; n.now++; } } return m; }, [stats, runs, w.id, w.steps]);
-  const add = (kind: StepKind, where: Where, fill?: Partial<Step>) => { const x = s.addStep(w.id, newStep(kind, fill), where); lookAt(x.id); setSide({ kind: 'step', id: x.id }); };
-  const addTrigger = (kind: TriggerKind, instead?: ID, only?: string) => { const t: Trigger = { ...triggerFromWords(''), id: `trg_new_${Math.round(performance.now())}_${++made}`, kind, only }; if (kind === 'clock') t.minutes = 540; if (kind === 'appointment.before') t.minutes = 1440; if (kind === 'deal.still') t.minutes = 10080; if (kind === 'list.date') t.minutes = 43200; t.label = triggerLine(t); s.updateWorkflow(w.id, { triggers: instead ? w.triggers!.map((x) => (x.id === instead ? t : x)) : [...(w.triggers ?? []), t] }); setSide({ kind: 'trigger', id: t.id }); };
+  /** Just put in and not saved yet: "Cancel" takes it out again. */
+  const fresh = useRef<ID | null>(null), [sure, setSure] = useState<Step | null>(null);
+  const add = (kind: StepKind, where: Where, fill?: Partial<Step>) => { const x = s.addStep(w.id, newStep(kind, fill), where); lookAt(x.id); fresh.current = x.id; setSide({ kind: 'step', id: x.id }); };
+  const addTrigger = (kind: TriggerKind, instead?: ID, only?: string) => { const t: Trigger = { ...triggerFromWords(''), id: `trg_new_${Math.round(performance.now())}_${++made}`, kind, only }; if (kind === 'clock') t.minutes = 540; if (kind === 'appointment.before') t.minutes = 1440; if (kind === 'deal.still') t.minutes = 10080; if (kind === 'list.date') t.minutes = 43200; t.label = triggerLine(t); s.updateWorkflow(w.id, { triggers: instead ? w.triggers!.map((x) => (x.id === instead ? t : x)) : [...(w.triggers ?? []), t] }); if (!instead) fresh.current = t.id; setSide({ kind: 'trigger', id: t.id }); };
   const rename = () => { if (naming?.trim() && naming.trim() !== w.name) s.updateWorkflow(w.id, { name: naming.trim() }); setNaming(null); };
 
   const step = side?.kind === 'step' ? allSteps(w.steps).find((x) => x.id === side.id) : undefined, trigger = side?.kind === 'trigger' ? w.triggers?.find((t) => t.id === side.id) : undefined;
   const beside = (l: Step[] = []): Step[] | undefined => { for (const x of l) { if (x.id === step?.id) return l; const r = beside(x.yes) ?? beside(x.no); if (r) return r; } return undefined; }, row = step && beside(w.steps), at = row?.findIndex((x) => x.id === step!.id) ?? 0;
+  /** With steps in its branches it asks first. */
+  const asks = useMemo(() => ({ ...deeds, remove: (id: ID) => { const x = allSteps(useStore.getState().workflows.find((y) => y.id === w.id)?.steps).find((y) => y.id === id); if (x?.kind === 'if' && allSteps([x]).some((y) => y.kind !== 'if' || (y !== x && !y.elseIf))) setSure(x); else deeds.remove(id); } }), [deeds, w.id]);
+  const turn = (on: boolean) => { s.switchWorkflow(w.id, on); const left = on ? leftOf(w).filter((x) => x.id) : []; if (!left.length) return; s.pushToast({ title: `Published, but ${left.length === 1 ? 'one thing is' : `${left.length} things are`} not filled in yet`, variant: 'info' }); setAi(false); setRail('check'); };
   const close = () => { endTrial(); setSide(null); }, round = 'grid h-9 w-9 place-items-center rounded-lg border border-line text-ink-muted hover:bg-surface-sunken disabled:pointer-events-none disabled:text-line-strong';
 
   const panel = week ? <div className="h-full w-[380px] shrink-0"><WeekPanel /></div>
     : side?.kind === 'test' ? <TestPanel workflow={w} onClose={close} /> : side?.kind === 'versions' ? <VersionsPanel workflow={w} onClose={() => setSide(null)} />
-      : step ? <StepPanel workflow={w} step={step} first={at === 0} last={!row || at === row.length - 1} deeds={deeds} onClose={() => setSide(null)} />
-        : trigger ? <TriggerPanel workflow={w} trigger={trigger} onClose={() => setSide(null)} onOther={() => setSide({ kind: 'add-trigger', instead: trigger.id })} />
+      : step ? <StepPanel workflow={w} step={step} first={at === 0} last={!row || at === row.length - 1} deeds={asks} onClose={() => { fresh.current = null; setSide(null); }} onDrop={fresh.current === step.id ? () => { fresh.current = null; s.removeStep(w.id, step.id); setSide(null); } : undefined} />
+        : trigger ? <TriggerPanel workflow={w} trigger={trigger} onClose={() => { fresh.current = null; setSide(null); }} onDrop={fresh.current === trigger.id ? () => { fresh.current = null; s.updateWorkflow(w.id, { triggers: (w.triggers ?? []).filter((t) => t.id !== trigger.id) }); setSide(null); } : undefined} onOther={() => setSide({ kind: 'add-trigger', instead: trigger.id })} />
           : side?.kind === 'add' ? <PickStep onPick={(k, fill) => add(k, side.where, fill)} onClose={() => setSide(null)} />
             : side?.kind === 'add-trigger' ? <PickTrigger onPick={(k, only) => addTrigger(k, side.instead, only)} onClose={() => setSide(null)} /> : null;
 
@@ -117,7 +124,7 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <button type="button" onClick={() => { setTab('builder'); setSide({ kind: 'test' }); }} disabled={!!week || building} data-tour="automations.test" className="h-8 rounded-md bg-brand-soft px-3 text-[13px] font-semibold text-brand-link hover:bg-[#dbe6ff] disabled:pointer-events-none disabled:opacity-60">Test workflow</button>
-          <span className="flex items-center gap-2 text-[13px] font-medium"><span className={live ? 'text-ink-gray' : 'text-ink'}>Draft</span><Switch on={live} disabled={!!week || (!live && empty)} onChange={(on) => s.switchWorkflow(w.id, on)} label={live ? 'Switch off' : empty ? 'Put in what starts it and a step first' : 'Publish'} tour="automations.publishToggle" /><span className={live ? 'text-good' : 'text-ink-gray'}>Publish</span></span>
+          <span className="flex items-center gap-2 text-[13px] font-medium"><span className={live ? 'text-ink-gray' : 'text-ink'}>Draft</span><Switch on={live} disabled={!!week || (!live && empty)} onChange={turn} label={live ? 'Switch off' : empty ? 'Put in what starts it and a step first' : 'Publish'} tour="automations.publishToggle" /><span className={live ? 'text-good' : 'text-ink-gray'}>Publish</span></span>
         </div>
       </div>
       {tab === 'builder' ? (
@@ -126,7 +133,7 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
           {rail && !ai && <RailPanel workflow={w} open={rail} onClose={() => setRail(null)} onPick={(id, kind = 'step') => pick(id, kind)} />}
           {ai && <AiPanel workflow={w} onClose={() => { setAi(false); usePlay.setState({ remarks: null }); }} onPick={(id, kind = 'step') => pick(id, kind)} />}
           <div className="relative min-w-0 flex-1">
-            <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (held) putHeld(where); else if (!trial) setSide({ kind: 'add', where }); }} held={held ? (where) => !nowhere(w.steps ?? [], held, where) : undefined} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setStats(!stats)} mayDrop={(id, where) => !nowhere(w.steps ?? [], { what: 'move', ids: [id], title: '' }, where) && !(where.after && at1(id) === where.after)} onDrop={dropAt} numbers={numbers} deeds={deeds} />
+            <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (held) putHeld(where); else if (!trial) setSide({ kind: 'add', where }); }} held={held ? (where) => !nowhere(w.steps ?? [], held, where) : undefined} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setStats(!stats)} mayDrop={(id, where) => !nowhere(w.steps ?? [], { what: 'move', ids: [id], title: '' }, where) && !(where.after && at1(id) === where.after)} onDrop={dropAt} numbers={numbers} deeds={asks} />
             {held && <p role="status" className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-lg bg-ink py-1.5 pl-4 pr-1.5 text-sm text-white shadow-pop">{held.title}: press where it goes<button type="button" onClick={() => setHeld(null)} className="h-7 rounded-md px-2.5 font-semibold hover:bg-white/15">Cancel</button></p>}
             {!trial && !week && <Button variant="secondary" size="sm" className="absolute right-3 top-3 !h-10 w-[88px] rounded-lg !px-0" disabled={building} data-tour="automations.add" onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
           </div>
@@ -135,6 +142,7 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">{tab === 'settings' ? <SettingsTab workflow={w} /> : tab === 'history' ? <HistoryTab key={first ?? ''} workflow={w} only={first === 'active' ? 'active' : undefined} /> : <LogsTab workflow={w} />}</div>
       )}
+      <Modal open={!!sure} onClose={() => setSure(null)} title="Delete this condition?" size="sm" footer={<><Button variant="secondary" onClick={() => setSure(null)}>Cancel</Button><Button variant="danger" onClick={() => { if (sure) deeds.remove(sure.id); setSure(null); }}>Delete</Button></>}><p className="text-sm text-ink-muted">Its branches and the {sure ? allSteps([sure]).filter((x) => x.kind !== 'if').length : 0} steps in them go with it. You can take it back.</p></Modal>
     </div>);
 }
 /** After the last step, or first when there's none. */

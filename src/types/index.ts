@@ -30,6 +30,10 @@ export interface User {
   photo?: string;
   /** Off that day: "2026-12-31". */
   daysOff?: string[];
+  /** Closed in the middle of a working day, by the day of the week: lunch, or a morning and an evening. */
+  breaks?: Record<string, [number, number][]>;
+  /** Other hours on one single day ('2026-12-29'), whatever the week says. */
+  dayHours?: Record<string, [number, number][]>;
   /** When this one works. None = like the business. */
   hours?: Hours;
   /** What this person may open. None = everything. */
@@ -283,8 +287,36 @@ export interface Calendar {
   most?: number;
   /** So many at the same hour: the tables of a restaurant, the chairs of a shop. None = one for each person on it. */
   together?: number;
+  /** Kept free before each one. */
+  gapBefore?: number;
+  /** Minutes between two starts on its page. */
+  step?: number;
+  /** So many days ahead it can be booked. */
+  ahead?: number;
+  /** Look Busy: so many percent of the open hours aren't shown to customers. */
+  lookBusy?: number;
+  /** Round robin: whoever has the fewest, or the higher rank first (3 high, 2 medium, 1 low). */
+  turn?: 'even' | 'rank';
+  ranks?: Record<ID, 1 | 2 | 3>;
+  /** Where it happens: one of the meeting places by its id, or 'ask' = the customer says it. */
+  place?: ID;
+  /** What stands on the calendar: "{service} with {name}". */
+  titled?: string;
+  /** false = what's booked online waits until somebody confirms it. */
+  sure?: boolean;
+  /** Its own questions on the booking page. */
+  asks?: { id: ID; label: string; must?: boolean; long?: boolean; options?: string[] }[];
+  /** After booking. */
+  thanks?: string;
+  /** What the customer may do himself, until so many minutes before. */
+  change?: { move: boolean; cancel: boolean; until: number };
+  /** The customer may take it every day, week or month, up to so many. */
+  again?: { unit: 'day' | 'week' | 'month'; most: number };
+  notes?: CalendarNote[];
   updatedAt?: string;
 }
+/** A word that goes out by itself about the appointments of a calendar. `team`: the bell rings for whoever takes it. */
+export interface CalendarNote { id: ID; kind: 'booked' | 'moved' | 'cancelled' | 'reminder' | 'after'; on: boolean; by: 'sms' | 'email' | 'whatsapp'; words: string; minutes?: number; team?: boolean }
 export interface Appointment {
   id: ID;
   calendarId: ID;
@@ -309,6 +341,12 @@ export interface Appointment {
   moved?: { from: string; at: string }[];
   /** The rooms and the equipment it has. */
   roomIds?: ID[];
+  /** One of several that repeat. */
+  series?: { id: ID; no: number; of: number; words: string };
+  /** Why it was cancelled, in the customer's words. */
+  why?: string;
+  /** Which of the calendar's words went out already. */
+  told?: ID[];
   /** A closed hour, not a customer. */
   blocked?: boolean;
   createdAt?: string;
@@ -747,6 +785,8 @@ export interface Invoice {
   sentAt?: string;
   /** One of several bills for the same price. */
   part?: { of: ID; no: number; all: number; label?: string };
+  /** Only the deposit, asked for when this estimate got its yes. The bill for all of it grows out of this one, so nobody is billed twice. */
+  depositOf?: ID;
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
   repeat?: Repeat;
