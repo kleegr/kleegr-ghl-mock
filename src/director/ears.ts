@@ -6,18 +6,21 @@ import type { Director } from './director';
 import { useDirector } from './director';
 
 interface TalkLike { times: { he: number; you: number; did: number; finger: number; busy: boolean }; line: { on: boolean; paper?: boolean; level(): number } }
-interface HimLike { at: { is: string }; on(f: (a: { is: string }) => void): () => void }
+interface HimLike { at: { is: string; line?: string }; on(f: (a: { is: string; line?: string }) => void): () => void }
+/** He wrote something, or pressed a question: the page says it here, because without a voice nothing else tells it. */
+export const ears = { his: (): void => undefined };
 /** Quiet for so long after a talk; after his own finger, he looks around. */
 export const CALM = 1700, LOOKS = 6500;
 export function ear(d: Director, o: { talk: () => TalkLike | undefined; him: HimLike; quiet: () => boolean; tick?: number }): () => void {
-  let heard = 0, finger = -1e9, since = 0, why = '';
-  const hold = (w: string) => { const s = useDirector.getState(); if (s.act === 'idle' || (s.state !== 'plays' && s.state !== 'asks')) return; why = w; since = performance.now(); d.hold(w); };
+  let heard = 0, finger = -1e9, since = 0, why = '', /** Its answer is only read: then he needs the time for it. */ read = '', needs = 0;
+  const hold = (w: string) => { read = ''; needs = 0; const s = useDirector.getState(); if (s.act === 'idle' || (s.state !== 'plays' && s.state !== 'asks')) return; why = w; since = performance.now(); d.hold(w); };
   const down = (e: Event) => { if (!e.isTrusted || !(e.target instanceof Element)) return; finger = performance.now(); if (e.target.closest('[data-shell],[role=dialog]')) hold('finger'); };
-  const off = o.him.on((a) => { const t = o.talk(); if (!t) return; if ((a.is === 'hears' || a.is === 'thinks') && t.times.he > heard) { heard = t.times.he; hold('talk'); } });
+  ears.his = () => hold('talk');
+  const off = o.him.on((a) => { const t = o.talk(); if (useDirector.getState().state === 'held' && a.line && a.line !== read && !(t?.line.on && !t.line.paper)) { read = a.line; since = performance.now(); needs = 1100 + a.line.split(/\s+/).length * 280; } if (!t) return; if ((a.is === 'hears' || a.is === 'thinks') && t.times.he > heard) { heard = t.times.he; hold('talk'); } });
   const tick = setInterval(() => {
     const t = o.talk(), s = useDirector.getState(); if (t && t.times.he > heard) { heard = t.times.he; hold('talk'); } if (s.state !== 'held') return; const at = performance.now(), x = t?.times, last = Math.max(since, x?.he ?? 0, x?.you ?? 0, x?.did ?? 0, finger);
     if (x?.busy || !o.quiet() || (t?.line.on && t.line.level() > 0.04) || /^(?:hears|thinks|talks|opens)$/.test(o.him.at.is)) { since = at; return; } if (why === 'talk' && x && x.he >= since - 50 && x.you < x.he && at - x.he < 4500) return; /* his answer isn't there yet */
-    if (at - last > (why === 'finger' ? LOOKS : CALM)) d.goes();
+    if (at - last > Math.max(needs, why === 'finger' ? LOOKS : CALM)) d.goes();
   }, o.tick ?? 150);
-  if (typeof document !== 'undefined') document.addEventListener('pointerdown', down, true); return () => { off(); clearInterval(tick); if (typeof document !== 'undefined') document.removeEventListener('pointerdown', down, true); };
+  if (typeof document !== 'undefined') document.addEventListener('pointerdown', down, true); return () => { off(); ears.his = () => undefined; clearInterval(tick); if (typeof document !== 'undefined') document.removeEventListener('pointerdown', down, true); };
 }

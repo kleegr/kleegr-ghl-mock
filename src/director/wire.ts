@@ -8,6 +8,7 @@ import { useNear } from '@/canvas/near';
 import { useAlone } from '@/frame/alone';
 import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
+import { see } from '@/see';
 import { stage, useStage } from '@/shows/stage';
 import { light } from '@/light';
 import { act as build } from '@/acts/build';
@@ -42,6 +43,8 @@ export function wire(): () => void {
   // nobody there: act 0. Somebody comes: hello, in the same moment
   const mode = (m: string, was: string) => { const a = useDirector.getState().act; if (m === 'empty' && was !== 'empty') { director.fresh(); void shows('light'); void director.play('idle'); } else if (m === 'his' && (a === 'idle' || !a) && was !== 'asks') { director.leave(); void director.play('hello'); } };
   offs.push(useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode, o.mode); }));
+  // the camera: somebody comes close (Chaim, Dec 27, 1:06 AM: "It says hello only when they come close"). Without a camera a touch or a word
+  offs.push(see.on((e) => { if (e.is === 'came' && useDirector.getState().act === 'idle') { director.leave(); void shows('light'); void director.play('hello'); } }));
   // his business is known, and nothing plays: the tour
   offs.push(useStore.subscribe((s, o) => { if (s.plan.kit === o.plan.kit || !nowIndustry()) return; setTimeout(() => { if (!director.plays && !director.seen('tour') && useAlone.getState().mode !== 'empty') void director.play('tour'); }, 600); }));
   // for us: `act=tour&trade=plumbing&pace=0.3` behind the address plays one act alone

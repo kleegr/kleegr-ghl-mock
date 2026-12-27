@@ -10,6 +10,7 @@ import { Ear } from '@/assistant/ear';
 import { him, type Ask } from '@/assistant/him';
 import { near } from '@/canvas/near';
 import { director, useDirector } from '@/director/director';
+import { ears } from '@/director/ears';
 import { useView } from '@/director/view';
 import { wire } from '@/director/wire';
 import { useFrame } from '@/frame/parts';
@@ -29,17 +30,19 @@ him.demo = demo;
 const IS: Record<string, Is> = { rest: 'rest', greets: 'greets', opens: 'thinks', listens: 'listens', hears: 'listens', thinks: 'thinks', talks: 'talks', mute: 'mute' };
 /** Every question stands there so long. */
 const TURNS = 3800;
+/** What he writes or presses: the act stands still for it. Was it the answer to what the act just asked, and nobody hears it, then that's all it is. */
+const asks = (w: string) => { if (useDirector.getState().state === 'asks') { director.answer(w); if (!him.talks || him.at.is === 'mute') return; } ears.his(); say(w); };
 function useHim() { const [at, set] = useState(him.at); useEffect(() => { set(him.at); return him.on(set); }, []); return at; }
 
 /** No voice here: then it's written to. */
 function Write() {
-  const [w, set] = useState(''), send = () => { const t = w.trim(); if (!t) return; set(''); director.answer(t); say(t); };
+  const [w, set] = useState(''), send = () => { const t = w.trim(); if (!t) return; set(''); asks(t); };
   return <form className="l6-sign l6-write" onSubmit={(e) => { e.preventDefault(); send(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder="Or write to me" aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
 }
 /** The one line. It changes by itself, and stands still while a finger is on it. */
 function One({ list }: { list: Ask[] }) {
   const [n, set] = useState(0), held = useRef(0), key = list.map((a) => a.text).join(); useEffect(() => { set(0); }, [key]); useEffect(() => { if (list.length < 2) return; const t = setInterval(() => { if (performance.now() - held.current > 1200) set((x) => x + 1); }, TURNS); return () => clearInterval(t); }, [key, list.length]);
-  const a = list[n % list.length]; return <div className="l6-one" onPointerDownCapture={() => { held.current = performance.now(); }}><button type="button" className="l6-ask" data-tour="who.ask" {...byPress(() => { if (a.does) a.does(); else say(a.says ?? a.text); })}><span key={a.text}>{a.text}</span></button></div>;
+  const a = list[n % list.length]; return <div className="l6-one" onPointerDownCapture={() => { held.current = performance.now(); }}><button type="button" className="l6-ask" data-tour="who.ask" {...byPress(() => { if (a.does) a.does(); else asks(a.says ?? a.text); })}><span key={a.text}>{a.text}</span></button></div>;
 }
 /** The act that plays draws something of its own. */
 function Own() { const { act, stop, done, state, view } = useDirector(), O = act ? director.act(act)?.Own : undefined, [k, set] = useState(1); useLayoutEffect(() => { const f = () => set(parseFloat(document.documentElement.style.getPropertyValue('--fr-k')) || 1); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []); if (!O) return null;
