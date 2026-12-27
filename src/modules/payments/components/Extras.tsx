@@ -4,15 +4,16 @@ import { Paperclip, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { FileLook } from '@/modules/media/Media';
+import { PhotoArt } from '@/modules/sites/PhotoArt';
 import { useFrame } from '@/frame/parts';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { AREA } from './parts';
 
 /** A picture out of Media Storage, or one that was put in here. */
-export function Pic({ id, size }: { id: string; size: number }) {
+export function Pic({ id, size, words }: { id: string; size: number; /** What it's of, for a picture that came with a request. */ words?: string }) {
   const f = useStore((s) => s.files.find((x) => x.id === id));
-  return <span className="block shrink-0 overflow-hidden rounded-md border border-line" style={{ width: size, height: size }}>{id.startsWith('data:') ? <img src={id} alt="" className="h-full w-full object-cover" /> : f && <FileLook f={f} height={size - 2} />}</span>;
+  return <span className="block shrink-0 overflow-hidden rounded-md border border-line" style={{ width: size, height: size }}>{id.startsWith('data:') ? <img src={id} alt="" className="h-full w-full object-cover" /> : f ? <FileLook f={f} height={size - 2} /> : <PhotoArt words={words ?? id} color="#155eef" height={size - 2} />}</span>;
 }
 /** Small enough to stay in the page. */
 const small = (f: File) => new Promise<string>((ok, no) => { const i = new Image(), url = URL.createObjectURL(f); i.onload = () => { const k = Math.min(1, 480 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.8)); }; i.onerror = no; i.src = url; });

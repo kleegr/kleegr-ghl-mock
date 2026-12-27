@@ -7,7 +7,7 @@
  */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { out } from '@/canvas/home';
-import { BatteryFull, CheckCircle2, CreditCard, Lock, Minus, Plus, Signal, Wifi, X, XCircle } from 'lucide-react';
+import { BatteryFull, CheckCircle2, CreditCard, Landmark, Lock, Minus, Plus, Signal, Wifi, X, XCircle } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cameIn, dueOf } from '@/store/money';
 import { itemsNow, nowDue, partsOf, startWords, type Part } from '@/store/payplan';
@@ -15,7 +15,7 @@ import { cardFeeOf, priceSeen, quote, ratesTo, shipBase, stateIn, taxNow, taxWor
 import { canBuy, fieldsOn, lacks } from '@/store/moneyDeep';
 import { knownAs, usd } from '@/store/base';
 import type { ID, InvoiceLineItem } from '@/types';
-import { cardsOn } from '../lib/billing';
+import { cardsOn, PROCESSORS, processorOf } from '../lib/billing';
 import { linkLook } from '../lib/linkLook';
 import { goodsOf } from '../lib/made';
 import { cx } from '@/utils';
@@ -106,27 +106,28 @@ const NoCards = () => { const a = useStore((s) => s.account); return <p classNam
 const NotYet = ({ what }: { what: string }) => <p className="rounded-xl bg-surface-sunken px-4 py-3 text-center text-[13px] leading-[18px] text-ink-muted">This {what} wasn't sent yet. The customer can answer once it is.</p>;
 
 /** The card that's already there, and the second it takes. */
-function CardStep({ amount, name, free, onPaid, onBack }: { amount: number; name: string; /** Free days first: what comes after them. */ free?: string; onPaid: () => void; onBack: () => void }) {
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { if (!busy) return; const t = setTimeout(onPaid, 900); return () => clearTimeout(t); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
+function CardStep({ amount, name, free, bank, onPaid, onBack }: { amount: number; name: string; /** What it is when he pays from his bank account, where that's possible. */ bank?: number; /** Free days first: what comes after them. */ free?: string; onPaid: (how: 'card' | 'bank') => void; onBack: () => void }) {
+  const [busy, setBusy] = useState(false), [how, setHow] = useState<'card' | 'bank'>('card'), now = how === 'bank' ? bank ?? amount : amount, way = (on: boolean) => cx('flex w-full items-center gap-3 rounded-xl border-2 p-4 text-left', on ? 'border-brand bg-brand-soft' : 'border-line');
+  useEffect(() => { if (!busy) return; const t = setTimeout(() => onPaid(how), 900); return () => clearTimeout(t); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Page foot={<><Press pay tour="payments.phonePayNow" off={busy} onPress={() => setBusy(true)}>{busy ? 'One moment…' : amount > 0 ? `Pay ${cash(amount)}` : 'Start'}</Press>{!busy && <Press plain tour="payments.phoneBack" onPress={onBack}>Back</Press>}</>}>
+    <Page foot={<><Press pay tour="payments.phonePayNow" off={busy} onPress={() => setBusy(true)}>{busy ? 'One moment…' : now > 0 ? `Pay ${cash(now)}` : 'Start'}</Press>{!busy && <Press plain tour="payments.phoneBack" onPress={onBack}>Back</Press>}</>}>
       <Top />
-      <p className="mt-6 text-sm text-ink-gray">You're paying</p><p className="text-3xl font-semibold leading-10 text-ink">{cash(amount)}</p>{free && <p className="mt-1 text-sm text-ink-muted">{free}</p>}
+      <p className="mt-6 text-sm text-ink-gray">You're paying</p><p className="text-3xl font-semibold leading-10 text-ink">{cash(now)}</p>{free && <p className="mt-1 text-sm text-ink-muted">{free}</p>}
       <p className="mb-2 mt-7 text-sm font-medium text-ink">Pay with</p>
-      <div className="flex items-center gap-3 rounded-xl border-2 border-brand bg-brand-soft p-4"><span className="grid h-9 w-12 place-items-center rounded-md bg-[#101828] text-white"><CreditCard size={18} /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-ink">Card ending in {CARD.last}</p><p className="truncate text-xs text-ink-gray">{name}, until {CARD.until}</p></div><CheckCircle2 size={20} className="text-brand" /></div>
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-gray"><Lock size={12} />The office never sees your card number.</p>
+      <button type="button" aria-pressed={how === 'card'} onClick={() => setHow('card')} className={way(how === 'card')}><span className="grid h-9 w-12 place-items-center rounded-md bg-[#101828] text-white"><CreditCard size={18} /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-ink">Card ending in {CARD.last}</p><p className="truncate text-xs text-ink-gray">{name}, until {CARD.until}</p></div>{how === 'card' && <CheckCircle2 size={20} className="text-brand" />}</button>
+      {bank !== undefined && <button type="button" aria-pressed={how === 'bank'} data-tour="payments.phoneBank" onClick={() => setHow('bank')} className={cx(way(how === 'bank'), 'mt-2.5')}><span className="grid h-9 w-12 place-items-center rounded-md bg-[#101828] text-white"><Landmark size={18} /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium text-ink">Bank account</p><p className="truncate text-xs text-ink-gray">{bank < amount ? `${cash(bank)}, without the processing charge` : 'Straight from checking'}</p></div>{how === 'bank' && <CheckCircle2 size={20} className="text-brand" />}</button>}
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-gray"><Lock size={12} />The office never sees your {how === 'bank' ? 'account' : 'card'} number.</p>
     </Page>
   );
 }
 
 function PayPage({ id }: { id: ID }) {
-  const v = useStore((s) => s.invoices.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), pay = useStore((s) => s.payInvoice), toast = useStore((s) => s.pushToast), can = useStore((s) => cardsOn(s.account)), codes = useStore((s) => s.commerce.link.code), mayStop = useStore((s) => s.commerce.repeats.stop), billFields = useStore((s) => s.billFields), settings = useStore((s) => s.commerce), { takeCoupon, payWithGift, updateInvoice } = useStore.getState(), [card, setCard] = useState(false), [all, setAll] = useState(false), [stop, setStop] = useState(false), [tip, setTip] = useState(0), words = useStore((s) => s.account.billing?.papers?.invoice?.button?.trim() || 'Pay');
+  const v = useStore((s) => s.invoices.find((x) => x.id === id)), contacts = useStore((s) => s.contacts), pay = useStore((s) => s.payInvoice), toast = useStore((s) => s.pushToast), can = useStore((s) => cardsOn(s.account)), codes = useStore((s) => s.commerce.link.code), mayStop = useStore((s) => s.commerce.repeats.stop), billFields = useStore((s) => s.billFields), settings = useStore((s) => s.commerce), bankToo = useStore((s) => processorOf(s.account) === PROCESSORS[0]), { takeCoupon, payWithGift, updateInvoice } = useStore.getState(), [card, setCard] = useState(false), [all, setAll] = useState(false), [stop, setStop] = useState(false), [tip, setTip] = useState(0), words = useStore((s) => s.account.billing?.papers?.invoice?.button?.trim() || 'Pay');
   if (!v) return <Page><Result good={false} title="This invoice isn't there any more" line="Ask the office for a new one." /></Page>;
   const name = nameOf(contacts, v.contactId), plan = partsOf(v), next = plan.find((x) => x.open > 0), whole = dueOf(v), due = all ? whole : nowDue(v), paid = v.status === 'paid', came = cameIn(v);
   if (v.voidAt) return <Page><Top /><Result good={false} title="This invoice was voided" line={`${v.number}, ${day(v.voidAt)}. There's nothing to pay.`} /></Page>;
   const extra = v.tips && tip ? Math.round(v.subtotal * tip) / 100 : 0, fee = paid ? 0 : cardFeeOf(settings, 'invoice', due + extra), feeName = settings.processing?.name.trim() || 'Processing charge';
-  if (card && !paid) return <CardStep amount={due + extra + fee} name={name} onBack={() => setCard(false)} onPaid={() => { pay(v.id, 'card', due + extra + fee, extra, { fee }); setCard(false); setAll(false); toast({ title: 'Payment came in', description: `${name} paid ${cash(due + extra + fee)}${extra ? `, ${cash(extra)} of it a tip` : ''}`, variant: 'success' }); }} />;
+  if (card && !paid) return <CardStep amount={due + extra + fee} bank={bankToo ? due + extra : undefined} name={name} onBack={() => setCard(false)} onPaid={(how) => { const top = how === 'card' ? fee : 0; pay(v.id, how, due + extra + top, extra, { fee: top }); setCard(false); setAll(false); toast({ title: 'Payment came in', description: `${name} paid ${cash(due + extra + top)}${extra ? `, ${cash(extra)} of it a tip` : ''}`, variant: 'success' }); }} />;
   return (
     <Page foot={paid ? undefined : v.status === 'draft' ? <NotYet what="invoice" /> : !can ? <NoCards /> : <Press pay tour="payments.phonePay" onPress={() => setCard(true)}>{words} {cash(due + extra + fee)}</Press>}>
       <Top />

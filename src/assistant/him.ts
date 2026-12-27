@@ -14,6 +14,7 @@ import { player } from '@/shows/play';
 import '@/know'; // what he knows about all of Kleegr, it gives itself to ./cards
 import { answers, asksTrade } from './quick';
 import { Paper } from './paper';
+import { Ear } from './ear';
 import { Server } from './server';
 import { Sounds } from './sounds';
 import type { Line } from './line';
@@ -36,6 +37,8 @@ const NOTE: Record<string, string> = {
 /** These come back by themselves in a moment, the others only when somebody of ours does something: they're looked at once a minute. */
 const SOON = /^(?:voice|net|gone|error|closed|expired|content|connection_lost|remote_hangup)$/, WAITS = [3000, 10_000, 30_000, 60_000];
 const PHOTO = /^(?:asks|phone|shows|putaway)$/, SEES = '[camera] You can see now that somebody stands in front of you. More than that you don\'t see, so never say how anybody looks. Your phone can take a real picture of them, when they want one.';
+/** Words get lost in a hall. He knows when it's one, so that he asks for a name instead of guessing it (Dec 27: the real voice heard Moishy for Malky). */
+const NOISE = '[page] It is loud around you two right now, so a word gets lost easily. A name, a number or a day you aren\u2019t sure of: ask once, only for that one word, \u201cMalky, right?\u201d, before you hand it over. What you heard well you just say back in your sentence, and go on. Never a word about the noise itself.';
 const BYE = /\b(?:bye|good ?bye|see you|(?:gotta|got to|have to|need to|must) (?:go|run)|take care|good night|zei gezunt|a gutn)\b/i;
 const NUDGE = '[page] It has been quiet for a while, and he still stands there. One light sentence, at most ten words, about what stands on the screen right now, or the one thing he told you that bothers him. No new question if your last one is still open. Then wait.';
 const FIRST: Ask[] = [{ text: 'I\u2019m a contractor' }, { text: 'I\u2019m in real estate' }, { text: 'I have a store' }, { text: 'Just show me', says: 'Just show me what you can do' }];
@@ -146,6 +149,7 @@ class Him {
   private tick(): void {
     const t = this.t; if (!t) return; const at = now(), k = this.pace, x = t.times, on = t.line.on; there().klSee?.busy(on && (this.at.is === 'talks' || at - Math.max(x.he, x.you) < 15_000)); const v = t.get(); if (v.state !== this.was || Sounds.playing !== this.sounded) { this.was = v.state; this.sounded = Sounds.playing; if (!this.sounded) this.line = ''; this.draw(); }
     if (!on || this.busy || v.call) { if (!on && !this.busy && this.overAt > 0 && at - this.overAt > (this.goneAt ? 12_000 : 60_000) * k && t.memory.turns.length) this.fresh(); return; }
+    if (this.noisyAt !== this.opened && !t.line.paper && noisy()) { this.noisyAt = this.opened; t.line.know(NOISE); this.log('it is loud here'); }
     const last = Math.max(x.he, x.finger); if (last !== this.stepOf) { this.stepOf = last; this.step = 0; } if (x.busy || t.line.level() > 0.04 || Sounds.playing || there().klStage?.on || document.documentElement.classList.contains('fr-signs')) this.said = at; const quiet = at - Math.max(this.said, x.he, x.you, x.did, x.finger, this.opened);
     if (this.goneAt && quiet > 2500 * k && at - this.goneAt > 4000 * k) { this.over('left'); return; }
     if (x.he && x.you > x.he && BYE.test(this.lastHe()) && quiet > 3000 * k) { this.over('bye'); return; }
@@ -157,6 +161,7 @@ class Him {
     else if (quiet > 22_000 * k && this.step === 1) { this.step = 2; if (this.thinks && !t.line.sleeps && this.firsts < 3 && at - x.finger > 30_000 * k) { this.firsts++; this.log('shows something by itself'); t.shows_(); } }
     else if (quiet > 55_000 * k) this.over('quiet');
   }
+  /** Which line knows already that it's loud. */ private noisyAt = -1;
   private askedFor = 0; private was = ''; private sounded = false; private lastHe() { return [...(this.t?.memory.turns ?? [])].reverse().find((y) => y.who === 'he')?.text ?? ''; }
   /** The talk is over. The line closes, he stays. */
   private over(why: string): void { this.log('over', why); if (why === 'quiet' || why === 'nobody') void Sounds.say('bye'); this.overAt = now(); this.why = this.note = this.line = ''; clearTimeout(this.again); const t = this.t!; t.rest(); if (t.line.paper && this.live) t.line = this.live; this.draw(); }
@@ -191,6 +196,8 @@ class Him {
   }
 }
 /** Was the microphone allowed on this device before? Then nobody is asked. */
+/** Is it so loud that words get lost? The voice in front of him stands less than 15 dB out of what goes on around him. */
+function noisy(): boolean { const h = (globalThis as { klNoise?: ReturnType<typeof Ear.now> }).klNoise ?? Ear.now(); return h.blocks > 150 && h.voice !== undefined && h.floor > -52 && h.voice - h.floor < 15; }
 async function mayHear(): Promise<boolean> { if ((globalThis as { klEar?: unknown }).klEar) return true; try { return (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state === 'granted'; } catch { return false; } }
 export const him = new Him();
 if (typeof window !== 'undefined') Object.assign(window, { klHim: him });

@@ -1,11 +1,12 @@
 /** The rest of what one calendar can: whose turn it is, where it happens, its own hours, Look Busy, its questions, what goes out by itself, and what the customer may change. Parts of CalendarForm.tsx, every one of them does something on the booking page or in the calendar. */
 import { useState } from 'react';
-import { Bell, Mail, MessageCircle, MessageSquare, Plus, Trash2 } from 'lucide-react';
-import { OPEN } from '@/data/hours';
+import { Bell, Mail, MessageCircle, MessageSquare, Plus, Trash2, X } from 'lucide-react';
+import { dayKey, OPEN } from '@/data/hours';
 import { beforeWords, newNote, NOTE_SPOTS, NOTES, notesOf, type NoteKind } from '@/store/calNotes';
 import { kindOf } from '@/store/calendars';
 import { useStore } from '@/store/useStore';
 import { INPUT_CLS, Field } from '@/components/ui/Drawer';
+import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
 import { Switch } from '@/components/contact/ContactDetails';
 import type { Calendar, CalendarNote, Hours, ID, User } from '@/types';
@@ -16,6 +17,18 @@ const HEAD = 'text-sm font-semibold text-ink-strong', NOTE = 'mt-1.5 text-13 tex
 export const Head = ({ id, name, line }: { id: string; name: string; line: string }) => <div id={`cal-${id}`} data-tour={`calendars.form.part.${id}`} className="scroll-mt-14 border-t border-line pt-5 first:border-0 first:pt-0"><h3 className="text-15 font-semibold text-ink">{name}</h3><p className="mt-0.5 text-13 text-ink-gray">{line}</p></div>;
 export const PARTS: [string, string][] = [['details', 'Meeting details'], ['hours', 'Availability'], ['forms', 'Forms & Payments'], ['more', 'Notifications & Additional Options']];
 
+/** Single dates of a class: one more, at its own hour, or none that day. */
+export function Dates({ v, put, starts }: { v: Calendar; put: (p: Partial<Calendar>) => void; starts: number }) {
+  const l = [...(v.dates ?? [])].sort((a, b) => a.day.localeCompare(b.day)), [day, setDay] = useState(''), [time, setTime] = useState(String(starts)), [off, setOff] = useState(false), [open, setOpen] = useState(false), today = dayKey(Date.now());
+  const say = (m: number) => new Date(2026, 0, 5, 0, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return (
+    <div data-tour="calendars.form.dates">
+      {l.map((x) => <p key={x.day} data-id={x.day} className="mt-2 flex h-10 items-center gap-2.5 rounded-lg border border-line px-3 text-sm text-ink"><span className="min-w-0 flex-1">{new Date(`${x.day}T12:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span><span className="text-ink-gray">{x.off ? 'No class' : say(x.at ?? starts)}</span><button type="button" aria-label={`Take out ${x.day}`} onClick={() => put({ dates: l.length > 1 ? l.filter((y) => y !== x) : undefined })} className="text-ink-gray hover:text-bad"><X size={15} /></button></p>)}
+      {open ? <div className="mt-2 space-y-3 rounded-lg border border-line p-3"><div className="grid grid-cols-2 gap-3"><input type="date" aria-label="Date of the override" min={today} value={day} onChange={(e) => setDay(e.target.value)} className={INPUT_CLS} /><SelectField label="Time of the override" className="w-full" value={off ? 'off' : time} options={[{ value: 'off', label: 'No class that day' }, ...[...new Set([...Array.from({ length: 28 }, (_, i) => 480 + i * 30), starts])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: say(m) }))]} onChange={(x) => { setOff(x === 'off'); if (x !== 'off') setTime(x); }} /></div><div className="flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button size="sm" data-tour="calendars.form.dates.save" disabled={!day || day < today} onClick={() => { put({ dates: [...l.filter((x) => x.day !== day), off ? { day, off: true } : { day, at: Number(time) }] }); setOpen(false); setDay(''); }}>Add</Button></div></div>
+        : <button type="button" data-tour="calendars.form.dates.add" onClick={() => setOpen(true)} className="mt-1 inline-flex h-8 items-center gap-1.5 text-sm font-semibold text-brand-link"><Plus size={15} />Add Date Override</button>}
+    </div>
+  );
+}
 /** Evenly, or the higher rank first. */
 export function Turn({ v, put, team }: { v: Calendar; put: Put; team: User[] }) {
   return (

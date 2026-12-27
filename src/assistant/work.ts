@@ -8,6 +8,7 @@ import { AT, tapOf } from '@/shows/taps';
 import { core, isName, loose, nobody, remark, question } from './mean';
 import { bare, findPerson, isHouse, look, mateOf, titled } from './people';
 import { num } from './num';
+import { renamed, swap } from './named';
 import { findTime, offer } from './time';
 import { Problem, type Args, type Command, type Ctx, type Host, type Target } from './types';
 import { mailOf } from '@/data/addresses';
@@ -42,7 +43,7 @@ const WANTS = /^\W*(?:(?:and|so|but|nu|oy|listen|yes|no)[, ]+)*(?!(?:i|we|you|pl
 /** "The third one", said on one of his lists, is a line of THAT list. "A line" alone counted through all the lists there are, and the first one lost its third line (Dec 25, `node scripts/check-lines.mjs`). */
 const lineOf = (name: string, given: Args, path: string, lists: { id: string; many: string }[]) => (/^record\.(delete|change)$/.test(name) && (given.who || given.which) && kindOf(given.what) === 'line' ? lists.find((l) => path.startsWith(`/lists/${l.id}`)) : undefined);
 export class Work {
-  busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; private past: { name: string; did: string; list: ReturnType<typeof changes>; path: string; at: number }[] = []; /** What "take that back" would take back now: when that was, on which page, and whether his own finger did it. */ get stands() { const l = this.past[this.past.length - 1]; return l && { at: l.at, path: l.path, finger: l.name === 'finger' }; } /** The last order that changed nothing: "take that back" doesn't reach for the one before it without a word. */ private missed = false; private host: Host; commands: Map<string, Command>;
+  busy = false; /** What it did last and where that stands, to show it once more. */ last?: { did: string; path: string; point?: Target }; /** Told before each step, for "One step back". */ step?: () => void; /** The page he opened last, and for whom. */ private opened?: { name: string; args: Args; at: number }; private past: { args?: Args; name: string; did: string; list: ReturnType<typeof changes>; path: string; at: number }[] = []; /** What "take that back" would take back now: when that was, on which page, and whether his own finger did it. */ get stands() { const l = this.past[this.past.length - 1]; return l && { at: l.at, path: l.path, finger: l.name === 'finger' }; } /** The last order that changed nothing: "take that back" doesn't reach for the one before it without a word. */ private missed = false; private host: Host; commands: Map<string, Command>;
   constructor(host: Host, commands: Command[]) { this.host = host; this.commands = new Map(commands.map((c) => [c.name, c])); Hand.use(host.root); }
 
   async open(path: string) { path = realPath(path); if (this.host.path() === path) return; this.host.go(path); for (let i = 0; i < 25 && this.host.path() !== path; i++) await wait(16); await wait(120); }
@@ -114,10 +115,11 @@ export class Work {
       if (vague && !seen) { const n = Math.max(0, ...list.map((x) => ('whole' in x || /^(messages|conversations|notifications|runs|calls|activities|toasts)$/.test(x.key) ? 0 : x.was.length + x.gone.length + (x.was.length || x.gone.length ? 0 : x.added.length)))); if (n > Math.max(1, near)) throw new Problem(vague === 'one' ? `Which one? That would be ${n} of them.` : `That's ${n}. All of them?`, vague === 'some' ? all : undefined); }
       for (const x of list) if (!('whole' in x) && x.added.length && (x.key === 'contacts' || x.key === 'users') && !MAKES.test(name) && !name.startsWith('record.')) for (const p of (this.host.store()[x.key] as { id: string; firstName?: string; lastName?: string; name?: string }[]).filter((y) => x.added.includes(y.id))) if (nobody(p)) throw new Problem(x.key === 'users' ? `Who of your people? There's ${this.host.store().users.filter((u) => !x.added.includes(u.id)).slice(0, 5).map((u) => u.name.split(' ')[0]).join(', ')}.` : 'Who do you mean? Say the name.');      // nobody is called "Half"
       if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it
-      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); plan.ran(name, d.did, d.made, list, args); done(); /* the ball shows it */ }
+      if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path, args: given }); built.add(d.made, list); plan.ran(name, d.did, d.made, list, args); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
       read.ids = c.looks && !/open$/.test(name) ? (d.ids ?? justNow()) : [];      // "the second one" is the second he heard
       const unseen = this.host.shown && !name.startsWith('show.') /* he saw every step of it himself */ && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
+      this.opened = c.looks && !gone() ? { name, args: given, at: performance.now() } : undefined;
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', yes: d.yes, ...(d.made ? { made: d.made } : {}), looks: !!c.looks, ...(unseen ? { unseen } : {}) };
     } catch (e) {
@@ -131,12 +133,21 @@ export class Work {
   private here(ids: string[]): number { const l = new Set(ids); if (!l.size) return 0; const all = new Set(Object.values(this.host.store() as unknown as Record<string, unknown>).flatMap((x) => (Array.isArray(x) ? x.map((y: { id?: string }) => y?.id) : []))); this.host.store().lists.forEach((x) => x.rows.forEach((r) => all.add(r.id))); return [...l].filter((x) => all.has(x)).length; }
   /** Something in his Kleegr is really called that: an email named "We come tomorrow". Or it's a tag of his, or stands like that in one of his lists: "nobody asked yet". */
   private called(words: string, whole = false): boolean { const w = words.toLowerCase().trim(), s = this.host.store() as unknown as Record<string, unknown>; return w.length > 3 && !whole && this.host.store().contacts.some((x) => x.tags.some((t) => t.toLowerCase() === w)) || w.length > 3 && !whole && this.host.store().lists.some((l) => l.rows.some((r) => Object.values(r.values ?? {}).some((v) => typeof v === 'string' && v.toLowerCase() === w))) || w.length > 3 && Object.values(s).some((l) => Array.isArray(l) && l.some((x: Record<string, unknown>) => x && typeof x === 'object' && ['name', 'title', 'subject', 'question', 'label', 'q'].some((k) => typeof x[k] === 'string' && (whole ? (x[k] as string).toLowerCase() === w : (x[k] as string).toLowerCase().includes(w))))); }
-  private keep(x: { name: string; did: string; list: ReturnType<typeof changes>; path: string }) { this.missed = false; this.past.push({ ...x, path: this.host.path(), at: performance.now() }); if (this.past.length > 20) this.past.shift(); }
+  private keep(x: { name: string; did: string; list: ReturnType<typeof changes>; path: string; args?: Args }) { this.missed = false; this.past.push({ ...x, path: this.host.path(), at: performance.now() }); if (this.past.length > 20) this.past.shift(); }
   /** What he did with his own finger can be taken back like an order: from the moment it goes down until the page has done it. What came in meanwhile by itself (somebody wrote) isn't his. */
   finger(root: Document | HTMLElement = document) {
     let before: ReturnType<typeof picture> | null = null, path = '', visitor: unknown, t: ReturnType<typeof setTimeout> | undefined; const h = this.host;
     const down = (e: Event) => { if (!e.isTrusted || this.busy || before) return; before = picture(h.store()); path = h.path(); visitor = h.store().visitor; }, up = (e: Event) => { if (!e.isTrusted || !before) return; clearTimeout(t); t = setTimeout(() => { const was = before!; before = null; if (this.busy || h.store().visitor !== visitor) return; const list = own(changes(was, h.store())); if (list.length) this.keep({ name: 'finger', did: told(list, h.store()), list, path }); }, 260); };
     root.addEventListener('pointerdown', down, true); root.addEventListener('pointerup', up, true); root.addEventListener('pointercancel', up, true); return () => { clearTimeout(t); root.removeEventListener('pointerdown', down, true); root.removeEventListener('pointerup', up, true); root.removeEventListener('pointercancel', up, true); };
+  }
+  /** "No, Malky": the order was for the right thing and the wrong one. It goes back, and the same is done for the one he means. undefined = that's not what he said. */
+  async renames(words: string, signal: AbortSignal, still?: () => boolean): Promise<Result | undefined> {
+    const s = this.host.store(), at = performance.now(), l = this.past[this.past.length - 1], o = this.opened, looks = !!o && (!l || o.at > l.at) && at - o.at < 60_000, of = looks ? o : l && at - l.at < 90_000 ? l : undefined; if (!of?.args) return undefined;
+    const n = renamed(words, of.name, of.args, s.contacts, s.users); if (!n) return undefined; const again: { name: string; args: Args }[] = [];
+    // he was put in first, and then he got his appointment: both go back
+    if (looks) again.push({ name: of.name, args: of.args }); else for (let x = this.past[this.past.length - 1]; x?.args && again.length < 4 && at - x.at < 120_000 && Object.values(x.args).some((v) => typeof v === 'string' && v.toLowerCase().includes(n.was.toLowerCase())); x = this.past[this.past.length - 1]) { again.unshift({ name: x.name, args: x.args }); this.back(); }
+    if (!again.length) return undefined; const did: string[] = []; for (const x of again) { const r = await this.run(x.name, swap(x.args, n), signal, still); if (!r.ok) return { ...r, say: r.say && `It isn't for ${n.was} any more. ${r.say}` }; did.push(r.did); }
+    return { ok: true, name: of.name, looks, say: '', did: `${looks ? '' : `Not ${n.was}, ${n.now}. `}${did.join('. ')}` };
   }
   back(): Result {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
@@ -146,7 +157,7 @@ export class Work {
   order(words: string): Order[] | undefined { if (WANTS.test(words)) return undefined; const o = orderOf(words, this.ctx(new AbortController().signal, { before: {}, stop: false, had: false }), { path: this.host.path() }); return o?.every((x) => this.has(x.name)) ? o : undefined; }
   /** Goes there once more and circles it. Nothing is done twice, nobody gets the same text again. */
   async again(): Promise<boolean> { const l = this.last; if (!l || this.busy) return false; await this.open(l.path); return l.point ? Hand.ring(l.point) : true; }
-  forget() { forgetThem(); this.past = []; this.last = undefined; this.missed = false; }
+  forget() { forgetThem(); this.opened = undefined; this.past = []; this.last = undefined; this.missed = false; }
   has(name: string) { return name === 'take.back' || this.commands.has(name); }
   /** The AI sometimes says a command's name a little wrong ("undo", "deal_move", "move.deal"). What's surely meant, or undefined: that one doesn't exist, and nothing about it may be said as done. */
   real(name: string): string | undefined {

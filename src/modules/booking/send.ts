@@ -31,7 +31,7 @@ function address(c: Contact, words: string): void {
 /** An online booking is paid the way the settings of field services say: an invoice with a button, or a card that's kept. */
 function charge(c: Contact, service: Product, jobId?: ID): Sent['invoice'] {
   const { pay } = rulesOf(S()); if (pay.how !== 'online' || !service.price || lookFirst(service)) return undefined; const part = pay.part === 'deposit', sum = part ? Math.round(service.price * pay.percent) / 100 : service.price;
-  const v = S().addInvoice({ contactId: c.id, name: part ? `Deposit, ${service.name}` : service.name, items: [part ? { name: `Deposit, ${service.name}`, unitPrice: sum } : { productId: service.id, name: service.name, unitPrice: sum }], jobId }); S().sendInvoice(v.id); return { id: v.id, number: v.number, total: v.total };
+  const v = S().addInvoice({ contactId: c.id, name: part ? `Deposit, ${service.name}` : service.name, items: [part ? { name: `Deposit, ${service.name}`, unitPrice: sum } : { productId: service.id, name: service.name, unitPrice: sum }], jobId, ...(part && jobId ? { depositOf: jobId } : {}) }); S().sendInvoice(v.id); return { id: v.id, number: v.number, total: v.total };
 }
 
 /** Nothing comes back when somebody else took that time a moment ago. `paid`: he pressed Pay on the page. */

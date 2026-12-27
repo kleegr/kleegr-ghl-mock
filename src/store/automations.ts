@@ -2,6 +2,7 @@ import { due as sequenceDue } from './sequence';
 import { mailingDue } from './mailing';
 import { postsDue } from './posting';
 import { adsDue } from './advertising';
+import { findingDue } from './finding';
 import { eventsDue } from './gatherings';
 import { learningDue } from './learning';
 import { reviewsDue } from './asking';
@@ -250,8 +251,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   }
   /** The job's own invoice, else what he has open, else a new one for what he had done. */
   function billOf(r: Run, c: Contact): Invoice | undefined {
-    const s = get(), jobId = r.ref?.kind === 'job' ? r.ref.id : r.ref?.kind === 'visit' ? s.visits.find((x) => x.id === r.ref!.id)?.jobId : undefined /* the visit is done: the bill is for its job, with everything that was put on it */, job = s.jobs.find((x) => x.id === jobId), his = job && s.invoices.find((x) => x.jobId === job.id && x.status !== 'paid'); if (his) return his; const made = job?.lines.some((l) => l.rate > 0) && s.invoiceJob(job.id); if (made) return made;
-    const open = s.invoices.find((x) => x.contactId === c.id && x.status !== 'paid'); if (open) return open; const what = forWhat(r, c); return what && s.addInvoice({ contactId: c.id, ...what });
+    const s = get(), jobId = r.ref?.kind === 'job' ? r.ref.id : r.ref?.kind === 'visit' ? s.visits.find((x) => x.id === r.ref!.id)?.jobId : undefined /* the visit is done: the bill is for its job, with everything that was put on it */, job = s.jobs.find((x) => x.id === jobId), his = job && s.invoices.find((x) => x.jobId === job.id && x.status !== 'paid' && !x.voidAt && !x.depositOf && !x.jobPart); if (his) return his; const made = job?.lines.some((l) => l.rate > 0) && s.invoiceJob(job.id); if (made) return made;
+    const open = s.invoices.find((x) => x.contactId === c.id && x.status !== 'paid' && !x.voidAt); if (open) return open; const what = forWhat(r, c); return what && s.addInvoice({ contactId: c.id, ...what });
   }
   /** What it's about when there's no invoice and no estimate yet: this job, his deal, or what he asked for. */
   function forWhat(r: Run, c: Contact): { name: string; items: { productId?: ID; name: string; qty?: number; unitPrice: number }[] } | undefined {
@@ -379,6 +380,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     yield* learningDue(get, set, from, to);
     yield* adsDue(get, set, from, to);
     yield* eventsDue(get, set, from, to);
+    yield* findingDue(get, from, to);
     for (const c of s.campaigns) if (c.status === 'scheduled' && c.sendAt && inside(+new Date(c.sendAt))) yield { at: +new Date(c.sendAt), run: () => { get().sendCampaign(c.id); } };
   }
 

@@ -3,7 +3,7 @@
  * really open, how many places a class has left, what a customer pays while he books. The booking page, the
  * window in the calendar, the assistant and the AI all ask here.
  */
-import type { Appointment, Calendar, CalendarKind, CalendarPay, DemoData, ID, User } from '@/types';
+import type { Invoice, Appointment, Calendar, CalendarKind, CalendarPay, DemoData, ID, User } from '@/types';
 import { addDays, at, dayKey, MIN, minuteOf, overRest, startOfDay, weekday } from '@/data/hours';
 import { cardsOn } from '@/modules/payments/lib/billing';
 import { againDays, againWords, titleFor, whereOf, type Again } from './calNotes';
@@ -60,7 +60,7 @@ export const inClass = (d: Pick<D, 'appointments'>, c: Calendar, start: number):
 /** The days it's held, the full ones too. */
 function classDates(d: Pick<D, 'users'>, c: Calendar, from: number, days: number): number[] {
   const out: number[] = [], host = teamOf(d, c)[0], on = classDays(c), long = minutesOf(c) * MIN;
-  for (let i = 0; i <= days; i++) { const day = addDays(from, i), s = at(day, classStart(c)); if (on.includes(new Date(day).getDay()) && !rests(s, s + long) && !host?.daysOff?.includes(dayKey(day))) out.push(s); }
+  for (let i = 0; i <= days; i++) { const day = addDays(from, i), own = c.dates?.find((x) => x.day === dayKey(day)), s = at(day, own?.at ?? classStart(c)); if (!own?.off && (own || on.includes(new Date(day).getDay())) && !rests(s, s + long) && !host?.daysOff?.includes(dayKey(day))) out.push(s); }
   return out;
 }
 
@@ -136,6 +136,8 @@ export interface CalendarSlice {
   /** Books an hour that's open, the way the calendar's kind works, and takes what's due now. Nothing when it isn't open any more. */
   bookOn: (x: NewBooking) => Appointment | undefined;
   /** The same one again and again: all the later ones of it, quietly. How many there are now. */
+  /** Asks for what's left after the deposit: one bill, the deposit is its first part. */
+  billRest: (id: ID) => Invoice | undefined;
   repeatOn: (id: ID, x: Again) => number;
   /** This one, or this and every one after it: cancelled with a reason, or taken out. */
   endSeries: (id: ID, how: 'cancel' | 'delete', all: boolean, why?: string) => void;
@@ -177,6 +179,11 @@ export const calendarSlice = (set: Put, get: Get): CalendarSlice => ({
     const v = get().addInvoice({ contactId: x.contactId, name, items: [{ name, unitPrice: due.part === 'deposit' ? due.now : due.price, ...(due.part === 'full' && x.serviceId ? { productId: x.serviceId } : {}) }], status: 'sent', dueInDays: 0, note: `Paid while booking, for ${when}.${due.left ? ` ${usd(due.left)} is left to pay then.` : ''}`, ...(due.part === 'deposit' ? { tax: null } : {}) });
     set((s) => ({ appointments: s.appointments.map((y) => (y.id === a.id ? { ...y, invoiceId: v.id, ...(due.left ? { left: due.left } : {}) } : y)) }));
     get().payInvoice(v.id, 'card'); return get().appointments.find((y) => y.id === a.id);
+  },
+  /* the deposit he paid while booking grows into the bill for all of it, and he's asked for what's left */
+  billRest: (id) => {
+    const a = get().appointments.find((y) => y.id === id), d = get().invoices.find((v) => v.id === a?.invoiceId); if (!a?.left || !d) return undefined; const name = d.name?.replace(/^Deposit, /, '') ?? a.title, v = get().fromDeposit(d.id, { contactId: a.contactId, name, items: [{ name, unitPrice: Math.round((d.total + a.left) * 100) / 100, productId: a.serviceId }], tax: null, dueInDays: 0 });
+    if (v) { get().sendInvoice(v.id); set((s) => ({ appointments: s.appointments.map((y) => (y.id === id ? { ...y, left: undefined } : y)) })); } return v;
   },
   repeatOn: (id, x) => {
     const a = get().appointments.find((y) => y.id === id); if (!a) return 0; const long = +new Date(a.endTime) - +new Date(a.startTime), u = get().users.find((y) => y.id === a.userId), days = againDays(+new Date(a.startTime), x, (t) => !rests(t, t + long) && !!get().account.hours[new Date(t).getDay()] && !u?.daysOff?.includes(dayKey(t))), series = newId('series'), words = againWords(x);
