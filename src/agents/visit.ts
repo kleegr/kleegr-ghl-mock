@@ -113,7 +113,6 @@ async function sets(): Promise<void> {
   const quiet: Hands = { signal: new AbortController().signal, again: true, notes: visitor.get().notes, go: async () => undefined, point: async () => true, wait: async () => undefined, run: async (name, args) => { const t = talk(); if (!t) return { ok: false, did: '' }; const r = await t.work.run(name, args, new AbortController().signal); return { ok: r.ok, did: r.did || r.say }; } };
   for (const p of waits()) { if (p.way === 'out' && p.id !== 'less') continue; if (p.id === 'less') { visitor.state(p.id, 'stands', 'Only what you need is in your menu.'); continue; } if (/^(?:pipeline|object|automation|form):/.test(p.id)) small.shows(p.id.split(':')[1]); else if (!/^(?:inbox|agent|bill|calendar|form|sees|report)$/.test(p.id)) { const did = await p.do(quiet).catch(() => ''); visitor.state(p.id, did ? 'stands' : 'failed', did); if (!did) continue; } (p.menu ?? [p.page]).forEach(small.add); visitor.state(p.id, 'stands', `${p.name} is in.`); }
 }
-/** What the voice had said before it began: that's over, it doesn't come back afterwards. */ let old = '';
 /** So many headaches he had told when it began or ended last: one more, and it begins again with that one. */ let told = 0, soon: ReturnType<typeof setTimeout> | undefined;
 const aches = () => storiesOf(visitor.get().notes).length;
 const fixes = (): void => { const v = visitor.get(); if (soon || on || aches() <= told || (v.step !== 'talks' && v.step !== 'his') || useFrame.getState().signs) return; soon = setTimeout(() => { soon = undefined; const w = visitor.get(); if (on || aches() <= told || (w.step !== 'talks' && w.step !== 'his')) return; visitor.asks(''); void visit.builds(); }, 700 * pace.k); };
@@ -128,7 +127,7 @@ const steers = (w_: string): void => { const w = w_.replace(/[\u2018\u2019]/g, "
 export const visit = {
   /** It begins, or it goes on. `only`: these pieces, he said yes to one more thing. */
   async builds(only?: string[]): Promise<void> {
-    if (on) { visit.goes(); return; } on = true; clearTimeout(soon); soon = undefined; began = performance.now(); const my = ++turn; told = aches(); old = him.at.line; if (!only) { lays(); if (!comes()) only = waits().map((x) => x.id); }
+    if (on) { visit.goes(); return; } on = true; clearTimeout(soon); soon = undefined; began = performance.now(); const my = ++turn; told = aches(); if (!only) { lays(); if (!comes()) only = waits().map((x) => x.id); }
     if (only) { visitor.step('builds'); for (;;) { const p = waits().find((x) => only.includes(x.id)); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') (p.menu ?? [p.page]).forEach(small.add); const did = await through(my, p.name, p.say, (h) => p.do(h), { reads: p.reads }); if (did === null) return; if (p.way === 'out') (p.menu ?? [p.page]).forEach(small.out); visitor.state(p.id, did ? 'stands' : 'failed', did); } if (my !== turn) return; over('Done. What else do you want to know?', my); return; }
     if (!visitor.get().whole && !seen.size) small.only(['/']); if (!ran) ran = now(); if (!(await plays(my))) return; await sets(); if (my !== turn) return; visitor.whole(); over(useFrame.getState().signs ? '' : 'It\u2019s all yours. Touch it, or ask me anything.', my);
   },
@@ -142,7 +141,6 @@ export const visit = {
   next(v: Pick<ReturnType<typeof visitor.get>, 'step' | 'whole' | 'pieces' | 'demo'>, _seen: boolean): { name: string; does(): void } | null {
     if (v.step === 'talks') return { name: 'Show me', does: () => void visit.builds() }; return v.step === 'his' && comes() ? { name: seen.size ? 'Show me the rest' : 'Show me', does: () => void visit.builds() } : null;
   },
-  /** Said before the demonstration, so not again after it. */ old: (line: string): boolean => !!line && line === old,
   /** He talks, or he presses: it stands still. */
   holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && t && !t.line.paper && performance.now() - t.times.he > 600) t.breaks(); /* he talks: then the voice stops by itself */ } },
   goes(): void { began = performance.now(); const f = wakes; wakes = null; f?.(); },
@@ -153,7 +151,7 @@ export const visit = {
     void (async () => { if ((await through(my, d.title, teamLine(), (h) => last.do(h), { once: true })) === null || my !== turn) return; on = false; visitor.step('his'); void later(); ends('It\u2019s all yours. Ask me anything.', my, 9000); })(); return true;
   },
   /** Somebody new, or he wants none of it. */
-  ends(): void { turn++; on = false; clearTimeout(soon); soon = undefined; told = 0; ctl.abort(); visit.goes(); light.by(null); forgets(); anew(); skips = hurry = false; ran = 0; old = ''; since = -9999; useVisit.setState({ line: '', scene: '', aside: false }); },
+  ends(): void { turn++; on = false; clearTimeout(soon); soon = undefined; told = 0; ctl.abort(); visit.goes(); light.by(null); forgets(); anew(); skips = hurry = false; ran = 0; since = -9999; useVisit.setState({ line: '', scene: '', aside: false }); },
 };
 
 /** Kleegr stands there, always. Only while he signs up, or in his own demonstration, something else stands in its place. */
