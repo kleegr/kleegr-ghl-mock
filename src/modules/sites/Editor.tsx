@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Blend, ChevronDown, CircleCheckBig, Eye, FileSearch, FileText, Files, History, Keyboard, Monitor, MoreHorizontal, PanelTop, Paintbrush, Plus, Save, Send, Smartphone, Sparkles, Tablet, Type, Ungroup } from 'lucide-react';
 import type { ID, PageBlock, PagePopup } from '@/types';
-import { newRow, type Bit, type Row } from '@/data/bits';
+import type { Bit, Row } from '@/data/bits';
 import { useStore } from '@/store/useStore';
 import { useGo } from '@/components/shell/useGo';
 import { useShell } from '@/components/shell/useShell';
@@ -11,7 +11,7 @@ import { cx } from '@/utils';
 import { AREA, copy, dayTime, Dots, Drawer, Field, INPUT, say, Switch } from '../office/kit';
 import { ideas, tellPage } from '@/modules/ai/page';
 import { Builder, Group, Ink, Slide, Steps, useSteps } from '../build/Builder';
-import { FONTS, lettersOf, made, PAGE_PARTS } from '../build/kit';
+import { FONTS, lettersOf, PAGE_PARTS } from '../build/kit';
 import { PicturePick, Shot } from '../build/Shot';
 import { apart, fromRows, toRows } from './build/convert';
 import { KINDS } from './builder';
@@ -19,6 +19,7 @@ import { slugOf } from './LivePage';
 import { pageCtx, SiteView } from './SiteView';
 import { Seo } from './build/Seo';
 import { siteOf } from './build/site';
+import { popStart } from './build/Popup';
 
 const NAMES = Object.fromEntries(KINDS.map((k) => [k.kind, k.label])) as Record<string, string>;
 export function Editor({ id, back, open }: { id: ID; back: () => void; /** Another page of the same website. */ open: (id: ID) => void }) {
@@ -58,7 +59,7 @@ export function Editor({ id, back, open }: { id: ID; back: () => void; /** Anoth
   );
 }
 const SIGN = 'grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-line-strong text-ink-strong hover:bg-surface-sunken', BARE = 'grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken hover:text-ink';
-const popStart = (): Row[] => { const s = useStore.getState(), f = made('form', s); return [newRow(1, [{ ...made('head', s), text: 'Before you go', size: 28, align: 'center' }, { ...made('text', s), text: 'Leave your number, and we call you back today.', align: 'center' }, f], { pad: 26 })]; };
+
 
 /** The settings of a ready section: its words, its picture, its form, its ground. */
 function PartKnobs({ b, set, split, pick, forms, form }: { b: PageBlock; set: (x: Partial<PageBlock>, key?: string) => void; split: () => void; pick: (f: (() => (src: string, name: string) => void)) => void; forms: { id: ID; name: string }[]; form: () => void }) {

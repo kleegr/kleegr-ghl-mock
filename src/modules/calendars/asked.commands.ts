@@ -26,7 +26,7 @@ function hour(c: Ctx, words: string, x: Calendar): { start: number; end: number;
   }
 }
 /** Cities people have customers in, with a number from there. */
-const FAR: [RegExp, string, string, string][] = [[/chicago|illinois/i, 'Chicago', 'IL', '312'], [/los angeles|\bl\.?a\.?\b|california/i, 'Los Angeles', 'CA', '213'], [/denver|colorado/i, 'Denver', 'CO', '303'], [/dallas|houston|texas/i, 'Dallas', 'TX', '214'], [/las vegas|nevada|phoenix/i, 'Las Vegas', 'NV', '702']];
+const FAR: [RegExp, string, string][] = [[/chicago|illinois/i, 'Chicago', '312'], [/los angeles|\bl\.?a\.?\b|california/i, 'Los Angeles', '213'], [/denver|colorado/i, 'Denver', '303'], [/dallas|houston|texas/i, 'Dallas', '214'], [/las vegas|nevada|phoenix/i, 'Las Vegas', '702']];
 
 export const asked: Command[] = [
   { name: 'calendar.look-busy', does: 'hides some of the open hours on the booking page, so that a new business doesn\'t look empty. He still sees all of them. Or shows them all again', needs: { 'percent?': 'how many of 100, 40 when he says nothing', 'which?': 'the calendar', 'off?': 'yes = all open hours show again' }, screen: '/calendars?tab=settings',
@@ -52,7 +52,7 @@ export const asked: Command[] = [
   { name: 'calendar.far', does: 'a customer in another state: he\'s put on the calendar by his office\'s clock, and the text he gets says the hour by his own clock', needs: { 'who?': 'the customer', 'city?': 'Chicago, Los Angeles, Denver, Dallas, Las Vegas', 'when?': 'by the office\'s clock' }, screen: '/calendars',
     async run(a, c) {
       const s = c.store(), known = str(a.who) ? s.contacts.find((x) => fullName(x).toLowerCase().includes(str(a.who).toLowerCase()) && behind(x.phone) > 0) : s.contacts.find((x) => behind(x.phone) > 0 && !x.dnd), at = FAR.find(([re]) => re.test(str(a.city))) ?? FAR[0], p = known && !str(a.city) ? known : c.make(str(a.who) || 'Hershel Roth'), x = forCustomers(s);
-      if (p !== known) c.store().updateContact(p.id, { town: at[1], state: at[2], ...(behind(p.phone) ? {} : { phone: `(${at[3]}) 555-0142` }) }); const now = c.store().contacts.find((y) => y.id === p.id)!, less = behind(now.phone), w = hour(c, str(a.when) || 'tomorrow at 2 pm', x), his = new Date(w.start - less * 6e4);
+      if (p !== known) c.store().updateContact(p.id, { town: at[1], ...(behind(p.phone) ? {} : { phone: `(${at[2]}) 555-0142` }) }); const now = c.store().contacts.find((y) => y.id === p.id)!, less = behind(now.phone), w = hour(c, str(a.when) || 'tomorrow at 2 pm', x), his = new Date(w.start - less * 6e4);
       const v = c.store().addAppointment({ calendarId: x.id, contactId: p.id, title: aboutHim(c.store(), x, p.id), startTime: new Date(w.start).toISOString(), endTime: new Date(w.end).toISOString(), ...(w.userId ? { userId: w.userId } : {}) }); c.store().write(p.id, `Hi ${first(now)}, you're in for ${dayOf(w.start)} at ${clockWords(his)}, your time. ${s.account.name}`, { channel: 'sms', auto: 'Booked, by his own clock' });
       await focus(c, 'appointment', v.id, { text: v.title }); return { did: `${fullName(now)} is in ${now.town || at[1]}. In your calendar it stands ${dayOf(w.start)} at ${clockWords(new Date(w.start))}, and the text he got says ${clockWords(his)}, his time`, point: { id: v.id, text: v.title } };
     } },

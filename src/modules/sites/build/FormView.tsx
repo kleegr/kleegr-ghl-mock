@@ -8,7 +8,7 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { onColor, usd } from '../../office/kit';
 import { Shot } from '../../build/Shot';
-import { keepHalf, keepWho, startOf } from './kept';
+import { keepHalf, keepWho, shutWords, startOf } from './kept';
 import { billOf } from './bill';
 
 /** Stands in the phone field already: the visitor's own number is never asked for. */
@@ -41,6 +41,7 @@ export function FormView({ form, color: usual, small, onSent, preview, send: own
       <button type="button" onClick={again} className="mt-2 text-sm font-medium underline underline-offset-4 opacity-70">Fill it in again</button>
     </div>
   ); }
+  const shut = preview || pick ? '' : shutWords(form); if (shut) return <div className="flex flex-col items-center gap-3 rounded-2xl px-6 py-12 text-center shadow-pop" style={{ ...paper, margin: '0 auto' }} data-tour="form.shut"><p className="text-xl font-semibold">{form.name}</p><p className="max-w-[340px] text-[15px] leading-6 opacity-75">{shut}</p></div>;
   const chosen = (on: boolean) => (on ? { background: color, borderColor: color, color: onColor(color), borderRadius: round } : { ...st });
   return (
     <form data-tour="form.fill" data-id={form.id} noValidate onSubmit={(e) => { e.preventDefault(); go(); }} className={frame} style={{ ...paper, margin: L.width ? '0 auto' : undefined }}>

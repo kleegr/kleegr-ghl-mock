@@ -3,12 +3,18 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import type { SitePage } from '@/types';
 import { out } from '@/canvas/home';
+import { newRow, type Row } from '@/data/bits';
+import { useStore } from '@/store/useStore';
+import { made } from '../../build/kit';
 import { Rows, type Ctx } from '../../build/show';
 
-/** `box`: what scrolls. Comes once for every time the page is opened. */
-export function usePopup(page: SitePage | undefined, box: React.RefObject<HTMLElement>) {
+/** What stands in a new one: two lines and a form. */
+export const popStart = (title = 'Before you go', text = 'Leave your number, and we call you back today.'): Row[] => { const s = useStore.getState(); return [newRow(1, [{ ...made('head', s), text: title, size: 28, align: 'center' }, { ...made('text', s), text, align: 'center' }, made('form', s)], { pad: 26 })]; };
+
+/** `box`: what scrolls. Comes once for every time the page is opened. `now`: somebody wants to see it, it's there at once. */
+export function usePopup(page: SitePage | undefined, box: React.RefObject<HTMLElement>, now = false) {
   const [open, setOpen] = useState(false), done = useRef(false), p = page?.popup, id = page?.id;
-  useEffect(() => { done.current = false; setOpen(false); }, [id]);
+  useEffect(() => { done.current = now; setOpen(now && !!p?.rows.length); }, [id, now]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!p?.on || !p.rows.length || p.when === 'button') return; const show = () => { if (!done.current) { done.current = true; setOpen(true); } }, e = box.current;
     if (p.when === 'after') { const t = setTimeout(show, p.n * 1000); return () => clearTimeout(t); }
