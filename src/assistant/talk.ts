@@ -1,4 +1,5 @@
 import { written } from './written';
+import { explains } from './stands';
 import { answersIt } from './asked';
 import { one } from '@/one';
 import { wish } from '@/agents/builder/wish';
@@ -549,7 +550,7 @@ export class Talk {
   private sees_(): void {
     this.pageAt = 0; if (this.work.busy) { this.after('page', 300, () => this.sees_()); return; } const m = this.mark; this.mark = null; if (!this.line.on) return; const store = this.host.store(), did = m ? hisDoing(changes(m.before, store), store) : [], place = this.where(), new_ = place !== this.seen; if (!new_ && !did.length) return; this.seen = place;
     const what = `${m?.pressed.length ? `He pressed ${m.pressed.slice(-3).map((x) => `"${x.slice(0, 40)}"`).join(', then ')} himself. ` : ''}${did.length ? `By that he did: ${did.join('; ')}. ` : ''}`, l = this.memory.turns, end = l[l.length - 1], text = `${what}Open now: ${place.split('\n').slice(0, 2).join(' ').slice(0, 200)}`;
-    if (end?.who === 'screen' && /^He pressed /.test(end.text) && !did.length) end.text = text; else l.push({ who: 'screen', text }); this.line.know(`[screen] ${what}Open in front of him now: ${place.slice(0, 420)}\nOnly so that you know it. Not a word about it unless he asks.`);
+    if (end?.who === 'screen' && /^He pressed /.test(end.text) && !did.length) end.text = text; else l.push({ who: 'screen', text }); this.line.know(`[screen] ${what}Open in front of him now: ${place.slice(0, 420)}${one && new_ ? `\nIf he asks what this is or what he needs it for, in your own words, two short sentences: "${explains()}"` : ''}\nOnly so that you know it. Not a word about it unless he asks.`);
   }
   /** His finger is on Kleegr, so it's his: what was being done stops in the middle, the voice too, and nothing moves until he's done. Then it goes on from what he did. */
   touched(on = '', down = false): void {
