@@ -1,83 +1,78 @@
 /**
- * ACT 0, NOBODY THERE (demo-system/ACT0.md). Chaim, Dec 27: "By default, when no one is interacting with the AI agent, we should have something interesting running on the main screen", "The light looks
- * around and calls people over", and at 1:22 AM: "Can't be too overwhelmed. It has to be something that makes it more impressive: how smart he is".
- * So: calm, one thing at a time. It looks around, says one short line, and then ONE real moment out of a real business, always the same way: something big and simple, the light understands it, and it stands
- * in the real Kleegr. A store with four locations, a construction company, a bill nobody wrote. What moves: scene.ts. Somebody comes: ends(), all of it flies into the light, and it says hello.
+ * NOBODY THERE: KLEEGR SHOWS ITSELF (demo-system/ONE.md, step 1). Chaim, Dec 27, 9:02 AM: "it should play like a demo, a regular outside demo, demonstrating everything", and at 8:58: "It's too much, it's too busy."
+ * So: the real Kleegr, whole and calm, one moment after the other, without a sound. Always the same way: the page stands there, the glass goes close to the one part that's meant, one thing happens on it,
+ * and one short line says what it was. Nothing is drawn over it, nothing flies. One customer goes through all of it, from his first message to his stars, and at the end the whole business stands on one page.
+ * The first touch or word: ends(). The line goes, what he pressed is pressed, the page goes back to its whole size and is his. How the glass moves: glide.ts. The frame and the line: pane.ts. Who comes: guest.ts.
  */
+import type { Part } from '@/assistant/plan';
 import type { Act, Ctx, Stop } from '@/director/types';
-import { answered, bills, DAYS, gone, JOBS, FORGOTTEN, lands, letters, NOTES, TRADES, week, type Letter } from './notes';
-import { light } from '@/light';
-import { Own } from './Own';
-import { scene, useIdle, type Side } from './scene';
+import { useStore } from '@/store/useStore';
+import { near as mark, useNear } from '@/canvas/near';
+import { usePost } from '@/modules/marketing/Social';
+import { upOf } from '../build/up';
+import { all, bare, counts, empty, glow, grow, one, rise, there, veil } from '../build/raise';
+import { answers, billed, boardOf, carded, comes, lands, letGo, moved, moves, pays, quietly, hangsUp, picksUp, rings, saysYes, sends, talkOf, thanks, types } from '../tour/her';
+import { glide, type Close } from './glide';
+import { anew, guest, keeps } from './guest';
+import { pane } from './pane';
 
-const round = (c: Ctx) => (typeof c.keep.round === 'number' ? c.keep.round : 0);
-/** The drawing stands there, and knows where everything is. */
-const stands = async (c: Ctx) => { for (let i = 0; i < 60 && !scene.root; i++) await c.wait(16); scene.measures(); };
-const mail = (c: Ctx): Letter[] => (c.keep.mail as Letter[] | undefined) ?? [], left = { x: -1.1, y: 0.08 }, right = { x: 1.1, y: 0.08 }, you = { x: 0, y: 0.05 };
-/** Kleegr stands there, and that thing on it. */
-const there = async (c: Ctx, f: () => boolean) => { for (let i = 0; i < 50 && scene.root && !f(); i++) await c.wait(25); await c.wait(160); };
-const seen = (id: string) => !!document.querySelector?.(`[data-shell] main [data-id="${id}"]`);
-/** The calendar opens with one day on this glass. The story is a week. */
-const asWeek = async (c: Ctx) => { const box = () => document.querySelector?.('[data-shell] main [data-tour="calendars.viewToggle"]'), now = box()?.querySelector('button'); if (!now || /week/i.test(now.textContent ?? '')) return; now.click(); await c.wait(70); [...(box()?.querySelectorAll('button') ?? [])].find((x) => /^Week view/.test(x.textContent ?? ''))?.click(); await c.wait(120); };
-/** It goes to its place at the left, under Kleegr. */
-const aside = () => { scene.is('rest'); scene.goes(scene.beside, 8, 0.8); };
+const S = useStore.getState, MAIN = '[data-shell] main', id = (x?: string) => (x ? one(`${MAIN} [data-id="${x}"]`) : undefined);
+/** It stands on the page. */
+const stands = async (c: Ctx, f: () => unknown) => { for (let i = 0; i < 60 && !f(); i++) await c.wait(40); return !!f(); };
+/** On a phone's list or a long page: the part that's meant is inside of its own box first. */
+const near = (e: Element | null | undefined) => { e?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); return e; };
+/** The words of a message, where they stand in the talk. */
+const says = (w: string) => all(`${MAIN} [data-tour="conversations.thread"] [data-id]`).reverse().find((e) => (e.textContent ?? '').includes(w.slice(0, 28)));
 
-/** Only the light. It looks at whoever goes by, and else to the left and to the right. */
-const call = (n: number, a: string, b: string): Stop => ({ id: `call${n}`, name: 'Come here', view: 'light', least: 0, async do(c) {
-  await stands(c); scene.clears(); gone(); const y = scene.mid; scene.is('rest'); scene.goes({ x: 540, y, r: 270 }, 6, 0.8); scene.looks(left, true); await c.wait(1500); scene.looks(right, true); scene.goes({ x: 565 }, 6, 0.8); await c.wait(1500); scene.looks(null, true); scene.goes({ x: 540 }, 6, 0.8); await c.wait(1200);
-  scene.looks(you, true); scene.say(a); scene.goes({ y: y + 30, r: 330 }, 9, 0.6); await c.wait(1900); scene.say(b); scene.goes({ r: 350 }, 9, 0.6); await c.wait(1900);
+interface Moment { id: string; /** One short line, 26 letters at most: it stands in one row. */ line: string; page: string | ((c: Ctx) => string); /** Behind the white, before one sees the page. */ before?(c: Ctx): void; /** The page is all there. */ up(c: Ctx): unknown; /** Close to what, and what happens there. */ goes(c: Ctx): Promise<void>; /** How long one sees the whole page first, and the end of it (ms). */ whole?: number; stays?: number }
+const moment = (m: Moment, first = false): Stop => ({ id: m.id, name: m.line, view: 'kleegr', least: 0, async do(c) {
+  pane.covers(true); await c.wait(first && !c.keep.round ? 60 : 300); bare(); mark.hold(6e4); /* no mark on what changes: the glass goes there itself */ if (first) { anew(c); c.keep.round = Number(c.keep.round ?? 0) + 1; } guest(c); m.before?.(c); await c.go(typeof m.page === 'function' ? m.page(c) : m.page); pane.says(m.line); glide.whole();
+  await stands(c, () => m.up(c)); await c.wait(180); pane.covers(false); await c.wait(m.whole ?? 1100); await m.goes(c); await c.wait(m.stays ?? 2400);
 } });
-/** After it: one line, then quiet. */
-const after = (n: number, a: string, b: string): Stop => ({ id: `after${n}`, name: 'Did you see that?', view: 'light', least: 0, async do(c) {
-  await stands(c); const y = scene.mid; scene.clears(); scene.goes({ x: 540, y, r: 310 }, 8, 0.65); await c.wait(420); gone(); scene.say(a); scene.looks(you, true); await c.wait(2100); scene.looks(left, true); await c.wait(900); scene.looks(right, true); await c.wait(900);
-  scene.looks(you, true); scene.say(b); scene.goes({ r: 270 }, 7, 0.8); await c.wait(2200); scene.say(''); scene.looks(null, true); c.keep.round = round(c) + 1; await c.wait(2600);
-} });
+const close = async (c: Ctx, what: (Element | null | undefined)[], o?: Close) => { near(what[0]); glide.to(what, o); await c.wait((o?.ms ?? 1300) + 150); };
+const row = (c: Ctx) => id(talkOf(guest(c).id)), thread = () => one(`${MAIN} [data-tour="conversations.thread"]`), list = () => one(`${MAIN} [data-tour="conversations.list"]`);
 
-// ── 1. A store with four locations: six people, six ways, one inbox, and every one has his answer ──
-const PLACES: [number, number, number, Side][] = [[400, 0.05, -2, 'l'], [660, 0.21, 2, 'r'], [290, 0.42, -2, 'l'], [790, 0.58, 2, 'r'], [345, 0.76, 2, 'l'], [640, 0.92, -2, 'r']];
-const inbox: Stop = { id: 'inbox', name: 'Where\u2019s my order?', view: 'light', least: 0, async do(c) {
-  await stands(c); scene.clears(); const y = scene.y(0.47); c.keep.mail = letters(round(c)); scene.goes({ x: 540, y, r: 235 }, 8, 0.75); scene.say('Four stores.\nOne morning.', { most: 160 }); await c.wait(1500);
-  for (let i = 0; i < NOTES.length; i++) { const [x, f, rot, side] = PLACES[i]; scene.comes(NOTES[i].key, { x, y: scene.y(f), rot, s: 0.92 }, side, true); scene.looks(NOTES[i].key); await c.wait(860 - i * 45); }
-  await c.wait(900); scene.looks(you); scene.say('Watch this.', { most: 190 }); await c.wait(1250);
-  scene.goes({ r: 190 }, 7, 0.8); await c.wait(260); scene.sucks(); await c.wait(1650); scene.looks({ x: 0, y: 0.2 }); await c.wait(450);
-  // and out: every one lands in the same inbox
-  const l = mail(c); scene.goes({ x: 540, y: scene.sign - 200, r: 250 }, 9, 0.75); scene.opens(); scene.looks({ x: 0, y: -1.4 }); scene.say('One inbox.', { most: 188 }); await c.wait(620);
-  for (let i = 0; i < NOTES.length; i++) { const x = l[i]; scene.blows(NOTES[i].key, scene.first, () => { if (x) useIdle.setState((s) => ({ rows: [{ ...x.row, talk: { ...x.talk, lastMessageAt: new Date().toISOString() } }, ...s.rows] })); }); scene.goes({ r: 250 - i * 16 }, 9, 0.7); await c.wait(430); }
-  await c.wait(200); lands(l); useIdle.setState({ chosen: l[NOTES.length - 1]?.talk.id ?? null }); c.store().setFocus('conversation', l[NOTES.length - 1]?.talk.id ?? ''); scene.hides(true); await c.wait(150);
-} };
-const all: Stop = { id: 'all', name: 'Every one has his answer', view: 'kleegr', page: '/conversations', least: 0, async do(c) {
-  await stands(c); await there(c, () => !!scene.inbox()); scene.say(''); aside(); scene.back(); await c.wait(900); scene.looks({ x: 0.3, y: -1.6 }); scene.say('And every one\nhas his answer.', { low: true }); await c.wait(700);
-  for (const x of mail(c)) { answered(x); await c.wait(520); } await c.wait(2100);
-} };
+/** The call, where it stands on the page. */
+const box = () => one(`${MAIN} [data-live=call]`) ?? one('[data-shell] [data-tour="call.card"]');
 
-// ── 2. A construction company: one text, and it understands what hangs on it ──
-const text: Stop = { id: 'text', name: 'One text', view: 'light', least: 0, async do(c) {
-  await stands(c); scene.clears(); scene.say('One text.', { most: 200 }); scene.goes({ x: 540, y: scene.y(0.62), r: 270 }, 8, 0.75); await c.wait(700); scene.comes('text', { x: 540, y: scene.y(0.1), rot: -2, s: 1 }, 'r'); scene.looks('text'); await c.wait(700); scene.looks({ x: -0.9, y: -1.5 }); await c.wait(550); scene.looks({ x: 0.9, y: -1.5 }); await c.wait(900);
-  scene.sucks(); await c.wait(950); scene.say('It understands.', { most: 150 }); scene.is('thinks'); await c.wait(1700); scene.is('rest');
-  // the four that hang on each other, as they stood
-  scene.say('Everything moves\none day.', { most: 132 }); scene.goes({ x: 540, y: scene.sign - 150, r: 140 }, 8, 0.75); await c.wait(300); const y = (i: number) => scene.y(0.06 + i * 0.185);
-  for (let i = 0; i < TRADES.length; i++) { scene.turnsTo(TRADES[i].key, 'day', DAYS[i]); scene.comes(TRADES[i].key, { x: 540, y: y(i) }, 'light'); scene.looks(TRADES[i].key); await c.wait(330); } await c.wait(700);
-  for (let i = TRADES.length - 1; i >= 0; i--) { scene.looks(TRADES[i].key); scene.turns(TRADES[i].key, 'day', DAYS[i + 1]); await c.wait(520); }
-  await c.wait(300); scene.say('And everybody\nis told.', { most: 150 }); for (const t of TRADES) { scene.looks(t.key); scene.flag(t.key, 'told'); await c.wait(380); } week(1); scene.hides(true); await c.wait(700);
-} };
-const site: Stop = { id: 'site', name: 'The whole week moved', view: 'kleegr', page: '/calendars', least: 0, async do(c) {
-  await stands(c); await there(c, () => !!document.querySelector?.('[data-shell] main [data-tour="calendars.viewToggle"]')); await asWeek(c); await there(c, () => seen(`idle_${TRADES[0].key}`)); scene.say(''); scene.bares(); light.point(null); aside(); for (const t of TRADES) { scene.lands(t.key, `idle_${t.key}`); await c.wait(170); } await c.wait(700); light.point(document.querySelector?.(`[data-shell] main [data-id="idle_${TRADES[TRADES.length - 1].key}"]`) ?? null); scene.looks({ x: 0.4, y: -1.6 }); scene.say('Nobody called\nanybody.', { low: true }); await c.wait(3400);
-} };
+// ── what customers write, and who answers ──
+const inbox: Moment = { id: 'inbox', line: 'Every message in one inbox', page: '/conversations', up: list,
+  async goes(c) { const k = guest(c); comes(k, 'call'); S().setFocus('conversation', k.id); await stands(c, () => row(c)); await close(c, [list(), thread()], { high: 0.5 }); glow(row(c)!); await c.wait(900);
+    for (const x of ['sms', 'whatsapp', 'email'] as const) { comes(k, x); await c.wait(80); const e = row(c); if (e) glow(e, 0, '109 61 245', 900); await c.wait(1250); } } };
+const phone: Moment = { id: 'phone', line: 'It picks up when you can\u2019t', page: '/conversations', up: list,
+  async goes(c) { const k = guest(c); rings(k); await c.wait(500); await close(c, [box()], { most: 2 }); await c.wait(900); picksUp(k); await c.wait(3200); hangsUp(); } };
+const answer: Moment = { id: 'answer', line: 'It answers day and night', page: '/conversations', whole: 500, before(c) { S().setFocus('conversation', guest(c).id); }, up: thread,
+  async goes(c) { const k = guest(c); await close(c, [thread()], { high: 0.42, low: true }); types(k, true); await c.wait(300); types(k, false); answers(k); await c.wait(90); const a = says(k.way.smart); if (a) { near(a); glow(a); } await c.wait(2600); types(k, true); await c.wait(1300); saysYes(k); await c.wait(90); near(says(k.way.yes)); } };
 
-// ── 3. The bill nobody wrote ──
-const jobs: Stop = { id: 'jobs', name: 'Eight jobs done', view: 'light', least: 0, async do(c) {
-  await stands(c); scene.clears(); scene.say('Eight jobs done.', { most: 150 }); scene.goes({ x: 540, y: scene.sign - 190, r: 170 }, 8, 0.75); await c.wait(400);
-  for (let i = 0; i < JOBS.length; i++) { scene.comes(`j${i}`, { x: i % 2 ? 802 : 278, y: scene.y(0.06 + Math.floor(i / 2) * 0.16) }, 'light'); await c.wait(120); } await c.wait(700);
-  scene.say('All billed?', { most: 180 }); for (let i = 0; i <= FORGOTTEN; i++) { scene.looks(`j${i}`); await c.wait(330); } await c.wait(500); scene.say('Wait.', { most: 230 }); scene.goes({ r: 200 }, 10, 0.5); await c.wait(1000);
-  for (let i = 0; i < JOBS.length; i++) if (i !== FORGOTTEN) scene.moves(`j${i}`, { x: i % 2 ? 1500 : -420 }); scene.moves(`j${FORGOTTEN}`, { x: 540, y: scene.y(0.32), s: 1.3 }); await c.wait(430); scene.puts('bill', { x: 540, y: scene.y(0.32) }, `j${FORGOTTEN}`); scene.looks('bill'); scene.say('It found one.', { most: 165 }); await c.wait(2100);
-  scene.turns('bill', 'is', 'Billed'); scene.flag('bill', 'sent'); scene.say('And sent the bill.', { most: 125 }); bills(false); await c.wait(1400);
-} };
-const paid: Stop = { id: 'paid', name: 'Paid', view: 'kleegr', page: '/payments?tab=invoices', least: 0, async do(c) {
-  await stands(c); await there(c, () => seen('idle_bill')); scene.say(''); aside(); scene.lands('bill', 'idle_bill'); await c.wait(1100); scene.looks({ x: 0.4, y: -1.6 }); scene.say('Two hours later:', { low: true }); await c.wait(1300); bills(true); scene.is('greets'); scene.say('Paid. $18,400.\nYou\u2019re welcome.', { low: true }); await c.wait(3300);
-} };
+// ── the work ──
+const week: Moment = { id: 'week', line: 'The week fills itself up', page: '/calendars', whole: 300, before(c) { lands(guest(c)); veil('days'); }, up: () => one(`${MAIN} [data-tour="calendars.weekView"]`),
+  async goes(c) { const its = guest(c).visit, l = all(`${MAIN} [data-tour="calendars.appointmentChip"]`), rest = l.filter((e) => e.dataset.id !== its); rest.forEach((e, i) => { there(e); if (i < 30) rise(e, i * 85, 14); }); await c.wait(Math.min(30, rest.length) * 85 + 500); const e = id(its); if (!e) return; near(e); await close(c, [e], { most: 1.9 }); there(e); grow(e, 0, { from: 0.8 }); glow(e, 120); } };
+const board: Moment = { id: 'board', line: 'Every job on one board', page: '/opportunities', before(c) { const b = boardOf(guest(c)); if (b) S().setBoard({ pipeline: b.id, words: '', table: false }); }, up: () => all(`${MAIN} [data-tour="opportunities.stageColumn"]`).length > 1,
+  async goes(c) { const k = guest(c), cols = () => all(`${MAIN} [data-tour="opportunities.stageColumn"]`), card = carded(k); await stands(c, () => id(card)); await close(c, cols().slice(0, 2), { high: 0.5 }); const e = id(card); if (e) glow(e); await c.wait(1500);
+    for (const n of moves(k)) { moved(k, n); await c.wait(90); const f = id(card), l = cols(), at = l.findIndex((x) => f && x.contains(f)); if (f) { near(f); rise(f, 0, 18); glow(f); if (at > 1) glide.to([l[at - 1], l[at]], { high: 0.5 }); } await c.wait(2100); } } };
+const team: Moment = { id: 'team', line: 'Everybody knows where to go', page: '/field-services/schedule', whole: 1500, up: () => all(`${MAIN} [data-tour="field.visit"]`).length > 0,
+  async goes(c) { const l = all(`${MAIN} [data-tour="field.visit"]`), mine = l.map((e) => ({ e, v: S().visits.find((v) => v.id === e.dataset.id) })).filter((x) => x.v?.status === 'pending'), top = one(`${MAIN} [data-tour="field.visit"]`)?.closest('[data-tour="field.board"]') ?? l[0]?.parentElement?.parentElement?.parentElement; await close(c, [top ?? l[0]], { most: 1.8, high: 0.6, wide: 0.72 });
+    for (const x of mine.slice(0, 2)) { quietly(() => S().setVisitStatus(x.v!.id, 'onway')); await c.wait(90); const e = id(x.v!.id); if (e) glow(e); await c.wait(1300); } } };
 
-export const act: Act = { id: 'idle', title: 'Nobody there', loop: true, Own, stops: () => [
-  call(1, 'Psst.', 'You. Yes, you.'), inbox, all, after(1, 'Did you see that?', 'I\u2019ll do it again.'),
-  call(2, 'You look like\na boss.', 'Watch this.'), text, site, after(2, 'One text.', 'I\u2019m just saying.'),
-  call(3, 'I found\nsomething.', 'Come, look.'), jobs, paid, after(3, 'I\u2019m here until six.', 'Come say hello.'),
-], ends() { scene.leaves(); gone(); } };
+// ── by itself ──
+const RULE = 'estimate.accepted', rule = () => { const l = S().workflows.filter((w) => w.status === 'published'); return l.find((w) => w.triggers?.some((t) => t.kind === RULE)) ?? [...l].sort((a, b) => (b.steps?.length ?? 0) - (a.steps?.length ?? 0))[0]; };
+const alone: Moment = { id: 'alone', line: 'The rest runs by itself', whole: 0, stays: 1200, page: (c) => { const w = rule(); if (!w) return '/automations'; const up = upOf({ kind: 'automation', from: w.id, words: [], name: w.name } as unknown as Part); c.keep.up = up; return up?.opens(c) ?? `/automations/workflow/${w.id}`; }, up: () => all(`${MAIN} [data-tour="automations.actionNode"]`).length > 0,
+  async goes(c) { const up = c.keep.up as ReturnType<typeof upOf>; if (!up) return; glide.to([one(`${MAIN} [data-tour="automations.canvas"]`)], { most: 1.25, high: 0.8 }); await up.ends(c); } };
+// ── the money ──
+const paid: Moment = { id: 'paid', line: 'Sent today. Paid today.', page: '/payments', before(c) { const k = guest(c); sends(k); S().setFocus('invoice', billed(k)); }, up: () => one(`${MAIN} [data-tour="payments.invoiceDetail"]`),
+  async goes(c) { const k = guest(c), bill = one(`${MAIN} [data-tour="payments.paperSheet"]`) ?? one(`${MAIN} [data-tour="payments.invoiceDetail"]`); await close(c, [bill], { most: 1.7, high: 0.8 }); await c.wait(1300); pays(k); await c.wait(120); } };
+const stars: Moment = { id: 'stars', line: 'Good reviews come in', page: '/reputation?tab=reviews', up: () => one(`${MAIN} [data-tour="reputation.reviews"]`) ?? one(`${MAIN} article[data-id]`),
+  async goes(c) { const k = guest(c), r = thanks(k); await stands(c, () => id(r)); await close(c, [id(r)], { most: 2, wide: 0.66 }); const e = id(r); if (e) glow(e, 0, '245 166 35'); await c.wait(1800); S().answerReview(r, 'Thank you, Brian! See you at the next building.'); } };
+
+const post: Moment = { id: 'post', line: 'One post goes everywhere', page: '/marketing/email?tab=social', whole: 900, before() { usePost.setState({ at: { text: 'Twelve apartments on Ridge Road have new heating today. One week, and nobody was cold. Need it in your building? Write to us.', picture: 'New boiler', to: ['instagram', 'facebook', 'google'], kind: 'post' } }); }, up: () => one(`${MAIN} [data-tour="social.editor"]`), stays: 3200,
+  async goes(c) { await close(c, [one(`${MAIN} [data-tour="social.look"]`) ?? one(`${MAIN} [data-tour="social.editor"]`)], { most: 1.9 }); } };
+
+// ── all of it ──
+const numbers: Moment = { id: 'numbers', line: 'Your whole business in one place', page: '/', whole: 200, before() { veil('numbers'); }, up: () => all(`${MAIN} section[data-widget]`).length > 1, stays: 3800,
+  async goes(c) { const l = all(`${MAIN} section[data-widget]`), big = (e: HTMLElement) => all('p', e).find((x) => /text-\[(?:28|30|32)px\]/.test(x.className)); l.forEach((e) => empty(big(e))); l.forEach((e, i) => { there(e); if (i > 14) return; grow(e, i * 170, { y: 0, from: 0.92 }); counts(big(e), 1100, i * 170 + 120); }); await c.wait(Math.min(14, l.length) * 170 + 900); } };
+
+const ALL = [phone, inbox, answer, week, board, team, alone, paid, stars, post, numbers];
+export const act: Act = { id: 'idle', title: 'Nobody there', loop: true,
+  begins(c) { keeps(); delete c.keep.round; pane.on(); pane.says(''); pane.covers(true); glide.whole(); }, stops: () => ALL.map((m, i) => moment(m, !i)),
+  /** Somebody is there, in the middle of it: what stands on the page stays, it's his now. */
+  ends() { letGo(); bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); pane.goes(); glide.leaves(typeof event === 'object' && event?.type === 'pointerdown', pane.off); } };

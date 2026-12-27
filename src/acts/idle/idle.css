@@ -1,23 +1,11 @@
-/* ACT 0 (scene.ts moves all of it). Units: 1080 is the whole width of the glass. Light and clean: a white room, big words, messages in the colours of where they come from */
-.i0{position:absolute;inset:0;overflow:hidden;overflow:clip;pointer-events:none!important;color:#26215c;contain:layout style}.i0 *{pointer-events:none!important;scrollbar-width:none}.i0 ::-webkit-scrollbar{width:0;height:0}
-.l6-own.i0-over{z-index:2147482565}
-.i0-cover{position:absolute;left:0;right:0;background:#fff;opacity:0;visibility:hidden}.i0-cover[data-on]{opacity:1;visibility:visible}
-/* one of the many. As big as it's seen: made smaller, never bigger, so its letters stay sharp */
-.i0-note{position:absolute;left:0;top:0;display:flex;align-items:center;gap:26px;padding:30px 52px 30px 34px;border-radius:64px 64px 64px 18px;white-space:nowrap;background:var(--c);color:#fff;font:750 66px/84px var(--k-big);letter-spacing:-.03em;box-shadow:0 26px 60px -22px var(--c);opacity:0;will-change:transform,opacity}
-.i0-note[data-right]{border-radius:64px 64px 18px 64px}.i0-note i{display:grid;place-items:center;flex:none;width:96px;height:96px;border-radius:50%;background:#fff;color:var(--c)}.i0-note svg{width:54px;height:54px;stroke-width:2.3}
-.i0-wave{display:flex;align-items:center;gap:9px;height:84px}.i0-wave b{width:10px;border-radius:5px;background:currentColor}
-/* a day of a job, a finished job, a bill: white, what counts on it in colour */
-.i0-card{padding:0 44px 0 0;gap:0;border-radius:44px!important;background:#fff;color:#26215c;box-shadow:0 0 0 3px rgb(109 61 245/.14),0 30px 60px -28px rgb(60 30 150/.4);width:900px;height:158px;overflow:hidden;overflow:clip}
-.i0-card>u{display:grid;place-items:center;flex:none;width:232px;height:100%;margin-right:40px;background:var(--c);color:#fff;text-decoration:none;letter-spacing:0;font-weight:800}.i0-card>span{flex:1}.i0-card [data-w]{display:inline-block}
-.i0-card>em{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:#12a150;color:#fff;font-style:normal;opacity:0;transform:scale(.3);transition:transform .36s cubic-bezier(.2,1.6,.4,1),opacity .16s}.i0-card>em svg{width:50px;height:50px;stroke-width:3.2}.i0-card[data-is=told]>em{opacity:1;transform:none}
-.i0-job{gap:22px;width:478px;height:104px;padding:0 26px;border-radius:52px!important;background:#fff;color:#26215c;font-size:44px;line-height:60px;box-shadow:0 0 0 3px rgb(109 61 245/.14)}.i0-job>em{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:#12a150;color:#fff}.i0-job>em svg{width:34px;height:34px;stroke-width:3.4}.i0-job[data-not]>em{background:#fff;box-shadow:inset 0 0 0 5px #e23d4f}.i0-job[data-not]>em svg{display:none}
-.i0-bill{flex-direction:column;align-items:flex-start;gap:4px;width:860px;padding:48px 60px 52px;border-radius:56px!important;background:#fff;color:#26215c;box-shadow:0 0 0 3px rgb(109 61 245/.14),0 40px 80px -34px rgb(60 30 150/.45)}.i0-bill>span{font-size:58px;line-height:74px}.i0-bill>strong{font:850 190px/200px var(--k-big);letter-spacing:-.05em}.i0-bill>u{margin-top:14px;padding:6px 34px 10px;border-radius:40px;background:#fde8ea;color:#c81e36;text-decoration:none;font-size:54px;line-height:72px;transition:background .3s,color .3s}.i0-bill[data-is=sent]>u{background:#e9e4ff;color:#5b2fe0}.i0-bill[data-is=paid]>u{background:#12a150;color:#fff}
-/* the big words */
-.i0-words{position:absolute;left:0;right:0;top:0;margin:0;text-align:center;font-family:var(--k-big);font-weight:850;line-height:1.02;letter-spacing:-.045em;color:#26215c;white-space:nowrap}.i0-words[data-low]{left:372px;right:auto;text-align:left}.i0-words span{display:block}.i0-words b{display:inline-block;font-weight:inherit;will-change:transform,opacity}
-/* the real inbox, close */
-.i0-near{position:absolute;left:0;right:0;overflow:hidden;opacity:0;visibility:hidden}.i0-near[data-on]{opacity:1;visibility:visible}.i0-near[data-open]{overflow:visible}
-.i0-near::after{content:'';position:absolute;left:0;right:0;bottom:0;height:190px;background:linear-gradient(rgb(255 255 255/0),#fff 88%);transition:opacity .25s}.i0-near[data-open]::after{opacity:0}
-.i0-list{position:absolute;left:0;top:0;width:260px;height:660px;overflow:hidden;transform-origin:0 0;font-family:Inter,"Segoe UI",system-ui,sans-serif}.i0-list>div{width:1200px;height:660px;container-type:inline-size}
-/* it knocks at the glass */
-.i0-ring{position:absolute;left:0;top:0;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;box-shadow:0 0 0 12px rgb(109 61 245/.5),inset 0 0 0 12px rgb(109 61 245/.12);opacity:0}
-.i0-wind{position:absolute;left:0;top:0;width:200px;height:10px;margin:-5px 0 0 -100px;border-radius:5px;background:linear-gradient(90deg,rgb(109 61 245/0),rgb(109 61 245/.5));opacity:0}
+/* Kleegr plays by itself, nobody is there (index.ts, pane.ts) */
+html.kl-idle.kl-frame.kl-frame.kl-frame.kl-frame body{transform:translate(var(--id-x,0px),var(--id-y,0px)) scale(calc(var(--fr-k)*var(--fr-z)*var(--id-z,1)));transition:transform var(--id-ms,0ms) cubic-bezier(.45,.05,.15,1)!important;border-radius:0;box-shadow:none}
+.id{position:fixed;inset:0;z-index:2147482400;pointer-events:none;overflow:hidden;contain:strict;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.id>div{position:absolute;box-sizing:border-box}
+.id-frame{box-shadow:0 0 0 4000px #fff}
+.id-cover{background:#fff;opacity:0;transition:opacity .34s ease}.id-cover[data-on]{opacity:1;transition:opacity .26s ease}
+/* a finger on the line ends the show and presses nothing that lies under it */
+.id-line{display:flex;align-items:center;justify-content:center;font-size:60px;background:#fff;pointer-events:auto;transition:opacity .3s ease}
+.id-line p{margin:0;padding:0 .3em;color:#1d1a33;font-weight:750;line-height:1;letter-spacing:-.04em;white-space:nowrap;animation:id-in .5s ease both}@keyframes id-in{from{opacity:0}}
+.id[data-gone] .id-line{opacity:0;pointer-events:none}
+html.kl-wide .id-line{justify-content:flex-start;padding-left:.1em}
