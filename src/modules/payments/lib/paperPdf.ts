@@ -1,4 +1,5 @@
 /** An invoice or an estimate as a real PDF, laid out like the paper on the screen: his name and address, the things on it, the sums, the parts it's paid in, his terms. Written by hand, nothing is loaded for it. */
+import { NOWHERE } from '@/data/general';
 import type { Account } from '@/types';
 import { taxWords } from '@/store/commerce';
 import { saveBlob } from '@/utils/saveBlob';
@@ -27,7 +28,7 @@ class Paper {
 export function billPdf(a: Account, b: SheetData): string {
   const p = new Paper(), c = b.contact, invoice = b.kind === 'invoice', things = b.items.filter((l) => l.unitPrice >= 0), off = b.items.filter((l) => l.unitPrice < 0), paid = b.stamp === 'Paid';
   p.text(invoice ? 'INVOICE' : 'ESTIMATE', 564, { size: 22, bold: true, right: true }); p.text(a.name, 48, { size: 14, bold: true }); p.y += 16;
-  for (const l of [a.phone, a.street, [a.town, a.state, a.zip].filter(Boolean).join(' '), a.website]) if (l) { p.text(l, 48, { gray: true }); p.y += 13; }
+  for (const l of [a.phone, ...(a.town === NOWHERE ? [] : [a.street, [a.town, a.state, a.zip].filter(Boolean).join(' ')]), a.website]) if (l) { p.text(l, 48, { gray: true }); p.y += 13; }
   p.y += 6; p.rule(); p.y += 20; const top = p.y;
   p.text('Billed to', 48, { bold: true }); for (const l of [c && `${c.firstName} ${c.lastName}`.trim(), c?.phone, c?.email, c?.street, c?.town]) if (l) { p.y += 13; p.text(l, 48, { gray: true }); } const low = p.y; p.y = top;
   for (const [k, v] of [[invoice ? 'Invoice No' : 'Estimate No', b.number], ['Issue Date', longDay(b.issued)], [invoice ? 'Due Date' : 'Expiry Date', longDay(b.until)], ...(b.fields ?? [])]) { p.text(k, 330, { bold: true }); p.text(v, 564, { right: true, gray: true }); p.y += 14; } p.y = Math.max(low, p.y) + 24;

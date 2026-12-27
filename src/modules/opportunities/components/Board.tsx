@@ -13,6 +13,7 @@ import { useStore } from '@/store/useStore';
 import type { CardLook, Sign } from '@/store/cards';
 import { labelsOn, say, type Facts } from '@/store/cardRules';
 import { useLit } from '@/people/lit';
+import { useCall } from '@/people/call';
 import { Travel } from '@/frame/travel';
 import { Avatar } from '@/components/ui/primitives';
 import { spoken } from '@/store/base';
@@ -75,7 +76,7 @@ function Card(p: BoardProps & { deal: Opportunity }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: o.id });
   // it just came in from the phone
   const tint = p.pipeline.paint === 'tint' && o.status === 'open' ? colorOf(p.pipeline, p.pipeline.stages.find((x) => x.id === o.stageId) ?? p.pipeline.stages[0]) : undefined, lit = useLit((x) => x.card === o.id), box = useRef<HTMLDivElement | null>(null);
-  useEffect(() => { if (lit) box.current?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, [lit, o.stageId]);
+  useEffect(() => { if (lit) box.current?.scrollIntoView({ block: 'center', inline: useCall.getState().call ? 'start' /* the call stands at the right */ : 'center', behavior: 'smooth' }); }, [lit, o.stageId]);
   return (
     <div
       ref={(e) => { setNodeRef(e); box.current = e; }} {...attributes} {...listeners} data-id={o.id} data-tour="opportunities.card" aria-label={`Open ${o.name}`}

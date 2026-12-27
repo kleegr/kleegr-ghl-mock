@@ -32,6 +32,7 @@ import { card, forget, hears } from '@/know'; // what he knows about all of Klee
 import { answers, asksTrade } from './quick';
 import { Paper } from './paper';
 import { hangUp, onlyShown, talk as onPhone, useCall } from '@/people/call';
+import { callsHimself, cameOf } from '@/people/himself';
 import { forCall, forHelper } from './phone';
 import { Ear } from './ear';
 import { newTurn, Server } from './server';
@@ -302,6 +303,7 @@ class Him {
     // a finger or a word of his stopped it: "go on" goes on from there
     if (player.left && /^\W*(?:yes|yeah|yep|sure|ok(?:ay)?|please|go on|go ahead|continue|keep going|carry on)\b/i.test(w)) { await plays('show.go-on', {}); return; } if (player.left && /^\W*(?:no|nope|not now|stop|enough)\b/i.test(w)) { player.forget(); t.next_ = { at: now(), asks: more() }; tell('OK. Pick another one, or ask me.'); return; }
     if (one && !sure_ && ORDERS.test(w)) { /* he took something back, and it isn't plain what: never the first half of it */ tell('I\u2019m not sure I got that. Say it shorter, or touch it up there.'); return; }
+    if (one && callsHimself(w, useStore.getState().account.name)) { /* he's the customer now: the call says the rest */ const r = await run('call.comes-in', { answered: 'himself' }); if (r.ok) { tell('Now you call your own company.'); const id = useCall.getState().call?.id, off = useCall.subscribe((s) => { if (s.call?.id === id && s.call?.state !== 'over') return; off(); const l = s.last?.id === id ? s.last : null; if (l && mine()) tell(cameOf(l)); }); return; } }
     if (one) { const x = await this.answers(w, tell); if (x || !mine()) return; }
     if (this.trade(w)) { /* the show goes on with it by itself: nothing to ask him now */ tell(useDirector.getState().act ? 'I\u2019m making it yours.' : 'Look up, that\u2019s your business now. What do you want to see?'); return; }
     // "Wednesday too", "but not for my wife", "forget that part", "turn it on": the rule he just got changes in front of him

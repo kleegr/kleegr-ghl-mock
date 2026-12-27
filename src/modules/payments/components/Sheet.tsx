@@ -1,4 +1,5 @@
 /** The paper itself: an invoice or an estimate, laid out like the real one: black on white, one thin line in the business's color. */
+import { NOWHERE } from '@/data/general';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Paperclip } from 'lucide-react';
 import { taxWords } from '@/store/commerce';
@@ -22,7 +23,7 @@ export function Mark({ account, size = 48 }: { account: Account; size?: number }
   return <span className="grid shrink-0 place-items-center rounded-lg font-semibold" style={{ width: size, height: size, fontSize: size * 0.36, background: account.color, color: onColor(account.color) }}>{account.logoText}</span>;
 }
 
-export const addressOf = (a: Pick<Account, 'street' | 'town' | 'state' | 'zip'>) => [a.street, [a.town, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean);
+export const addressOf = (a: Pick<Account, 'street' | 'town' | 'state' | 'zip'>) => (a.town === NOWHERE ? [] /* nobody told where it is: no "Your street, your town" on a bill */ : [a.street, [a.town, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')].filter(Boolean));
 /** Money taken off stands under the subtotal, not between the things he sells. */
 export const isOff = (l: Pick<InvoiceLineItem, 'unitPrice'>) => l.unitPrice < 0;
 

@@ -1,4 +1,6 @@
 /* "Who owes me from last month?": a question about his own business goes straight to the head that looks everything up (ask/head.ts), so the voice says the same exact answer that Ask AI writes. */
+import { callsHimself } from '@/people/himself';
+
 const LEAD = /^(?:(?:and|so|ok|okay|but|now|alright|all right|well|hey|um|uh|hm|like|then|also|let'?s see|let me see|tell me|can you tell me|do you know|i want to (?:know|see)|i need to (?:know|see)|i'd like to (?:know|see)|show me|check|look|see)[,. ]+)+/i;
 const ASKS = /^(?:who(?:'s|se)?|which|what(?:'s|s)?|when|where|how (?:much|many|long|often|was|is|are|did|does)|is (?:any|there|everything|anything|somebody|anybody)|are (?:any|there|we|they|all)|did|does|do (?:i|we)|has|have (?:i|we)|anything|anybody|am i|any)\b/i;
 /** Follow-ups: "last week?", "and in November?", "only the late ones?" */
@@ -17,7 +19,7 @@ const pieces = (t: string) => t.replace(/\s+/g, ' ').split(/(?<=[.?!])(?<!\b(?:M
 /** The question about his business in what he just said, or ''. */
 export function asking(said: string, /** something was asked before, so a short "and last week?" is one too */ follows = false): string {
   if (/\b(on paper|in my head|in (a|my) (notebook|note ?book|spread ?sheet|excel|head)|by hand|on the wall|on a (board|whiteboard))\b/i.test(said)) return ''; // he says what he still has beside it: that gets built, not looked up
-  if (orders(said) || whatIf(said)) return '';
+  if (orders(said) || whatIf(said) || callsHimself(said) /* "what do my customers hear when they call": he calls himself, and hears it */) return '';
   const l = pieces(said).slice(-3); for (let i = l.length - 1; i >= 0; i--) {
     const x = l[i].replace(/[\s,]+([?.!])/g, '$1'), t = x.replace(LEAD, ''); if (t.split(' ').length > 26) continue;
     const n = t.split(' ').length, again = follows && AGAIN.test(t) && n < (/^(only|what about)/i.test(t) ? 9 : 4) && !/\b(is|works|good|fine|okay|great)\b/i.test(t);
