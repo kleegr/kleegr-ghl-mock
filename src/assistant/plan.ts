@@ -29,15 +29,18 @@ const HURTS = /\b(?:nobody|no one|never|always|forgets?|forgot|miss(?:es|ed|ing)
 const tidy = (t: string) => t.trim().replace(/\s+/g, ' ').replace(/^\W+/, '').replace(/^(?:(?:so|and|well|yeah|yes|listen|look|you know|the thing is|honestly|like)[, ]+)+/i, '').replace(/[\s.,;!]+$/, '');
 
 export function facts(turns: Turn[], name = ''): Facts {
-  const he = turns.filter((x) => x.who === 'he').map((x) => x.text), x = nowIndustry(), out: Facts = { trade: x?.key ?? '', label: x?.label ?? '', name, team: '', reach: [], hurts: [], asked: [] };
+  const x = nowIndustry(), out: Facts = { trade: x?.key ?? '', label: x?.label ?? '', name, team: '', reach: [], hurts: [], asked: [] };
   for (let i = 0; i < turns.length; i++) {
     const t = turns[i]; if (t.who !== 'he') continue; const before = [...turns.slice(0, i)].reverse().find((y) => y.who === 'you')?.text ?? '', reached = /\b(?:reach|contact|get (?:to|hold of) you|find you|come to you|customers (?:call|write)|write (?:to )?you)\b/i.test(before.slice(-200));
     if (ALONE.test(t.text)) out.team = 'just me'; else for (const [k, r] of TEAM.entries()) { const m = t.text.match(r); if (m && (k < 2 || /\b(?:team|how many|people|alone|just you|workers|guys)\b/i.test(before.slice(-160)))) { const n = m[1].toLowerCase(); out.team = N[n] ?? n; break; } }
     if (reached || /\b(?:customers?|clients?|people|they|everybody|tenants|patients|parents) (?:\w+ )?(?:call|text|write|e-?mail|whats ?app|message|walk|come)/i.test(t.text)) for (const [n, r] of REACH) if (r.test(t.text) && !out.reach.includes(n)) out.reach.push(n);
     for (const s of t.text.split(/(?<=[.!?])\s+/)) { const w = tidy(s); if (w.split(' ').length < 3) continue; const asks = ASKS.test(s), f = senses(w) ?? (asks ? ((x) => (x && x[1] >= 3 ? { place: x[0] } : undefined))(weighs(w)[0]) : undefined); if (!f) continue; if (asks) { if (!out.asked.includes(f.place)) out.asked.push(f.place); } else if (HURTS.test(w) && !out.hurts.some((y) => y.place === f.place)) out.hurts.push({ place: f.place, words: w }); }
   }
-  void he; return out;
+  return out;
 }
+
+/** The same out of what the show knows (`c.knows` of a stop): what bothers him stands there sentence by sentence, with " / " between. */
+export const planFor = (knows: Record<string, string>): Part[] => { const x = nowIndustry(), hurts = (knows.hurts ?? '').split(' / ').map((w) => w.trim()).filter(Boolean); return plan({ trade: x?.key ?? '', label: x?.label ?? '', name: knows.name ?? '', team: /^(?:just me|only me|1|one)$/i.test(knows.team ?? '') ? 'just me' : knows.team ?? '', reach: (knows.reach ?? '').split(/,\s*/).filter(Boolean), hurts: hurts.flatMap((words) => { const f = senses(words); return f ? [{ place: f.place, words }] : []; }), asked: (knows.asked ?? '').split(/,\s*/).filter(Boolean) }); };
 
 /** Which part answers which trouble, the first one first. */
 const ANSWERS: Record<string, Kind[]> = { night: ['agent', 'automation'], talk: ['agent', 'automation'], stand: ['pipeline'], forgot: ['automation'], tasks: ['automation', 'object'], price: ['automation', 'pipeline'], own: ['pipeline'], day: ['calendar'], sick: ['calendar'], owe: ['bill'], bill: ['bill'], week: ['bill'], paper: ['form'], people: ['object'], person: ['object'], steps: ['pipeline'], team: ['object'], helper: ['agent'], stars: ['automation'], site: ['form'], first: ['form'], today: ['calendar'], time: ['calendar'], program: ['object'], work: ['object'] };
