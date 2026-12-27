@@ -34,7 +34,7 @@ const kept = new Map<string, Idea[]>();
 /** Everything there is for the business that stands there now. */
 export function ideasNow(): Idea[] {
   const x = nowIndustry(), s = useStore.getState(), key = x?.key ?? 'home-services', made = madeOf(key)?.pack, more = [s.lists.some((l) => l.many === 'Stores') && 'stores', s.lists.some((l) => l.many === 'Wholesale orders') && 'wholesale', x?.how === 'makes' && 'makes'].filter((y): y is string => !!y), at = `${key}+${more.join()}+${made?.trade ?? ''}`;
-  let l = kept.get(at); if (!l) { l = [...more.flatMap((y) => lines(y, MORE[y])), ...lines(key, BIG1[key] ?? BIG2[key]), ...lines(key, SECOND[key]), ...(made ? lines(key, own(made, OWN + BY_KIND[made.kind] + SECOND_KIND[made.kind])) : [])]; if (!l.length) l = lines('home-services', BIG1['home-services']); /* a page for each thing he sells */ const sells = s.products.filter((p) => p.price > 0 && p.name.length < 40).slice(0, 8).map((p) => `W ${p.name} || a page for ${p.name}, $${p.price.toLocaleString('en-US')}, with a button to ${p.minutes ? 'book' : 'order'}`).join('\n'); l = [...l, ...lines('every', EVERY), ...lines(key, sells)]; kept.set(at, l); } return l;
+  let l = kept.get(at); if (!l) { l = [...more.flatMap((y) => lines(y, MORE[y])), ...lines(key, BIG1[key] ?? BIG2[key]), ...lines(key, SECOND[key]), ...(made ? lines(key, own(made, OWN + BY_KIND[made.kind] + SECOND_KIND[made.kind])) : [])]; if (!l.length) l = lines('home-services', BIG1['home-services']); /* a page for each thing he sells */ const sells = s.products.filter((p) => p.price > 0 && p.name.length < 40 && !/\b(?:fee|late|lost|deposit|extension|folder|copy of)\b/i.test(p.name)).slice(0, 8).map((p) => `W ${p.name} || a page for ${p.name}, $${p.price.toLocaleString('en-US')}, with a button to ${p.minutes ? 'book' : 'order'}`).join('\n'); l = [...l, ...lines('every', EVERY), ...lines(key, sells)]; kept.set(at, l); } return l;
 }
 
 /* what was there already: on this device, also for the next one who stands here */
@@ -62,12 +62,14 @@ function startOf(when: string): Record<string, string> {
   const l = q && s.lists.find((x) => x.fields.some((f) => f.options?.some((o) => o.toLowerCase() === q))); if (m && l) return { start: 'list.changed', field: `${l.many}: ${l.fields.flatMap((f) => f.options ?? []).find((o) => o.toLowerCase() === q)}` };
   const wrote = when.match(/^somebody writes "([^"]+)"$/)?.[1]; if (wrote) return { start: 'message.in', says: wrote }; const step = q && s.pipelines.flatMap((p) => p.stages).find((x) => x.name.toLowerCase() === q); return step ? { start: 'deal.stage', field: step.name } : {};
 }
+/** -9 is nine days ago, 3 in three days, and nothing stands on a Saturday. */
+const inDays = (n0: number): string => { const n = new Date(Date.now() + n0 * 864e5).getDay() === 6 ? n0 + (n0 < 0 ? -1 : 1) : n0; return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n < 0 ? `${-n} days ago` : `in ${n} days`; };
 /** The orders that make it. */
 export function ordersOf(i: Idea): { name: string; args: Record<string, string> }[] {
   const [a = '', b = '', c = ''] = i.parts;
   switch (i.kind) {
     case 'automation': return [{ name: 'automation.make', args: { name: i.name, when: a.replace(/^\[[^\]]+\]\s*/, ''), steps: b.replace(/[\s;]*$/, ''), ...startOf(a) } }];
-    case 'list': { /* somebody of his own stands on every line */ const who = a.split(/\s*;\s*/).map((f) => /: customer$/i.test(f)), l = useStore.getState().contacts.filter((x) => x.firstName && x.lastName && /^\p{L}+$/u.test(x.firstName)), at = i.name.length; return [{ name: 'part.make', args: { name: i.name, kind: 'list', fields: a, rows: b.split(/\s*;\s*/).map((r, n) => r.split(/\s*\|/).map((v, k) => { const c = !v.trim() && who[k] ? l[(at + n * 3) % Math.max(1, l.length)] : undefined; return c ? `${c.firstName} ${c.lastName}` : v.trim(); }).join(' | ')).join('; ') } }]; }
+    case 'list': { /* somebody of his own stands on every line */ const who = a.split(/\s*;\s*/).map((f) => /: customer$/i.test(f)), day = a.split(/\s*;\s*/).map((f) => /: date$/i.test(f)), l = useStore.getState().contacts.filter((x) => x.firstName && x.lastName && /^\p{L}+$/u.test(x.firstName)), at = i.name.length; return [{ name: 'part.make', args: { name: i.name, kind: 'list', fields: a, rows: b.split(/\s*;\s*/).map((r, n) => r.split(/\s*\|/).map((v, k) => { const c = !v.trim() && who[k] ? l[(at + n * 3) % Math.max(1, l.length)] : undefined; return c ? `${c.firstName} ${c.lastName}` : day[k] && /^-?\d+$/.test(v.trim()) ? inDays(Number(v)) : v.trim(); }).join(' | ')).join('; ') } }]; }
     case 'text': return [{ name: 'text.many', args: { to: /^all$/.test(i.name) ? 'everybody' : i.name, words: a } }];
     case 'email': return [{ name: 'email.many', args: { about: a, to: /^all$/.test(i.name) ? 'everybody' : i.name, subject: a, words: b } }];
     case 'report': return [{ name: 'ask.numbers', args: { question: i.name } }];

@@ -96,7 +96,7 @@ T tenant || Hi {first}, it snows tonight. Please move the car off the lot by 10,
 T who owe me || Hi {first}, the rent for this month is still open. If you sent it already, ignore this. || rent, owe
 E tenant || When something breaks || Hi {first},\\n\\nWrite us what it is, with a picture. Water, no heat and a lock go first, also at night.\\n\\nYou get an answer when somebody comes, so you don't have to call twice.
 R Who didn't pay the rent?
-R Which apartment is empty the longest?
+R Which apartments are empty?
 F something broke || Name; Building and door; What broke; A picture; May we go in when you're not home
 P two bedrooms, first floor || Two bedrooms on Linden Court, first floor, new kitchen, laundry in the building. Free from the 1st. Who do you know that looks?
 B Repairs || Came in; Day is set; Waits for a part; Waits for the owner; Fixed; Wasn't us
