@@ -20,6 +20,8 @@ export const card = (id: string): Card | undefined => it?.card(id);
 export const ids = (words: string, n = 5): string[] => (it?.find(words, n) ?? []).map((x) => x.c.id);
 /** The nearest card with how sure it is, for what he shows (src/shows/pick.ts). */
 export const best = (words: string): { c: Card; s: number } | undefined => it?.find(words, 1)[0];
+/** The nearest few, with how near. */
+export const several = (words: string, n = 5): { c: Card; s: number }[] => it?.find(words, n) ?? [];
 export const count = (): number => it?.all.length ?? 0;
 
 /** What he said, and in front of it what the character said last when his words are too few to stand alone ("and from a house phone?"). */
