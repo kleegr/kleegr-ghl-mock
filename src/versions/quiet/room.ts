@@ -5,7 +5,7 @@ import { isSmall } from '@/agents/small';
 import { real } from '@/frame/eyes';
 import { bandOf } from '@/acts/plays/place';
 
-export interface Foot { /** The bar: its upper edge and how high it is. */ bar: number; high: number; /** The line over it. */ line: number; lineHigh: number; font: number; /** Where Kleegr ends. */ foot: number; /** The small line under the bar: that the talk is saved (keeps.ts). */ under: number }
+export interface Foot { /** The bar: its upper edge and how high it is. */ bar: number; high: number; /** The line over it. */ line: number; lineHigh: number; font: number; /** Where Kleegr ends. */ foot: number; /** The small line under the bar: that the talk is saved (agents/learn/Saves.tsx). */ under: number }
 /** Room for the small line under the bar. */ const UNDER = 46;
 /** The tall touchscreen stands on the floor: the bar ends a hand's breadth over its lower edge, and the ground under it goes on to the edge. A tablet and a phone are held, there the bar stands right at the edge. While he writes to it, all of it stands on the keyboard. */
 export function footOf(H: number, phone: boolean): Foot {
@@ -29,12 +29,12 @@ export const openHigh = (phone: boolean): number => (phone ? 780 : 668);
 /** So high a keyboard stands over the lower edge of the glass, in units: ours (booth/Typing.tsx) or the machine's own. 0 = none. `below`: what he writes there goes to the line under Kleegr, else into a field of Kleegr. */
 export const keys = { up: 0, below: false };
 /** The window the glass really is: the demo may stand in a frame of our own page. */
-const outer = (): { w: Window; at: number; high: number } => { let w: Window = window, at = 0, high = innerHeight; try { while (w.parent !== w && w.frameElement) { const r = w.frameElement.getBoundingClientRect(); at += r.top; high = r.height; w = w.parent; } } catch { /* somebody else's page */ } return { w, at, high }; };
+const outer = (): { w: Window; at: number; high: number } => { let w: Window = window, at = 0, high = document.documentElement.clientHeight || innerHeight; try { while (w.parent !== w && w.frameElement) { const r = w.frameElement.getBoundingClientRect(); at += r.top; high = r.height; w = w.parent; } } catch { /* somebody else's page */ } return { w, at, high }; };
 /** While he writes nothing is covered: the bar goes up onto the keyboard, and Kleegr stands whole over it. Gives back what ends it. */
 export function watchKeys(changed: () => void): () => void {
   const { w } = outer(), v = w.visualViewport; let t: ReturnType<typeof setTimeout> | undefined; const k = () => parseFloat(document.documentElement.style.getPropertyValue('--fr-k')) || 1;
   /** Ours: as high as it really came out, on every glass. */ const ours = (): number => { const e = document.querySelector('.fr-keys:not([data-shield])'), b = document.querySelector('.q-stage'); if (!e || !b) return 0; const r = real.rect(e), q = real.rect(b); return q.height > 0 ? (1 - (r.top - q.top) / q.height) * (innerHeight / k()) : 0; };
-  const theirs = (): number => { if (!v) return 0; const o = outer(), covers = (o.at + o.high - (v.offsetTop + v.height)) * (innerHeight / (o.high || 1)); return v.scale < 1.05 && Math.abs(v.width - w.innerWidth) < 40 && covers > innerHeight * 0.12 ? covers / k() : 0; };
+  const theirs = (): number => { if (!v) return 0; const o = outer(), covers = (o.at + o.high - (v.offsetTop + v.height)) * (innerHeight / (o.high || 1)); return v.scale < 1.05 && covers > innerHeight * 0.12 ? covers / k() : 0; };
   const look = () => { const e = document.activeElement, typing = e?.matches('input:not([type=checkbox]):not([type=radio]),textarea,[contenteditable=true]') ?? false, up = Math.round(ours() || (typing ? theirs() : 0)), below = !!(useTyping.getState().field ?? e)?.closest('.q-write'); if (Math.abs(up - keys.up) < 6 && (!up || below === keys.below)) return; keys.up = up; keys.below = below; place(); changed(); dispatchEvent(new Event('resize')); if (up && !below) setTimeout(() => (useTyping.getState().field ?? document.activeElement)?.scrollIntoView({ block: 'nearest' }), 80); };
   const soon = () => { clearTimeout(t); t = setTimeout(look, 40); }, off = useTyping.subscribe((s, o) => { if (s.field !== o.field) soon(); }); v?.addEventListener('resize', soon); v?.addEventListener('scroll', soon); document.addEventListener('focusout', soon); document.addEventListener('focusin', soon);
   return () => { off(); clearTimeout(t); v?.removeEventListener('resize', soon); v?.removeEventListener('scroll', soon); document.removeEventListener('focusout', soon); document.removeEventListener('focusin', soon); keys.up = 0; };

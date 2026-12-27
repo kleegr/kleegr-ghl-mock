@@ -1,6 +1,7 @@
 /**
- * How he gets Kleegr, as long as nothing behind a form is switched on (Chaim, Dec 27, 1:12 PM: "We have the QR code and we have the link: kleegr.com/show ... we're going to work on it later"):
- * the code, the address, the offer in his words, and that our team stands right here. Nothing to fill in, so nobody waits for a call that never comes. The form waits in Asks.tsx and Close.tsx (`FORM`, offer.ts).
+ * THE LAST PAGE: how he gets Kleegr (Chaim, Dec 27, 1:12 PM: "We have the QR code and we have the link: kleegr.com/show"). It fills the whole glass: the offer in his words, the code so big that a phone reads it from an arm's length,
+ * the address to read and copy, who does the demo with him, and what somebody without a smartphone does. Nothing to fill in, so nobody waits for a call that never comes. The three choices "Text me", "Email me", "Pick a time here"
+ * come by themselves as soon as each one works (ways.ts). The form waits in Asks.tsx and Close.tsx (`FORM`, offer.ts).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
@@ -10,16 +11,25 @@ import { Alone, useAlone } from '@/frame/alone';
 import { Code } from '@/frame/Code';
 import { real as glass } from '@/frame/eyes';
 import { useFrame } from '@/frame/parts';
-import { Mark, Pen, small } from '@/frame/pen';
+import { byPress } from '@/frame/steady';
 import { Place } from '@/frame/Place';
-import { BIG, CREDIT, LINK, SMALL, valid } from './offer';
+import { BIG, CREDIT, LINK, PHOTO, SMALL, WHO } from './offer';
 import { useClose } from './state';
+import { CHOICES, ways } from './ways';
 import './questions.css';
 
 /** Nobody touches it, and nobody holds a phone to it any more: Kleegr comes back. */
 const GONE = 75;
-/** Everything on it, for the card on the tall screen and for the page of its own. */
-export const Words = ({ size }: { size: number }) => <><h2 className="ak-big">{small(BIG.split(CREDIT)[0])}<Mark x={`${CREDIT} kleegr credit.`} /></h2><p className="ak-small">{SMALL}<br />{valid()}</p><div className="ak-code"><Code words={LINK} size={size} color="#0f172b" /></div><p className="ak-link">{LINK.replace('https://', '')}</p><Pen x="our team stands right here." at={0.9} className="ak-pen" /></>;
+/** Everything on it, for the tall screen and for the page of its own. */
+export function Words({ size }: { size: number }) {
+  const l = CHOICES.filter(([k]) => ways[k]);
+  return <div className="ak-all" data-ways={l.length || undefined}>
+    <div className="ak-says"><h2 className="ak-big">{BIG.split(CREDIT)[0]}<b>{`${CREDIT} credit.`}</b></h2><p className="ak-small">{SMALL}</p></div>
+    <div className="ak-scan"><div className="ak-code"><Code words={LINK} size={size} color="#0f172b" /></div><p className="ak-link">{LINK.replace('https://', '')}</p></div>
+    {l.length > 0 && <div className="ak-ways">{l.map(([k, name]) => <button type="button" key={k} data-tour={`close.${k}`} {...byPress(() => ways[k]?.())}>{name}</button>)}</div>}
+    <div className="ak-who"><i style={PHOTO ? { backgroundImage: `url("${PHOTO}")` } : undefined}>{PHOTO ? '' : WHO[0]}</i><p><b>{WHO} will do your demo with you.</b><span>No smartphone? Our team right here books it with you.</span></p></div>
+  </div>;
+}
 
 export function Here() {
   const wanted = useClose((s) => s.wanted), stack = useRef<HTMLDivElement>(null), leave = useCallback(() => { useClose.getState().clear(); useFrame.setState({ signs: false }); }, []);
@@ -29,7 +39,7 @@ export function Here() {
   useEffect(() => { let last = realNow(); const on = (e: Event) => { if (e.isTrusted) last = realNow(); }, talks = () => { const t = (window as unknown as { klTalk?: { get(): { state: string } } }).klTalk; return !!t && t.get().state !== 'rest'; }; addEventListener('pointerdown', on, true);
     const t = setInterval(() => { if (talks()) last = realNow(); if (realNow() - last < GONE * 1000) return; const alone = useAlone.getState().mode !== 'off'; leave(); if (alone) Alone.next(); }, 1000); return () => { clearInterval(t); removeEventListener('pointerdown', on, true); }; }, [leave, wanted]);
   return (
-    <Place part="asks" className="ak" style={{ top: 330, height: 1330 }}>
-      <div data-tour="close.page" ref={stack} className="ak-stack"><section data-tour="close.card" className="ak-card ak-here" data-view="here"><button type="button" data-tour="close.x" aria-label="Close" className="ak-x" onClick={leave}><X size={48} strokeWidth={1.8} /></button><Words size={480} /></section></div>
+    <Place part="ask" className="ak ak-full">
+      <div data-tour="close.page" ref={stack} className="ak-page"><section data-tour="close.card" data-view="here"><button type="button" data-tour="close.x" aria-label="Close" className="ak-x" onClick={leave}><X size={56} strokeWidth={1.8} /></button><Words size={600} /></section></div>
     </Place>);
 }

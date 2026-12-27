@@ -20,8 +20,8 @@ import { Still } from './Still';
 
 /** Always there: whose screen this is at the left, the code at the right, and "win big" beside it (his words, Dec 25, 1:52 PM: "I like the QR code to the logo on top. That's it"). */
 function Top() {
-  const end = useEnds(); useRoomForIt(end); const big = end && !SYS.phone;
-  return <Place part="top" className={big ? 'fr-top fr-ends' : 'fr-top'}><div className="fr-left"><img src={logo} alt="Kleegr" role="button" data-tour="frame.start" onClick={() => { useFrame.setState({ signs: false }); nav.go('/'); }} />{/* only the first page of his Kleegr: one press on it had wiped out everything he had built (PLAYED.md, 6). For the next one it empties by itself, and our own people hold it for five seconds (booth/WayOut.tsx) */}{big && <EndWords />}</div><p><Pen x="win big" /></p><Code words={LINK} size={big ? 262 : 118} color="#0f172b" /></Place>;
+  const signs = useFrame((s) => s.signs), end = useEnds() && !signs; useRoomForIt(end); const big = end && !SYS.phone;
+  return <Place part="top" className={big ? 'fr-top fr-ends' : 'fr-top'}><div className="fr-left"><img src={logo} alt="Kleegr" role="button" data-tour="frame.start" onClick={() => { useFrame.setState({ signs: false }); nav.go('/'); }} />{/* only the first page of his Kleegr: one press on it had wiped out everything he had built (PLAYED.md, 6). For the next one it empties by itself, and our own people hold it for five seconds (booth/WayOut.tsx) */}{big && <EndWords />}</div><p><Pen x="win big" /></p>{/* the last page has it big itself */}{!signs && <Code words={LINK} size={big ? 300 : 118} color="#0f172b" />}</Place>;
 }
 /** On everything he makes, small, at the top right (Chaim, Dec 25: "every single thing that we do ... This is like our signature"). */
 const Sign = () => <Place part="top" className="fr-sign"><span lang="he" dir="rtl">בס&quot;ד</span></Place>;

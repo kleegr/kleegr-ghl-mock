@@ -25,7 +25,9 @@ import { calm } from '@/agents/small';
 import { parts, useVisit, visit } from '@/agents/visit';
 import { place } from '@/frame/parts';
 import { Opening } from './Opening';
-import { keeps, useKeeps } from './keeps';
+import { Saves } from '@/agents/learn/Saves';
+import { callIn } from '@/people/call';
+import { guest } from '@/people';
 import { HOW } from '@/acts/plays/words';
 import logo from '@/assets/kleegr-logo.svg';
 import { EndWords, useEnds } from '@/frame/End';
@@ -86,10 +88,9 @@ function Also({ top, high, wide, one }: { top: number; high: number; wide: boole
   const all = useVisitor((s) => s.ideas), did = useVisitor((s) => s.notes.yes.length + s.notes.no.length), ideas = all.slice(0, one ? 1 : Math.max(0, MOST - did)); if (!ideas.length) return null;
   return <div className="q-also" data-one={one || undefined} style={wide ? undefined : { top, height: high }}>{one ? null : <h2>We can also do this</h2>}{ideas.map((x) => <div key={x.id} className="q-idea" style={{ height: ROW }}><p><b>{one ? `We can also do this: ${x.name}` : x.name}</b><span>{x.why}</span></p><button type="button" data-tour="also.no" {...byPress(() => visitor.answers(x.id, false))}>No</button><button type="button" data-yes="" data-tour="also.yes" {...byPress(() => visitor.answers(x.id, true))}>Yes</button></div>)}</div>;
 }
-/** The talk is saved, and he can say no (keeps.ts). */
-function Saved({ top }: { top?: number }) { const on = useKeeps((s) => s.on); return <p className="q-saved" style={top === undefined ? undefined : { top }}>{on ? <>We save this talk so our team can help you.<button type="button" data-tour="keeps.no" {...byPress(keeps.no)}>{'Don\u2019t save'}</button></> : 'Nothing of this talk is saved.'}</p>; }
-/** "Call your own business" (the third moment of STRATEGY): whoever brings the call sets `begin` (show-demo/CALL.md). Nobody did: there's no button, and nothing that leads nowhere. */
+/** "Call your own business" (the third moment of STRATEGY, show-demo/CALL.md): he calls his own company as his own customer, and Kleegr's AI picks up in its name. Who brings another way to begin it sets `klRing.begin`. */
 export const ring: { begin?: () => void } = ((globalThis as { klRing?: { begin?: () => void } }).klRing ??= {});
+const calls = (): void => { if (ring.begin) ring.begin(); else void callIn(guest('').id, { guest: true, answered: 'ai', straight: true }); };
 /** "Call Rosen Builders", or "Call your store" as long as he didn't say its name. */
 const callOf = (name: string): string => (isGeneral(name) ? `Call ${name.replace(/^Your Stores$/, 'your store').replace(/^Your/, 'your').toLowerCase()}` : name.length < 17 ? `Call ${name}` : 'Call your company');
 
@@ -101,9 +102,9 @@ export function Page({ p }: { p: P }) {
   /** What has to be read now, or what he can do. */
   const news = still ? STILL : nobody ? ASKS : slow ? SLOW : heard || (step === 'talks' ? said || told : told || said), text = news || (p.signs ? '' : step === 'asks' && !his ? YOURS : (step === 'builds' || step === 'demo') && !held ? '' : REST[step] ?? ''), { row, last } = useRows(text), line = row;
   const asked = useVisitor((s) => s.asks), [over, setOver] = useState(''), ask = p.ask && p.ask.q !== over && (!text || text === said) && last ? p.ask : undefined /* answered, or another sentence stands there: its buttons are gone */, open = step === 'talks' && !p.ask && (!!asked || /\?["\u201d]?\s*$/.test(said));
-  const next = visit.next({ step, whole, pieces, demo: its }, seen), go = still || heard || !last ? '' : held ? (demo && scene === 'yours' ? 'To my Kleegr' : 'Go on') : open ? 'Skip' : next && !said ? next.name : step === 'his' && !said ? 'I want this' : '', call = step === 'his' && !said && !heard && !still && last && !!ring.begin ? callOf(name) : '';
+  const next = visit.next({ step, whole, pieces, demo: its }, seen), go = still || heard || !last ? '' : held ? (demo && scene === 'yours' ? 'To my Kleegr' : 'Go on') : open ? 'Skip' : next && !said ? next.name : step === 'his' && !said ? 'I want this' : '', call = step === 'his' && !said && !heard && !still && last && whole && !demo ? callOf(name) : '';
   const like = useLike(nobody || step === 'asks' || step === 'talks'), Screens = parts.Screens, did = useVisitor((s) => s.notes.yes.length + s.notes.no.length), ideas = Math.min(useVisitor((s) => s.ideas.length), Math.max(0, MOST - did)) /* three in a whole visit, and then it's over: it never ended, and ten buttons stood there at once */, list = useLater(step === 'talks' && !open, 1200) /* the next question may be on its way: Kleegr doesn't jump for it */, shows = !p.signs && !typing && (list || (step === 'his' && whole && !(wide && news))) ? (step === 'his' ? Math.min(1, ideas) : ideas) : 0, n = wide ? 0 : shows, high = listHigh(phone, n), words = useRef<HTMLParagraphElement>(null), buttons = !!(ask || go || call);
-  /** Lying, the end stands at the right of Kleegr, and Kleegr makes room. */ const through = useEnds(), ends = through && !p.signs && !typing;
+  /** Lying, the end stands at the right of Kleegr, and Kleegr makes room. */ const through = useEnds(), ends = through && !p.signs && !keys.up;
   useLayoutEffect(() => { if (!wide || side.on === ends) return; side.on = ends; place(); dispatchEvent(new Event('resize')); }, [ends, wide]);
   /** On a phone two buttons need the whole row. */ const bare = phone && !!call && !news;
   /* he saw his team once: the button for it is gone, saying it still works */ useEffect(() => { if (step === 'demo') sees(true); else if (step === 'plays' || step === 'asks') sees(false); }, [step]);
@@ -129,10 +130,10 @@ export function Page({ p }: { p: P }) {
         <Write p={p} says={says} wrote={(w) => setSent((s) => ({ w, n: s.n + 1 }))} />
       </div>
       <div className="q-line" role="status">{line && !bare && <p key={line} ref={words} data-yours={line === YOURS || undefined} data-his={!!heard || undefined} data-asks={nobody || undefined} style={{ fontSize: wide ? undefined : fits(line, nobody ? f.font * 1.36 : f.font, f.lineHigh, call ? 330 : buttons ? 640 : 1024) }}>{line}</p>}
-        {(call || (go && !ask)) && <span className="q-answers">{call && <button type="button" data-yes="" data-tour="visit.call" {...byPress(() => ring.begin?.())}><Phone aria-hidden />{call}</button>}{go && !ask && <button type="button" data-yes={open || call ? undefined : ''} data-tour="visit.go" {...byPress(() => (held ? visit.goes() : open ? p.write('Skip') : next ? next.does() : him.demo()))}>{go}</button>}</span>}
+        {(call || (go && !ask)) && <span className="q-answers">{call && <button type="button" data-yes="" data-tour="visit.call" {...byPress(calls)}><Phone aria-hidden />{call}</button>}{go && !ask && <button type="button" data-yes={open || call ? undefined : ''} data-tour="visit.go" {...byPress(() => (held ? visit.goes() : open ? p.write('Skip') : next ? next.does() : him.demo()))}>{go}</button>}</span>}
         {ask && ask.answers.length > 0 && <span className="q-answers">{ask.answers.map((a, i) => <button key={a} type="button" data-yes={i || ask.answers.length > 2 ? undefined : ''} data-tour="who.answer" {...byPress(() => { setOver(ask.q); p.answer(a); })}>{a}</button>)}</span>}</div>
       {shows > 0 && <Also one={step === 'his'} top={f.foot - high + 22} high={high - 40} wide={wide} />}
-      {!nobody && !typing && (!!p.heard || step !== 'asks') && <Saved top={wide ? undefined : f.under} />}
+      {!nobody && !typing && (!!p.heard || step !== 'asks') && <div className="q-saved" style={wide ? undefined : { top: f.under }}><Saves /></div>}
       {wide && !ends && <span className="q-win"><img src={logo} alt="Kleegr" /><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
     </div>{wide && ends && <aside className="q-ends" style={{ right: -x, height: H - 150 }}><img src={logo} alt="Kleegr" /><Code words={LINK} size={340} color="#0f172b" /><EndWords /><Pen x="win big" /></aside>}<Glow p={p} sent={sent.n} />{!stays && <Opening H={H} x={x} top={phone ? 150 : 172} phone={phone} wide={wide} gone={!opens} />}{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}</Stage>
   </>;

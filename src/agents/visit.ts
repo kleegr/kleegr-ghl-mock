@@ -9,6 +9,7 @@
  *   visit.builds()           begins, or goes on      visit.next()   what the button beside the line does and says right now, for the page
  */
 import type { ComponentType } from 'react';
+import { start as learner } from './learn';
 import { create } from 'zustand';
 import { Hand } from '@/assistant/hand';
 import { him } from '@/assistant/him';
@@ -39,7 +40,7 @@ const talk = () => (globalThis as { klTalk?: Talk }).klTalk, now = () => perform
 /** What stands in the one line while something is built or shown. `voice`: it's heard, so only its name stands there. */
 export const useVisit = create<{ line: string; /** Which scene of his demonstration plays. */ scene: string; /** In the middle of it he wanted something of his Kleegr ("show me my calendar"): it stands there until he says go on. */ aside: boolean }>()(() => ({ line: '', scene: '', aside: false }));
 /** What the other lanes hand over: the picture of his demonstration (DATA), what plays when nobody is there (CREATIVE). */
-export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { Screens, starts: [builder, shower] };
+export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { Screens, starts: [builder, shower, learner] };
 /** So long nobody touched the empty page: then the demo begins (seconds). */
 const WAITS = 3;
 /** 1 = as at the show. A test makes it faster. */ export const pace = { k: 1 };
