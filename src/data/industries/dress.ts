@@ -254,5 +254,5 @@ export function dress(d: DemoData, plan: BusinessPlan): DemoData {
   // what his own lists say stands on the customer too, and where each one heard of him (onto.ts)
   const people = vips(heardOf(onto(done.contacts, done.lists), trade.key, madeOf(trade.key)?.pack.kind), done.invoices, trade.key);
   const all = { ...done, contacts: people, invoices: everyMonth(done.invoices, done.lists, d.products, now) };
-  return { ...(trade.size === 'big' ? pastMoney(all, now) : all), opportunities: cameBy(done.opportunities, people), leadSources: [...new Set(people.map((c) => c.source))].map((source) => ({ source, value: people.filter((c) => c.source === source).length })) };
+  return { ...(trade.size === 'big' ? pastMoney(all, now) : all), opportunities: cameBy(done.opportunities, people, done.pipelines, done.users.filter((u) => !u.isCurrentUser && u.name)), leadSources: [...new Set(people.map((c) => c.source))].map((source) => ({ source, value: people.filter((c) => c.source === source).length })) };
 }
