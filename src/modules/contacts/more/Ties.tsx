@@ -8,6 +8,7 @@ import { useGo } from '@/components/shell/useGo';
 import { fullName } from '@/utils';
 import { INPUT, say } from '../../office/kit';
 import { AS, tie, tiesOf } from './tied';
+import { Related } from '../../objects/Related';
 
 const CARD = 'rounded border border-line bg-surface p-3';
 export function Ties({ contact, label, onClose }: { contact: Contact; label: string; onClose?: () => void }) {
@@ -24,6 +25,7 @@ export function Ties({ contact, label, onClose }: { contact: Contact; label: str
         {co && <div data-id={co.id} className={`${CARD} flex items-center gap-2.5 text-sm`}><span className="grid h-8 w-8 place-items-center rounded-full bg-surface-sunken"><Building2 size={16} /></span><button onClick={() => go('/contacts?tab=companies')} className="min-w-0 flex-1 text-left"><b className="block truncate font-medium text-ink">{co.name}</b><span className="text-13 text-ink-gray">Primary company</span></button><button aria-label={`Take ${co.name} off`} onClick={() => s.setContactCompany(contact.id, undefined)} className="text-ink-subtle hover:text-bad"><Trash2 size={15} /></button></div>}
         {l.map((x) => <div key={x.tie.id} data-id={x.tie.id} className={`${CARD} flex items-center gap-2.5 text-sm`}>{x.company ? <span className="grid h-8 w-8 place-items-center rounded-full bg-surface-sunken"><Building2 size={16} /></span> : <Avatar name={x.name} size="sm" />}<button onClick={() => (x.company ? go('/contacts?tab=companies') : go('/contacts', ['contact', x.id]))} className="min-w-0 flex-1 text-left"><b className="block truncate font-medium text-ink">{x.name}</b><span className="block truncate text-13 text-ink-gray first-letter:uppercase">{x.is}</span></button><button aria-label={`Take ${x.name} off`} onClick={() => { s.dropFrom('ties', x.tie.id); say('Not linked any more'); }} className="text-ink-subtle hover:text-bad"><Trash2 size={15} /></button></div>)}
         {!l.length && !co && !add && <div className="px-4 py-14 text-center"><p className="text-sm text-ink-gray">Who belongs to {first}? Family, a company, the accountant.</p><Button size="sm" variant="secondary" className="mt-3" onClick={() => setAdd({ who: '', as: '' })}><Link2 size={14} />Link existing</Button></div>}
+        <div className="-mx-3.5 border-t border-line"><Related object="contacts" id={contact.id} skip={['companies']} /></div>
       </div>
     </>
   );
