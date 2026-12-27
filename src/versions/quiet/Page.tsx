@@ -21,7 +21,7 @@ import { place } from '@/frame/parts';
 import { footOf, listHigh, ROW, rows } from './room';
 import './quiet.css';
 
-const YOURS = 'What do you do? Tell me, or just touch. This is your Kleegr.';
+const YOURS = 'What do you do? Tell me, or just touch. This is your Kleegr.', ASKS = 'What do you do?' /* nobody there: only that, big, while Kleegr shows itself (acts/plays) */;
 /** He touched something in Kleegr, or talked, or wrote: he knows it's his now. Somebody new is told again. */
 function useHis(did: boolean): boolean {
   const who = useStore((s) => s.visitor), [his, set] = useState(false); useEffect(() => { set(false); }, [who]); useEffect(() => { if (did) set(true); }, [did]);
@@ -32,6 +32,11 @@ function useRead(line: string, stays: boolean): string {
   const [gone, set] = useState(''); useEffect(() => { if (!line || stays) return; const off = () => set(line), t = setTimeout(off, 5000 + line.split(/\s+/).length * 380), f = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell]')) off(); }; const w = setTimeout(() => addEventListener('pointerdown', f, true), 500); return () => { clearTimeout(t); clearTimeout(w); removeEventListener('pointerdown', f, true); }; }, [line, stays]);
   useEffect(() => { if (!line) set(''); }, [line]); return line === gone ? '' : line;
 }
+/** It thinks about what he said for more than a moment: his own words stand there meanwhile, so he sees that he was heard, and what was heard. They go when the answer comes. */
+function useHeard(p: P): string {
+  const t = p.voice === 'thinks' ? p.heard.trim() : '', [w, set] = useState(''); useEffect(() => { if (!t) { set(''); return; } const id = setTimeout(() => set(t), 600); return () => clearTimeout(id); }, [t]); if (!w) return '';
+  const last = w.match(/[^.!?]+[.!?]*\s*$/)?.[0].trim() ?? w, s = last.split(/\s+/).length < 3 ? w : last; return s.length > 110 ? '' : `\u201c${s.replace(/^[a-z]/, (c) => c.toUpperCase())}\u201d`;
+}
 /** How loud he is, and how loud it is: five small beams in the button. */
 function Beams({ p }: { p: P }) {
   const box = useRef<HTMLSpanElement>(null); useEffect(() => { let f = 0, s = 0; const step = (t: number) => { f = requestAnimationFrame(step); const v = Math.max(p.hears(), p.is === 'talks' ? p.loud() : 0); s += (v - s) * 0.3; const l = box.current?.children; if (l) for (let i = 0; i < l.length; i++) (l[i] as HTMLElement).style.transform = `scaleY(${(0.2 + s * (0.5 + 0.4 * Math.sin(t / 110 + i * 1.7))).toFixed(3)})`; }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f); }, [p.is]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -39,20 +44,20 @@ function Beams({ p }: { p: P }) {
 }
 function Write({ p }: { p: P }) {
   const [w, set] = useDraft(), send = () => { if (!w.trim()) return; set(''); p.write(w); };
-  return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder="Or write what you want done" aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
+  return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder={p.up || p.soon ? 'Or write it' : 'Or write what you want done'} aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
 }
 
 /** "We can also do this" (Chaim, Dec 27, 9:02 AM): only after he told what he does. Yes, and it gets built; no, and it's gone. */
 function Also({ top, high, wide, one }: { top: number; high: number; wide: boolean; /** His stands already: only the next one, so that his Kleegr stays big. */ one: boolean }) {
   const all = useVisitor((s) => s.ideas), ideas = one ? all.slice(0, 1) : all, n = ideas.length; useLayoutEffect(() => { if (wide) return; rows.n = n; place(); dispatchEvent(new Event('resize')); return () => { rows.n = 0; }; }, [n, wide]); if (!n) return null;
-  return <div className="q-also" style={wide ? undefined : { top, height: high }}>{one ? null : <h2>We can also do this</h2>}{ideas.map((x) => <div key={x.id} className="q-idea" style={{ height: ROW }}><p><b>{one ? `We can also do this: ${x.name}` : x.name}</b><span>{x.why}</span></p><button type="button" data-tour="also.no" {...byPress(() => visitor.answers(x.id, false))}>No</button><button type="button" data-yes="" data-tour="also.yes" {...byPress(() => visitor.answers(x.id, true))}>Yes</button></div>)}</div>;
+  return <div className="q-also" data-one={one || undefined} style={wide ? undefined : { top, height: high }}>{one ? null : <h2>We can also do this</h2>}{ideas.map((x) => <div key={x.id} className="q-idea" style={{ height: ROW }}><p><b>{one ? `We can also do this: ${x.name}` : x.name}</b><span>{x.why}</span></p><button type="button" data-tour="also.no" {...byPress(() => visitor.answers(x.id, false))}>No</button><button type="button" data-yes="" data-tour="also.yes" {...byPress(() => visitor.answers(x.id, true))}>Yes</button></div>)}</div>;
 }
 export function Page({ p }: { p: P }) {
-  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, his = useHis(on || !!p.heard), said = useRead(p.line, !!p.ask), step = useVisitor((s) => s.step), held = useVisitor((s) => s.held), ready = useVisitor((s) => s.step === 'talks' && s.pieces.some((x) => x.state === 'waits')), demo = useVisitor((s) => (s.step === 'demo' ? s.demo : null)), scene = useVisit((s) => s.scene), told = useVisit((s) => s.line), line = (step === 'talks' ? said || told : told || said) || (his || p.signs || step !== 'plays' && step !== 'asks' ? '' : YOURS), go = held ? 'Go on' : ready ? 'Build mine' : '', Screens = parts.Screens, high = wide ? 0 : listHigh(phone);
+  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, his = useHis(on || !!p.heard), said = useRead(p.line, !!p.ask), step = useVisitor((s) => s.step), held = useVisitor((s) => s.held), ready = useVisitor((s) => s.step === 'talks' && s.pieces.some((x) => x.state === 'waits')), demo = useVisitor((s) => (s.step === 'demo' ? s.demo : null)), scene = useVisit((s) => s.scene), told = useVisit((s) => s.line), heard = useHeard(p), line = heard || (p.nobody || step === 'plays' ? ASKS : (step === 'talks' ? said || told : told || said) || (his || p.signs || step !== 'asks' ? '' : YOURS)), go = held ? 'Go on' : ready ? 'Build mine' : '', Screens = parts.Screens, high = wide ? 0 : listHigh(phone);
   useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); return () => { off(); h.classList.remove('q'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { light.is(p.is); }, [p.is]);
-  // its home is the round place in the button. Nobody there: act 0 has it
-  useLayoutEffect(() => { const b = p.nobody ? { x: 540, y: H * (wide ? 0.42 : 0.4), r: wide ? 200 : 250 } : wide ? { x: 74 - x, y: H - 75, r: 40 } : { x: 28 + f.high / 2, y: f.bar + f.high / 2, r: f.high * 0.36 }, s = { x: (x + b.x) * k, y: b.y * k, r: b.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
+  // its home is the round place in the button
+  useLayoutEffect(() => { const b = wide ? { x: 74 - x, y: H - 75, r: 40 } : { x: 28 + f.high / 2, y: f.bar + f.high / 2, r: f.high * 0.36 }, s = { x: (x + b.x) * k, y: b.y * k, r: b.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
   const style = { '--q-bar': `${f.bar}px`, '--q-high': `${wide ? 104 : f.high}px`, '--q-line': `${f.line}px`, '--q-line-h': `${f.lineHigh}px`, '--q-font': `${wide ? 38 : f.high * 0.32}px`, '--q-x': `${-x}px` } as React.CSSProperties;
   return <>
     {createPortal(<div ref={box} className="l6-sky q-sky" aria-hidden />, document.documentElement)}
@@ -61,8 +66,8 @@ export function Page({ p }: { p: P }) {
         <button type="button" className="q-talk" data-tour="who.talk" data-up={p.up || undefined} data-soon={p.soon || undefined} aria-pressed={on} onClick={p.begin}><span ref={ball} className="q-ball" /><span className="q-word">{p.up ? 'I\u2019m listening' : p.soon ? 'One second' : 'Talk to me'}</span>{p.up ? <><Beams p={p} /><i className="q-stop" aria-label="Stop"><Square aria-hidden /></i></> : null}</button>
         <Write p={p} />
       </div>
-      <div className="q-line" role="status">{line && <p key={line} data-yours={line === YOURS || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, p.ask || go ? 680 : 1024) }}>{line}</p>}{go && !p.ask && <span className="q-answers"><button type="button" data-yes="" data-tour="visit.go" {...byPress(() => (held ? visit.goes() : void visit.builds()))}>{go}</button></span>}{p.ask && p.ask.answers.length > 0 && <span className="q-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</span>}</div>
-      {!p.signs && (step === 'talks' || step === 'his') && <Also one={step === 'his'} top={f.foot - high + 22} high={high - 40} wide={wide} />}
+      <div className="q-line" role="status">{line && <p key={line} data-yours={line === YOURS || undefined} data-his={!!heard || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, p.ask || go ? 680 : 1024) }}>{line}</p>}{go && !p.ask && <span className="q-answers"><button type="button" data-yes="" data-tour="visit.go" {...byPress(() => (held ? visit.goes() : void visit.builds()))}>{go}</button></span>}{p.ask && p.ask.answers.length > 0 && <span className="q-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</span>}</div>
+      {!p.signs && (step === 'talks' || (step === 'his' && !(wide && line))) && <Also one={step === 'his'} top={f.foot - high + 22} high={high - 40} wide={wide} />}
       {wide && <span className="q-win"><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
     </div>{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}</Stage>
   </>;

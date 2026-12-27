@@ -52,7 +52,7 @@ export function Forecast({ onOpen }: { onOpen: (id: ID) => void }) {
   const bars = tab === 'summary' ? names.map((n) => [n, mine.filter((o) => keyOf(o) === n)] as const) : months.map((n) => [n, [...won.filter((o) => month(o.updatedAt) === n), ...open.filter((o) => closeOf(o) && month(closeOf(o)!) === n)]] as const);
   const most = Math.max(1, ...bars.map(([, l]) => sum(l)));
   const shown = list && ([...risk.map((r) => [r[0], r[3]] as const), ...fix.map((x) => [x[0], x[4]] as const)].find(([n]) => n === list)?.[1] ?? []);
-  const lines = (n: string) => list === n && shown && shown.length > 0 && <span className="block space-y-1 border-t border-line px-4 py-3">{shown.map((o) => <button key={o.id} data-id={o.id} onClick={() => onOpen(o.id)} className="flex w-full justify-between gap-3 text-left text-sm text-ink hover:text-brand"><span className="truncate">{o.name}</span>{moneyCents(o.monetaryValue)}</button>)}</span>;
+  const lines = (n: string) => list === n && shown && <span className="block space-y-1 border-t border-line px-4 py-3">{!shown.length && <span className="block text-sm text-ink-gray">None right now.</span>}{shown.map((o) => <button key={o.id} data-id={o.id} onClick={() => onOpen(o.id)} className="flex w-full justify-between gap-3 text-left text-sm text-ink hover:text-brand"><span className="truncate">{o.name}</span>{moneyCents(o.monetaryValue)}</button>)}</span>;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface-panel">

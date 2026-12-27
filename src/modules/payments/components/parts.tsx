@@ -119,7 +119,7 @@ export function Filters({ count, onClear, children }: { count: number; onClear: 
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={cx('inline-flex h-11 items-center gap-2 rounded-lg border px-[15px] text-sm font-semibold shadow-xs', count ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><ListFilter size={17} />Filters{count > 0 && ` (${count})`}</button>
       {open && (
         <div role="dialog" aria-label="Filters" className="animate-in absolute right-0 top-full z-30 mt-1.5 w-[270px] rounded-lg border border-line bg-surface shadow-pop">
-          <div className="flex h-12 items-center gap-4 border-b border-line px-4 text-sm font-semibold"><span className="flex-1 text-base text-ink">Filters</span><button type="button" onClick={onClear} className="text-ink-muted hover:text-ink">Clear</button><button type="button" onClick={() => setOpen(false)} className="text-brand-link hover:text-brand">Apply</button></div>
+          <div className="flex h-12 items-center gap-4 border-b border-line px-4 text-sm font-semibold"><span className="flex-1 text-base text-ink">Filters</span><button type="button" disabled={!count} onClick={onClear} className="text-ink-muted hover:text-ink disabled:opacity-40">Clear</button><button type="button" onClick={() => setOpen(false)} className="text-brand-link hover:text-brand">Apply</button></div>
           <div className="py-1.5">{children}</div>
         </div>
       )}

@@ -1,13 +1,15 @@
 /* THE SMALL, CLEAN KLEEGR (small.ts): on the few pages everybody needs only what everybody needs. The tools for later are away, what stays is bigger. "All of Kleegr" brings all of it back. */
+html.kl-small [data-later]{display:none!important}
 /* the inbox: the list and the talk */
 html.kl-small :is(nav[aria-label="Ways to see the inbox"],[data-tour="conversations.contactContext"]>nav,[data-tour="conversations.all"]){display:none!important}
 /* customers */
 html.kl-small [data-tour="contacts.page"] :is([data-tour="contacts.fieldsButton"],[data-tour="contacts.sortButton"],[data-tour="contacts.newList"],[data-tour="contacts.aiColumn"]){display:none!important}
+html.kl-small [data-tour="contacts.table"] :is(th,td,col):nth-child(n+5){display:none!important}html.kl-small [data-tour="contacts.table"] table{font-size:15px}
 /* the board */
 html.kl-small [data-tour="opportunities.page"] :is([data-tour="opportunities.newList"],[data-tour="opportunities.sort"],[data-tour="opportunities.manageFields"],[data-tour="opportunities.more"],[data-tour="opportunities.filters"],[data-tour="opportunities.import"],[data-foot],[data-row="lists"]){display:none!important}
 html.kl-small [data-tour="opportunities.stageColumn"]{width:276px}
 html.kl-small [data-tour="opportunities.page"] [data-row="tools"]:not(:has([data-tour="opportunities.picked"])){display:none!important}html.kl-small [data-tour="opportunities.page"] [data-row="top"]{min-height:60px;padding-bottom:12px}
-html.kl-small [data-tour="opportunities.card"] [data-name]{font-size:15px}html.kl-small [data-tour="opportunities.card"] dl{font-size:13px;padding-top:6px;min-height:0}
+html.kl-small [data-tour="opportunities.pipelineSelector"]>button{width:216px}html.kl-small [data-tour="opportunities.card"] [data-name]{font-size:15px}html.kl-small [data-tour="opportunities.card"] dl{font-size:13px;padding-top:6px;min-height:0}
 /* his own pages: the name and what counts, five things at most */
 html.kl-small [data-tour="lists.page"] :is([data-row="views"],[data-row="tools"],[data-tour="lists.import"],[aria-label="More"]){display:none!important}html.kl-small [data-tour="lists.page"] [data-row="views"]~div{padding-top:14px}
 html.kl-small [data-tour="lists.page"] table :is(th,td):is(:first-child,:nth-child(n+7)){display:none!important}html.kl-small [data-tour="lists.page"] table{font-size:15px}html.kl-small [data-tour="lists.page"] :is(td){height:50px}

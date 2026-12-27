@@ -3,6 +3,7 @@
  * channel, who it goes to, and the small tools under the words.
  */
 import { useEffect, useRef, useState } from 'react';
+import { PicturePick } from '@/modules/build/Shot';
 import { Check, ChevronDown, Clock, Delete, DollarSign, EllipsisVertical, Eye, FileText, Image, Maximize2, Mic, Minimize2, Minus, Paperclip, Send, Smile, Tag, Trash2, X, Zap, type LucideIcon } from 'lucide-react';
 import type { Channel, Contact } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -42,7 +43,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   const answers = useStore((s) => (to ? s.messages.find((m) => m.id === to) : undefined));
   useEffect(() => { if (rec === null) return; const t = window.setTimeout(() => setRec(rec + 1), 1000); return () => window.clearTimeout(t); }, [rec]);
   const field = useRef<HTMLTextAreaElement>(null);
-  const file = useRef<HTMLInputElement>(null), picture = useRef<HTMLInputElement>(null);
+  const [shelf, setShelf] = useState(false); /* Media Storage, his own shelf, not the window of the device */
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setText(''); setSubject(''); setFiles([]); setNote(false); setOpen(false); setTool(null); setTo(null); setRec(null); }, [contact.id]);
@@ -104,8 +105,8 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   /** In the order they stand in: always there, or only with room (`far`). */
   const tools: { icon: LucideIcon; name: string; hint?: string; press: () => void; on?: boolean; far?: boolean; pale?: boolean }[] = [
     { icon: Smile, name: 'Emojis', press: flip('smile'), on: tool === 'smile' },
-    ...(note ? [] : [{ icon: Paperclip, name: 'Attach files', press: () => file.current?.click(), far: true }, { icon: FileText, name: 'Insert snippet', press: flip('ready'), on: tool === 'ready', far: true }, { icon: Zap, name: 'Insert trigger link', hint: links ? undefined : 'No trigger links available', pale: !links, press: () => { if (links) flip('link')(); }, on: tool === 'link', far: true }, { icon: Tag, name: 'Insert custom value', press: flip('value'), on: tool === 'value', far: true }, { icon: DollarSign, name: 'Request Payment', press: () => { setMenu(null); setPay(true); }, far: true },
-      ...(email ? [{ icon: Image, name: 'Insert image', press: () => picture.current?.click() }] : []), ...(channel === 'whatsapp' ? [{ icon: Mic, name: 'Voice note', press: () => setRec(rec === null ? 0 : null), on: rec !== null }] : [])]),
+    ...(note ? [] : [{ icon: Paperclip, name: 'Attach files', press: () => { setMenu(null); setShelf(true); }, far: true }, { icon: FileText, name: 'Insert snippet', press: flip('ready'), on: tool === 'ready', far: true }, { icon: Zap, name: 'Insert trigger link', hint: links ? undefined : 'No trigger links available', pale: !links, press: () => { if (links) flip('link')(); }, on: tool === 'link', far: true }, { icon: Tag, name: 'Insert custom value', press: flip('value'), on: tool === 'value', far: true }, { icon: DollarSign, name: 'Request Payment', press: () => { setMenu(null); setPay(true); }, far: true },
+      ...(email ? [{ icon: Image, name: 'Insert image', press: () => { setMenu(null); setShelf(true); } }] : []), ...(channel === 'whatsapp' ? [{ icon: Mic, name: 'Voice note', press: () => setRec(rec === null ? 0 : null), on: rec !== null }] : [])]),
     { icon: Delete, name: 'Clear Composer', press: wipe },
   ];
   const chip = 'inline-flex h-[22px] min-w-0 max-w-full items-center gap-1 rounded border border-line bg-surface px-1.5 text-[13.5px] font-medium text-ink';
@@ -169,8 +170,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
               {email && <button type="button" onClick={() => { wipe(); setSubject(''); setOpen(false); }} aria-label="Throw the email away" className={cx(small, 'mr-2')}><Trash2 size={16} strokeWidth={1.8} /></button>}
               <span className={cx('flex h-full items-center px-2', !note && 'border-l border-line')}>{sendButton}</span>
             </div>
-            <input ref={picture} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setFiles((all) => [...new Set([...all, f.name])].slice(0, 5)); e.target.value = ''; }} />
-            <input ref={file} type="file" multiple hidden onChange={(e) => { const names = [...(e.target.files ?? [])].map((f) => f.name); setFiles((all) => [...new Set([...all, ...names])].slice(0, 5)); e.target.value = ''; }} />
+            {shelf && <PicturePick onClose={() => setShelf(false)} take={(_, name) => setFiles((all) => [...new Set([...all, name])].slice(0, 5))} />}
           </div>
           <p className="mt-1.5 flex justify-between text-xs text-ink-gray"><span>{email || note ? '' : `Chars: ${text.length} | Segs: ${text.trim() ? Math.ceil(text.length / 160) : 0}`}</span>{!email && <span><span className="font-medium text-ink underline">Shift + Enter</span> to add a new line</span>}</p>
         </>
