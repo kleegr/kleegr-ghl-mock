@@ -19,6 +19,9 @@ export function tidyRule(args: Record<string, unknown>, words: string): string {
   const at = times(String(args.when ?? '')), same = (s?: Step) => !!s?.wait && !(s as { answer?: unknown }).answer && times(s.wait).some((x) => at.includes(x)); let cut = false;
   const less = (x: Step[]): Step[] => { if (same(x[0]) && x.length > 1) { cut = true; return x.slice(1); } if (x[0]?.if) return [{ ...x[0], ...(x[0].yes ? { yes: less(x[0].yes) } : {}), ...(x[0].no ? { no: less(x[0].no) } : {}) }, ...x.slice(1)]; return x; };
   if (l.length && at.length && !/\bbefore\b/i.test(String(args.when))) { const n = less(l); if (cut) { args.steps = typeof args.steps === 'string' ? JSON.stringify(n) : n; did.push('waits only once'); } }
+  /* "But my wife can call": when SHE calls, HIS phone rings, never hers ("it rings for your his wife", heard Dec 27, 6:03 AM) */
+  const now = stepsIn(args.steps), him = (x: Step[], q = ''): boolean => x.map((s) => { let hit = false; const who = (s.who ?? '').toLowerCase().replace(/^(?:the|his|her|my|your) /, ''); if (s.do === 'ring' && who.length > 2 && who !== 'me' && q.toLowerCase().includes(who)) { s.who = 'me'; hit = true; } if (s.yes) hit = him(s.yes, s.if ?? '') || hit; if (s.no) hit = him(s.no) || hit; return hit; }).some(Boolean);
+  if (now.length && him(now)) { args.steps = typeof args.steps === 'string' ? JSON.stringify(now) : now; did.push('his own phone rings'); }
   return did.join(', ');
 }
 const SMALL = /^(?:the|and|its|it's|it|is|are|was|a|an|of|to|in|on|for|or|he|she|they|them|his|her|their|has|have|had|that|this|with|by|any|already|did|does|do|when|somebody|someone)$/, root = (w: string) => ({ paid: 'pay', pays: 'pay', signed: 'sign', signs: 'sign', came: 'come', comes: 'come' })[w] ?? w.replace(/(?:ing|ed|es|s)$/, '');
