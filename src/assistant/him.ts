@@ -22,6 +22,7 @@ import { wishOf } from './wish';
 import { builtFirst, makesSize } from './fitsize';
 /** He has no time: the short way. */ const HURRY = /\b(?:quick(?:ly)?|fast|short|one minute|a minute|two minutes|a second|in a hurry|in a rush|double[- ]?parked|no time|to the point|the point)\b/i;
 import { steers } from './steers';
+import { wish as saidYesNo } from '@/agents/builder/wish';
 import { player } from '@/shows/play';
 import { stage, useStage } from '@/shows/stage';
 import { card, forget, hears } from '@/know'; // what he knows about all of Kleegr, it gives itself to ./cards
@@ -184,6 +185,7 @@ class Him {
     const t = this.t; if (!t) return; const my = ++this.nth, mine = () => my === this.nth, run = (name: string, args: Record<string, unknown>) => t.work.run(name, args, new AbortController().signal, mine); if (useStage.getState().on) stage.stop(); /* his newest sentence stops whatever plays, and what's older than that falls away */ if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); let first = true; const tell = (s: string) => { if (!mine()) return; if (first) (t as unknown as { lastYou: number }).lastYou = 0; /* an answer begins new, never behind what the show was just telling */ first = false; this.paper.tell(s); (t as unknown as { lastYou: number }).lastYou = now(); this.draw(); }; (t as unknown as { lastHe: number }).lastHe = now(); /* he wrote, or pressed one: somebody is here, also without a voice, and his Kleegr isn't emptied under him */
     const plays = async (name: string, args: Record<string, unknown>) => { const r = await run(name, args); if (!mine()) { player.forget(); return; } if (player.left) { t.next_ = { at: now(), asks: ['Go on', ...more(2)] }; tell('I stopped. Should I go on?'); return; } t.next_ = { at: now(), asks: more() }; tell(r.ok ? 'That was it. Pick another one, or ask me.' : 'I couldn\u2019t show that one to the end. Pick another one, or ask me.'); };
     if (one && (this.wantsIt(w) || (visitor.get().held && ON.test(w)))) return; /* the visit goes on by itself (notes) */
+    /* yes or no to a piece of his: it happened already (agents/builder/wish.ts) */ if (one) { const s = saidYesNo(w, /\?\s*$/.test(t.asked_())); if (s) { tell(s); return; } }
     // he asked something back ("All 8 campaigns? Should I really?"), and this is his yes or his no
     const open_ = Hands.offer, no_ = /^\W*(?:no|nope|nah|not now|leave (?:it|them)|don'?t|don\u2019t|never ?mind|stop|wait|cancel that)\b.{0,24}$/i.test(w); if (!onlyYes(w) && !no_) this.settles(true); if (open_ && Date.now() - open_.at < 60_000) { if (onlyYes(w)) { Hands.offer = null; t.next_ = { at: now(), asks: more() }; tell(plain_(await open_.yes()) || 'Done.'); return; } if (no_) { Hands.offer = null; t.next_ = { at: now(), asks: more() }; tell('OK, I leave it the way it is.'); return; } }
     // a finger or a word of his stopped it: "go on" goes on from there
@@ -316,6 +318,7 @@ class Him {
   /** One page for the three agents: what he told goes there, and the voice hears what's still open, once for every new thing. Nothing is guessed: "Hello" is no business. */
   private notes(w: string, team: string): void {
     const t = this.t!, b = ORDERS.test(w) ? undefined : t.lead?.hisTrade?.(w); if (!ORDERS.test(w) || b) noted(w, b?.key ?? '', team, this.log); else visitor.said('he', w);
+    if (!this.wantsIt(w) && saidYesNo(w, /\?\s*$/.test(t.asked_()))) { this.log('yes or no to a piece', w); return; }
     const s = visitor.get(); if (s.held && ON.test(w)) { visit()?.goes(); return; } if (this.wantsIt(w)) { this.log('he wants it built'); if (visit()) void visit()!.builds(); else visitor.step('builds'); return; }
   }
   /** "Build it", "make mine", or yes to "Should I build it for you?" */
