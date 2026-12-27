@@ -120,6 +120,6 @@ function bills(): Up {
   return sheet({ veil: 'bills', page: () => '/payments?tab=invoices', of: (i) => (i === 0 ? is('sent', 'draft') : i === 1 ? is('paid').slice(0, 6) : i === 2 ? is('overdue') : is('paid')), how: (e, at) => rise(e, at, 14), all: () => all(ROW), gap: 40 });
 }
 
-const HOW: Record<Part['kind'], (p: Part) => Up> = { pipeline: board, automation, object: rows, calendar: days, form: asks, agent: phone, bill: bills };
+const HOW: Partial<Record<Part['kind'], (p: Part) => Up>> = { pipeline: board, automation, object: rows, calendar: days, form: asks, agent: phone, bill: bills };
 /** How this part builds itself. */
 export const upOf = (p: Part): Up | undefined => HOW[p.kind]?.(p);

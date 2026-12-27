@@ -19,7 +19,7 @@ float el(vec2 p,vec2 r){ float k=length(p/r), m=length(p/(r*r)); return k*(k-1.)
 void main(){ float s=sin(turn),k=cos(turn); vec2 p=mat2(k,-s,s,k)*v; float px=1.1/one; vec2 h=half_; float d=el(p,h);
  // cheeks push the lower lid up, tired or thinking pulls the upper one down, both are round
  float bow=p.x*p.x/(h.x*h.x); float top=(-h.y+2.*h.y*lid)-p.y+bow*h.y*.10, bot=p.y-(h.y-2.*h.y*low)-bow*h.y*.22*step(.001,low); float e=max(d,max(top,bot));
- float a=smoothstep(px,-px,e), sh=smoothstep(h.x*.6,0.,e)*(1.-a)*.34;
+ float a=smoothstep(px,-px,e), sh=smoothstep(h.x*.6,0.,e)*(1.-a)*.34*smoothstep(.25,1.,h.y/h.x);
  vec2 c=look*vec2(h.x*.34,h.y*.32); vec2 q=p-c; vec2 pr=vec2(h.x*.66,h.y*.66)*pupil; float pd=el(q,pr), pa=smoothstep(px,-px,pd);
  vec3 w=mix(vec3(1.),vec3(.87,.85,1.),smoothstep(-.1,1.1,p.y/h.y)); w=mix(w,vec3(.74,.70,.98),smoothstep(h.y*.34,0.,-top)*step(.02,lid)*.8); vec3 i=mix(ink,vec3(.45,.25,.96),smoothstep(-.05,1.1,q.y/pr.y)*.9);
  vec3 o=mix(w,i,pa); float g1=smoothstep(px,-px,el(q-pr*vec2(-.32,-.40),pr*.36)), g2=smoothstep(px,-px,el(q-pr*vec2(.36,.40),pr*.17)); o=mix(o,vec3(1.),max(g1,g2*.85));

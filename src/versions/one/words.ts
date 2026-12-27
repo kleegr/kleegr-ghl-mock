@@ -1,6 +1,6 @@
 /**
  * The words it caught in his sentence (Chaim, Dec 27: "It has to be something that makes it more impressive: how smart he is"). They light up while he still talks, before anybody thinks about it:
- * days and hours, how many of what, how people reach him, what he wants or doesn't want, what his business is about. At most three, the ones that say the most.
+ * days and hours, how many of what, how people reach him, what he wants or doesn't want, what his business is about. At most four, the ones that say the most.
  * `node scripts/check-caught.mjs`
  */
 export interface Piece { text: string; /** 0 = just a word, else its number */ hit: number }
@@ -22,7 +22,7 @@ const TELLS: [RegExp, number][] = [
 ];
 const HOLLOW = /^(?:the |this |a )?(?:days?|weeks?|months?|years?|mornings?|afternoons?|evenings?|nights?)$/i;
 /** His sentence in pieces, the caught ones with a number, in the order he said them. */
-export function caught(sentence: string, most = 3): Piece[] {
+export function caught(sentence: string, most = 4): Piece[] {
   const s = sentence.replace(/\s+/g, ' ').trim(), found: { a: number; b: number; k: number }[] = [];
   for (const [re, k] of TELLS) for (const m of s.matchAll(re)) { const lead = m[0].length - m[0].trimStart().length, a = m.index! + lead, b = m.index! + m[0].trimEnd().length; if (b - a < 2 || HOLLOW.test(s.slice(a, b))) continue; found.push({ a, b, k: k + Math.min(2, (b - a) / 14) }); }
   const taken: typeof found = []; for (const f of found.sort((x, y) => y.k - x.k || x.a - y.a)) if (!taken.some((t) => f.a < t.b && t.a < f.b)) taken.push(f);
