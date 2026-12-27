@@ -1,8 +1,9 @@
 /** How the parts look: in an email, on a page, in a pop-up. The same view in the builder and at the customer. */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronDown, Facebook, Globe, Instagram, Linkedin, Music2, Play, Youtube } from 'lucide-react';
 import { merged, type Bit, type Known, type Row } from '@/data/bits';
 import { useStore } from '@/store/useStore';
+import { ClockOf } from '../marketing/more/Timers';
 import { usePref } from '@/modules/settings/usePref';
 import { cx } from '@/utils';
 import { onColor, usd } from '../office/kit';
@@ -17,10 +18,7 @@ export const padOf = (b: Bit) => b.pad ?? (b.kind === 'space' ? 0 : b.kind === '
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' };
 
 export const wordStyle = (b: Bit, c: Ctx): CSSProperties => ({ fontSize: sizeOf(b, c.look.mail, c.phone), lineHeight: b.kind === 'head' ? 1.18 : 1.55, fontWeight: (b.bold ?? b.kind === 'head') ? 700 : b.kind === 'sub' ? 500 : 400, fontStyle: b.italic ? 'italic' : undefined, textDecoration: b.under ? 'underline' : undefined, color: b.color ?? c.look.ink, textAlign: b.align ?? 'left', fontFamily: b.font ?? c.look.font, letterSpacing: b.space ? `${b.space}px` : undefined, background: b.bg, borderRadius: b.bg ? b.round ?? 6 : undefined, padding: b.bg ? '10px 14px' : undefined });
-function Timer({ id, color }: { id?: string; color: string }) {
-  const t = useStore((s) => s.timers.find((x) => x.id === id) ?? s.timers[0]), [now, tick] = useState(Date.now()); useEffect(() => { const i = setInterval(() => tick(Date.now()), 1000); return () => clearInterval(i); }, []);
-  const s = Math.max(0, Math.floor(((t ? +new Date(t.ends) : now) - now) / 1000)), bg = t?.color ?? color; return <span className="inline-flex gap-1.5">{([[Math.floor(s / 86400), 'days'], [Math.floor(s / 3600) % 24, 'hours'], [Math.floor(s / 60) % 60, 'min'], [s % 60, 'sec']] as const).map(([n, w]) => <span key={w} className="grid min-w-[52px] place-items-center rounded-md px-1.5 py-2" style={{ background: bg, color: onColor(bg) }}><b className="text-xl font-bold tabular-nums leading-6">{String(n).padStart(2, '0')}</b><span className="text-[10px] opacity-90">{w}</span></span>)}</span>;
-}
+function Timer({ id, color, who }: { id?: string; color: string; who?: string }) { const t = useStore((s) => s.timers.find((x) => x.id === id) ?? s.timers[0]); return t ? <ClockOf t={t} who={who} small /> : <span style={{ color }}>00:00:00</span>; }
 function Faq({ b, c }: { b: Bit; c: Ctx }) { const [at, setAt] = useState(0); return <div className="divide-y" style={{ borderColor: '#eaecf0' }}>{(b.items ?? []).map((x, i) => <div key={i} className="py-3"><button type="button" aria-expanded={at === i} onClick={() => setAt(at === i ? -1 : i)} className="flex w-full items-center gap-3 text-left text-base font-semibold" style={{ color: b.color ?? c.look.ink }}><span className="flex-1">{x.q}</span><ChevronDown size={18} className={cx('shrink-0 transition-transform', at === i && 'rotate-180')} /></button>{at === i && <p className="mt-2 whitespace-pre-wrap text-[15px] leading-6 opacity-80" style={{ color: c.look.ink }}>{x.a}</p>}</div>)}</div>; }
 /** The line under every email: who it's from, and the way out. */
 export function Foot({ b, c }: { b?: Bit; c: Ctx }) {
@@ -40,7 +38,7 @@ export function BitView({ b, c, words }: { b: Bit; c: Ctx; /** In the builder: w
     case 'space': return <div style={{ height: b.tall ?? 32 }} />;
     case 'logo': return <div style={row}><span className="flex items-center gap-2.5"><span className="grid place-items-center rounded-lg font-bold" style={{ width: b.size ?? 42, height: b.size ?? 42, background: c.look.color, color: onColor(c.look.color), fontSize: (b.size ?? 42) / 2.7 }}>{a.logoText}</span>{b.text !== '-' && <b style={{ color: b.color ?? c.look.ink, fontFamily: c.look.font }} className="text-[17px]">{b.text || a.name}</b>}</span></div>;
     case 'social': return <div style={{ ...row, gap: 10 }}>{(b.on ?? ['facebook', 'instagram', 'website']).filter((k) => SOCIAL[k]).map((k) => { const [n, col, I] = SOCIAL[k]; return <span key={k} title={n} aria-label={n} className="grid place-items-center text-white" style={{ width: b.size ?? 34, height: b.size ?? 34, background: b.bg ?? col, borderRadius: b.round ?? 99 }}><I size={(b.size ?? 34) * 0.52} /></span>; })}</div>;
-    case 'timer': return <div style={row}><Timer id={b.of} color={c.look.color} /></div>;
+    case 'timer': return <div style={row}><Timer id={b.of} color={c.look.color} who={c.who?.email ?? c.who?.firstName} /></div>;
     case 'product': { const p = goods.find((x) => x.id === b.of) ?? goods[0]; return !p ? null : <div className="overflow-hidden rounded-xl border border-line bg-white text-ink"><Shot src={p.name} color={c.look.color} height={150} /><div className="p-4"><p className="text-base font-semibold">{p.name}</p>{p.about && <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{p.about}</p>}<p className="mt-2 flex items-center justify-between"><b className="text-lg">{p.price ? usd(p.price) : 'Ask us'}</b><button type="button" onClick={press} className="rounded-md px-4 py-2 text-sm font-semibold" style={{ background: c.look.color, color: onColor(c.look.color) }}>{b.text || (p.price ? 'Buy now' : 'Ask for a price')}</button></p></div></div>; }
     case 'code': return <iframe title="Your code" sandbox="" srcDoc={`<body style="margin:0;font:15px Arial;color:#101828">${b.text || '<p style="color:#667085">Your code shows here.</p>'}</body>`} className="block w-full border-0" style={{ height: b.tall ?? 90 }} />;
     case 'foot': return <Foot b={b} c={c} />;

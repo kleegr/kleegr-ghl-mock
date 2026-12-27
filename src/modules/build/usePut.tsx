@@ -29,4 +29,3 @@ export function usePut(onDrop: (h: Held, to: string) => void) {
   const drawn = out(<div ref={layer} className="pointer-events-none fixed left-0 top-0 z-[60] h-full w-full">{ghost && <span className="absolute -translate-x-1/2 -translate-y-1/2 rotate-2 rounded-lg border border-brand bg-white px-3.5 py-2 text-sm font-semibold text-ink shadow-pop" style={{ left: ghost.x, top: ghost.y }}>{ghost.label}</span>}</div>);
   return { take, over, drawn, on: !!ghost };
 }
-export { place };

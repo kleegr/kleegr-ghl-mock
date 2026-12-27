@@ -49,18 +49,32 @@ function Failed() {
   );
 }
 
+/** What the card costs him, passed on to whoever pays by card. */
+function Processing() {
+  const p = useStore((s) => s.commerce.processing) ?? { on: false, name: 'Processing charge', percent: 3, where: ['invoice', 'link', 'store'] as const }, set = useStore((s) => s.setCommerce), put = (x: Partial<NonNullable<CommerceSettings['processing']>>) => set('processing', { ...p, where: [...p.where], ...x });
+  return (
+    <Card title="Processing Charges" line="A percent on top for whoever pays by card. The customer sees it as its own line before he pays.">
+      <div className="max-w-[640px] space-y-4" data-tour="payments.processing">
+        <Toggle label="Processing Charges" on={p.on} onChange={(on) => put({ on })} />
+        {p.on && <><div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3"><input aria-label="Name of the processing charge" value={p.name} onChange={(e) => put({ name: e.target.value })} className={FIELD} /><Percent label="Percent of the processing charge" value={String(p.percent)} onChange={(v) => put({ percent: Math.min(20, Math.max(0, Number(v) || 0)) })} /></div>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">{([['invoice', 'Invoices'], ['link', 'Payment links'], ['store', 'Online store']] as const).map(([id, l]) => <label key={id} className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-strong"><input type="checkbox" className="tick" aria-label={`Processing charge on ${l.toLowerCase()}`} checked={p.where.includes(id)} onChange={(e) => put({ where: e.target.checked ? [...p.where, id] : p.where.filter((x) => x !== id) })} />{l}</label>)}</div></>}
+      </div>
+    </Card>
+  );
+}
+
 /** Extra lines one press away on an invoice: a card fee, a late fee. */
 export function Charges() {
   const l = useStore((s) => s.commerce.charges), set = useStore((s) => s.setCommerce), [name, setName] = useState(''), [amount, setAmount] = useState(''), [percent, setPercent] = useState(false), n = Number(amount), good = !!name.trim() && n > 0, put = (id: ID, p: Partial<(typeof l)[number]>) => set('charges', l.map((c) => (c.id === id ? { ...c, ...p } : c)));
   const Kind = ({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) => <select aria-label={label} value={value ? 'percent' : 'amount'} onChange={(e) => onChange(e.target.value === 'percent')} className={FIELD}><option value="amount">Dollars</option><option value="percent">Percent</option></select>;
   const Sum = ({ label, value, of, onChange }: { label: string; value: string; of: boolean; onChange: (v: string) => void }) => (of ? <Percent label={label} value={value} onChange={onChange} /> : <input aria-label={label} type="number" min="0" step="0.01" value={value} placeholder="0.00" onChange={(e) => onChange(e.target.value)} className={FIELD} />);
   return (
-    <Card title="Miscellaneous Charges" line="They stand ready when you write an invoice or an estimate, under Add a charge.">
+    <><Processing /><Card title="Miscellaneous Charges" line="They stand ready when you write an invoice or an estimate, under Add a charge.">
       <div className="max-w-[640px] space-y-3" data-tour="payments.charges">
         {l.map((c) => <div key={c.id} data-id={c.id} className="grid grid-cols-[minmax(0,1fr)_104px_110px_40px] items-center gap-3"><input aria-label={`Name of ${c.name}`} value={c.name} onChange={(e) => put(c.id, { name: e.target.value })} className={FIELD} />{Sum({ label: `Amount of ${c.name}`, value: String(c.amount), of: c.percent, onChange: (v) => put(c.id, { amount: Math.max(0, Number(v) || 0) }) })}{Kind({ label: `${c.name} is counted in`, value: c.percent, onChange: (p) => put(c.id, { percent: p }) })}<button type="button" aria-label={`Delete ${c.name}`} onClick={() => set('charges', l.filter((x) => x.id !== c.id))} className={CUT}><Trash2 size={16} /></button></div>)}
         {!l.length && <p className="text-sm text-ink-muted">No extra charges yet.</p>}
         <div className="grid grid-cols-[minmax(0,1fr)_104px_110px_auto] items-center gap-3 border-t border-line pt-4"><input aria-label="Name of a new charge" value={name} placeholder="Late fee" onChange={(e) => setName(e.target.value)} className={FIELD} />{Sum({ label: 'Amount of a new charge', value: amount, of: percent, onChange: setAmount })}{Kind({ label: 'The new charge is counted in', value: percent, onChange: setPercent })}<Button variant="secondary" size="lg" disabled={!good} data-tour="payments.addCharge" onClick={() => { set('charges', [...l, { id: newId('charge'), name: name.trim(), amount: n, percent }]); setName(''); setAmount(''); }}><Plus size={16} />Add</Button></div>
       </div>
-    </Card>
+    </Card></>
   );
 }

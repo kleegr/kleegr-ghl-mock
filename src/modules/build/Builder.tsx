@@ -1,6 +1,6 @@
 /** The builder: parts at the left, what he builds in the middle, the settings of what he pressed at the right. For emails, pages and pop-ups. Every step can be taken back. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, Columns2, Copy, GripVertical, Italic, Layers, LayoutGrid, Monitor, Palette, Plus, Redo2, Smartphone, Sparkles, Trash2, Underline, Undo2, X } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowUp, Bold, Columns2, Copy, GripVertical, Italic, Layers, LayoutGrid, Monitor, Plus, Redo2, Smartphone, Sparkles, Trash2, Underline, Undo2, X } from 'lucide-react';
 import { bitOf, copyBit, dropAt, dropBit, freshRow, MERGE, moveBit, moveRow, newRow, rowOf, setBit, setRow, splitRow, stepBit, type Bit, type BitKind, type Row } from '@/data/bits';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
@@ -137,4 +137,3 @@ function RowKnobs({ r, set, split, mail }: { r: Row; set: (x: Partial<Row>, key?
   return <><Group title="Columns"><span className="flex gap-1.5">{[1, 2, 3, 4].map((n) => <button key={n} type="button" aria-label={`${n} column${n > 1 ? 's' : ''}`} aria-pressed={r.cols.length === n} onClick={() => split(n)} className={cx('h-9 flex-1 rounded-md border text-sm font-semibold', r.cols.length === n ? 'border-brand bg-brand-soft text-brand-link' : 'border-line-strong text-ink-gray')}>{n}</button>)}</span>{r.cols.length === 2 && <Slide label="First column" min={20} max={80} step={5} unit="%" value={r.share ? Math.round((r.share[0] / (r.share[0] + r.share[1])) * 100) : 50} set={(n) => set({ share: [n, 100 - n] }, 'share')} />}{r.cols.length > 1 && <label className="flex items-center justify-between text-13 text-ink-strong">One under the other on mobile<Switch label="One under the other on mobile" on={!r.side} onChange={(on) => set({ side: !on })} /></label>}</Group>
     <Group title="Style"><Ink label="Background" value={r.bg} set={(bg) => set({ bg })} none="None" /><Slide label="Space inside" min={0} max={mail ? 80 : 160} value={r.pad ?? 8} set={(pad) => set({ pad }, 'pad')} />{!mail && <label className="block text-13 font-medium text-ink-strong">Name<input aria-label="Name of the section" value={r.name ?? ''} onChange={(e) => set({ name: e.target.value }, 'name')} placeholder="Section" className={cx(INPUT, 'mt-1.5')} /></label>}</Group><Seen value={r.hide} set={(hide) => set({ hide })} /></>;
 }
-export { Palette };

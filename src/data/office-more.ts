@@ -17,7 +17,9 @@ export interface CourseComment { id: ID; courseId: ID; lessonId: ID; by: ID; tex
 export interface Author { id: ID; name: string; about: string }
 export interface BlogKind { id: ID; name: string }
 export type ChatKind = 'all' | 'text' | 'live' | 'facebook' | 'instagram' | 'whatsapp' | 'voice';
-export interface ChatWidget { id: ID; name: string; kind: ChatKind; on: boolean; at: string; seen: number; opened: number; talks: number }
+export interface ChatWidget { id: ID; name: string; kind: ChatKind; on: boolean; at: string; seen: number; opened: number; talks: number; /** Its own look and words. What isn't here is as in the first box of the website. */ look?: Partial<ChatLook>; /** Only on these pages. None: on all. */ pages?: ID[]; /** Who wrote in it here, the newest first. */ who?: { contactId: ID; at: string; first: string; way: string }[] }
+export interface ChatLook { color: string; side: 'left' | 'right'; greeting: string; asks: string[]; /** On top. None: the name of the business. */ title: string; /** The greeting stands beside the button before it's opened. */ peek: boolean; /** What it asks before the first words. */ form: ('phone' | 'email')[]; /** A line to tick: he may be texted. */ okay: boolean; thanks: string; /** What it says when nobody is there. */ away: string; /** The ways in the all-in-one box. */ ways: ChatWay[] }
+export type ChatWay = 'chat' | 'text' | 'whatsapp' | 'call' | 'email';
 /** One look of the business: the logo, the colors, the letters, and the way it talks. */
 export interface Brand { id: ID; name: string; main: boolean; letters: string; colors: string[]; heads: string; text: string; tone: string[]; say: string; never: string; at: string }
 

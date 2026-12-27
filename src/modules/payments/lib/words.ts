@@ -43,10 +43,12 @@ export function estimateState(e: Estimate): State {
   if (e.status === 'sent' && +new Date(e.validUntil) < Date.now()) return { text: 'Expired', tone: 'orange' };
   return ({ draft: { text: 'Draft', tone: 'orange' }, sent: { text: 'Sent', tone: 'blue' }, accepted: { text: 'Accepted', tone: 'green' }, declined: { text: 'Declined', tone: 'red' }, invoiced: { text: 'Invoiced', tone: 'green' } } as Record<Estimate['status'], State>)[e.status];
 }
-export const paperState = (d: Paper): State => ({ draft: { text: 'Draft', tone: 'gray' }, waiting: { text: 'Waiting for others', tone: 'blue' }, completed: { text: 'Completed', tone: 'green' }, archived: { text: 'Archived', tone: 'gray' } } as Record<Paper['status'], State>)[d.status];
+/** Its last day went by and nobody signed. */
+export const paperOver = (d: Paper) => !!d.until && !d.signedAt && d.status !== 'archived' && +new Date(d.until) < Date.now();
+export const paperState = (d: Paper): State => (paperOver(d) ? { text: 'Expired', tone: 'orange' } : ({ draft: { text: 'Draft', tone: 'gray' }, waiting: { text: 'Waiting for others', tone: 'blue' }, completed: { text: 'Completed', tone: 'green' }, archived: { text: 'Archived', tone: 'gray' } } as Record<Paper['status'], State>)[d.status]);
 
 export const FROM: Record<OrderFrom, string> = { shop: 'Store', link: 'Payment Link', gift: 'Gift Card' };
-export const orderState = (v: Invoice): State => (v.status === 'paid' ? { text: 'Paid', tone: 'green' } : isPart(v) ? { text: 'Partially paid', tone: 'orange' } : { text: 'Pending', tone: 'orange' });
+export const orderState = (v: Invoice): State => (isBack(v) ? { text: 'Refunded', tone: 'gray' } : v.status === 'paid' ? { text: 'Paid', tone: 'green' } : isPart(v) ? { text: 'Partially paid', tone: 'orange' } : { text: 'Pending', tone: 'orange' });
 export const couponPill = (c: Coupon, l: Invoice[]): State => ({ active: { text: 'Active', tone: 'green' }, scheduled: { text: 'Scheduled', tone: 'blue' }, expired: { text: 'Expired', tone: 'gray' }, off: { text: 'Off', tone: 'gray' } } as Record<string, State>)[couponState(c, l)];
 export const giftPill = (g: GiftCard): State => ({ active: giftLeft(g) < g.amount ? { text: 'Partly used', tone: 'blue' } : { text: 'Active', tone: 'green' }, used: { text: 'Used up', tone: 'gray' }, expired: { text: 'Expired', tone: 'gray' }, off: { text: 'Off', tone: 'gray' } } as Record<string, State>)[giftState(g)];
 /** "20.00%" or "$20.00", as in the list. */

@@ -3,12 +3,12 @@ export type Kind = 'hello' | 'many' | 'again' | 'bye' | 'lost' | 'mute';
 export interface One { t: string; /** the sound, as it was kept */ data?: ArrayBuffer; /** or beside the page */ f?: string; /** seconds: where he begins and ends in it */ from?: number; to?: number }
 /** What he says without a line. Chaim's own example first. One question at most, and nobody is told that he's seen. */
 export const LINES: Record<Kind, string[]> = {
-  hello: ['Hi! Hello! What do you do?', 'Shalom aleichem! What do you do?', 'Come in, come in! What kind of business do you have?', 'Hey, good to see you! Tell me, what do you do all day?'],
-  many: ['Hello, everybody! Who of you is the boss?', 'Hi! You two work together? What do you do?'],
-  again: ['I\'m the one behind the counter. Tell me what you do, and look up.', 'Go ahead, ask me something. Asking is free.'],
-  bye: ['I\'m right here if you need me.', 'Okay! I\'m open all day.'], lost: ['One second.', 'Hold on, one second.'], mute: ['My voice is going for a minute. Just press, I still do it all.'],
+  hello: ['Hey! Hello! What do you do?', 'Hi! Hello! Come here a second! What do you do?', 'Shalom aleichem! Tell me, what do you do?', 'Hey! Good to see you! What kind of business do you have?'],
+  many: ['Hey! Hello, everybody! Who of you is the boss?', 'Hi! Hello! You two work together? What do you do?'],
+  again: ['Come on, try me! Tell me what you do, and look up.', 'Go ahead, ask me something. Asking is free.'],
+  bye: ['I\'m right here if you need me!', 'Okay! I\'m here all day!'], lost: ['One second.', 'Hold on, one second.'], mute: ['My voice is going for a minute. Just press, I still do it all.'],
 };
-/** Another man, another voice, other words: a new number, and he learns them anew. */ const VERSION = 'him-2';
+/** Another man, another voice, other words: a new number, and he learns them anew. */ const VERSION = 'him-3';
 let all: Partial<Record<Kind, One[]>> = {}, looked: Promise<void> | null = null, ctx: AudioContext | null = null, src: AudioBufferSourceNode | null = null, meter: AnalyserNode | null = null, bits = new Uint8Array(512), last = new Map<Kind, number>(), playing = false, over: (() => void) | null = null;
 const heard = new Map<One, AudioBuffer>();
 const audio = () => { try { ctx ||= new AudioContext(); } catch { /* no sound here */ } return ctx; };

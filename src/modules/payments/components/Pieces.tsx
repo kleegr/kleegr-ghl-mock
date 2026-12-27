@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { CalendarDays, Check, CreditCard, ImageIcon, PenLine, Play, TextCursorInput, Type } from 'lucide-react';
 import { useStore } from '@/store/useStore';
-import type { Account, ID, PaperPiece } from '@/types';
+import type { Account, ID, InvoiceLineItem, PaperPiece } from '@/types';
 import { cx } from '@/utils';
 import { FileLook } from '@/modules/media/Media';
 import { PhotoArt } from '@/modules/sites/PhotoArt';
@@ -16,7 +16,7 @@ export const fontOf = (p: PaperPiece, small?: boolean) => cx(p.kind === 'heading
 export interface Given { answers: Record<ID, string>; put: (id: ID, v: string) => void; name: string; /** The place to sign with the finger. */ pad?: ReactNode }
 /** One piece. `given`: the customer has it in front of him and fills it in. `signed`: what stands where he signed. */
 export function Piece({ p, account, values, small, given, signed }: { p: PaperPiece; account: Account; values: Values; small?: boolean; given?: Given; signed?: ReactNode }) {
-  const files = useStore((s) => s.files), side = p.align === 'center' ? 'mx-auto' : p.align === 'right' ? 'ml-auto' : '';
+  const files = useStore((s) => s.files), side = p.align === 'center' ? 'mx-auto' : p.align === 'right' ? 'ml-auto' : '', takes = (l: InvoiceLineItem, i: number) => (given && `${p.id}.${i}` in given.answers ? !!given.answers[`${p.id}.${i}`] : !!l.picked);
   if (p.kind === 'heading') return <h2 className={cx('whitespace-pre-line text-ink', fontOf(p, small))}>{filled(p.text ?? '', values)}</h2>;
   if (p.kind === 'text') return <p className={cx('min-h-[1.4em] whitespace-pre-line text-ink', fontOf(p, small))}>{filled(p.text ?? '', values) || <span className="text-ink-subtle">Write here</span>}</p>;
   if (p.kind === 'list') return <ol className={cx('list-decimal space-y-0.5 pl-9 text-ink', fontOf(p, small))}>{(p.text ?? '').split('\n').filter((x) => x.trim()).map((x, i) => <li key={i}>{filled(x, values)}</li>)}</ol>;
@@ -30,8 +30,8 @@ export function Piece({ p, account, values, small, given, signed }: { p: PaperPi
   if (p.kind === 'products') return (
     <table className={cx('w-full border-collapse text-ink', small ? 'text-xs' : 'text-sm')}>
       <thead><tr className="border-b-2 border-line-strong text-left text-ink-muted"><th className="py-2 pr-2 font-semibold">Name</th><th className="px-2 py-2 text-right font-semibold">Price</th><th className="px-2 py-2 text-right font-semibold">Qty</th><th className="py-2 pl-2 text-right font-semibold">Subtotal</th></tr></thead>
-      <tbody>{(p.items ?? []).map((l, i) => <tr key={i} className="border-b border-line"><td className="py-2.5 pr-2 font-medium">{l.name}</td><td className="px-2 text-right">{cash(l.unitPrice)}</td><td className="px-2 text-right">{l.qty}</td><td className="pl-2 text-right">{cash(l.qty * l.unitPrice)}</td></tr>)}</tbody>
-      <tfoot><tr className="font-semibold"><td className="py-2.5" colSpan={3}>Total</td><td className="py-2.5 text-right">{cash(sumOf([p]))}</td></tr></tfoot>
+      <tbody>{(p.items ?? []).map((l, i) => <tr key={i} className={cx('border-b border-line', l.pick && !takes(l, i) && 'text-ink-gray')}><td className="py-2.5 pr-2 font-medium">{l.pick ? given ? <button type="button" role="checkbox" aria-checked={takes(l, i)} aria-label={`Add ${l.name}`} data-tour="payments.phoneChoose" onClick={() => given.put(`${p.id}.${i}`, takes(l, i) ? '' : 'yes')} className="flex min-h-9 items-center gap-2.5 text-left"><span className={cx('grid h-5 w-5 shrink-0 place-items-center rounded border-2', takes(l, i) ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface')}>{takes(l, i) && <Check size={13} strokeWidth={3} />}</span>{l.name}</button> : <span className="flex items-center gap-2"><span className={cx('grid h-[18px] w-[18px] shrink-0 place-items-center rounded border', l.picked ? 'border-brand bg-brand text-white' : 'border-line-strong')}>{l.picked && <Check size={12} strokeWidth={3} />}</span>{l.name}<span className="font-normal text-ink-gray">optional</span></span> : l.name}</td><td className="px-2 text-right">{cash(l.unitPrice)}</td><td className="px-2 text-right">{l.qty}</td><td className="pl-2 text-right">{cash(l.qty * l.unitPrice)}</td></tr>)}</tbody>
+      <tfoot><tr className="font-semibold"><td className="py-2.5" colSpan={3}>Total</td><td className="py-2.5 text-right">{cash(sumOf([{ ...p, items: p.items?.map((l, i) => ({ ...l, picked: takes(l, i) })) }]))}</td></tr></tfoot>
     </table>
   );
   if (p.kind === 'break') return null;

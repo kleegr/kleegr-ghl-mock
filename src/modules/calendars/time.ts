@@ -70,5 +70,7 @@ export function lanes(list: Block[]): { a: Block; lane: number; of: number }[] {
   return out;
 }
 export const STATUS: { value: Appointment['status']; label: string; /** Under which word it stands in the list. */ group: string; color: string }[] = [{ value: 'unconfirmed', label: 'Unconfirmed', group: 'Pending', color: '#f79009' }, { value: 'confirmed', label: 'Confirmed', group: 'Active', color: '#2970ff' }, { value: 'showed', label: 'Showed', group: 'Completed', color: '#12b76a' }, { value: 'no_show', label: 'No Show', group: 'No show', color: '#ff4405' }, { value: 'cancelled', label: 'Cancelled', group: 'Cancelled', color: '#f04438' }];
+/** How it stands with it, in his own word when he gave it one. */
+export const statusWord = (a: Pick<Appointment, 'status' | 'label'>) => useRules.getState().statuses.find((x) => x.id === a.label && x.of === a.status)?.name ?? STATUS.find((x) => x.value === a.status)?.label ?? '';
 /** The customer first, "Tessa Marlowe: In-home estimate": in a narrow day the name is what must stay readable. */
 export const titled = (a: Appointment, c?: Contact) => (!c || a.title.includes(c.lastName || c.firstName) ? a.title : `${`${c.firstName} ${c.lastName}`.trim()}: ${a.title}`);

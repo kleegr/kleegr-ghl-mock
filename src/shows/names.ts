@@ -8,11 +8,11 @@ import map from './map.json';
 
 interface Stands { b: string[]; f: string[]; o?: Record<string, { b: string[]; f: string[]; p?: number }> }
 const MAP = map as unknown as Record<string, Stands>;
-export const pagesOf = (): string[] => Object.keys(MAP);
+export const pagesOf = (): string[] => Object.keys(MAP).filter((x) => x.startsWith('/'));
 const DULL = new Set('the a an my our your his her this that it is are do does did how can could would i we you he she they to for of in on at with and or me us show tell want need like get make create add new put set up change turn all one some every customer customers kleegr system page where what which when who will be been have has please okay so just here there send see look open go'.split(' '));
 const stem = (w: string) => w.replace(/(?:ing|ed|es|s)$/, ''), toks = (s: string) => s.toLowerCase().replace(/[’`]/g, "'").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !DULL.has(w)).map(stem);
 let index: { path: string; way: Set<string>; first: Set<string>; deep: Set<string> }[] | undefined;
-const built = () => (index ??= Object.entries(MAP).map(([path, s]) => ({ path, way: new Set(toks(path.replace(/\?tab=|&part=|[/-]/g, ' '))), first: new Set([...s.b, ...s.f].flatMap(toks)), deep: new Set(Object.entries(s.o ?? {}).flatMap(([k, x]) => [k, ...x.b, ...x.f]).flatMap(toks)) })));
+const built = () => (index ??= Object.entries(MAP).filter(([path]) => path.startsWith('/')).map(([path, s]) => ({ path, way: new Set(toks(path.replace(/\?tab=|&part=|[/-]/g, ' '))), first: new Set([...s.b, ...s.f].flatMap(toks)), deep: new Set(Object.entries(s.o ?? {}).flatMap(([k, x]) => [k, ...x.b, ...x.f]).flatMap(toks)) })));
 /** How often a word stands anywhere: "coupon" tells a page, "name" tells nothing. */
 let weight: Map<string, number> | undefined;
 const rare = (w: string) => { if (!weight) { weight = new Map(); for (const x of built()) for (const y of new Set([...x.way, ...x.first, ...x.deep])) weight.set(y, (weight.get(y) ?? 0) + 1); } const n = weight.get(w); return n ? 1 / Math.sqrt(n) : 0; };

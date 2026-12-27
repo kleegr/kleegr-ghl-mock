@@ -1,6 +1,9 @@
 import { due as sequenceDue } from './sequence';
 import { mailingDue } from './mailing';
 import { postsDue } from './posting';
+import { adsDue } from './advertising';
+import { eventsDue } from './gatherings';
+import { learningDue } from './learning';
 import { reviewsDue } from './asking';
 import { num } from '@/assistant/num';
 import { given, ownThing } from './ai';
@@ -14,7 +17,8 @@ import { testLabel } from '@/data/spoken';
 import { trade } from '@/data/industries/fits';
 import { GOES_OUT } from '@/data/moreSteps';
 import { isMade, newId, nowIso, replace, spoken, usd, type Get, type Set } from './base';
-import { lateAt, repeatsDue } from './money';
+import { depositOn, lateAt, repeatsDue } from './money';
+import { notesDue } from './calNotes';
 import { ACTS, decides } from './moreActs';
 import { found, more as moreConds } from './conds';
 import { folks } from './starts';
@@ -262,8 +266,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       case 'review': if (c.dnd) return "Doesn't want messages, left out"; if (s.reviewRequests.some((x) => x.contactId === c.id && Date.now() - +new Date(x.at) < 30 * DAY)) return 'Was asked this month already, so not twice'; s.requestReview(c.id, { words: text || undefined, auto }); on('review', get().reviewRequests[0]); return text || 'Asked for a review';
       case 'book': if (c.dnd) return "Doesn't want messages, left out"; on('message', s.write(c.id, text || `Hi ${c.firstName}, pick a time that's good for you: ${s.account.website}/book`, { auto, ref: { kind: 'day', id: 'book' } })); return text || 'Sent the booking link';
       case 'invoice': {
-        const what = step.what && fill(step.what, r, c), part = what?.match(/^(.*?)[,:]?\s*(\d+)\s*%/), from = !part ? undefined : ((r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost')?.monetaryValue) || num(r.vars?.amount)) || undefined;
-        const fee = Number(what?.match(/\$\s?([\d,.]*\d)/)?.[1].replace(/,/g, '')) || undefined, v = fee ? s.addInvoice({ contactId: c.id, name: what!.split(',')[0] || 'Fee', items: [{ name: what!.split(',')[0] || 'Fee', unitPrice: fee }], dueInDays: 3 }) : from ? s.addInvoice({ contactId: c.id, name: part![1] || 'Deposit', items: [{ name: part![1] || 'Deposit', unitPrice: (from * Number(part![2])) / 100 }], dueInDays: 3 }) : billOf(r, c); if (!v) return 'No open invoice'; s.sendInvoice(v.id, { words: text ? text.replace(/\{sum\}/g, usd(v.total)) : undefined, auto }); on('invoice', v); return `Sent ${v.number}, ${usd(v.total)}`;
+        const what = step.what && fill(step.what, r, c), part = what?.match(/^(.*?)[,:]?\s*(\d+)\s*%/), yes = s.estimates.find((x) => (r.ref?.kind === 'estimate' ? x.id === r.ref.id : x.contactId === c.id && x.status === 'accepted') && !x.invoiceId) /* the bill for all of it grows out of this deposit later */, from = !part ? undefined : ((r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : s.opportunities.find((x) => x.contactId === c.id && x.status !== 'lost')?.monetaryValue) || num(r.vars?.amount)) || undefined;
+        const fee = Number(what?.match(/\$\s?([\d,.]*\d)/)?.[1].replace(/,/g, '')) || undefined, v = fee ? s.addInvoice({ contactId: c.id, name: what!.split(',')[0] || 'Fee', items: [{ name: what!.split(',')[0] || 'Fee', unitPrice: fee }], dueInDays: 3 }) : from ? s.addInvoice({ contactId: c.id, name: part![1] || 'Deposit', items: [{ name: part![1] || 'Deposit', unitPrice: (from * Number(part![2])) / 100 }], dueInDays: 3, ...(yes && !depositOn(s.invoices, yes.id) ? { depositOf: yes.id, jobId: yes.jobId, ...(yes.tax ? { tax: null } : {}) } : {}) }) : billOf(r, c); if (!v) return 'No open invoice'; s.sendInvoice(v.id, { words: text ? text.replace(/\{sum\}/g, usd(v.total)) : undefined, auto }); on('invoice', v); return `Sent ${v.number}, ${usd(v.total)}`;
       }
       case 'estimate': { const e = s.estimates.find((x) => x.contactId === c.id && (x.status === 'draft' || x.status === 'sent')) ?? (() => { const what = forWhat(r, c); return what && s.addEstimate({ contactId: c.id, ...what }); })(); if (!e) return 'No open estimate'; s.sendEstimate(e.id, { words: text || undefined, auto }); on('estimate', e); return `Sent ${e.number}`; }
       case 'document': { const name = step.what && fill(step.what, r, c), d = s.papers.find((x) => x.contactId === c.id && x.status !== 'completed' && (!name || same(x.title, name))) ?? (name ? s.addPaper({ contactId: c.id, title: name, body: fill(step.body ?? '', r, c), value: r.ref?.kind === 'estimate' ? s.estimates.find((x) => x.id === r.ref!.id)?.total : undefined }) : undefined); if (!d) return 'No paper to sign'; s.sendPaper(d.id, { words: text || undefined, auto }); on('document', d); return `Sent "${d.title}"`; }
@@ -343,7 +347,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   /** Unless it rests then. */
   const begin = (w: Workflow, x: Happening, t?: Trigger) => { if (t && !passes(t, x)) return; if (!resting(get(), w.id, atNow || Date.now()) && !beenIn(w, x.contactId)) start(w, { ...x, from: x.from ?? (t ? t.name || t.label : undefined) }); };
   function* clocked(from: number, to: number): Generator<{ at: number; run: () => void }> {
-    yield* repeatsDue(get, from, to);
+    yield* repeatsDue(get, from, to); yield* notesDue(get, set, from, to);
     const s = get(), on = s.workflows.filter((w) => w.status === 'published'), before = on.flatMap((w) => (w.triggers ?? []).filter((t) => t.kind === 'appointment.before').map((t) => ({ w, t, m: t.minutes ?? 1440 })));
     const inside = (t: number) => t > from && t <= to;
     for (const a of s.appointments) {
@@ -372,6 +376,9 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     yield* mailingDue(get, set, from, to);
     yield* postsDue(get, set, from, to);
     yield* reviewsDue(get, set, from, to);
+    yield* learningDue(get, set, from, to);
+    yield* adsDue(get, set, from, to);
+    yield* eventsDue(get, set, from, to);
     for (const c of s.campaigns) if (c.status === 'scheduled' && c.sendAt && inside(+new Date(c.sendAt))) yield { at: +new Date(c.sendAt), run: () => { get().sendCampaign(c.id); } };
   }
 
