@@ -7,7 +7,7 @@ import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { senses, weighs } from '@/visit/senses';
 import { deepParts } from './fitsize';
-import { sizeOf, type Size } from './size';
+import { count, sizeOf, type Size } from './size';
 import type { Workflow } from '@/types';
 import type { Turn } from './mind';
 
@@ -20,8 +20,8 @@ export interface Part {
 /** What he told so far. '' and none = he didn't say it. */
 export interface Facts { trade: string; label: string; name: string; /** "4", "just me" */ team: string; /** How his customers reach him: calls, WhatsApp, texts, email, walk in. */ reach: string[]; /** What bothers him, by its place, with his own words. */ hurts: { place: string; words: string }[]; /** What he wants to see. */ asked: string[]; /** How big his business is, by what he said: a small one gets three parts, a big one six (size.ts). */ size?: Size }
 
-const N: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', fifteen: '15', twenty: '20', thirty: '30', forty: '40', fifty: '50' };
-const COUNT = `(\\d{1,4}|${Object.keys(N).join('|')})`, MEN = '(?:people|guys|men|workers|employees|agents|drivers|techs?|technicians|girls|women|ladies|teachers|nurses|doctors|lawyers|of us|in the office|on the road|brothers|partners)';
+const TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety', ONES = 'one|two|three|four|five|six|seven|eight|nine';
+const COUNT = `(\\d{1,4}|(?:(?:a|${ONES}) )?hundred(?: and)?(?: (?:${TENS}))?|(?:${TENS})(?:[- ](?:${ONES}))?|${ONES}|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)`, MEN = '(?:people|guys|men|workers|employees|agents|officers|brokers|cleaners|cooks|waiters|aides|therapists|tutors|mechanics|movers|electricians|plumbers|carpenters|painters|installers|stylists|sales ?(?:men|people)|bookkeepers|accountants|drivers|techs?|technicians|girls|women|ladies|teachers|nurses|doctors|lawyers|of us|in the office|on the road|brothers|partners)';
 const NOT = '(?!\\s*(?:-|hundred|thousand|dozen|or|%|dollars|years|months|days|hours|minutes|stores|locations|trucks|houses|homes|doors|units|apartments|buildings|calls|customers|clients|jobs|cars|o\'clock|am\\b|pm\\b))', SOFT = '(?:about |around |maybe |like |almost |over |only |just )?';
 const TEAM = [new RegExp(`\\b(?:we(?:'re| are)|there(?:'s| are))\\s+${SOFT}(?:a team of )?${COUNT}\\b${NOT}`, 'i'), new RegExp(`\\b${COUNT}\\s+(?:\\w+ )?${MEN}\\b`, 'i'), new RegExp(`^\\W*(?:(?:yes|yeah|so|like|maybe|about)[, ]+)*${COUNT}[.!]?$`, 'i')];
 /** "Only me and my partner see the prices" isn't about how many they are. */
@@ -38,7 +38,7 @@ export function facts(turns: Turn[], name = ''): Facts {
   const x = nowIndustry(), out: Facts = { trade: x?.key ?? '', label: x?.label ?? '', name, team: '', reach: [], hurts: [], asked: [] };
   for (let i = 0; i < turns.length; i++) {
     const t = turns[i]; if (t.who !== 'he') continue; const before = [...turns.slice(0, i)].reverse().find((y) => y.who === 'you')?.text ?? '', reached = /\b(?:reach|contact|get (?:to|hold of) you|find you|come to you|customers (?:call|write)|write (?:to )?you)\b/i.test(before.slice(-200));
-    if (ALONE.test(t.text)) out.team = 'just me'; else for (const [k, r] of TEAM.entries()) { const m = t.text.match(r); if (m && (k < 2 || /\b(?:team|how many|people|alone|just you|workers|guys)\b/i.test(before.slice(-160)))) { const n = m[1].toLowerCase(); out.team = N[n] ?? n; break; } }
+    if (ALONE.test(t.text)) out.team = 'just me'; else for (const [k, r] of TEAM.entries()) { const m = t.text.match(r); if (m && (k < 2 || /\b(?:team|how many|people|alone|just you|workers|guys)\b/i.test(before.slice(-160)))) { const n = count(m[1].toLowerCase()); out.team = Number.isNaN(n) ? m[1] : String(n); break; } }
     if (reached || /\b(?:customers?|clients?|people|they|everybody|tenants|patients|parents) (?:\w+ )?(?:call|text|write|e-?mail|whats ?app|message|walk|come)/i.test(t.text)) for (const [n, r] of REACH) if (r.test(t.text) && !out.reach.includes(n)) out.reach.push(n);
     for (const s of t.text.split(/(?<=[.!?])\s+/)) { const w = tidy(s); if (w.split(' ').length < 3 || !w.toLowerCase().split(/[^a-z]+/).some((y) => y && !PROGRAMS.test(y))) continue; const asks = ASKS.test(s), f = senses(w) ?? (asks ? ((x) => (x && x[1] >= 3 ? { place: x[0] } : undefined))(weighs(w)[0]) : undefined); if (!f) continue; if (asks) { if (!out.asked.includes(f.place)) out.asked.push(f.place); } else if (HURTS.test(w) && !out.hurts.some((y) => y.place === f.place)) out.hurts.push({ place: f.place, words: w }); }
   }
