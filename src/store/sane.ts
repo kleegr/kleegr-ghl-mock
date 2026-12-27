@@ -100,12 +100,11 @@ export function tooMuch(prev: Partial<DemoData>, next: Partial<DemoData>): No | 
 }
 
 /** While a command of the AI runs, what's refused goes to it, and it asks him. Otherwise it stands on the screen for a moment. */
-export const Sane = { /** The show itself writes, not somebody's hand: its numbers are right. */ free: false, into: null as No[] | null, tell: (_no: No): void => undefined };
+export const Sane = { /** The tour's own customer comes with an amount that was written for him. */ free: false, into: null as No[] | null, tell: (_no: No): void => undefined };
 
 /** Around the store's own set: true = it stays as it was. */
 export function refuse(prev: Partial<DemoData>, next: unknown): boolean {
-  if (Sane.free) return false;
-  if (!next || typeof next !== 'object') return false;
+  if (Sane.free || !next || typeof next !== 'object') return false;
   const no = tooMuch(prev, next as Partial<DemoData>); if (!no) return false;
   if (Sane.into) Sane.into.push(no); else setTimeout(() => Sane.tell(no));
   return true;
