@@ -5,7 +5,7 @@
 import type { Part } from '@/assistant/plan';
 import { nowIndustry } from '@/store/industry';
 import type { Notes } from '../index';
-import { and, up } from './words';
+import { up } from './words';
 
 /** Always there: the first page, and who his customers are. */
 export const BASE = ['/', '/contacts'];
@@ -23,5 +23,5 @@ const AWAY: { id: string; name: string; not: RegExp; trades?: RegExp }[] = [
 const SMILE: [RegExp, string, string][] = [[/construct|contract|build/i, 'store', 'Nobody puts a building in a shopping cart, so the online store is out.'], [/property|real estate/i, 'store', 'Nobody puts an apartment in a shopping cart, so the online store is out.'], [/staffing|home care/i, 'store', 'You send people, not packages, so the online store is out.'], [/law|account|insurance|mortgage|tax/i, 'store', 'You sell advice, not boxes, so the online store is out.'], [/dent|medical|doctor|clinic|health|therap|nursing|ambulette/i, 'store', 'Patients don\'t come with a shopping cart, so the online store is out.']];
 export function lessOf(n: Notes): { out: string[]; names: string[]; say: string } {
   const x = nowIndustry(), all = [n.does, ...n.hurts, ...n.today, ...n.said.filter((y) => y.who === 'he').map((y) => y.text)].join('. '), key = `${x?.key ?? ''} ${x?.label ?? ''}`, l = AWAY.filter((a) => !a.not.test(all) && !a.trades?.test(key)), smile = SMILE.find(([r, id]) => r.test(key) && l.some((a) => a.id === id)), rest = l.filter((a) => a.id !== smile?.[1]).map((a) => a.name).slice(0, smile ? 2 : 3);
-  return { out: l.map((a) => a.id), names: l.map((a) => a.name), say: `Kleegr can do a lot more than you need. ${smile ? `${smile[2]} ${up(and(rest))} too.` : `${up(and(rest))}: you don't need that, so it's out.`} Ask for it, and it's back.` };
+  return { out: l.map((a) => a.id), names: l.map((a) => a.name), say: `Kleegr can do a lot more than you need. ${smile ? smile[2] : `${rest.length > 1 ? `${up(rest.slice(0, -1).join(', '))} and ${rest[rest.length - 1]}` : up(rest[0] ?? 'What you never use')}: all of that is out.`}` };
 }

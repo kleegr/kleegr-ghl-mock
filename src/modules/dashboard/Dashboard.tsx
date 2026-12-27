@@ -63,7 +63,7 @@ export function Dashboard() {
   const widgets = useMemo(() => { all.forEach((w) => tell(active, w)); return arrange(place, all, parts, (w) => w.id, (w, name) => ({ ...w, name })); }, [active, all, parts, place]);
 
   // the small, clean Kleegr: the four that count, two in a row, and the days
-  const few = useSmall((x) => !!x.lines && !x.whole), shown = few ? CLEAN.flatMap((k) => widgets.find((w) => w.kind === k) ?? []).map((w): DashWidget => ({ ...w, span: w.kind === 'tasksDue' ? 24 : 12 })) : widgets;
+  const few = useSmall((x) => !!x.lines && !x.whole), wide_ = (w: DashWidget): DashWidget => ({ ...w, span: w.kind === 'tasksDue' ? 24 : w.span <= 12 ? 12 : 24 }), clean = CLEAN.flatMap((k) => widgets.find((w) => w.kind === k) ?? []), shown = !few ? widgets : (clean.length ? clean : widgets).map(wide_);
   const edit = () => setEditing(true);
   const add = (w: { kind: WidgetKind } & Partial<DashWidget>) => {
     const meta = WIDGET_META[w.kind], gone = w.kind === 'metric' || meta.category === undefined ? undefined : all.find((x) => x.kind === w.kind && !widgets.some((y) => y.id === x.id));      // one that was taken off comes back as it was
@@ -122,7 +122,7 @@ export function Dashboard() {
             </div>
           </div>
         ) : (
-          <div style={themeStyle(active.theme)}><WidgetGrid widgets={shown.length ? shown : widgets} ctx={ctx} pipelines={everything.pipelines} editing={false} touched={touched} onReorder={() => undefined} onChange={patch} onRemove={remove} /></div>
+          <div style={themeStyle(active.theme)}><WidgetGrid widgets={shown} ctx={ctx} pipelines={everything.pipelines} editing={false} touched={touched} onReorder={() => undefined} onChange={patch} onRemove={remove} /></div>
         )}
       </div>
 

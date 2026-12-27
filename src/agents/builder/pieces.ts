@@ -12,6 +12,7 @@ import { small } from '../small';
 import type { Choice, Decision } from './decide';
 import { saysOf } from './decide';
 import { BASE } from './less';
+import { makes, menuOfMake } from './make';
 import { called, low, up } from './words';
 
 const S = useStore.getState;
@@ -37,6 +38,7 @@ export function didOf(c: Choice, n: Notes): string {
   }
 }
 export const pieceOf = (c: Choice, say: string): Omit<Piece, 'state' | 'did'> => ({ id: c.id, name: c.kind === 'inbox' ? 'One inbox' : c.idea.name.split(' ').length < 6 ? c.idea.name : c.name, way: 'in', say, page: c.page, menu: c.menu, async do(h) {
+  if (c.make) { if (!(await makes(c.make, h))) return ''; c.make.flatMap(menuOfMake).forEach(small.add); await h.wait(900); return c.make.length > 1 || c.kind !== 'automation' ? didOf(c, h.notes) : `${called(c, h.notes).t} is switched on. It works from now on.`; }
   if (!stands(c)) return ''; const how = howOf(c), [pace, quick] = PACE[c.kind] ?? [350, 0.8]; if (!how) { await h.go(c.page); return didOf(c, h.notes); }
   const x = ctxOf(h, quick), to = how.opens(x), its = nth(), stop = () => bare(its); h.signal.addEventListener('abort', stop, { once: true });
   try {
