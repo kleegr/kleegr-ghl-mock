@@ -2,7 +2,7 @@
  * A real-looking man in his place, on video (Chaim, Dec 26, 9:57 PM: "It has to be looking a little bit more real"). Whoever makes him gives the picture, live or as a file, and it stands here without
  * its background, in his place, on every glass:
  *   import { film } from '@/low/who/film';
- *   film.show({ stream, key: '#00ff00', cut: 'waist' });     // a live picture (WebRTC) with green behind him: the green is taken out here
+ *   film.show({ stream, key: '#00ff00' });                   // a live picture (WebRTC) made out of the storekeeper's, green behind him: the green is taken out here
  *   film.show({ src: url });                                 // a file that's already see-through (webm with alpha), or a plain one with `key`
  *   film.show(null);                                         // his place is empty again
  * The next picture takes over only once it runs, so he's never gone for a moment. Its sound plays only with `sound: true`: normally the voice is our own line's (assistant/line.ts).
@@ -10,14 +10,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { begin, talks } from '../shared';
-import { enters, type Room } from './body';
+import { enters, PIC, type Room } from './body';
 
 export interface Film {
   stream?: MediaStream; src?: string; loop?: boolean; sound?: boolean;
   /** The colour behind him, taken out. Without it: the picture is see-through by itself, or has no background that disturbs. */ key?: string;
   /** How much of that colour goes: 0.1 only the pure one, 0.4 a lot. */ near?: number;
   /** The part of the picture that he stands in, 0 to 1 each. */ part?: { x: number; y: number; w: number; h: number };
-  /** 'feet': the whole man, he stands on the floor. 'waist': he's cut off there, so he stands behind the lower edge of the glass, bigger. */ cut?: 'feet' | 'waist';
+  /** Made out of his own picture (1152 x 1728 or the same shape): say nothing, it lies exactly on it, with its own piece of the counter. Another man: 'waist' = cut off there, he stands behind the counter. */ cut?: 'feet' | 'waist';
 }
 const use = create<{ now: Film | null }>()(() => ({ now: null }));
 export const film = { show(f: Film | null): void { use.setState({ now: f }); enters(f ? OnFilm : null); }, get now() { return use.getState().now; } };
@@ -50,8 +50,8 @@ function One({ f, r, ready }: { f: Film; r: Room; ready: () => void }) {
     e.addEventListener('loadedmetadata', size); e.addEventListener('resize', size); e.addEventListener('playing', plays); void e.play().catch(() => { e.muted = true; void e.play().catch(() => undefined); }); const off = f.key ? cutOut(e, c.current!, f, ready) : undefined;
     return () => { off?.(); e.pause(); e.srcObject = null; e.removeAttribute('src'); };
   }, [f]); // eslint-disable-line react-hooks/exhaustive-deps
-  // as high as he may be, and never so wide that he stands on the prompts
-  const waist = f.cut === 'waist', high = waist ? r.h - Math.max(0, r.floor - r.tall) : r.tall, wide = (r.wide ? r.w : r.asks.x) - 10, k = is ? Math.min(high / is.h, (wide * (waist ? 1.12 : 1)) / is.w) : 0, w = is ? is.w * k : 0, h = is ? is.h * k : 0, box = { left: Math.max(waist ? -w * 0.08 : 0, r.home - w / 2), top: (waist ? r.h : r.floor) - h, width: w, height: h }, seen = is ? undefined : ('hidden' as const);
+  // a film out of his own picture (the same frame, 2:3) lies exactly where the picture lies; any other stands behind the counter's upper edge, as high as the picture's head
+  const p = r.pic, own = f.cut !== 'feet' && !!is && Math.abs(is.w / is.h - PIC.W / PIC.H) < 0.02, high = (PIC.BACK - PIC.HEAD) * p.k * (f.cut === 'waist' ? 1.04 : 1), k = is ? high / is.h : 0, box = own ? { left: p.x, top: p.y, width: PIC.W * p.k, height: PIC.H * p.k } : { left: p.x + PIC.MID * p.k - (is ? is.w * k : 0) / 2, top: p.y + PIC.BACK * p.k + 6 - (is ? is.h * k : 0), width: is ? is.w * k : 0, height: is ? is.h * k : 0 }, seen = is ? undefined : ('hidden' as const);
   return <><video ref={v} playsInline autoPlay muted={!f.sound} loop={f.loop} disablePictureInPicture style={f.key ? { width: 1, height: 1, opacity: 0, position: 'absolute' } : { ...box, visibility: seen, objectFit: 'cover', position: 'absolute' }} />{f.key && <canvas ref={c} style={{ ...box, visibility: seen, position: 'absolute' }} />}<button type="button" data-tour="who.him" aria-label="Talk to me" onClick={() => { if (!talks()) begin(); }} style={{ ...box, position: 'absolute', pointerEvents: 'auto', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} /></>;
 }
 /** The one that runs, and the next one behind it until it has its first picture. */

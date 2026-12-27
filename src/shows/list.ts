@@ -21,6 +21,8 @@ const thing = () => { const l = S().products.filter((p) => p.price > 0 && p.pric
 const newest = <T extends { id: string }>(l: T[], was: Set<string>) => l.find((x) => !was.has(x.id));
 /** What's there now, so that afterwards the new one is found. */
 const since = (key: 'contacts' | 'invoices' | 'appointments' | 'campaigns' | 'workflows' | 'opportunities' | 'tasks' | 'papers' | 'products' | 'lists' | 'forms' | 'estimates' | 'pipelines' | 'posts' | 'coupons' | 'users' | 'calendars' | 'giftCards' | 'tickets' | 'statuses' | 'qrCodes') => { const was = new Set((S()[key] as unknown as { id: string }[]).map((x) => x.id)); return () => { const x = newest(S()[key] as unknown as { id: string }[], was); if (!x) return undefined; const y = x as { id: string; number?: string; name?: string; many?: string; title?: string; text?: string; words?: string; code?: string; firstName?: string; lastName?: string }; return { id: x.id, text: y.number ?? y.name ?? y.many ?? y.title ?? (y.firstName ? full(y as { firstName: string; lastName: string }) : (y.text ?? y.words)?.slice(0, 22) ?? y.code ?? '') }; }; };
+/** The first line of a list. */
+const top = (tour: string) => () => document.querySelector<HTMLElement>(`[data-tour="${tour}"]`) ?? undefined;
 const first = (name: string) => name.split(' ')[0], last = (name: string) => name.split(' ').slice(1).join(' ');
 
 export const SHOWS: Show[] = [
@@ -136,19 +138,19 @@ export const SHOWS: Show[] = [
     did: () => 'he saw how an agent for the texts is made' },
   { key: 'missed', only: true, title: 'A call you missed', asks: /\bmiss(?:ed|ing)?\b.*\b(?:calls?|phone)\b|\b(?:calls?|phone)\b.*\bmiss|\bvoice ?mail\b/i,
     steps: () => [
-      { go: '/phone', say: 'Every call, in and out.' }, { press: 'Missed', say: 'Here nobody picked up.' }, { look: 'phone.callRow', say: 'They got a text back by themselves.' }, { press: 'Answered by AI', say: 'And these the AI took for you.' }, { look: 'phone.callRow', say: 'What was said stands right there.' }],
+      { go: '/phone', say: 'Every call, in and out.' }, { press: 'Missed', say: 'Here nobody picked up.' }, { look: top('phone.callRow'), say: 'It can text them back by itself.', maybe: true }, { press: 'Answered by AI', say: 'And these the AI took for you.' }, { look: top('phone.callRow'), say: 'What was said stands right there.' }],
     did: () => 'he saw the missed calls and the ones the AI took' },
   { key: 'owes', only: true, title: 'Who owes you money', asks: /\b(?:owe[sd]?|unpaid|overdue|late (?:payers?|payments?)|(?:did\s?n.t|haven.t|not) (?:pay|paid)|chas(?:e|ing)|remind(?:er)?s?\b.*\b(?:pay|bill|invoice)|(?:pay|bill|invoice)s?\b.*\bremind)/i,
     steps: () => [
-      { go: '/payments?tab=invoices', say: 'Who paid, and who didn\'t.' }, { look: 'Overdue', say: 'This much is late.' }, { go: '/payments?tab=settings&part=remind', say: 'You don\'t have to call anybody.' }, { look: 'The day it\'s due', say: 'It reminds them on the day.' }, { look: '7 days after it was due', say: 'And again a week later, until it\'s paid.' }],
+      { go: '/payments?tab=invoices', say: 'Who paid, and who didn\'t.' }, { look: 'Overdue', say: 'This much is late.' }, { go: '/payments?tab=settings&part=remind', say: 'You don\'t have to call anybody.' }, { look: 'The day it\'s due', say: 'It writes to them on the day.' }, { press: '7 days after it was due', say: 'Again a week later? One press.' }, { look: 'payments.reminders', say: 'Or a whole automation, until it\'s paid.', maybe: true }],
     did: () => 'he saw who owes him money and how the reminders go out by themselves' },
   { key: 'sign', title: 'Get something signed', order: 'paper.make', asks: /\b(?:sign(?:ed|ature|ing)?|contracts?|agreements?|leases?|documents?|papers?|paperwork)\b/i,
     steps: (w) => { const c = one(w), made = since('papers'); return [
-      { go: '/payments?tab=documents', say: 'Everything that has to be signed.' }, { press: 'payments.createDocument', say: 'New.' }, { press: { text: 'New Document' } }, { type: full(c), into: 'payments.customer', say: `It's for ${c.firstName}.` }, { press: { text: full(c) }, maybe: true }, { look: 'Add an Element', say: 'Words, prices, a line to sign on.' }, { press: 'payments.savePaperSend', say: 'Send. They sign with a finger, on the phone.' }, { result: made, say: 'And you see the moment it\'s signed.' }]; },
+      { go: '/payments?tab=documents', say: 'Everything that has to be signed.' }, { press: 'payments.createDocument', say: 'New.' }, { press: { text: 'New Document' } }, { type: full(c), into: 'payments.customer', say: `It's for ${c.firstName}.` }, { press: { text: full(c) }, maybe: true }, { look: 'Add an Element', say: 'Words, prices, a line to sign on.' }, { press: 'payments.savePaperSend', say: 'Send.' }, { press: 'payments.sendNow', maybe: true, say: 'They sign with a finger, on the phone.' }, { result: made, say: 'And you see the moment it\'s signed.' }]; },
     did: (w) => `a paper to sign went to ${full(one(w))}` },
   { key: 'summary', only: true, title: 'The whole story in short', asks: /\b(?:summar(?:y|ize|ise)|short version|what happened with|the story)\b/i,
     steps: () => [
-      { go: '/opportunities', say: 'You don\'t have to read through everything.' }, { press: { id: S().opportunities.find((x) => x.pipelineId === S().pipelines[0]?.id && x.status === 'open')?.id ?? '' }, say: 'I open one.' }, { press: 'opportunities.summarize', say: 'Summarize.' }, { result: { text: 'Close the summary' }, say: 'The whole story, and what to do next.' }],
+      { go: '/opportunities', say: 'You don\'t have to read through everything.' }, { press: { id: S().opportunities.find((x) => x.pipelineId === S().pipelines[0]?.id && x.status === 'open')?.id ?? '' }, say: 'I open one.' }, { press: 'opportunities.summarize', say: 'Summarize.' }, { result: 'summary.card', say: 'The whole story, and what to do next.' }],
     did: () => 'he saw one job summarized, with the next step' },
   { key: 'filter', only: true, title: 'Find the right customers', asks: /\b(?:filter|smart lists?|segment|find\b.*\b(?:customers|clients|people|who)|(?:customers|clients|people) (?:who|that|from (?!excel|my|an?\b|the\b|another)|in)|only the ones|sort)\b/i,
     steps: () => [
@@ -168,7 +170,7 @@ export const SHOWS: Show[] = [
     did: () => 'a WhatsApp status went up' },
   { key: 'ticket', title: 'Somebody has a problem', order: 'ticket.add', asks: /\b(?:tickets?|complaints?|problems?|help ?desk|support)\b/i,
     steps: (w) => { const c = one(w), made = since('tickets'); return [
-      { go: '/tickets', say: 'Every problem, until it\'s solved.' }, { press: 'New ticket', say: 'New ticket.' }, { type: w.what || 'Wrong amount on the bill', into: 'Ticket name', say: 'What\'s wrong.' }, { press: 'Raised by', say: `It's ${c.firstName}.` }, { type: full(c), into: 'Search contacts' }, { press: { text: full(c) } }, { look: 'Assignee', say: 'Who takes care of it.', maybe: true }, { press: 'tickets.create', say: 'Create.' }, { result: made, say: 'Nobody forgets it.' }]; },
+      { go: '/tickets', say: 'Every problem, until it\'s solved.' }, { press: 'New ticket', say: 'New ticket.' }, { type: w.what || 'Wrong amount on the bill', into: 'Ticket name', say: 'What\'s wrong.' }, { press: 'Raised by', say: `It's ${c.firstName}.` }, { type: full(c), into: 'Search contacts' }, { press: { text: full(c), near: c.email || c.phone } }, { look: 'Assignee', say: 'Who takes care of it.', maybe: true }, { press: 'tickets.create', say: 'Create.' }, { result: made, say: 'Nobody forgets it.' }]; },
     did: () => 'a ticket stands there until it\'s solved' },
   { key: 'widget', only: true, title: 'A chat on your website', asks: /\b(?:chat (?:box|widget|on)|live chat|website chat|chat\b.*\bwebsite)\b/i,
     steps: () => [
@@ -201,7 +203,12 @@ export const SHOWS: Show[] = [
 ];
 /** Which one answers his words: the one with the most of them. "How do I email all my customers" is the email, not the text. */
 export function fits(words: string): Show | undefined {
-  const w = words.replace(/[’`]/g, '\'').toLowerCase(); let best: Show | undefined, n = 0;
+  const w = words.replace(/[’`]/g, '\'').toLowerCase(), named = SHOWS.find((s) => s.title.toLowerCase() === w.replace(/[^\w ]+$/, '').trim()); if (named) return named; let best: Show | undefined, n = 0;
   for (const s of SHOWS) { const m = w.match(s.asks); if (!m) continue; const k = m[0].split(/\s+/).length + (s.title.toLowerCase().split(' ').filter((x) => x.length > 3 && w.includes(x)).length) * 2; if (k > n) { n = k; best = s; } } return best;
 }
+/** What he may want to see next, by its name: what visitors ask most first, nothing he saw already. */
+const FIRST = ['broadcast', 'invoice', 'appointment', 'review', 'phone-ai', 'owes', 'workflow', 'sign', 'missed', 'status', 'summary', 'deal'], saw = { who: undefined as unknown, keys: new Set<string>() };
+const his = () => { if (saw.who !== S().visitor) { saw.who = S().visitor; saw.keys.clear(); } return saw.keys; };
+export const seen = (key: string) => { his().add(key); };
+export const more = (n = 3): string[] => FIRST.filter((k) => !his().has(k)).slice(0, n).map((k) => byKey(k)!.title);
 export const byKey = (key: string) => SHOWS.find((s) => s.key === key);

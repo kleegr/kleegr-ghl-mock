@@ -7,7 +7,7 @@ import { useStore } from '@/store/useStore';
 import type { ID, Product } from '@/types';
 import { cx } from '@/utils';
 import { hasLink, linkOf } from '../lib/links';
-import { cash, nameOf, when } from '../lib/words';
+import { cash, nameOf, when, PER } from '../lib/words';
 import { CustomerField } from './CustomerField';
 import { AREA, Bar, CELL, Dates, Dots, FIELD, Filters, Find, inside, Label, Nothing, PageTop, Pill, ROW, Table, TableCard, Th, Ticks, usePages, type Sort, type Span } from './parts';
 
@@ -38,7 +38,7 @@ export function LinksPage({ narrow, onPhone, onProduct }: { /** The phone stands
                 <td className={CELL}><button type="button" className="text-left text-sm font-medium text-ink">{p.name}</button></td>
                 <td className={cx(CELL, wide)}><button type="button" aria-label={`Copy the link of ${p.name}`} onClick={(e) => { e.stopPropagation(); copy(p); }} className="inline-flex h-9 max-w-[280px] items-center gap-2 rounded-md border border-line bg-surface-sunken px-2.5 text-[13px] text-ink-muted hover:border-line-strong"><span className="truncate">{linkOf(account, p)}</span>{copied === p.id ? <Check size={14} className="shrink-0 text-good" /> : <Copy size={14} className="shrink-0" />}</button></td>
                 <td className={CELL}><Pill state={on ? { text: 'Active', tone: 'green' } : { text: 'Off', tone: 'gray' }} /></td>
-                <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{cash(p.price)}{p.type === 'recurring' && <span className="font-normal text-ink-gray"> a month</span>}{l.length > 0 && <span className="block text-xs font-normal text-ink-gray">Paid here: {`${l.length}, ${cash(l.reduce((t, v) => t + v.total, 0))}`}</span>}</td>
+                <td className={cx(CELL, 'whitespace-nowrap font-medium text-ink')}>{p.sizes?.length ? <span className="font-normal text-ink-gray">from </span> : null}{cash(p.sizes?.length ? Math.min(...p.sizes.map((z) => z.price)) : p.price)}{p.type === 'recurring' && <span className="font-normal text-ink-gray"> a {PER[p.every ?? 'monthly']}</span>}{l.length > 0 && <span className="block text-xs font-normal text-ink-gray">Paid here: {`${l.length}, ${cash(l.reduce((t, v) => t + v.total, 0))}`}</span>}</td>
                 <td className={cx(CELL, 'whitespace-nowrap text-ink-muted', wide)}>{when(p.createdAt)}</td>
                 <td className="pr-2 align-middle"><Dots label={`More for ${p.name}`} up={i > 5 && i > pages.shown.length - 5} items={[{ label: 'Open as customer', icon: Smartphone, onPress: () => onPhone(p.id) }, on && { label: 'Send to a customer', icon: Send, onPress: () => setSending(p.id) }, { label: 'Copy the link', icon: Copy, onPress: () => copy(p) }, { label: 'Change name or price', icon: Pencil, onPress: () => onProduct(p.id) }, on ? { label: 'Turn it off', icon: CirclePause, onPress: () => update(p.id, { link: false }) } : { label: 'Turn it on', icon: CirclePlay, onPress: () => update(p.id, { link: true }) }]} /></td>
               </tr>); })}

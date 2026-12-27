@@ -107,6 +107,8 @@ early.hears.push((w) => walk.at.on && team(w));
 type Now = 'off' | /** His Kleegr stands there, and it's shown to him, place by place (walk.ts). */ 'walk' | 'want' | 'business' | 'story' | 'phone' | 'call' | 'close' | 'form' | 'his' | 'free';
 
 /** He talks about what he does himself. */
+/** He's asked what his business is. */
+const WHATDO = /\bwhat (?:do you do|(?:kind|type|sort|line)\b|(?:business|trade)\b)|\bwhat(?:'s| is) (?:your|the) (?:business|trade|work)|\b(?:which|another|other) business\b/i;
 const CLAIMS = /^(?:(?:i|we)(?:'m| am|'re| are) (?:an? |in (?:the )?|plumbers|electricians|contractors)|(?:i|we) (?:do|run|own|sell|fix|repair|build|make|rent|clean|install|teach|deliver|cater|print|import|bake|cook|sharpen|sew|paint|design|translate|haul|tow|wash|photograph|film|weld|engrave|frame|pave|plant|exterminate|inspect|appraise|train|tutor|groom|supply|distribute|export|lease|manufacture|produce|assemble|upholster|restore|refinish|decorate|service|wholesale|embroider|laminate|bind|knit|carve|(?:have|got|opened|manage) (?:an? |my |our |the )?|work (?:in|as|with) )\b|(?:it'?s|this is) (?:an? |my |our )|my (?:business|company|store|office|shop)\b)/i;
 /** "Yanky, take a picture", "Moishe, come here": that's to the one beside him. */
 const BESIDE = /^(?:(?:hey|nu|wait|oh)[, ]+)?(?!Kleegr\b)\p{Lu}[\p{L}'-]+,? (?:come|look|take a|see this|see that|hold|bring|wait|listen|sit|hear|give me|did you|you (?:see|hear|want|know|should))\b|\bwhat'?s my name\b/u;
@@ -199,11 +201,11 @@ export class Leads implements Lead {
   }
   /** The same for a voice that leads the talk by itself (assistant/him.ts): which business he plainly says is his, and whether that's all he said. Nothing happens in here. */
   hisTrade(words: string): { key: string; all: boolean; /** two kinds of business go by that word: this is the likely one, and what would settle it */ ask?: string } | undefined {
-    const w = words.trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; if (!w || lost(w)) return undefined;
+    const w = words.trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; if (!w || lost(w)) return undefined; const bare = !known || !this.answers_(w); // "who does your books?" "an accountant": that's no other business of his
     if (!known) { const d = does(w), t = d && !ORDER.test(d.said) && !NOT.test(d.said) && !(minds(d.said) && d.list) ? tradeOf(d.said)?.key : ''; if (t) return { key: t, all: n_ < d!.said.split(/\s+/).length + 4 }; }
     for (const c of [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)].map((x) => x.trim().replace(/^(?:(?:so|well|no|actually|hi|hello|hey|yeah|yes|and|but|look|listen|okay|ok|um+|uh+)[, ]+)+/i, ''))) {
       if (!c || asksIt(c) || NOT.test(c) || others(c) || (ORDER.test(c) && !WORK.test(c))) continue; const n = c.split(/\s+/).length, his = CLAIMS.test(c), t = tradeOf(c)?.key;
-      if (!his && (asVerb(c) || goesOn(c) || /\b(?:the|this|that|these|those|his|her|their|not)\b/i.test(c))) continue; if (known && (!t || (!his && open_(c, { knows: [CALLS], also: new RegExp(`^(?:${(industryOf(t)?.label.toLowerCase().match(/[a-z]{3,}/g) ?? ['x']).join('|')}|business|company|store|shop|office|firm|work)s?$`) }).length))) continue;
+      if (!his && (asVerb(c) || goesOn(c) || /\b(?:the|this|that|these|those|his|her|their|not)\b/i.test(c))) continue; if (known && (!t || (!his && !bare) || (!his && open_(c, { knows: [CALLS], also: new RegExp(`^(?:${(industryOf(t)?.label.toLowerCase().match(/[a-z]{3,}/g) ?? ['x']).join('|')}|business|company|store|shop|office|firm|work)s?$`) }).length))) continue;
       const k = t && (his || n < 4) ? t : !t && !known && his && n < 14 && MAKES.test(c) && saysBusiness(c) && !TROUBLE.test(c) && !pace.hears(c) && !wishes(c) && !page(c) && !meets(c) ? tradeFrom(c).key : ''; if (k) return { key: k, all: n_ < n + 3 };
       // "I'm in real estate": he sells houses, or he manages buildings. The likely one stands there at once, and he's asked which
       const a = !t && !known && (his || n < 4) ? tradeAsk(c) : undefined; if (a && (his || !/^Is that /.test(a.question))) return { key: a.key, all: n_ < n + 3, ask: a.question };
@@ -211,7 +213,7 @@ export class Leads implements Lead {
   }
   /** The voice leads the talk by itself: this one says and asks nothing, shows nothing and never ends a visit. It lends its strict test and what it knows of the screen. */ chats = false;
   /** The thinking part wants to make his Kleegr another business: only when he really said that he does that. */
-  mayFit(): boolean { const w = this.last.trim(); return !this.led || (!nowIndustry() ? mayBe(w) : !w) || (!others(w) && !asksIt(w) && !lost(w) && (CLAIMS.test(w) || !!tradeOf(w) || WORK.test(w))); }
+  mayFit(): boolean { const w = this.last.trim(); if (this.chats && nowIndustry() && this.answers_(w)) return false; return !this.led || (!nowIndustry() ? mayBe(w) : !w) || (!others(w) && !asksIt(w) && !lost(w) && (CLAIMS.test(w) || !!tradeOf(w) || WORK.test(w))); }
   /** He says something: what she was still saying ends. */ private stop_() { if (this.now_ === 'walk' && walk.at.busy) walk.halt(); }
   /** What he says while an idea leads. undefined: like always. */
   private follow(w: string, words: string, id: string | null): boolean | undefined {
@@ -244,9 +246,11 @@ export class Leads implements Lead {
   /** He wrote it and nobody talks: the same as if he had said it, and the one sentence comes back for the idea's own big line. '' = that's for the thinking part. */
   async reads(words: string): Promise<string> { const f = this.written(words); return f ? f() : ''; }
   /** What's plain and only wants to be seen or known ("where is Klein holding?", "my jobs", "Klein paid"), for a voice that leads the talk by itself: it happens, and the one sentence about it comes back. undefined = that wants thinking about. */
+  /** The voice asked him something, and this is his short answer to it: "who sends the bills?" "the bookkeeper". No order, no page and no other business: whoever thinks takes it. */
+  private answers_(w: string): boolean { const q = [...this.talk.memory.turns].reverse().find((x) => x.who === 'you')?.text.slice(-160) ?? ''; return /\?/.test(q) && !WHATDO.test(q) && w.split(/\s+/).length < 7 && !CLAIMS.test(w) && !/\?\s*$/.test(w) && !/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey|no)[, ]+)*(?:show|open|let|see|go|put|make|send|text|call|bring|pull|move|add|book|cancel|take|how|what|where|who|when|why|which|can|could|do|does|is|are|give|tell|remind|find|start|stop|back)\b/i.test(w); }
   quick(words: string): (() => Promise<string>) | undefined {
     if (!this.chats) return undefined; const w = english(words) ?? words.trim(), x = counts(w);
-    if (x && this.sure_('counts', w, x.claim)) return async () => { x.these?.(); await canvas.system(x.path); if (x.who) await this.talk.work.run('contact.open', { who: x.who }, new AbortController().signal).catch(() => undefined); return x.line; }; const f = this.written(words); if (f) return f;
+    if (x && this.sure_('counts', w, x.claim)) return async () => { x.these?.(); await canvas.system(x.path); if (x.who) await this.talk.work.run('contact.open', { who: x.who }, new AbortController().signal).catch(() => undefined); return x.line; }; if (this.answers_(w)) return undefined; const f = this.written(words); if (f) return f;
     // "show me my calendar", and not one word more
     const n = w.match(/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey)[, ]+)*(?:(?:can|could|would) (?:you|i) (?:please )?)?(?:show (?:me|us)|open(?: up)?|let (?:me|us) see|let'?s see|see|go to|pull up|take me to|bring up|i(?:'d like to| want to|'d love to| need to) see)\s+(?:(?:all(?: of)?|the|my|our)\s+)*([a-z][a-z' -]{2,28}?)(?:\s+(?:page|screen|tab|please|now|again))*[.!? ]*$/i)?.[1], p = n && n.split(/\s+/).length < 4 && !/\b(?:and|then|for|with|from|to|of|in|on|how|what|where|who|if|that|this|it|them|him|her)\b/i.test(n) ? place(n) : null;
     return p ? async () => { await canvas.system(p[0]); return ''; } : undefined;

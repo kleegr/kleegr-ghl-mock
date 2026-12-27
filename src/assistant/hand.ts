@@ -60,6 +60,11 @@ export function find(t: Target, within: ParentNode = root()): HTMLElement | null
   }
   return best;
 }
+/** What he presses for it: the button "Missed 1", and not the number "Missed" that stands above it. */
+export function findPress(t: Target): HTMLElement | null {
+  const e = find(t); if (!e || t instanceof HTMLElement || e.closest(PRESS) || e.matches('[data-tour],[data-id]')) return e; const w = norm(typeof t === 'string' ? t : t.text ?? ''); if (!w) return e;
+  const l = [...document.querySelectorAll<HTMLElement>(PRESS)].filter((x) => shown(x) && !x.closest('#kl-ai,#kl-hand,#kl-tab') && [words(x), norm(x.getAttribute('aria-label') || '')].some((y) => y === w || y.startsWith(`${w} `) || (y.startsWith(w) && /^\d/.test(y.slice(w.length))))).sort((a, b) => words(a).length - words(b).length); return l[0] ?? e;
+}
 async function until(t: Target, ms = 900): Promise<HTMLElement | null> { const end = performance.now() + ms; let e = find(t); if (!e && typeof t === 'object' && 'id' in t) want(t.id); while (!e && performance.now() < end) { await wait(40); e = find(t); } return e; }
 async function reach(t: Target, does: Does = 'look'): Promise<HTMLElement | null> {
   const e = await until(t); if (!e) return null; const r = real.rect(e);

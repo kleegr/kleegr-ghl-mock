@@ -9,6 +9,7 @@
  * threads, upcoming appointments) are point-in-time snapshots and intentionally
  * ignore the range — matching how GoHighLevel surfaces them.
  */
+import { takings } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import type {
   Appointment, Calendar, Call, Contact, Conversation, Invoice,
@@ -139,7 +140,7 @@ export function computeMetrics(data: DashboardData, days: DateRangeId | Days): M
   const openTasks = tasks.filter((t) => t.status === 'open');
   const overdueTasks = openTasks.filter((t) => new Date(t.dueDate).getTime() < now);
 
-  const paidInRange = invoices.filter((i) => i.status === 'paid' && within(i.issuedAt, since));
+  const cameIn = takings(invoices), dayOf = (i: Invoice) => i.paidAt ?? i.issuedAt, paidInRange = cameIn.filter((i) => within(dayOf(i), since));
   const revenue = paidInRange.reduce((s, i) => s + i.total, 0);
   const newContacts = contacts.filter((c) => within(c.createdAt, since)).length;
   const missedCalls = calls.filter((c) => c.direction === 'missed' && within(c.createdAt, since)).length;
@@ -159,9 +160,9 @@ export function computeMetrics(data: DashboardData, days: DateRangeId | Days): M
       const cal = calendars.find((x) => x.id === a.calendarId);
       return { id: `a_ap_${a.id}`, type: 'appointment' as const, label: `${ct ? fullName(ct) : 'Contact'} attended ${cal?.name ?? 'an appointment'}`, sub: cal?.name ?? 'Calendar', time: a.startTime };
     }),
-    ...invoices.filter((i) => i.status === 'paid').map((i) => {
+    ...cameIn.map((i) => {
       const ct = contacts.find((x) => x.id === i.contactId);
-      return { id: `a_in_${i.id}`, type: 'invoice' as const, label: `${i.number} paid by ${ct ? fullName(ct) : 'a client'}`, sub: money(i.total), time: i.issuedAt };
+      return { id: `a_in_${i.id}_${i.paidAt}`, type: 'invoice' as const, label: `${i.number} paid by ${ct ? fullName(ct) : 'a client'}`, sub: money(i.total), time: dayOf(i) };
     }),
     ...calls.filter((c) => c.direction === 'missed').map((c) => {
       const ct = contacts.find((x) => x.id === c.contactId);
@@ -199,12 +200,11 @@ export function computeMetrics(data: DashboardData, days: DateRangeId | Days): M
   // ──── Revenue by month — last 6 months from paid invoices ────
   const monthOrder: string[] = [];
   const revByMonth: Record<string, number> = {};
-  invoices
-    .filter((i) => i.status === 'paid')
+  cameIn
     .slice()
-    .sort((a, b) => +new Date(a.issuedAt) - +new Date(b.issuedAt))
+    .sort((a, b) => +new Date(dayOf(a)) - +new Date(dayOf(b)))
     .forEach((i) => {
-      const key = new Date(i.issuedAt).toLocaleDateString('en-US', { month: 'short' });
+      const key = new Date(dayOf(i)).toLocaleDateString('en-US', { month: 'short' });
       if (!(key in revByMonth)) { revByMonth[key] = 0; monthOrder.push(key); }
       revByMonth[key] += i.total;
     });

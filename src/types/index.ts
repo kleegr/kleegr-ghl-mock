@@ -350,6 +350,9 @@ export interface Trigger {
   fresh?: boolean;
   /** Only while the office is closed: "when a customer writes at night". */
   closed?: boolean;
+  /** "Add filters": all of these have to be so (`any`: one of them). */
+  filters?: Cond[];
+  any?: boolean;
   /** "Scheduler": which customers it runs for on that day, "Everybody", "Tag: VIP". None = once, for the team. */
   who?: string;
 }
@@ -367,6 +370,9 @@ export type MoreStepKind =
   | 'appointment.status' | 'appointment.note' | 'deal.find' | 'deal.remove' | 'deal.owner' | 'charge' | 'invoice.every' | 'stock'
   | 'ads' | 'audit' | 'partner' | 'course' | 'course.off' | 'certificate' | 'portal' | 'group' | 'group.off' | 'points' | 'company';
 
+/** One thing that's so or not: of an If / else, a filter on a start, or what a wait waits for. */
+export interface Cond { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about' | /** What stands in one field of his card: `field` and `op`. */ 'field' | /** Where his opportunity stands. */ 'stage' | 'deal' | 'owner' | 'appointment' | 'calendar' | 'day' | 'link' | 'opened' | /** Which start brought him in. */ 'start'; value?: string; not?: boolean; field?: string; op?: 'is' | 'not' | 'has' | 'hasnt' | 'empty' | 'filled' | 'more' | 'less'; /** "Split": how much of what's left goes this way, 0 to 1. */ share?: number }
+
 export interface Step {
   id: ID;
   kind: StepKind;
@@ -378,8 +384,27 @@ export interface Step {
   minutes?: number;
   /** "Wait": until so long before the appointment, instead of so long from now. */
   before?: boolean;
-  /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about'; value?: string; not?: boolean };
+  /** For "if": answered, a tag, paid, a word in the last message, family. On a wait: it waits until this is so. */
+  test?: Cond;
+  /** The conditions after the first one, all of them or (`any`) one of them. */
+  tests?: Cond[];
+  any?: boolean;
+  /** "If / else" with more than one branch: the name of this one, and of the one for everybody else. The next branch is an if by itself, alone in `no`, with `elseIf`. */
+  way?: string;
+  other?: string;
+  elseIf?: boolean;
+  /** "Wait": until this day and hour ("2026-12-30T09:00"), or so long after the appointment. */
+  until?: string;
+  after?: boolean;
+  /** It only goes on inside these hours. */
+  window?: Hours;
+  /** "Goal": who gets here without it goes on, stops, or waits until it happens. `only`: which tag, which link. */
+  miss?: 'on' | 'end' | 'wait';
+  only?: string;
+  /** An email's subject, what stands on top of a word to the team. */
+  subject?: string;
+  /** Goes along: names of files. */
+  files?: string[];
   yes?: Step[];
   no?: Step[];
   /** Paused: it stands there, the run goes past it. */
@@ -428,7 +453,11 @@ export interface Run {
   /** Stops here until the customer answers or the time is up. */
   waitsForReply?: boolean;
   /** id = the step, ref = the record it made or changed. */
-  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID } }[];
+  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID }; /** What a condition found: "Tags: VIP". */ why?: string }[];
+  /** What brought him in: the name of the start, "Added by hand", "Test". */
+  from?: string;
+  /** Stands at this step until something is so, or the time is up. */
+  waitsAt?: ID;
   ref?: { kind: FocusKind; id: ID };
   /** Which line of a list it's about, by list: also when he no longer stands on it. */
   rows?: Record<ID, ID>;
@@ -674,11 +703,13 @@ export interface Product {
   photo?: string;
   /** Small, medium, large: each with its own price and length. */
   sizes?: { id: ID; name: string; price: number; minutes?: number }[];
+  /** A subscription: how often it's paid. Nothing said: every month. */
+  every?: 'weekly' | 'monthly' | 'yearly';
   /** No tax goes on it. */
   noTax?: boolean;
 }
 /** Money that came in. A bill can have several. */
-export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
+export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** What the office wrote next to it: the number of the check, who brought it. */ note?: string; /** Nobody pressed Pay: the card on file was charged. */ onFile?: boolean; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
 export interface InvoiceLineItem {
   productId: ID;
   name: string;
@@ -688,7 +719,15 @@ export interface InvoiceLineItem {
   about?: string;
   /** Pictures of it: from Media Storage (their id) or put in here. */
   photos?: string[];
+  /** The tax of the bill isn't counted on this line. */
+  noTax?: boolean;
+  /** Which of its prices: small, large. */
+  sizeId?: ID;
 }
+/** One price paid in parts, each on its own day: percent of it, or dollars. The last one takes what's over. */
+export interface PayPlan { by: 'percent' | 'fixed'; parts: { id: ID; name?: string; share: number; dueAt: string }[] }
+/** How a repeating bill goes on: every second week, so many times, until a day, the card by itself. */
+export interface Repeat { /** Every so many weeks, months, years. */ every?: number; /** The first one goes out then, once somebody pressed Start (`set`). */ from?: string; set?: boolean; until?: string; times?: number; /** Which one of them this is, 1 for the first. */ no?: number; /** So many days before it's due. */ ahead?: number; /** The card on file is charged by itself. */ card?: boolean; /** It came to its end, nobody cancelled it. */ over?: boolean; /** On hold until somebody presses Resume. */ pausedAt?: string }
 /** What goes on top when it isn't paid so many days after the due date. */
 export interface LateFee { amount: number; percent: boolean; days: number }
 export interface Invoice {
@@ -710,6 +749,9 @@ export interface Invoice {
   part?: { of: ID; no: number; all: number; label?: string };
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
+  repeat?: Repeat;
+  /** Paid in parts, inside this one bill. Then `dueAt` is always the day of the next open part. */
+  plan?: PayPlan;
   /** It doesn't count any more (void). Its number stays. */
   voidAt?: string;
   /** A repeating one that doesn't go on. */
@@ -805,6 +847,7 @@ export interface Estimate {
   files?: string[];
   /** The invoice goes out by itself after a yes. */
   thenBill?: boolean;
+  plan?: PayPlan;
   invoiceId?: ID;
   jobId?: ID;
   requestId?: ID;
