@@ -17,7 +17,7 @@ import { nowIndustry } from '@/store/industry';
 import { all, counts, empty, glow, rise } from '../build/raise';
 import { Own, usePlanView } from '../build/Plan';
 import { numbersPage, runs } from '../build/up';
-import { bill, caller, came, card, first, had, hangsUp, knows, letGo, linesOf, live, made, once, rings, ruleOf, talks, visit, type Live } from './live';
+import { bill, caller, came, card, first, had, hangsUp, knows, letGo, linesOf, live, made, once, rings, ruleOf, talks, visit, type Live, onBoard } from './live';
 
 const S = useStore.getState, usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const inbox = (l: Live, who = l.who) => { const id = S().conversations.find((x) => x.contactId === who)?.id; return id ? { id } : 'conversations.list'; };
@@ -65,8 +65,8 @@ function stopsOf(c: Ctx): Stop[] {
   const rest = l.parts.filter((p) => p !== main && p !== agent && p !== knew).sort((a, b) => Number(waits(b)) - Number(waits(a)));
   if (!l.parts.some((p) => p.kind === 'calendar') && w?.steps?.some((x) => x.kind === 'appointment')) out.push({ ...visitStop(l, name), skip: () => !l.visit });
   for (const p of rest) {
-    if (p.kind === 'automation') { const o = ruleOf(p.from); if (o) out.push({ id: p.id, name: `"${p.name}"`, page: `/automations/workflow/${o.id}`, light: 'gear', say: /your yes|approv/i.test(o.triggers?.[0]?.label ?? '') ? 'Meanwhile something comes in that costs a lot. That one asks you first, by itself.' : `Meanwhile: ${low(o.triggers?.[0]?.label ?? 'something happens')}. That one goes by itself, too.`, do: async (c2) => { if (l.did.includes(o.id)) { runs(o.id); await c2.wait(2000); return; } l.did.push(o.id); await c2.wait(500); await goes(c2, o, somebody(o).id, 9000); } }); continue; }
-    const s = p.kind === 'object' ? lateRow(p, l, name) : stopOf(p, l, name); if (s) out.push(s);
+    if (p.kind === 'automation') { const o = ruleOf(p.from); if (o) out.push({ id: p.id, name: `"${p.name}"`, page: `/automations/workflow/${o.id}`, light: 'gear', say: /your yes|approv/i.test(o.triggers?.[0]?.label ?? '') ? 'Meanwhile something comes in that costs a lot. That one asks you first, by itself.' : meanwhile(o), do: async (c2) => { if (l.did.includes(o.id)) { runs(o.id); await c2.wait(2000); return; } l.did.push(o.id); await c2.wait(500); await goes(c2, o, somebody(o).id, 9000); } }); continue; }
+    if (p.kind === 'pipeline' && !onBoard(l, p)) continue; const s = p.kind === 'object' ? lateRow(p, l, name) : stopOf(p, l, name); if (s) out.push(s);
   }
   out.push({ id: 'whole', name: 'All in one place', page: () => { S().setFocus('conversation', l.who); return '/conversations'; }, light: 'message', least: 3600, say: `${l.said ? (l.calls ? 'One call' : 'One message') : 'You did nothing'}, and all of that ran by itself. And it's all here, in one place.`,
     do: async (c2) => { lit({}); S().setFocus('conversation', l.who); await c2.wait(400); const t = all('[data-tour="conversations.thread"]')[0]; t?.scrollTo?.({ top: 0, behavior: 'smooth' }); await c2.wait(1300); t?.scrollTo?.({ top: t.scrollHeight, behavior: 'smooth' }); await c2.wait(700); await c2.point(inbox(l)); await c2.wait(600); } });
@@ -82,6 +82,7 @@ export const act: Act = {
   begins: (c) => { now = live(c); order = stopsOf(c).map((s) => s.id); usePlanView.setState({ said: [], name: c.knows.name || nowIndustry()?.label || '' }); draws(now); },
   ends: () => { endTrial(); near.hold(0); lit({}); letGo(now); usePlanView.setState({ parts: [], shown: 0 }); },
 };
+/** The other automation he has built, in a sentence somebody would say. */ const meanwhile = (o: Workflow) => { const w = o.triggers?.[0]?.label ?? '', m = w.match(/^It moves to (.+)$/i); return m ? `And see, one of them just moved to "${m[1]}". "${o.name}" goes by itself, too.` : `Meanwhile: ${low(w || 'something happens')}. That one goes by itself, too.`; };
 let now: Live | undefined, order: string[] = [];
 /** The small line under the light: exactly the parts that run, a list only when something is in it for this one. */
 function draws(l: Live): void { const parts = order.flatMap((id) => l.parts.find((p) => p.id === id && (p.kind !== 'object' || l.row?.list === p.from)) ?? []); usePlanView.setState({ parts, shown: parts.length }); }

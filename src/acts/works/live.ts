@@ -27,20 +27,26 @@ function person(w: Workflow, list?: ID): Contact {
   const his = l.rows.map((r) => s.contacts.find((c) => c.id === r.values[f.id])).filter((c): c is Contact => !!c && !c.dnd && !given.has(c.id) && !!c.firstName && !!c.phone); if (his.some((c) => c.id === one.id)) return one;
   return his.find((c) => s.appointments.some((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now())) ?? his[0] ?? one;
 }
+/** What a rule is about, in small letters. "Something broke" is a repair. */
+const aboutOf = (w?: Workflow) => `${w?.name ?? ''} ${w?.triggers?.[0]?.label ?? ''}`.toLowerCase().replace(/broke|leak|no heat|no power/g, '$& repair');
+const wordsOf = (name: string) => name.toLowerCase().split(/[^a-z]+/).filter((x) => x.length > 4).map((x) => x.replace(/s$/, ''));
+/** Whether this case has anything to do with that board: they stand on it, or it's what the rule is about. A visit that's called off is no bill at the insurance. */
+export const onBoard = (l: Live, p: Part): boolean => { const s = S(), w = ruleOf(l.rule), t = aboutOf(w); return !p.deep || s.opportunities.some((x) => x.pipelineId === p.from && x.contactId === l.who && x.status === 'open') || wordsOf(p.name).some((x) => t.includes(x)) || allSteps(w?.steps ?? []).some((x) => x.kind === 'list' && x.list === p.name); };
 /** Which case it is. The same one until somebody new comes. */
 export function live(c: Pick<Ctx, 'keep' | 'knows'>): Live {
   const k = c.keep as { parts?: Part[]; live?: Live }; if (!k.parts) makesSize(c.knows); /* somebody wants to see it right away, before anything was built: as big as he is all the same */ const s = S(); if (k.live && k.live.visitor === s.visitor && s.contacts.some((x) => x.id === k.live!.who)) return k.live;
   const parts = (k.parts ??= planFor(c.knows).filter((p) => upOf(p))), mine = ofKind(parts, 'automation').flatMap((p) => ruleOf(p.from) ?? []), names = new Set(parts.filter((p) => p.kind === 'object' || p.kind === 'pipeline').map((p) => p.name));
   // in a big business the one that was built may be about something else: then the case is the one that ends on his board or in his list
-  const lands = (w: Workflow) => allSteps(w.steps).some((x) => x.kind === 'list' && names.has(x.list ?? '')), asks = s.workflows.filter((w) => w.status === 'published' && starts(w)), words = [...names].flatMap((n) => n.toLowerCase().split(/[^a-z]+/)).filter((x) => x.length > 4).map((x) => x.replace(/s$/, '')), about = (w: Workflow) => { const t = `${w.name} ${w.triggers?.[0]?.label ?? ''}`.toLowerCase(); return words.filter((x) => t.includes(x)).length; };
-  const rule = mine.find(starts) ?? (parts.some((p) => p.deep) ? asks.find(lands) ?? asks.filter(about).sort((a, b) => about(b) - about(a))[0] ?? asks.find((w) => allSteps(w.steps).some((x) => x.kind === 'deal.add' || x.kind === 'list')) : undefined) ?? mine[0];
-  const who = rule ? person(rule, ofKind(parts, 'object')[0]?.from) : s.contacts[0], said = rule ? s.wouldSay(rule.id, who.id) : '';
-  const n: Live = { visitor: s.visitor, who: who.id, rule: rule?.id, said, parts, did: [], calls: ofKind(parts, 'agent').length > 0 }; const row = rowOf(n); if (row) n.row = row;
+  const lands = (w: Workflow) => allSteps(w.steps).some((x) => x.kind === 'list' && names.has(x.list ?? '')), asks = s.workflows.filter((w) => w.status === 'published' && starts(w)), words = [...names].flatMap(wordsOf), about = (w: Workflow) => { const t = aboutOf(w); return words.filter((x) => t.includes(x)).length; };
+  const rule = mine.find(starts) ?? (parts.some((p) => p.deep) ? asks.find(lands) ?? asks.filter(about).sort((a, b) => about(b) - about(a))[0] ?? asks.find((w) => !/somebody new|new (?:one|lead|customer)/i.test(w.name)) /* somebody he knows, with a real question: "What time is the flight?" */ ?? asks[0] : undefined) ?? mine[0];
+  /* whose list: the one the rule speaks of ("a firm that pays every month"), else the first that hangs on customers */ const text = aboutOf(rule), lists = ofKind(parts, 'object').filter((p) => s.lists.find((x) => x.id === p.from)?.fields.some((f) => f.type === 'customer')), near = (p: Part) => wordsOf(p.name).filter((x) => text.includes(x)).length, list = [...lists].sort((a, b) => near(b) - near(a))[0];
+  const who = rule ? person(rule, (list ?? ofKind(parts, 'object')[0])?.from) : s.contacts[0], said = rule ? s.wouldSay(rule.id, who.id) : '';
+  const n: Live = { visitor: s.visitor, who: who.id, rule: rule?.id, said, parts, did: [], calls: ofKind(parts, 'agent').length > 0 }; const row = rowOf(n, list?.from); if (row) n.row = row;
   if (!said && n.calls) { const q = s.knowledge.find((x) => /\?$/.test(x.q) && x.q.length < 60 && x.a.length > 12 && x.a.length < 130), o = s.conversations.map((x) => s.contacts.find((y) => y.id === x.contactId)).find((x) => !!x && x.id !== who.id && !x.dnd && !!x.firstName && !given.has(x.id)); if (q && o) n.asks = { who: o.id, q: q.q, a: q.a }; } return (k.live = n);
 }
 /** What stands about them in his list already. */
-function rowOf(l: Live): Live['row'] {
-  for (const p of ofKind(l.parts, 'object')) { const x = S().lists.find((y) => y.id === p.from), f = x?.fields.find((y) => y.type === 'customer'), r = f && x!.rows.find((y) => y.values[f.id] === l.who); if (r) return { list: x!.id, id: r.id, fresh: false }; } return undefined;
+function rowOf(l: Live, from?: ID): Live['row'] {
+  const l0 = ofKind(l.parts, 'object'); for (const p of from ? [...l0].sort((a, b) => Number(b.from === from) - Number(a.from === from)) : l0) { const x = S().lists.find((y) => y.id === p.from), f = x?.fields.find((y) => y.type === 'customer'), r = f && x!.rows.find((y) => y.values[f.id] === l.who); if (r) return { list: x!.id, id: r.id, fresh: false }; } return undefined;
 }
 /** Two words out of it: "Boiler, Weil-McLain". */
 export function knows(l: Live): string {
@@ -68,10 +74,12 @@ export function made(l: Live, was: Had): void {
   const s = S(), v = s.appointments.find((x) => !was.visits.has(x.id) && x.contactId === l.who && x.status === 'confirmed'), d = s.opportunities.find((x) => !was.deals.has(x.id) && x.contactId === l.who); if (v) l.visit = v.id; if (d) l.card = d.id;
   for (const x of s.lists) { const r = x.rows.find((y) => !was.rows.has(y.id)); if (!r) continue; if (l.parts.some((p) => p.kind === 'object' && p.from === x.id)) l.row = { list: x.id, id: r.id, fresh: true }; if (l.parts.some((p) => p.kind === 'pipeline' && p.name === x.many)) { const w = x.fields.filter((f) => f.type === 'text').map((f) => String(r.values[f.id] ?? '')).filter((v) => v.length > 3); if (w.length) l.wish = { board: x.many, what: w[w.length - 1] }; } }
 }
+/** What one of them on this board is worth, as a rule: the middle one. */
+const usual = (board: ID) => { const l = S().opportunities.filter((x) => x.pipelineId === board && x.monetaryValue > 0).map((x) => x.monetaryValue).sort((a, b) => a - b); return l[l.length >> 1] ?? S().products.find((x) => x.kind === 'service' && x.price > 0)?.price ?? 0; };
 /** Their card on his board: the one the rule made, the one that hangs there already, or a new one for this. */
 export function card(l: Live, board: ID): ID {
   const s = S(), p = s.pipelines.find((x) => x.id === board), own = s.opportunities.find((x) => x.id === l.card); if (own?.pipelineId === board) return own.id; const wish = l.wish && l.wish.board === p?.name ? l.wish.what : undefined, old = wish ? undefined : s.opportunities.find((x) => x.pipelineId === board && x.contactId === l.who && x.status === 'open'); if (old) return (l.card = old.id);
-  once(l, `card:${board}`, () => { const c = S().contacts.find((x) => x.id === l.who); if (p) l.card = S().addOpportunity({ name: wish ?? `${c?.firstName ?? ''} ${c?.lastName ?? ''}, ${(ruleOf(l.rule)?.name ?? p.name).replace(/^[A-Z](?=[a-z ])/, (x) => x.toLowerCase())}`, contactId: l.who, pipelineId: p.id, stageId: [...p.stages].sort((a, b) => a.order - b.order)[0].id, monetaryValue: wish ? 12400 : s.products.find((x) => x.kind === 'service' && x.price > 0)?.price ?? 0, source: l.calls ? 'Phone' : 'WhatsApp' }).id; }); return l.card ?? '';
+  once(l, `card:${board}`, () => { const c = S().contacts.find((x) => x.id === l.who); if (p) l.card = S().addOpportunity({ name: wish ?? `${c?.firstName ?? ''} ${c?.lastName ?? ''}, ${(ruleOf(l.rule)?.name ?? p.name).replace(/^[A-Z](?=[a-z ])/, (x) => x.toLowerCase())}`, contactId: l.who, pipelineId: p.id, stageId: [...p.stages].sort((a, b) => a.order - b.order)[0].id, monetaryValue: wish ? 12400 : usual(board), source: l.calls ? 'Phone' : 'WhatsApp' }).id; }); return l.card ?? '';
 }
 export function visit(l: Live): ID {
   if (!l.visit) once(l, 'visit', () => { const s = S(), c = s.calendars[0], at = c && s.freeTimes(c.id, 1, 60)[0]; if (c && at) l.visit = s.addAppointment({ calendarId: c.id, contactId: l.who, title: c.name, startTime: new Date(at).toISOString(), endTime: new Date(at + 36e5).toISOString() }).id; }); return l.visit ?? '';
