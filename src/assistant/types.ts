@@ -78,6 +78,7 @@ export interface Ctx {
 }
 
 export interface Hand {
+  /** A finger on it, only for the eye. */ tap?(target: Target): Promise<boolean>;
   point: (t: Target) => Promise<boolean>;
   click: (t: Target) => Promise<boolean>;
   fill: (label: Target, value: string) => Promise<boolean>;

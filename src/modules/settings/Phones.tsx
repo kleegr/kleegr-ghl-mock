@@ -1,5 +1,6 @@
 /** The phone system: his numbers, where they ring, what happens when nobody picks up. The same rules the calls in here go by. */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowDown, BadgeCheck, EllipsisVertical, Plus, RotateCcw } from 'lucide-react';
 import type { PhoneNumber } from '@/types';
 import { Messaging, More, Voice } from '@/modules/phone/PhoneSystem';
@@ -12,6 +13,7 @@ import { phoneWords } from '@/components/talk/channels';
 import { cx } from '@/utils';
 import { Flag } from '@/components/shell/icons';
 import { BOX, Card, Choose, Find, Line, Sign } from './ui';
+import { NumberSettings } from './NumberSettings';
 import { usePref } from './usePref';
 
 type Tab = 'numbers' | 'bundles' | 'messaging' | 'voice' | 'trust' | 'more' | 'rich';
@@ -19,7 +21,7 @@ const TABS: [Tab, string][] = [['numbers', 'Phone numbers'], ['bundles', 'Regula
 const SECONDS = ['10', '15', '20', '25', '30', '45', '60'].map((x): [string, string] => [x, `${x} seconds`]);
 
 export function Phones() {
-  const [tab, setTab] = useState<Tab>('numbers'); usePagePath('Phone System', TABS.map(([id, label]) => ({ id, label })), tab, (t) => setTab(t as Tab));
+  const [q] = useSearchParams(), want = q.get('tab') as Tab | null, [tab, setTab] = useState<Tab>(TABS.some(([k]) => k === want) ? want! : 'numbers'); useEffect(() => { if (want && TABS.some(([k]) => k === want)) setTab(want); }, [want]); usePagePath('Phone System', TABS.map(([id, label]) => ({ id, label })), tab, (t) => setTab(t as Tab));
   return (
     <div className="min-h-full min-w-0 bg-surface px-[18px] pb-10">
       <div className="no-bar flex items-center gap-5 overflow-x-auto overflow-y-hidden border-b border-line pl-1">
@@ -64,16 +66,16 @@ function Numbers() {
         {rows.length === 0 && <p className="border-b border-line py-14 text-center text-sm text-ink-gray">No number like that.</p>}
         <footer className="flex items-center gap-3 px-[22px] py-2.5 text-sm text-ink-strong"><span className="mr-auto">Page {at} of {pages}</span><button className={STEP} disabled={at <= 1} onClick={() => setPage(at - 1)}>Previous</button><span className="grid h-7 min-w-7 place-items-center rounded border border-brand px-1 font-medium text-brand-link">{at}</span><button className={STEP} disabled={at >= pages} onClick={() => setPage(at + 1)}>Next</button></footer>
       </>}
-      {form && <NumberForm key={form === 'new' ? 'new' : form.id} it={form === 'new' ? undefined : form} onClose={() => setForm(null)} />}
+      {form && (form === 'new' ? <NumberForm onClose={() => setForm(null)} /> : <NumberSettings key={form.id} it={form} onClose={() => setForm(null)} />)}
     </section>
   );
 }
-function NumberForm({ it, onClose }: { it?: PhoneNumber; onClose: () => void }) {
-  const s = useStore(), [name, setName] = useState(it?.label ?? ''), [area, setArea] = useState('845'), [forward, setForward] = useState(it?.forward ?? ''), [timeout, setTimeout_] = useState(String(it?.timeout ?? 20));
-  const save = () => { if (it) s.updateNumber(it.id, { label: name.trim() || it.label, forward: forward.trim(), timeout: Number(timeout) }); else { s.addNumber(name.trim(), area.replace(/\D/g, '').slice(0, 3) || undefined); const x = useStore.getState().phoneNumbers.slice(-1)[0]; s.updateNumber(x.id, { forward: forward.trim(), timeout: Number(timeout) }); s.pushToast({ title: `${phoneWords(x.number)} is yours`, variant: 'success' }); } onClose(); };
+function NumberForm({ onClose }: { onClose: () => void }) {
+  const s = useStore(), [name, setName] = useState(''), [area, setArea] = useState('845'), [forward, setForward] = useState(''), [timeout, setTimeout_] = useState('20');
+  const save = () => { s.addNumber(name.trim(), area.replace(/\D/g, '').slice(0, 3) || undefined); const x = useStore.getState().phoneNumbers.slice(-1)[0]; s.updateNumber(x.id, { forward: forward.trim(), timeout: Number(timeout) }); s.pushToast({ title: `${phoneWords(x.number)} is yours`, variant: 'success' }); onClose(); };
   return (
-    <Modal open onClose={onClose} title={it ? `Edit ${phoneWords(it.number)}` : 'Add Number'} footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={save}>{it ? 'Save' : 'Add Number'}</Button></>}>
-      <div className="grid gap-4 sm:grid-cols-2"><Line label="Friendly Name" hint="What it's for" wide={!!it}><input autoFocus className={BOX} value={name} placeholder="Second office" onChange={(e) => setName(e.target.value)} /></Line>{!it && <Line label="Area code"><Choose label="Area code" value={area} onChange={setArea} options={['845', '914', '718', '347', '201', '732', '305', '410']} /></Line>}<Line label="Forward calls to" hint="Rings there too"><input className={BOX} value={forward} placeholder="Nobody else" onChange={(e) => setForward(e.target.value)} /></Line><Line label="Call Timeout"><Choose label="Call Timeout" value={timeout} onChange={setTimeout_} options={SECONDS} /></Line></div>
+    <Modal open onClose={onClose} title="Add Number" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={save}>Add Number</Button></>}>
+      <div className="grid gap-4 sm:grid-cols-2"><Line label="Friendly Name" hint="What it's for"><input autoFocus className={BOX} value={name} placeholder="Second office" onChange={(e) => setName(e.target.value)} /></Line><Line label="Area code"><Choose label="Area code" value={area} onChange={setArea} options={['845', '914', '718', '347', '201', '732', '305', '410']} /></Line><Line label="Forward calls to" hint="Rings there too"><input className={BOX} value={forward} placeholder="Nobody else" onChange={(e) => setForward(e.target.value)} /></Line><Line label="Call Timeout"><Choose label="Call Timeout" value={timeout} onChange={setTimeout_} options={SECONDS} /></Line></div>
     </Modal>
   );
 }

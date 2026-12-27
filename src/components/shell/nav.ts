@@ -7,7 +7,7 @@ import {
   Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer, Video,
-  Users, Workflow, Wrench, LineChart, KeyRound, LayoutGrid, FlaskConical, UserSearch, PanelTop, Radar, LayoutTemplate, Brush, SquareCheckBig, type LucideIcon,
+  Users, Workflow, Wrench, LineChart, KeyRound, LayoutGrid, FlaskConical, UserSearch, PanelTop, Radar, LayoutTemplate, Brush, SquareCheckBig, type LucideIcon, CircleUserRound,
 } from 'lucide-react';
 import { IdCard } from './icons';
 
@@ -296,6 +296,7 @@ export const SETTINGS_NAV: NavGroup = {
   id: 'settings', label: 'Settings', icon: Settings, tour: 'nav.settings',
   pages: [
     { label: 'Business Profile', path: '/settings/business', icon: BriefcaseBusiness },
+    { label: 'My Profile', path: '/settings/profile', icon: CircleUserRound },
     { label: 'Billing', path: '/settings/billing', icon: CreditCard },
     { label: 'Users', path: '/settings/staff', icon: Users },
     {
