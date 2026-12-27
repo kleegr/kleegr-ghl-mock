@@ -7,7 +7,7 @@ import {
   Headset, Home, Import, Inbox, LayoutPanelTop, Link2, ListChecks, Mail, Megaphone, MessageCircle, MonitorSmartphone,
   Newspaper, Package, Palette, Phone, Presentation, QrCode, Receipt, Repeat, Rocket, ScrollText,
   Settings, Share2, ShoppingCart, Sparkles, Star, Store, Target, Ticket, Timer, Video,
-  Users, Workflow, Wrench, LineChart, KeyRound, LayoutGrid, FlaskConical, UserSearch, PanelTop, Radar, LayoutTemplate, Brush, type LucideIcon,
+  Users, Workflow, Wrench, LineChart, KeyRound, LayoutGrid, FlaskConical, UserSearch, PanelTop, Radar, LayoutTemplate, Brush, SquareCheckBig, type LucideIcon,
 } from 'lucide-react';
 import { IdCard } from './icons';
 
@@ -38,7 +38,13 @@ export interface NavGroup {
   pages: NavPage[];
   /** Made by Kleegr itself: stands below the others, after a line. */
   own?: boolean;
+  /** Its pages stand side by side on top of the page (Bar.tsx), not in a second column: a press on the group opens the first one. */
+  bar?: boolean;
 }
+
+/** Tasks and Help desk stand under CRM too. Opened from Productivity they keep its top navigation, and the address says so. */
+export const inBar = (path: string): string => `${path}?app=on`;
+export const isInBar = (search: string): boolean => new URLSearchParams(search).get('app') === 'on';
 
 /**
  * The menu of today's Kleegr: a few groups, each opens a second column with its
@@ -273,10 +279,17 @@ export const NAV: NavGroup[] = [
     ],
   },
   // Kleegr's own, below a line of their own, as in Kleegr's account.
-  { id: 'mail', label: 'Kleegr Mail', icon: Mail, tour: 'nav.mail', path: '/mail', pages: [], own: true },
-  ...(isFresh() ? [] : [{ id: 'tasks', label: 'Tasks / Projects', icon: ListChecks, tour: 'productivity.nav', path: '/productivity', pages: [], own: true }, { id: 'tickets', label: 'Tickets', icon: Ticket, tour: 'nav.tickets', path: '/tickets', pages: [], own: true }]),
-  { id: 'whatsapp-app', label: 'WhatsApp', icon: MessageCircle, tour: 'nav.whatsapp', path: '/whatsapp', pages: [], own: true },
-  { id: 'whatsapp', label: 'WhatsApp Status', icon: CircleDashed, tour: 'nav.whatsappStatus', path: '/whatsapp-status', pages: [], own: true },
+  // Productivity (Chaim, Dec 26, 9:23 PM): Kleegr Mail, WhatsApp and WhatsApp Status belong in there, on its top navigation, and don't stand alone at the bottom left any more.
+  {
+    id: 'productivity', label: 'Productivity', icon: SquareCheckBig, tour: 'nav.productivity', own: true, bar: true,
+    pages: [
+      { label: isFresh() ? 'Tasks' : 'Tasks / Projects', path: isFresh() ? inBar('/productivity') : '/productivity', icon: ListChecks, alias: isFresh() },
+      { label: isFresh() ? 'Help desk' : 'Tickets', path: isFresh() ? inBar('/tickets') : '/tickets', icon: isFresh() ? Headset : Ticket, alias: isFresh() },
+      { label: 'Kleegr Mail', path: '/mail', icon: Mail, tour: 'nav.mail' },
+      { label: 'WhatsApp', path: '/whatsapp', icon: MessageCircle, tour: 'nav.whatsapp' },
+      { label: 'WhatsApp Status', path: '/whatsapp-status', icon: CircleDashed, tour: 'nav.whatsappStatus' },
+    ],
+  },
 ];
 
 export const SETTINGS_NAV: NavGroup = {
@@ -321,7 +334,7 @@ export interface Place { group: NavGroup; page?: NavPage; child?: NavPage }
 
 /** Where in the menu is this address? Goes by the open part (`tab`) when the page has parts. */
 /** `part`: which part of that page the address names (`&part=settings`), so the path on top says "Client Portal Settings" and not "Dashboard". */
-export function findPlace(address: string, tab: string | null, menu: NavGroup[] = [...NAV, SETTINGS_NAV], part: string | null = null): Place | null {
+export function findPlace(address: string, tab: string | null, menu: NavGroup[] = [...NAV, SETTINGS_NAV], part: string | null = null, /** opened from Productivity */ app = false): Place | null {
   const pathname = address === '/settings' ? '/settings/business' : address;
   let best: Place | null = null;
   let bestScore = 0;
@@ -337,7 +350,7 @@ export function findPlace(address: string, tab: string | null, menu: NavGroup[] 
   menu.forEach((group) => {
     if (group.path) look({ group }, group.path, 1);
     group.pages.forEach((page) => {
-      if (!page.alias) look({ group, page }, page.path, 1);
+      if (!page.alias || (app && group.bar)) look({ group, page }, page.path, app && group.bar ? 50 : 1);
       page.children?.forEach((child) => { if (!child.alias) look({ group, page, child }, child.path, 2); });
     });
   });
