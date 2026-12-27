@@ -21,7 +21,7 @@ const S = useStore.getState, done = new Set<ID>(); let jobs: ReturnType<typeof s
 /** Something is on its way that he should still see: whoever writes after his post, the answer to his WhatsApp, a call that's on. The show stands still so long (director/wire.ts). */
 let until = 0; const stays = (ms: number) => { until = Math.max(until, Date.now() + ms * people.pace); };
 /** The answer that just came gets the light, not the small number that changed with it. */
-const lit = (id: ID) => { if (typeof document === 'undefined') return; let n = 0; const t = setInterval(() => { const e = document.querySelector?.(`[data-shell] [data-id="${id}"]`); if (e || ++n > 8) clearInterval(t); if (e) near.look(e, false, true); }, 90); };
+const lit = (id: ID) => { if (typeof document === 'undefined') return; let n = 0; const t = setInterval(() => { const e = document.querySelector?.(`[data-shell] [data-id="${id}"]`); if (e || ++n > 8) clearInterval(t); if (e && near.may() /* on the one page only while the AI does something, never because of his own finger */) near.look(e, false, true); }, 90); };
 export const awaits = (): boolean => !!useCall.getState().call || Date.now() < until;
 const isOut = (p: SocialPost) => p.status === 'planned' && !p.waits && +new Date(p.at) <= Date.now() + 300;
 /** Who writes: somebody he knows, who isn't in the comments already and nobody is talking with right now. */
