@@ -144,6 +144,8 @@ export interface Message {
   tags?: string[];
   /** The WhatsApp Status this answers. */
   status_?: ID;
+  /** Written under a post, on Instagram or Facebook (channels/under.ts). */
+  comment_?: { post: ID; id: ID };
 }
 
 export interface Conversation {
