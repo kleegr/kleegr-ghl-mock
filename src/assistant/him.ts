@@ -12,7 +12,7 @@ import { more } from '@/shows/list';
 import { pick } from '@/shows/pick';
 import { director, useDirector } from '@/director/director';
 import { cueOf } from './along';
-import { facts } from './plan';
+import { facts, ORDERS } from './plan';
 import { learnsSize } from './size';
 import { makesSize } from './fitsize';
 /** He has no time: the short way. */ const HURRY = /\b(?:quick(?:ly)?|fast|short|one minute|a minute|two minutes|a second|in a hurry|in a rush|double[- ]?parked|no time|to the point|the point)\b/i;
@@ -38,6 +38,7 @@ const there = (): There => globalThis as There, now = () => performance.now(), p
 
 /** What he says when no sound of his lies there and no voice can come: it stands in his bubble. */
 const HELLO = 'Hi! Hello! What do you do?';
+/** The show asked him something, and he asks back or wants something else: that's no answer to it. */ const ASKS_BACK = /\?\s*$|^\W*(?:(?:wait|hey|okay|ok|so|but|and|um|uh|no|yes|yeah|listen|hold on)\W+)*(?:what|how|can|could|does|do|is|are|who|where|when|why|which|show|build|skip|turn|make|call|send|stop|go)\b/i;
 const NOTE: Record<string, string> = {
   mic: 'I can\u2019t hear you yet. Press me, and then Allow.', device: 'My voice isn\u2019t on for this device yet. Press or write, I still do it all.', off: 'My voice is resting. Press or write, I still do it all.', none: 'My voice is resting. Press or write, I still do it all.', money: 'My voice is resting. Press or write, I still do it all.',
   day: 'I talked so much today that my voice is gone. Press or write, I still do it all.', voice: 'One second, I\u2019m getting my voice.', net: 'One second, I lost my voice. I\u2019m getting it back.', loud: 'It\u2019s loud here. Hold me while you talk.',
@@ -198,10 +199,16 @@ class Him {
   }
   /** What he told goes to the show: what gets built and what's asked hangs on it. And "skip that", "build mine", "go on" happen in the same second. */
   private learnt = 0; private asksFor: { key: string; at: number } | null = null;
+  /** He said how big he is, and nobody made it so big yet: it waits for his trade to stand there, and for a show to be over. Never at the moment he asks for a page. */
+  private toSize = false;
+  private sizes(): void {
+    if (!this.toSize || !nowIndustry()) return; const a = useDirector.getState().act; if (a && a !== 'idle' && a !== 'hello') return; this.toSize = false; const why = makesSize(director.knows); if (!why) return;
+    this.log('as big as he is', why); if (!this.t!.line.paper) this.t!.line.know(`[screen] His Kleegr above you became as big as he is this second. Why it looks like this, for one sentence of yours: ${why}`);
+  }
   private learns(): void {
-    const t = this.t!, x = t.times; if (!x.he || x.he === this.learnt || now() - x.he < 350 * this.pace) return; this.learnt = x.he; const w = this.lastHe(), f = facts(t.memory.turns, t.memory.biz), k = director.knows, put = (a: string, b: string) => { if (b && k[a] !== b) { k[a] = b; this.log('knows', { [a]: b }); } };
-    put('team', f.team); put('reach', f.reach.join(', ')); put('hurts', f.hurts.map((h) => h.words).join(' / ')); put('asked', f.asked.join(', ')); for (const [a, b] of Object.entries(learnsSize(w))) put(a, b); if (HURRY.test(w)) put('hurry', 'yes'); put('name', f.name); if (!k.does) put('does', t.memory.does || f.label); const q = this.asksFor; if (q && !k[q.key] && x.he > q.at - 1500 * this.pace && x.he - q.at < 15_000 * this.pace) put(q.key, w.slice(-120)); this.asksFor = null;
-    { const a = useDirector.getState().act, why = !a || a === 'idle' || a === 'hello' ? makesSize(k) : undefined; if (why) { this.log('as big as he is', why); if (!t.line.paper) t.line.know(`[screen] His Kleegr above you became as big as he is this second. Why it looks like this, for one sentence of yours: ${why}`); } }
+    this.sizes(); const t = this.t!, x = t.times; if (!x.he || x.he === this.learnt || now() - x.he < 350 * this.pace) return; this.learnt = x.he; const w = this.lastHe(), f = facts(t.memory.turns, t.memory.biz), k = director.knows, put = (a: string, b: string) => { if (b && k[a] !== b) { k[a] = b; this.log('knows', { [a]: b }); if (/^(?:team|people|places|jobs)$/.test(a)) this.toSize = true; } };
+    put('team', f.team); put('reach', f.reach.join(', ')); put('hurts', f.hurts.map((h) => h.words).join(' / ')); put('asked', f.asked.join(', ')); if (!ORDERS.test(w)) for (const [a, b] of Object.entries(learnsSize(w))) put(a, b); if (HURRY.test(w)) put('hurry', 'yes'); put('name', f.name); if (!k.does) put('does', t.memory.does || f.label); const q = this.asksFor; if (q && !k[q.key] && !ORDERS.test(w) && !ASKS_BACK.test(w) && x.he > q.at - 1500 * this.pace && x.he - q.at < 15_000 * this.pace) put(q.key, w.slice(-120)); this.asksFor = null;
+    this.sizes();
     const s = useDirector.getState(), d = steers(w, s.act !== '' && s.act !== 'idle' && s.act !== 'hello', s.name); if (!d) return; this.log('he steers the show', d); if (d === 'skip') director.skip(); else if (d === 'on') director.goes(); else if (d === 'leave') director.leave(); else if (director.act(d) && (d !== 'build' || nowIndustry())) void director.play(d); else return; if (!t.line.paper) t.line.know(`[show] That happens already, the show does it. No word about it and nothing to hand over: the next [show] line comes in a second.`);
   }
   /** He began to talk: a show stands still in the same moment. */ private hears(): void { const s = there().klStage; if (s?.heard) s.heard(); else s?.stop(); Sounds.stop(); }
