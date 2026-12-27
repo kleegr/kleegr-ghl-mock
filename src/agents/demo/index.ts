@@ -8,12 +8,15 @@ import { elsewhere } from './cases/elsewhere';
 import { extra } from './cases/extra';
 import { gift, missing, money, order, paper, repair, time } from './cases/kinds';
 import { askOf, way } from './cases/ways';
+import { deep } from '@/assistant/server';
+import { asks, head, sound } from './head';
 import { listOf } from './his';
 import { reads, withHis } from './said';
 import { demoOf, type Case } from './show';
 
 /** Which case is his. */
 export function pick(n: Notes): Case {
+  const h = head.of(n)?.is; if (h) return { extra, elsewhere, order, repair, missing, paper, time, money, gift, way }[h](n);
   const key = nowIndustry()?.key ?? '', w = `${key} ${n.does}`.toLowerCase(), hurt = n.hurts.join(' . ').toLowerCase();
   // what bothers him comes first, whatever he does
   if (/\bow(?:e|es|ing)\b|\bcollect|\blate (?:bills?|payments?)|\bget(?:ting)? paid|\bdon'?t pay|\bpay(?:s|ing)? (?:late|me late)|\bchas(?:e|ing)\b|open bills/.test(hurt)) return money(n);
@@ -33,7 +36,12 @@ export function pick(n: Notes): Case {
 export const make = (his: Notes) => { const n = reads(his); return demoOf(withHis(pick(n), n)); };
 /** Made anew with every change of the notes, and also with every sentence of his: a name that he drops in the middle of the building is in it too. */
 export function start(): () => void {
-  let t: ReturnType<typeof setTimeout> | undefined; const off = agent(async (n, signal) => { if (!signal.aborted) visitor.demo(make(n)); }), his = (s: { who: string }[]) => s.filter((x) => x.who === 'he').length;
+  let t: ReturnType<typeof setTimeout> | undefined, asked = 0, of = ''; const off = agent(async (n, signal) => {
+    if (signal.aborted) return; if (n.does !== of) { of = n.does; asked = 0; } const d = make(n); visitor.demo(d); if (asked >= 4 || visitor.get().step === 'demo') return; asked++;
+    // the deep one thinks beside it. It isn't there, or it takes too long: what stands, stands
+    const his = reads(n), r = await deep('demo', asks(his, { id: d.its.id, title: d.title, first: d.its.first, people: d.people.map(({ name, role }) => ({ name, role })), scenes: d.scenes.slice(0, -1).map(({ who, say }) => ({ who, say })) }), signal).catch(() => undefined), b = sound(r, his);
+    if (signal.aborted || !b || visitor.get().step === 'demo') return; head.set(his, b); visitor.demo(make(visitor.get().notes));
+  }), his = (s: { who: string }[]) => s.filter((x) => x.who === 'he').length;
   const said = useVisitor.subscribe((s, o) => { if (s.notes.said === o.notes.said || !s.demo || s.step === 'demo' || his(s.notes.said) === his(o.notes.said)) return; clearTimeout(t); t = setTimeout(() => { const v = visitor.get(); if (v.demo && v.step !== 'demo' && v.notes.does) visitor.demo(make(v.notes)); }, 500); });
   return () => { off(); said(); clearTimeout(t); };
 }

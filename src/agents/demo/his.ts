@@ -2,6 +2,7 @@
 import { quietly } from '@/acts/tour/her';
 import { valueOf } from '@/data/sums';
 import { workday } from '@/data/hours';
+import { hush } from '@/people/live';
 import { given } from '@/store/ai';
 import { useStore } from '@/store/useStore';
 import type { Contact, ID, ListRow, OwnList, User } from '@/types';
@@ -22,7 +23,9 @@ export const fullOf = (c?: Contact) => (c ? `${c.firstName} ${c.lastName}`.trim(
 export const firmOf = (c?: Contact) => S().companies.find((x) => x.id === c?.companyId)?.name ?? '';
 /** Words between him and his customer: they stand in his real inbox as well, and the AI there doesn't answer in between. */
 export const hears = (id: ID | undefined, words: string) => { if (!id || !contact(id)) return; given.add(id); quietly(() => S().hear(id, words, { channel: 'whatsapp' })); };
-export const writes = (id: ID | undefined, words: string, by?: ID) => { if (id && contact(id)) quietly(() => S().write(id, words, { channel: 'whatsapp', by })); };
+export const writes = (id: ID | undefined, words: string, by?: ID) => { if (id && contact(id)) { hush.on = id === mine.id; try { quietly(() => S().write(id, words, { channel: 'whatsapp', by })); } finally { hush.on = false; } } };
+/** The customer of the case: what he answers stands in the case. Everybody else answers as they always do. */
+export const mine: { id?: ID } = {};
 /** "Thursday", so many working days from now. */
 export const dayIn = (n: number) => new Date(workday(n)).toLocaleDateString('en-US', { weekday: 'long' });
 export const isoIn = (n: number) => new Date(workday(n)).toISOString();
