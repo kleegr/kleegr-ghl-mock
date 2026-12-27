@@ -37,7 +37,7 @@ const model = (x: Industry, t: When) => { const s = shop(x, t), n = s.towns.leng
 function returns(s: Shop, t: When) {
   const near = working(t), REASONS = s.why;
   return Array.from({ length: 18 }, (_, i) => {
-    const r = (w: string) => luck(`${s.key}back${i}${w}`), d = s.depts[(i * 5 + 1) % s.depts.length], [what, price] = d.goods[i % d.goods.length], qty = price < 40 ? 2 + (i % 3) : 1, worth = cent(price * qty), ago = i < 9 ? Math.floor(r('a') * 5) : 6 + i * 2, bought = -ago - 3 - Math.floor(r('b') * (i % 6 === 4 ? 60 : 12)), late = -bought - ago > 14, big = worth > LIMITS.back || late;
+    const r = (w: string) => luck(`${s.key}back${i}${w}`), d = s.depts[(i * 5 + 1) % s.depts.length], [what, price] = d.goods[i % d.goods.length], qty = price < 40 ? 2 + (i % 3) : 1, worth = cent(price * qty), ago = i < 9 ? Math.floor(r('a') * 5) : 6 + i * 2, /* fish comes back the next day or not at all */ food = REASONS.includes('Wasn\'t fresh'), bought = food ? -ago - 1 - (i % 2) : -ago - 3 - Math.floor(r('b') * (i % 6 === 4 ? 60 : 12)), late = -bought - ago > 14, big = worth > LIMITS.back || late;
     return { no: `RT-${840 + i}`, store: s.towns[i % s.towns.length], who: s.buys[(i * 7 + 2) % s.buys.length], what: qty > 1 ? `${what}, ${qty}` : what, dept: d.name, why: REASONS[i % 4 === 3 ? 0 : i % 4], bought: near(bought), came: near(-ago), worth, note: late ? 'After 14 days' : '', stands: i < 9 ? (['Asked', 'Somebody looks', big ? 'Needs your yes' : 'Somebody looks'] as const)[i % 3] : i % 7 === 5 && late ? ('Said no' as const) : (['Money back', 'Store credit', 'Another one'] as const)[i % 3], decided: i < 9 ? '' : big ? 'Boss' : RUNS[i % s.towns.length], maker: i % 4 === 1 };
   });
 }
