@@ -33,22 +33,24 @@ export function read(a: Answer | undefined, base: Profile, n: Notes): Profile | 
   const likely: Hurt[] = []; for (const x of list(a.likely).slice(0, 5)) { const id = head(typeof x === 'string' ? x : str(x.id))?.id ?? '', text = head(id)?.name ?? (typeof x === 'string' ? '' : str(x.text, 60)); if (!text || BAD.test(text) || /\d/.test(text) || [...hurts, ...likely].some((h) => (id ? h.id === id : h.text === text))) continue; likely.push({ id, text, sure: 'likely' }); }
   const mine = [...hurts, ...likely, ...(likely.length > 1 ? [] : base.hurts.filter((h) => h.sure === 'likely' && !hurts.some((x) => x.id === h.id) && !likely.some((x) => x.id === h.id)).slice(0, 3))];
   const sees: Need[] = []; for (const x of a.sees.slice(0, 8)) {
-    const c = canOf(str(x.id, 40)); if (!c || !c.wow || /^(?:soon|no)$/.test(c.has) || no.includes(c.area) || sees.some((s) => s.id === c.id) || sees.length > 5) continue; if (size === 'alone' && c.from) continue; const h = mine.find((y) => y.id && y.id === str(x.ends)) ?? hurts.find((y) => c.ends.includes(y.id)) ?? mine.find((y) => c.ends.includes(y.id)), w = str(x.why), quotes = /"[^"]+"/.test(w), good = sound(w, n) && (!CLAIMS.test(w) || quotes), need = needOf(c, h, k, good ? w : undefined, h?.sure === 'said' || (good && quotes) ? 'said' : 'likely'), name = str(x.name, 48);
+    const c = canOf(str(x.id, 40)); if (!c || !c.wow || /^(?:soon|no)$/.test(c.has) || no.includes(c.area) || sees.some((s) => s.id === c.id) || sees.length > 5) continue; if (size === 'alone' && c.from) continue; const h = mine.find((y) => y.id && y.id === str(x.ends)) ?? hurts.find((y) => c.ends.includes(y.id)) ?? mine.find((y) => c.ends.includes(y.id)), w = str(x.why), quotes = /"[^"]+"/.test(w), good = sound(w, n) && (!CLAIMS.test(w) || quotes), need = needOf(c, h, k, good ? w : undefined, /* what it says isn't quoted: then it's a guess, whatever it's for */ good ? (quotes ? 'said' : 'likely') : h?.sure ?? 'likely'), name = str(x.name, 48);
     sees.push(/^(?:own\.list|board|rule)$/.test(c.id) && name && !BAD.test(name) && !/\d/.test(name) && words(name).length < 9 ? { ...need, name } : need);
   }
   if (sees.length < 3 && sees.length < base.sees.length) return undefined; const most = size === 'alone' ? 4 : 6; for (const s of base.sees) if (sees.length < Math.min(most, 5) && !sees.some((x) => x.id === s.id) && fits(canOf(s.id)!, k, size, n, no)) sees.push(s);
   /* the headache he told stands first, whatever it thought */ const worst = hurts[0], at = worst ? sees.findIndex((s) => s.ends === worst.id || canOf(s.id)!.ends.includes(worst.id)) : 0; if (at > 0) sees.unshift(...sees.splice(at, 1));
   const not = [...base.not.filter((x) => x.said)]; for (const x of list(a.not).slice(0, 5)) { const r = AREAS.find((y) => y.id === str(x.id)), w = str(x.why, 120); if (r && !not.some((y) => y.id === r.id) && !sees.some((s) => canOf(s.id)!.area === r.id)) not.push({ id: r.id, name: r.name, why: sound(w, n, 16) ? w : 'It has nothing to do with your day.', said: false, pages: r.pages }); } if (not.length < 2) for (const x of base.not) if (!not.some((y) => y.id === x.id) && !sees.some((s) => canOf(s.id)!.area === x.id)) not.push(x);
-  const q = str(a.ask?.q, 160), why = str(a.ask?.why, 90), ask = a.ask === null ? null : q && /\?$/.test(q) && sound(q, n, 26) && !askedAlready(q, n) ? { what: str(a.ask?.what, 24) || 'day', q, why: sound(why, n, 14) ? why : 'so I show you yours' } : base.ask;
+  const q = str(a.ask?.q, 160), why = str(a.ask?.why, 90), ask = a.ask === null && n.does ? null : q && /\?$/.test(q) && sound(q, n, 26) && !askedAlready(q, n) ? { what: str(a.ask?.what, 24) || 'day', q, why: sound(why, n, 14) ? why : 'so I show you yours' } : base.ask;
   const is = { ...base.is }; for (const key of Object.keys(is) as (keyof typeof is)[]) { const v = Number(a.is?.[key]); if (Number.isFinite(v)) is[key] = Math.max(0, Math.min(3, Math.round(v))); }
   const line = str(a.line, 200), many = str(a.many, 40); return { ...base, by: 'deep', kind: many && !BAD.test(many) && !/\d/.test(many) && words(many).length < 5 ? many.toLowerCase() : k ? kindInfo(k).many : base.kind, line: sound(line, n, 32) && line ? line : base.line, hurts: mine.slice(0, 7), sees, not: not.slice(0, 6), ask, is };
 }
 
+/** What it gets: only what he said, and the first picture. */
+export function input(n: Notes, base: Profile, learned: Learned | null): Record<string, unknown> {
+  const { said, ...rest } = n, notes = Object.fromEntries(Object.entries(rest).filter(([, v]) => (Array.isArray(v) ? v.length : v && (typeof v !== 'object' || Object.keys(v).length))));
+  return { notes, talk: said.slice(-16), first: { kind: kindOf(n), size: base.size, hurts: base.hurts.map((h) => (h.sure === 'said' ? `${h.id || 'other'}: ${h.words}` : `${h.id}, likely`)), sees: base.sees.map((s) => s.id), not: base.not.map((x) => x.id) }, no: noes(n), ...(learned && learned.visits > 1 ? { before: learned.asked.slice(0, 6).map((x) => x.words) } : {}) };
+}
 /** undefined = nobody there, nothing better, or he said something new meanwhile: what stands there stays. */
 export async function deeper(n: Notes, base: Profile, learned: Learned | null, signal: AbortSignal): Promise<Profile | undefined> {
-  const { said, ...rest } = n, notes = Object.fromEntries(Object.entries(rest).filter(([, v]) => (Array.isArray(v) ? v.length : v && (typeof v !== 'object' || Object.keys(v).length))));
-  try {
-    const a = await deep<Answer>('profile' as 'notes', { notes, talk: said.slice(-16), first: { kind: kindOf(n), size: base.size, hurts: base.hurts.map((h) => (h.sure === 'said' ? `${h.id || 'other'}: ${h.words}` : `${h.id}, likely`)), sees: base.sees.map((s) => s.id), not: base.not.map((x) => x.id) }, no: noes(n), ...(learned && learned.visits > 1 ? { before: learned.asked.slice(0, 6).map((x) => x.words) } : {}) }, signal);
-    return signal.aborted ? undefined : read(a, base, n);
-  } catch { return undefined; }
+  /* only "how much is it" so far: there's nothing to think about */ if (!n.does && !base.hurts.some((h) => h.sure === 'said')) return undefined;
+  try { const a = await deep<Answer>('profile', input(n, base, learned), signal); return signal.aborted ? undefined : read(a, base, n); } catch { return undefined; }
 }
