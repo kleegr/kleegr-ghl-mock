@@ -7,6 +7,7 @@ import { Button, EmptyState } from '@/components/ui/primitives';
 import { resting } from '@/data/rests';
 import { usePref } from '@/modules/settings/usePref';
 import { SelectField } from '@/components/ui/SelectField';
+import { isMade } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { ID, Workflow } from '@/types';
 import { cx } from '@/utils';
@@ -37,7 +38,7 @@ export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, pa
   const review = workflows.filter((w) => w.needsReview || !w.triggers?.length || !w.steps?.length);
   const from = show === 'deleted' ? kept.gone : show === 'review' ? review : workflows;
   const list = kept.lists.find((l) => l.id === listId), asked = whole(rules).length, rulesOf = (l: { group: string; rules?: FlowRule[] }) => l.rules ?? ruleOf(l.group), turn = (id: string, l: FlowRule[]) => { setListId(id); setRules(l); setPage(0); setSel([]); };
-  const fits = from.filter((w) => (show !== 'all' || !!words || asked > 0 || (kept.of[w.id] ?? '') === folder) && flowFits(w, rules) && `${w.name} ${w.trigger} ${JSON.stringify(w.steps?.map((s) => s.text))}`.toLowerCase().includes(words.trim().toLowerCase())).sort((a, b) => (order === 'name' ? a.name.localeCompare(b.name) : (b.lastUpdatedAt ?? '').localeCompare(a.lastUpdatedAt ?? '')));
+  const fits = from.filter((w) => (show !== 'all' || !!words || asked > 0 || (kept.of[w.id] ?? '') === folder) && flowFits(w, rules) && `${w.name} ${w.trigger} ${JSON.stringify(w.steps?.map((s) => s.text))}`.toLowerCase().includes(words.trim().toLowerCase())).sort((a, b) => (order === 'name' ? /* what he just made stands on top, not on the second page */ Number(isMade(b.id)) - Number(isMade(a.id)) || (isMade(a.id) ? (b.createdAt ?? '').localeCompare(a.createdAt ?? '') : a.name.localeCompare(b.name)) : (b.lastUpdatedAt ?? '').localeCompare(a.lastUpdatedAt ?? '')));
   const pages = Math.max(1, Math.ceil(fits.length / size)), at = Math.min(page, pages - 1), rows = fits.slice(at * size, at * size + size), on = workflows.filter((w) => w.status === 'published').length;
   const folders = show === 'all' && !folder && !words && !asked ? kept.folders : [];
   const pick = (what: typeof making) => () => { setMenu(false); setMaking(what); }, fresh = (about?: string) => () => { setMenu(false); onOpen(newEmpty(about)); };

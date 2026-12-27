@@ -1,7 +1,7 @@
 import { plan } from '@/visit/walk.plan';
 import { built, type Made } from '@/canvas/built';
 import { done, signs } from '@/frame/signs';
-import { changes, own, picture, told, undo } from './back';
+import { changes, own, picture, told, undo, wasBack } from './back';
 import { Hand } from './hand';
 import { stage } from '@/shows/stage';
 import { AT, tapOf } from '@/shows/taps';
@@ -164,7 +164,7 @@ export class Work {
   }
   back(): Result {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };
-    this.host.patch(undo(l.list, this.host.store())); built.back(l.list); plan.back(l.list); return { ok: true, name: 'take.back', did: `taken back. It all stands the way it was before "${l.did.split(/(?<=\D)\.\s/)[0].replace(/\.$/, '')}"`, say: '', looks: false };
+    const by = l.name === 'finger' ? wasBack(l.list, this.host.store()) : ''; this.host.patch(undo(l.list, this.host.store())); if (by) return { ok: true, name: 'take.back', did: `taken back. ${by}`, say: '', looks: false }; built.back(l.list); plan.back(l.list); return { ok: true, name: 'take.back', did: `taken back. It all stands the way it was before "${l.did.split(/(?<=\D)\.\s/)[0].replace(/\.$/, '')}"`, say: '', looks: false };
   }
   /** What he ordered, when it's plain enough to be done at once, without the brain (tools/order.ts). */
   order(words_: string): Order[] | undefined { if (WANTS.test(words_)) return undefined; const words = byWay(words_), o = orderOf(words, this.ctx(new AbortController().signal, { before: {}, stop: false, had: false }), { path: this.host.path() }); for (const x of o ?? []) if (x.name === 'message.send' && x.args.words && x.args.who && !/^(?:everybody|everyone|all)\b/i.test(String(x.args.who))) x.args.words = toYou(String(x.args.words)); return o?.every((x) => this.has(x.name)) ? o : undefined; }
