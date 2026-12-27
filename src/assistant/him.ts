@@ -48,7 +48,7 @@ import { changes, changesIt, forgetTag } from './changes';
 import { place } from './hands/screen';
 import { warm } from './warm';
 import { tradeOf } from './ready';
-import { asksTeam } from '@/agents/demo/team';
+import { asksTeam, teamLine } from '@/agents/demo/team';
 import { answersIt } from './asked';
 import { counts } from '@/visit/counts';
 import { nav } from '@/canvas/state';
@@ -180,7 +180,7 @@ class Him {
   private async local(w: string): Promise<void> {
     const t = this.t; if (!t) return; /* "Wednesday too", written while the rule is still being built: it waits for it, and goes into that one */ if (this.making && !wishOf(w) && w.split(/\s+/).length < 10 && kindOf(w, 'automation.write').adds) { const n = this.nth; await Promise.race([this.making, pause(9000 * this.pace)]); if (n !== this.nth || this.t !== t) return; } const my = ++this.nth, mine = () => my === this.nth, run = (name: string, args: Record<string, unknown>) => t.work.run(name, args, new AbortController().signal, mine); if (useStage.getState().on) stage.stop(); /* his newest sentence stops whatever plays, and what's older than that falls away */ if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); let first = true; const tell = (s_: string) => { if (!mine()) return; const s = one && s_ === t.asked_().trim() ? AGAIN[s_] ?? s_ : s_; if (first) (t as unknown as { lastYou: number }).lastYou = 0; /* an answer begins new, never behind what the show was just telling */ first = false; this.paper.tell(s); (t as unknown as { lastYou: number }).lastYou = now(); this.draw(); }; (t as unknown as { lastHe: number }).lastHe = now(); /* he wrote, or pressed one: somebody is here, also without a voice, and his Kleegr isn't emptied under him */
     const plays = async (name: string, args: Record<string, unknown>) => { const r = await run(name, args); if (!mine()) { player.forget(); return; } if (player.left) { t.next_ = { at: now(), asks: ['Go on', ...more(2)] }; tell('I stopped. Should I go on?'); return; } t.next_ = { at: now(), asks: more() }; tell(r.ok ? 'That was it. Pick another one, or ask me.' : 'I couldn\u2019t show that one to the end. Pick another one, or ask me.'); };
-    if (one && (this.wantsIt(w) || (visitor.get().held && ON.test(w)) || this.team(w) !== undefined)) return; /* the visit goes on by itself (notes) */
+    if (one && (this.wantsIt(w) || (visitor.get().held && ON.test(w)))) return; { const who = one ? this.team(w) : undefined; if (who !== undefined) { if (await visit()?.team(who)) tell(teamLine()); return; } } /* the visit goes on by itself (notes) */
     /* yes or no to a piece of his: it happened already (agents/builder/wish.ts) */ if (one) { const s = saidYesNo(w, /\?\s*$/.test(t.asked_())); if (s) { tell(s); return; } }
     // he asked something back ("All 8 campaigns? Should I really?"), and this is his yes or his no
     const open_ = Hands.offer, no_ = /^\W*(?:no|nope|nah|not now|leave (?:it|them)|don'?t|don\u2019t|never ?mind|stop|wait|cancel that)\b.{0,24}$/i.test(w); if (!onlyYes(w) && !no_) this.settles(true); if (open_ && Date.now() - open_.at < 60_000) { if (onlyYes(w)) { Hands.offer = null; t.next_ = { at: now(), asks: more() }; tell(plain_(await open_.yes()) || 'Done.'); return; } if (no_) { Hands.offer = null; t.next_ = { at: now(), asks: more() }; tell('OK, I leave it the way it is.'); return; } }
