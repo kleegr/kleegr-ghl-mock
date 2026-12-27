@@ -21,7 +21,8 @@ import { OWN, sorted, wordFor } from './choices';
 import { told } from './index';
 import { Keys } from './Keys';
 import { callMe } from './later';
-import { BIG, CREDIT, LINK, SMALL, valid } from './offer';
+import { Here } from './Here';
+import { BIG, CREDIT, FORM, LINK, SMALL, valid } from './offer';
 import { real, type Choices } from './real';
 import { away, digits, done, isMail, phoneLook, useClose } from './state';
 import './questions.css';
@@ -36,7 +37,8 @@ const sys = () => document.documentElement.classList.contains('kl-sys');
 /** The answers to press. Outside of the page below: made inside, it would be a new list with every tick of the clock, and the button under his finger would be gone before he lets go. */
 const Many = ({ words, pick, cols, on: picked }: { words: { say: string; is: string }[]; pick: (x: string) => void; cols: number; on?: string }) => <div data-tour="close.answers" className="ak-many" style={{ gridTemplateColumns: `repeat(${cols},1fr)` }}>{words.map((w) => <button key={w.is} type="button" aria-pressed={picked === w.is} onClick={() => pick(w.is)}>{w.say}</button>)}</div>;
 
-export function Asks() {
+export const Asks = () => (FORM ? <Form /> : <Here />);
+function Form() {
   const v = useClose(), { put, clear } = v, trade = useIndustry()?.label, built = useStore((s) => (s.plan === HOME_PLAN ? undefined : s.account.trade)), [view, setView] = useState<View>(v.step === 'ways' ? (v.scan ? 'scan' : 'offer') : 'asks'), [times, setTimes] = useState<string[] | null>(null), [day, setDay] = useState(''), [at, setAt] = useState<Ask | 'check' | null>(null), [bad, setBad] = useState(''), [busy, setBusy] = useState(false), [lost, setLost] = useState(false), [others, setOthers] = useState(false), [list, setList] = useState<Choices>(OWN), [idle, setIdle] = useState(0), types = useRef(false), was = useRef('');
   const calls = v.less || (!!times && !times.length), mine = useMemo(() => wordFor(trade ?? built, list.trades), [trade, built, list.trades]), knows = !!mine && (!v.trade || v.trade === mine || v.trade === v.auto), l = useMemo(() => order(calls, knows), [calls, knows]);
   const now: Ask | 'check' = at ?? open(l, v, day) ?? 'check';

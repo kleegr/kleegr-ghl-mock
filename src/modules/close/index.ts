@@ -1,5 +1,6 @@
 /** How the rest opens the close: `closing.open({ way: 'link', phone })`. What he says about himself goes onto that page and nowhere else. */
 import { realNow } from '@/data/clock';
+import { CREDIT, FORM, LINK } from './offer';
 import { digits, done, isMail, isPhone, onward, phoneLook, useClose, type Typed } from './state';
 
 export interface Way { /** offer: what he gets, big, in Chaim's words, and under it right here or the code */ way?: 'offer' | 'link' | 'type' | 'code' | 'remind'; name?: string; phone?: string; email?: string }
@@ -7,6 +8,7 @@ export const PATH = '/free-demo';
 const says = (v?: string) => String(v ?? '').trim();
 export const closing = {
   open({ way = 'offer', name, phone, email }: Way = {}): string {
+    if (!FORM) { useClose.getState().put({ wanted: realNow(), step: 'ways', scan: true, less: false }); return `The code to scan stands there, ${LINK.replace('https://', '')} under it, and the ${CREDIT} credit. He points his phone at it, and our team stands right here.${says(name) || says(phone) || says(email) ? ' Nothing is written down on this screen, and nobody calls him from it: he gives his number to the team' : ' There is nothing to fill in'}`; }
     const tel = digits(says(phone)), mail = says(email).toLowerCase().replace(/\s+at\s+/, '@').replace(/\s+dot\s+/g, '.').replace(/\s/g, ''), okTel = isPhone(tel), okMail = isMail(mail), p: Partial<Typed> = {};
     if (says(name)) p.name = says(name); if (okTel) p.phone = tel; if (okMail) p.email = mail; if (way === 'link' && (okTel || okMail)) { p.to = okTel ? tel : mail; p.by = okTel ? 'text' : 'email'; }
     const s = useClose.getState(); if (way === 'offer' && !p.phone && !p.email && !done(s.step) && s.step !== 'ways' && (s.name || s.phone || s.email)) way = 'type'; /* he had begun already: he goes on where he was, and doesn't hear the offer again */ s.put({ ...p, wanted: realNow(), step: way === 'type' || way === 'remind' ? onward() : 'ways', scan: way === 'code', less: way === 'remind' });
