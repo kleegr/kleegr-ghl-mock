@@ -11,7 +11,7 @@ Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 });
 const p = await page('/contacts'), S = p.useStore.getState, html = document.documentElement, px = (n) => parseFloat(html.style[`--fr-${n}`]), all = (q) => [...document.querySelectorAll(q), ...html.querySelectorAll(q)];
 Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 });
 const size = async (w, h) => { Object.assign(globalThis, { innerWidth: w, innerHeight: h }); await p.do(() => dispatchEvent(new Event('resize'))); };
-for (let i = 0; i < 40 && !html.classList.contains('kl-sys'); i++) await p.wait(50);
+for (let i = 0; i < 60 && !(Math.abs(px('page-h') - 675) < 1); i++) { await size(1080, 1920); await p.wait(50); } // the empty screen stands a moment after the page
 for (const [w, h] of [[1080, 1920], [864, 1536], [720, 1280], [2160, 3840], [1080, 1800]]) {
   await size(w, h); const k = w / 1080, H = h / k, at = ['top', 'page', 'talk'].map((n) => [px(`${n}-y`), px(`${n}-h`)]); ok(`${w} x ${h}: it's on`, html.classList.contains('kl-frame'));
   ok(`${w} x ${h}: one under the other, nothing over the desktop`, at[0][0] === 0 && Math.abs(at[1][0] - at[0][1]) < 1 && at[2][0] >= at[1][0] + at[1][1], at); ok(`${w} x ${h}: down to the edge`, Math.abs((at[2][0] + at[2][1]) * px('k') - h) < 1, at); ok(`${w} x ${h}: scale`, Math.abs(px('k') - k) < 0.001); ok(`${w} x ${h}: the desktop lies wide, whole and as wide as the glass (his words, Dec 25, 1:52 PM)`, Math.abs(at[1][1] - 675) < 1 && Math.abs(Number(html.style.getPropertyValue('--sy-z')) * 1440 - 1080) < 1, at[1]);
