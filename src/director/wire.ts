@@ -37,7 +37,7 @@ export function wire(): () => void {
   director.use({
     async go(page) { if (nav.path() === page) return; nav.go(page); for (let i = 0; i < 40 && nav.path().split('?')[0] !== page.split('?')[0]; i++) await wait(16); stay.turns?.(); await wait(140); },
     point: (t) => Hand.point(t), press: (t) => Hand.click(t), type: (t, w) => Hand.fill(t, w),
-    async run(name, args, signal) { const t = talk(); if (!t) return { ok: false, did: '' }; const r = await t.work.run(name, args, signal); return { ok: r.ok, did: r.did || r.say }; },
+    async run(name, args, signal) { const t = talk(); if (!t) return { ok: false, did: '' }; const { made, looked } = t.work, r = await t.work.run(name, args, signal); Object.assign(t.work, { made, looked }); /* the show made that, he didn't order it */ return { ok: r.ok, did: r.did || r.say }; },
     async say(line, o) { if (o.act === 'idle') { await reads(line, pace); return; } const h = him as typeof him & Tells; if (h.tells) { await h.tells(line, o); return; } if (him.talks && !talk()?.line.paper) await him.says(line); else await reads(line, pace); },
     still() { Hand.halt(); talk()?.line.hush(true); setTimeout(() => talk()?.line.hush(false), 350); }, voice: () => him.talks && !talk()?.line.paper, trade: () => nowIndustry()?.key ?? '', store: () => useStore.getState(), become: (s) => light.become(s), view: shows, near: () => performance.now() - moved < 5000 || !!see.eyes?.(), told(w) { for (const [a, b] of Object.entries(learnsSize(w))) director.knows[a] ??= b; }, speed(p) { pace = p; Speed.k = 1 / Math.max(0.05, p); }, log: (w, d) => him.log(`director: ${w}`, d),
   });
