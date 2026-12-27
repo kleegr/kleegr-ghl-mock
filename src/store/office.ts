@@ -1,4 +1,5 @@
 /** What the office and marketing pages do to the store. One way to add, change and take away for all their lists, and the few things that are more than that. */
+import { reviewIn } from './asking';
 import type { ID, Message, Task, Ticket } from '@/types';
 import type { OfficeData } from '@/data/office';
 import { dayEnd, isOpen, startOfDay, workday } from '@/data/hours';
@@ -94,10 +95,7 @@ export const officeSlice = (set: Set, get: Get): OfficeSlice => {
     reviewAi: { mode: 'suggest', low: true, words: 'Short and warm. Use the first name. Never promise money back.' },
     setReviewAi: (patch) => set((s) => ({ reviewAi: { ...s.reviewAi, ...patch } })),
     reviewCame: (id) => {
-      const s = get(), r = s.reviews.find((x) => x.id === id); if (!r || r.replied || s.reviewAi.mode === 'off') return; const words = thanks(r, s.account);
-      // a bad one always waits for a person, unless he said otherwise
-      if (s.reviewAi.mode === 'auto' && (r.rating > 3 || !s.reviewAi.low)) { get().answerReview(id, words); return; }
-      set((z) => ({ reviews: z.reviews.map((x) => (x.id === id ? { ...x, suggested: words } : x)) }));
+      reviewIn(get, set, id);
     },
     setShop: (patch) => set((s) => ({ shop: { ...s.shop, ...patch } })),
     setChatBox: (patch) => set((s) => ({ chatBox: { ...s.chatBox, ...patch } })),

@@ -604,9 +604,11 @@ export interface Review {
   contactId?: ID;
   /** Written by the AI, not posted yet. */
   suggested?: string;
+  /** The AI posts it then, by itself. */
+  due?: number;
 }
 
-export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed' }
+export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed'; /** How often he was asked, and when last. */ asked?: number; lastAt?: string }
 
 export interface Call {
   id: ID;
