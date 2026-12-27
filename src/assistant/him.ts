@@ -10,6 +10,7 @@ import { nowIndustry } from '@/store/industry';
 import { bestOf } from '@/visit/best';
 import { more } from '@/shows/list';
 import { pick } from '@/shows/pick';
+import { awaits } from '@/channels/life';
 import { director, useDirector } from '@/director/director';
 import { cueOf } from './along';
 import { facts, ORDERS } from './plan';
@@ -27,7 +28,8 @@ import { Ear } from './ear';
 import { Server } from './server';
 import { Sounds } from './sounds';
 import type { Line } from './line';
-import type { Talk } from './talk';
+import { onlyYes, type Talk } from './talk';
+import { Hands } from './ask/head';
 
 export type Is = 'rest' | 'greets' | 'opens' | 'listens' | 'hears' | 'thinks' | 'talks' | 'mute';
 export interface Ask { /** What stands on it, four words at most. */ text: string; /** What it's as if he had said. */ says?: string; /** Or something the page does by itself. */ does?: () => void }
@@ -67,7 +69,7 @@ class Him {
 
   /** The page is there. Whoever pressed him before that gets his answer now. */
   use(t: Talk): void {
-    if (this.t) this.end(); this.t = t; this.live = t.line; t.chats = true; if (t.lead) (t.lead as { chats?: boolean }).chats = true; t.left = () => undefined; t.prompt = needs; t.dropped = (why) => void this.lost(why); t.subscribe(() => this.draw()); void Sounds.look();
+    if (this.t) this.end(); this.t = t; this.live = t.line; t.chats = true; t.showIsOn = () => { const s = useDirector.getState(); return !!s.act && (s.state === 'plays' || s.state === 'asks'); }; if (t.lead) (t.lead as { chats?: boolean }).chats = true; t.left = () => undefined; t.prompt = needs; t.dropped = (why) => void this.lost(why); t.subscribe(() => this.draw()); void Sounds.look();
     this.clock = setInterval(() => this.tick(), 200); addEventListener('online', this.back); addEventListener('pointerdown', this.finger, true); this.sees(40); this.shows(40); this.draw(); if (this.wants !== null) { const w = this.wants; this.wants = null; void this.hello('press', w); }
   }
   end(): void { clearInterval(this.clock); clearTimeout(this.again); removeEventListener('online', this.back); removeEventListener('pointerdown', this.finger, true); this.t = null; }
@@ -143,8 +145,10 @@ class Him {
   /** May this device use the thinking part? */ private get thinks() { return !!Server.count?.ok; }
   /** Not even the thinking part is there: what's plain still happens, and the rest gets an honest word. */
   private async local(w: string): Promise<void> {
-    const t = this.t; if (!t) return; if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); let first = true; const tell = (s: string) => { if (first) (t as unknown as { lastYou: number }).lastYou = 0; /* an answer begins new, never behind what the show was just telling */ first = false; this.paper.tell(s); this.draw(); };
+    const t = this.t; if (!t) return; if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); let first = true; const tell = (s: string) => { if (first) (t as unknown as { lastYou: number }).lastYou = 0; /* an answer begins new, never behind what the show was just telling */ first = false; this.paper.tell(s); (t as unknown as { lastYou: number }).lastYou = now(); this.draw(); }; (t as unknown as { lastHe: number }).lastHe = now(); /* he wrote, or pressed one: somebody is here, also without a voice, and his Kleegr isn't emptied under him */
     const plays = async (name: string, args: Record<string, unknown>) => { const r = await t.work.run(name, args, new AbortController().signal); if (player.left) { t.next_ = { at: now(), asks: ['Go on', ...more(2)] }; tell('I stopped. Should I go on?'); return; } t.next_ = { at: now(), asks: more() }; tell(r.ok ? 'That was it. Pick another one, or ask me.' : 'I couldn\u2019t show that one to the end. Pick another one, or ask me.'); };
+    // he asked something back ("All 8 campaigns? Should I really?"), and this is his yes or his no
+    const open_ = Hands.offer; if (open_ && Date.now() - open_.at < 60_000) { if (onlyYes(w)) { Hands.offer = null; t.next_ = { at: now(), asks: more() }; tell(plain_(await open_.yes()) || 'Done.'); return; } if (/^\W*(?:no|nope|nah|not now|leave (?:it|them)|don'?t|don\u2019t|never ?mind|stop|wait|cancel that)\b.{0,24}$/i.test(w)) { Hands.offer = null; t.next_ = { at: now(), asks: more() }; tell('OK, I leave it the way it is.'); return; } }
     // a finger or a word of his stopped it: "go on" goes on from there
     if (player.left && /^\W*(?:yes|yeah|yep|sure|ok(?:ay)?|please|go on|go ahead|continue|keep going|carry on)\b/i.test(w)) { await plays('show.go-on', {}); return; } if (player.left && /^\W*(?:no|nope|not now|stop|enough)\b/i.test(w)) { player.forget(); t.next_ = { at: now(), asks: more() }; tell('OK. Pick another one, or ask me.'); return; }
     if (this.trade(w)) { /* the show goes on with it by itself: nothing to ask him now */ tell(useDirector.getState().act ? 'Okay! I\u2019m making it yours.' : 'Look up, that\u2019s your business now. What do you want to see?'); return; }
@@ -157,7 +161,7 @@ class Him {
     // "how do I send a broadcast": he shows it on the page by himself, without the thinking part (BUILD, for the page on the web)
     const see_ = /^\W*(?:show me|let me see|see|open)\b/i.test(w) ? t.work.order(w) : undefined, only = !!see_ && !!t.lead?.sure?.(w, see_) && see_.every((x) => t.work.commands.get(x.name)?.looks || x.name === 'status.seen'); /* "show me my comments": he sees them, and isn't told how */
     const how = !only && /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? pick(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}. Look up.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
-    const l = t.work.order(w) ?? (/\?\s*$/.test(w) ? t.work.order(w.replace(/[?\s]+$/, '')) : undefined); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); tell(plain_(r.did || r.say)); if (!r.ok) return; } return; }
+    const l = t.work.order(w) ?? (/\?\s*$/.test(w) ? t.work.order(w.replace(/[?\s]+$/, '')) : undefined); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); if (!r.ok && r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), yes: async () => { const z = await t.work.run(y.name, y.args, new AbortController().signal); return z.ok ? z.did : z.say; } }; t.next_ = { at: now(), asks: ['Yes', 'No'] }; } tell(plain_(r.did || r.say)); if (!r.ok) return; } return; }
     const any = pick(w, true); if (any && !/\b(?:cost|price of (?:this|kleegr)|you charge)\b/i.test(w)) { await show(any); return; } /* "What about reviews?" */
     tell('That one needs my voice. Press one of these, and I\u2019ll show you.');
   }
@@ -166,9 +170,9 @@ class Him {
   // ── while they talk ──
   private tick(): void {
     const t = this.t; if (!t) return; const at = now(), k = this.pace, x = t.times, on = t.line.on; there().klSee?.busy(on && (this.at.is === 'talks' || at - Math.max(x.he, x.you) < 15_000)); const v = t.get(); if (v.state !== this.was || Sounds.playing !== this.sounded) { this.was = v.state; this.sounded = Sounds.playing; if (!this.sounded) this.line = ''; this.draw(); }
-    if (!on || this.busy || v.call) { if (!on && !this.busy && this.overAt > 0 && at - Math.max(this.overAt, x.finger) > (this.goneAt ? 12_000 : 60_000) * k && t.memory.turns.length) this.fresh(); return; }
+    if (!on || this.busy || v.call) { if (!on && !this.busy && !awaits() && this.overAt > 0 && at - Math.max(this.overAt, x.finger) > (this.goneAt ? 12_000 : 60_000) * k && t.memory.turns.length) this.fresh(); return; }
     if (this.noisyAt !== this.opened && !t.line.paper && noisy()) { this.noisyAt = this.opened; t.line.know(NOISE); this.log('it is loud here'); }
-    const last = Math.max(x.he, x.finger); if (last !== this.stepOf) { this.stepOf = last; this.step = 0; } this.learns(); const s_ = useDirector.getState(), shows = /^(?:plays|asks)$/.test(s_.state) && !/^(?:idle|hello)?$/.test(s_.act); if (s_.ask) this.asksFor = { key: s_.ask.key, at }; if (shows && this.goneAt && at - this.goneAt > 8000 * k) { this.over('left'); return; } if (shows || x.busy || t.line.level() > 0.04 || Sounds.playing || there().klStage?.on || document.documentElement.classList.contains('fr-signs')) this.said = at; const quiet = at - Math.max(this.said, x.he, x.you, x.did, x.finger, this.opened);
+    const last = Math.max(x.he, x.finger); if (last !== this.stepOf) { this.stepOf = last; this.step = 0; } this.learns(); const s_ = useDirector.getState(), shows = /^(?:plays|asks)$/.test(s_.state) && !/^(?:idle|hello)?$/.test(s_.act); if (s_.ask) this.asksFor = { key: s_.ask.key, at }; if (shows && this.goneAt && at - this.goneAt > 8000 * k) { this.over('left'); return; } if (shows || x.busy || t.line.level() > 0.04 || Sounds.playing || awaits() /* a call is on, or an answer is just coming */ || there().klStage?.on || document.documentElement.classList.contains('fr-signs')) this.said = at; const quiet = at - Math.max(this.said, x.he, x.you, x.did, x.finger, this.opened);
     if (this.goneAt && quiet > 2500 * k && at - this.goneAt > 4000 * k) { this.over('left'); return; }
     if (x.he && x.you > x.he && BYE.test(this.lastHe()) && quiet > 3000 * k) { this.over('bye'); return; }
     if (!t.line.paper && at - this.opened > (t.line.max - 75) * 1000 && quiet > 1200 * k) { this.log('a new line takes over'); void this.wakes(); return; }
@@ -199,11 +203,12 @@ class Him {
   /** A thought of the show (director/wire.ts), in its own words. Over when the last word was heard, or in the same moment when somebody talks. `back`: it answered him in between, and goes back to there. */
   async tells(thought: string, o: { back?: string; act?: string } = {}): Promise<void> {
     const t = this.t, w = thought.trim(), t00 = now(); if (!t || !w) return; const mute = () => !t.line.on || !!t.line.paper || !!t.line.sleeps; if (mute()) { /* to read, sentence after sentence */ const acts = useDirector.getState().line.trim() === w; for (const x of cueOf(w) || w.length > 120 ? w.split(/(?<=[.!?]"?)\s+/) : [o.back ? `Back to ${o.back.toLowerCase()}. ${w}` : w]) { if (acts && useDirector.getState().line.trim() !== w) return; /* the act stopped, or it's another one: no old word under the new ones */ t.spokeAll += ` ${x}`; await this.says(x); if (t.times.he > t00 || (t.line.on && !t.line.paper)) return; } return; }
+    if (now() - t.times.you < 12_000 * this.pace && saidJust(w, t.spokeAll)) { this.log('it said that just now', w); return; } /* "we can book the demo, remind you, or you scan the code" answered him, and then the show asked the same three again */
     const t0 = now(), over = () => mute() || t.times.he > t0, ends = async () => { if (t.times.he > t0) await pause(1200 * this.pace); /* somebody talks: the director stands still in a moment, and until then this isn't through, else the next stop would begin under his words */ }; for (let calm = 0; calm < 4 && now() - t0 < 6000 * this.pace;) { await pause(60); if (over()) return ends(); calm = t.line.level() > 0.04 ? 0 : calm + 1; } /* never into its own sentence: what it's saying is said first */
     if (now() - this.opened > (t.line.max - 60) * 1000 && !this.busy) { this.log('a new line takes over'); await this.wakes(); if (over()) return ends(); }
     const long = cueOf(w), from = t.spokeAll.length, n = long?.words ?? w.split(/\s+/).length, t1 = now(), said = () => t.spokeAll.slice(from).match(/[A-Za-z0-9']+/g)?.length ?? 0, how = /\?\s*$/.test(w) ? 'Ask this now, in your own few words, and then wait' : 'Say this now, in your own words, one or two short sentences, with no question behind it';
     t.line.rule(long ? (o.back ? long.cue.replace('[show] ', `[show] You two are through with that. Lead back with three or four natural words, it goes on with: ${o.back}. Then: `) : long.cue) : o.back ? `[show] You two are through with that. Lead back with three or four natural words, it goes on with: ${o.back}. Then: ${how}: "${w}"` : `[show] ${how}: "${w}"`);
-    /* a long one breathes between two sentences: it's over when most of it was said and it's quiet for a moment */ const least = long ? n * 0.6 : Math.min(4, n), rest = long ? 900 : 420; let last = 0, grew = t1; for (let calm = 0; now() - t1 < (5000 + n * 620) * this.pace;) { await pause(60); if (over()) return ends(); const k = said(); if (k !== last) { last = k; grew = now(); } if (!k && now() - t1 > 3400 * this.pace) { this.log('the show said nothing', w); await this.says(w); return; } const still = now() - grew; if (t.line.level() < 0.04 && ((k >= least && still > rest * this.pace) || (k > 3 && still > 2600 * this.pace))) { if (++calm > 4) return; } else calm = 0; }
+    /* a long one breathes between two sentences: it's over when most of it was said and it's quiet for a moment */ /* a short one too: "And it answers by itself. (a breath) You were asleep." was over at the breath, and every page ran ahead of its words */ const least = long ? n * 0.6 : Math.min(n, Math.max(4, n * 0.75)), rest = long ? 900 : 420; let last = 0, grew = t1; for (let calm = 0; now() - t1 < (5000 + n * 620) * this.pace;) { await pause(60); if (over()) return ends(); const k = said(); if (k !== last) { last = k; grew = now(); } if (!k && now() - t1 > 3400 * this.pace) { this.log('the show said nothing', w); await this.says(w); return; } const still = now() - grew; if (t.line.level() < 0.04 && ((k >= least && still > rest * this.pace) || (k > 3 && still > (long ? 2600 : 1500) * this.pace))) { if (++calm > 4) return; } else calm = 0; }
   }
   /** What he told goes to the show: what gets built and what's asked hangs on it. And "skip that", "build mine", "go on" happen in the same second. */
   private learnt = 0; private asksFor: { key: string; at: number } | null = null;
@@ -238,6 +243,8 @@ class Him {
     const l = [...said.slice(0, 3), ...fresh(next), ...fresh(best)], out: Ask[] = []; for (const a of l) if (out.length < 4 - end.length && ![...out, ...end].some((y) => alike(y.text, a.text))) out.push(a); return [...out, ...fresh(end)];
   }
 }
+/** Does the end of what it just said hold this thought already? Four of five words that count, whatever their ending. */
+export const saidJust = (thought: string, spoke: string): boolean => { const w = [...new Set((thought.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((x) => !/^(?:that|this|your|what|with|have|want|which|from|here|there|they|then|just|into|will|does)$/.test(x)).map((x) => x.slice(0, 5)))], l = spoke.slice(-260).toLowerCase(); return w.length >= 3 && w.filter((x) => l.includes(x)).length / w.length >= 0.8; };
 /** What the sentence he's saying is about: Kleegr above him, or the one he talks to. While his hands are at something up there, it's up there. */
 export function aims(is: Is, line: string, busy: boolean): At['aims'] {
   if (is === 'greets') return 'you'; if (busy) return 'screen'; if (is !== 'talks') return ''; const l = line.split(/(?<=[.!?\u2014])\s*/).filter((x) => /\w/.test(x)), s = l[l.length - 1] ?? '', short = (x = '') => x.split(/\s+/).length < 3, before = l[l.length - 2] ?? '';

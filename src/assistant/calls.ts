@@ -11,6 +11,7 @@ import { Hands } from './ask/head';
 import { clean } from './mind';
 import { LiveLine, type Line } from './line';
 import { ruleBrain } from '@/modules/automations/brain';
+import { Sane } from '@/store/sane';
 import type { Talk } from './talk';
 import type { Store } from './types';
 
@@ -78,7 +79,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
   };
   // What customers write by themselves, so the voice never talks past it.
   useStore.subscribe((s, was) => {
-    if (s.messages === was.messages || s.demoRevision !== was.demoRevision || s.plan !== was.plan) return; const old = new Set(was.messages.map((m) => m.id)), l = useLive.getState();
+    if (s.messages === was.messages || s.demoRevision !== was.demoRevision || s.plan !== was.plan || Sane.free /* the customer of the tour: the tour tells it itself */) return; const old = new Set(was.messages.map((m) => m.id)), l = useLive.getState();
     for (const m of s.messages) {
       if (old.has(m.id) || m.direction !== 'inbound' || m.event || Date.now() - +new Date(m.createdAt) > 20_000) continue; const id = s.conversations.find((c) => c.id === m.conversationId)?.contactId, p = s.contacts.find((c) => c.id === id); if (!p || id === l.mine) continue;
       const rule = s.crowds.find((x) => Date.now() - +new Date(x.at) < 90_000), ids = l.crowd?.ids ?? rule?.asked ?? [], q = ids.includes(p.id), can = /\b(yes|yep|sure|gladly|i can)\b/i.test(m.body), since = s.messages.some((x) => x.conversationId === m.conversationId && x.direction === 'outbound' && !x.event && !x.auto && +new Date(m.createdAt) - +new Date(x.createdAt) < 36e5), words = `${fullName(p)} ${since ? 'answered' : 'wrote'}: "${m.body.slice(0, 160)}"`;
