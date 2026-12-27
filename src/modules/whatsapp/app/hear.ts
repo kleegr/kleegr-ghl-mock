@@ -11,6 +11,12 @@ const Ears = () => { const w = window as unknown as Record<string, (new () => Ea
 /** Can this browser write down what's said? */
 export const canHear = () => typeof window !== 'undefined' && !!Ears();
 
+/** No microphone here, or nobody allowed it: the note runs all the same, with its seconds and its waves, and goes out like any other. Only nobody hears words in it. */
+export function runs(live: (x: { secs: number; level: number; words: string }) => void): Recording {
+  const began = performance.now(), levels: number[] = [], beat = setInterval(() => { const t = (performance.now() - began) / 1000, level = Math.max(0.06, Math.abs(Math.sin(t * 3.1) * Math.sin(t * 1.3 + 0.6)) * 0.8); levels.push(level); live({ secs: t, level, words: '' }); }, 90);
+  return { stop: async (send) => { clearInterval(beat); const n = 32; return send ? { secs: Math.max(1, Math.round((performance.now() - began) / 1000)), wave: Array.from({ length: n }, (_, i) => levels[Math.floor((i * levels.length) / n)] ?? 0.2), words: '' } : null; } };
+}
+
 export async function record(live: (x: { secs: number; level: number; words: string }) => void): Promise<Recording> {
   silence(); hush(true); let stream: MediaStream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { hush(false); throw e; }

@@ -1,7 +1,7 @@
 /** Where one writes: words, small faces, a file, or the button to hold and speak. The same one for customers and for the assistant. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cx } from '@/utils';
-import { record, type Recording, type Take } from './hear';
+import { record, runs, type Recording, type Take } from './hear';
 import { Float, Ico, length, Round, useSpot, type Item } from './pieces';
 
 const FACES = '😀 😃 😄 😁 😅 😂 🙂 😉 😊 😇 🤔 😮 😢 😴 🤝 👍 👎 👌 👏 🙌 🙏 💪 👋 ✍️ ❤️ 💙 💚 💛 🔥 ⭐ ✨ 🎉 🎁 🌹 ☀️ 🌧️ ❄️ ☕ 🍎 🍕 🎂 🚗 🚚 🏠 🏢 🔧 🔨 🪜 🧰 📦 📷 📞 📅 📍 📌 📝 📄 💵 💳 ✅ ❌ ❗ ❓ ⏰'.split(' ');
@@ -21,7 +21,8 @@ export function Box({ value, onValue, onSend, onVoice, onDeaf, attach, above, pl
   const start = async (e: React.PointerEvent) => {
     e.preventDefault(); if (rec.current) return; setFaces(false); const c: Hold = { at: e.timeStamp, words: '', heard: 0, x: e.clientX, y: e.clientY, id: e.pointerId }; rec.current = c; try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* the hand of the assistant has no finger */ }
     setLive({ secs: 0, levels: [], words: '', locked: false, dx: 0, dy: 0 });
-    try { const r = await record((x) => { if (rec.current !== c) return; const now = performance.now(); if (x.words !== c.words) { c.words = x.words; c.heard = now; } setLive((l) => l && { ...l, secs: x.secs, words: x.words, levels: [...l.levels.slice(-44), x.level] }); if (auto && c.locked && (c.words ? now - c.heard > 2400 : x.secs > 12)) void end(true); }); c.r = r; if (c.gone) { const t = await r.stop(c.gone === 'send'); if (t && t.words) onVoice(t); rec.current = undefined; } } catch { rec.current = undefined; setLive(null); onDeaf?.(); }
+    const beat: Parameters<typeof record>[0] = (x) => { if (rec.current !== c) return; const now = performance.now(); if (x.words !== c.words) { c.words = x.words; c.heard = now; } setLive((l) => l && { ...l, secs: x.secs, words: x.words, levels: [...l.levels.slice(-44), x.level] }); if (auto && c.locked && (c.words ? now - c.heard > 2400 : x.secs > 12)) void end(true); };
+    try { const r = await record(beat).catch((x) => { if (auto) throw x; return runs(beat); }); c.r = r; if (c.gone) { const t = await r.stop(c.gone === 'send'); if (t && t.words) onVoice(t); rec.current = undefined; } } catch { rec.current = undefined; setLive(null); onDeaf?.(); }
   };
   const move = (e: React.PointerEvent) => { const c = rec.current; if (!c || live?.locked || e.pointerId !== c.id) return; const dx = Math.min(0, e.clientX - c.x), dy = Math.min(0, e.clientY - c.y); if (dx < -110) void end(false); else if (dy < -70) lock(); else setLive((l) => l && { ...l, dx, dy }); };
   const lock = () => { if (rec.current) rec.current.locked = true; setLive((l) => l && { ...l, locked: true, dx: 0, dy: 0 }); };

@@ -24,7 +24,7 @@ export const Tools = forwardRef<HTMLInputElement, { search: string; onSearch: (v
   return (
     <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-3 max-[760px]:h-auto max-[760px]:flex-wrap max-[760px]:gap-y-1 max-[760px]:py-1.5">
       <div className="flex min-w-0 flex-wrap items-center gap-1">
-        <span data-pop className="relative"><button type="button" onClick={flip('group')} aria-expanded={menu === 'group'} className={pill(menu === 'group', !!at)}><StretchHorizontal size={15} />{at ? `${look.board ? 'Stacked' : 'Grouped'} by ${at.name}` : look.board ? 'Stacked by Contact source' : 'Group'}</button>
+        <span data-pop data-later="" className="relative"><button type="button" onClick={flip('group')} aria-expanded={menu === 'group'} className={pill(menu === 'group', !!at)}><StretchHorizontal size={15} />{at ? `${look.board ? 'Stacked' : 'Grouped'} by ${at.name}` : look.board ? 'Stacked by Contact source' : 'Group'}</button>
           {menu === 'group' && <Pop label="Group" className="left-0 top-full mt-1 w-[240px]"><FieldList none picked={look.group} fields={list.filter(canGroup)} onPick={(group) => { s.set({ group }); setMenu(null); }} /></Pop>}</span>
         <button type="button" onClick={onFields} data-tour="contacts.fieldsButton" className={pill(false, false)}><Columns3 size={15} />{look.columns.length + 1}/{list.length} Fields</button>
         <button type="button" onClick={onFilters} data-tour="contacts.advancedFiltersButton" className={pill(false, filters > 0)}><ListFilter size={15} />Filters{filters > 0 && <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-11 font-semibold text-white">{filters}</span>}</button>
