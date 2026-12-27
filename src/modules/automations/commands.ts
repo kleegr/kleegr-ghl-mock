@@ -13,7 +13,7 @@ import { useCanvas } from '@/canvas/state';
 import { build } from './BuildWithAi';
 import { hoursLine } from './hours';
 import { nextOnes, somebody } from './cast';
-import { buildSlowly, endTrial, lookAt, playThrough, seeAll, usePlay } from './play';
+import { buildSlowly, endTrial, lookAt, playThrough, stands, usePlay } from './play';
 import { changeByWords, findPlace, findSteps, hearParts, hearSteps, type Remark } from './understand';
 import { oneOnly, those } from './many';
 import { ask, eachOf, more, names } from './more.commands';
@@ -71,7 +71,7 @@ export const commands: Command[] = [
     async run(a, c) {
       const when = str(a.when).replace(/^(when(ever)?|if)\s+/i, ''), plan = hearParts(when, str(a.steps)), steps = plan.steps, own = nightBefore(c, when, plan.trigger, `${str(a.steps)} ${str(a.name)}`), remarks = own !== plan.trigger ? plan.remarks.filter((r) => !/what starts it/.test(r.text)) : plan.remarks; plan.trigger = own; const old = a.name ? c.store().workflows.find((w) => w.name.toLowerCase() === str(a.name).toLowerCase()) : undefined;
       if (!steps.length) throw new Problem(remarks.length ? `${remarks[0].text} What should happen then?` : 'What should happen then?');
-      if (old) { c.store().updateWorkflow(old.id, { steps: [], ...(plan.hours ? { hours: plan.hours } : {}), ...(plan.trigger ? { triggers: [plan.trigger] } : {}), ...(plan.goesOn ? { stopOnReply: false } : {}) }); await show(c, old.id); await buildSlowly(old.id, steps, 380, c.signal); seeAll(old.id); if (a.on !== undefined) c.store().switchWorkflow(old.id, yes(a.on)); return { did: read(c, old.id) + said(remarks) }; }
+      if (old) { c.store().updateWorkflow(old.id, { steps: [], ...(plan.hours ? { hours: plan.hours } : {}), ...(plan.trigger ? { triggers: [plan.trigger] } : {}), ...(plan.goesOn ? { stopOnReply: false } : {}) }); await show(c, old.id); await buildSlowly(old.id, steps, 380, c.signal); await stands(old.id, a.on !== undefined ? yes(a.on) : false, c.signal); if (a.on !== undefined && !yes(a.on)) c.store().switchWorkflow(old.id, false); return { did: read(c, old.id) + said(remarks) }; }
       const deed = (l: Step[]): Step | undefined => { for (const x of l) { if (x.kind.startsWith('wait')) continue; if (x.kind !== 'if') return x; const y = deed(x.yes ?? []) ?? deed(x.no ?? []); if (y) return y; } return undefined; }, first = deed(steps) ?? steps[0], said1 = when && when.length <= 44 && !/[{}"]/.test(when) ? when[0].toUpperCase() + when.slice(1) : '';
       // his own words for what starts it are its name: "Somebody doesn't answer in two days, call"
       const name = str(a.name) || `${said1 || (/^New workflow/.test(plan.name) && when ? when[0].toUpperCase() + when.slice(1, 40) : plan.name.split(',')[0])}, ${(first.kind === 'task' && /^(call|visit|send|order|check)\b/i.exec(first.text ?? '')?.[0] || first.label).replace(/^Send an? /, '').replace(/\s*[[{(][^\]})]*[\]})]?/g, '').trim().toLowerCase()}`, id = await build({ ...plan, steps }, str(a.when), (x) => show(c, x), { name, on: yes(a.on), pace: 380, signal: c.signal });
