@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+globalThis.kleegrOne ??= process.env.ONE === '1';      // the old checks play the shows of before; the one quiet page (src/one.ts) has its own: check-quiet.mjs
 if (process.env.NEW) globalThis.kleegrNew = true;      // with the new Tasks and Help desk, see lib/page.mjs
 
 /** `more`: { name: '@/file' }, things a check wants to take in its hand, out of the same bundle. `all`: the empty middle knows every piece, as on the page. */
