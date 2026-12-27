@@ -13,7 +13,7 @@ export const CHOOSES = true, USUAL = 1, LIGHTS = ['Soft, like breathing', 'Only 
 const KEY = 'kl.light', read = (): number => { try { const n = Number(localStorage.getItem(KEY)); return CHOOSES && n >= 1 && n <= LIGHTS.length ? n : USUAL; } catch { return USUAL; } };
 export const useAround = create<{ n: number; /** The building plays again only to look at the light. */ again: boolean }>()(() => ({ n: typeof localStorage === 'undefined' ? USUAL : read(), again: false }));
 /** Only where we try things: his test page, /next/, and a look at a build. */
-export const chooses = (): boolean => CHOOSES && typeof location !== 'undefined' && !booth() && (/\/(?:phone|next)(?:\/|$)/.test(location.pathname) || /^(?:www\.)?example\.com$/.test(location.hostname) || (typeof window !== 'undefined' && window !== window.top && document.referrer.includes('example.com')));
+export const chooses = (): boolean => CHOOSES && typeof location !== 'undefined' && !booth() && (/\/(?:phone|next)(?:\/|$)/.test(location.pathname) || /^(?:www\.)?example\.com$/.test(location.hostname) || (typeof window !== 'undefined' && window !== window.top && document.referrer?.includes('example.com')));
 
 const nap = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), CARD = '[data-tour="opportunities.card"]', SECS = 8; let run = 0;
 /** His board fills up once more, one card after the other, as it does while it's built. Only pictures: nothing of his changes. */

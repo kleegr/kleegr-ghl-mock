@@ -25,12 +25,13 @@ const himself = (e: { nativeEvent: Event }) => e.nativeEvent.isTrusted;
 /** Kleegr lies there as a desktop: this stands under it, in what room there is (frame/parts.ts, --fr-ask-…). */
 const sys = () => document.documentElement.classList.contains('kl-sys');
 
+/** Twenty days ahead can be booked: five of them stand there, and this. */ const LATER = 'later';
 /** The answers to press. Outside of the page below: made inside, it would be a new list with every tick of the clock, and the button under his finger would be gone before he lets go. */
 const Many = ({ words, pick, cols }: { words: { say: string; is: string }[]; pick: (x: string) => void; cols: number }) => <div data-tour="close.answers" className="ak-many" style={{ gridTemplateColumns: `repeat(${cols},1fr)` }}>{words.map((w) => <button key={w.is} type="button" onClick={() => pick(w.is)}>{w.say}</button>)}</div>;
 
 export function Asks() { const step = useClose((s) => s.step); return (step === 'when' && ways.time) || step === 'booked' ? <Time /> : <Here />; }
 function Time() {
-  const v = useClose(), { put, clear } = v, [times, setTimes] = useState<string[] | null>(null), [day, setDay] = useState(''), [at, setAt] = useState<Ask | null>(null), [bad, setBad] = useState(''), [sure, setSure] = useState(true), [idle, setIdle] = useState(0), types = useRef(false), was = useRef('');
+  const v = useClose(), { put, clear } = v, [times, setTimes] = useState<string[] | null>(null), [day, setDay] = useState(''), [at, setAt] = useState<Ask | null>(null), [bad, setBad] = useState(''), [sure, setSure] = useState(true), [idle, setIdle] = useState(0), [page, setPage] = useState(0), types = useRef(false), was = useRef('');
   const now: Ask | 'check' = at ?? open(v, day) ?? 'check', booked = v.step === 'booked', heard = useMemo(about, []);
   const leave = useCallback(() => { clear(); useFrame.setState({ signs: false }); }, [clear]);
 
@@ -51,7 +52,7 @@ function Time() {
     if (r.ok) { setSure(r.sure !== false); put({ step: 'booked' }); } else if (r.why === 'taken') { setTimes((x) => (x ?? []).filter((y) => y !== v.at)); setDay(dayOf(v.at)); put({ at: '' }); setAt(null); setBad('Somebody just took that one. Pick another.'); } else if (r.why === 'number') { setAt('phone'); setBad(why('number')); } else setBad(r.why === 'day' ? why('day') : NOT);
   };
 
-  const days = [...new Set((times ?? []).map(dayOf))].slice(0, 6), field = !booked && (now === 'name' || now === 'phone') ? now : null;
+  const all = [...new Set((times ?? []).map(dayOf))], days = all.length > 6 ? all.slice(page * 5, page * 5 + 5) : all, field = !booked && (now === 'name' || now === 'phone') ? now : null;
   const heads = !booked && now !== 'check' ? ORDER.filter((a) => a !== now && answer(a, v, day) && ORDER.indexOf(a) < ORDER.indexOf(now)).slice(field ? (sys() && !SYS.phone ? 4 : -1) : -2) /* the keys need the room, and they end above the light */ : [];
   let body: ReactNode; const key: string = booked ? 'booked' : now;
   if (booked) { const first = v.name.trim().split(' ')[0]; body = <div className="ak-end"><i><Check size={92} strokeWidth={2.6} /></i><h2>{sure ? <>you{'\u2019'}re <Mark x="booked" /></> : 'we have it'}{first ? `, ${first}` : ''}.</h2><p>{dayOf(v.at)}, {hourOf(v.at)}</p><small>{sure ? `Your ${CREDIT} credit is saved.` : 'Our team confirms it by text.'}</small><button type="button" className="ak-quiet ak-oval" data-tour="close.done" onClick={() => { leave(); if (useAlone.getState().mode !== 'off') Alone.next(); }}><Oval at={1.4} is={3.94} />Done</button></div>; }
@@ -59,7 +60,7 @@ function Time() {
   else {
     const val = field === 'phone' ? phoneLook(v.phone) : field ? v.name : '';
     body = <><h2>{small(TITLE[now])}</h2>
-      {now === 'day' && (times ? <Many cols={2} words={days.map((d) => ({ say: d, is: d }))} pick={(d) => { next(); put({}); setDay(d); }} /> : <p className="ak-wait"><Loader2 size={64} className="animate-spin" /></p>)}
+      {now === 'day' && (times ? <Many cols={2} words={[...days.map((d) => ({ say: d, is: d })), ...(all.length > 6 ? [{ say: page * 5 + 5 < all.length ? 'Later days' : 'The first days', is: LATER }] : [])]} pick={(d) => { put({}); if (d === LATER) { setPage(page * 5 + 5 < all.length ? page + 1 : 0); return; } next(); setDay(d); }} /> : <p className="ak-wait"><Loader2 size={64} className="animate-spin" /></p>)}
       {now === 'hour' && <Many cols={3} words={hoursOf(times ?? [], day).map((t) => ({ say: hourOf(t), is: t }))} pick={(t) => { put({ at: t }); next(); }} />}
       {field && <><div className="ak-line"><p className="ak-field" data-tour={`close.${field}`} data-private data-long={val.length > 28 || undefined} style={{ fontSize: Math.round(Math.max(34, Math.min(68, 1010 / Math.max(1, val.length)))) }}>{val}<b /></p><button type="button" data-tour="close.next" className="ak-main" onClick={() => on(field)}>Next</button></div><p role="status" data-tour="close.bad" className="ak-bad">{bad}</p></>}
       {!field && bad && <p role="alert" className="ak-bad">{bad}</p>}</>;
