@@ -1,3 +1,6 @@
-/** VERSION 2. Stands empty: until its lane puts it in, version 1 shows. */
+/** VERSION 2: no screen on top. One thing at a time on the whole glass (demo-system/TONIGHT.md, Directions). */
 import type { Version } from '../types';
-export const version: Version | null = null;
+import { desk } from './desk';
+import { End, Plan } from './list';
+import { Page } from './Page';
+export const version: Version | null = { id: 2, name: 'Whole glass', Page, desk, own: { build: Plan, tour: null, end: End } };
