@@ -7,7 +7,7 @@
  *   "are you recording me?"                                    the truth. In writing right here (`klSnap.answers`), out loud by the one who talks: he hears it when his line opens (`see.tells`)
  */
 import { useAlone } from '@/frame/alone';
-import { see } from './index';
+import { see, TELLS } from './index';
 import { stops, wonders, type Packet } from './snaps';
 
 interface Turn { who: string; text: string }
@@ -25,7 +25,7 @@ let told = false;
 /** For whoever writes: no pictures of him, or the truth about the camera. '' = that's not what he said. */
 function answers(w: string): string {
   if (stops(w)) { see.snaps.no(); return 'OK, no pictures of you.'; } if (!wonders(w)) return '';
-  /* it went off a minute ago, and there are pictures of him: then no would be a lie */ const has = !!see.snaps.shots.length || !!see.snaps.badge; if (see.camera !== 'on' && !has) return `No, there\u2019s no camera on here.${around().klNoKeep ? '' : ' What we talk about is kept in writing, for our team only.'}`;
+  /* it went off a minute ago, and there are pictures of him: then no would be a lie */ const has = !!see.snaps.shots.length || !!see.snaps.badge; if (!see.lens && !has) return `No, there\u2019s no camera on here.${around().klNoKeep ? '' : ' What we talk about is kept in writing, for our team only.'}`;
   return (see.takes || has) && !around().klNoKeep ? 'Yes. There\u2019s a camera up here, and it takes a few pictures while we talk, for our team only. Say \u201cno pictures\u201d and they\u2019re gone.' : 'There\u2019s a camera up here, so I notice when somebody stops by. It\u2019s taking no pictures of you.';
 }
 /** Runs as long as the page is there. */
@@ -36,6 +36,8 @@ export function starts(): () => void {
   const goes = () => { told = false; see.snaps.ends(); }, touch = (e: Event) => { if (e.isTrusted || 'klCamera' in globalThis) see.snaps.with(); };
   const t = setInterval(() => { const no = !!around().klNoKeep; if (no && !kept) see.snaps.no(); if (!no && kept) goes(); kept = no; if (!no) hears(); see.snaps.tick(); }, 250);
   const off = useAlone.subscribe(() => { const is = there(); if (was && !is) { goes(); seen = [...(around().klTalk?.memory.turns ?? [])].reverse().find((x) => x.who === 'he'); text = seen?.text ?? ''; } was = is; });
+  /* it comes on, goes off, or he wants none, in the middle of a talk: whoever talks has to know it, else his answer isn't true. The first word about it comes with the line itself (him.ts) */
+  let told_ = '', of: unknown; const says = setInterval(() => { const l = around().klTalk?.line, w = see.tells(); if (!l?.on || l.paper) { of = undefined; return; } if (of !== l) { of = l; told_ = see.camera === 'on' ? w : TELLS.off; } if (w !== told_) { told_ = w; l.know(w); } }, 1000);
   addEventListener('pointerdown', touch, true); addEventListener('keydown', touch, true);
-  return () => { clearInterval(t); off(); removeEventListener('pointerdown', touch, true); removeEventListener('keydown', touch, true); };
+  return () => { clearInterval(t); clearInterval(says); off(); removeEventListener('pointerdown', touch, true); removeEventListener('keydown', touch, true); };
 }

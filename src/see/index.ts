@@ -66,7 +66,8 @@ const takes_ = () => read(KEY.snap) !== '0';
 const from = (): From | null => (cam && find && state === 'on' ? { video: cam.video, turn: up.turn, size: cam.u(up.turn), find: (l) => find!.find(l).then((r) => r.faces), sides: () => watch.sides(), speaks: () => speaks() } : null);
 /** The pictures of whoever stands here. What starts and ends them: snap-talk.ts. */
 const snaps = new Snaps({ now: () => performance.now(), ready: () => state === 'on' && takes_() && !document.hidden, marks: () => watch.marks(), clears: () => { watch.clears(); wipes(); }, snap: async (had) => { const f = from(); return f && take(f, had); }, badge: async () => { const f = from(); return f && badge(f); }, changed: (p) => best(p) });
-const TELLS = {
+/** What the one who talks knows about the camera. */ export const TELLS = {
+  off: '[camera] No camera is on here now. He asks: that\'s the truth.',
   sees: '[camera] A camera is on here. It tells you only that somebody stands in front of you. You don\'t see how anybody looks, so never say it. It takes no pictures. Never bring it up yourself. He asks: say so, plainly.',
   takes: '[camera] A camera is on here. It tells you only that somebody stands in front of you. You don\'t see how anybody looks, so never say it. While somebody talks with you it takes a few pictures of him, only for our own team, never for anybody else. Never bring it up yourself. He asks whether there\'s a camera, or whether he\'s recorded: say so, plainly, in one friendly sentence. He doesn\'t want it: it stops, and what was taken is gone.',
 };
@@ -76,9 +77,9 @@ async function allows(): Promise<boolean> { keep(KEY.on, '1'); return start(); }
 
 export const see = {
   on(f: (e: SeeEvent) => void): () => void { ears.add(f); return () => { ears.delete(f); }; }, draws(f: () => void): () => void { draws.add(f); return () => { draws.delete(f); }; },
-  get camera(): Seeing { return state; }, /** Somebody stands in front, as far as it knows. */ get here(): boolean { return state === 'on' && watch.here; }, get many(): boolean { return watch.group().length > 1; },
+  get camera(): Seeing { return state; }, /** A camera runs here, also when it's covered or sees nothing: then "no camera" would be a lie. */ get lens(): boolean { return state === 'on' || state === 'dark'; }, /** Somebody stands in front, as far as it knows. */ get here(): boolean { return state === 'on' && watch.here; }, get many(): boolean { return watch.group().length > 1; },
   eyes: (): Eyes | null => (state === 'on' ? watch.eyes() : null), busy(on: boolean) { busy = on; watch.busy(on); },
-  start, stop, snaps, /** Pictures may be taken here right now: then it says so when somebody asks. */ get takes(): boolean { return state === 'on' && takes_() && snaps.is !== 'no'; }, /** For the one who talks, when his line opens (him.ts). */ tells: (): string => TELLS[takes_() && snaps.is !== 'no' ? 'takes' : 'sees'],
+  start, stop, snaps, /** Pictures may be taken here right now: then it says so when somebody asks. */ get takes(): boolean { return state === 'on' && takes_() && snaps.is !== 'no'; }, /** For the one who talks: when his line opens (him.ts), and when it changes in the middle of a talk (snap-talk.ts). */ tells: (): string => TELLS[!see.lens ? 'off' : state === 'on' && takes_() && snaps.is !== 'no' ? 'takes' : 'sees'],
   /** From snap-talk.ts: does he speak right now, and where the best ones go. */ wires(o: { speaks(): boolean; best(p: Packet): void }) { ({ speaks, best } = o); },
   /** For our own people: allow it on this device, or not; pictures on or off; turn it by hand, take another camera. */
   allows, keeps(on: boolean) { if (on) void allows(); else { keep(KEY.on, '0'); snaps.ends(); stop(); } }, pictures(on: boolean) { keep(KEY.snap, on ? null : '0'); if (on) void Deep.wakes(); else snaps.ends(); }, turns(t: Turn | null) { keep(KEY.turn, t === null ? null : String(t)); up = new Upright(t === null ? null : String(t)); }, async uses(id: string | null) { keep(KEY.id, id); if (cam) { stop(); await start(); } },
