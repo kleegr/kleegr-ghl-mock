@@ -1,5 +1,5 @@
 /** One course in the office, as the real one: a strip of parts at the left (outline, live sessions, settings, look, price, offers, comments, certificates, groups, learners), and in the outline its modules with their lessons. */
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, Award, ChevronDown, ChevronUp, ClipboardCheck, DollarSign, EllipsisVertical, Eye, Folder, GraduationCap, LayoutGrid, MessagesSquare, Pencil, Plus, Search, Settings, Tag, Trash2, Users, Video, X } from 'lucide-react';
 import type { ID } from '@/types';
 import type { Course, Lesson } from '@/data/office';
@@ -9,17 +9,18 @@ import { Button } from '@/components/ui/primitives';
 import { usePref } from '@/modules/settings/usePref';
 import { cx } from '@/utils';
 import { copy, Dots, Drawer, INPUT, say, Switch } from '../../office/kit';
+import { useSide, type Side } from '../course';
 import { Kind, State } from './CourseBits';
 import { CourseLesson } from './CourseLesson';
 import { Badges, Comments, Customize, Groups, Learners, Live, OffersOf, Pricing, Settings as Basics } from './CourseSides';
 import { Learn } from './Learn';
 
 type Mod = NonNullable<Course['mods']>[number];
-type Side = 'outline' | 'live' | 'settings' | 'look' | 'price' | 'offers' | 'talk' | 'badges' | 'groups' | 'people';
 const SIDES: [Side, string, typeof Users][] = [['outline', 'Outline', LayoutGrid], ['live', 'Live Sessions', Video], ['settings', 'Settings', Settings], ['look', 'Customize', ClipboardCheck], ['price', 'Pricing', DollarSign], ['offers', 'Offers', Tag], ['talk', 'Comments', MessagesSquare], ['badges', 'Credentials', Award], ['groups', 'Community Groups', Users], ['people', 'Learners', GraduationCap]];
 const swap = <T,>(l: T[], i: number, d: number): T[] => { const j = i + d; if (j < 0 || j >= l.length) return l; const n = [...l]; [n[i], n[j]] = [n[j], n[i]]; return n; };
 export function CourseRoom({ c, back }: { c: Course; back: () => void }) {
-  const s = useStore(), a = s.account, [side, setSide] = useState<Side>('outline'), [at, setAt] = useState<ID | null>(null), [see, setSee] = useState(false), [q, setQ] = useState(''), [shut, setShut] = useState<ID[]>([]), [name, setName] = useState<ID | null>(null), [bring, setBring] = useState(false), [banner, setBanner] = usePref('course.banner', true), mods = c.mods ?? [], tops = mods.filter((m) => !m.up || !mods.some((x) => x.id === m.up));
+  const s = useStore(), a = s.account, asked = useSide((x) => x.at), [side, setSide] = useState<Side>(asked ?? 'outline'), [at, setAt] = useState<ID | null>(null), [see, setSee] = useState(false), [q, setQ] = useState(''), [shut, setShut] = useState<ID[]>([]), [name, setName] = useState<ID | null>(null), [bring, setBring] = useState(false), [banner, setBanner] = usePref('course.banner', true), mods = c.mods ?? [], tops = mods.filter((m) => !m.up || !mods.some((x) => x.id === m.up));
+  useEffect(() => { if (asked) { setSide(asked); setSee(false); useSide.setState({ at: null }); } }, [asked]);
   const set = (p: Partial<Course>) => s.changeIn('courses', c.id, p), put = (id: ID, p: Partial<Lesson>) => set({ lessons: c.lessons.map((x) => (x.id === id ? { ...x, ...p } : x)) }), setMod = (id: ID, p: Partial<Mod>) => set({ mods: mods.map((m) => (m.id === id ? { ...m, ...p } : m)) });
   const fits = (w: string) => w.toLowerCase().includes(q.trim().toLowerCase()), inside = (m?: ID) => c.lessons.filter((x) => (m ? x.mod === m : !x.mod || !mods.some((y) => y.id === x.mod)));
   const addMod = (up?: ID) => { const m: Mod = { id: newId('md'), name: up ? 'New sub-module' : `Module ${tops.length + 1}`, ...(up ? { up } : {}) }; set({ mods: [...mods, m] }); setName(m.id); };
