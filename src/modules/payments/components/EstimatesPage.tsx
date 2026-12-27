@@ -43,7 +43,7 @@ export function EstimatesPage({ onOpen, onNew, onEdit, onSend, onPhone, onInvoic
             {!rows.length && <Nothing cols={7} title="No data found" line={estimates.length ? 'Nothing fits this search.' : 'Press New Estimate to make the first one.'} />}
             {pages.shown.map((e, i) => { const open = e.status === 'draft' || e.status === 'sent'; return (
               <tr key={e.id} data-id={e.id} data-tour="payments.estimateRow" onClick={() => onOpen(e.id)} className={ROW}>
-                <td className={cx(CELL, 'w-[34%] max-w-0')}><button type="button" className="block max-w-full truncate text-left text-sm font-semibold text-brand-link underline underline-offset-2">{e.name}</button><span className="block text-xs text-ink-gray sm:hidden">{nameOf(contacts, e.contactId)}</span></td>
+                <td className={cx(CELL, 'w-[34%] max-w-0')}><button type="button" className="block max-w-full text-left text-sm font-semibold text-brand-link underline underline-offset-2"><span className="line-clamp-2">{e.name}</span></button><span className="block text-xs text-ink-gray sm:hidden">{nameOf(contacts, e.contactId)}</span></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap font-semibold text-ink md:table-cell')}>{e.number}</td>
                 <td className={cx(CELL, 'hidden sm:table-cell')}><Person name={nameOf(contacts, e.contactId)} /></td>
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted lg:table-cell')}>{day(e.issuedAt)}</td>

@@ -83,7 +83,7 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, onFilter,
 
   return (
     <div className={cx('h-full min-h-0', className)}>
-      <div data-tour="conversations.list" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panel md:my-2 md:ml-2 md:w-[248px] md:flex-none md:rounded-l-lg md:border-y md:border-l md:border-line xl:w-[300px]">
+      <div data-tour="conversations.list" className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panel md:my-2 md:ml-2 md:w-[222px] md:flex-none md:rounded-l-lg md:border-y md:border-l md:border-line xl:w-[300px]">
         <div className="flex h-[52px] shrink-0 items-center gap-1 pl-4 pr-3">
           <PlaceName title={title} onView={onView} />
           <button type="button" onClick={onNew} aria-label="New conversation" className={cx(small, 'md:hidden')}><MessageCirclePlus size={18} /></button>
