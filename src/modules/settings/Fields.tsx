@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { BookUser, Building2, FolderInput, FolderOpen, FolderPlus, Layers, List, ListChecks, Pencil, Plus, Target, Ticket, Trash2, type LucideIcon } from 'lucide-react';
 import type { FieldType } from '@/types';
+import { useSearchParams } from 'react-router-dom';
 import { useStore, type StoreState } from '@/store/useStore';
 import { usePagePath } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
@@ -37,7 +38,7 @@ export function allFields(s: StoreState): FieldRow[] {
 }
 
 export function Fields() {
-  usePagePath('Custom Fields'); const s = useStore(), all = useMemo(() => allFields(s), [s]), [on, setOn] = useState(''), [tab, setTab] = useState<'fields' | 'folders'>('fields'), [q, setQ] = useState(''), [type, setType] = useState(''), [from, setFrom] = useState(''), [folder, setFolder] = useState(''), [form, setForm] = useState<'new' | FieldRow | null>(null), [move, setMove] = useState<FieldRow | null>(null), [naming, setNaming] = useState(false), [extra, setExtra] = usePref('folders', '');
+  usePagePath('Custom Fields'); const s = useStore(), all = useMemo(() => allFields(s), [s]), [ask] = useSearchParams(), [on, setOn] = useState(ask.get('of') ?? ''), [tab, setTab] = useState<'fields' | 'folders'>('fields'), [q, setQ] = useState(''), [type, setType] = useState(''), [from, setFrom] = useState(''), [folder, setFolder] = useState(''), [form, setForm] = useState<'new' | FieldRow | null>(null), [move, setMove] = useState<FieldRow | null>(null), [naming, setNaming] = useState(false), [extra, setExtra] = usePref('folders', '');
   const objects = [...new Set(all.map((f) => f.object))], count = (o: string) => all.filter((f) => !o || f.object === o).length, name = (o: string) => all.find((f) => f.object === o)?.objectName ?? '', [more, setMore] = useState(false), shown = more ? objects : objects.slice(0, 6);
   const mine = all.filter((f) => !on || f.object === on), rows = mine.filter((f) => (!type || f.type === type) && (!from || f.from === from) && (!folder || f.folder === folder) && (!q || `${f.name} ${f.key} ${f.folder}`.toLowerCase().includes(q.trim().toLowerCase())));
   const folders = [...new Set([...extra.split('|').filter(Boolean), ...mine.map((f) => f.folder)])].map((x) => ({ id: x, n: mine.filter((f) => f.folder === x).length, of: [...new Set(mine.filter((f) => f.folder === x).map((f) => f.objectName))].join(', ') }));

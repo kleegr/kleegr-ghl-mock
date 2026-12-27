@@ -5,12 +5,16 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, BellRing, ChevronsUpDown, EllipsisVertical, List as ListIcon, ListFilter, Plus, Search, Settings, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, BellRing, ChevronsUpDown, Download, EllipsisVertical, List as ListIcon, ListFilter, Mail, Plus, Search, Settings, Trash2, Workflow, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import type { MadePart, Only } from '@/store/parts';
 import type { FieldType, ListField, OwnList as Own_ } from '@/types';
 import { Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
+import { BulkLog, logBulk } from '@/components/BulkLog';
+import { ActWindow } from '@/modules/contacts/components/Many';
+import { AddSide, RecordSide } from '@/modules/objects/Record';
+import { saveTable } from '@/utils/saveFile';
 import { Popover } from '@/modules/dashboard/Popover';
 import { usePagePath } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
@@ -33,12 +37,12 @@ export function OwnListPage() {
   useFocus('list', () => {}); useFocus('row', (row) => { if (row && list?.rows.some((r) => r.id === row)) setParams({ row }); });
   if (!list || !src) return <Navigate to="/" replace />;
   const row = params.get('row'), rec = row ? src.rows.find((r) => r.id === row) : undefined;
-  return rec ? <RecordPage src={src} rec={rec} list={list} onBack={() => setParams({})} /> : <Table key={id} src={src} list={list} onOpen={(r) => setParams({ row: r })} />;
+  return <><Table key={id} src={src} list={list} onOpen={(r) => setParams({ row: r })} />{rec && <RecordSide key={rec.id} src={src} rec={rec} list={list} onClose={() => setParams({})} />}</>;
 }
 
 function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: string) => void }) {
   const s = useStore(), views = s.made.filter((m) => m.place === `view:${list.id}`), [view, setView] = useState<string>('all'), [q, setQ] = useState(''), [sort, setSort] = useState<{ f: string; down: boolean } | null>(null), [only, setOnly] = useState<Only[]>([]);
-  const [open, setOpen] = useState<'add' | 'fields' | 'view' | 'remind' | null>(null), [pop, setPop] = useState<'filter' | 'sort' | 'more' | null>(null), [sel, setSel] = useState<string[]>([]);
+  const [open, setOpen] = useState<'add' | 'fields' | 'view' | 'views' | 'remind' | 'bulk' | null>(null), [act, setAct] = useState<'flow' | 'email' | null>(null), go = useGo(), [pop, setPop] = useState<'filter' | 'sort' | 'more' | null>(null), [sel, setSel] = useState<string[]>([]);
   const now = views.find((v) => v.id === view); useEffect(() => { const last = views[views.length - 1]; if (last && /_new_/.test(last.id) && Date.now() - Number(last.id.match(/_(\d{12,})_/)?.[1] ?? 0) < 4000) setView(last.id); }, [views.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const these = useThese(), asked = these.list === list.id ? these.ids : undefined; useEffect(() => () => { if (useThese.getState().list === list.id) allAgain(); }, [list.id]); useEffect(() => { if (asked) { setView('all'); setOnly([]); setSort(null); setQ(''); } }, [these.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => {
@@ -46,6 +50,8 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
     const by = sort && src.fields.find((f) => f.id === sort.f); if (by) l = [...l].sort((a, b) => { const x = by.type === 'customer' || by.type === 'link' ? show(s, by, a.get(by.id)) : a.get(by.id), y = by.type === 'customer' || by.type === 'link' ? show(s, by, b.get(by.id)) : b.get(by.id); return (x === y ? 0 : x === '' ? 1 : y === '' ? -1 : x > y ? 1 : -1) * (sort!.down ? -1 : 1); }); return l;
   }, [s, src, now, only, q, sort, asked]);
   const own = useOwn(`list:${list.id}`), pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', table = !now || now.kind === 'list';
+  const people = [...new Set(src.rows.filter((r) => sel.includes(r.id)).map((r) => r.contactId).filter((x): x is string => !!x))], out = (l: Rec[]) => { saveTable(list.many.toLowerCase().replace(/[^a-z0-9]+/g, '-'), [src.fields.map((f) => f.name), ...l.map((r) => src.fields.map((f) => show(s, f, r.get(f.id))))]); s.pushToast({ title: `${l.length} ${l.length === 1 ? list.one : list.many} saved as a table`, variant: 'success' }); };
+  const many = (a: 'flow' | 'email') => (people.length ? setAct(a) : s.pushToast({ title: `No customer stands on ${sel.length === 1 ? 'this one' : 'these'}`, description: 'Tie a contact to it first.', variant: 'info' }));
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface" data-tour="lists.page">
       <div className="flex shrink-0 flex-wrap items-center gap-3 px-6 pt-5">
@@ -53,9 +59,10 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
         <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand-link">{list.rows.length} {list.rows.length === 1 ? list.one : list.one === 'Line' ? 'lines' : list.many}</span>
         <div className="ml-auto flex items-center gap-2">
           {own.buttons.length > 0 && <OwnButtons on={`list:${list.id}`} id="" />}
+          <Button variant="secondary" data-tour="lists.import" onClick={() => go(`/contacts?tab=imports&object=${list.id}`)}><Download size={15} />Import</Button>
           <Button onClick={() => setOpen('add')} data-tour="lists.add"><Plus size={16} />Add {list.one}</Button>
           <Popover open={pop === 'more'} setOpen={(v) => setPop(v ? 'more' : null)} width="w-60" trigger={<button aria-label="More" onClick={() => setPop(pop === 'more' ? null : 'more')} className="grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><EllipsisVertical size={18} /></button>}>
-            <div className="py-1">{[['Manage fields', () => setOpen('fields')], ['Remind before a date', () => setOpen('remind')], [list.formOpen ? 'Close its form' : 'Make a form for it', () => { s.updateList(list.id, { formOpen: !list.formOpen }); s.pushToast({ title: list.formOpen ? 'The form is closed' : `Customers can fill in "${list.one}" themselves`, variant: 'success' }); }]].map(([w, f]) => <button key={w as string} onClick={() => { setPop(null); (f as () => void)(); }} className="block w-full px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken">{w as string}</button>)}</div>
+            <div className="py-1">{[['Export', () => out(rows)], ['Manage smart lists', () => setOpen('views')], ['Settings', () => go(`/settings/objects?part=${list.id}`)], ['Bulk actions', () => setOpen('bulk')], ['Manage fields', () => setOpen('fields')], ['Remind before a date', () => setOpen('remind')], [list.formOpen ? 'Close its form' : 'Make a form for it', () => { s.updateList(list.id, { formOpen: !list.formOpen }); s.pushToast({ title: list.formOpen ? 'The form is closed' : `Customers can fill in "${list.one}" themselves`, variant: 'success' }); }]].map(([w, f]) => <button key={w as string} onClick={() => { setPop(null); (f as () => void)(); }} className="block w-full px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken">{w as string}</button>)}</div>
           </Popover>
         </div>
       </div>
@@ -76,12 +83,14 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
         </Popover>
         {asked && <span data-part="these" className="inline-flex h-7 items-center gap-1 rounded-full bg-surface-behind pl-3 pr-1.5 text-13 text-ink-strong">{these.name}<button aria-label="Show all of them again" onClick={allAgain} className="grid h-5 w-5 place-items-center rounded-full hover:bg-line"><X size={12} /></button></span>}
         {only.map((o, i) => <span key={i} className="inline-flex h-7 items-center gap-1 rounded-full bg-surface-behind pl-3 pr-1.5 text-13 text-ink-strong">{sayOnly(src, [o])}<button aria-label="Take this filter off" onClick={() => setOnly(only.filter((_, k) => k !== i))} className="grid h-5 w-5 place-items-center rounded-full hover:bg-line"><X size={12} /></button></span>)}
-        {sel.length > 0 && <span className="flex items-center gap-2 text-sm text-ink-strong">{sel.length} chosen<button onClick={() => { sel.forEach((r) => s.removeRow(list.id, r)); setSel([]); }} className="flex items-center gap-1 font-medium text-bad hover:underline"><Trash2 size={14} />Delete</button></span>}
         <label className="ml-auto flex h-9 w-[273px] min-w-[140px] items-center gap-2 rounded-lg border border-line px-3 text-ink-gray focus-within:border-brand"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" /></label>
         <button onClick={() => setOpen('fields')} className="flex h-8 items-center gap-1.5 px-1 text-sm font-semibold text-ink-strong hover:text-brand"><Settings size={16} />Manage fields</button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-6 pb-6">
-        {!table ? <div className="rounded-lg border border-line"><Block part={{ ...now!, only: undefined, from: list.id }} small={false} /></div> : (
+        {sel.length > 0 && <div data-tour="lists.bulkBar" className="sticky left-0 mb-2 flex min-h-[38px] flex-wrap items-center gap-2.5 rounded-lg border border-[#b2ddff] bg-[#eff8ff] px-3 py-1"><span className="text-13 font-semibold text-[#175cd3]">{sel.length} {sel.length === 1 ? list.one : list.many} selected</span>{sel.length < rows.length && <button type="button" onClick={() => setSel(rows.map((r) => r.id))} className="text-13 font-medium text-[#175cd3] underline">Select all: {rows.length}</button>}
+          {([['Export', Download, () => out(src.rows.filter((r) => sel.includes(r.id)))], ['Trigger automation', Workflow, () => many('flow')], ['Send email', Mail, () => many('email')], ['Delete', Trash2, () => { const n = sel.length; sel.forEach((r) => s.removeRow(list.id, r)); logBulk(list.id, 'Delete', n); s.pushToast({ title: `${n} ${n === 1 ? list.one : list.many} deleted`, variant: 'success' }); setSel([]); }]] as const).map(([w, I, f]) => <button key={w} type="button" onClick={f} className={cx('flex h-7 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-13 font-medium hover:bg-surface-sunken', w === 'Delete' ? 'text-bad' : 'text-ink-strong')}><I size={14} />{w}</button>)}
+          <button type="button" onClick={() => setSel([])} aria-label="Untick all" title="Untick all" className="ml-auto grid h-7 w-7 place-items-center rounded-md text-[#175cd3] hover:bg-[#d1e9ff]"><X size={16} /></button></div>}
+        {open === 'bulk' ? <div><p className="mb-3 text-right"><Button size="sm" variant="secondary" onClick={() => setOpen(null)}>Back to {list.many}</Button></p><BulkLog area={list.id} /></div> : !table ? <div className="rounded-lg border border-line"><Block part={{ ...now!, only: undefined, from: list.id }} small={false} /></div> : (
           <table className="w-full min-w-max border-separate border-spacing-0 border-l border-t border-line text-sm text-ink-strong">
             <thead className="sticky top-0 z-10 bg-surface-sunken"><tr>
               <th className="h-[41px] w-10 border-b border-line pl-3 text-left"><input type="checkbox" aria-label="Choose all" className="tick" checked={rows.length > 0 && sel.length === rows.length} onChange={() => setSel(sel.length === rows.length ? [] : rows.map((r) => r.id))} /></th>
@@ -97,9 +106,11 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
             </tbody>
           </table>
         )}
-        {table && rows.length === 0 && <div className="grid place-items-center py-16 text-center"><span className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><Search size={20} /></span><p className="mt-3 text-base font-semibold text-ink">No data found</p><p className="mt-1 text-sm text-ink-gray">{q || only.length || now ? 'Nothing fits that.' : `The first ${list.one.toLowerCase()} goes in with the blue button.`}</p></div>}
+        {table && open !== 'bulk' && rows.length === 0 && <div className="grid place-items-center py-16 text-center"><span className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><Search size={20} /></span><p className="mt-3 text-base font-semibold text-ink">No data found</p><p className="mt-1 text-sm text-ink-gray">{q || only.length || now ? 'Nothing fits that.' : `The first ${list.one.toLowerCase()} goes in with the blue button.`}</p></div>}
       </div>
-      {open === 'add' && <AddRow list={list} onClose={() => setOpen(null)} onOpen={onOpen} />}
+      {open === 'add' && <AddSide list={list} onClose={() => setOpen(null)} onOpen={onOpen} />}
+      {open === 'views' && <Views list={list} onClose={() => setOpen(null)} />}
+      {act && <ActWindow act={act} ids={people} onClose={() => setAct(null)} onDone={() => { logBulk(list.id, act === 'flow' ? 'Trigger automation' : 'Send email', people.length); setAct(null); setSel([]); }} />}
       {open === 'fields' && <Fields list={list} onClose={() => setOpen(null)} />}
       {open === 'view' && <AddView src={src} only={only} onClose={() => setOpen(null)} onMade={(v) => { setView(v); setOnly([]); }} />}
       {open === 'remind' && <Remind list={list} onClose={() => setOpen(null)} />}
@@ -119,10 +130,6 @@ function Filter({ src, only, onChange }: { src: Source; only: Only[]; onChange: 
     </div>
   );
 }
-function AddRow({ list, onClose, onOpen }: { list: Own_; onClose: () => void; onOpen: (id: string) => void }) {
-  const s = useStore(), [v, setV] = useState<Record<string, Value>>({}), ready = Object.values(v).some((x) => x !== '');
-  return <Modal open onClose={onClose} title={`Add ${list.one}`} footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!ready} onClick={() => { const r = s.addRow(list.id, v); s.pushToast({ title: `${list.one} added`, variant: 'success' }); onClose(); onOpen(r.id); }}>Save</Button></>}><div className="grid gap-3 sm:grid-cols-2">{list.fields.map((f) => <Input key={f.id} f={f} value={v[f.id] ?? ''} onChange={(x) => setV((w) => ({ ...w, [f.id]: x }))} />)}</div></Modal>;
-}
 /** Fields go in, out, up, down and get other names, for this list. */
 function Fields({ list, onClose }: { list: Own_; onClose: () => void }) {
   const s = useStore(), now = s.lists.find((l) => l.id === list.id) ?? list, [name, setName] = useState(''), [type, setType] = useState<FieldType>('text'), [opts, setOpts] = useState(''), [of, setOf] = useState(s.lists.find((l) => l.id !== list.id)?.id ?? 'jobs');
@@ -137,6 +144,11 @@ function Fields({ list, onClose }: { list: Own_; onClose: () => void }) {
       </form>
     </Modal>
   );
+}
+/** Its views: other names, and the ones nobody needs go out. */
+function Views({ list, onClose }: { list: Own_; onClose: () => void }) {
+  const s = useStore(), l = s.made.filter((m) => m.place === `view:${list.id}`);
+  return <Modal open onClose={onClose} size="sm" title="Manage smart lists" footer={<Button onClick={onClose}>Done</Button>}>{l.map((m) => <p key={m.id} data-id={m.id} className="flex h-11 items-center gap-2 border-b border-line"><input aria-label={`Name of ${m.name}`} value={m.name} onChange={(e) => s.changeMade(m.id, { name: e.target.value })} className="h-8 min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 text-sm text-ink outline-none hover:border-line focus:border-brand" /><span className="text-xs text-ink-gray">{KIND.find((k) => k.kind === m.kind)?.name}</span><button type="button" aria-label={`Delete ${m.name}`} onClick={() => s.removeMade(m.id)} className="grid h-8 w-8 place-items-center text-ink-gray hover:text-bad"><Trash2 size={15} /></button></p>)}{!l.length && <p className="py-6 text-center text-sm text-ink-gray">Only "All" so far. "+ List" beside it saves what you filtered.</p>}</Modal>;
 }
 function AddView({ src, only, onClose, onMade }: { src: Source; only: Only[]; onClose: () => void; onMade: (id: string) => void }) {
   const s = useStore(), [name, setName] = useState(only.length ? sayOnly(src, only) : ''), [kind, setKind] = useState<MadePart['kind']>('list');
@@ -153,29 +165,6 @@ function Remind({ list, onClose }: { list: Own_; onClose: () => void }) {
     {!field ? <p className="text-sm text-ink-gray">This list has no date yet. Put one in under "Manage fields".</p> : <div className="space-y-3 text-sm font-medium text-ink-strong"><label className="block">Before which date<select value={f} onChange={(e) => setF(e.target.value)} className="field mt-1">{dates.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label><label className="block">How many days before<input type="number" min={0} value={days} onChange={(e) => setDays(Number(e.target.value))} className="field mt-1" /></label><label className="block">Who hears about it<select value={to} onChange={(e) => setTo(e.target.value as 'office')} className="field mt-1">{hasCustomer && <option value="customer">The customer, by text</option>}<option value="office">The office</option></select></label><label className="block">Words<textarea rows={3} value={text} placeholder={words} onChange={(e) => setText(e.target.value)} className="field mt-1 h-auto py-2" /></label></div>}
   </Modal>;
 }
-
-/** One line of a list, on its own page. */
-function RecordPage({ src, rec, list, onBack }: { src: Source; rec: Rec; list: Own_; onBack: () => void }) {
-  const s = useStore(), go = useGo(), who = s.contacts.find((c) => c.id === rec.contactId), created = list.rows.find((r) => r.id === rec.id)?.createdAt, links = src.fields.filter((f) => f.type === 'link' && rec.get(f.id));
-  return (
-    <div className="flex h-full min-h-0 flex-col bg-surface-sunken" data-tour="lists.record" data-id={rec.id}>
-      <div className="flex min-h-[57px] shrink-0 flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2">
-        <button onClick={onBack} aria-label={`Back to ${list.many}`} className="grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><ArrowLeft size={18} /></button>
-        <h1 className="text-base font-semibold text-ink">{titleOf(s, src, rec) || list.one}</h1><span className="rounded-md border border-line-strong bg-surface-sunken px-2 py-0.5 text-xs font-medium text-ink-strong">{list.one}</span>{created && <span className="text-xs text-ink-gray">added {relativeTime(created)}</span>}
-        <div className="ml-auto flex flex-wrap items-center gap-2"><OwnButtons on={src.id} id={rec.id} /><Button variant="secondary" onClick={() => { s.removeRow(list.id, rec.id); s.pushToast({ title: `${list.one} deleted`, variant: 'success' }); onBack(); }}><Trash2 size={15} />Delete</Button></div>
-      </div>
-      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <section aria-label="Details" className="rounded-lg border border-line bg-surface p-5 shadow-card"><h2 className="mb-4 text-base font-semibold text-ink">Details</h2><div className="grid gap-4 sm:grid-cols-2">{src.fields.map((f: ListField) => <Input key={f.id} f={f} value={rec.get(f.id)} onChange={(v) => src.set!(rec.id, f.id, v)} />)}</div></section>
-        <div className="space-y-4">
-          {who && <section aria-label="Customer" className="rounded-lg border border-line bg-surface p-5 shadow-card"><div className="flex items-center justify-between"><h2 className="text-base font-semibold text-ink">{fullName(who)}</h2><button onClick={() => go('/contacts', ['contact', who.id])} className="text-13 font-medium text-brand-link hover:underline">Open</button></div><p className="mt-1.5 text-sm text-ink-gray">{who.phone}{who.town ? ` · ${who.street}, ${who.town}` : ''}</p></section>}
-          {links.map((f) => { const to = source(s, f.of ?? ''), r = to?.rows.find((x) => x.id === rec.get(f.id)); return to && r && <section key={f.id} aria-label={f.name} className="rounded-lg border border-line bg-surface p-5 shadow-card"><div className="flex items-center justify-between"><h2 className="text-base font-semibold text-ink">{f.name}: {nameOf(s, to.id, r.id)}</h2><button onClick={() => go(to.own ? `${to.path}?row=${r.id}` : to.path, to.focus ? [to.focus, r.id] : undefined)} className="text-13 font-medium text-brand-link hover:underline">Open</button></div><p className="mt-1.5 text-sm text-ink-gray">{to.fields.slice(1, 5).map((x) => { const t = show(s, x, r.get(x.id)); return t && `${x.name}: ${t}`; }).filter(Boolean).join(' · ')}</p></section>; })}
-          <Own on={src.id} id={rec.id} buttons={false} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 
 /** A page of its own for a made part that shows one of our lists (the late invoices as a board). */
 export function OwnPage() {

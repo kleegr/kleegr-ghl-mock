@@ -1,9 +1,9 @@
 /** The whole demo inside node, without a browser: draws any page, runs any command on the real store. */
 import { build } from 'esbuild';
-import { mkdtempSync, existsSync, readdirSync } from 'node:fs';
+import { mkdtempSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 if (process.env.NEW) globalThis.kleegrNew = true;      // with the new Tasks and Help desk, see lib/page.mjs
 
@@ -40,5 +40,5 @@ module.exports = { ${Object.keys(more).map((k) => `${k.split(' as ').pop()}, `).
   });
   const mem = new Map(), keep = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
   Object.assign(globalThis, { kleegrWide: false, cancelAnimationFrame: clearTimeout, location: { pathname: '/', search: '', hash: '', href: 'http://localhost/', origin: 'http://localhost' }, CSS: { escape: (x) => x }, HTMLElement: class {}, document: { ...el(), body: el(), head: el(), documentElement: el(), createElement: el, createTextNode: el, createTreeWalker: () => ({ nextNode: () => null }), getElementById: () => null }, window: globalThis, localStorage: keep, sessionStorage: keep, innerWidth: 1692, innerHeight: 872, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} });
-  const m = await import(pathToFileURL(out).href); return m.default ?? m;
+  const m = await import(pathToFileURL(out).href); rmSync(dirname(out), { recursive: true, force: true }); /* 17 MB each time: they filled the disk */ return m.default ?? m;
 }

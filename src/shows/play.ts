@@ -23,7 +23,7 @@ export type Step = { say?: string; /** Isn't it there, it's left out: a page has
   /** He only says something. */
   | { talk: true });
 export interface Show {
-  key: string; /** "Send a broadcast": what he shows, as one reads it. */ title: string;
+  key: string; /** He only points: nothing new comes of it. */ only?: boolean; /** "Send a broadcast": what he shows, as one reads it. */ title: string;
   /** His words for it, after "how do I" or "show me how to". */ asks: RegExp;
   /** The steps for this business, with the names of his own people in them. */ steps: (w: Wishes) => Step[];
   /** What's true at the end, for the one who talks: "a text to 14 customers from Monsey stands there". */ did: (w: Wishes) => string;
@@ -33,7 +33,7 @@ export interface Wishes { who?: string; what?: string; when?: string; words?: st
 export interface Shown { ok: boolean; /** So far he came: "3 of 6". */ at: number; of: number; stopped: boolean; did: string; /** A button that isn't there, by its name. */ missing?: string }
 
 const S = useStore.getState, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const slow = () => (globalThis as { kleegrPace?: number }).kleegrPace ?? 1;
+const pace = () => (globalThis as { kleegrPace?: number }).kleegrPace ?? 1;
 let nav: { go: (path: string) => void; path: () => string } = { go: () => undefined, path: () => '' };
 /** Where he stopped: "go on" begins there. */
 let left: { steps: Step[]; at: number; title: string; keep: boolean; before: ReturnType<typeof picture>; visitor: unknown; did: string } | null = null;
@@ -51,12 +51,12 @@ const until = async <T,>(f: () => T | null | undefined, ms: number, going: () =>
 export const player = {
   use(n: typeof nav) { nav = n; },
   get left() { return left && left.visitor === S().visitor ? left : null; },
-  async play(steps: Step[], o: { title: string; did: string; keep: boolean; from?: number; before?: ReturnType<typeof picture>; signal?: AbortSignal }): Promise<Shown> {
+  async play(steps: Step[], o: { title: string; did: string; keep: boolean; /** An order, not a show: no waiting, no words. */ quick?: boolean; from?: number; before?: ReturnType<typeof picture>; signal?: AbortSignal }): Promise<Shown> {
     if (!o.from) { clears(); left = null; } const before = o.before ?? picture(S()), visitor = S().visitor, k = Speed.k; let stopped = false, at = o.from ?? 0, missing: string | undefined;
     let now = () => undefined as void; const over = new Promise<void>((r) => { now = r; }), or = (p: Promise<unknown>) => Promise.race([p, over]); /* he talks: nothing is waited for any more */
     const stop = () => { if (stopped) return; stopped = true; now(); Hand.halt(); }, going = () => !stopped && S().visitor === visitor && !o.signal?.aborted, off = stage.onStop(stop);
     const finger = (e: Event) => { if (e.isTrusted) stage.stop(); }; if (typeof document !== 'undefined') document.addEventListener('pointerdown', finger, true); o.signal?.addEventListener('abort', stop, { once: true });
-    const of = steps.length; Speed.k = k * 0.55 / Math.max(0.02, slow()); stage.begins(o.title, of, at);
+    const of = steps.length; const slow = () => (o.quick ? 0.15 : pace()); Speed.k = o.quick ? k * 1.6 : k * 0.55 / Math.max(0.02, slow()); stage.begins(o.title, of, at);
     try {
       for (; at < of && going(); at++) {
         const s = steps[at], say = s.say ?? ''; useStage.setState({ step: at + 1 }); let target: Target | undefined;
@@ -65,7 +65,7 @@ export const player = {
           const t = 'look' in s ? s.look : 'press' in s ? s.press : 'type' in s ? s.into : 'carry' in s ? s.carry : s.result, of_ = () => (typeof t === 'function' ? t() : t);
           const e = await until(() => { const y = of_(); return y && ('type' in s ? findField(y) ?? find(y) : find(y) ?? findField(y)); }, s.maybe ? 700 : 2600, going); if (!going()) break;
           if (!e) { if (s.maybe) continue; missing = name(t); break; } target = of_();
-          if ('press' in s && !(await until(() => { const y = find(of_()!); return y && !(y as HTMLButtonElement).disabled && y.getAttribute('aria-disabled') !== 'true' ? y : null; }, 900, going))) { if (!going()) break; if (s.maybe) continue; missing = name(t); break; } /* it stands there, and it's off: something before it is missing */
+          if ('press' in s && !(await until(() => { const y = find(of_()!); return y && !(y as HTMLButtonElement).disabled && !y.hasAttribute('disabled') && y.getAttribute('aria-disabled') !== 'true' ? y : null; }, 900, going))) { if (!going()) break; if (s.maybe) continue; missing = name(t); break; } /* it stands there, and it's off: something before it is missing */
         }
         const said = stage.says(say); await or(wait(120 * slow())); let ok = true;
         if ('go' in s) { await stay.walks?.(s.go); if (!going()) break; nav.go(s.go); await until(() => (nav.path().split('?')[0] === s.go.split('?')[0] ? true : null), 1500, going); stay.turns?.(); await or(wait(260 * slow())); }

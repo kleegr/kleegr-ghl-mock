@@ -7,6 +7,8 @@ import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { SumUp } from '@/components/shell/icons';
 import { useGo } from '@/components/shell/useGo';
+import { SumCard } from '@/modules/ai/SumCard';
+import { Related } from '@/modules/objects/Related';
 import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { cx, fullName, moneyCents } from '@/utils';
@@ -56,7 +58,6 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
     s.pushToast({ title: 'Opportunity updated', variant: 'success' });
     onClose();
   };
-  const line = deal && contact && `${fullName(contact)} asked about ${deal.name.replace(new RegExp(`^${fullName(contact)}[,\\s-]*`), '') || 'this'}. It stands at ${s.pipelines.find((p) => p.id === deal.pipelineId)?.stages.find((x) => x.id === deal.stageId)?.name}, for ${moneyCents(deal.monetaryValue)}, since ${dayYear(stepSince(deal))}. ${deal.status === 'won' ? 'It is won.' : deal.status === 'lost' ? 'It is lost.' : deal.nextFollowUpAt ? `Next step on ${dayYear(deal.nextFollowUpAt)}.` : 'No next step is set yet.'}`;
   const pick = (value: string, options: [string, string][], onPick: (v: string) => void, label: string, empty?: string) => (
     <Pick label={label} value={value} options={options} onPick={onPick} empty={empty} />
   );
@@ -68,7 +69,7 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
   return (
     <Window
       title={deal ? `Edit "${deal.name}"` : 'Add new opportunity'} line={deal ? 'Add and edit opportunity details, tasks, notes and appointments.' : 'Create new opportunity by filling in details and selecting a contact'} tour={deal ? 'opportunities.detail' : 'opportunities.create'} onClose={onClose}
-      side={deal && <span className="mt-3 flex flex-wrap justify-end gap-2">{deal.status === 'open' && <button data-tour="opportunities.markUrgent" aria-pressed={urgent} onClick={() => s.markUrgent([deal.id], !urgent)} className={cx('flex h-7 items-center gap-1.5 rounded border px-2.5 text-13 font-medium', urgent ? 'border-bad bg-bad text-white' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Flame size={14} className={urgent ? '' : 'text-bad'} />{urgent ? 'Urgent' : 'Mark as urgent'}</button>}<button onClick={() => setSum(!sum)} className="flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button></span>}
+      side={deal && <span className="mt-3 flex flex-wrap justify-end gap-2">{deal.status === 'open' && <button data-tour="opportunities.markUrgent" aria-pressed={urgent} onClick={() => s.markUrgent([deal.id], !urgent)} className={cx('flex h-7 items-center gap-1.5 rounded border px-2.5 text-13 font-medium', urgent ? 'border-bad bg-bad text-white' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Flame size={14} className={urgent ? '' : 'text-bad'} />{urgent ? 'Urgent' : 'Mark as urgent'}</button>}<button data-tour="opportunities.summarize" aria-pressed={sum} onClick={() => setSum(!sum)} className="flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button></span>}
       footer={<>
         {deal && <p className="hidden min-w-0 flex-1 pl-2 text-xs leading-[17px] text-ink-gray sm:block">Created by: <span className="text-brand-link">{deal.createdBy === 'By itself' ? 'Automation' : deal.createdBy}</span><br />Created on: {dayYear(deal.createdAt)}, {clock(deal.createdAt)} (EST)<br /><span className="flex items-center gap-1">Audit log: <button type="button" title="Copy" onClick={() => { void navigator.clipboard?.writeText(deal.id).catch(() => undefined); s.pushToast({ title: 'Copied', variant: 'success' }); }} className="flex items-center gap-1 text-brand-link">{deal.id.replace(/[^a-zA-Z0-9]/g, '').slice(-14)}<Copy size={12} /></button></span></p>}
         <span className="ml-auto flex gap-2">
@@ -78,13 +79,13 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
         </span>
       </>}
     >
-      {sum && line && <p className="mx-4 mt-3 rounded-lg border border-ai-line bg-ai-soft/60 p-3 text-sm text-ink">{line}</p>}
+      {sum && deal && contact && <SumCard contact={contact} deal={deal} title="Opportunity summary" className="mx-4 mt-3 max-h-[46%] shrink-0 overflow-y-auto" onClose={() => setSum(false)} />}
       <div className="flex min-h-0 flex-1 flex-col px-4 sm:flex-[0_1_626px] sm:flex-row">
         <nav aria-label="Parts of this opportunity" className="no-bar flex shrink-0 gap-1 overflow-x-auto py-3 sm:w-[212px] sm:flex-col sm:gap-0 sm:border-r sm:border-line sm:pr-5">
           {(deal ? PARTS : PARTS.slice(0, 1)).map(([k, label]) => <button key={k} onClick={() => setPart(k)} aria-current={part === k} className={cx('h-8 shrink-0 truncate rounded px-2 text-left text-xs', part === k ? 'bg-[#eff6ff] font-bold text-[#1e40af]' : 'text-ink-gray hover:bg-surface-sunken')}>{label}</button>)}
           <button onClick={onFields} className="mt-auto hidden items-center gap-2 px-1 text-13 font-medium text-brand-link sm:flex"><Settings size={15} />Manage fields</button>
         </nav>
-        {part !== 'details' && contact ? <div className="min-h-[320px] min-w-0 flex-1 overflow-hidden sm:ml-2">{part === 'documents' ? <Related contact={contact} /> : <RailPanel wide contact={contact} active={part as RailKey} />}</div> : (
+        {part !== 'details' && contact ? <div className="min-h-[320px] min-w-0 flex-1 overflow-hidden sm:ml-2">{part === 'documents' ? <Around contact={contact} deal={deal?.id} /> : <RailPanel wide contact={contact} active={part as RailKey} />}</div> : (
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-6 pr-1 sm:pl-4">
             <p className="sticky top-0 z-10 flex h-12 items-center gap-2 border-b border-line bg-surface text-base font-medium text-ink-gray">Contact details{contact && <button onClick={() => { onClose(); go('/contacts', ['contact', contact.id]); }} aria-label="Open the contact" title="Open the contact"><CircleUserRound size={17} /></button>}<label className="ml-auto flex cursor-pointer items-center gap-2 text-sm font-normal text-ink-strong"><input type="checkbox" className="tick" checked={hide} onChange={() => setHide(!hide)} />Hide empty fields</label></p>
             <div className="grid gap-x-2.5 gap-y-6 pt-3 sm:grid-cols-2">
@@ -116,7 +117,7 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
 }
 
 /** "Associated objects": the company this contact is with, and the papers. */
-function Related({ contact }: { contact: Contact }) {
+function Around({ contact, deal }: { contact: Contact; deal?: string }) {
   const s = useStore(), go = useGo(), [shut, setShut] = useState<string[]>([]), [adding, setAdding] = useState(false), firm = s.companies.find((c) => c.id === contact.companyId), papers = s.papers.filter((p) => p.contactId === contact.id);
   const part = (name: string, n: number, add: (() => void) | undefined, body: ReactNode) => { const on = !shut.includes(name); return <section className="mt-3 overflow-hidden rounded-lg border border-line"><p className="flex h-11 items-center gap-2 bg-surface-sunken px-3 text-sm font-medium text-ink"><button type="button" aria-expanded={on} onClick={() => setShut(on ? [...shut, name] : shut.filter((x) => x !== name))} className="flex flex-1 items-center gap-2 text-left"><ChevronDown size={16} className={cx('text-ink-gray transition-transform', !on && '-rotate-90')} />{name} ({n})</button>{add && <button type="button" onClick={add} className="flex h-8 items-center gap-1 px-1 text-13"><Plus size={14} />Add</button>}</p>{on && <div className="p-3">{body}</div>}</section>; };
   return (
@@ -125,5 +126,6 @@ function Related({ contact }: { contact: Contact }) {
         : firm ? <p className="flex items-center gap-2 text-sm text-ink"><button type="button" onClick={() => go('/contacts?tab=companies', ['company', firm.id])} className="min-w-0 flex-1 truncate text-left font-medium hover:text-brand">{firm.name}</button><button type="button" aria-label={`Take ${firm.name} off`} onClick={() => s.setContactCompany(contact.id, undefined)} className="text-ink-gray hover:text-bad"><X size={15} /></button></p>
         : <div className="py-6 text-center"><Boxes size={48} strokeWidth={1} className="mx-auto text-[#cdd5df]" /><p className="mt-2 text-sm font-medium text-ink">No Company associated</p><button type="button" onClick={() => setAdding(true)} className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-md bg-[#eff4ff] px-3.5 text-sm font-medium text-brand-link hover:bg-brand-soft"><Plus size={15} />Associate new Company</button></div>)}
       {part('Documents', papers.length, undefined, papers.length ? papers.map((p) => <button key={p.id} type="button" data-id={p.id} onClick={() => go('/payments?tab=documents', ['document', p.id])} className="flex h-9 w-full items-center gap-2 text-left text-sm text-ink hover:text-brand"><FileText size={15} className="text-ink-gray" /><span className="min-w-0 flex-1 truncate">{p.title}</span><span className="text-13 capitalize text-ink-gray">{p.status}</span></button>) : <p className="py-3 text-center text-sm text-ink-gray">No documents associated</p>)}
+      {deal && <div className="mt-3 overflow-hidden rounded-lg border border-line"><Related object="deals" id={deal} title="" skip={['contacts']} /></div>}
     </div>);
 }
