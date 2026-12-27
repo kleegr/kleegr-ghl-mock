@@ -89,4 +89,11 @@ export const MORE = [
   {"k": "2j.1", "trade": "healthcare", "said": "Remind him two hours before too", "do": "automation.make", "a": {"when": "2 hours before an appointment", "steps": "text: Hi {first}, see you at {when}."}},
   {"k": "2j.2", "trade": "healthcare", "said": "Only for new patients", "do": "automation.step", "a": {"do": "change", "words": "only for new patients"}},
   {"k": "2j.3", "trade": "healthcare", "said": "And the ones who missed once", "do": "automation.step", "a": {"do": "change", "words": "and the ones who missed one"}},
+  {"k": "3a.0", "trade": "construction", "said": "Tuesday calls", "do": "automation.make", "a": {"when": "a call comes in on Tuesday", "steps": "if it's my wife or the architect, let it ring; otherwise the phone AI picks up and says: Mendy is out measuring today, I can book you or take a message; tell me at the end of the day who called"}},
+  {"k": "3a.1", "trade": "construction", "said": "Wednesday too", "do": "automation.step", "a": {"do": "say", "words": "Wednesday too"}},
+  {"k": "3b.0", "trade": "construction", "said": "Tuesday calls write", "do": "automation.write", "a": {"name": "No calls Tuesday", "when": "A call comes in on Tuesday", "start": "ivr", "steps": [{"if": "It's my wife or the architect", "yes": [{"do": "ring", "who": "me"}], "no": [{"do": "phoneai", "words": "Mendy is out measuring today. I can book you or take a message."}, {"do": "tell", "who": "me", "words": "{name} called, here's what he wanted"}]}]}},
+  {"k": "3b.1", "trade": "construction", "said": "Wednesday too", "do": "automation.step", "a": {"do": "change", "words": "Wednesday too"}},
+  {"k": "3b.2", "trade": "construction", "said": "only new customers", "do": "automation.step", "a": {"do": "change", "words": "only for new customers"}},
+  {"k": "3c.0", "trade": "wholesale", "said": "write big orders", "do": "automation.write", "a": {"name": "Big orders", "when": "An order over 10,000 comes in", "start": "order.paid", "steps": [{"if": "It's over $10,000", "yes": [{"do": "tell", "who": "me", "words": "Big one from {name}"}], "no": []}, {"if": "nobody of us answered in 10 minutes", "yes": [{"do": "task", "who": "Rivky", "words": "Call {first}"}]}]}},
+  {"k": "3c.1", "trade": "wholesale", "said": "over 25,000", "do": "automation.step", "a": {"do": "change", "words": "over 25,000"}},
 ];

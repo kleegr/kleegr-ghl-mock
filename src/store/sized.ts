@@ -3,9 +3,11 @@
  * A man alone gets little, on purpose. A company with many jobs, places and roles gets the records it really has, all of them hanging together, and one sentence why.
  * `openSized({ does: 'construction', people: 60, jobs: 14, runs: 'spreadsheets', said: '...' })`, or the order "business.size". What it says about each part goes on in `parts`, in the order that fits what bothers him.
  */
-import type { DeepPart, Size } from '@/data/industries/kit';
+import type { DeepPart, Industry, Size } from '@/data/industries/kit';
 import type { DashboardConfig } from '@/modules/dashboard/dashboardData';
 import type { ID } from '@/types';
+import { tradeFrom } from '@/assistant/ready';
+import { industryOf } from '@/data/industries';
 import { nowIndustry, openIndustry } from './industry';
 import { useStore } from './useStore';
 
@@ -42,9 +44,21 @@ export function partsNow(said = ''): SizedPart[] {
   return l.map((p, i) => ({ p, i, at: hit(p) })).sort((a, b) => Number(b.at >= 0) - Number(a.at >= 0) || a.i - b.i).map(({ p, at }) => (at >= 0 ? { ...p, because: lines[at] } : p));
 }
 
+/** A factory, somebody who sells by the case, or trucks: that says more about a big one than the thing itself. Never for those who build, rent out, send people or see patients. */
+const HOW: [RegExp, NonNullable<Industry['how']>][] = [[/\b(?:factor(?:y|ies)|manufactur\w*|fabricat\w*|production line|we (?:make|produce) (?:.{3,40} )?for (?:stores|companies|brands|other))\b/i, 'makes'], [/\b(?:wholesal\w*|distribut(?:e|es|or|ors|ing|ion)|importers?|we import|i import|(?:sell|supply|sells) (?:it |them )?(?:.{3,30} )?to (?:stores|shops|supermarkets|restaurants|contractors))\b/i, 'cases'], [/\b(?:trucking|freight|logistics|haul\w*|(?:do|run|make) deliveries)\b/i, 'drives']], NOT = /^(?:construction|property-management|staffing|medical-dental|real-estate|mortgage|law-firm|accounting|insurance)$/;
+const howOf = (t: Told, key: string) => (NOT.test(key) || !t.does ? undefined : HOW.find(([r]) => r.test(`${t.does}. ${t.said ?? ''}`))?.[1]);
+
+/** "We have a factory that makes plastic bags": the bags are his thing, not the factory. Trucks go to those who drive, also when he said who they drive for. */
+const plainly = (w: string) => w.replace(/\b(?:have|own|run|got|we'?re|i'?m|it'?s)?\s*(?:a |an |the )?(?:big |small )?factory\b\s*(?:that|which|who|where we|and we)?\s*(?:makes?|making|produces?|producing|manufactures?|for|of)\s+/i, ' make ').replace(/\b(?:manufactures?|manufacturing|produces?|producing)\b/i, 'make').replace(/\s+/g, ' ').trim();
+const RIDES = /^own-(?:trucking|courier|moving|car-service|school-buses|ambulette|shipping-abroad)$/;
+function keyOf(t: Told, now?: Industry): { key: string; how?: Industry['how'] } {
+  if (!t.does) return { key: now?.key ?? '', how: now?.how }; const known = industryOf(t.does, ''); if (known) return { key: known.key, how: howOf(t, known.key) };
+  const does = plainly(t.does), first = tradeFrom(does).key, how = howOf(t, first), other = how === 'cases' && first === 'own-paper-goods' && !/paper|plates?|cups?|napkin|party|foil/i.test(does) ? does.replace(/\b(?:wholesal\w*|distribut\w*|import\w*|company|business)\b/gi, ' ').replace(/^\W*(?:we|i|we'?re|i'?m)\b\W*(?:an?\b)?/i, ' ').trim() : '', key = other ? tradeFrom(`I sell ${other}`).key : first; return how === 'drives' ? { key: RIDES.test(key) ? key : /truck|freight|haul|pallet|container/i.test(t.does) ? 'own-trucking' : 'own-courier' } : { key, how };
+}
+
 /** His Kleegr as big as he is. Nothing of the business before stays, only the name he gave. */
 export function openSized(t: Told): Sized | undefined {
-  const s = S(), size = sizeOf(t), now = nowIndustry(), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, x = openIndustry(t.does || now?.key || '', given, size, size === 'big' ? t.places : undefined);
+  const s = S(), size = sizeOf(t), now = nowIndustry(), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, { key, how } = keyOf(t, now), x = openIndustry(key, given, size, size === 'big' ? t.places : undefined, size === 'big' ? how : undefined);
   if (!x) { if (!now) return undefined; useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); /* made out of his own words a minute ago: it stands there, and only what he said about it is new */ return { size, why: 'Every job gets a name on it and stands on one board, so nobody has to ask where it is.', left: 'Everything else is there the day you need it, and until then it\'s not in your way.', parts: partsNow([t.said, t.runs, t.sees].filter(Boolean).join('. ')), label: now.label }; }
   if (x.deep) { bossPage(); useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); }
   const why = x.deep ? x.deep.why(t) : size === 'small' ? 'It\'s you and a few people, so it stays small: your customers, your day, your bills. Nothing you\'d never open.' : 'Every job gets a name on it and stands on one board, so nobody has to ask where it is.';

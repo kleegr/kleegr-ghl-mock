@@ -11,7 +11,7 @@ p.director.use({
   go: async (to) => { globalThis.go(to); await nap(PACE ? 400 : 20); }, point: async (t) => { points.push([D().stop, t]); return true; }, press: async () => true, type: async () => true, run: async () => ({ ok: true, did: '' }),
   say: async (l) => { said.push([D().stop, l]); await nap(PACE ? 1500 : 1); }, still: () => {}, voice: () => false, trade: () => trade, store: S, become: async () => {}, view: async () => {}, speed: () => {},
 });
-const fresh = async () => { p.director.fresh(); if (BIG) Object.assign(p.director.knows, { people: '60', team: 'sixty people', jobs: '14', places: '4', hurts: 'the changes get lost' }); await p.do(() => p.openIndustry(trade)); await p.wait(40); };
+const fresh = async () => { p.director.fresh(); if (process.env.SIZE === 'small') Object.assign(p.director.knows, { team: 'just me', people: '1', hurts: 'nobody picks up when I work' }); if (BIG) Object.assign(p.director.knows, { people: '60', team: 'sixty people', jobs: '14', places: '4', hurts: 'the changes get lost' }); await p.do(() => p.openIndustry(trade)); await p.wait(40); };
 const counts = () => { const s = S(); return { visits: s.appointments.length, deals: s.opportunities.length, bills: s.invoices.length, runs: s.runs.length }; };
 async function plays(n) {
   said = []; points = []; const was = counts(), r = await p.director.play('works', { pace: PACE }), l = p.director.keep.build.live; await nap(20); const now = counts(), first = S().contacts.find((x) => x.id === l.who)?.firstName;
