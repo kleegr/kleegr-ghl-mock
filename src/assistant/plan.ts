@@ -16,8 +16,7 @@ export type Kind = 'pipeline' | 'object' | 'automation' | 'calendar' | 'form' | 
 export interface Part {
   id: string; kind: Kind; /** Its name on the page: "Service calls". */ name: string; /** The columns, the fields, the steps, the kinds of visits, the questions: at most six, each one short line. */ words: string[];
   /** The thought the voice says while it's being built. */ say: string; /** His own words it answers, when he said some. */ because?: string;
-  /** The page it stands on, and what in the demo it is: whoever builds it can take that away before and bring it in piece by piece, with everything that's in it. */ page: string; from?: string;
-}
+  /** The page it stands on, and what in the demo it is: whoever builds it can take that away before and bring it in piece by piece, with everything that's in it. */ page: string; from?: string; /** Out of a big business of its own (data/industries/deep): it brings its own words for what it's worth. */ deep?: boolean }
 /** What he told so far. '' and none = he didn't say it. */
 export interface Facts { trade: string; label: string; name: string; /** "4", "just me" */ team: string; /** How his customers reach him: calls, WhatsApp, texts, email, walk in. */ reach: string[]; /** What bothers him, by its place, with his own words. */ hurts: { place: string; words: string }[]; /** What he wants to see. */ asked: string[]; /** How big his business is, by what he said: a small one gets three parts, a big one six (size.ts). */ size?: Size }
 
