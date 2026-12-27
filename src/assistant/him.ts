@@ -73,6 +73,8 @@ const needs = (w: string): string => bestOf().find((b) => (SAYS[b.key] ?? `Show 
 const bag = (w: string): string[] => w.toLowerCase().match(/[a-z]{3,}/g) ?? [], alike = (a: string, b: string) => { const x = bag(a), y = bag(b), n = x.filter((w) => y.includes(w)).length; return a.toLowerCase() === b.toLowerCase() || (n > 0 && n >= Math.min(x.length, y.length) && n > 1) || (n > 0 && x.length === 1 && y.length === 1); };
 const COST: Ask = { text: 'What does it cost?' };
 
+/** What runs his visit (agents/visit.ts), if it's there: it takes him.ts in its hand, so not the other way round. */ const visit = () => (globalThis as { klVisit1?: { builds(): Promise<void>; goes(): void } }).klVisit1;
+
 class Him {
   at: At = { is: 'rest', line: '', heard: '', note: '', why: '', aims: '', asks: FIRST }; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** What the page does when somebody wants the free demo. */ demo: () => void = () => undefined; log: (what: string, data?: unknown) => void = () => undefined;
   private t: Talk | null = null; private live: Line | null = null; private paper = new Paper(); private subs = new Set<(a: At) => void>(); private clock: ReturnType<typeof setInterval> | undefined;
@@ -274,7 +276,7 @@ class Him {
   /** One page for the three agents: what he told goes there, and the voice hears what's still open, once for every new thing. Nothing is guessed: "Hello" is no business. */
   private notes(w: string, team: string): void {
     const t = this.t!, b = ORDERS.test(w) ? undefined : t.lead?.hisTrade?.(w); if (!ORDERS.test(w) || b) noted(w, b?.key ?? '', team, this.log); else visitor.said('he', w);
-    const s = visitor.get(); if (s.held && ON.test(w)) { visitor.held(false); return; } if ((GO.test(w) || (onlyYes(w) && /\bbuild (?:it|that|this|yours)\b[^.?!]*\?/i.test(t.asked_()))) && (s.notes.does || t.memory.does) && /^(?:asks|talks|his)$/.test(s.step) && !s.pieces.some((x) => x.state === 'builds')) { this.log('he wants it built'); visitor.step('builds'); return; }
+    const s = visitor.get(); if (s.held && ON.test(w)) { visit()?.goes(); return; } if ((GO.test(w) || (onlyYes(w) && /\bbuild (?:it|that|this|yours)\b[^.?!]*\?/i.test(t.asked_()))) && (s.notes.does || t.memory.does) && /^(?:asks|talks|his)$/.test(s.step) && !s.pieces.some((x) => x.state === 'builds')) { this.log('he wants it built'); if (visit()) void visit()!.builds(); else visitor.step('builds'); return; }
   }
   /** It leads the talk once his business is known: what's known, and the one thing worth asking. It asks only behind an answer of his, never by itself. */
   private leads(): void { const t = this.t, s = useVisitor.getState(); if (!t?.line.on || t.line.paper || !/^(?:plays|asks|talks)$/.test(s.step) || !s.notes.does) return; const n = s.notes, l = openOnes(n), key = l.join(); if (key === this.openWas) return; this.openWas = key; const z = n.size;
