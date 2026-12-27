@@ -12,6 +12,7 @@ import { TutorialOverlay } from '@/components/tutorial/TutorialOverlay';
 import { HelpProvider } from '@/components/help';
 import { GlobalDialer } from './GlobalDialer';
 import { CallInside } from '@/people/CallWindow';
+import { Notice } from '@/channels/Notice';
 import { PartsLayer } from '@/parts/Layer';
 import { Changer } from '@/parts/Changer';
 import { OwnTop } from '@/parts/Own';
@@ -83,7 +84,7 @@ export function AppShell() {
       <Safe small name="tour"><TutorialOverlay /></Safe>
       <Safe small name="help"><HelpProvider /></Safe>
       <Safe small name="dialer"><GlobalDialer /></Safe>
-      {sys && <Safe small name="call"><CallInside /></Safe>}
+      {sys && <Safe small name="call"><CallInside /></Safe>}{sys && <Safe small name="notice"><Notice /></Safe>}
       {sys && <div ref={setLayer} className="sy-layer" {...{ [OPEN]: '' }} />}
     </div>{sys && <Safe small name="light"><Light /></Safe>}{sys && <Safe small name="words"><Words /></Safe>}</div></Home.Provider>
   </>);

@@ -25,7 +25,7 @@ export const where = (p: SocialPost): Channel | undefined => (['instagram', 'fac
 
 function goes(p: SocialPost) {
   done.add(p.id); const on = where(p); if (!on || Date.now() - last < 4e4) return; last = Date.now();
-  jobs.push(setTimeout(() => { const s = S(), now = s.posts.find((x) => x.id === p.id), c = now && writer(now); if (!now || !c || useCall.getState().call) return; s.hear(c.id, saw(now, c), { channel: on }); swoosh(); }, 14_000 * people.pace));
+  jobs.push(setTimeout(() => { const s = S(), now = s.posts.find((x) => x.id === p.id), c = now && writer(now); if (!now || !c || useCall.getState().call) return; const m = s.hear(c.id, saw(now, c), { channel: on }); swoosh(); if (!s.toasts.some((x) => x.wrote)) s.pushToast({ title: '', variant: 'info', wrote: { who: c.id, on: on as 'instagram' | 'facebook', words: m.body } }); }, 14_000 * people.pace));
 }
 export function startPosts(): () => void {
   S().posts.forEach((p) => isOut(p) && done.add(p.id)); let rev = S().demoRevision, visitor = S().visitor;
