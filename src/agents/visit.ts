@@ -1,12 +1,12 @@
 /**
- * THE VISIT ON THE ONE PAGE. Chaim, Dec 27, 1:05 PM: "The users should be able to interview Kleegr, rather than the opposite way around ... if that is needed, understand the user's headache. If we need to build something ... we should ask."
- * So he leads. Only one thing begins by itself, and it's his own word that begins it: the headache he names gets fixed at once ("yes, number 3": the headache first, then it opens up). Nobody there: the demo plays (src/acts/plays); somebody touches or talks, it's over in the same moment and Kleegr is his to ask and to press. Nothing else in here begins by itself, not one of the parts leads to the next:
- *   his business is known    the big Kleegr goes away, a small clean one stays (small.ts)
- *   he names a headache      what ends it gets built in the same moment, all the way, and it says that this was one piece (fixes)
- *   visit.builds()           he wants the rest, or all of it: his whole company opens up around it
- *   visit.shows()            his own demonstration, through the screens of his team. Only when he wants to see it
- *   visit.next()             what the button beside the line does and says right now, for the page
- *   visit.goes(), holds()    go on, stand still: at his first word or press everything stands still, and only his "go on" goes on
+ * THE VISIT ON THE ONE PAGE. He leads: he asks, and Kleegr answers and shows (Chaim, Dec 27, 1:05 PM). And beside that somebody plans a demonstration for just him (1:22 PM, demo/plan.ts): what Kleegr is, short, and then his own.
+ * This file runs that plan, scene after scene, on his real Kleegr and on the screens of his people, and lets him break in at any second.
+ *   his business is known    the big Kleegr goes away, his own small one stands there (small.ts), and when he says nothing more, the demonstration begins
+ *   he names a headache      it begins in the same moment, with that one
+ *   he asks in between       everything stands still, he gets his answer, and when he's quiet it goes on by itself; when what he said changes the plan, the new plan goes on
+ *   he presses               it's his. One press that opened nothing, and it goes on by itself; else only his [Go on]
+ *   "enough", "let me try"   it ends at once, and all of it is his (mine)
+ *   visit.builds()           begins, or goes on      visit.next()   what the button beside the line does and says right now, for the page
  */
 import type { ComponentType } from 'react';
 import { create } from 'zustand';
@@ -26,6 +26,8 @@ import { useStore } from '@/store/useStore';
 import { useVisitor, visitor, type Demo, type Hands, type Notes } from './index';
 import { start as builder } from './builder';
 import { Screens, start as shower } from './demo';
+import { forgets, lays, seen, type Shot } from './demo/plan';
+import { again as anew } from './demo/overview';
 import { play, show, type Case } from './demo/show';
 import { teamLine } from './demo/team';
 import { opens, whoIs } from './builder/opens';
@@ -42,9 +44,14 @@ export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room:
 const WAITS = 3;
 /** 1 = as at the show. A test makes it faster. */ export const pace = { k: 1 };
 
-/** He talked into the building, and nothing on the page moved for it (a question, one more thing about him): it goes on by itself when he has his answer (Chaim, Dec 27: "I obviously want him to talk while he's building"). His finger, or a page he asked for: only his "go on". */
-let held_ = { at: 0, page: '', did: 0 }, finger = -9999;
-const goesOn = (): boolean => { const v = visitor.get(), t = talk(), x = t?.times; if (!v.held || v.step !== 'builds' || !t || !x || finger > held_.at - 400 || here() !== held_.page || x.did > held_.did || x.busy || (v.asks && now() - held_.at < 9000 * pace.k)) return false; const paper = !!t.line.paper || !t.line.on, last = Math.max(x.he, x.you, held_.at); return now() - last > (paper ? 4600 : 1700) * pace.k && (paper || t.line.level() < 0.04); };
+/** It stands still because he talked or pressed. It goes on by itself when he has his answer and is quiet; when his finger opened something it's his, and only his "go on" goes on. */
+let held_ = { at: 0, page: '', did: 0 }, finger = -9999, taps = 0;
+const goesOn = (): boolean => {
+  const v = visitor.get(), t = talk(), x = t?.times; if (!v.held) return false; const paper = !t || !!t.line.paper || !t.line.on, moved = here() !== held_.page, last = Math.max(x?.he ?? 0, x?.you ?? 0, x?.did ?? 0, finger, held_.at), quiet = now() - last;
+  if (finger > held_.at - 400) return taps < 2 && !moved && !document.querySelector('[role=dialog]') && quiet > 5000 * pace.k;
+  if (x?.busy || (!paper && t!.line.level() > 0.04) || him.at.is === 'thinks' || him.at.is === 'hears') return false; const said = him.at.line, asks = !!v.asks || /\?["\u201d]?\s*$/.test(said);
+  return quiet > ((paper ? 1500 + takes(said) : 1700) + (asks ? 9000 : 0) + (moved || (x?.did ?? 0) > held_.did ? 3500 : 0)) * pace.k;
+};
 class Stopped extends Error { constructor() { super('stopped'); } }
 let ctl = new AbortController(), turn = 0, wakes: (() => void) | null = null;
 /** Over when it's over, or in the same moment when he talks. */
@@ -60,57 +67,70 @@ const hands = (signal: AbortSignal, again: boolean): Hands => ({
 async function tells(line: string, name: string, signal: AbortSignal, reads = brief(line)): Promise<void> {
   const t = talk(), voice = him.talks && !t?.line.paper; useVisit.setState({ line: voice ? name : reads }); if (voice) await or(him.tells(line, { act: 'build' }), signal); else await or(sleep(takes(reads) * pace.k), signal);
 }
-/** One thing after the other. `f` runs again from its beginning when it was cut in the middle. */
-async function through(my: number, name: string, say: string, f: (h: Hands) => Promise<string>, o: { /** His "go on" ends it, it isn't said again. */ once?: boolean; reads?: string } = {}): Promise<string | null> {
+/** He wants the next one. */ let skips = false;
+/** One thing after the other. `f` runs again from its beginning when it was cut in the middle. 'else': what he said meanwhile puts something else first. */
+async function through(my: number, name: string, say: string, f: (h: Hands) => Promise<string>, o: { /** His "go on" ends it, it isn't said again. */ once?: boolean; reads?: string; /** Does it still come now? */ still?: () => boolean } = {}): Promise<string | null> {
   for (let again = false; ; again = true) {
     ctl = new AbortController(); const s = ctl.signal, told = tells(say, name, s, o.reads); told.catch(() => undefined);
-    try { const did = await or(f(hands(s, again)), s); await told; await or(sleep(350 * pace.k), s); return did; } catch (e) {
+    try { const did = await or(f(hands(s, again)), s); if (did) { await told; await or(sleep(350 * pace.k), s); } return did; } catch (e) {
       if (my !== turn) return null; if (!(e instanceof Stopped) && !s.aborted) { console.warn('visit', name, e); return ''; }
-      useVisit.setState({ line: '' }); light.by(null); visitor.held(true); held_ = { at: now(), page: here(), did: talk()?.times.did ?? 0 }; await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false); if (o.once) return ''; /* a window he opened doesn't stand over what goes on */ for (let i = 0; i < 3 && document.querySelector('[role=dialog]'); i++) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(260); }
+      if (!skips) { useVisit.setState({ line: '' }); light.by(null); taps = finger > now() - 400 ? 1 : 0; visitor.held(true); held_ = { at: now(), page: here(), did: talk()?.times.did ?? 0 }; await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false); }
+      /* a window he opened doesn't stand over what goes on */ for (let i = 0; i < 3 && document.querySelector('[role=dialog]'); i++) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(260); }
+      if (skips) { skips = false; return 'skipped'; } if (o.once) return ''; if (o.still && !o.still()) return 'else';
     }
   }
 }
-async function plays(demo: Demo, my: number): Promise<void> {
-  visitor.step('demo'); for (const x of demo.scenes) { useVisit.setState({ scene: x.id }); if ((await through(my, demo.title, x.say, (h) => x.do(h), { once: x.id === 'yours' })) === null) return; } if (my !== turn) return;
+/** The first scene of the newest plan that he hasn't seen. */
+const comes = (only?: (id: string) => boolean): Shot | undefined => { const p = visitor.get().plan; return p ? ([...p.overview, ...p.scenes] as Shot[]).find((x) => !seen.has(x.id) && (!only || only(x.id))) : undefined; };
+/** What he sees: his real Kleegr, or the screens of his people when it happens there. */
+async function plays(my: number, only?: (id: string) => boolean): Promise<boolean> {
+  for (let x = comes(only); x; x = comes(only)) {
+    const its = x.id; x.sets?.(); useVisit.setState({ scene: its.split('.').pop() ?? '', aside: false }); visitor.step(x.who ? 'demo' : 'builds'); const did = await through(my, x.say, x.say, (h) => x!.do(h), { reads: x.say, still: () => comes(only)?.id === its }); if (did === null) return false; if (did !== 'else') seen.add(its);
+  } return my === turn;
 }
 /** His business in his own words: "I have a construction company with 40 workers" > "A construction company with 40 workers." */
 export function mine(n: Notes): string {
   let w = n.does.replace(/, sells .*$/i, '') /* what he sells came as an answer (assistant/notes.ts), he didn't say it in this sentence */.replace(/\u2019/g, "'").replace(/\s+/g, ' ').trim().replace(/^(?:(?:hi|hello|hey|yes|yeah|so|well|ok(?:ay)?|um+|uh+)\b[\s,.!]*)+/i, ''); if (w.length > 78) w = w.slice(0, 78).replace(/[,.;]?\s+\S*$/, '').replace(/[,.;]?\s+(?:and|or|with|but|so|we|i|the|a|in|of|for|to)$/i, '');
   w = w.replace(/^(?:i|we)(?:'m| am| are|'re)?(?: (?:have|own|run|got|do|sell|make|work|work in|in|a part of))+(?= )\s*/i, '').replace(/^(?:i|we)(?:'m| am| are|'re)\s+/i, '').replace(/^(?:i|we)\b/i, 'You').replace(/^it's\s+/i, '').replace(/\b(?:my|our)\b/gi, 'your').replace(/\b(?:we|I)\b/g, 'you').replace(/[\s.!,;]+$/, ''); return w ? `${w[0].toUpperCase()}${w.slice(1)}.` : '';
 }
-/** His point 2 of Dec 27, 9:02 AM ("He should explain everything, how Kleegr works"): one plain sentence, before anything gets built, and one of his customers opens with all of it on one page. */
-const WORKS = 'This is how Kleegr works: everything about a customer is in one place, and it does the rest by itself.', WORKS_READ = 'Every customer on one page. The rest runs by itself.';
-async function shows(h: Hands): Promise<string> {
-  const s = useStore.getState(), n = (id: string) => Math.min(3, s.conversations.find((c) => c.contactId === id)?.messageIds.length ?? 0) + (s.opportunities.some((o) => o.contactId === id) ? 2 : 0) + (s.appointments.some((a) => a.contactId === id) ? 2 : 0) + (s.invoices.some((v) => v.contactId === id) ? 1 : 0), c = [...s.contacts].map((x) => ({ x, n: n(x.id) })).sort((a, b) => b.n - a.n)[0]?.x;
-  if (c) await h.run('contact.open', { who: `${c.firstName} ${c.lastName}`.trim() }); return 'told';
-}
 /** Runs right now, by this file. */ let on = false;
 /** When it began or went on. His "Yes, build it" and his "go on" are what started it: they don't stop it again. */ let began = -9999; const GRACE = 1200;
+/** It's over: his. */
+const over = (line: string, my: number): void => { on = false; told = aches(); if (visitor.get().step === 'demo') nav.go('/'); /* he comes from the screens of his people: his own first page */ visitor.step('his'); void later(); ends(line, my); };
 /** What stands in the line when something is through, for a while. */
 const ends = (line: string, my: number, ms = 14_000): void => { light.by(null); useVisit.setState({ scene: '', line }); setTimeout(() => { if (my === turn && useVisit.getState().line === line) useVisit.setState({ line: '' }); }, ms); };
-/** The headaches he named that were there when something was built last. A new one gets fixed at once, an old one waits until he wants the rest. */ let knew = new Set<string>(), soon: ReturnType<typeof setTimeout> | undefined;
-const fresh = () => { const v = visitor.get(); return on || (v.step !== 'talks' && v.step !== 'his') || useFrame.getState().signs ? undefined : waits().filter((x) => x.first && x.way === 'in' && !knew.has(x.id)).sort((a, b) => a.first! - b.first!)[0]; };
-const fixes = (): void => { if (soon || !fresh()) return; soon = setTimeout(() => { soon = undefined; const p = fresh(); if (p) { visitor.asks(''); void visit.builds([p.id], true); } }, 700 * pace.k); };
-/** Pieces that wait: the ones that end his headache, the ones he said yes to just now, or all of them. */
+/** Pieces that wait: what he said yes to just now. */
 const waits = () => visitor.get().pieces.filter((x) => x.state === 'waits');
+/** All of his company is in: what the builder thought of and nobody showed him piece by piece stands there now too, without a word. */
+async function sets(): Promise<void> {
+  const quiet: Hands = { signal: new AbortController().signal, again: true, notes: visitor.get().notes, go: async () => undefined, point: async () => true, wait: async () => undefined, run: async (name, args) => { const t = talk(); if (!t) return { ok: false, did: '' }; const r = await t.work.run(name, args, new AbortController().signal); return { ok: r.ok, did: r.did || r.say }; } };
+  for (const p of waits()) { if (p.way === 'out' && p.id !== 'less') continue; if (p.id === 'less') { visitor.state(p.id, 'stands', 'Only what you need is in your menu.'); continue; } if (/^(?:pipeline|object|automation|form):/.test(p.id)) small.shows(p.id.split(':')[1]); else if (!/^(?:inbox|agent|bill|calendar|form|sees|report)$/.test(p.id)) { const did = await p.do(quiet).catch(() => ''); visitor.state(p.id, did ? 'stands' : 'failed', did); if (!did) continue; } (p.menu ?? [p.page]).forEach(small.add); visitor.state(p.id, 'stands', `${p.name} is in.`); }
+}
+/** So many headaches he had told when it began or ended last: one more, and it begins again with that one. */ let told = 0, soon: ReturnType<typeof setTimeout> | undefined;
+const aches = () => { const v = visitor.get(); return v.notes.hurts.length; };
+const fixes = (): void => { const v = visitor.get(); if (soon || on || aches() <= told || (v.step !== 'talks' && v.step !== 'his') || useFrame.getState().signs) return; soon = setTimeout(() => { soon = undefined; const w = visitor.get(); if (on || aches() <= told || (w.step !== 'talks' && w.step !== 'his')) return; visitor.asks(''); void visit.builds(); }, 700 * pace.k); };
+/** He told his business and says nothing more: then it begins by itself. As long as a question to him is open it waits longer. */
+const begins_ = (): void => { const v = visitor.get(), t = talk(), x = t?.times; if (on || v.step !== 'talks' || !whoIs(v.notes) || useFrame.getState().signs || x?.busy || him.at.is === 'thinks' || him.at.is === 'hears' || him.at.is === 'talks') return; const paper = !t || !!t.line.paper || !t.line.on, asks = !!v.asks || /\?["\u201d]?\s*$/.test(him.at.line), quiet = now() - Math.max(x?.he ?? 0, x?.you ?? 0, x?.did ?? 0, finger, since); if (quiet > ((asks ? 13_000 : 5000) + (paper ? takes(him.at.line) : 0)) * pace.k) void visit.builds(); };
+/** His business is known since then. */ let since = -9999;
+/** "Enough", "let me try it myself": it's his. "Next", "skip that": the next scene. Written and spoken end up in the notes (visitor.said). */
+const ENOUGH = /^\W*(?:(?:ok(?:ay)?|no|please|thanks?|thank you|wow|nice|good|great|so|now|alright|that'?s)[, .!]+)*(?:(?:that'?s )?enough|stop(?: it| this| that| the (?:demo|show))?|(?:can i|let me|i want to|i'?d like to|i wanna|may i) (?:try|play|touch|do|see|look)(?: (?:with )?(?:it|this|that|around|around myself|myself|for myself|by myself|on my own|alone))*|(?:it'?s )?my turn|i got it|i get it|i(?:'ve| have) seen enough|i saw enough)(?: (?:now|please|thanks|thank you|already|myself))*\W*$/i, NEXT = /^\W*(?:(?:ok(?:ay)?|yes|yeah|please|good|nice|i know(?: that)?)[, .!]+)*(?:next(?: (?:one|thing))?|skip(?: (?:it|this|that|ahead))?|faster|move on|something else)(?: please)?\W*$/i;
+const steers = (w_: string): void => { const w = w_.replace(/[\u2018\u2019]/g, "'"); if (!on) return; if (ENOUGH.test(w)) visit.mine(); else if (NEXT.test(w)) visit.skips(); };
 export const visit = {
-  /** He wants it built. `only`: these pieces (he said yes to one more thing). Else his headache first, alone; and when that one stands, or he named none, all of his company. */
-  async builds(only?: string[], /** His headache, named just now: that one alone, all the way. */ ache = false): Promise<void> {
-    if (on) { visit.goes(); return; } on = true; began = performance.now(); const my = ++turn, v = visitor.get(), more = v.step === 'his', fix = only || v.whole || v.pieces.some((x) => x.first && x.state === 'stands') ? [] : waits().filter((x) => x.first).sort((a, b) => a.first! - b.first!).slice(0, 1), alone = ache || fix.length > 0, mine = (id: string) => (only ?? fix.map((x) => x.id)).includes(id); visitor.step('builds'); knew = new Set(v.pieces.filter((x) => x.first).map((x) => x.id));
-    if (!alone && !only && !v.whole && (await through(my, 'How Kleegr works', WORKS, shows, { once: true, reads: WORKS_READ })) === null) return;
-    for (;;) {
-      const p = waits().find((x) => (alone || only ? mine(x.id) : true)); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') (p.menu ?? [p.page]).forEach(small.add); const did = await through(my, p.name, p.say, (h) => p.do(h), { reads: p.reads }); if (did === null) return; if (p.way === 'out') (p.menu ?? [p.page]).forEach(small.out); visitor.state(p.id, did ? 'stands' : 'failed', did);
-    }
-    if (my !== turn) return; on = false; if (!alone && !only) visitor.whole(); visitor.step('his'); if (!alone && !only) nav.go('/'); /* all of it, on his own first page */ void later(); ends(alone ? 'Fixed. That\u2019s one piece of your company.' : more && v.whole ? 'Done. What else do you want to know?' : 'This is your company. Ask me anything.', my);
+  /** It begins, or it goes on. `only`: these pieces, he said yes to one more thing. */
+  async builds(only?: string[]): Promise<void> {
+    if (on) { visit.goes(); return; } on = true; clearTimeout(soon); soon = undefined; began = performance.now(); const my = ++turn; told = aches(); if (!only) { lays(); if (!comes()) only = waits().map((x) => x.id); }
+    if (only) { visitor.step('builds'); for (;;) { const p = waits().find((x) => only.includes(x.id)); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') (p.menu ?? [p.page]).forEach(small.add); const did = await through(my, p.name, p.say, (h) => p.do(h), { reads: p.reads }); if (did === null) return; if (p.way === 'out') (p.menu ?? [p.page]).forEach(small.out); visitor.state(p.id, did ? 'stands' : 'failed', did); } if (my !== turn) return; over('Done. What else do you want to know?', my); return; }
+    if (!visitor.get().whole && !seen.size) small.only(['/']); if (!(await plays(my))) return; await sets(); if (my !== turn) return; visitor.whole(); over('It\u2019s all yours. Touch it, or ask me anything.', my);
   },
-  /** His own demonstration: one of his customers goes through his team. */
-  async shows(): Promise<void> {
-    const d = visitor.get().demo; if (on || !d || !parts.Screens) return; on = true; began = performance.now(); const my = ++turn; await plays(d, my); if (my !== turn) return; if (!useVisit.getState().aside) nav.go('/'); /* his own first page, and not the last page that was built */ on = false; visitor.step('his'); void later(); ends('It\u2019s all yours. Ask me anything.', my);
-  },
-  /** The one thing he may want next, beside the line: nothing of it begins by itself. */
-  next(v: Pick<ReturnType<typeof visitor.get>, 'step' | 'whole' | 'pieces' | 'demo'>, seen: boolean): { name: string; does(): void } | null {
-    const w = v.pieces.some((x) => x.state === 'waits'); if (v.step === 'talks' && w) return { name: v.pieces.some((x) => x.first && x.state === 'waits') ? 'Fix it for me' : 'Build mine', does: () => void visit.builds() };
-    if (v.step !== 'his') return null; if (!v.whole && w) return { name: 'Show me the rest', does: () => void visit.builds() }; return v.demo && parts.Screens && !seen ? { name: 'Watch my team use it', does: () => void visit.shows() } : null;
+  /** The rest of it, when he had enough before. */
+  async shows(): Promise<void> { await visit.builds(); },
+  /** He had enough of watching: at once it's his, with all of his company in it. */
+  mine(): void { if (!on) return; const my = ++turn; ctl.abort(); const f = wakes; wakes = null; f?.(); Hand.halt(); useVisit.setState({ aside: false }); void sets().then(() => { if (my === turn) visitor.whole(); }); over('It\u2019s yours. Touch anything.', my); },
+  /** The next scene, please. */
+  skips(): void { if (!on) return; skips = true; began = performance.now(); if (visitor.get().held) visit.goes(); else ctl.abort(); },
+  /** The one thing he may want next, beside the line. */
+  next(v: Pick<ReturnType<typeof visitor.get>, 'step' | 'whole' | 'pieces' | 'demo'>, _seen: boolean): { name: string; does(): void } | null {
+    if (v.step === 'talks') return { name: 'Show me', does: () => void visit.builds() }; return v.step === 'his' && comes() ? { name: seen.size ? 'Show me the rest' : 'Show me', does: () => void visit.builds() } : null;
   },
   /** He talks, or he presses: it stands still. */
   holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && t && !t.line.paper && performance.now() - t.times.he > 600) t.breaks(); /* he talks: then the voice stops by itself */ } },
@@ -122,18 +142,18 @@ export const visit = {
     void (async () => { if ((await through(my, d.title, teamLine(), (h) => last.do(h), { once: true })) === null || my !== turn) return; on = false; visitor.step('his'); void later(); ends('It\u2019s all yours. Ask me anything.', my, 9000); })(); return true;
   },
   /** Somebody new, or he wants none of it. */
-  ends(): void { turn++; on = false; clearTimeout(soon); soon = undefined; knew = new Set(); ctl.abort(); visit.goes(); light.by(null); useVisit.setState({ line: '', scene: '', aside: false }); },
+  ends(): void { turn++; on = false; clearTimeout(soon); soon = undefined; told = 0; ctl.abort(); visit.goes(); light.by(null); forgets(); anew(); skips = false; since = -9999; useVisit.setState({ line: '', scene: '', aside: false }); },
 };
 
 /** Kleegr stands there, always. Only while he signs up, or in his own demonstration, something else stands in its place. */
 const glass = () => { const v = useFrame.getState().signs || (visitor.get().step === 'demo' && parts.Screens && !useVisit.getState().aside) ? 'own' : 'kleegr'; if (useView.getState().v !== v) useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v === 'own'); };
 /** His business is known: only what he needs stays. */
 function known(n: Notes): void {
-  if (!whoIs(n)) return; opens(n); /* his trade as big as he said (builder/opens.ts) */ const s = visitor.get().step; if (s === 'plays' || s === 'asks') visitor.step('talks'); if (!useSmall.getState().lines) { small.only([...FIRST, '/opportunities']); /* wherever the playing stopped or he looked: it begins on his own dashboard */ nav.go('/'); }
+  if (!whoIs(n)) return; opens(n); /* his trade as big as he said (builder/opens.ts) */ const s = visitor.get().step; if (s === 'plays' || s === 'asks') { since = now(); visitor.step('talks'); } if (!useSmall.getState().lines) { small.only([...FIRST, '/opportunities']); /* wherever the playing stopped or he looked: it begins on his own dashboard */ nav.go('/'); }
   /* nobody hears it: then it stands there, in his words */ if (visitor.get().step === 'talks' && (!him.talks || !!talk()?.line.paper || !talk()?.line.on)) { const w = mine(n); useVisit.setState({ line: w }); /* that it might look complicated, and what's missing: the talk says it (him.ts) */ }
 }
 /** "Yes" to one more thing when his stands already: it's built at once. */
-async function later(): Promise<void> { for (let i = 0; i < 40 && visitor.get().step === 'his'; i++) { const { whole, notes } = visitor.get(), l = waits().filter((x) => whole || notes.yes.includes(x.id) || x.id.startsWith('out:')); if (l.length) { void visit.builds(l.map((x) => x.id)); return; } await sleep(100); } }
+async function later(): Promise<void> { for (let i = 0; i < 40 && visitor.get().step === 'his'; i++) { const { whole, notes } = visitor.get(), l = waits().filter((x) => (whole && x.id !== 'less') || notes.yes.includes(x.id) || x.id.startsWith('out:')); if (l.length) { void visit.builds(l.map((x) => x.id)); return; } await sleep(100); } }
 
 export function runs(): () => void {
   glass(); Alone.shows = () => on && !visitor.get().held; /* it's being built, or his demonstration plays: he looks */ stays.is = () => !!whoIs(visitor.get().notes); if (parts.plays) director.add(parts.plays); director.follows = false; director.use({
@@ -141,18 +161,18 @@ export function runs(): () => void {
   });
   let t: ReturnType<typeof setTimeout> | undefined; const act = parts.plays?.id, begins = () => { clearTimeout(t); if (act) t = setTimeout(() => { if (useAlone.getState().mode === 'empty' && useDirector.getState().state === 'off') void director.play(act); }, WAITS * 1000); }, ends = () => { clearTimeout(t); director.leave(); };
   const mode = (m: string) => { if (m === 'empty') { visit.ends(); visitor.fresh(); small.gone(); director.fresh(); near.rest(); begins(); } else { ends(); if (visitor.get().step === 'plays') visitor.step('asks'); } };
-  let heard = talk()?.times.he ?? 0, did = talk()?.times.did ?? 0, page = here(), kit = useStore.getState().plan.kit; const listens = setInterval(() => { const x = talk()?.times.he ?? 0; if (x > heard) { heard = x; if (x > began + GRACE) visit.holds(); } if (goesOn()) visit.goes();
+  let heard = talk()?.times.he ?? 0, did = talk()?.times.did ?? 0, page = here(), kit = useStore.getState().plan.kit; const listens = setInterval(() => { const x = talk()?.times.he ?? 0; if (x > heard) { heard = x; if (x > began + GRACE) visit.holds(); } if (goesOn()) visit.goes(); begins_();
     /* he asked for something of his Kleegr in the middle of his demonstration: it's shown, and not only said */ const v = visitor.get(), d = talk()?.times.did ?? 0; if (v.step !== 'demo' || !v.held) { did = d; page = here(); if (useVisit.getState().aside && !(v.step === 'demo' && v.held)) { useVisit.setState({ aside: false }); glass(); } } else if (!useVisit.getState().aside && (d > did || here() !== page)) { useVisit.setState({ aside: true }); glass(); } }, 120);
-  const down = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell],[role=dialog],.q-demo')) { finger = now(); visit.holds(); } }; document.addEventListener('pointerdown', down, true);
+  const down = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell],[role=dialog],.q-demo')) { finger = now(); taps++; visit.holds(); } }; document.addEventListener('pointerdown', down, true);
   const offs = [
     useFrame.subscribe((s, o) => { if (s.signs !== o.signs) glass(); }), useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode); }), see.on((e) => { if (e.is === 'came') ends(); }), him.on((a) => { if (a.is !== 'rest' && useDirector.getState().act) ends(); }),
-    useVisitor.subscribe((s, o) => { if (s.step !== o.step) glass(); if (s.rev !== o.rev) { if (s.rev) known(s.notes); else small.gone(); } /* the voice says it by the notes: build it, go on */ if (s.step === 'builds' && o.step !== 'builds' && !on) void visit.builds(); if (o.held && !s.held) visit.goes(); if (s.pieces !== o.pieces || s.step !== o.step || s.asks !== o.asks) fixes(); if (s.step === 'his' && s.rev !== o.rev && (s.notes.yes.length > o.notes.yes.length || s.notes.no.length > o.notes.no.length)) void later(); }),
+    useVisitor.subscribe((s, o) => { if (s.step !== o.step) glass(); if (s.rev !== o.rev) { if (s.rev) known(s.notes); else small.gone(); } /* the voice says it by the notes: build it, go on */ if (s.step === 'builds' && o.step !== 'builds' && !on) void visit.builds(); if (o.held && !s.held) visit.goes(); if (s.rev !== o.rev || s.step !== o.step || s.asks !== o.asks) fixes(); if (s.notes.said !== o.notes.said) { const w = s.notes.said.at(-1); if (w?.who === 'he') steers(w.text); } if (s.step === 'his' && s.rev !== o.rev && (s.notes.yes.length > o.notes.yes.length || s.notes.no.length > o.notes.no.length)) void later(); }),
     // his Kleegr became his own by another way (the voice's own command): the notes say it too
     useStore.subscribe((s) => { if (s.plan.kit === kit) return; kit = s.plan.kit; const x = nowIndustry(); if (x && visitor.get().notes.trade !== x.key && !useDirector.getState().act /* the demo for nobody may be any business */) setTimeout(() => { const n = visitor.get().notes; if (n.trade !== x.key) visitor.note({ trade: x.key, does: n.does || x.label }); }, 1200) /* his own words come first (assistant/notes.ts) */; }),
     ...parts.starts.map((f) => f()),
   ];
   // a thing on the page is marked only while the AI does something there, never because of his own finger
-  near.may = () => { const x = talk()?.times; return visitor.get().step === 'builds' || (!!x && (x.busy || now() - x.did < 3500)); };
+  near.may = () => { const x = talk()?.times, v = visitor.get(); if (on && useVisit.getState().scene && !v.held) return false; /* the scenes light up what they mean themselves (demo/stage.ts) */ return v.step === 'builds' || (!!x && (x.busy || now() - x.did < 3500)); };
   if (useAlone.getState().mode === 'empty') mode('empty');
   return () => { offs.forEach((f) => f()); clearInterval(listens); document.removeEventListener('pointerdown', down, true); visit.ends(); ends(); near.may = () => true; document.documentElement.classList?.remove('kl-in'); };
 }
