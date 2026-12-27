@@ -31,7 +31,7 @@ export interface PlanRule {
   show?: Show;
 }
 export type PlanStep = Omit<Partial<Step>, 'then' | 'yes' | 'no'> & { kind: Step['kind']; then?: (string | PlanStep)[]; /** For "if": what happens each way. */ yes?: (string | PlanStep)[]; no?: (string | PlanStep)[] };
-export interface PlanStaff { name: string; title: string; field?: boolean }
+export interface PlanStaff { name: string; title: string; field?: boolean; /** What he may open. Nothing said: no money for who goes out, everything for the office. */ sees?: 'all' | 'own' | 'no-money' }
 export interface PlanDeal { what: string; amount: number; /** 1 = the first step of the board. */ step?: number }
 export interface PlanList { one: string; many: string; icon?: string; fields: { name: string; type?: FieldType; options?: string[] }[]; rows: (string | number | boolean)[][] }
 
@@ -66,6 +66,10 @@ export interface BusinessPlan {
   asks?: string;
   /** One of the ready trades in data/industries: its own people, boards, papers and calls go over what's made here. */
   kit?: string;
+  /** How big he is, when his trade stands there in that size (industries/deep). */
+  size?: import('./industries/kit').Size;
+  /** The numbers he said about his business: people, places, jobs at once. */
+  told?: { people?: number; places?: number; jobs?: number };
   /** What the marketing pages say in this trade. Without it, made out of the services. */
   office?: OfficeWords;
   /** What he put on his WhatsApp Status, the newest first. */
@@ -220,7 +224,7 @@ export function completePlan(p: Partial<BusinessPlan> & { board?: Partial<Busine
     lists: p.lists ?? [],
     tickets: p.tickets?.length ? p.tickets : ['Paid twice by mistake', 'Wrong name on the bill', `Not happy with ${n(1)}`, `When is my ${one} ready?`, 'Needs a copy of the receipt', 'Wants to change the day'],
     projects: p.projects?.length ? p.projects : [`More ${many} for the summer`, 'New website', 'Second location'],
-    ...(p.kit ? { kit: p.kit } : {}), ...(p.office ? { office: p.office } : {}), ...(p.statuses ? { statuses: p.statuses } : {}), ...(p.signUp ? { signUp: p.signUp } : {}), ...(p.asks ? { asks: p.asks } : {}), ...(p.people ? { people: p.people } : {}), ...(p.askBack ? { askBack: p.askBack } : {}),
+    ...(p.kit ? { kit: p.kit } : {}), ...(p.size ? { size: p.size } : {}), ...(p.told ? { told: p.told } : {}), ...(p.office ? { office: p.office } : {}), ...(p.statuses ? { statuses: p.statuses } : {}), ...(p.signUp ? { signUp: p.signUp } : {}), ...(p.asks ? { asks: p.asks } : {}), ...(p.people ? { people: p.people } : {}), ...(p.askBack ? { askBack: p.askBack } : {}),
   };
 }
 
