@@ -31,7 +31,7 @@ export const TRIGGERS: { kind: TriggerKind; label: string; group: string; says: 
   { kind: 'invoice.sent', label: 'Invoice sent', group: 'Money', says: /(send|sent|gets?).*(invoice|bill)|(invoice|bill).*(sent|goes out)/i },
   { kind: 'review.received', label: 'Review received', group: 'Reviews', says: /review|stars?\b/i },
   { kind: 'form.submitted', label: 'Form sent in', group: 'Website', says: /form|website|site|signs? up|fills?/i },
-  { kind: 'deal.still', label: 'Deal stands still', group: 'Deals', says: /(sits|stands|stuck|still|nothing happens|doesn'?t move|quiet) ?(too long|for)?|no movement|cold/i },
+  { kind: 'deal.still', label: 'Deal stands still', group: 'Deals', says: /^(?!.*\btag).*(sits|stands|stuck|still|nothing happens|doesn'?t move|quiet) ?(too long|for)?|no movement|cold/i },
   { kind: 'deal.won', label: 'Deal won', group: 'Deals', says: /won|says? yes|said yes|closes?\b/i },
   { kind: 'deal.lost', label: 'Deal lost', group: 'Deals', says: /lost|says? no|said no/i },
   { kind: 'deal.stage', label: 'Deal moved to a step', group: 'Deals', says: /moves? to|gets? to|reaches|step|stage|column/i },

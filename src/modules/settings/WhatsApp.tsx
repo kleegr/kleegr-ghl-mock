@@ -34,7 +34,7 @@ function Another({ onClose }: { onClose: () => void }) {
   const save = () => { s.addNumber(`WhatsApp, ${name.trim() || 'second number'}`); onClose(); };
   return (
     <Modal open onClose={onClose} title="Add a number" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={save}>Connect</Button></>}>
-      <Line label="What it's for" hint="$19 a month"><input autoFocus className={BOX} value={name} placeholder="Second office" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} /></Line>
+      <Line label="What it's for" hint="$29 a month"><input autoFocus className={BOX} value={name} placeholder="Second office" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} /></Line>
     </Modal>
   );
 }

@@ -9,7 +9,7 @@ import { made } from '../../build/kit';
 import { Rows, type Ctx } from '../../build/show';
 
 /** What stands in a new one: two lines and a form. */
-export const popStart = (title = 'Before you go', text = 'Leave your number, and we call you back today.'): Row[] => { const s = useStore.getState(); return [newRow(1, [{ ...made('head', s), text: title, size: 28, align: 'center' }, { ...made('text', s), text, align: 'center' }, made('form', s)], { pad: 26 })]; };
+export const popStart = (title = 'Before you go', text = 'Leave your number, and we call you back today.'): Row[] => { const s = useStore.getState(); return [newRow(1, [{ ...made('head', s), text: title, size: 28, align: 'center' }, { ...made('text', s), text, align: 'center' }, { ...made('form', s), of: [...s.forms].sort((a, b) => a.fields.length - b.fields.length)[0]?.id }], { pad: 26 })]; };
 
 /** `box`: what scrolls. Comes once for every time the page is opened. `now`: somebody wants to see it, it's there at once. */
 export function usePopup(page: SitePage | undefined, box: React.RefObject<HTMLElement>, now = false) {

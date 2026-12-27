@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useGo } from './useGo';
 import { Clock, Compass, Copy, ExternalLink, LayoutGrid, Search, Shapes, X } from 'lucide-react';
 import { MicButton } from '@/modules/ai/AskAdd';
@@ -7,6 +8,8 @@ import { Avatar } from '@/components/ui/primitives';
 import { cx, fullName } from '@/utils';
 import { visibleGroups, visiblePages } from './nav';
 
+/** What the AI looks for: it opens with that word in it. */
+export const looksFor = { word: '' };
 const LOOKS = ['Contacts', 'Opportunities', 'Appointments', 'Tasks', 'Pages'];
 type Part = 'search' | 'products' | 'explore';
 interface Hit { key: string; kind: 'Contact' | 'Opportunity' | 'Appointment' | 'Task' | 'Page'; label: string; sub: string; path: string; focus?: [string, string] }
@@ -21,14 +24,16 @@ export function SearchWindow() {
   const tasks = useStore((s) => s.tasks);
   const pipelines = useStore((s) => s.pipelines);
   const go = useGo();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(looksFor.word); const path = useLocation().pathname, here = useRef(path);
   const [at, setAt] = useState(0), [part, setPart] = useState<Part>('search'), [look, setLook] = useState(1);
   useEffect(() => { const t = setInterval(() => setLook((n) => (n + 1) % LOOKS.length), 2600); return () => clearInterval(t); }, []);
   const field = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const close = () => setSearchOpen(false);
 
-  useEffect(() => { field.current?.focus(); }, []);
+  useEffect(() => { looksFor.word = ''; field.current?.focus(); }, []);
+  // He, or the AI, went on to another page: it doesn't lie over that one.
+  useEffect(() => { if (here.current !== path) setSearchOpen(false); }, [path, setSearchOpen]);
 
   const q = query.trim().toLowerCase();
   const hits = useMemo<Hit[]>(() => {

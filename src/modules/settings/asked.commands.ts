@@ -1,6 +1,7 @@
 /** What people ask to see in the settings and nothing did yet: who changed what, what rings on his phone, a key for somebody else's program, what comes in from WhatsApp, one more WhatsApp number, and the search on top. */
 import { Big, cut, str } from '@/assistant/rows';
 import { Problem, type Command } from '@/assistant/types';
+import { looksFor } from '@/components/shell/SearchWindow';
 import { phoneWords } from '@/components/talk/channels';
 import { spoken } from '@/store/base';
 import { and } from '@/store/calendars';
@@ -41,7 +42,7 @@ export const asked: Command[] = [
     run(a, c) { const s = c.store(), what = Big(str(a.for).replace(/^(?:for )?(?:the )?/i, '')) || 'Service', has = s.phoneNumbers.find((x) => x.label.toLowerCase() === `whatsapp, ${what.toLowerCase()}`); if (has) throw new Problem(`"${what}" has its own WhatsApp number already, ${phoneWords(has.number)}.`); s.addNumber(`WhatsApp, ${what}`); const x = c.store().phoneNumbers.slice(-1)[0], n = c.store().phoneNumbers.filter((y) => /^whats/i.test(y.label)).length; return { did: `${phoneWords(x.number)} is there for "${what}", under your first one. ${n > 2 ? `All ${n}` : 'Both'} come into the same inbox, and in every chat you pick which one it goes out from. A second number is an extra, our team opens the place for it first`, point: { id: x.id } }; } },
   { name: 'search.find', does: 'the search on top: a name or a word, and every customer, job, appointment and task with it stands there', needs: { 'words?': 'what to look for, one of his customers when he says nothing' }, looks: true,
     async run(a, c) {
-      const s = c.store(), one = s.contacts.find((p) => p.lastName && s.opportunities.some((o) => o.contactId === p.id && o.status === 'open')) ?? s.contacts[0], w = str(a.words) || one?.lastName || '', q = w.toLowerCase(); if (!w) throw new Problem('What should I look for?'); s.setSearchOpen(true); await new Promise((r) => setTimeout(r, 120)); await c.hand.fill('Search', w);
+      const s = c.store(), one = s.contacts.find((p) => p.lastName && s.opportunities.some((o) => o.contactId === p.id && o.status === 'open')) ?? s.contacts[0], w = str(a.words) || one?.lastName || '', q = w.toLowerCase(); if (!w) throw new Problem('What should I look for?'); if (s.searchOpen) { s.setSearchOpen(false); await new Promise((r) => setTimeout(r, 60)); } looksFor.word = w; s.setSearchOpen(true); await new Promise((r) => setTimeout(r, 200));
       const p = s.contacts.filter((x) => fullName(x).toLowerCase().includes(q)), o = s.opportunities.filter((x) => x.name.toLowerCase().includes(q)), v = s.appointments.filter((x) => x.title.toLowerCase().includes(q)), t = s.tasks.filter((x) => x.title.toLowerCase().includes(q)), n = (k: number, one_: string) => (k ? `${k} ${one_}${k === 1 ? '' : 's'}` : ''), l = [n(p.length, 'customer'), n(o.length, 'job'), n(v.length, 'appointment'), n(t.length, 'task')].filter(Boolean); return { did: l.length ? `"${w}" brings ${and(l)}. A press opens it` : `nothing with "${w}" in it` };
     } },
 ];
