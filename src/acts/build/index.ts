@@ -4,6 +4,7 @@
  * after the other on its real page, at full size, while the guide explains it (assistant/along.ts, up.ts). At the end all of it once more. scripts/check-build.mjs plays it in all trades.
  */
 import { along, talkOf, talkOfEnd, talkOfPlan } from '@/assistant/along';
+import { makesSize } from '@/assistant/fitsize';
 import { planFor, type Part } from '@/assistant/plan';
 import type { Act, Ctx, Stop } from '@/director/types';
 import { nowIndustry } from '@/store/industry';
@@ -28,13 +29,13 @@ function stopOf(p: Part, n: number): Stop {
         const first = h.begins(c); first.catch(() => undefined); for (let i = 0; i < there; i++) await h.brings(c, i);
         const close = () => { last ??= h.ends(c); last.catch(() => undefined); };
         await along(c, talkOf(p, n), async (i) => { k[p.id] = i + 1; await h.brings(c, i); if (i === p.words.length - 1) close(); }, there); close(); await last; await first;
-      } finally { bare(); }
+      } finally { bare(); h.settles?.(); }
     },
   };
 }
 export const act: Act = {
   id: 'build', title: 'Built for them', Own,
-  begins: (c) => { const parts = partsOf(c); usePlanView.setState({ parts, shown: 0, name: c.knows.name || up(c.knows.does ?? '') || nowIndustry()?.label || '', said: [...new Set((c.knows.hurts ?? '').split(' / ').map((w) => up(w.trim())).filter(Boolean))].slice(0, 2) }); },
+  begins: (c) => { if (!keep(c).parts) makesSize(c.knows); /* fourteen projects: the big one, before the first part */ const parts = partsOf(c); usePlanView.setState({ parts, shown: 0, name: c.knows.name || up(c.knows.does ?? '') || nowIndustry()?.label || '', said: [...new Set((c.knows.hurts ?? '').split(' / ').map((w) => up(w.trim())).filter(Boolean))].slice(0, 2) }); },
   ends: () => { bare(); usePlanView.setState({ parts: [], shown: 0 }); },
   stops: (c): Stop[] => { const parts = partsOf(c); return [
     { id: 'plan', name: 'The plan', view: 'own', light: 'gear', do: async (x) => { const show = (i: number) => usePlanView.setState({ shown: i + 1 }); if (!x.again) usePlanView.setState({ shown: 0 }); try { await along(x, talkOfPlan(parts, x.knows), show, x.again ? usePlanView.getState().shown : 0); } finally { show(parts.length - 1); } } },

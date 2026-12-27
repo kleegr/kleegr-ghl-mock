@@ -8,6 +8,12 @@ html[data-bw=auto] [data-tour="automations.canvas"] :is([data-tour="automations.
 html[data-bw=auto] [data-tour="automations.canvas"] :is([data-tour="automations.triggerNode"],[data-tour="automations.actionNode"]):not([data-bwin])>*{visibility:hidden}
 html[data-bw=auto] [data-tour="automations.canvas"] :is([data-tour="automations.addNodeButton"],[data-tour="automations.addTrigger"],[data-sign]):not([data-bwin]){opacity:0}
 html[data-bw=auto] [data-tour="automations.canvas"] path[data-to]:not([data-bwin]){stroke:#cfc0f8;stroke-dasharray:4 6}
+html[data-bw=rows] [data-tour="lists.page"] thead th[data-id]:not([data-bwin])>*{visibility:hidden}
+html[data-bw=rows] [data-tour="lists.page"] thead th[data-id]:not([data-bwin]){background:repeating-linear-gradient(90deg,#cfc0f8 0 5px,transparent 5px 10px) 0 100%/100% 1.5px no-repeat,rgb(124 58 237/.03)}
+html[data-bw=rows] [data-tour="lists.page"] tbody tr:not([data-bwin]),html[data-bw=days] [data-tour="calendars.appointmentChip"]:not([data-bwin]),html[data-bw=days] [data-name=Calendars] label[data-id]:not([data-bwin]),html[data-bw=bills] [data-tour="payments.invoiceRow"]:not([data-bwin]){opacity:0}
+html[data-bw=asks] [data-tour="form.canvas"] :is([data-bit],[data-tour="form.send"]):not([data-bwin])>*{visibility:hidden}html[data-bw=asks] [data-tour="form.canvas"] [data-bit]:not([data-bwin]){outline:1.5px dashed #cfc0f8;border-radius:8px;background:rgb(124 58 237/.025)}html[data-bw=asks] [data-tour="form.canvas"] [data-tour="form.send"]:not([data-bwin]){opacity:0}
+html[data-bw=phone] :is([data-tour="voice.job"],[data-tour="voice.greeting"]):not([data-bwin]){color:transparent}
+html[data-bw=phone] :is([data-tour="voice.rules"]>div,[data-tour="voice.booking"],[data-tour="voice.sms"],[data-tour="voice.message"],[data-tour="voice.transfer"],[data-tour="voice.spam"]):not([data-bwin])>*{visibility:hidden}html[data-bw=phone] :is([data-tour="voice.booking"],[data-tour="voice.sms"],[data-tour="voice.message"],[data-tour="voice.transfer"],[data-tour="voice.spam"]):not([data-bwin]){border:1.5px dashed #cfc0f8;background:rgb(124 58 237/.025)}
 /* it works: a light runs down the lines (Ground.tsx) */
 .kl-flow{fill:none;stroke:#7c3aed;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:.34 2;stroke-dashoffset:.34;opacity:0;animation:kl-flow .4s linear}@keyframes kl-flow{from{stroke-dashoffset:.34;opacity:1}to{stroke-dashoffset:-1;opacity:1}}
 /* the plan (Plan.tsx). Units: 1080 is the whole width of the glass */

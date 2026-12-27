@@ -7,6 +7,7 @@ import { canSee, statusName, statusState } from '@/store/phone';
 import { usePref } from '@/modules/settings/usePref';
 import { usePagePath } from '@/components/shell/useShell';
 import { useFocus } from '@/utils/useFocus';
+import { useStatusRoom } from './room';
 import { cx, fullName } from '@/utils';
 import { Composer } from './Composer';
 import { Details } from './Details';
@@ -23,6 +24,8 @@ export function Statuses() {
   const all = useStore((s) => s.statuses), contacts = useStore((s) => s.contacts), rules = useStore((s) => s.phoneRules), [view, setView] = useState<View>('calendar'), [filter, setFilter] = useState<Filter>('all'), [q, setQ] = useState(''), [open, setOpen] = useState<ID | null>(null), [write, setWrite] = useState<Partial<WaStatus> | null>(null), [side, setSide] = useState<'never' | 'times' | 'who' | null>(null), [far, setFar] = useState(0), [turn, setTurn] = useState(0), [said, setSaid] = useState('');
   usePagePath('WhatsApp Status', VIEWS, view, (id) => setView(id as View));
   useFocus('status', (id) => { setWrite(null); if (id === 'new') setWrite({}); else setOpen(id ?? null); });
+  // the AI opens the window with everything but the words, and writes those in front of him (commands.ts)
+  const from = useStatusRoom((x) => x.from); useEffect(() => { if (!from) return; setOpen(null); setWrite(from); useStatusRoom.setState({ from: null }); }, [from]);
   useEffect(() => { if (!said) return; const t = setTimeout(() => setSaid(''), 4500); return () => clearTimeout(t); }, [said]);
   // a planned one turns into a posted one while the page stands open
   const [, tick] = useState(0); useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 4000); return () => clearInterval(t); }, []);

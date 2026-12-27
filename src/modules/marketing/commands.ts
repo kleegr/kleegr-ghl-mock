@@ -14,7 +14,11 @@ import type { Campaign } from '@/types';
 import { spoken } from '@/store/base';
 import { mail, post } from '../office/write';
 import { colorOf } from '../sites/builder';
-import { isOut, PLACES } from './Social';
+import { isOut, PLACES, usePost } from './Social';
+import { joined } from '@/store/posting';
+import { about, filmOf } from '@/channels/art';
+import { mainThing } from '../studio/make';
+import { there } from '@/channels/does';
 import { commands as deeper } from './more/commands';
 import { ads, mailings, places, posts } from './those';
 
@@ -38,8 +42,20 @@ const send = (type: 'email' | 'sms'): Command['run'] => async (a, c) => {
 };
 
 export const commands: Command[] = [
-  { name: 'post.write', does: 'writes a post for Facebook, Instagram, Google and the rest, and plans it. Write the words yourself, two or three warm sentences', needs: { about: 'what it\'s about', 'words?': 'the post itself', 'where?': 'facebook, instagram, linkedin, google, youtube, tiktok', 'when?': 'when it goes out; "now" for right away' }, screen: '/marketing/email?tab=social',
-    async run(a, c) { const s = c.store(), now = /now|right away/i.test(str(a.when)), t = now ? Date.now() : a.when ? +c.when(str(a.when), { minutes: 1, anyway: true }).start : at(workday(1), 660), to = goes(str(a.where)), p = s.addTo('posts', { text: str(a.words) || told(str(a.about), s.account.phone) || post(str(a.about), 'warm', s.account, s.products), to, picture: str(a.about) || s.account.trade, status: 'planned', at: new Date(t).toISOString(), likes: 0, answers: 0 }); await focus(c, 'campaign', p.id, { id: p.id, text: 'Social Planner' }); return { did: `the post for ${at_(to)} ${now ? 'is out' : `goes out ${spoken(t)}`}: "${p.text.slice(0, 90)}"`, point: { id: p.id } }; } },
+  { name: 'post.write', does: 'makes a post, a Reel or a Story for Instagram, Facebook, Google, TikTok, YouTube and the rest, in front of him in the post window: the words write themselves, the picture or the film comes in, and it goes out. With when "now" the first likes and comments come in while he looks. Write the words yourself, two or three warm sentences', needs: { about: 'what it\'s about, in a few words', 'words?': 'the post itself', 'kind?': 'post, reel or story', 'where?': 'instagram, facebook, linkedin, google, youtube, tiktok', 'when?': '"now" = it\'s out right away (best when he wants to see it, and always for a reel or a story), else the day and hour', 'picture?': 'what the picture or the film shows, only things, never people' }, screen: '/marketing/email?tab=social',
+    async run(a, c) {
+      const s = c.store(), w = `${str(a.kind)} ${str(a.about)}`, kind = /\breels?\b|\bshorts?\b/i.test(w) ? 'reel' as const : /\bstor(?:y|ies)\b/i.test(w) ? 'story' as const : 'post' as const, named = goes(str(a.where) || (kind === 'post' ? '' : 'instagram')), film = kind === 'reel' || /\b(?:video|film|clip)\b/i.test(`${w} ${str(a.picture)}`) || named.some((x) => x === 'youtube' || x === 'tiktok'), to = film ? named.filter((x) => x !== 'google' || named.length === 1) : named;
+      const off = to.filter((x) => !joined(s, x)); off.forEach((x) => s.setConnection(`social.${x}`, true)); // he names a page that isn't connected yet: it's connected first, and he hears it
+      const now = /now|right away/i.test(str(a.when)) || (!str(a.when) && kind !== 'post'), t = now ? Date.now() : a.when ? +c.when(str(a.when), { minutes: 1, anyway: true }).start : at(workday(1), 660), subject = about(str(a.about)) || mainThing(s), text = str(a.words) || told(subject, s.account.phone) || post(subject, 'warm', s.account, s.products), shows = str(a.picture) || subject, x = { to, kind, picture: film ? filmOf(shows) : shows, video: film || undefined };
+      // in front of him, in the open window: words, picture, and the button
+      const had = new Set(s.posts.map((p) => p.id)), made = () => c.store().posts.find((p) => !had.has(p.id)); let p: SocialPost | undefined;
+      usePost.setState({ at: { to, kind, at: new Date(now ? at(workday(1), 660) : t).toISOString() }, feed: null });
+      if (await there('social.text')) {
+        await c.hand.fill('social.text', text); usePost.setState({ feed: x }); await new Promise((r) => setTimeout(r, 900)); await c.hand.click(now ? 'social.now' : 'social.save'); for (let i = 0; i < 12 && !(p = made()); i++) await new Promise((r) => setTimeout(r, 50));
+      }
+      if (!p) p = c.store().addTo('posts', { text, ...x, status: 'planned', at: new Date(t).toISOString(), likes: 0, answers: 0 }); if (now) usePost.setState({ at: p, feed: null }); else { usePost.setState({ at: null, feed: null, view: 'calendar' }); }
+      const what = kind === 'reel' ? 'Reel' : kind === 'story' ? 'Story' : film ? 'video' : 'post'; return { did: `the ${what} for ${at_(to)} ${now ? 'is out' : `goes out ${spoken(+new Date(p.at))}`}: "${p.text.slice(0, 90)}"${off.length ? `. ${at_(off)} ${off.length > 1 ? 'weren\'t' : 'wasn\'t'} connected, now ${off.length > 1 ? 'they are' : 'it is'}` : ''}${now ? '. The first likes come in now, and somebody writes about it in a few seconds' : ''}`, point: now ? 'social.preview' : { id: p.id } };
+    } },
   { name: 'post.week', does: 'plans posts for the whole week, one a day, about his services', needs: { 'about?': 'what they should be about' }, screen: '/marketing/email?tab=social',
     run(a, c) { const s = c.store(), l = s.products.filter((p) => p.kind !== 'product'), made = [1, 2, 3, 4, 5].map((d, i) => s.addTo('posts', { text: post(`${str(a.about)} ${l[(i * 2 + 1) % l.length].name}`.trim(), (['warm', 'short', 'offer', 'warm', 'short'] as const)[i], s.account, s.products, i), to: (i % 2 ? ['facebook', 'google'] : ['facebook', 'instagram']) as Place[], picture: l[(i * 2 + 1) % l.length].name, status: 'planned', at: new Date(at(workday(d), new Date(workday(d)).getDay() === 5 ? 660 : [660, 720, 1020, 630, 780][i])).toISOString(), likes: 0, answers: 0 })); return { did: `five posts are planned, the first ${spoken(made[0].at)}, none on Friday afternoon or Saturday`, point: { id: made[0].id } }; } },
   { name: 'email.many', does: 'writes an email to many customers and sends it: an offer, news, a reminder. Write subject and words yourself', needs: { about: 'what it\'s about', 'to?': 'everybody, a town, a tag, where they came from, or "whoever paid this month", "who owes us", "quiet for 60 days"', 'subject?': '', 'words?': 'the email itself' }, screen: '/marketing/email?tab=emails', run: send('email') },

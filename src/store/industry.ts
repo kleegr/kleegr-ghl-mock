@@ -4,6 +4,8 @@
  */
 import { setClock } from '@/data/clock';
 import { clashes, figures, findIndustry, industryOf, planOf, INDUSTRIES, type Industry } from '@/data/industries';
+import { sizes } from '@/data/industries/deep';
+import type { Size } from '@/data/industries/kit';
 import { door } from '@/data/industries/made/link';
 import { rowsOf, whenFrom } from '@/data/industries/kit';
 import { madePeople, madeRows } from '@/data/making';
@@ -16,16 +18,17 @@ import { hisWords } from './parts';
 import { useStore } from './useStore';
 
 const S = () => useStore.getState();
+sizes.now = (key) => { const p = S().plan; return key && p.kit === key ? p.size ?? '' : ''; };
 let just: { x: Industry; name: string; key: string; rev: number; messages: unknown; lists: unknown; plan: unknown; clock: unknown; at: number } | undefined;
 /** Turns the whole system into this trade, clean, nothing left of the one before. By key ("staffing") or by his own words. `name` puts his own name on it, and the one he said before (made/link.ts) goes on by itself. */
-export function openIndustry(said: string, given: { name?: string; owner?: string; town?: string } = {}): Industry | undefined {
-  const x = industryOf(said) ?? findIndustry(said); if (!x) return undefined; const own = { ...given, name: given.name || door.name(x.key) }, plain = !given.name && !given.owner && !given.town;
+export function openIndustry(said: string, given: { name?: string; owner?: string; town?: string } = {}, size: Size | '' = ''): Industry | undefined {
+  const found = industryOf(said, '') ?? findIndustry(said), x = found && industryOf(found.key, size); if (!x) return undefined; const own = { ...given, name: given.name || door.name(x.key) }, plain = !given.name && !given.owner && !given.town;
   const same = just && just.x === x && just.name === own.name && plain && just.rev === S().demoRevision && just.messages === S().messages && just.lists === S().lists && just.plan === S().plan && just.clock === S().clock && performance.now() - just.at < 4000; if (same) return x; // pressed twice, or the row and the voice at once: it stands there already
   setClock(); // first today, then his days: they count from now, also when the last one was somewhere in next week
   const mine = Object.fromEntries(Object.entries(own).filter(([, v]) => v)); S().fitBusiness({ ...planOf(x), ...mine }, { anew: true }); just = !plain ? undefined : { x, name: own.name, key: x.key, rev: S().demoRevision, messages: S().messages, lists: S().lists, plan: S().plan, clock: S().clock, at: performance.now() }; return x;
 }
 /** Gets this one ready while something else is on the screen. */
-export const readyIndustry = (key: string) => { const x = industryOf(key); if (x) planAhead(() => planOf(x)); };
+export const readyIndustry = (key: string, size: Size | '' = '') => { const x = industryOf(key, size); if (x) planAhead(() => planOf(x)); };
 export const nowIndustry = () => industryOf(S().plan.kit);
 /** For a screen: the trade that's open. */
 export const useIndustry = () => industryOf(useStore((s) => s.plan.kit));
@@ -45,7 +48,8 @@ export const tradeButtons = () => INDUSTRIES.map((x) => ({ key: x.key, label: x.
  * One write in the store. `made`: what really stands there now, short, each with its page.
  */
 export function haveTeam(n: number, o: { what?: string; names?: string[] } = {}): { n: number; one: string; many: string; made: Made[] } {
-  const s = S(), x = nowIndustry(), asked = o.names?.length && n <= 1 ? o.names.length : n <= 1 ? 0 : Math.round(n), way = { ...teamWay(x?.key ?? '', Math.min(MOST, asked), o.what, o.names), people: (hisWords(s).Contacts ?? 'customers').toLowerCase().replace(/^contacts$|.* and .*/, 'customers'), main: x?.kit(whenFrom(Date.now())).roles[0], base: s.plan.way?.base ?? baseOf(s) }, { patch, made, team } = teamOf(s, way);
+  const s = S(), x = nowIndustry(); if (x?.deep && n > 5) { const t = s.users.filter((u) => !u.isCurrentUser); return { n: Math.max(t.length, Math.round(n)), one: 'person', many: 'people', made: [{ say: `${t.length} people with their roles: ${t.slice(0, 4).map((u) => `${u.name.split(' ')[0]}, ${(u.title ?? '').toLowerCase()}`).join('; ')}`, path: '/settings/staff' }, { say: 'the crews behind them check in by WhatsApp', path: '/settings/staff' }] }; } // a big one stands there with its roles already: a number doesn't make them over
+  const asked = o.names?.length && n <= 1 ? o.names.length : n <= 1 ? 0 : Math.round(n), way = { ...teamWay(x?.key ?? '', Math.min(MOST, asked), o.what, o.names), people: (hisWords(s).Contacts ?? 'customers').toLowerCase().replace(/^contacts$|.* and .*/, 'customers'), main: x?.kit(whenFrom(Date.now())).roles[0], base: s.plan.way?.base ?? baseOf(s) }, { patch, made, team } = teamOf(s, way);
   useStore.setState({ ...(patch as object), plan: { ...s.plan, way }, ...(team.some((u) => u.id === s.viewAs) || !s.viewAs ? {} : { viewAs: '' }) });
   return { n: team.length, one: way.one, many: way.many, made };
 }
