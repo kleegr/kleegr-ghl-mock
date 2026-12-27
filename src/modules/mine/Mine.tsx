@@ -26,7 +26,8 @@ export function OpenMine() {
     void open(at.hash.replace(/^#/, '')).then((r) => { if (r.v && put(r.v)) { set(r.v); Show.allow(false); go('/', { replace: true }); } else setWhy(r.why ?? 'gone'); }).catch(() => setWhy('gone'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <main data-tour="mine.open" className="grid h-screen place-items-center bg-[#f8f5fe] p-6 text-center text-[#1b1230]">
+    <main data-tour="mine.open" className="relative grid h-screen place-items-center bg-[#f8f5fe] p-6 text-center text-[#1b1230]">
+      <span lang="he" dir="rtl" className="absolute right-3.5 top-2.5 text-xs leading-none text-[#8b829c]">בס&quot;ד</span>
       <div className="max-w-[440px]"><img src={logo} alt="Kleegr" className="mx-auto h-11" />
         {!why ? <p className="mt-8 flex items-center justify-center gap-3 text-lg text-[#6a5f80]"><Loader2 className="animate-spin" size={20} />Your Kleegr is opening</p>
           : <><h1 className="mt-8 text-2xl font-bold tracking-tight">{why === 'off' ? 'Your Kleegr is resting for a moment.' : 'Your Kleegr was put away.'}</h1><p className="mt-3 text-lg text-[#6a5f80]">{why === 'off' ? 'Try the link again a little later, or let us show it to you ourselves.' : 'We keep each one for 60 days. At your free demo we build it again together, in a few minutes.'}</p>{offerOn() && <p data-tour="mine.offer" className="mt-7 rounded-2xl bg-white px-5 py-4"><Offer big="text-lg" small="text-[11px]" /></p>}<a href={SHOW} className={`${BOOK} mt-5 h-14 px-7 text-lg`}>Book your free demo<ArrowRight size={20} /></a></>}
