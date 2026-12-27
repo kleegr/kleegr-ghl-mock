@@ -6,7 +6,7 @@
 import { Hand, Speed, find, findField } from '@/assistant/hand';
 import { changes, picture, undo } from '@/assistant/back';
 import type { Target } from '@/assistant/types';
-import { near } from '@/canvas/near';
+import { around, near } from '@/canvas/near';
 import { stay } from '@/canvas/state';
 import { useStore } from '@/store/useStore';
 import { stage, useStage } from './stage';
@@ -15,7 +15,7 @@ import { stage, useStage } from './stage';
 export type Step = { say?: string; /** Isn't it there, it's left out: a page has it only in some businesses. Every other missing one ends the show. */ maybe?: boolean } & (
   | { go: string }
   | { look: Target }
-  | { press: Target }
+  | { press: Target | (() => Target | undefined) }
   | { type: string; into: Target }
   | { carry: Target; to: Target; /** What's true when it's dropped there. */ drops: () => void }
   /** What came of it: found only now, because it's new. */
@@ -34,6 +34,8 @@ export interface Shown { ok: boolean; /** So far he came: "3 of 6". */ at: numbe
 
 const S = useStore.getState, wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const pace = () => (globalThis as { kleegrPace?: number }).kleegrPace ?? 1;
+/** The line goes around the field with its name, around the button: never around the whole form it stands in. A card, a line of a list and anything else as always (Light.tsx). */
+function light(e: HTMLElement) { const r = e.closest('[role=dialog],main')?.getBoundingClientRect(), small = (x: Element) => { const y = x.getBoundingClientRect(); return !r || !r.width || y.width * y.height < r.width * r.height * 0.3; }; if (e.matches('input:not([type=checkbox]),textarea,select')) { const l = e.closest('label') ?? e.parentElement; near.look(l && small(l) && l.querySelectorAll('input,textarea,select').length === 1 ? l : e, false, true); } else near.look(e, false, e.matches('button,a,[role=tab],[role=switch]') || (!small(around(e)) && small(e))); }
 let nav: { go: (path: string) => void; path: () => string } = { go: () => undefined, path: () => '' };
 /** Where he stopped: "go on" begins there. */
 let left: { steps: Step[]; at: number; title: string; keep: boolean; before: ReturnType<typeof picture>; visitor: unknown; did: string } | null = null;
@@ -72,7 +74,7 @@ export const player = {
         else if ('press' in s) { ok = await Hand.click(target!); }
         else if ('type' in s) { ok = await Hand.fill(target!, s.type); }
         else if ('carry' in s) { ok = await Hand.drag(target!, s.to); if (ok && going()) s.drops(); }
-        else if ('look' in s || 'result' in s) { const e = find(target!) ?? findField(target!); if (e) { if (document.documentElement.classList.contains('kl-sys')) near.look(e); await stage.to(e, 'result' in s ? 'result' : 'look'); ok = stage.has || await Hand.point(e); } }
+        else if ('look' in s || 'result' in s) { const e = find(target!) ?? findField(target!); if (e) { if (document.documentElement.classList.contains('kl-sys')) light(e); await stage.to(e, 'result' in s ? 'result' : 'look'); ok = stage.has || await Hand.point(e); } }
         if (!going()) break; if (!ok && !s.maybe) { missing = name('press' in s ? s.press : 'type' in s ? s.into : 'it'); break; }
         await or(said); if (!going()) break; await or(wait((say ? 260 : 480) * slow()));
       }

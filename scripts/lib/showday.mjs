@@ -5,3 +5,4 @@
  */
 const R = Date, off = +new R(process.env.SHOWDAY ?? '2026-12-30T10:20:00-05:00') - R.now();
 globalThis.Date = class Date extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
+globalThis.kleegrNoTalk = true; // the pages alone: a check of the talk brings its own stand-in voice (klStand), and that comes first
