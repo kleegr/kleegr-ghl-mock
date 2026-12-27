@@ -10,7 +10,7 @@ import { isLate, STAGES, stageOf, when as on } from './look';
 import { counted, dayFor, each, names, some as some0, which } from '@/assistant/which';
 import { worker } from '@/assistant/hands/office';
 import { look } from '@/assistant/people';
-import { readDay } from '@/assistant/time';
+import { clock, readDay, readTime } from '@/assistant/time';
 import { dayEnd, workday } from '@/data/hours';
 import { kind, projects as projectsOf } from './those';
 import { PLANS } from './Projects';
@@ -37,7 +37,8 @@ export const commands: Command[] = [
   { name: 'task.add', does: 'a task for him or one of his people, or several at once', needs: { what: 'his words, several with ; between', 'who?': 'who does it', 'about?': 'customer', 'when?': 'in his words', 'priority?': 'urgent, high, normal, low', 'often?': 'daily, weekly, monthly', 'project?': 'its name' }, screen: '/productivity',
     async run(a, c) {
       const l = cut(a.what), u = str(a.who) ? worker(c, str(a.who)) : c.store().users.find((x) => x.isCurrentUser), p = str(a.about) ? look(str(a.about), c.store().contacts).hit : undefined, on = str(a.when) || str(a.often).match(/\b(sun|mon|tues|wednes|thurs|fri)day/i)?.[0] || '', d = on ? due(on)() : new Date(dayEnd(workday(0))).toISOString(), pr = str(a.project) ? project(c, str(a.project))[0] : undefined; if (!l.length) throw new Problem('What has to be done?'); const made: Task[] = [];
-      await each(l, (w) => { made.push(c.store().addTask({ title: Big(w), dueDate: d, assigneeId: u?.id, contactId: p?.id, projectId: pr?.id, priority: prio(str(a.priority)), repeats: str(a.often) ? often(str(a.often).toLowerCase()) : undefined, quiet: l.length > 1 })); }); const t = made[0];
+      const min = /\bat \w|\d ?[ap]\.?m\b|o'?clock|\bnoon\b/i.test(on) ? readTime(on) : undefined, at = min === undefined ? '' : `, ${clock(new Date(2026, 0, 1, Math.floor(min / 60), min % 60)).replace(':00', '')}`; /* a task has a day and no hour: the hour he said stands in its words */
+      await each(l, (w) => { made.push(c.store().addTask({ title: `${Big(w)}${at}`, dueDate: d, assigneeId: u?.id, contactId: p?.id, projectId: pr?.id, priority: prio(str(a.priority)), repeats: str(a.often) ? often(str(a.often).toLowerCase()) : undefined, quiet: l.length > 1 })); }); const t = made[0];
       return { did: made.length === 1 ? `to do for ${u?.name || 'you'}: ${t.title}, ${when(t.dueDate)}${pr ? `, in ${pr.name}` : ''}${t.repeats ? `, ${t.repeats}` : ''}` : `${made.length} tasks for ${u?.name || 'you'}, ${when(d)}: ${some(made)}`, point: { id: t.id, text: t.title } };
     } },
   { name: 'task.change', does: 'changes one, some or all tasks: the words, the day, who does it, how urgent, the customer, the project', needs: { which: WHICH, 'words?': 'new words', 'when?': 'new day: Monday, next week, two days later', 'who?': 'who does it now', 'priority?': 'urgent, high, normal, low', 'note?': 'more about it', 'about?': 'which customer', 'project?': 'which project, or none' }, screen: '/productivity',

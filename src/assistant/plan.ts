@@ -7,7 +7,7 @@ import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { senses, weighs } from '@/visit/senses';
 import { deepParts } from './fitsize';
-import { count, sizeOf, type Size } from './size';
+import { corrected, count, sizeOf, type Size } from './size';
 import type { Workflow } from '@/types';
 import type { Turn } from './mind';
 
@@ -50,11 +50,11 @@ export function withHim(t: string): number { const m = t.match(new RegExp(`\\b(?
 export function facts(turns: Turn[], name = ''): Facts {
   const x = nowIndustry(), out: Facts = { trade: x?.key ?? '', label: x?.label ?? '', name, team: '', reach: [], hurts: [], asked: [] };
   for (let i = 0; i < turns.length; i++) {
-    const t = turns[i]; if (t.who !== 'he') continue; const before = [...turns.slice(0, i)].reverse().find((y) => y.who === 'you')?.text ?? '', reached = /\b(?:reach|contact|get (?:to|hold of) you|find you|come to you|customers (?:call|write)|write (?:to )?you)\b/i.test(before.slice(-200));
+    const t_ = turns[i]; if (t_.who !== 'he') continue; const plain = t_.text.replace(/\b(?:um+|uh+)\b[, ]*/gi, ''), t = { ...t_, text: corrected(plain) }, right = t.text !== plain /* he put his own number right: the last one counts, not the bigger one */, before = [...turns.slice(0, i)].reverse().find((y) => y.who === 'you')?.text ?? '', reached = /\b(?:reach|contact|get (?:to|hold of) you|find you|come to you|customers (?:call|write)|write (?:to )?you)\b/i.test(before.slice(-200));
     const few = withHim(t.text); if (ORDERS.test(t.text)) { /* not about him */ } else if (few) out.team = String(few); else if (ALONE.test(t.text)) out.team = 'just me'; else {
       const some = [...t.text.matchAll(SOME)].map((y) => count(y[1].toLowerCase())).filter((y) => !Number.isNaN(y)), chiefs = t.text.match(CHIEFS); let whole = '';
       for (const [k, r] of TEAM.entries()) { const m = t.text.match(r); if (!m || (k > 1 && !/\b(?:team|how many|people|alone|just you|workers|guys)\b/i.test(before.slice(-160)))) continue; const n = count(m[1].toLowerCase()); whole = Number.isNaN(n) ? m[1] : String(n); break; }
-      const sum = some.reduce((a, b) => a + b, 0), had = count(out.team || 'x');
+      const sum = some.reduce((a, b) => a + b, 0), had = right ? NaN : count(out.team || 'x');
       if (some.includes(Number(whole)) || (chiefs && count(chiefs[1].toLowerCase()) === Number(whole))) whole = ''; if (whole) out.team = whole; else if (sum && !(had > sum) && !CHIEFS.test(out.team)) out.team = String(sum);
       if (chiefs && !whole && !(had > 5 && !CHIEFS.test(out.team))) out.team = `${count(chiefs[1].toLowerCase()) || chiefs[1]} ${chiefs[2].toLowerCase()}`;
     }
