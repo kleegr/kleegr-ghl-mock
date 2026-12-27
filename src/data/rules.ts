@@ -180,6 +180,7 @@ const WAITS: Partial<Record<string, [string, string]>> = { answered: ['the custo
 export const stepLine = (s: Step): string => {
   if (s.kind === 'wait' && s.test) return `Wait until: ${[s.test, ...(s.tests ?? [])].map((t) => condWords(t) ?? WAITS[t.of]?.[t.not ? 1 : 0] ?? `${t.value ?? ''}`).join(s.any ? ' or ' : ' and ')}${s.minutes ? `, at most ${spell(s.minutes)}` : ''}`;
   if (s.kind === 'wait' && s.until) return `Wait until ${new Date(s.until).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+  if (s.kind === 'wait' && s.window && /^Wait until/.test(s.label)) return s.label;
   if (s.kind === 'wait' && s.after) return `Wait until ${spell(s.minutes ?? 1440)} after the appointment`;
   if (s.kind === 'wait') return s.before ? `Wait until ${spell(s.minutes ?? 1440)} before the appointment` : `Wait ${spell(s.minutes ?? 1440)}`;
   if (s.kind === 'wait.reply') return `Wait for an answer, up to ${spell(s.minutes ?? 1440)}`;

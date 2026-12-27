@@ -14,6 +14,7 @@ const I: Record<MoreStepKind, [LucideIcon, string[]]> = {
   agent: [Sparkles, LILAC], 'ai.write': [PenLine, LILAC], 'ai.sum': [ClipboardList, LILAC], 'ai.wants': [Target, LILAC], 'ai.translate': [Languages, LILAC], 'ai.extract': [SquarePen, LILAC], 'ai.look': [Eye, LILAC], 'ai.picture': [Image, LILAC],
   'appointment.status': [CalendarCheck2, BLUE], 'appointment.note': [StickyNote, AMBER], 'deal.find': [Search, BLUE], 'deal.remove': [Trash2, GRAY], 'deal.owner': [UserCog, AMBER], charge: [CreditCard, GREEN], 'invoice.every': [Repeat, BLUE], stock: [Package, GRAY], ads: [Megaphone, AMBER], audit: [LayoutGrid, AMBER], partner: [UserPlus, AMBER],
   course: [BookOpen, BLUE], 'course.off': [BookOpen, GRAY], certificate: [Award, AMBER], portal: [BadgeCheck, BLUE], group: [Users, BLUE], 'group.off': [Users, GRAY], points: [Star, AMBER], company: [Building2, GRAY],
+  'ivr.say': [Megaphone, BLUE], 'ivr.ask': [Hash, LILAC], 'ivr.ring': [PhoneCall, GREEN], 'ivr.mail': [Voicemail, BLUE], 'ivr.end': [CircleX, GRAY],
 };
 export const MORE_LOOK = Object.fromEntries(MORE.map((x) => [x.kind, { icon: I[x.kind][0], color: I[x.kind][1], about: x.about }])) as Record<MoreStepKind, { icon: LucideIcon; color: string[]; about: string }>;
 /** The same for the map of what runs side by side. */
