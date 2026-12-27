@@ -94,7 +94,7 @@ export function boxWords(step: Step, s: People): { title: string; line: string }
 const small = (s: string) => (/^[A-Z][a-z' ]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const stepWords = (x: Step, s: People): string => {
   if (x.kind === 'if') { const yes = (x.yes ?? []).map((y) => stepWords(y, s)), no = (x.no ?? []).map((y) => stepWords(y, s)); return `${/^(if|only|unless|when)\b/i.test(x.label) ? small(x.label) : `if ${small(x.label)}`}${yes.length ? `: ${yes.join(', then ')}` : ''}${no.length ? `${yes.length ? '; ' : ': '}otherwise: ${no.join(', then ')}` : ''}`; }
-  const b = boxWords(x, s); if (x.kind === 'invoice' && x.what) return `send an invoice, ${small(shareLine(x.what))}${x.text ? `, "${x.text}"` : ''}`; if (x.kind === 'appointment' && !x.text) return `${small(b.title)}, ${small(b.line)}`; return x.kind === 'stop' ? 'stop' : x.kind.startsWith('wait') ? small(stepLine(x)) : `${small(b.title)}${b.line && x.kind !== 'ai' ? ` "${b.line}"` : ''}`;
+  if (x.name) return `${small(x.name)}${x.text && !['call', 'tag'].includes(x.kind) ? ` "${x.text}"` : ''}`; const b = boxWords(x, s); if (x.kind === 'invoice' && x.what) return `send an invoice, ${small(shareLine(x.what))}${x.text ? `, "${x.text}"` : ''}`; if (x.kind === 'appointment' && !x.text) return `${small(b.title)}, ${small(b.line)}`; return x.kind === 'stop' ? 'stop' : x.kind.startsWith('wait') ? small(stepLine(x)) : `${small(b.title)}${b.line && x.kind !== 'ai' ? ` "${b.line}"` : ''}`;
 };
 /** One line for each step of the main way. */
 export const linesOf = (w: Workflow, s: People): string[] => (w.steps ?? []).map((x) => { const t = stepWords(x, s); return t[0].toUpperCase() + t.slice(1); });

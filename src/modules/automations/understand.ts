@@ -20,6 +20,10 @@ export const nameIn = (words: string) => { const m = words.match(/\b(?:tell|noti
 const staff = (name: string) => store().users.find((u) => u.name.toLowerCase().split(' ').some((n) => n === name.toLowerCase()));
 const stageOf = (name: string, l: Pipeline[]) => { const q = name.toLowerCase(), all = l.flatMap((p) => p.stages); return all.find((x) => x.name.toLowerCase() === q) ?? all.find((x) => x.name.toLowerCase().includes(q) || q.includes(x.name.toLowerCase())); };
 
+/** For a rule that comes in finished boxes (write.ts): somebody of the team by name or by his work, and a step of his own board. */
+export const staffNamed = (name: string): ID | undefined => (staff(name) ?? staff(name.split(' ')[0]) ?? store().users.find((u) => u.title?.toLowerCase().includes(name.toLowerCase().replace(/s$/, ''))))?.id;
+export const stageNamed = (name: string): string | undefined => (name ? stageOf(name, store().pipelines)?.name : undefined);
+
 /** Nothing in the list of steps fits these words, so nothing is guessed. */
 const strange = (words: string) => stepFromWords(words).kind === 'sms' && !/\b(text|sms|say|write|answer|ask|tell|send|remind|message|thank|let (him|her|them))\b/i.test(words);
 /** "Friday", "at night", "in office hours": when it may go out. */
