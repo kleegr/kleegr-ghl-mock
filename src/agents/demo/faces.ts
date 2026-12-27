@@ -24,12 +24,13 @@ export const topOf = (d?: What): string => { if (!d) return ''; const w = d.way 
 /** The usual page is his first one again, when a page of the demonstration stood in its place. */
 export const usualPage = (): void => { const s = S(), d = s.dashboards.find((x) => x.isDefault); if (d && s.dashboardOn !== d.id && s.dashboardOn.startsWith('dash_his')) s.openDashboard(d.id); };
 
-const MORNING = 'dash_his_morning';
+const MORNING = 'dash_his_morning', TOMORROW = 'Tomorrow, 7:30 AM';
 /** His own three pages, each standing another way: cards, bars, things to tick. */
 const WAYS: As[] = ['board', 'chart', 'check', 'table'], under = (l: Mine[]): { m: Mine; as: As }[] => { const free = [...WAYS]; return l.map((m) => { const as = free.find((a) => able(m, a)) ?? 'table'; free.splice(free.indexOf(as), 1); return { m, as }; }); };
 export async function morning(n: Notes, lines: [string, string][], h: Hands): Promise<string> {
-  const l = put({ name: 'Tomorrow, 7:30 AM', one: 'line', icon: 'check', as: 'check', cols: [['What', 'text'], ['Settled', 'yesno']], rows: lines.map(([a, b]) => [`${a}: ${b.replace(/^[A-Z](?=[a-z ])/, (x) => x.toLowerCase())}`, true]) }); if (!l) return ''; calm();
-  if (!S().dashboards.some((d) => d.id === MORNING)) quietly(() => {
+  if (!h.again) quietly(() => useStore.setState((s) => ({ lists: s.lists.filter((x) => x.many !== TOMORROW) }))); /* the man before him had other lines */
+  const l = put({ name: TOMORROW, one: 'line', icon: 'check', as: 'check', cols: [['What', 'text'], ['Settled', 'yesno']], rows: lines.map(([a, b]) => [`${a}: ${b.replace(/^[A-Z](?=[a-z ])/, (x) => x.toLowerCase())}`, true]) }); if (!l) return ''; calm();
+  if (!h.again || !S().dashboards.some((d) => d.id === MORNING)) quietly(() => { /* made new for whoever stands here: never with the pages of the man before him */
     const part = (x: NonNullable<ReturnType<typeof put>>, as: As, bars?: Parameters<typeof partOf>[2]) => { const p = S().addMade({ ...(as === 'table' ? { kind: 'list' as const, from: x.id } : partOf(x, as, bars)), name: x.many, span: 24, place: `block:${MORNING}` }); return { id: p.id, kind: 'made', span: 24 as WidgetSpan, name: x.many } as DashWidget; };
     const widgets = [part(l, 'check'), ...under(looks(n)).flatMap(({ m, as }) => { const x = put(m.its); return x ? [part(x, as, m.its.bars)] : []; })], page: DashboardConfig = { id: MORNING, name: 'Tomorrow', description: 'What he told is settled.', widgets };
     useStore.setState((s) => ({ dashboards: [...s.dashboards.filter((d) => d.id !== MORNING), page] }));
