@@ -4,7 +4,7 @@
  */
 import { industryOf } from '@/data/industries';
 import { madeOf } from '@/data/industries/made/now';
-import { tradeOf } from '@/assistant/ready';
+import { tradeFrom, tradeOf } from '@/assistant/ready';
 import { nowIndustry } from '@/store/industry';
 import type { Notes } from '../index';
 
@@ -33,10 +33,14 @@ export function backTo(said: string): Was | undefined {
 
 /** "No, do his, he has car leasing", "show my brother, he sells tiles": his friend's business stands there now. */
 const FRIEND = /^(?:(?:do|show|make|build|open|try|take)(?: me)?|now|what about|and) (?:his|hers|him|her|theirs|them|my (?:friend|brother|cousin|partner|father|son|wife|husband|uncle|neighbou?r|boss)(?:[- ]in[- ]law)?(?:'s)?)(?: one| business| company| store)?(?: (?:now|first|instead))?[\s,.:]+(.{3,})$/i;
+/** "My friend here has a car leasing company", "this is my brother, he sells tiles": somebody else stands there too, and now it's about him. Without "here" or "this is" it's only a story. */
+const WHO = "my (?:friend|brother|sister|cousin|partner|father|mother|son|daughter|wife|husband|uncle|neighbou?r|boss)(?:[- ]in[- ]law)?", HERE = new RegExp(`^(?:and |also )?(?:(?:this(?: here)? is|here(?:'s| is)|meet|i(?:'m| am) here with|i came with) ${WHO}(?: [A-Z][a-z]+)?|${WHO}(?: [A-Z][a-z]+)?,? (?:right )?(?:here|next to me|standing here|over here)|th(?:is|e) (?:guy|man|gentleman|one) (?:here|next to me)),?(?: and| who)? +(?:(?:he|she|they)(?='| ))?(.{3,})$`, 'i');
+const OWNS = /^(?:'s|'re|'ve|is|are|has|have|got|owns?|runs?|does|do|works? in|is in|'s in)\s+(?:in )?(?:got )?(?:also )?(?:an? |the |his |her |their )?/i, DOES = /^(sell|make|build|fix|rent|clean|deliver|bake|print|install|teach|import|repair|manage|lease)(?:e?s)?\b/i;
+const heDoes = (w: string): string | undefined => { const r = w.match(HERE)?.[1]?.trim().replace(/^also /i, ''); if (!r) return undefined; const v = r.match(DOES); return v ? `we ${v[1].toLowerCase()}${r.slice(v[0].length)}` : OWNS.test(r) ? r.replace(OWNS, '') : undefined; };
 let theirs: { words: string; does: string; key: string } | null = null;
 export function friends(said: string): { does: string; key: string } | undefined {
-  const t = said.trim(); if (theirs?.words === t) return theirs; if (/\?\s*$/.test(t)) return undefined; const w = t.replace(/[\u2018\u2019`]/g, "'").replace(LEAD, '').replace(/[.!\s]+$/, ''), rest = w.match(FRIEND)?.[1]?.replace(/^(?:he|she|they|it|him|her)(?:'s| is| are| has| have| does| do| owns?| runs?| got)?\s+(?=\S)/i, (x) => (/\b(?:does|do)\s+$/i.test(x) ? 'we do ' : '')); if (!rest || rest.split(/\s+/).length > 12) return undefined;
-  const key = tradeOf(rest)?.key; if (!key || key === now) return undefined; theirs = { words: t, does: rest, key }; back = true; /* what was said before is the other one's */ return theirs;
+  const t = said.trim(); if (theirs?.words === t) return theirs; if (/\?\s*$/.test(t)) return undefined; const w = t.replace(/[\u2018\u2019`]/g, "'").replace(LEAD, '').replace(/[.!\s]+$/, ''), rest = heDoes(w) ?? w.match(FRIEND)?.[1]?.replace(/^(?:he|she|they|it|him|her)(?:'s| is| are| has| have| does| do| owns?| runs?| got)?\s+(?=\S)/i, (x) => (/\b(?:does|do)\s+$/i.test(x) ? 'we do ' : '')); if (!rest || rest.split(/\s+/).length > 12) return undefined;
+  const key = tradeOf(rest)?.key ?? (heDoes(w) && /^we \w+ \w{3}|\b(?:company|business|store|shop|office|agency|factory|firm)\b/i.test(rest) ? tradeFrom(rest).key : undefined); if (!key || key === now) return undefined; theirs = { words: t, does: rest, key }; back = true; /* what was said before is the other one's */ return theirs;
 }
 export const friendDoes = (said: string): string | undefined => (theirs && theirs.words === said.trim() ? theirs.does : undefined);
 /** Two businesses are told apart by their sentences: nothing has to be counted off any more. */ export const apart = (): boolean => back;
