@@ -68,7 +68,7 @@ export function BigCall({ who, soon, go }: { who?: string; /** A call is on its 
       <Press green go={() => { const mine = useLive.getState().mine, p = useStore.getState().contacts.find((c) => c.id === (who || mine)) ?? guest(''); void callIn(p.id, { guest: true, answered: 'ai' }); }}><Handset size={26} fill="currentColor" strokeWidth={0} />Call</Press>
     </section>);
 
-  const rings = call.state === 'rings', over = call.state === 'over', ai = call.by === 'ai', name = noName(contact) ? 'New number' : nameOf(contact), speaks = call.now?.who ?? null, written = !call.voice && !call.aloud;
+  const rings = call.state === 'rings', over = call.state === 'over', ai = call.by === 'ai', name = noName(contact) && !/\d/.test(contact.firstName) ? 'New number' : nameOf(contact), speaks = call.now?.who ?? null, written = !call.voice && !call.aloud;
   if (rings) { const answer = call.way === 'in' && !call.guest && call.by !== 'ai'; return (
     <section data-tour="phone.call" aria-label="Call" className={cx(box, 'items-center text-center')} style={{ height: HIGH }}>
       <span className="flex flex-1 flex-col items-center justify-center"><span className="kl-ring grid h-[104px] w-[104px] place-items-center rounded-full bg-[#17a34a] text-white"><Handset size={50} fill="currentColor" strokeWidth={0} /></span><b className="mt-6 text-[27px] font-semibold leading-8">{call.guest ? account : name}</b><span className="mt-1.5 text-[19px] text-ink-muted">{call.guest || call.way === 'out' ? 'It rings...' : 'is calling'}</span></span>

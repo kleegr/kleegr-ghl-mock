@@ -4,6 +4,7 @@
  */
 import type { Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
+import { noName } from '@/utils';
 import { firstWords } from './first-words';
 
 export type Manner = 'short' | 'warm' | 'careful' | 'busy' | 'formal';
@@ -21,7 +22,7 @@ export interface Person {
   n: number;
 }
 
-const WOMEN = new Set('malky angela chany esty leah linda gitty faigy maria sarah miriam nancy rachel diane rivky shaindy blimi toby hindy raizy chaya perl yides goldy ruchy susan karen patricia lisa donna carol teresa ana rosa elena'.split(' '));
+const WOMEN = new Set('libby malky angela chany esty leah linda gitty faigy maria sarah miriam nancy rachel diane rivky shaindy blimi toby hindy raizy chaya perl yides goldy ruchy susan karen patricia lisa donna carol teresa ana rosa elena'.split(' '));
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0) % 100; };
 export const low = (s: string) => (/^([A-Z][a-z]|A )/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const MANNERS: Manner[] = ['warm', 'short', 'careful', 'warm', 'busy', 'short', 'formal', 'careful'];
@@ -32,8 +33,11 @@ const a = (s: string) => (isSaid(s) || /^(a|an|the|my|our|two|three|some|\d)\b/i
 /** `people` in a plan: lane 7 can say for a trade who these people are. The first one goes to the first contact, and so on. */
 export interface PlanPerson { wants?: string; asks?: string; manner?: Manner; knows?: { about: string; says: string }[] }
 
-export function personOf(c: Contact): Person {
-  const s = useStore.getState(), i = s.contacts.findIndex((x) => x.id === c.id), n = hash(c.id + c.firstName), own = (s.plan as { people?: PlanPerson[] }).people, deal = s.opportunities.find((o) => o.contactId === c.id && o.status === 'open')?.name.split(', ').slice(1).join(', '), told: PlanPerson | undefined = own?.length && !/_new_|\d{12}/.test(c.id) ? own[Math.max(0, i) % own.length] : deal ? undefined : firstWords(c, s.plan.kit, n);
+/** Behind a number nobody knew: who that is. The card only has the number until they say their name. */
+export const strangers = new Map<ID, { firstName: string; lastName: string }>();
+
+export function personOf(card: Contact): Person {
+  const s = useStore.getState(), i = s.contacts.findIndex((x) => x.id === card.id), behind = strangers.get(card.id), c = behind && noName(card) ? { ...card, ...behind } : card, n = hash(c.id + (behind?.firstName ?? c.firstName)), own = (s.plan as { people?: PlanPerson[] }).people, deal = s.opportunities.find((o) => o.contactId === c.id && o.status === 'open')?.name.split(', ').slice(1).join(', '), told: PlanPerson | undefined = own?.length && !/_new_|\d{12}/.test(c.id) ? own[Math.max(0, i) % own.length] : deal ? undefined : firstWords(c, s.plan.kit, n);
   const service = s.products.filter((p) => p.kind === 'service')[n % Math.max(1, s.products.filter((p) => p.kind === 'service').length)]?.name ?? s.account.work.one, thing = told?.wants ?? low(deal || service), manner = told?.manner ?? MANNERS[(n + Math.max(0, i)) % MANNERS.length];
   return {
     id: c.id, first: c.firstName || c.lastName, last: c.lastName, name: `${c.firstName} ${c.lastName}`.trim(), manner, wants: told?.wants ?? a(thing), n,

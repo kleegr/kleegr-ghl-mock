@@ -6,11 +6,12 @@
 import type { Contact, ID, ListField, OwnList } from '@/types';
 import { DAY as LONG, startOfDay } from '@/data/hours';
 import { withUs } from '@/data/answers';
+import { noName } from '@/utils';
 import { saysFor } from '@/channels/says';
 import { useStore } from '@/store/useStore';
 import { spoken } from '@/store/base';
 import { talkWith } from './live';
-import { isSaid, personOf } from './who';
+import { isSaid, personOf, strangers } from './who';
 
 export interface Reason { /** "the forklift card" */ about: string; /** What our side says, without the hello. */ say: string }
 const S = () => useStore.getState(), low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s), up = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -61,7 +62,9 @@ export function reasonsFor(c: Contact, about = ''): Reason[] {
 }
 /** What he could say first, whole sentences. */
 export function hellos(c: Contact, about = ''): (Reason & { whole: string })[] {
-  const s = S(), first = c.firstName || c.lastName, l = reasonsFor(c, about), ours = withUs(c.tags), me = s.account.owner.split(' ')[0];
+  const s = S(), first = c.firstName || c.lastName, new_ = strangers.has(c.id) && !s.calls.some((k) => k.contactId === c.id), l = new_ ? [] : reasonsFor(c, about), ours = withUs(c.tags), me = s.account.owner.split(' ')[0], us = s.account.name.replace(/\.$/, '');
+  // he dialed a number nobody knew: first who's calling, then what they need
+  if (new_) { const wants = low(personOf(c).wants); return [{ about: wants, say: 'what can we do for you?', whole: `Hi${noName(c) ? '' : ` ${first}`}, ${me} from ${us}. What can we do for you?` }, { about: wants, say: 'do you need something from us?', whole: `Hello, it's ${us}. Do you need something from us?` }, { about: 'a wrong number', say: 'sorry, wrong number.', whole: 'Sorry, I have the wrong number.' }]; }
   const open = c.tags.some((t) => /^new|ask|think|look|price|estimate|lead|quote/i.test(t)) && !c.tags.some((t) => /done|signed|moved|regular|asked last/i.test(t));
   if (l.length < 3 && (ours || open)) l.push(ours ? { about: 'more work', say: `do you have a free day ${new Date(Date.now()).getDay() >= 3 ? 'next' : 'this'} week?` } : { about: personOf(c).wants, say: `${isSaid(personOf(c).wants) ? '' : `you asked about ${low(personOf(c).wants).replace(/^(a question|news) about /, '')}. `}${/construct|heating|plumb|clean|floor|roof|paint|electric|landscap|repair|install|build|garage|glass|pest|moving|pool|fence/i.test(s.account.trade ?? '') ? (isSaid(personOf(c).wants) ? 'when' : 'When') + ' can we come and look?' : (isSaid(personOf(c).wants) ? 'when' : 'When') + ' is a good time to go over it?'}` });
   if (l.length < 3) l.push({ about: 'how it is going', say: ours ? 'I just wanted to hear how it\'s going.' : 'is everything good so far?' });

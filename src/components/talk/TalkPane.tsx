@@ -114,7 +114,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
               <button onClick={() => { setMenu(menu === 'only' ? null : 'only'); setWord(''); }} aria-label="What to show" aria-expanded={menu === 'only'} className={cx('flex h-8 items-center gap-1 rounded px-1.5 hover:bg-surface-behind', only.length ? 'text-brand' : 'text-ink-muted')}><Talks size={20} strokeWidth={1.7} /><ChevronDown size={14} /></button>
               {menu === 'only' && (
                 <OldMenu className="right-0 top-full mt-1 w-[200px]">
-                  <button type="button" className={bold} onClick={() => setOnly([])}>All</button>
+                  <button type="button" aria-pressed={!only.length} className={bold} onClick={() => setOnly([])}>All</button>
                   <button type="button" className={bold} onClick={() => setOnly(shows.filter((x) => !x.act).map((x) => x.id))}>Conversations</button>
                   <button type="button" className={bold} onClick={() => setOnly(shows.filter((x) => x.act).map((x) => x.id))}>Activities</button>
                   <label className="mx-2 mb-1 mt-1.5 flex h-[26px] items-center gap-1.5 rounded border border-line-strong px-2 text-ink-gray"><Search size={13} /><input value={word} onChange={(e) => setWord(e.target.value)} placeholder="Search" aria-label="Search what to show" className="min-w-0 flex-1 bg-transparent text-13 text-ink outline-none" /></label>

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CircleUserRound, DollarSign, Menu, MessageSquareText, Phone, PhoneMissed, QrCode, Rocket, RotateCcw, Smartphone, Star, Ticket, Wrench, X, type LucideIcon } from 'lucide-react';
+import { Bell, CalendarDays, Check, ChevronDown, ChevronRight, CircleHelp, CircleUserRound, DollarSign, Menu, MessageSquareText, Phone, PhoneMissed, QrCode, Rocket, RotateCcw, Smartphone, Star, Ticket, Wrench, X, type LucideIcon, Search } from 'lucide-react';
 import { REAL } from '@/data/real';
 import type { Notification } from '@/types';
 import { useStore } from '@/store/useStore';
+import { useSmall } from '@/agents/small';
 import { cx, initials, relativeTime } from '@/utils';
 import { findPlace, isInBar, type NavPage } from './nav';
 import { SearchWindow } from './SearchWindow';
@@ -97,7 +98,7 @@ export function TopBar() {
   const { tiny, menuOver, setMenuOver } = useShell();
   const mode = useStore((s) => s.mode);
   const setMode = useStore((s) => s.setMode);
-  const resetDemo = useStore((s) => s.resetDemo);
+  const resetDemo = useStore((s) => s.resetDemo), small = useSmall((s) => !!s.lines && !s.whole); // the small, clean Kleegr: only search, the phone and the bell
   const setSearchOpen = useStore((s) => s.setSearchOpen);
   const searchOpen = useStore((s) => s.searchOpen);
   const openDialer = useStore((s) => s.openDialer);
@@ -141,11 +142,12 @@ export function TopBar() {
         <Path />
 
         <div ref={cluster} className="ml-auto flex shrink-0 items-center gap-1">
-          <button onClick={askAi} data-tour="topbar.askAi" className="mr-1 flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-medium text-ai hover:bg-ai-soft">
+          <button onClick={askAi} data-tour="topbar.askAi" className={cx(small && 'hidden', "mr-1 flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-[13px] font-medium text-ai hover:bg-ai-soft")}>
             <Stars />Ask AI
           </button>
           <button onClick={() => { if (useStore.getState().dialerOpen) useStore.getState().closeDialer(); else { setOpen(null); openDialer(); } }} data-tour="topbar.dialer" aria-label="Phone" title="Phone" className={ICON}><Phone size={18} strokeWidth={1.6} /></button>
-          <div className="relative hidden sm:block">
+          {small && <button onClick={() => setSearchOpen(true)} aria-label="Search" title="Search" className={ICON}><Search size={18} strokeWidth={1.6} /></button>}
+          <div className={small ? 'hidden' : 'relative hidden sm:block'}>
             <button onClick={() => flip('new')} aria-label="What's new" title="What's new" className={ICON}><Rocket size={18} strokeWidth={1.6} /></button>
             {open === 'new' && (
               <div className={cx(card, 'w-80 p-4')}>
@@ -160,7 +162,7 @@ export function TopBar() {
             <Bell size={18} strokeWidth={1.6} />
             {unread > 0 && <span className="absolute right-[7px] top-[6px] h-1.5 w-1.5 rounded-full bg-[#f04438]" />}
           </button>
-          <div className="relative hidden sm:block">
+          <div className={small ? 'hidden' : 'relative hidden sm:block'}>
             <button onClick={() => flip('help')} data-tour="topbar.guides" aria-label="Help" title="Help" className={ICON}><CircleHelp size={18} strokeWidth={1.6} /></button>
             {open === 'help' && (
               <div className={cx(card, 'w-72 p-2')}>
@@ -171,7 +173,7 @@ export function TopBar() {
               </div>
             )}
           </div>
-          <div className="relative">
+          <div className={small ? 'hidden' : 'relative'}>
             <button onClick={() => flip('me')} data-tour="topbar.userMenu" aria-label="Your account" aria-expanded={open === 'me'} className="ml-1 grid h-[26px] w-[26px] place-items-center rounded-full bg-[#eceef2] text-[11px] font-semibold text-ink-strong">
               {me ? initials(me.name.split(' ')[0], me.name.split(' ')[1]) : '?'}
             </button>
