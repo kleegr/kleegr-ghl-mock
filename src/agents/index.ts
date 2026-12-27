@@ -25,6 +25,7 @@ export interface Notes {
   /** He said yes or no to these (ideas by id, or in his words). */ yes: string[]; no: string[];
   /** How one customer goes through by him, in his order and his words: "they call", "I measure", "I wait". */ steps?: string[]; /** On whom he waits: "the city, for the permit". */ waits?: string[]; /** Programs he wants to keep. */ keeps?: string[];
   /** What he had before, and why it didn't work. */ tried?: string[]; /** Who in his office would work with it. */ runs?: string; /** His own questions about Kleegr, short, each once. */ asked?: string[];
+  /** How he himself is called, only when he said so: "I'm Chaim". Never somebody else's name. */ called?: string; /** Two stand there, or somebody at home: who has to say yes, and who doubts, by what he is to him, never a name: "father", "partner". Only out of their own words, never out of a voice or an age. */ decides?: string; doubts?: string;
   /** The talk as it was, the last thirty sentences. */ said: { who: 'he' | 'you'; text: string }[];
 }
 export type State = /** thought of, may still change */ 'waits' | 'builds' | 'stands' | /** it didn't work: nobody says a word of it */ 'failed' | /** he doesn't want it */ 'no';
@@ -76,6 +77,7 @@ export interface Profile {
   /** Key in data/industries, '' = not known. */ trade: string; /** What a business like his is called in the middle of a sentence: "builders", "stores", "property managers". '' = not known. */ kind: string;
   /** '' = not known. alone = 1, small = up to 9, company = up to 49, big = 50 and more, or several places. */ size: '' | 'alone' | 'small' | 'company' | 'big';
   /** Who stands there, one sentence only out of his own words: "He builds houses with 40 people, and the extras never get billed." Safe to say. */ line: string;
+  /** Who has to say yes, and who of them doubts, as they said it: "father", "partner". The talker turns to that one. */ decides?: string; doubts?: string;
   /** What he does, how big, whom he has, how he works today. */ facts: Fact[]; /** The worst first, what he said before what's likely. */ hurts: Hurt[]; is: Manner;
   /** What he has to see to say wow, best first, at most six. The first one ends his headache when he said one. */ sees: Need[]; /** He doesn't need it. */ not: Not[];
   /** The one thing still unknown that would change the most, as a hint: the talker uses it when the talk gives room for it, once, and never one after the other. `why`: the reason, said with it ("so I show you the right size"). null = nothing is worth a question now. */ ask: { what: string; q: string; why: string; /** Only behind a guess ("... and then come the extras. Right?"): what a bare "yes" means, his headache in plain words, for `visitor.note({ hurts: [yes] })`. */ yes?: string } | null;

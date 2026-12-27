@@ -64,11 +64,20 @@ export function manner(n: Notes): Manner {
   };
 }
 
+const KIN = '(father|son|brother|partner|wife|husband|boss|mother|sister|uncle|manager|bookkeeper|secretary|father[- ]in[- ]law|son[- ]in[- ]law|brother[- ]in[- ]law)', MY = `\\b(?:my|our|the) (?:\\w+ )?${KIN}\\b`;
+/* the longer names first, so that a father-in-law is no father */ const kin = (l: string[], ...r: string[]): string | undefined => { for (const t of [...l].reverse()) for (const x of r) { const m = t.match(new RegExp(x.replace('(father|son|', '(father[- ]in[- ]law|son[- ]in[- ]law|brother[- ]in[- ]law|father|son|'), 'i')); if (m) return m[1].toLowerCase(); } return undefined; };
+/** Who has to say yes, and who doubts, by plain words: "my father has to say yes", "I have to show it to my partner", "my father doesn't believe in computers". The notes know better, when they know. */
+export function others(n: Notes): { decides?: string; doubts?: string } {
+  const l = he(n), decides = n.decides || kin(l, `${MY} (?:is the (?:boss|one who (?:decides|signs))|decides|(?:has|have|needs|got) to (?:say yes|approve|decide|see (?:it|this)|agree|ok|okay))`, `\\b(?:have|need|got|want|gotta) (?:to )?(?:first )?(?:ask|talk (?:it over )?(?:to|with)|speak (?:to|with)|show(?: it| this)?(?: to)?|check with|discuss(?: it| this)? with) ${MY.slice(2)}`, `\\b(?:up to|decision of) ${MY.slice(2)}`),
+    doubts = n.doubts || kin(l, `${MY}(?:,? (?:he|she))? (?:doesn'?t|does not|didn'?t|won'?t|never) (?:\\w+ )?(?:believe|trust|want|like|need|see)`, `${MY}(?:,? (?:he|she))? (?:says?|thinks?|said) (?:that )?(?:we|it|i|he|she|this)\\b.{0,30}(?:don'?t need|too (?:much|expensive|complicated)|not for us|fine (?:like|the way)|works? (?:fine|on paper)|waste)`, `${MY} is (?:against|not (?:sure|convinced)|old[- ]?fashioned|afraid of)`);
+  return { ...(decides ? { decides } : {}), ...(doubts ? { doubts } : {}) };
+}
+
 const NUM = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
 function facts(n: Notes): Fact[] {
   const out: Fact[] = [], put = (text: string, words?: string) => { if (text.trim()) out.push({ text, sure: 'said', ...(words ? { words } : {}) }); }; if (n.does) put(n.does, n.does); if (n.name) put(`The business is called ${n.name}`);
   if (n.size.people) put(n.size.people === 1 ? 'Works alone' : NUM(n.size.people, 'person', 'people')); if (n.size.jobs) put(`${n.size.jobs} at the same time`); if (n.size.places) put(NUM(n.size.places, 'place', 'places'));
-  for (const p of n.people) put(`${p.many ? `${p.many} ` : ''}${p.role}${p.name ? `: ${p.name}` : ''}`); for (const t of n.today) put(`Works today with ${t}`, t); if (n.steps?.length) put(`One customer goes: ${n.steps.join(', ')}`); for (const w of n.waits ?? []) put(`Waits for ${w}`, w); for (const k of n.keeps ?? []) put(`Wants to keep ${k}`, k); for (const t of n.tried ?? []) put(`Tried before: ${t}`, t); if (n.runs) put(`Would run it: ${n.runs}`); return out;
+  for (const p of n.people) put(`${p.many ? `${p.many} ` : ''}${p.role}${p.name ? `: ${p.name}` : ''}`); for (const t of n.today) put(`Works today with ${t}`, t); if (n.steps?.length) put(`One customer goes: ${n.steps.join(', ')}`); for (const w of n.waits ?? []) put(`Waits for ${w}`, w); for (const k of n.keeps ?? []) put(`Wants to keep ${k}`, k); for (const t of n.tried ?? []) put(`Tried before: ${t}`, t); if (n.runs) put(`Would run it: ${n.runs}`); const o = others(n); if (o.decides) put(`The ${o.decides} has to say yes`); if (o.doubts) put(`The ${o.doubts} has doubts`); return out;
 }
 /** Safe to say, only his words: "Construction, we build apartment buildings, 40 people. "The extras never get billed.""" */
 function lineOf(n: Notes, hurts: Hurt[]): string { if (!n.does) return ''; const s = n.size, size = [s.people ? (s.people === 1 ? 'alone' : `${s.people} people`) : '', s.places && s.places > 1 && !n.does.includes(String(s.places)) ? `${s.places} places` : ''].filter((x) => x && !n.does.toLowerCase().includes(x)).join(', '), w = hurts.find((h) => h.sure === 'said')?.words; return `${cut(n.does, 20)}${size ? `, ${size}` : ''}.${w ? ` "${w[0].toUpperCase()}${w.slice(1)}."` : ''}`; }
@@ -124,5 +133,5 @@ export function nextAsk(n: Notes, k: Kind, size: Size, hurts: Hurt[], is: Manner
 export function picture(n: Notes, rev: number, learned: Learned | null = null, since = 0): Profile {
   const k = kindOf(n), size = sizeOf(n), i = kindInfo(k), t = told(n, k, since), have = new Set(t.hurts.map((h) => h.id)), more = learned && learned.visits > 2 && learned.trade === n.trade ? learned.hurts.filter((h) => h.times > 1).map((h) => h.id).filter((id) => head(id)) : [];
   const likely = !n.does ? [] : [...new Set([...((size === 'alone' && i.alone) || i.most), ...more])].map((id, at) => ({ id, p: at - (more.includes(id) ? 2.5 - more.indexOf(id) * 0.5 : 0) })).sort((a, b) => a.p - b.p).map((x) => x.id).filter((id) => !have.has(id)).slice(0, Math.max(2, 5 - t.hurts.length)).map((id): Hurt => ({ id, text: head(id)!.name, sure: 'likely' }));
-  const hurts = [...t.hurts, ...likely], is = manner(n); return { rev, by: 'rules', trade: n.trade, kind: k ? i.many : '', size, line: lineOf(n, hurts), facts: facts(n), hurts, is, sees: n.does || t.asked.length || t.hurts.length ? sees(n, k, size, hurts, t.asked) : [], not: leaves(n, k, size), ask: nextAsk(n, k, size, hurts, is) };
+  const hurts = [...t.hurts, ...likely], is = manner(n); return { rev, by: 'rules', trade: n.trade, kind: k ? i.many : '', size, line: lineOf(n, hurts), facts: facts(n), ...others(n), hurts, is, sees: n.does || t.asked.length || t.hurts.length ? sees(n, k, size, hurts, t.asked) : [], not: leaves(n, k, size), ask: nextAsk(n, k, size, hurts, is) };
 }
