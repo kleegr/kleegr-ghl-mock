@@ -15,4 +15,5 @@ export class Paper implements Line {
   close(): Promise<void> { this.on = false; return Promise.resolve(); }
 }
 /** What was meant for the voice, the way somebody reads it. */
-const plain = (t: string) => t.replace(/^\s*\[(?:screen|page|show)\]\s*/i, '').replace(/^Done:\s*/i, '').replace(/^It did NOT happen\.\s*/i, 'That didn\'t work. ').replace(/\s+/g, ' ').trim().slice(0, 260);
+/** What only tells the voice how to say it is no word for him. */ const HOW = /^(?:say (?:both|it|that|this|in|only|so|yes|no)\b|tell him\b|ask him\b|lead back\b|no question\b|never (?:say|read)\b|don't (?:say|read|ask)\b|(?:in )?(?:one|two)(?: or two)? (?:short |plain )?sentences?\b|nothing to read\b|only if he asks\b)/i, forHim = (t: string) => { const l = t.split(/(?<=[.!?])\s+/), i = l.findIndex((x) => HOW.test(x.trim())); return i > 0 ? l.slice(0, i).join(' ') : t; };
+const plain = (t: string) => forHim(t.replace(/^\s*\[(?:screen|page|show)\]\s*/i, '').replace(/^Done:\s*/i, '').replace(/^It did NOT happen\.\s*/i, 'That didn\'t work. ').replace(/\s+/g, ' ').trim()).slice(0, 260);
