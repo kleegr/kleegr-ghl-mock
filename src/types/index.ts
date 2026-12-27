@@ -350,6 +350,9 @@ export interface Trigger {
   fresh?: boolean;
   /** Only while the office is closed: "when a customer writes at night". */
   closed?: boolean;
+  /** "Add filters": all of these have to be so (`any`: one of them). */
+  filters?: Cond[];
+  any?: boolean;
   /** "Scheduler": which customers it runs for on that day, "Everybody", "Tag: VIP". None = once, for the team. */
   who?: string;
 }
@@ -367,6 +370,9 @@ export type MoreStepKind =
   | 'appointment.status' | 'appointment.note' | 'deal.find' | 'deal.remove' | 'deal.owner' | 'charge' | 'invoice.every' | 'stock'
   | 'ads' | 'audit' | 'partner' | 'course' | 'course.off' | 'certificate' | 'portal' | 'group' | 'group.off' | 'points' | 'company';
 
+/** One thing that's so or not: of an If / else, a filter on a start, or what a wait waits for. */
+export interface Cond { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about' | /** What stands in one field of his card: `field` and `op`. */ 'field' | /** Where his opportunity stands. */ 'stage' | 'deal' | 'owner' | 'appointment' | 'calendar' | 'day' | 'link' | 'opened' | /** Which start brought him in. */ 'start'; value?: string; not?: boolean; field?: string; op?: 'is' | 'not' | 'has' | 'hasnt' | 'empty' | 'filled' | 'more' | 'less'; /** "Split": how much of what's left goes this way, 0 to 1. */ share?: number }
+
 export interface Step {
   id: ID;
   kind: StepKind;
@@ -378,8 +384,27 @@ export interface Step {
   minutes?: number;
   /** "Wait": until so long before the appointment, instead of so long from now. */
   before?: boolean;
-  /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about'; value?: string; not?: boolean };
+  /** For "if": answered, a tag, paid, a word in the last message, family. On a wait: it waits until this is so. */
+  test?: Cond;
+  /** The conditions after the first one, all of them or (`any`) one of them. */
+  tests?: Cond[];
+  any?: boolean;
+  /** "If / else" with more than one branch: the name of this one, and of the one for everybody else. The next branch is an if by itself, alone in `no`, with `elseIf`. */
+  way?: string;
+  other?: string;
+  elseIf?: boolean;
+  /** "Wait": until this day and hour ("2026-12-30T09:00"), or so long after the appointment. */
+  until?: string;
+  after?: boolean;
+  /** It only goes on inside these hours. */
+  window?: Hours;
+  /** "Goal": who gets here without it goes on, stops, or waits until it happens. `only`: which tag, which link. */
+  miss?: 'on' | 'end' | 'wait';
+  only?: string;
+  /** An email's subject, what stands on top of a word to the team. */
+  subject?: string;
+  /** Goes along: names of files. */
+  files?: string[];
   yes?: Step[];
   no?: Step[];
   /** Paused: it stands there, the run goes past it. */
@@ -428,7 +453,11 @@ export interface Run {
   /** Stops here until the customer answers or the time is up. */
   waitsForReply?: boolean;
   /** id = the step, ref = the record it made or changed. */
-  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID } }[];
+  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID }; /** What a condition found: "Tags: VIP". */ why?: string }[];
+  /** What brought him in: the name of the start, "Added by hand", "Test". */
+  from?: string;
+  /** Stands at this step until something is so, or the time is up. */
+  waitsAt?: ID;
   ref?: { kind: FocusKind; id: ID };
   /** Which line of a list it's about, by list: also when he no longer stands on it. */
   rows?: Record<ID, ID>;

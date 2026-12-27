@@ -4,11 +4,12 @@ import { moreLine, moreStep } from '@/data/moreSteps';
 import { testLabel } from '@/data/spoken';
 import { startLine } from '@/data/starts';
 import type { DemoData, ID, Run, Step, Trigger, Workflow } from '@/types';
+import { isSplit, wayName, waysOf } from './branches';
 import { TALKS } from './kinds';
 
 /** What can be put into a message, and what it's called on the screen. */
 export const PILLS: [key: string, label: string][] = [
-  ['first', 'First name'], ['name', 'Full name'], ['when', 'Date and time'], ['service', 'What it\'s about'], ['amount', 'Amount'], ['pay', 'Link to pay'], ['worker', 'Who comes'], ['business', 'Your business'], ['owner', 'Your name'], ['address', 'Your address'], ['hours', 'When you\'re open'], ['phone', 'Your number'],
+  ['first', 'First name'], ['name', 'Full name'], ['when', 'Date and time'], ['service', 'What it\'s about'], ['amount', 'Amount'], ['pay', 'Link to pay'], ['worker', 'Who comes'], ['business', 'Your business'], ['owner', 'Your name'], ['address', 'Your address'], ['hours', 'When you\'re open'], ['phone', 'Your number'], ['result', 'What a step before gave'],
 ];
 
 /** What only the run itself puts in. */
@@ -77,8 +78,9 @@ export const shareLine = (what?: string): string => { const n = what?.match(/(\d
 
 /** Name and second line on a box. */
 export function boxWords(step: Step, s: People): { title: string; line: string } {
+  if (step.kind === 'wait' && (step.test || step.until || step.after)) return { title: stepLine(step).split(', at most')[0], line: step.minutes && step.test ? `At most ${spell(step.minutes)}` : 'Then it goes on' };
   if (step.kind === 'wait' || step.kind === 'wait.reply') return { title: step.before ? 'Wait' : stepLine(step).split(',')[0], line: step.before ? stepLine(step).replace(/^Wait u/, 'U') : step.kind === 'wait' ? 'Then it goes on' : `Up to ${spell(step.minutes ?? 1440)}` };
-  if (step.kind === 'if') return { title: step.label, line: 'Two ways to go on' };
+  if (step.kind === 'if') { const w = waysOf(step), n = w.list.length; return { title: n > 1 ? (isSplit(w) ? 'Split' : 'If / else') : step.label, line: n > 1 ? `${n + 1} branches: ${w.list.map((_, i) => wayName(w, i)).join(', ')}` : 'Two ways to go on' }; }
   if (step.kind === 'stop') return { title: 'Stop here', line: 'Nothing more goes out' };
   if (step.kind === 'list') return { title: step.list ? `Update ${step.list}` : STEP_LABEL.list, line: step.list ? stepLine(step).replace(`${step.list}: `, '') : 'Choose a list' };
   const who = person(s, step.userId), text = step.text || USUAL[step.kind] || ''; if (moreStep(step.kind)) return { title: who ? `${STEP_LABEL[step.kind]}: ${who.split(' ')[0]}` : STEP_LABEL[step.kind], line: moreLine(step) };
@@ -109,3 +111,11 @@ export function outcome(w: Workflow, r: Run, i: number, wordsFor: (contactId: ID
 }
 /** What one run sent out: texts and emails, not what it did inside. */
 export const wentOut = (step: string) => TALKS.some((k) => STEP_LABEL[k] === step);
+
+export type StateOf = 'Executed' | 'Waiting' | 'Skipped' | 'Failed' | 'Finished';
+/** How one line of the log ended: "Skipped" when there was nothing to do it with, "Failed" when it couldn't get out. */
+export function stateOf(r: Run, i: number): StateOf {
+  const l = r.log[i], did = l.did, last = i === r.log.length - 1; if (last && !r.endedAt && r.at > Date.now()) return 'Waiting';
+  if (/so nothing went out$|doesn't work$/.test(did)) return 'Failed';
+  if (/^(Doesn't want|No (open|deal|paper|free|chat|product|email|company|card)|Nothing (on|to) |Nobody (is|to|called)|Not (in|on) |There('s| is) (no|only)|Paused|He heard|Another rule|The AI answers already|Was asked this month|Wasn't in|Stays with|Is in "|Skipped)/.test(did) || /Skipped in a try/.test(did)) return 'Skipped'; return 'Executed';
+}
