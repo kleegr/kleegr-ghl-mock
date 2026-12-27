@@ -21,6 +21,7 @@ import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { useVisitor, visitor, type Demo, type Hands, type Notes } from './index';
 import { start as builder } from './builder';
+import { Screens, start as shows } from './demo';
 import { opens, whoIs } from './builder/opens';
 import { FIRST, small, useSmall } from './small';
 
@@ -28,7 +29,7 @@ const talk = () => (globalThis as { klTalk?: Talk }).klTalk, now = () => perform
 /** What stands in the one line while something is built or shown. `voice`: it's heard, so only its name stands there. */
 export const useVisit = create<{ line: string; /** Which scene of his demonstration plays. */ scene: string }>()(() => ({ line: '', scene: '' }));
 /** What the other lanes hand over: the picture of his demonstration (DATA), what plays when nobody is there (CREATIVE). */
-export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { starts: [builder] };
+export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { Screens, starts: [builder, shows] };
 /** So long nobody touched the empty page: then the demo begins (seconds). */
 const WAITS = 12;
 /** 1 = as at the show. A test makes it faster. */ export const pace = { k: 1 };
