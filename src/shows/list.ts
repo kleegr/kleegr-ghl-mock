@@ -202,9 +202,11 @@ export const SHOWS: Show[] = [
     did: () => 'he saw how something is done for many customers at once' },
 ];
 /** Which one answers his words: the one with the most of them. "How do I email all my customers" is the email, not the text. */
-export function fits(words: string): Show | undefined {
-  const w = words.replace(/[’`]/g, '\'').toLowerCase(), named = SHOWS.find((s) => s.title.toLowerCase() === w.replace(/[^\w ]+$/, '').trim()); if (named) return named; let best: Show | undefined, n = 0;
-  for (const s of SHOWS) { const m = w.match(s.asks); if (!m) continue; const k = m[0].split(/\s+/).length + (s.title.toLowerCase().split(' ').filter((x) => x.length > 3 && w.includes(x)).length) * 2; if (k > n) { n = k; best = s; } } return best;
+export const fits = (words: string): Show | undefined => fitting(words)?.show;
+/** `sure`: how many of his words said it. One word alone ("text", "form") may mean something else. */
+export function fitting(words: string): { show: Show; sure: number } | undefined {
+  const w = words.replace(/[’`]/g, '\'').toLowerCase(), named = SHOWS.find((s) => s.title.toLowerCase() === w.replace(/[^\w ]+$/, '').trim()); if (named) return { show: named, sure: 9 }; let best: Show | undefined, n = 0;
+  for (const s of SHOWS) { const m = w.match(s.asks); if (!m) continue; const k = m[0].split(/\s+/).length + (s.title.toLowerCase().split(' ').filter((x) => x.length > 3 && w.includes(x)).length) * 2; if (k > n) { n = k; best = s; } } return best && { show: best, sure: n };
 }
 /** What he may want to see next, by its name: what visitors ask most first, nothing he saw already. */
 const FIRST = ['broadcast', 'invoice', 'appointment', 'review', 'phone-ai', 'owes', 'workflow', 'sign', 'missed', 'status', 'summary', 'deal'], saw = { who: undefined as unknown, keys: new Set<string>() };

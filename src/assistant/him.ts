@@ -8,7 +8,8 @@
  */
 import { nowIndustry } from '@/store/industry';
 import { bestOf } from '@/visit/best';
-import { fits, more } from '@/shows/list';
+import { more } from '@/shows/list';
+import { pick } from '@/shows/pick';
 import { player } from '@/shows/play';
 import '@/know'; // what he knows about all of Kleegr, it gives itself to ./cards
 import { answers, asksTrade } from './quick';
@@ -134,9 +135,9 @@ class Him {
     if (this.trade(w)) { tell('Look up, that\u2019s your business now. What do you want to see?'); return; } const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
     const need = needs(w); if (need) { tell((await t.lead?.brings?.(need, w, '').catch(() => '')) || 'Look up.'); return; }
     // "how do I send a broadcast": he shows it on the page by himself, without the thinking part (BUILD, for the page on the web)
-    const how = /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? fits(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}: look up, I do it once.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
+    const how = /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? pick(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}: look up, I do it once.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
     const l = t.work.order(w); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); tell(r.did || r.say); if (!r.ok) return; } return; }
-    const any = fits(w); if (any && !/\b(?:cost|price of (?:this|kleegr)|you charge)\b/i.test(w)) { await show(any); return; } /* "What about reviews?" */
+    const any = pick(w, true); if (any && !/\b(?:cost|price of (?:this|kleegr)|you charge)\b/i.test(w)) { await show(any); return; } /* "What about reviews?" */
     tell('That one needs my voice. Press one of these, and I\u2019ll show you.');
   }
   private trade(w: string): boolean { const t = this.t, b = t?.lead?.hisTrade?.(w); if (!t || !b) return false; t.becomes(b.key); return b.all; }
