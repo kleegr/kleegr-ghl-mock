@@ -14,8 +14,6 @@ import { cx } from '@/utils';
 
 type Put = (p: Partial<Calendar>) => void;
 const HEAD = 'text-sm font-semibold text-ink-strong', NOTE = 'mt-1.5 text-13 text-ink-gray', opt = (l: [string, string][]) => l.map(([value, label]) => ({ value, label }));
-export const Head = ({ id, name, line }: { id: string; name: string; line: string }) => <div id={`cal-${id}`} data-tour={`calendars.form.part.${id}`} className="scroll-mt-14 border-t border-line pt-5 first:border-0 first:pt-0"><h3 className="text-15 font-semibold text-ink">{name}</h3><p className="mt-0.5 text-13 text-ink-gray">{line}</p></div>;
-export const PARTS: [string, string][] = [['details', 'Meeting details'], ['hours', 'Availability'], ['forms', 'Forms & Payments'], ['more', 'Notifications & Additional Options']];
 
 /** Single dates of a class: one more, at its own hour, or none that day. */
 export function Dates({ v, put, starts }: { v: Calendar; put: (p: Partial<Calendar>) => void; starts: number }) {
@@ -57,18 +55,18 @@ export function OwnHours({ v, put, plan, setPlan }: { v: Calendar; put: Put; pla
   );
 }
 /** How far ahead, how close together, how busy it looks, and again and again. */
-export function When({ v, put }: { v: Calendar; put: Put }) {
+export function When({ v, put, only }: { v: Calendar; put: Put; only: 'rules' | 'again' }) {
   const kind = kindOf(v), pick = (label: string, value: string, l: [string, string][], on: (x: string) => void) => <Field label={label}><SelectField label={label} className="w-full" value={value} options={opt(l)} onChange={on} /></Field>, num = (l: number[], own: number | undefined, words: (n: number) => string): [string, string][] => [...new Set([...l, own ?? 0])].sort((a, b) => a - b).map((n) => [String(n), words(n)]);
   return (
     <div className="space-y-4" data-tour="calendars.form.range">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {only === 'rules' && <div className="grid grid-cols-2 gap-x-5 gap-y-5">
         {kind !== 'class' && pick('Slot interval', String(v.step ?? 0), num([0, 10, 15, 20, 30, 45, 60, 90, 120], v.step, (n) => (n ? `${n} min` : 'Like the settings')), (x) => put({ step: Number(x) || undefined }))}
         {kind !== 'class' && pick('Buffer before', String(v.gapBefore ?? 0), num([0, 10, 15, 30, 45, 60], v.gapBefore, (n) => (n ? `${n} min` : 'None')), (x) => put({ gapBefore: Number(x) || undefined }))}
         {pick('Date range', String(v.ahead ?? 0), num([0, 7, 14, 30, 60, 90, 180], v.ahead, (n) => (n ? `${n} days ahead` : 'Like the settings')), (x) => put({ ahead: Number(x) || undefined }))}
-      </div>
-      {kind !== 'class' && <div><div className="flex items-center justify-between gap-4"><span><span className={cx(HEAD, 'block')}>Look Busy</span><span className="text-13 text-ink-gray">Some open hours aren't shown on the booking page.</span></span><Switch label="Look Busy" on={!!v.lookBusy} onFlip={() => put({ lookBusy: v.lookBusy ? undefined : 40 })} /></div>
+      </div>}
+      {only === 'rules' && kind !== 'class' && <div><div className="flex items-center justify-between gap-4"><span><span className={cx(HEAD, 'block')}>Look Busy</span><span className="text-13 text-ink-gray">Some open hours aren't shown on the booking page.</span></span><Switch label="Look Busy" on={!!v.lookBusy} onFlip={() => put({ lookBusy: v.lookBusy ? undefined : 40 })} /></div>
         {!!v.lookBusy && <div className="mt-2 flex items-center gap-3"><input type="range" min={10} max={80} step={5} aria-label="Hide so many percent" value={v.lookBusy} onChange={(e) => put({ lookBusy: Number(e.target.value) })} className="h-9 flex-1 accent-[#155eef]" /><span className="w-24 text-right text-sm font-medium text-ink">Hide {v.lookBusy}%</span></div>}</div>}
-      {kind !== 'class' && kind !== 'service' && <div><div className="flex items-center justify-between gap-4"><span><span className={cx(HEAD, 'block')}>Recurring Meeting</span><span className="text-13 text-ink-gray">The customer can take the same hour again and again.</span></span><Switch label="Recurring Meeting" on={!!v.again} onFlip={() => put({ again: v.again ? undefined : { unit: 'week', most: 8 } })} /></div>
+      {only === 'again' && kind !== 'class' && kind !== 'service' && <div><div className="flex items-center justify-between gap-4"><span><span className={cx(HEAD, 'block')}>Recurring Meeting</span><span className="text-13 text-ink-gray">The customer can take the same hour again and again.</span></span><Switch label="Recurring Meeting" on={!!v.again} onFlip={() => put({ again: v.again ? undefined : { unit: 'week', most: 8 } })} /></div>
         {v.again && <div className="mt-2 grid grid-cols-2 gap-3">{pick('Repeats', v.again.unit, [['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']], (x) => put({ again: { ...v.again!, unit: x as 'day' } }))}{pick('At most', String(v.again.most), [2, 3, 4, 6, 8, 10, 12, 18, 24].map((n) => [String(n), `${n} times`]), (x) => put({ again: { ...v.again!, most: Number(x) } }))}</div>}</div>}
     </div>
   );
@@ -105,7 +103,6 @@ export function Policy({ v, put }: { v: Calendar; put: Put }) {
       {flip('Allow rescheduling of meeting', 'The customer moves it himself, over the link.', p.move, () => set({ move: !p.move }))}
       {flip('Allow cancellation of meeting', 'The customer cancels it himself, and says why.', p.cancel, () => set({ cancel: !p.cancel }))}
       {(p.move || p.cancel) && <Field label="Until"><SelectField label="Until how long before" className="w-full" value={String(p.until)} options={opt([['0', 'The last minute'], ['60', '1 hour before'], ['240', '4 hours before'], ['1440', '1 day before'], ['2880', '2 days before']])} onChange={(x) => set({ until: Number(x) })} /></Field>}
-      <Field label="Thank you message" hint="The customer reads it right after booking."><textarea rows={2} aria-label="Thank you message" className="field h-auto py-1.5" value={v.thanks ?? ''} onChange={(e) => put({ thanks: e.target.value || undefined })} placeholder="Thank you! Please come five minutes early." /></Field>
     </div>
   );
 }
