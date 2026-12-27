@@ -1,5 +1,5 @@
 /**
- * Idea 2: SWITCH IT ON, and since Dec 26 the only one (Chaim, 9:15 PM: "I actually like version number two very much. The UI and UX, especially at the bottom, are very clean and interactive.
+ * Idea 2: SWITCH IT ON, kept for later (Chaim, Dec 26, 9:32 PM: "I love the UI/UX from ui 2 so keep that in mind if we need it eventually"; 9:15 PM: "I actually like version number two very much. The UI and UX, especially at the bottom, are very clean and interactive.
  * Number two is definitely the best starting point"). This is the look he saw that evening: four big switches, the ball in the middle of them, his business, more switches, a demo. Off is felt:
  * somebody writes in the Kleegr above, and it lies there. He flips it, and that second it's answered, and the next ones too, without him (board.ts).
  * New that evening, because he stood in front of it and didn't know that he could talk: the first words say so, and "Talk to me" is a button of its own that's always there.
