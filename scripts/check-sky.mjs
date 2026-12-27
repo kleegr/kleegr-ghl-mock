@@ -1,7 +1,7 @@
 /** Idea 1, a real finger on the sky (lane EASY, Dec 25): the first touch, wherever it lands, begins his day at the beginning; later ones go to that hour; a push of the sun is a push. */
 import { ok, end } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
-Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 });
+Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920, kleegrIdea: 1 }); /* the page opens with the character: this one is asked for */
 const p = await page('/'), all = (q) => [...document.querySelectorAll(q), ...document.documentElement.querySelectorAll(q)], day = () => window.klDay; Object.assign(globalThis, { innerWidth: 1080, innerHeight: 1920 }); await p.do(() => dispatchEvent(new Event('resize'))); await p.wait(900);
 globalThis.Element ??= HTMLElement; let Ev; document.body.addEventListener('click', (e) => { Ev = e.constructor; }); document.body.click(); const air = () => all('.dy-air').at(-1); ok('the sky stands there', !!air() && !!day(), [all('[data-idea]').length, all('[data-part="low"]').length, !!day()]);
 if (air()) {
