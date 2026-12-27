@@ -6,6 +6,7 @@
  *   him.mouth()            0 to 1, how open his mouth is, good for every picture. him.sound() = the live sound itself, for lips that follow it
  *   him.press()            somebody pressed him, or "Talk to me". him.write('...') is as if somebody had said it. him.hold(true) while a finger holds him, in a hall that's too loud
  */
+import { ways } from '@/modules/close/ways';
 import { learnedLine } from '@/agents/learn/table';
 import { wantsNothing } from '@/agents/learn/record';
 import { one } from '@/one';
@@ -49,7 +50,7 @@ import { answered, onlyNumber, type Open, forgets, noted, open as openOnes, says
 import { pageFor } from './soon';
 import { resultOf, written } from './written';
 import { asksBack, forGlass, onGlass } from './glass';
-import { aboutKleegr, hintOf, WANTS_IT } from './itself';
+import { aboutKleegr, hintOf, MEETS_IT, WANTS_IT } from './itself';
 import { explains, opens } from './stands';
 import { changes, changesIt, forgetTag } from './changes';
 import { Back } from '@/agents/learn/back';
@@ -176,6 +177,7 @@ class Him {
     /* "Show me", and then what he does: nothing to think about, it begins */ { const s = visitor.get(), first = !s.notes.does && /^(?:plays|asks|talks)$/.test(s.step); if (first && SHOWME.test(w.replace(/[\u2018\u2019]/g, "'"))) { t.answered(w, WHOSE); this.draw(); return; } if (first && this.starts && now() - this.starts < 240_000 && !ASKS_BACK.test(w) && !VERB.test(w) && !saysNothing(w)) { this.trade(w); t.answered(w, 'Watch.'); this.draw(); return; } }
     /* "Build it for me", "go on", a yes to a piece, whose screen he wants, a hello: the page does that by itself, with the thinking part there or not */
     if (wantsNothing(w)) { t.answered(w, 'OK. Nothing of this talk is saved.'); this.draw(); return; }
+    if (this.meets(w)) { t.answered(w, this.books()); this.draw(); return; }
     if (this.wantsIt(w)) { t.answered(w, 'Watch.'); this.draw(); return; } { const v = visitor.get(); if ((v.held && ON.test(w)) || this.team(w) !== undefined || (!t.changing && saidYesNo(w, /\?\s*$/.test(t.asked_()))) || (Hands.offer && Date.now() - Hands.offer.at < 60_000 && onlyYes(w)) || (saysNothing(w) && !isAsked(w) && !v.notes.does && !/\?\s*$/.test(w) && !onlyYes(w) && w.split(/\s+/).length < 5 && /^(?:plays|asks|talks)$/.test(v.step))) { void this.local(w); this.draw(); return; } }
     if (GUYS.test(typed(w)) && visitor.get().notes.does && visit() && /^(?:plays|asks|talks)$/.test(visitor.get().step)) { this.log('he wants to see his people use it'); t.answered(w, 'Watch.'); void visit()!.builds(); this.draw(); return; }
     { const d = typed(w).match(DAY_)?.[1]; if (d) { t.answered(w, (await this.day(d)) || opens()); this.draw(); return; } }
@@ -362,7 +364,7 @@ class Him {
   private async answers(w: string, tell: (s: string) => void): Promise<boolean> {
     const t = this.t!, was = t.asked_(), known = () => visitor.get().notes, next = () => this.nextAsk(), mine_ = this.asked_ && (was.includes(this.asked_.q) || this.stays_(was)) ? this.asked_ : null, tells = STATES.test(w) && !/\?\s*$/.test(w), order = !tells && (ORDERS.test(w) || ASKS_BACK.test(w) || /^\W*(?:(?:so|and|well|ok(?:ay)?|now|yeah)[, ]+)*(?:i|we)(?:'d| would)? (?:want|need|like) (?:(?:you|it|kleegr|that|to|when|if|a|an|the|every)\b)/i.test(w) || about_(w) || !!stranger(w) || EVENT.test(w) || VERB.test(w) || !!wishOf(w) || !!t.work.order(w)), offered_ = () => t.memory.turns.some((x) => x.who === 'you' && /\bbuild it (?:(?:small )?for you|now)\b/i.test(x.text));
     if (/\b(?:what am i (?:seeing|looking at)|what(?:'s| is) (?:this|that|it)(?: here)?\W*(?:$|and\b|what\b|how\b)|what do i see|what(?:'|\u2019)?s (?:this|that|it) (?:good )?for\b|what is (?:this|that|it) (?:good )?for\b|what (?:do|would|can) (?:i|we) (?:need|use|do with) (?:this|that|it))/i.test(w)) { tell(explains()); return true; }
-    /* whatever he wants to know about Kleegr itself; a question that's still open stays open */ if (WANTS_IT.test(w.replace(/[\u2018\u2019]/g, "'"))) { const s_ = visitor.get(); /* before anything is built, "I want it" is his yes to the building */ if (/^(?:asks|talks)$/.test(s_.step) && s_.notes.does && !/\b(?:demo|sign|pay|buy|call me|number)\b/i.test(w)) { this.log('he wants it built'); if (visit()) void visit()!.builds(); else visitor.step('builds'); return true; } this.log('he wants it'); this.demo(); tell('Good. Leave your name and a number, and our team builds yours.'); return true; } const k_ = aboutKleegr(w); if (k_) { t.next_ = { at: now(), asks: [] }; tell(k_); return true; }
+    /* whatever he wants to know about Kleegr itself; a question that's still open stays open */ if (WANTS_IT.test(w.replace(/[\u2018\u2019]/g, "'"))) { const s_ = visitor.get(); /* before anything is built, "I want it" is his yes to the building */ if (/^(?:asks|talks)$/.test(s_.step) && s_.notes.does && !/\b(?:demo|sign|pay|buy|call me|number)\b/i.test(w)) { this.log('he wants it built'); if (visit()) void visit()!.builds(); else visitor.step('builds'); return true; } this.log('he wants it'); this.demo(); tell(this.books()); return true; } const k_ = aboutKleegr(w); if (k_) { t.next_ = { at: now(), asks: [] }; tell(k_); return true; }
     if (/^\W*(?:(?:ok(?:ay)?|can (?:we|you|i)|let'?s|i want to|go)[, ]+)*(?:(?:start|begin|go)(?: all)? (?:over|again|from the (?:beginning|start))|start a?new|back to the (?:beginning|start))(?: (?:please|again))?\W*$/i.test(w)) { tell('From the beginning.'); setTimeout(() => void import('@/frame/alone').then(({ Alone, useAlone }) => { if (useAlone.getState().mode !== 'off') Alone.next(); }), 900 * this.pace); return true; }
     if (/^\W*(?:ok(?:ay)?[, ]+)?(?:stop|wait|hold on|one second|one minute|quiet|be quiet|sh+|enough|that'?s enough|pause|hang on|let me (?:look|see|think|try)|i(?:'m| am) (?:just )?thinking)(?: (?:it|that|this|talking|please|now|a (?:second|minute)|for a (?:second|minute)))*\W*$/i.test(w)) { tell('Take your time.'); return true; }
     if (/^\W*(?:(?:ok(?:ay)?|now|please|can you|can we)[, ]+)*(?:go )?back(?: (?:please|one|again|to (?:where|what) (?:we|i) (?:was|were)|to the last (?:page|one)|a page|one page))*\W*$|^\W*(?:the )?(?:last|previous) (?:page|screen)\W*$/i.test(w)) { const to = this.trail[this.trail.length - 2]; if (to !== undefined) { this.trail.splice(-2); await t.work.run('screen.open', { where: to }, new AbortController().signal); tell(opens()); return true; } tell('This is where you started.'); return true; }
@@ -473,8 +475,11 @@ class Him {
     this.sizes();
     const s = useDirector.getState(), d = steers(w, s.act !== '' && s.act !== 'idle' && s.act !== 'hello', s.name); if (!d) return; this.log('he steers the show', d); if (d === 'skip') director.skip(); else if (d === 'on') director.goes(); else if (d === 'leave') director.leave(); else if (director.act(d) && (d !== 'build' || nowIndustry())) void director.play(d); else return; if (!t.line.paper) t.line.know(`[show] That happens already, the show does it. No word about it and nothing to hand over: the next [show] line comes in a second.`);
   }
+  /** "Okay, let's schedule a meeting." */ private meets(w: string): boolean { if (!MEETS_IT.test(w.replace(/[\u2018\u2019]/g, "'"))) return false; this.log('he wants a meeting'); this.demo(); return true; }
+  private books(): string { return ways.text || ways.email ? 'Good. Put in your number, or scan the code.' : 'Good. Scan the code with your phone.'; }
   /** One page for the three agents: what he told goes there, and the voice hears what's still open, once for every new thing. Nothing is guessed: "Hello" is no business. */
   private notes(w: string, team: string): void {
+    if (this.meets(w)) return;
     if (!this.t!.writing) { const b = this.finds(w); if (b) { void this.comes(w, b, true); return; } } if (this.partner_) { const d = now() - this.partner_ < 120_000 ? Back.partner(w) : ''; this.partner_ = 0; if (d) { this.log('what the other one takes care of', d); void this.t!.work.run('feature.show', { what: d }, new AbortController().signal); } }
     const t = this.t!, near_ = nowIndustry()?.key, b = ORDERS.test(w) ? undefined : t.lead?.hisTrade?.(w) ?? (near_ && !visitor.get().notes.does && !saysNothing(w) ? { key: near_, all: true } : undefined); /* his Kleegr may have opened out of this very sentence already, and then it's no news any more */ if (!ORDERS.test(w) || b) { noted(w, b?.key ?? '', team, this.log, t.asked_()); const r = b || ORDERS.test(w) ? {} : answered(t.asked_(), w); if (Object.keys(r).length) { const s = r.does ? ((k) => (k ? { key: k.key, all: true } : undefined))(tradeOf(r.does)) ?? t.lead?.hisTrade?.(`We sell ${w.replace(/^\W*(?:we|i) sell\s+/i, '')}`) : undefined; if (s) t.becomes(s.key); visitor.note({ ...r, ...(s ? { trade: s.key } : {}) }); this.log('answered', r); } } else visitor.said('he', w);
     if (!this.wantsIt(w) && !t.changing && saidYesNo(w, /\?\s*$/.test(t.asked_()))) { this.log('yes or no to a piece', w); return; }
