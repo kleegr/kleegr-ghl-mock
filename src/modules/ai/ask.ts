@@ -14,6 +14,7 @@ import { TRADE_ASKS } from './askTrade';
 import { OWN, ownAsk } from './askOwn';
 import { anyAsk } from './askAny';
 import { bigAsk, doing } from './askBig';
+import { bossAsk } from './askBoss';
 import { jobAsk } from './askJob';
 import { shopAsk, sure } from './askShop';
 import { ranked } from './rank';
@@ -323,7 +324,7 @@ export function answer(question: string, s: State, before?: string, page?: strin
 }
 function look(question: string, s: State, before?: string, page?: string[]): Answer {
   if (!s.lists.some((l) => l.fields[0].name === 'Seller')) question = question.replace(/\bwhich (?:one of (?:my|the) )?(?:salesm[ae]n|sales ?person|sales ?people|sellers?|reps?|agents?)\b/i, 'who');
-  const big = jobAsk(question, s) ?? bigAsk(question, s) ?? doing(question, s) ?? shopAsk(question, s); if (big) return { topic: 'own', say: big.say, aloud: big.aloud, table: big.rows.length ? { head: big.head, right: big.right, rows: big.rows } : undefined, open: { label: big.label, path: big.path, ...(big.focus ? { focus: big.focus as never } : {}) }, next: ['Where do I lose money?', 'Who\'s behind?', 'What waits for my yes?'] };
+  const big = bossAsk(question, s) ?? jobAsk(question, s) ?? bigAsk(question, s) ?? doing(question, s) ?? shopAsk(question, s); if (big) return { topic: 'own', say: big.say, aloud: big.aloud, table: big.rows.length ? { head: big.head, right: big.right, rows: big.rows } : undefined, open: { label: big.label, path: big.path, ...(big.focus ? { focus: big.focus as never } : {}) }, next: [big.topic === 'worry' ? 'Where do I lose money?' : 'What should I worry about?', 'Who\'s behind?', 'What waits for my yes?'] };
   const his = MONEY.test(question) ? undefined : ownAnswer(question, s); if (his) return his; if (!page && !MONEY.test(question)) { const x = anyAsk(question, s); if (x && (/^(?:late|next|job|most)$/.test(x.topic) || (x.topic === 'first' && /\b(?:call|text|write)\b/i.test(question)) || (x.topic === 'works' && /\boff\b/i.test(question)) || (x.topic === 'free' && !/\bi\b/i.test(question)))) { const [path, tab] = [x.path, x.path.match(/tab=(\w+)/)?.[1]]; return { topic: 'own', aloud: x.say, say: x.say, open: { label: x.who ? `Open ${nameOf(s, x.who)}` : `Open ${tab === 'documents' ? 'documents' : tab ?? path.split('/').pop()}`, path: x.who ? '/contacts' : path, ...(x.who ? { focus: ['contact', x.who] as [FocusKind, ID] } : {}) }, next: CAN.slice(0, 3) }; } }
   const said = own(question.trim(), s), r = read(said, s), best = NOT_MINE.test(r.q) ? undefined : score(r, s, page), pick = Math.floor(plain(question).length / 3) % 3;
   if (best && best.n >= 3 && !(before && /^(and|only|without|what about|how about|not)\b/i.test(said) && best.n < 5)) return done(best.t, r, s);
