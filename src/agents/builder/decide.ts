@@ -4,7 +4,7 @@
  * that still wait better. Everything stands in his trade's Kleegr already (store/sized.ts opened it), so a piece only says which board, list or rule it is. `node scripts/check-builder.mjs` tries it on twenty businesses.
  */
 import { breath } from './breath';
-import { helps, knownHurt, short, strict } from './helps';
+import { helps, knownHurt, partOf, short, strict, twoOf } from './helps';
 import { linesOf } from '@/modules/automations/words';
 import { facts, LITTLE, plan, type Facts, type Kind as Usual, type Part } from '@/assistant/plan';
 import { manyOf } from '@/assistant/size';
@@ -15,12 +15,12 @@ import type { ID, OwnList } from '@/types';
 import type { Notes } from '../index';
 import { lessOf, menuOf } from './less';
 import { hoursOf, runsOut } from './make';
-import { and, called, doesOf, end, ideaOf, low, RULES, sentence, spell, up, shortOf } from './words';
+import { and, called, doesOf, end, ideaOf, low, readOf, RULES, sentence, spell, up, shortOf } from './words';
 
 export type Kind = Usual | 'inbox';
 /** An order of the assistant's that makes something, and how one sees that it's there. */ export interface Make { run: string; args: Record<string, unknown>; kind: 'object' | 'automation' | 'pipeline'; name: string; /** For a board: "what | how much", one for each card. */ cards?: string[] }
 /** One piece as it was decided. `from`: which board, list, rule or form of his Kleegr it is. */
-export interface Choice { id: string; kind: Kind; name: string; /** What it's worth to him, one or two short sentences. */ say: string; /** His own words it answers. */ because?: string; page: string; /** The addresses it puts into his menu. */ menu: string[]; from?: ID; words: string[]; /** Nobody has it ready: this makes it, one order after the other (make.ts). */ make?: Make[]; /** Said word for word, out of the deep model. */ whole?: boolean; /** As a line of "We can also do this". */ idea: { name: string; why: string }; hears?: RegExp }
+export interface Choice { id: string; kind: Kind; name: string; /** What it's worth to him, one or two short sentences. */ say: string; /** His own words it answers. */ because?: string; /** Which of his complaints, 1 = the first one he told. */ first?: number; page: string; /** The addresses it puts into his menu. */ menu: string[]; from?: ID; words: string[]; /** Nobody has it ready: this makes it, one order after the other (make.ts). */ make?: Make[]; /** Said word for word, out of the deep model. */ whole?: boolean; /** As a line of "We can also do this". */ idea: { name: string; why: string }; hears?: RegExp }
 export interface Decision { less: { out: string[]; names: string[]; say: string }; in: Choice[]; ideas: Choice[]; /** One sentence: how he was understood. */ why: string }
 
 const S = () => useStore.getState(), his = (n: Notes) => n.said.filter((x) => x.who === 'he').map((x) => x.text);
@@ -81,7 +81,7 @@ export function troubles(n: Notes): string[] {
   } return out.slice(0, 6);
 }
 export function decide(n0: Notes): Decision {
-  const n: Notes = { ...n0, hurts: troubles(n0) };
+  const n: Notes = { ...n0, hurts: troubles(n0).flatMap((h) => { /* two complaints in one sentence: each one gets its own piece */ return twoOf(h); }).slice(0, 6) };
   const deep = !!nowIndustry()?.deep, alone = n.size.people === 1, ids_ = new Set(ownOf(n).map((c) => c.id));
   const has = everyOf(n).filter((c) => !n.no.some((w) => meant(c, w))), own = has.filter((c) => ids_.has(c.id));
   // his own sentences first: each one gets the piece that answers it best, and each piece answers only one of them
@@ -91,7 +91,7 @@ export function decide(n0: Notes): Decision {
   const back = has.find((c) => own.includes(c) && (c.kind === 'object' || c.kind === 'pipeline')), room = alone ? 3 : deep ? 6 : (n.size.people ?? 9) < 4 ? 4 : 5, first = has.filter((c) => c.kind === 'inbox'), last = deep ? has.filter((c) => c.kind === 'report') : [], wants = has.filter((c) => n.yes.some((w) => meant(c, w)));
   const middle = [...new Set([...(back ? [back] : []), ...[...taken.keys()].filter((c) => !first.includes(c) && !last.includes(c)).slice(0, 3), ...own.filter((c) => has.includes(c) && c.kind !== 'sees' && c.kind !== 'report').map((c, i) => ({ c, i, p: Math.max(0, ...n.hurts.map((h) => answers(h, c))) })).sort((a, b) => Number(b.p > 3) * b.p - Number(a.p > 3) * a.p || a.i - b.i).map((y) => y.c)])], cap = Math.max(1, room - first.length - last.length), auto = middle.some((c) => c.kind === 'automation' && taken.has(c)), pick = middle.filter((c) => c.kind !== 'automation' || taken.has(c) || !auto).slice(0, cap), rule = own.find((c) => c.kind === 'automation' && has.includes(c));
   if (rule && !pick.some((c) => c.kind === 'automation') && pick.length > 1) { const i = [...pick].reverse().findIndex((c) => !taken.has(c) && c !== back); if (i >= 0) pick[pick.length - 1 - i] = rule; else pick.push(rule); }
-  const list = [...new Set([...first, ...pick, ...wants, ...last])].map((c) => { const q = end(taken.get(c) ?? '').replace(/^(?:(?:and|but|so|also|well|um|uh|yes|yeah|then)[\s,]+)+(?=\w)/i, '').replace(/^\w/, (x) => x.toUpperCase()); return q && q.split(/\s+/).length < 19 ? { ...c, because: q } : c; }), ids = new Set(list.map((c) => c.id)), names = new Set(list.flatMap((c) => [c.idea.name, /* a list that watches its own days brings its warning along */ ...(c.kind === 'object' && /month before|runs? out/i.test(c.say) ? ['A warning before papers run out'] : [])])), rest = has.filter((c) => !ids.has(c.id));
+  const list = [...new Set([...first, ...pick, ...wants, ...last])].map((c) => { const q = end(taken.get(c) ?? '').replace(/^(?:(?:and|but|so|also|well|um|uh|yes|yeah|then)[\s,]+)+(?=\w)/i, '').replace(/^\w/, (x) => x.toUpperCase()); const at = [...taken.keys()].indexOf(c) + 1, z = at ? { ...c, first: at } : c; return q && q.split(/\s+/).length < 19 ? { ...z, because: q } : z; }), ids = new Set(list.map((c) => c.id)), names = new Set(list.flatMap((c) => [c.idea.name, /* a list that watches its own days brings its warning along */ ...(c.kind === 'object' && /month before|runs? out/i.test(c.say) ? ['A warning before papers run out'] : [])])), rest = has.filter((c) => !ids.has(c.id));
   const ideas: Choice[] = []; for (const c of [...rest.filter((c) => taken.has(c)), ...rest.filter((c) => c.kind === 'sees' && (n.size.people ?? 0) > 3), ...rest.filter((c) => own.includes(c) && c.kind !== 'sees'), ...rest.filter((c) => !own.includes(c) && (c.kind !== 'automation' || RULES.some((r) => r.is.test(c.name))))]) if (!names.has(c.idea.name)) { names.add(c.idea.name); ideas.push(c); }
   return { less: lessOf(n), in: list, ideas: mix(ideas), why: whyOf(n) };
 }
@@ -99,6 +99,8 @@ export function decide(n0: Notes): Decision {
 function mix(l: Choice[]): Choice[] { const out: Choice[] = [], n: Partial<Record<Kind, number>> = {}; for (const most of [1, 2, 9]) for (const c of l) { if (out.length > 5 || out.includes(c) || (n[c.kind] ?? 0) >= most) continue; n[c.kind] = (n[c.kind] ?? 0) + 1; out.push(c); } return out; }
 /** All the sentences of the pieces, in their order. */
 export const saysOf = (l: Choice[], n: Notes): string[] => { let q = 0; return l.map((c, i) => (c.whole ? c.say : sentence(c, i, c.because ? q++ : 0, n))); };
+
+/** And the same to be read. */ export const readsOf = (l: Choice[], n: Notes): string[] => l.map((c, i) => readOf(c.because ? { ...c, because: partOf(c.because, c) } : c, i, n));
 
 /** One sentence that shows he was understood. Nothing he didn't say. */
 export function whyOf(n: Notes): string {

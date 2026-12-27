@@ -3,14 +3,14 @@
  * Only when it really stands there it goes into his menu and gives back what's there now; '' = it didn't work, and nobody says a word about it.
  */
 import { upOf, type Up } from '@/acts/build/up';
-import { all, bare, glow, nth, rise, there, veil } from '@/acts/build/raise';
+import { all, bare, glow, leaves, nth, rise, there, veil } from '@/acts/build/raise';
 import type { Part } from '@/assistant/plan';
 import type { Ctx } from '@/director/types';
 import { useStore } from '@/store/useStore';
 import { visitor, type Hands, type Notes, type Piece } from '../index';
 import { small, useSmall } from '../small';
 import type { Choice, Decision } from './decide';
-import { saysOf } from './decide';
+import { readsOf, saysOf } from './decide';
 import { BASE } from './less';
 import { makes, menuOfMake } from './make';
 import { called, low, up } from './words';
@@ -37,7 +37,7 @@ export function didOf(c: Choice, n: Notes): string {
     default: return `${up(t)} ${many ? 'are' : 'is'} in.`;
   }
 }
-export const pieceOf = (c: Choice, say: string): Omit<Piece, 'state' | 'did'> => ({ id: c.id, name: c.kind === 'inbox' ? 'One inbox' : c.idea.name.split(' ').length < 6 ? c.idea.name : c.name, way: 'in', say, page: c.page, menu: c.menu, async do(h) {
+export const pieceOf = (c: Choice, say: string, reads?: string): Omit<Piece, 'state' | 'did'> => ({ id: c.id, reads, first: c.first, name: c.kind === 'inbox' ? 'One inbox' : c.idea.name.split(' ').length < 6 ? c.idea.name : c.name, way: 'in', say, page: c.page, menu: c.menu, async do(h) {
   if (c.make) { if (!(await makes(c.make, h))) return ''; c.make.flatMap(menuOfMake).forEach(small.add); await h.wait(900); return c.make.length > 1 || c.kind !== 'automation' ? didOf(c, h.notes) : `${called(c, h.notes).t} is switched on. It works from now on.`; }
   if (!stands(c)) return ''; small.shows(c.from); const how = howOf(c), [pace, quick] = PACE[c.kind] ?? [350, 0.8]; if (!how) { await h.go(c.page); return didOf(c, h.notes); }
   const x = ctxOf(h, quick), to = how.opens(x), its = nth(), stop = () => bare(its); h.signal.addEventListener('abort', stop, { once: true });
@@ -52,8 +52,10 @@ export const pieceOf = (c: Choice, say: string): Omit<Piece, 'state' | 'did'> =>
 const rest = (): void => { const s = useStore.getState(), built = visitor.get().pieces.filter((p) => p.way === 'in' && p.state !== 'waits').map((p) => p.id.split(':')[1]); small.hides([...s.pipelines, ...s.workflows].map((x) => x.id).filter((x) => !built.includes(x))); };
 /** All of Kleegr stands there for a moment, and then only what he needs. */
 export const lessPiece = (d: Decision): Omit<Piece, 'state' | 'did'> => ({ id: 'less', name: 'Only what you need', way: 'out', say: d.less.say, page: '/', menu: [], async do(h) {
-  await h.go('/'); if (!h.again) { small.whole(true); await h.wait(2400); } small.only(BASE); rest(); await h.wait(1500); return 'Only what you need is in your menu now. The rest waits under All of Kleegr.';
+  const nav = '[data-tour="sidebar.nav"]', w = (e: HTMLElement) => (e.textContent ?? '').trim(), stay = [...new Set([...BASE, ...visitor.get().pieces.filter((p) => p.way === 'in' && p.state === 'stands').flatMap((p) => p.menu ?? []), ...(useSmall.getState().fresh ? [useSmall.getState().fresh] : [])])]; await h.go('/');
+  if (!h.again) { const mine = ['Dashboard', 'Contacts', ...all(`${nav} nav button`).map(w)]; small.whole(true); await h.wait(1100); /* all of Kleegr, and then line after line of what he doesn't need goes */ const l = all(`${nav} nav button, ${nav} [data-tour="topbar.search"]`).filter((e) => !mine.includes(w(e))); l.forEach((e, i) => leaves(e, i * 60)); await h.wait(Math.min(28, l.length) * 60 + 420); }
+  small.only(stay); rest(); await h.wait(900); return 'Only what you need is in your menu now. The rest waits under All of Kleegr.';
 } });
 /** He doesn't want it any more: its line leaves the menu again, and nothing of his is lost. */
 export const outPiece = (c: Choice, keep: string[], n: Notes): Omit<Piece, 'state' | 'did'> => ({ id: `out:${c.id}`, name: `Without ${low(c.idea.name)}`, way: 'out', say: `You don't need ${called(c, n).t}. I'm taking it out.`, page: '/', menu: c.menu.filter((m) => !keep.includes(m)), async do(h) { await h.go('/'); if (c.from) small.hides([...useSmall.getState().hides, c.from]); await h.wait(900); return 'It\'s out. Say the word, and it\'s back.'; } });
-export const piecesOf = (d: Decision, n: Notes): Omit<Piece, 'state' | 'did'>[] => { const says = saysOf(d.in, n); return [lessPiece(d), ...d.in.map((c, i) => pieceOf(c, says[i]))]; };
+export const piecesOf = (d: Decision, n: Notes): Omit<Piece, 'state' | 'did'>[] => { const says = saysOf(d.in, n), reads = readsOf(d.in, n); return [lessPiece(d), ...d.in.map((c, i) => pieceOf(c, says[i], c.whole ? undefined : reads[i]))]; };

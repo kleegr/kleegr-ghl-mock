@@ -2,6 +2,7 @@
 import type { Kind } from '@/assistant/plan';
 import { manyOf } from '@/assistant/size';
 import { useStore } from '@/store/useStore';
+import { beats } from '../lines';
 import type { Notes } from '../index';
 
 export type Named = { kind: Kind | 'inbox'; name: string };
@@ -27,6 +28,11 @@ export function sentence(p: Named & { say: string; because?: string }, i: number
   if (p.kind === 'report') return `And the last one is only for you: ${low(p.say.replace(/^(?:And )?this page is only for you:\s*/i, ''))}`; if (p.kind === 'sees') return `Now, who sees what. ${p.say}`; return `${OPEN[i % OPEN.length](t, many)} ${p.say}`;
 }
 
+/** The same, to be read: one row what it is, one row why. His own words first, when it ends something he told. */
+export function readOf(p: Named & { because?: string; idea: { why: string } }, i: number, n: Notes): string {
+  const { t, many } = called(p, n), why = end(p.idea.why) + (/\?$/.test(p.idea.why) ? '' : '.'); if (p.because) return `You said: \u201c${low(end(p.because))}.\u201d\n${beats(why).join('\n')}`; if (p.kind === 'report') return `And this page is only for you. ${why}`; if (p.kind === 'sees') return `Who sees what. ${why}`; if (p.kind === 'inbox') return `One inbox for all of it. ${why}`;
+  return `${[`Here ${many ? 'are' : 'is'} ${t}`, `Now ${t}`, `Next, ${t}`, `Then ${t}`][i % 4]}. ${why}`;
+}
 /** What a rule does, out of its own steps: "It sends a text, waits a day and tells the team, all by itself." */
 const DOES: [RegExp, string][] = [[/^send (?:a )?(text|whats ?app|email)/i, 'sends a $1'], [/^send /i, 'sends it out'], [/^write (?:the|an?) answer|^write it/i, 'writes the answer'], [/^book/i, 'books a time'], [/^tell /i, 'tells @'], [/^(?:make|add) (?:a )?task/i, 'makes a task out of it'], [/^start a deal|^put .* on the board/i, 'puts it on the board'], [/^open a ticket/i, 'keeps it open until it\'s done'], [/^(?:ask|send).*review/i, 'asks for a review'], [/^(?:make|send) (?:the |a )?(?:bill|invoice)/i, 'sends the bill'], [/^wait/i, ''], [/^call/i, 'calls them']];
 export function doesOf(steps: string[]): string { const l = [...new Set(steps.map((w) => { const x = DOES.find(([r]) => r.test(w)), m = x && w.match(x[0]); return x && m ? x[1].replace('$1', (m[1] ?? '').toLowerCase()) : ''; }).filter(Boolean))].slice(0, 3); const alone = useStore.getState().users.length < 2; return l.length ? `It ${and(l).replace('@', alone ? 'you' : 'your people')}, all by itself.` : 'It runs by itself, day and night. Nobody has to remember it.'; }

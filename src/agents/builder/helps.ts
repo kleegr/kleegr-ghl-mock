@@ -23,6 +23,8 @@ export const HELPS: Help[] = [
   { hurt: /\b(?:in for (?:repair|service)|oil change|maintenance|service)\b.{0,24}\b(?:late|forg[eo]t\w*|too)\b/i, only: true, by: best(by(/service is due|is due/i, 9), by(/repair/i, 5)) },
   { hurt: /\b(?:nobody|no ?one|customers?|people|they)\b.{0,14}\b(?:is|are|isn't|aren't|not) (?:not )?home\b|\blocked door\b/i, only: true, by: best(by(/day before|tomorrow|we're coming|on the way/i, 9, 'automation'), by(/didn't show/i, 4)) },
   { hurt: /\bwhere (?:(?:is|are|'s) )?(?:his|her|their|the|my|our|its) (?:order|delivery|package|shipment|load|stuff|sofa|couch|kitchen|merchandise)s?\b|\bwhere(?: i|')s my\b/i, only: true, sure: true, by: best(by(/where does my order|on the truck/i, 9, 'automation'), by(/^(?:all orders|all loads|all rides|loads going out|deliveries)$/i, 9), by(/^(?:orders|where each project stands|sales)$/i, 7)) },
+  // which one made money
+  { hurt: /\b(?:which|what|how much) (?:\w+ )?(?:job|project|store|house|truck|client|customer|product|item|loan|case)s?\b.{0,24}\b(?:mak\w+|made|los[et]\w*|cost\w*|brings?|brought|earn\w*|keep)\b|\bif (?:i|we)(?:'m| am| are|'re)? (?:made|mak\w+|los\w+) money\b|\bwhat (?:i|we) (?:really )?(?:made|make|keep) (?:on|from)\b/i, only: true, sure: true, by: best(by(/^(?:projects|what one costs|stores|trucks|orders|jobs)$/i, 9), kind('report', 8), by(/^(?:where each project stands|departments|big clients)$/i, 5)) },
   // somebody new, gone before anybody answered
   { hurt: /\balready (?:signed|took|bought|booked|went|called|hired|found)\b|\bleads?\b/i, only: true, by: best(by(/somebody new|new customers?|new from|an answer for new|new lead/i, 9, 'automation'), kind('agent', 6)) },
   { hurt: /\bchanges?\b.{0,24}\b(?:at night|midnight|eleven|last minute|too late|after)\b/i, only: true, by: best(by(/^(?:all )?orders$/i, 9), by(/something else/i, 8), kind('agent', 6)) },
@@ -90,6 +92,11 @@ export const HELPS: Help[] = [
 ];
 /** How much this piece helps with that sentence. */
 export function helps(hurt: string, c: Choice): number { const w = short(hurt), l = HELPS.filter((h) => h.hurt.test(w)); return Math.max(0, ...(l.some((h) => h.only) ? l.filter((h) => h.only) : l).map((h) => h.by(c))); }
+/** Two complaints in one sentence ("I never know which job made money, and change orders get lost"): the part this one is about, for whoever says it back to him. */
+export const halvesOf = (hurt: string): string[] => hurt.split(/,\s+(?:and|but|so)\s+|\s+(?:and|but)\s+(?=(?:i|we|the|my|our|nobody|they|he|she|it|every\w*|change|customers?|people|workers?|bills?)\b)|;\s+/i).map((x) => x.trim()).filter((x) => x.split(/\s+/).length > 2);
+/** Really two: each half is a complaint, and they aren't about the same thing ("the phone rings all day and nobody picks up" stays one). */
+export function twoOf(hurt: string): string[] { const l = halvesOf(hurt); if (l.length < 2 || !l.every(knownHurt) || l.slice(1).some((x) => /\b(?:it|them|that|this|there)\b/i.test(x)) /* it still speaks of the first half */) return [hurt]; const r = l.map((w) => { const x = short(w), all = HELPS.filter((h) => h.hurt.test(x)); return all.some((h) => h.only) ? all.filter((h) => h.only) : all; }); return r.some((a, i) => r.some((b, k) => k > i && a.some((h) => b.includes(h)))) ? [hurt] : l; }
+export function partOf(hurt: string, c: Choice): string { const l = halvesOf(hurt); if (l.length < 2) return hurt; const p = l.map((w) => ({ w, n: helps(w, c) })).sort((a, b) => b.n - a.n)[0]; return p.n > 2 ? p.w : hurt; }
 export const knownHurt = (w: string): boolean => { const x = short(w), l = HELPS.filter((h) => h.hurt.test(x)); return l.some((h) => h.sure) || (l.length > 0 && WRONG.test(x)); };
 /** It's about one thing only, so a word it shares with another piece doesn't count. */ export const strict = (w: string): boolean => { const x = short(w); return HELPS.some((h) => h.only && h.hurt.test(x)); };
 /** Words of somebody who isn't happy with how it is now. */

@@ -7,7 +7,7 @@
  *   learned          LEARNER   what earlier visitors of his kind asked, and what worked. The others only read it
  *   pieces, ideas    BUILDER   what gets built, in this order, and the short list "We can also do this"
  *   demo             DATA      his own customer, his team, and what each of them sees
- *   step, state, did BUILD     where the visit is, and what of a piece really stands there (visit.ts runs it)
+ *   step, whole, state, did BUILD   where the visit is, and what of a piece really stands there (visit.ts runs it)
  * The builder and the demonstration agent are started again every time the notes change (`rev`), work beside the talk, and keep what they have when nothing better comes (no server: a plan out of his trade).
  * The talker says a piece only while it's being built, and "it's done" only when its state is 'stands', with the words of `did`.
  */
@@ -33,7 +33,8 @@ export interface Hands {
 }
 export interface Piece {
   id: string; /** Four words at most: "Your project board". */ name: string; /** 'in': it's added. 'out': it leaves his menu, he doesn't need it. */ way: 'in' | 'out';
-  /** What he hears and reads while it's built, one or two short sentences, what it is and why he wants it: "I'm adding you a board for your nine projects. One look, and you know where each one stands." */ say: string;
+  /** What he hears while it's built, one or two short sentences, what it is and why he wants it: "I'm adding you a board for your nine projects. One look, and you know where each one stands." */ say: string; /** What he reads when nobody hears it: shorter, one row at a time (lines.ts). */ reads?: string;
+  /** It ends what he complained about: that one comes first, alone (visit.ts). 1 = the worst. */ first?: number;
   /** Where one sees it: '/opportunities'. */ page: string; /** The lines it puts into his menu, or takes out of it. Nothing said: its page. */ menu?: string[]; /** Builds it on the real page, piece after piece, 3 to 8 seconds. Comes back with what stands there now, true, one short sentence; '' = it didn't work. */ do(h: Hands): Promise<string>;
   /** Written by the page. */ state: State; did: string;
 }
@@ -86,9 +87,9 @@ export interface Learned {
   /** Headaches they told (Hurt.id), the most told first. */ hurts: { id: string; times: number }[]; /** What kept them there, and where they left (Need.id or a page). */ held: { what: string; times: number }[]; left: { what: string; times: number }[]; /** What Kleegr couldn't answer. */ open: string[];
 }
 
-export interface Visitor { step: Step; notes: Notes; /** Goes up with every change of the notes. */ rev: number; profile: Profile | null; plan: Plan | null; learned: Learned | null; pieces: Piece[]; ideas: Idea[]; demo: Demo | null; /** Something stands still because he talked or pressed: only his "go on" goes on. */ held: boolean; /** TALK: the question that's open right now, before the building ("What do you sell?"). '' = none. As long as one is, nothing else asks for his finger: only [Skip]. */ asks: string }
+export interface Visitor { /** BUILD: all of his company stands there, not only the one piece that ends his headache. */ whole: boolean; step: Step; notes: Notes; /** Goes up with every change of the notes. */ rev: number; profile: Profile | null; plan: Plan | null; learned: Learned | null; pieces: Piece[]; ideas: Idea[]; demo: Demo | null; /** Something stands still because he talked or pressed: only his "go on" goes on. */ held: boolean; /** TALK: the question that's open right now, before the building ("What do you sell?"). '' = none. As long as one is, nothing else asks for his finger: only [Skip]. */ asks: string }
 const NOBODY: Notes = { does: '', trade: '', name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], said: [] };
-const empty = (): Visitor => ({ step: 'plays', notes: { ...NOBODY }, rev: 0, profile: null, plan: null, learned: null, pieces: [], ideas: [], demo: null, held: false, asks: '' });
+const empty = (): Visitor => ({ whole: false, step: 'plays', notes: { ...NOBODY }, rev: 0, profile: null, plan: null, learned: null, pieces: [], ideas: [], demo: null, held: false, asks: '' });
 export const useVisitor = create<Visitor>()(empty);
 const set = useVisitor.setState, get = useVisitor.getState;
 
@@ -111,7 +112,7 @@ export const visitor = {
   /** DIRECTOR: the whole plan anew. */ plan(p: Plan): void { set({ plan: p }); },
   /** LEARNER: what fits the one who stands there now. */ learned(l: Learned | null): void { set({ learned: l }); },
   /** DATA. */ demo(d: Demo): void { if (get().step !== 'demo') set({ demo: d }); },
-  /** BUILD. */ step(to: Step): void { if (get().step !== to) set({ step: to, held: false }); }, state(id: string, state: State, did = ''): void { set((s) => ({ pieces: s.pieces.map((x) => (x.id === id ? { ...x, state, did } : x)) })); }, held(on: boolean): void { if (get().held !== on) set({ held: on }); },
+  /** BUILD. */ whole(): void { if (!get().whole) set({ whole: true }); }, step(to: Step): void { if (get().step !== to) set({ step: to, held: false }); }, state(id: string, state: State, did = ''): void { set((s) => ({ pieces: s.pieces.map((x) => (x.id === id ? { ...x, state, did } : x)) })); }, held(on: boolean): void { if (get().held !== on) set({ held: on }); },
   /** Somebody new. */ fresh(): void { set(empty()); },
 };
 /** An agent: it gets the notes as they are now, and a signal that ends when newer ones are there. `wait`: so long he has to be quiet with new notes before it begins (ms). */

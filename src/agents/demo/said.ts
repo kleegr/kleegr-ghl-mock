@@ -7,6 +7,7 @@ import type { Case } from './show';
 import { head } from './head';
 import { allSaid } from './his';
 import { ORDERS } from '@/assistant/plan';
+import { halvesOf } from '../builder/helps';
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 export const count = (n: number) => COUNT[n] ?? n.toLocaleString('en-US');
@@ -20,6 +21,7 @@ const TODAY: [RegExp, string][] = [
 const HURT: [RegExp, 'office' | 'boss' | 'out' | 'money', string][] = [
   [/don'?t (?:send|bring)|missing (?:papers|documents)|run after/i, 'office', 'Now they get asked, nicely, with one press.'], [/own (?:list|system|book|way|prices)|(?:every|each) (?:store|office|place)|two systems|different systems/i, 'office', 'Here all of them look at the same page.'],
   [/extra|change orders?|chang(?:e|es|ing)|never bill|not billed|approv|sign/i, 'boss', 'This one can\'t get lost.'],
+  [/\b(?:which|what|how much) (?:\w+ )?(?:job|project|store|house|truck|client|customer|product|item)s?\b.{0,24}\b(?:mak\w+|made|los[et]\w*|cost\w*|earn\w*|keep)\b/i, 'boss', 'Here it stands, one by one.'],
   [/\bow(?:e|es|ing)\b|collect|\bpaid\b|\bpay|payments?\b|\bbills?\b|billing|invoice|money/i, 'money', 'Look, it\'s paid.'],
   [/through me|\bi do everything|(?:calls?|asks?|writes?|texts?) me\b|on me\b|only me|my yes|decid|no time|busy|chaos|crazy|overview|no idea|don'?t know (?:what|how)/i, 'boss', 'Now it\'s one question, and one press.'],
   [/where (?:they|my|everybody|the)|who'?s where|my (?:men|guys|crew|workers|drivers)|foreman|in the field|on the road|schedul|show up|late\b/i, 'out', 'You see it here, without calling anybody.'],
@@ -64,7 +66,7 @@ export function withHis(c: Case, n: Notes): Case {
   const last = acts[acts.length - 1]; if (sizes.length) { last.say = last.say.match(/^.*?[.?!](?= |$)/)?.[0] ?? last.say; more.set(last.id, `With ${sizes.join(' and ')} it goes the same way every time.`); }
   // what bothers him, in his own words, the worst first
   const deep = head.of(n)?.hurts ?? []; for (const h of deep) { const w = `You told me: "${h.words}." ${h.say}`; if (!add(is[h.at] as never, w)) add(is.boss as never, w); }
-  if (!deep.length) for (const h of n.hurts.slice(0, 2)) { const w = h.trim().replace(/[.!]+$/, ''), k = /\bwait/i.test(w) ? (c.id === 'time' ? [/./, 'out', 'Here they know it before they leave the house.'] as const : [/./, 'office', 'This one got an answer right away.'] as const) : HURT.find(([x]) => x.test(w)); if (!k || w.length > 70) continue; if (!add(is[k[1]] as never, `You told me: "${w}." ${k[2]}`) && k[1] !== 'boss') add(is.boss as never, `You told me: "${w}." ${k[2]}`); }
+  if (!deep.length) for (const h of n.hurts.slice(0, 2)) { const all_ = halvesOf(h), w = (all_.length > 1 ? [...all_].map((y) => ({ y, i: HURT.findIndex(([x]) => x.test(y)) })).filter((z) => z.i >= 0).sort((a, b) => a.i - b.i)[0]?.y ?? h : h).trim().replace(/[.!]+$/, ''), k = /\bwait/i.test(w) ? (c.id === 'time' ? [/./, 'out', 'Here they know it before they leave the house.'] as const : [/./, 'office', 'This one got an answer right away.'] as const) : HURT.find(([x]) => x.test(w)); if (!k || w.length > 70) continue; if (!add(is[k[1]] as never, `You told me: "${w}." ${k[2]}`) && k[1] !== 'boss') add(is.boss as never, `You told me: "${w}." ${k[2]}`); }
   // what he keeps it in today
   const t = TODAY.find(([x]) => n.today.some((y) => x.test(y))); if (t) add((a) => is.office(a) || is.boss(a), t[1]);
   for (const a of acts) { const m = more.get(a.id); if (m) a.say = `${a.say} ${m}`; }

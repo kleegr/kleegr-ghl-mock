@@ -7,15 +7,15 @@ import type { Act, Case, Who } from '../show';
 import { show } from '../show';
 import { allSaid, change, contact, dayIn, firmOf, fullOf, hears, listOf, low, num, one, put, cell, S, today, usd, writes } from '../his';
 
-interface Wish { ask: string; what: string; price: number; costs: number; pic: string }
+interface Wish { ask: string; what: string; price: number; costs: number }
 /** What somebody asks for in the middle, by what's being built. */
 const WISHES: [RegExp, Wish][] = [
-  [/kitchen/, { ask: 'Can we still get a second sink in the kitchen?', what: 'Second sink in the kitchen', price: 3850, costs: 2600, pic: 'sink' }],
-  [/\bhouses?\b|\bhomes?\b|extension/, { ask: 'Can we make the kitchen window bigger?', what: 'Bigger kitchen window', price: 4200, costs: 3100, pic: 'window' }],
-  [/stores?\b|shop/, { ask: 'Can we still get one more door in the back?', what: 'One more door in the back', price: 5400, costs: 3900, pic: 'door' }],
-  [/apartment|town ?house|building/, { ask: 'Can we get a bigger window in the lobby?', what: 'Bigger window in the lobby', price: 6800, costs: 4900, pic: 'window' }],
-  [/school|clinic|medical|office/, { ask: 'Can we get one more door to the hallway?', what: 'One more door to the hallway', price: 4600, costs: 3300, pic: 'door' }],
-  [/./, { ask: 'Can we still get one more door in the back?', what: 'One more door in the back', price: 5400, costs: 3900, pic: 'door' }],
+  [/kitchen/, { ask: 'Can we still get a second sink in the kitchen?', what: 'Second sink in the kitchen', price: 3850, costs: 2600 }],
+  [/\bhouses?\b|\bhomes?\b|extension/, { ask: 'Can we make the kitchen window bigger?', what: 'Bigger kitchen window', price: 4200, costs: 3100 }],
+  [/stores?\b|shop/, { ask: 'Can we still get one more door in the back?', what: 'One more door in the back', price: 5400, costs: 3900 }],
+  [/apartment|town ?house|building/, { ask: 'Can we get a bigger window in the lobby?', what: 'Bigger window in the lobby', price: 6800, costs: 4900 }],
+  [/school|clinic|medical|office/, { ask: 'Can we get one more door to the hallway?', what: 'One more door to the hallway', price: 4600, costs: 3300 }],
+  [/./, { ask: 'Can we still get one more door in the back?', what: 'One more door in the back', price: 5400, costs: 3900 }],
 ];
 /** What he told he builds comes first: whoever puts up houses gets a house. */
 const KINDS: [RegExp, RegExp][] = [[/kitchen/, /kitchen/i], [/\bhouses?\b|\bhomes?\b|villa|extension/, /\bhouses?\b|extension/i], [/apartment|building/, /apartment/i], [/school/, /school/i], [/store/, /stores/i], [/office/, /office/i], [/warehouse/, /warehouse/i]];
@@ -48,9 +48,9 @@ export function extra(n: Notes): Case {
       }, no: () => { show.turn('boss', 'no', { did: 'You said no' }); change('Changes', made, { 'Stands at': 'He said no' }); const words = `Hi ${c}, we can't do that one in this job. Everything else stays the way we said.`; writes(who?.id, words); show.line('us', words); show.turn('office', 'yes', { did: `The boss said no. ${c} knows.` }); return 'The boss said no, and the customer knows.'; } },
       { id: 'signs', who: 'customer', sees: [out, 'office'], say: `${c} gets the paper on the phone and signs with a finger. Now nobody can say "I never said that".`, act: () => {
         change('Changes', made, { 'Stands at': 'Signed' }); if (row && l) change('Projects', row.id, { Changes: num(l, row, 'Changes') + w.price }); hears(who?.id, 'Signed'); show.turn('office', 'yes', { did: 'Signed today' });
-        show.card({ who: out, tag: `New on ${job}`, title: w.what, line: `${fullOf(who)} signed it. The material comes ${dayIn(2)}.`, scene: 'done', press: 'It\'s done, take a photo', did: 'Done, with a photo', pic: w.pic }); return 'It\'s signed, and the site knows.'; } },
+        show.card({ who: out, tag: `New on ${job}`, title: w.what, line: `${fullOf(who)} signed it. The material comes ${dayIn(2)}.`, scene: 'done', press: 'It\'s done, take a photo', did: 'Done, with a photo' }); return 'It\'s signed, and the site knows.'; } },
       { id: 'done', who: out, sees: ['boss', 'office'], say: alone ? 'You\'re on the job, and it stands on your phone what to do. Done? One photo, that\'s all.' : `${me} on the site sees what to do, and no prices. Done? One photo, and everybody knows.`, act: () => {
-        show.turn('done', 'yes'); change('Changes', made, { 'Billed with': 'Next bill' }); show.turn('office', 'yes', { did: 'Done, there\'s a photo. It\'s on the next bill.' }); show.card({ who: 'boss', tag: `Next bill, ${job}`, title: `${w.what} is on it`, big: `+ ${p}`, line: alone ? 'With your photo.' : `${me} is done, there's a photo.`, scene: 'bill', press: 'Send the bill', did: 'The bill is out', pic: w.pic }); return 'It\'s done, there\'s a photo, and it\'s on the next bill.'; } },
+        show.turn('done', 'yes'); change('Changes', made, { 'Billed with': 'Next bill' }); show.turn('office', 'yes', { did: 'Done, there\'s a photo. It\'s on the next bill.' }); show.card({ who: 'boss', tag: `Next bill, ${job}`, title: `${w.what} is on it`, big: `+ ${p}`, line: alone ? 'With your photo.' : `${me} is done, there's a photo.`, scene: 'bill', press: 'Send the bill', did: 'The bill is out' }); return 'It\'s done, there\'s a photo, and it\'s on the next bill.'; } },
       { id: 'bill', who: 'boss', sees: ['customer'], say: `And the ${p} is on the next bill by itself. Nothing extra gets forgotten.`, act: () => {
         show.turn('bill', 'yes'); const words = `Hi ${c}, it's done. Here is the bill for ${low(w.what)}: ${p}.`; if (who) { const s = S(); s.addInvoice({ contactId: who.id, name: `${w.what}, ${job}`, items: [{ name: w.what, unitPrice: w.price, qty: 1 }], status: 'sent' }); } writes(who?.id, words); show.line('us', words); return 'The bill is out.'; } },
     ] as Act[]).filter((a) => !(few && a.id === 'office')).map((a) => ({ ...a, sees: a.sees.filter((x) => people.some((y) => y.id === x)) })),
