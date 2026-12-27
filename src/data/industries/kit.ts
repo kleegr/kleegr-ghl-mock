@@ -124,8 +124,20 @@ export interface Clash { facts: string; records: { kind: FocusKind; id: ID }[] }
 export interface Figure { label: string; value: string; under?: string; opens: string; good?: boolean; /** The ones it counts: they light up when it's pressed. */ shows?: string[] }
 export const ids = (l: { id: string }[]) => l.map((x) => x.id);
 
+/** A man or a few, a real company, or one with many jobs, places and roles. Nothing said: the way the trade's own file has it. */
+export type Size = 'small' | 'middle' | 'big';
+/** One thing a big one has. `name`: the list, the board or the automation as it's called in his Kleegr. */
+export interface DeepPart { id: string; kind: 'object' | 'pipeline' | 'automation' | 'people' | 'numbers'; name: string; /** Why he needs it, one sentence, spoken. */ say: string; /** What in his words brings it up first. */ hears?: RegExp }
+/** `why`: one sentence why it stands there like this, with his numbers in it. `left`: what he doesn't need, one sentence. `boss`: the cards on the page with his numbers: name, list, field ('' = count), split by. */
+export interface Deep { why: (t: { people?: number; places?: number; jobs?: number }) => string; parts: DeepPart[]; left: string; boss: { name: string; list: string; field: string; by?: string }[] }
 export interface Industry {
   key: string;
+  /** One trade can stand there in more than one size (deep/). */
+  size?: Size;
+  /** All of its money hangs together to the cent: nothing gets made up beside it. */
+  exact?: boolean;
+  /** What makes it big: what gets shown and built, in this order, and what's left out for him. */
+  deep?: Deep;
   /** On the button he can press. */
   label: string;
   group: string;

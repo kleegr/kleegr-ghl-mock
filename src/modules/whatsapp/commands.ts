@@ -1,4 +1,7 @@
 /** The AI posts a WhatsApp Status, says who looked, and writes to them. */
+import { inFront, pause } from '@/channels/does';
+import { about, filmOf } from '@/channels/art';
+import { useStatusRoom } from './room';
 import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { fullName } from '@/assistant/people';
 import { findTime, readDay, readTime, spoken } from '@/assistant/time';
@@ -22,10 +25,12 @@ function time(words: string): number | undefined {
 
 export const commands: Command[] = [
   ...app,
-  { name: 'status.post', does: 'posts a WhatsApp Status to everybody who saved his number, now, later or every week by itself. He sees who looks, and somebody answers. Good for a special, a new product, two open places', needs: { words: 'what stands on it, short, the way he\'d say it', 'when?': 'now, or a day and an hour in his words, or "queue" for the next posting time', 'repeat?': 'day, week or month', 'to?': 'a tag; none means everybody', 'tag?': 'everybody who opens it gets this tag', 'color?': '' }, screen: '/whatsapp-status',
+  { name: 'status.post', does: 'posts a WhatsApp Status to everybody who saved his number, now, later or every week by itself. He sees who looks, and somebody answers. Good for a special, a new product, two open places', needs: { words: 'what stands on it, short, the way he\'d say it', 'when?': 'now, or a day and an hour in his words, or "queue" for the next posting time', 'repeat?': 'day, week or month', 'to?': 'a tag; none means everybody', 'tag?': 'everybody who opens it gets this tag', 'color?': '', 'picture?': 'what a photo on it shows, or "a video of ..."; only things, never people' }, screen: '/whatsapp-status',
     async run(a, c) {
       const words = str(a.words); if (!words) throw new Problem('What should stand on it?'); const s = c.store(), rep = str(a.repeat).toLowerCase(), every = /day|dai/.test(rep) ? 'day' as const : /month/.test(rep) ? 'month' as const : rep ? 'week' as const : undefined, tag = str(a.to).toLowerCase(), has = tag && !/every(body|one)|all/.test(tag) ? [...new Set(s.contacts.flatMap((x) => x.tags))].find((t) => t.toLowerCase() === tag || t.toLowerCase().includes(tag)) : undefined; if (tag && !/every(body|one)|all/.test(tag) && !has) throw new Problem(`There's no tag "${str(a.to)}". Should everybody see it?`, { name: 'status.post', args: { ...a, to: '' } });
-      const at = /queue/i.test(str(a.when)) ? queueTimes(s.phoneRules, s.statuses)[0] : time(str(a.when)), x = s.addStatus({ words, at: new Date(at ?? Date.now()).toISOString(), to: has ? `Tag: ${has}` : 'Everybody', tag: str(a.tag) || undefined, color: WORDS[str(a.color).toLowerCase()] ?? s.statuses.find((y) => !y.kind)?.color, repeat: every ? { every, day: new Date(at ?? Date.now()).getDay() } : undefined });
+      const at = /queue/i.test(str(a.when)) ? queueTimes(s.phoneRules, s.statuses)[0] : time(str(a.when)), pic = str(a.picture), film = /\b(?:video|film|clip)\b/i.test(pic), row = { words, at: new Date(at ?? Date.now()).toISOString(), to: has ? `Tag: ${has}` : 'Everybody', tag: str(a.tag) || undefined, color: WORDS[str(a.color).toLowerCase()] ?? s.statuses.find((y) => !y.kind)?.color, repeat: every ? { every, day: new Date(at ?? Date.now()).getDay() } : undefined, ...(pic ? { kind: film ? 'video' as const : 'photo' as const, file: film ? filmOf(pic) : about(pic) || words } : {}) }, had = new Set(s.statuses.map((y) => y.id));
+      useStatusRoom.setState({ from: { ...row, words: undefined, at: at ? row.at : undefined } }); await pause(140);
+      const x = (await inFront(c, { box: 'status.words', words, send: 'status.send', made: () => c.store().statuses.find((y) => !had.has(y.id) && y.words === words) })) ?? c.store().addStatus(row); useStatusRoom.setState({ from: null });
       await focus(c, 'status', x.id, { text: words.slice(0, 40) }); return { did: `${at ? `the Status goes out ${spoken(new Date(at))}` : 'the Status is out'}${every ? `, then every ${every} by itself` : ''}: "${words}". ${people(c, x)} people can see it${x.tag ? `, whoever looks gets the tag "${x.tag}"` : ''}`, point: { id: x.id, text: words.slice(0, 40) } };
     } },
   { name: 'status.seen', does: 'who looked at a Status, how many, and who answered. Can tag them or write to them right away', needs: { 'which?': 'words out of it; none means the last one', 'tag?': 'gives everybody who looked this tag', 'write?': 'a WhatsApp to everybody who looked, {first} is the first name', 'sure?': 'yes, only after he heard how many and said yes' }, screen: '/whatsapp-status',

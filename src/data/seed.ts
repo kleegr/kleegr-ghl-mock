@@ -52,7 +52,7 @@ export function generateDemoData(plan: Partial<BusinessPlan> = HOME_PLAN): DemoD
   // ── the team ──────────────────────────────────────────────────────────
   const users: User[] = [
     { id: 'u_me', name: p.owner, email: account.email, avatarColor: '#344054', role: 'admin', phone: account.phone, isCurrentUser: true, title: 'Owner', status: 'active', home: { x: 52, y: 50 } },
-    ...p.staff.map((s, i): User => ({ id: `u_${i + 2}`, name: s.name, email: workMailOf(s.name, p.name), avatarColor: COLORS[(i + 7) % 8 === 7 && !s.field ? 3 : i % 8], role: 'user', phone: `(845) 555-01${10 + i}`, title: s.title, status: 'active', field: s.field, home: [{ x: 40, y: 46 }, { x: 58, y: 40 }, { x: 46, y: 64 }, { x: 64, y: 56 }][i % 4], sees: s.field ? 'no-money' : 'all' })),
+    ...p.staff.map((s, i): User => ({ id: `u_${i + 2}`, name: s.name, email: workMailOf(s.name, p.name), avatarColor: COLORS[(i + 7) % 8 === 7 && !s.field ? 3 : i % 8], role: 'user', phone: `(845) 555-01${10 + i}`, title: s.title, status: 'active', field: s.field, home: [{ x: 40, y: 46 }, { x: 58, y: 40 }, { x: 46, y: 64 }, { x: 64, y: 56 }][i % 4], sees: s.sees ?? (s.field ? 'no-money' : 'all') })),
   ];
   const field = users.filter((u) => u.field), office = users.filter((u) => !u.field);
   field.forEach((u, i) => { u.avatarColor = COLORS[i % COLORS.length]; });
