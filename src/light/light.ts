@@ -73,11 +73,11 @@ export class Light {
   /** It's thinking or building: it looks up and turns fast. */
   think(on = true): void { this.thinkK.to = on ? 1 : 0; if (on) { this.ear.set(null); this.feel('thinks', 1e9); } else if (this.mood === 'thinks') this.feel('calm'); }
   feel(m: Mood, seconds = 2.4): void { this.mood = m; this.moodTill = this.now + seconds; if (m === 'happy' || m === 'wow') this.puff.v += m === 'wow' ? 3.4 : 2.2; }
-  /** A part of its points flies there and runs around it, and it looks there. null = they come back. */
-  point(at: At = null): Promise<boolean> {
+  /** A part of its points flies there and runs around it, and it looks there. null = they come back. `from`: they come out of that place (a word he said) and not out of the ball. */
+  point(at: At = null, from: At = null): Promise<boolean> {
     this.runNo++; if (!at) { this.unpoint(); return this.when(.5); } this.wake(); const old = this.spotAt, b = this.box(at, true), k = this.boxes[b]; k.speed = clamp(1000 / (2 * (k.w + k.h) + 1), .16, .6); this.spotAt = b; if (old >= 0) this.boxes[old].on.to = 0; this.look(at instanceof Object && 'getBoundingClientRect' in at ? at : { x: k.x + k.w / 2, y: k.y + k.h / 2 }); this.puff.v += 1.3;
-    const want = clamp((k.w + k.h) / 4200, .07, .17); let q = 0;
-    for (let i = 0; i < this.N; i++) { const was = this.r1[i] === SPOT && old >= 0 && this.s1[i] === old; if (!was && (old >= 0 || this.hash(i) > want || this.r1[i] === PAGE)) continue; const s = this.seed[i * 4 + 1], line = (q++) % 5 < 2; this.to(i, SPOT, b, line ? this.seed[i * 4] : s * s, (this.seed[i * 4 + 2] - .5) * 2, line ? 1 : 0, i & 1 ? .5 : 0, line ? .24 + .26 * s : .3 * s, line ? .5 : .42, .42 * (k.x + k.w / 2 < this.x.x ? -1 : 1), 0); }
+    const want = clamp((k.w + k.h) / 4200, .07, .17), src = from ? this.box(from, false) : -1; let q = 0;
+    for (let i = 0; i < this.N; i++) { const was = this.r1[i] === SPOT && old >= 0 && this.s1[i] === old; if (!was && (old >= 0 || this.hash(i) > want || this.r1[i] === PAGE)) continue; const s = this.seed[i * 4 + 1], line = (q++) % 5 < 2; if (src >= 0) this.jump(i, PAGE, src, this.seed[i * 4], .15 + .7 * this.seed[i * 4 + 2]); this.to(i, SPOT, b, line ? this.seed[i * 4] : s * s, (this.seed[i * 4 + 2] - .5) * 2, line ? 1 : 0, i & 1 ? .5 : 0, line ? .24 + .26 * s : .3 * s, line ? .5 : .42, .42 * (k.x + k.w / 2 < this.x.x ? -1 : 1), 0); }
     return this.when(.75);
   }
   /** The spot it circles moved with the page: it stays with it. */

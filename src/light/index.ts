@@ -37,6 +37,7 @@ export interface Light {
   /** Looks there: an element, a place on the glass, 'you'. null: it looks around by itself. */ look(at: Element | { x: number; y: number } | 'you' | null, seconds?: number): void;
   /** A piece gets built: some points fly out, draw it, and it pops up. Many at once are fine. Over when it stands. */ make(e: Element): Promise<void>;
   /** A spark runs from one place to another: a customer on the way, two parts that belong together. */ send(from: Element | Box, to: Element | Box, color?: [number, number, number]): Promise<void>;
+  /** Where it flies to next, it comes out of this: a word he said that becomes true there. */ from(e: Element | null): void;
   /** Bursts into any piece of an act's own drawing and becomes it. Show it in the same moment. */ openAt(e: Element): Promise<void>;
   /** That piece dissolves and flies back into it. Take it away when it's over. */ closeAt(e: Element): Promise<void>;
   /** An act moves it itself: to a place and a size, null = back to where the director has it. */ go(p: Place | null): Promise<void>;
@@ -49,7 +50,7 @@ const doc = typeof document === 'undefined' ? null : document;
 /** On the page we only look at, the whole glass is made smaller: everything is measured in its smaller points then. */
 const as = (): number => { const h = doc!.documentElement, w = h.offsetWidth; return (w && real.rect(h).width / w) || 1; };
 const rect = (e: Element | Range) => { const z = zoom, r = e instanceof Element ? real.rect(e) : e.getClientRects()[0] ?? { left: 0, top: 0, width: 0, height: 0 }; return { left: r.left / z, top: r.top / z, width: r.width / z, height: r.height / z }; };
-let zoom = 1, body: Body | null = null, spot: Spot = { x: 540, y: 700, r: 200 }, talk: () => number = () => 0, hear: () => number = () => 0, who: () => { x: number; y: number } | null = () => null, finger: { x: number; y: number; t: number } | null = null, now: Is = 'rest', stood = false, turn = 0, mine: Place | null = null, box: HTMLElement | null = null;
+let zoom = 1, body: Body | null = null, spot: Spot = { x: 540, y: 700, r: 200 }, talk: () => number = () => 0, hear: () => number = () => 0, who: () => { x: number; y: number } | null = () => null, finger: { x: number; y: number; t: number } | null = null, now: Is = 'rest', stood = false, turn = 0, mine: Place | null = null, source: { e: Element; t: number } | null = null, box: HTMLElement | null = null;
 const shell = () => doc?.querySelector<HTMLElement>('[data-shell]') ?? null, inIt = () => !!doc?.documentElement.classList.contains('l6-in-it'), sure = (p: Promise<unknown>) => p.then(() => undefined);
 const known = (s: string) => ALSO[s] ?? s;
 
@@ -58,7 +59,7 @@ function watch(): () => void {
   let on = false, last = [0, 0, 0, 0], frame = 0, n = 0, taps = useNear.getState().taps; const off = useNear.subscribe((s) => { if (s.taps !== taps) { taps = s.taps; body?.tap(); } });
   const step = () => {
     frame = requestAnimationFrame(step); if (!(n++ % 20)) zoom = as(); const l = doc!.querySelector<HTMLElement>('.sy-light'), lit = !!l?.hasAttribute('data-on') && !inIt(); if (!body) return; if (!lit) { if (on) { on = false; void body.point(null); } return; }
-    const r = rect(l!), b = [r.left, r.top, r.width, r.height], far = b.reduce((a, v, i) => a + Math.abs(v - last[i]), 0); if (r.width < 4) return; const s = { x: b[0], y: b[1], w: b[2], h: b[3], r: Math.max(6, (parseFloat(l!.style.borderRadius) || 10) / 1) }; if (on && far < 70) { if (far > .3) body.follow(s); last = b; return; } on = true; last = b; void body.point(s);
+    const r = rect(l!), b = [r.left, r.top, r.width, r.height], far = b.reduce((a, v, i) => a + Math.abs(v - last[i]), 0); if (r.width < 4) return; const s = { x: b[0], y: b[1], w: b[2], h: b[3], r: Math.max(6, (parseFloat(l!.style.borderRadius) || 10) / 1) }; if (on && far < 70) { if (far > .3) body.follow(s); last = b; return; } on = true; last = b; const f = source && performance.now() - source.t < 2500 && source.e.isConnected ? source.e : null; source = null; void body.point(s, f);
   };
   frame = requestAnimationFrame(step); return () => { cancelAnimationFrame(frame); off(); };
 }
@@ -79,7 +80,7 @@ export const light: Light = {
   home() { turn++; near.rest(); const l = body, e = shell(); if (!l) return; if (stood && inIt() && e) { stood = false; l.returns(e); return; } if (l.state.is === 'ball') l.feel('wow', .7); else void l.home(); },
   hide(on) { box?.toggleAttribute('data-off', on); }, get way() { return body?.calm ? 130 : 400; },
   feel(m, s) { body?.feel(m, s); }, wink() { body?.wink(); }, swell(k) { body?.swell(k); }, knock(n) { body?.knock(n); }, hop() { body?.hop(); }, look(at, s) { body?.look(at as At, s); },
-  async make(e) { await body?.make(e); }, async send(a, b, c) { await body?.send(a, b, c); }, async openAt(e) { turn++; if (body) await sure(body.open(e, { stay: true })); }, async closeAt(e) { turn++; if (body) await sure(body.close(e)); },
+  async make(e) { await body?.make(e); }, async send(a, b, c) { await body?.send(a, b, c); }, from(e) { source = e ? { e, t: performance.now() } : null; }, async openAt(e) { turn++; if (body) await sure(body.open(e, { stay: true })); }, async closeAt(e) { turn++; if (body) await sure(body.close(e)); },
   async go(p) { mine = p; if (body) await sure(body.go(null)); }, async air() { turn++; if (body) await sure(body.air()); }, get state() { return body?.state ?? null; },
 };
 if (typeof window !== 'undefined') Object.assign(window, { klLight: light });

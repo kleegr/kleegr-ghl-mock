@@ -20,6 +20,7 @@ import { see } from '@/see';
 import { useStage } from '@/shows/stage';
 import { useStore } from '@/store/useStore';
 import { Safe } from '@/utils/Safe';
+import { Heard, written } from '@/versions/one/Heard';
 import { begin, byPress, demo, say, Space, talks, useBall, useSpace } from '../shared';
 import { asksOf } from './asks';
 import { roomOf } from './room';
@@ -31,7 +32,7 @@ const IS: Record<string, Is> = { rest: 'rest', greets: 'greets', opens: 'thinks'
 /** Every question stands there so long. */
 const TURNS = 3800;
 /** What he writes or presses: the act stands still for it. Was it the answer to what the act just asked, and nobody hears it, then that's all it is. */
-const asks = (w: string) => { if (useDirector.getState().state === 'asks') { director.answer(w); if (!him.talks || him.at.is === 'mute') return; } ears.his(); say(w); };
+const asks = (w: string) => { if (useDirector.getState().state === 'asks') { director.answer(w); if (!him.talks || him.at.is === 'mute') return; } ears.his(); written.tell(w); say(w); };
 function useHim() { const [at, set] = useState(him.at); useEffect(() => { set(him.at); return him.on(set); }, []); return at; }
 
 /** No voice here: then it's written to. */
@@ -74,6 +75,7 @@ export function Low() {
         <button type="button" className="l6-ball" data-tour="who.him" aria-label="Talk to me" onClick={() => { if (!talks()) begin(); }} style={{ left: r.ball.x - r.ball.r * 1.1, top: r.ball.y - r.ball.r * 1.1, width: r.ball.r * 2.2, height: r.ball.r * 2.2 }} />
         {line && <p key={line} className="l6-line" role="status">{line}</p>}
         {signs || (answers?.length && show.act && director.act(show.act)?.picks) ? null : answers?.length ? <div className="l6-answers">{answers.slice(0, 4).map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => director.answer(a))}>{a}</button>)}</div> : show.act === 'idle' || shows ? null : <One list={asksOf(at.asks, talking, !!show.act)} />}
+        {!answers?.length && !signs && <Safe name="heard" small><Heard /></Safe>}
         {mute ? <Write /> : <button type="button" className="l6-sign l6-talk" data-tour="who.talk" data-up={up || undefined} data-soon={soon || undefined} aria-pressed={up} onClick={begin}><Mic aria-hidden /><span>{up ? 'I\u2019m listening' : soon ? 'One second' : 'Talk to me'}</span></button>}
       </div>
     </Space>

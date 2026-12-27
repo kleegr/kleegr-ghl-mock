@@ -1,0 +1,7 @@
+/* His sentence beside the light (Heard.tsx). The room of the question to press, which waits meanwhile */
+html.v1-heard .l6-one,html.v1-heard .l6-ask{visibility:hidden}
+.v1-said{position:absolute;left:50%;top:var(--l6-ask-y);transform:translateX(-50%);width:max-content;max-width:min(960px,94%);min-height:var(--l6-ask-h);display:flex;align-items:center;animation:v1-in .3s ease-out both}
+.v1-said p{margin:0;font-size:calc(var(--l6-ask-font)*.86);line-height:1.36;font-weight:550;letter-spacing:-.018em;color:#7d759b;text-align:center;text-wrap:balance}.v1-said[data-long] p{font-size:calc(var(--l6-ask-font)*.68)}
+.v1-said b{font-weight:700;color:#5b2fe0;background:#efe8ff;border-radius:.34em;padding:.02em .26em;margin:0 -.06em;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background .5s,color .5s;animation:v1-lit .5s ease-out both}.v1-said b[data-done]{color:#fff;background:#6d3df5}
+.l6-in[data-view=kleegr]:not([data-wide]) .v1-said{left:var(--l6-ask-x);transform:none;max-width:var(--l6-w)}.l6-in[data-view=kleegr]:not([data-wide]) .v1-said p{text-align:left}
+@keyframes v1-in{from{opacity:0;translate:0 10px}}@keyframes v1-lit{from{background:transparent;color:#7d759b}}
