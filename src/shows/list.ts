@@ -46,7 +46,7 @@ export const SHOWS: Show[] = [
     did: () => 'a text went out to the whole list' },
   { key: 'email', title: 'Send an email campaign', order: 'campaign.make', asks: /\b(?:e-?mail|newsletter)\b.*\b(?:campaign|everybody|everyone|all|blast|many|customers|clients|list|marketing)|\b(?:campaign|newsletter)\b/i,
     steps: (w) => { return [
-      { go: '/marketing/email?tab=emails', say: 'Your emails to everybody stand here.' }, { press: 'marketing.newCampaign', say: 'Create campaign.' }, { type: w.what || 'A small thank you', into: 'Subject', say: 'The line they see first.' }, { type: w.words || 'Hi {first}, thank you for being with us. This week you get 10% off.', into: 'marketing.body', say: 'And what you want to tell them.' }, { press: 'marketing.send', say: 'Send, now or on a day.' }, { press: 'marketing.sendNow', maybe: true, say: 'One more look, and out it goes.' }, { look: 'Email delivered', say: 'And here you see who opened it.' }]; },
+      { go: '/marketing/email?tab=emails', say: 'Your emails to everybody stand here.' }, { press: 'marketing.newCampaign', say: 'Create campaign.' }, { type: w.what || 'A small thank you', into: 'Subject', say: 'The line they see first.' }, { type: w.words || 'Hi {first}, thank you for being with us. This week you get 10% off.', into: 'marketing.body', say: 'And what you want to tell them.' }, { press: 'marketing.send', say: 'Send, now or on a day.' }, { press: 'marketing.sendNow', maybe: true, say: 'One more look, and out it goes.' }, { look: 'Delivered', say: 'And here you see who got it and who opened it.' }]; },
     did: () => 'an email went out to the whole list' },
   { key: 'workflow', title: 'Build an automation', order: 'automation.make', asks: /\b(?:workflow|automat|by itself|follow(?:ing)? up|rules?\b)/i,
     steps: () => { const made = since('workflows'); return [
@@ -102,11 +102,11 @@ export const SHOWS: Show[] = [
     did: () => 'a task stands on the list' },
   { key: 'form', title: 'Make a form', order: 'form.make', asks: /\b(?:forms?|questionnaire|sign ?up sheet|intake)\b/i,
     steps: () => [
-      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { press: 'Pick one', say: 'One more question is one press.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
+      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { press: 'Radio', say: 'One more question is one press.' }, { press: 'Options', say: 'Options.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
     did: () => 'a form stands there, ready for the website' },
   { key: 'website', title: 'Make a website', order: 'page.make', asks: /\b(?:web ?sites?|web ?pages?|landing pages?|funnels?)\b/i,
     steps: () => [
-      { go: '/sites?tab=websites', say: 'Your website is in here too.' }, { press: 'sites.newSite', say: 'New website.' }, { look: 'Top', say: 'It comes with everything on it.' }, { look: 'Reviews', say: 'Your reviews go on with one press.' }, { press: 'Let them book a time', say: 'And they can book right there.' }, { look: 'Publish', say: 'One more press, and it\'s online.' }],
+      { go: '/sites?tab=websites', say: 'Your website is in here too.' }, { press: 'sites.newSite', say: 'New website.' }, { look: 'Top', say: 'It comes with everything on it.' }, { look: 'Reviews', say: 'Your reviews go on with one press.' }, { press: 'Calendar', say: 'And they can book right there.' }, { look: 'Publish', say: 'One more press, and it\'s online.' }],
     did: () => 'a website of his own stands there, not online yet' },
   { key: 'teach', only: true, title: 'Teach the AI', order: 'knowledge.make', asks: /\b(?:teach|train|knowledge|(?:ai|it|he|she|agent)\b.*\b(?:know|learn|answer|say)s?)\b/i,
     steps: () => [
@@ -202,9 +202,11 @@ export const SHOWS: Show[] = [
     did: () => 'he saw how something is done for many customers at once' },
 ];
 /** Which one answers his words: the one with the most of them. "How do I email all my customers" is the email, not the text. */
-export function fits(words: string): Show | undefined {
-  const w = words.replace(/[’`]/g, '\'').toLowerCase(), named = SHOWS.find((s) => s.title.toLowerCase() === w.replace(/[^\w ]+$/, '').trim()); if (named) return named; let best: Show | undefined, n = 0;
-  for (const s of SHOWS) { const m = w.match(s.asks); if (!m) continue; const k = m[0].split(/\s+/).length + (s.title.toLowerCase().split(' ').filter((x) => x.length > 3 && w.includes(x)).length) * 2; if (k > n) { n = k; best = s; } } return best;
+export const fits = (words: string): Show | undefined => fitting(words)?.show;
+/** `sure`: how many of his words said it. One word alone ("text", "form") may mean something else. */
+export function fitting(words: string): { show: Show; sure: number } | undefined {
+  const w = words.replace(/[’`]/g, '\'').toLowerCase(), named = SHOWS.find((s) => s.title.toLowerCase() === w.replace(/[^\w ]+$/, '').trim()); if (named) return { show: named, sure: 9 }; let best: Show | undefined, n = 0;
+  for (const s of SHOWS) { const m = w.match(s.asks); if (!m) continue; const k = m[0].split(/\s+/).length + (s.title.toLowerCase().split(' ').filter((x) => x.length > 3 && w.includes(x)).length) * 2; if (k > n) { n = k; best = s; } } return best && { show: best, sure: n };
 }
 /** What he may want to see next, by its name: what visitors ask most first, nothing he saw already. */
 const FIRST = ['broadcast', 'invoice', 'appointment', 'review', 'phone-ai', 'owes', 'workflow', 'sign', 'missed', 'status', 'summary', 'deal'], saw = { who: undefined as unknown, keys: new Set<string>() };

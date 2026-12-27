@@ -201,14 +201,14 @@ export class Leads implements Lead {
   }
   /** The same for a voice that leads the talk by itself (assistant/him.ts): which business he plainly says is his, and whether that's all he said. Nothing happens in here. */
   hisTrade(words: string): { key: string; all: boolean; /** two kinds of business go by that word: this is the likely one, and what would settle it */ ask?: string } | undefined {
-    const w = words.trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; if (!w || lost(w)) return undefined; const bare = !known || !this.answers_(w); // "who does your books?" "an accountant": that's no other business of his
+    const w = words.replace(/[\u2019`]/g, '\'').trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; if (!w || lost(w)) return undefined; const bare = !known || !this.answers_(w); // "who does your books?" "an accountant": that's no other business of his
     if (!known) { const d = does(w), t = d && !ORDER.test(d.said) && !NOT.test(d.said) && !(minds(d.said) && d.list) ? tradeOf(d.said)?.key : ''; if (t) return { key: t, all: n_ < d!.said.split(/\s+/).length + 4 }; }
     for (const c of [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)].map((x) => x.trim().replace(/^(?:(?:so|well|no|actually|hi|hello|hey|yeah|yes|and|but|look|listen|okay|ok|um+|uh+)[, ]+)+/i, ''))) {
       if (!c || asksIt(c) || NOT.test(c) || others(c) || (ORDER.test(c) && !WORK.test(c))) continue; const n = c.split(/\s+/).length, his = CLAIMS.test(c), t = tradeOf(c)?.key;
-      if (!his && (asVerb(c) || goesOn(c) || /\b(?:the|this|that|these|those|his|her|their|not)\b/i.test(c))) continue; if (known && (!t || (!his && !bare) || (!his && open_(c, { knows: [CALLS], also: new RegExp(`^(?:${(industryOf(t)?.label.toLowerCase().match(/[a-z]{3,}/g) ?? ['x']).join('|')}|business|company|store|shop|office|firm|work)s?$`) }).length))) continue;
+      if (!his && (asVerb(c) || goesOn(c) || /\b(?:the|this|that|these|those|his|her|their|not)\b/i.test(c))) continue; if (known && ((!t && !/^(?:i|we)(?:'m| am|'re| are) in\b/i.test(c)) || (!his && !bare) || (!his && open_(c, { knows: [CALLS], also: new RegExp(`^(?:${(industryOf(t)?.label.toLowerCase().match(/[a-z]{3,}/g) ?? ['x']).join('|')}|business|company|store|shop|office|firm|work)s?$`) }).length))) continue;
       const k = t && (his || n < 4) ? t : !t && !known && his && n < 14 && MAKES.test(c) && saysBusiness(c) && !TROUBLE.test(c) && !pace.hears(c) && !wishes(c) && !page(c) && !meets(c) ? tradeFrom(c).key : ''; if (k) return { key: k, all: n_ < n + 3 };
       // "I'm in real estate": he sells houses, or he manages buildings. The likely one stands there at once, and he's asked which
-      const a = !t && !known && (his || n < 4) ? tradeAsk(c) : undefined; if (a && (his || !/^Is that /.test(a.question))) return { key: a.key, all: n_ < n + 3, ask: a.question };
+      const a = !t && (known ? /^(?:i|we)(?:'m| am|'re| are) in\b/i.test(c) : his || n < 4) ? tradeAsk(c) : undefined; if (a && (his || !/^Is that /.test(a.question))) return { key: a.key, all: n_ < n + 3, ask: a.question };
     } return undefined;
   }
   /** The voice leads the talk by itself: this one says and asks nothing, shows nothing and never ends a visit. It lends its strict test and what it knows of the screen. */ chats = false;
