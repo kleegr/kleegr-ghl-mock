@@ -117,7 +117,7 @@ export class Work {
       if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path }); built.add(d.made, list); plan.ran(name, d.did, d.made, list, args); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
       read.ids = c.looks && !/open$/.test(name) ? (d.ids ?? justNow()) : [];      // "the second one" is the second he heard
-      const unseen = this.host.shown && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
+      const unseen = this.host.shown && !name.startsWith('show.') /* he saw every step of it himself */ && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', yes: d.yes, ...(d.made ? { made: d.made } : {}), looks: !!c.looks, ...(unseen ? { unseen } : {}) };
     } catch (e) {
