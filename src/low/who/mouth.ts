@@ -40,7 +40,7 @@ export function mouthOn(g: WebGLRenderingContext, m: Mouth): (second: number, W:
     const now = performance.now(), dt = lim((now - last) / 1000, 0.001, 0.1); last = now; const ear = him.sound(); if (ear) { if (!wave || wave.length !== ear.fftSize) wave = new Float32Array(ear.fftSize); ear.getFloatTimeDomainData(wave); lips.hear(wave, ear.context.sampleRate, dt); } else { lips.on = false; lips.open *= 0.8; }
     if (!p || !ready) return; const n = p.pts.length, x = lim(second * p.fps, 0, n - 1.001), i = Math.floor(x), f = x - i, A = p.pts[i], B = p.pts[Math.min(n - 1, i + 1)];
     hold = lips.on ? 0 : hold + dt; const want = hold < 0.7 && p.ok[i] ? 1 : 0; if (!p.ok[i]) a = 0; a += lim(want - a, -dt / 0.22, dt / 0.1); if (a <= 0.004) return;
-    const col = Math.round(lim(lips.open * 1.55) * (p.cols - 1)), row = Math.round(lim((p.rows - 1) / 2 * (1 - Math.max(0, lips.wide) * 1.15 + lips.round * 1.4), 0, p.rows - 1));
+    const col = Math.round(lim(lips.open * 1.85) * (p.cols - 1)), row = Math.round(lim((p.rows - 1) / 2 * (1 - Math.max(0, lips.wide) * 0.8 + lips.round * 1.4), 0, p.rows - 1));
     const at = (j: number): P => [A[j] + (B[j] - A[j]) * f, A[j + 1] + (B[j + 1] - A[j + 1]) * f], T = at(0), D = at(2), cx = p.top[0], aw = p.cols * p.w, ah = p.rows * p.h; let o = 0;
     const put = (sx: number, sy: number, q: P) => { data[o++] = ((q[0] / W - part.x) / part.w) * 2 - 1; data[o++] = 1 - ((q[1] / H - part.y) / part.h) * 2; data[o++] = (col * p!.w + sx) / aw; data[o++] = (row * p!.h + sy) / ah; };
     // two halves that meet under his nose: each one laid flat onto its side of the face, so it goes along when he turns his head
