@@ -126,7 +126,7 @@ function Filter({ src, only, onChange }: { src: Source; only: Only[]; onChange: 
     <div className="space-y-2.5 p-3">
       <select aria-label="Which field" value={f} onChange={(e) => setF(e.target.value)} className="field">{src.fields.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
       {picks.length > 0 ? <div className="flex flex-wrap gap-1.5">{picks.map((p) => <button key={p} onClick={() => put(p)} className="rounded-full border border-line-strong px-2.5 py-1 text-13 text-ink-strong hover:border-brand-line hover:bg-brand-soft hover:text-brand-link">{p} <span className="text-ink-subtle">{src.rows.filter((r) => fits(s, field, r.get(f), p)).length}</span></button>)}</div>
-        : <form onSubmit={(e) => { e.preventDefault(); if (words.trim()) put(words.trim()); }} className="flex gap-2"><input autoFocus value={words} onChange={(e) => setWords(e.target.value)} placeholder={field.type === 'money' || field.type === 'number' ? 'over 500' : 'has these words'} className="field" /><Button size="sm" type="submit">Show</Button></form>}
+        : <form onSubmit={(e) => { e.preventDefault(); if (words.trim()) put(words.trim()); }} className="flex gap-2"><input autoFocus value={words} onChange={(e) => setWords(e.target.value)} placeholder={field.type === 'money' || field.type === 'number' ? 'over 500' : 'has these words'} className="field" /><Button size="sm" type="submit" disabled={!words.trim()}>Show</Button></form>}
     </div>
   );
 }

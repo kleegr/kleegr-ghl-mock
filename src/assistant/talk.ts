@@ -6,8 +6,8 @@ import { framed } from '@/frame/parts';
 import { offerOf, pageOf, pointed } from './about';
 import { howOf, pageFor } from './soon';
 import { kindLine, kindOf, thinks, SWITCH } from './kind';
-import { madeHere, nobodysYet } from './fitsize';
-import { learnsSize } from './size';
+import { madeHere, nobodysYet } from '@/store/mine';
+import { count, learnsSize } from './size';
 import { num } from './num';
 import { canAsk, Hands } from './ask/head';
 import { changes, picture } from './back';
@@ -77,6 +77,7 @@ const NOTYET = /\b(no,? wait|wait|hold on|never ?mind|forget it|actually|instead
 const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
 /** Are these nearly the visitor's own words? */
 const same = (a = '', b = '') => { const w = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((x) => x.length > 2), x = w(a), y = new Set(w(b)); return x.length > 3 && x.filter((t) => y.has(t)).length / x.length > 0.7; };
+const PEOPLE = /\b(?:people|guys|men|workers|employees|girls|drivers|nurses|agents|of us|team of|staff|just me|alone|brothers?|partners?)\b/i;
 /** What stays there after it was made, so that his next sentence can change it. */ const MAKES_ = /^(?:automation\.(?:write|make|step|set)|part\.(?:make|change)|report\.make|staff\.may|team\.sees|phone\.\w+|transfer\.add|lead\.to|agent\.\w+|ai\.\w+|form\.\w+|page\.\w+|calendar\.(?:make|hours|limits)|paper\.\w+)$/;
 const FREE = new Set(['shows.need', 'business.fit', 'screen.open', 'screen.point', 'screen.size']);
 /** Sounds as if it had been done, and as if it's about to be. */
@@ -334,7 +335,8 @@ export class Talk {
         if (me.cut) { this.undone(x.text); continue; }
         const real = this.work.real(x.name); if (real) x.name = real;
         if (deep && !scene_ && round < 2 && /^(?:shows\.need|calendar\.block)$/.test(x.name) && (x.name === 'shows.need' || kind!.phone)) { scene_ = true; line.length = 0; this.o.log?.('a wish is no ready scene', x.text); again = `"${x.text}" is NOT what he wants: he said something that has to happen by itself, or has to hold, from now on. ${kindLine(words, this.fresh_())}\nBUILD THAT NOW.`; break; }
-        if (/^(?:team\.set|business\.size)$/.test(x.name) && x.args.people && this.chats) { const s = learnsSize(said_()), n = (v: unknown) => String(v ?? '').replace(/\D/g, ''), other = [s.jobs, s.places].some((v) => v && (n(v) === n(x.args.people) || String(v).toLowerCase().includes(String(x.args.people).toLowerCase()))); if (other && !/\b(?:people|guys|men|workers|employees|girls|drivers|nurses|agents|of us|team of|staff)\b/i.test(said_())) { this.o.log?.('that is no team', x.text); if (x.name === 'team.set') continue; delete x.args.people; if (s.jobs) x.args.jobs = s.jobs; if (s.places) x.args.places = s.places; } }
+        if (x.name === 'act.knows' && x.args.team && this.chats && !PEOPLE.test(String(x.args.team))) { const s = learnsSize(String(x.args.team)); if (s.jobs || s.places) { delete x.args.team; if (s.jobs) x.args.jobs = s.jobs; if (s.places) x.args.places = s.places; } }
+        if (/^(?:team\.set|business\.size)$/.test(x.name) && x.args.people && this.chats) { const s = learnsSize(said_()), other = [s.jobs, s.places].some((v) => v && (count(v) === count(String(x.args.people)) || String(v).toLowerCase().includes(String(x.args.people).toLowerCase()))); if (other && !PEOPLE.test(said_())) { this.o.log?.('that is no team', x.text); if (x.name === 'team.set') continue; delete x.args.people; if (s.jobs) x.args.jobs = s.jobs; if (s.places) x.args.places = s.places; } }
         // a worker who writes that he can't come: his place opens, eight get asked, all of it in one go and not two
         const off = nowView() === 'shifts' ? 'shift.off' : nowView() === 'phases' ? 'house.off' : ''; if (off && x.name === 'message.comes-in' && /\b(can'?t|can ?not|won'?t|unable to) (come|make|be there)|\bnot coming\b|\bi'?m sick\b|\bmy back\b/i.test(String(x.args.words ?? '')) && (off === 'shift.off' || !x.args.who || this.sub(String(x.args.who)))) { x.name = off; x.args = { who: x.args.who, words: x.args.words }; }
         if (x.name === off && me.jobs.some((j) => j.name === off)) continue;

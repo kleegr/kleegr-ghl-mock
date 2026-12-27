@@ -7,6 +7,7 @@ import { ANY_HOUR, hoursLine } from './hours';
 import { how } from './builder/RunsTabs';
 import { nextOnes } from './cast';
 import { bringBack, keep, keptOf, putAway, toFolder } from './kept';
+import { isHis } from '@/store/mine';
 import { thing } from '@/tools/things';
 import { choose, None } from '@/tools/which';
 import { those } from './many';
@@ -38,7 +39,7 @@ export const more: Command[] = [
     async run(a, c) {
       const on = yes(a.on), s = c.store(), q = str(a.name), all = those(q, s.workflows.filter((w) => (w.status === 'published') !== on)), l = all.length ? all : ask(c, q), one = l.length === 1;
       // The rule that was built or opened last: he sees its own switch go over, not a list where it may stand on the second page.
-      if (one && usePlay.getState().near === l[0].id && !useCanvas.getState().on) { await c.go(`/automations/workflow/${l[0].id}`); s.setFocus('workflow', l[0].id); } else await list(c);
+      if (one && (usePlay.getState().near === l[0].id || isHis(l[0].id)) && !useCanvas.getState().on) { await c.go(`/automations/workflow/${l[0].id}`); s.setFocus('workflow', l[0].id); } else await list(c);
       const empty = on ? l.filter((w) => !w.triggers?.length || !w.steps?.length) : [], go = l.filter((w) => !empty.includes(w) && (w.status === 'published') !== on), before = l.filter((w) => !empty.includes(w) && !go.includes(w));
       if (one && empty.length) throw new Problem(empty[0].triggers?.length ? `"${empty[0].name}" has no step in it yet. What should happen?` : `"${empty[0].name}" doesn't know yet when it starts. When should it?`);
       const going = c.store().runs.filter((r) => go.some((w) => w.id === r.workflowId) && !r.endedAt).length; await eachOf(go, c, (w) => c.store().switchWorkflow(w.id, on));
