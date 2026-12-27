@@ -21,7 +21,7 @@ async function plays(n) {
   for (const [s, x] of said) { ok(`${n}: ${s}, whole words`, !/undefined|NaN|[{}]|\bnull\b|: \.|''/.test(x), x); ok(`${n}: ${s}, short`, x.split(' ').length < 26, x); } ok(`${n}: by name`, !l.said || said.some((x) => x[1].includes(first)), first);
   for (const [s, t] of points) if (t?.id) ok(`${n}: ${s}, what it points at is on that page or was`, !!t.id);
 }
-const list = p.INDUSTRIES.map((i) => i.key).filter((k) => !only.length || only.includes(k));
+/** ANY="elevators; sewing machines": businesses nobody has a page for. */ const list = process.env.ANY ? process.env.ANY.split(/\s*;\s*/) : p.INDUSTRIES.map((i) => i.key).filter((k) => !only.length || only.includes(k));
 for (trade of list) { await fresh(); await plays(trade); if (process.env.SHOW) { console.log(`\n${trade}`); for (const [a, l] of said) console.log(`   ${a.padEnd(10)} ${l}`); } }
 if (process.env.HOLD) { trade = list[0]; await fresh(); await plays(trade); const ids = [...new Set(said.map((x) => x[0]))];
   for (const stop of ids) for (const ms of [1, 30, 120]) { await fresh(); let n = 0; const off = p.director.on((x) => { if (x.stop !== stop || x.state !== 'plays' || n) return; n = 1; setTimeout(() => { p.director.hold('talk'); setTimeout(() => p.director.goes(), 30); }, ms); }); await plays(`${trade}, held at ${stop} after ${ms}`); off(); }

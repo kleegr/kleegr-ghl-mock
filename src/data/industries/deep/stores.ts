@@ -5,7 +5,7 @@
 import { ALL_PEOPLE } from '../../people';
 import { h, ids, money, P, whoIs, type First, type Industry, type Kit, type KitList, type KitPlan, type KitRule, type Rows, type When } from '../kit';
 import { accounts, BUYERS, NEW_BUYERS, ordersOf, type Good } from './accounts.model';
-import { goodsOf } from './grow';
+import { front, goodsOf } from './grow';
 import { add, cent, line, luck, pick, working } from './make';
 import { LIMITS, stores, type Dept, type Maker } from './stores.model';
 
@@ -75,7 +75,7 @@ const plan = (x: Industry) => (t: When): KitPlan => {
     rules,
     faq: [...base.faq, { q: 'Can I bring it back in another store?', a: `Yes, in any of our ${n} stores, with the receipt, within 14 days.` }, { q: 'Do you sell wholesale?', a: 'Yes. You open an account in five minutes, and see your own prices. The first order is paid when you order, after that you get 30 days.' }],
     lists: [
-      withStore,
+      withStore, ...[
       { one: 'Store', many: 'Stores', icon: 'store', fields: [{ name: 'Store' }, { name: 'Who runs it' }, { name: 'People', type: 'number' }, { name: 'Last 4 weeks', type: 'money' }, { name: 'Goal', type: 'money' }, { name: 'Over the goal', type: 'sum', sum: '[Last 4 weeks] - [Goal]' }, { name: 'Four weeks before', type: 'money' }, { name: 'More than before', type: 'sum', sum: '[Last 4 weeks] - [Four weeks before]' }, { name: 'Given back', type: 'money' }], rows: m.rows.map((r) => [r.store, r.runs, r.people, r.now, r.goal, '', r.before, '', r.back]) },
       { one: 'Closing', many: 'Day by day', icon: 'calendar', fields: [{ name: 'Store', type: 'choice', options: T }, { name: 'Day', type: 'date' }, { name: 'Cash', type: 'money' }, { name: 'Cards', type: 'money' }, { name: 'Gift cards', type: 'money' }, { name: 'Given back', type: 'money' }, { name: 'All together', type: 'sum', sum: '[Cash] + [Cards] + [Gift cards] - [Given back]' }, { name: 'Customers', type: 'number' }, { name: 'Drawer is off by', type: 'money' }, { name: 'Who closed' }], rows: m.closings.map((c) => [c.store, c.day, c.cash, c.cards, c.gift, c.back, '', c.people, c.off, c.who]) },
       { one: 'Department', many: 'Departments', icon: 'tag', fields: [{ name: 'Department', type: 'choice', options: s.depts.map((d) => d.name) }, { name: 'Store', type: 'choice', options: T }, { name: 'Last 4 weeks', type: 'money' }, { name: 'Goal', type: 'money' }, { name: 'Over the goal', type: 'sum', sum: '[Last 4 weeks] - [Goal]' }], rows: m.depts.map((d) => [d.dept, d.store, d.now, d.goal, '']) },
@@ -89,6 +89,7 @@ const plan = (x: Industry) => (t: When): KitPlan => {
       { one: 'Bill from a maker', many: 'Bills from makers', icon: 'receipt', fields: [{ name: 'Number' }, { name: 'Maker' }, { name: 'Who', type: 'customer' }, { name: 'Our order' }, { name: 'Amount', type: 'money' }, { name: 'Pay by', type: 'date' }, { name: 'Stands at', type: 'choice', options: ['Came in', "Doesn't match", 'Needs your yes', 'Ready to pay', 'Paid'] }, { name: 'Good to know' }], rows: m.bills.map((b) => [b.no, b.maker.firm, P(b.maker.who), b.po, b.amount, b.due, b.stands, b.note]) },
       { one: 'Day in a store', many: 'Who opens, who closes', icon: 'clock', fields: [{ name: 'Store', type: 'choice', options: T }, { name: 'Day', type: 'date' }, { name: 'Opens' }, { name: 'Closes' }, { name: 'On the floor', type: 'number' }, { name: 'Missing', type: 'number' }, { name: 'Stands at', type: 'choice', options: ['Covered', 'Somebody is missing'] }], rows: (() => { const all = crew(s, t); return T.flatMap((town, i) => [0, 1, 2, 3, 4].map((d) => { const here = all.filter((c) => c.store === town), miss = luck(`${s.key}${town}${d}miss`) > 0.82 ? 1 : 0; return [town, w(d), here[(d + 1) % here.length].name, here[(d * 2 + 3) % here.length].name, Math.round(PEOPLE[i] * 0.55) - miss, miss, miss ? 'Somebody is missing' : 'Covered']; })); })() },
       { one: 'Person', many: 'Everybody who works here', icon: 'users', fields: [{ name: 'Name' }, { name: 'Store', type: 'choice', options: [...T, 'Warehouse'] }, { name: 'Does' }, { name: 'Hours a week', type: 'number' }, { name: 'Since', type: 'date' }], rows: crew(s, t).map((c) => [c.name, c.store, c.does, c.hours, c.since]) },
+      ].map((l) => front(l as KitList)),
       ...rest,
     ],
     projects: [...base.projects.slice(0, 2), `One price list for all ${n} stores`, 'Shops order by themselves'],
