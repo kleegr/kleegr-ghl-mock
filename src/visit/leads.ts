@@ -55,6 +55,7 @@ import { connects, CONNECTS, places, type Place } from './walk.hears';
 import { stepsIn, todayIn } from './walk.hard';
 import { BUSINESS, GROUPS, touch, TYPE, which, WRITE, writes } from './touch';
 import { useVisit, visit, type At, type Says } from './index';
+import { place } from '@/assistant/hands/screen';
 
 const S = useStore.getState, now = () => performance.now(), DEMO = 'Free demo', ELSE = 'Something else';
 /** No, and it isn't an answer to a question: he doesn't want this. */
@@ -196,13 +197,15 @@ export class Leads implements Lead {
     } return false;
   }
   /** The same for a voice that leads the talk by itself (assistant/him.ts): which business he plainly says is his, and whether that's all he said. Nothing happens in here. */
-  hisTrade(words: string): { key: string; all: boolean } | undefined {
+  hisTrade(words: string): { key: string; all: boolean; /** two kinds of business go by that word: this is the likely one, and what would settle it */ ask?: string } | undefined {
     const w = words.trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; if (!w || lost(w)) return undefined;
     if (!known) { const d = does(w), t = d && !ORDER.test(d.said) && !NOT.test(d.said) && !(minds(d.said) && d.list) ? tradeOf(d.said)?.key : ''; if (t) return { key: t, all: n_ < d!.said.split(/\s+/).length + 4 }; }
     for (const c of [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)].map((x) => x.trim().replace(/^(?:(?:so|well|no|actually|hi|hello|hey|yeah|yes|and|but|look|listen|okay|ok|um+|uh+)[, ]+)+/i, ''))) {
       if (!c || asksIt(c) || NOT.test(c) || others(c) || (ORDER.test(c) && !WORK.test(c))) continue; const n = c.split(/\s+/).length, his = CLAIMS.test(c), t = tradeOf(c)?.key;
       if (!his && (asVerb(c) || goesOn(c) || /\b(?:the|this|that|these|those|his|her|their|not)\b/i.test(c))) continue; if (known && (!t || (!his && open_(c, { knows: [CALLS], also: new RegExp(`^(?:${(industryOf(t)?.label.toLowerCase().match(/[a-z]{3,}/g) ?? ['x']).join('|')}|business|company|store|shop|office|firm|work)s?$`) }).length))) continue;
       const k = t && (his || n < 4) ? t : !t && !known && his && n < 14 && MAKES.test(c) && saysBusiness(c) && !TROUBLE.test(c) && !pace.hears(c) && !wishes(c) && !page(c) && !meets(c) ? tradeFrom(c).key : ''; if (k) return { key: k, all: n_ < n + 3 };
+      // "I'm in real estate": he sells houses, or he manages buildings. The likely one stands there at once, and he's asked which
+      const a = !t && !known && (his || n < 4) ? tradeAsk(c) : undefined; if (a && (his || !/^Is that /.test(a.question))) return { key: a.key, all: n_ < n + 3, ask: a.question };
     } return undefined;
   }
   /** The voice leads the talk by itself: this one says and asks nothing, shows nothing and never ends a visit. It lends its strict test and what it knows of the screen. */ chats = false;
@@ -236,12 +239,20 @@ export class Leads implements Lead {
   /** "Where is Klein holding?": that page, and one sentence about it (where.ts). */
   private answers(q: Where) { this.real = now(); this.whom = q.who ?? this.whom; if (q.who) leans.to(q.asks === 'money' ? 'owe' : q.asks === 'when' ? 'day' : q.asks === 'said' ? 'talk' : 'stand', 2); this.led?.other?.(); walk.begins_(); walk.finds({ path: q.path, line: q.line, n: 9, ...(q.first ? { first: q.first } : {}), ...(q.who ? { opens: [q.asks === 'said' ? 'message.read' : 'contact.open', { who: q.name }] as [string, Record<string, string>] } : {}) }); this.walks(); }
   /** The same for an idea's own paper, by finger too: his words, the page opens, and the sentence comes back. She says it when she's on. '' = nobody is asked about. */
-  async where(words: string): Promise<string> { const q = whereIs(words, this.whom); if (!q) return ''; if (this.on && this.voice()) { this.stir = now(); this.answers(q); return q.line; } this.whom = q.who ?? this.whom; await canvas.system(q.path); if (q.who) { const c = this.talk.work.commands.get(q.asks === 'said' ? 'message.read' : 'contact.open'); if (c) await this.talk.work.run(c.name, { who: q.name }, new AbortController().signal).catch(() => undefined); } return q.line; }
+  async where(words: string): Promise<string> { const q = whereIs(words, this.whom); if (!q) return ''; if (this.on && this.voice() && !this.chats) { this.stir = now(); this.answers(q); return q.line; } this.whom = q.who ?? this.whom; await canvas.system(q.path); if (q.who) { const c = this.talk.work.commands.get(q.asks === 'said' ? 'message.read' : 'contact.open'); if (c) await this.talk.work.run(c.name, { who: q.name }, new AbortController().signal).catch(() => undefined); } return q.line; }
   /** He wrote it and nobody talks: the same as if he had said it, and the one sentence comes back for the idea's own big line. '' = that's for the thinking part. */
   async reads(words: string): Promise<string> { const f = this.written(words); return f ? f() : ''; }
+  /** What's plain and only wants to be seen or known ("where is Klein holding?", "my jobs", "Klein paid"), for a voice that leads the talk by itself: it happens, and the one sentence about it comes back. undefined = that wants thinking about. */
+  quick(words: string): (() => Promise<string>) | undefined {
+    if (!this.chats) return undefined; const f = this.written(words); if (f) return f; const w = english(words) ?? words.trim(), x = counts(w);
+    if (x && this.sure_('counts', w, x.claim)) return async () => { x.these?.(); await canvas.system(x.path); if (x.who) await this.talk.work.run('contact.open', { who: x.who }, new AbortController().signal).catch(() => undefined); return x.line; };
+    // "show me my calendar", and not one word more
+    const n = w.match(/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey)[, ]+)*(?:(?:can|could|would) (?:you|i) (?:please )?)?(?:show me|open(?: up)?|let me see|let'?s see|see|go to|pull up|take me to|bring up|i(?:'d like to| want to|'d love to| need to) see)\s+(?:(?:all(?: of)?|the|my|our)\s+)*([a-z][a-z' -]{2,28}?)(?:\s+(?:page|screen|tab|please|now|again))*[.!? ]*$/i)?.[1], p = n && n.split(/\s+/).length < 4 && !/\b(?:and|then|for|with|from|to|of|in|on|how|what|where|who|if|that|this|it|them|him|her)\b/i.test(n) ? place(n) : null;
+    return p ? async () => { await canvas.system(p[0]); return ''; } : undefined;
+  }
   private writes_(words: string): boolean { const f = this.written(words); if (f) void f(); return !!f; }
   private written(words: string): (() => Promise<string>) | undefined {
-    const h = words.trim().slice(-220), w = english(h) ?? h, led = this.led; if (!w || !led) return undefined; if (this.on && this.voice()) return async () => { this.talk.type(words); return ''; };
+    const h = words.trim().slice(-220), w = english(h) ?? h, led = this.led; if (!w || !led) return undefined; if (this.on && this.voice() && !this.chats) return async () => { this.talk.type(words); return ''; };
     const t = tradeOf(w), own_ = whose(w), own = own_ && this.sure_('person', w, { knows: WHOSE, who: [own_.name], always: true }) ? own_ : undefined, q_ = own ? undefined : whereIs(w, this.whom), q = q_ && this.sure_('where', w, q_.claim) ? q_ : undefined, x_ = q || own ? undefined : newsOf(w, this.whom), x = x_ && this.sure_('news', w, x_.claim) ? x_ : undefined, biz = !q && !x && !own && (t && (CLAIMS.test(w) || w.split(/\s+/).length < 4) ? t.key : CLAIMS.test(w) && MAKES.test(w) && saysBusiness(w) && !TROUBLE.test(w) ? tradeFrom(w).key : '');
     if (q) return () => this.where(w); if (biz) return async () => { led.business(biz, cap(w.match(CALLS)?.[0].toLowerCase() ?? HIS[biz] ?? '')); return ''; };
     const s0 = x || own ? undefined : this.sense(w), s = s0 && (!s0.now || this.whole_(w, s0)) ? s0 : undefined, f0 = x || own || s?.now ? undefined : finds(w), f = f0 && this.sees_(w, f0.of) ? f0 : undefined; if (!x && !own && !s?.now && !f) return undefined; if (s?.now && led.needs?.(s.place, w)) return async () => '';
