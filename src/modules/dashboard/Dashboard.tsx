@@ -69,7 +69,7 @@ function Board() {
   const widgets = useMemo(() => { all.forEach((w) => tell(active, w)); return arrange(place, all, parts, (w) => w.id, (w, name) => ({ ...w, name })); }, [active, all, parts, place]);
 
   // the small, clean Kleegr: the four that count, two in a row, and the days
-  const few = useSmall((x) => !!x.lines && !x.whole), wide_ = (w: DashWidget): DashWidget => ({ ...w, span: w.kind === 'tasksDue' ? 24 : w.span <= 12 ? 12 : 24 }), clean = CLEAN.flatMap((k) => widgets.find((w) => w.kind === k) ?? []), shown = !few ? widgets : (clean.length ? clean : widgets).map(wide_);
+  const few = useSmall((x) => !!x.lines && !x.whole), wide_ = (w: DashWidget): DashWidget => ({ ...w, span: w.kind === 'tasksDue' ? 24 : w.span <= 12 ? 12 : 24 }), clean = /^dash_his/.test(active.id) /* put together for him (agents/demo/faces.ts): all of it */ ? [] : CLEAN.flatMap((k) => widgets.find((w) => w.kind === k) ?? []), shown = !few ? widgets : (clean.length ? clean : widgets).map(wide_);
   const edit = () => setEditing(true);
   const add = (w: { kind: WidgetKind } & Partial<DashWidget>) => {
     const meta = WIDGET_META[w.kind], gone = w.kind === 'metric' || meta.category === undefined ? undefined : all.find((x) => x.kind === w.kind && !widgets.some((y) => y.id === x.id));      // one that was taken off comes back as it was

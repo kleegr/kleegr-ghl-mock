@@ -78,7 +78,7 @@ function Lines({ part, src, rows, small, sum }: P & { sum?: boolean }) {
 }
 /** The columns that tell the most: its name, what it was picked by, then the rest. */
 function pickFields(src: Source, part: P['part'], n: number): ListField[] {
-  const must = [titleField(src)?.id, ...(part.only ?? []).map((o) => o.field), part.sum, part.by, part.day].filter((x): x is string => !!x), all = src.fields.filter((f) => f.type !== 'signature' && f.type !== 'picture' || n > 6), first = all.filter((f) => must.includes(f.id)), rest = all.filter((f) => !must.includes(f.id));
+  const must = [titleField(src)?.id, ...(part.only ?? []).map((o) => o.field), part.sum, part.by, part.day].filter((x): x is string => !!x), all = src.fields.filter((f) => !f.tick && (f.type !== 'signature' && f.type !== 'picture' || n > 6)), first = all.filter((f) => must.includes(f.id)), rest = all.filter((f) => !must.includes(f.id));
   const keep = new Set([...first, ...rest].slice(0, n).map((f) => f.id)); return all.filter((f) => keep.has(f.id));
 }
 
@@ -87,7 +87,7 @@ function Board({ part, src, rows }: P) {
   if (!by) return <Nothing words="Put a field with choices in, then this is a board" />; const cols = by.type === 'yesno' ? ['No', 'Yes'] : choices(src, by), s = useStore.getState(), at = (r: Rec) => show(s, by, r.get(by.id)), names = by.type === 'customer' || by.type === 'link' ? [...new Set(rows.map(at))] : cols;
   return (
     <DndContext sensors={sensors} onDragEnd={(e) => { if (e.over && src.set) src.set(String(e.active.id), by.id, by.type === 'yesno' ? e.over.id === 'Yes' : String(e.over.id)); }}>
-      <div className="flex gap-3 overflow-x-auto p-4">
+      <div data-own="board" className="flex gap-3 overflow-x-auto p-4">
         {names.map((c) => <Column key={c} name={c || 'None'} tone={toneOf(src, by, c)} n={rows.filter((r) => at(r) === c).length}>{rows.filter((r) => at(r) === c).map((r) => <Card key={r.id} src={src} r={r} by={by.id} />)}</Column>)}
       </div>
     </DndContext>
@@ -95,10 +95,10 @@ function Board({ part, src, rows }: P) {
 }
 function Column({ name, tone, n, children }: { name: string; tone: string; n: number; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: name });
-  return <div ref={setNodeRef} className={cx('flex min-h-[160px] w-[230px] shrink-0 flex-col gap-2 rounded-lg p-2', isOver ? 'bg-brand-soft' : 'bg-surface-sunken')}><div className="flex h-7 items-center justify-between px-1"><Pill tone={tone}>{name}</Pill><span className={cx('text-xs', GRAY)}>{n}</span></div>{children}</div>;
+  return <div ref={setNodeRef} data-own="column" className={cx('flex min-h-[160px] w-[230px] shrink-0 flex-col gap-2 rounded-lg p-2', isOver ? 'bg-brand-soft' : 'bg-surface-sunken')}><div className="flex h-7 items-center justify-between px-1"><Pill tone={tone}>{name}</Pill><span className={cx('text-xs', GRAY)}>{n}</span></div>{children}</div>;
 }
 function Card({ src, r, by }: { src: Source; r: Rec; by: string }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: r.id, disabled: !src.set }), s = useStore(), open = useOpen(src), first = titleField(src), more = src.fields.filter((f) => f.id !== first?.id && f.id !== by).slice(0, 3);
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: r.id, disabled: !src.set }), s = useStore(), open = useOpen(src), first = titleField(src), more = src.fields.filter((f) => f.id !== first?.id && f.id !== by && !f.tick).slice(0, 3);
   return (
     <div ref={setNodeRef} {...attributes} {...listeners} data-id={r.id} onClick={() => open(r.id)} style={transform ? { transform: `translate(${transform.x}px,${transform.y}px)` } : undefined} className={cx('cursor-pointer touch-none rounded-lg border border-line bg-surface p-3 text-left shadow-card', isDragging && 'relative z-10 shadow-pop')}>
       <p className="truncate text-sm font-medium text-ink">{titleOf(s, src, r)}</p>
@@ -122,7 +122,7 @@ function Chart({ part, src, rows }: P) {
   const s = useStore(), by = src.fields.find((f) => f.id === part.by) ?? groupField(src) ?? dayField(src), sum = src.fields.find((f) => f.id === part.sum); if (!by || !rows.length) return <Nothing />;
   const at = (r: Rec) => (by.type === 'date' ? new Date(String(r.get(by.id))).toLocaleDateString('en-US', { month: 'short', year: '2-digit' }) : show(s, by, r.get(by.id)) || 'None'), m = new Map<string, number>(); (by.type === 'date' ? [...rows].filter((r) => r.get(by.id)).sort((a, b) => +new Date(String(a.get(by.id))) - +new Date(String(b.get(by.id)))) : rows).forEach((r) => m.set(at(r), (m.get(at(r)) ?? 0) + (sum ? Number(r.get(sum.id)) || 0 : 1)));
   const l = [...m.entries()], top = Math.max(...l.map(([, n]) => n), 1);
-  return <ul className="space-y-3 p-4">{(by.type === 'date' ? l.slice(-8) : l.sort((a, b) => b[1] - a[1]).slice(0, 8)).map(([w, n], i) => <li key={w} className="grid grid-cols-[minmax(80px,30%)_minmax(0,1fr)_auto] items-center gap-3 text-13"><span className="truncate text-ink-strong">{w}</span><span className="h-5 rounded-r-full bg-surface-sunken"><span className="block h-full rounded-r-full transition-[width] duration-500" style={{ width: `${(n / top) * 100}%`, background: CHART[i % CHART.length] }} /></span><span className="tabular-nums text-ink">{sum ? show(s, sum, n) : n}</span></li>)}</ul>;
+  return <ul data-own="bars" className="space-y-3 p-4">{(by.type === 'date' ? l.slice(-8) : l.sort((a, b) => b[1] - a[1]).slice(0, 8)).map(([w, n], i) => <li key={w} className="grid grid-cols-[minmax(80px,30%)_minmax(0,1fr)_auto] items-center gap-3 text-13"><span className="truncate text-ink-strong">{w}</span><span className="h-5 rounded-r-full bg-surface-sunken"><span className="block h-full rounded-r-full transition-[width] duration-500" style={{ width: `${Math.max(0, n / top) * 100}%`, background: CHART[i % CHART.length] }} /></span><span className={cx('tabular-nums', n < 0 ? 'font-semibold text-bad' : 'text-ink')}>{sum ? show(s, sum, n) : n}</span></li>)}</ul>;
 }
 
 function Days({ part, src, rows, small }: P) {
@@ -144,11 +144,11 @@ function Days({ part, src, rows, small }: P) {
 }
 
 function Checks({ src, rows }: P) {
-  const s = useStore(), f = src.fields.find((x) => x.type === 'yesno'); if (!f) return <Nothing words="Put a yes or no in, then this is a checklist" />; const done = rows.filter((r) => show(s, f, r.get(f.id)) === 'Yes').length, second = src.fields.find((x) => x.type === 'customer' || x.type === 'link' || x.type === 'date');
+  const s = useStore(), f = src.fields.find((x) => x.type === 'yesno'); if (!f) return <Nothing words="Put a yes or no in, then this is a checklist" />; const done = rows.filter((r) => show(s, f, r.get(f.id)) === 'Yes').length, second = src.fields.find((x) => x.type === 'customer' || x.type === 'link' || x.type === 'date'), /* what it's about, and in his own word how it stands */ about = f.tick ? src.fields.filter((x) => x.type === 'text')[1] : undefined, word = f.tick ? src.fields.find((x) => x.type === 'choice') : undefined;
   return (
     <div className="p-4">
       <div className="mb-3 flex items-center gap-3 text-13"><span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-behind"><span className="block h-full rounded-full bg-brand transition-[width]" style={{ width: `${rows.length ? (done / rows.length) * 100 : 0}%` }} /></span><span className="text-ink-strong">{done} of {rows.length}</span></div>
-      <ul>{rows.map((r) => { const on = show(s, f, r.get(f.id)) === 'Yes'; return <li key={r.id} data-id={r.id} className="flex min-h-[40px] items-center gap-3 border-b border-line last:border-0"><Cell src={src} f={f} r={r} /><span className={cx('min-w-0 flex-1 truncate text-sm', on ? 'text-ink-subtle line-through' : 'text-ink')}>{titleOf(s, src, r)}</span>{second && <span className={cx('text-xs', GRAY)}>{show(s, second, r.get(second.id))}</span>}</li>; })}</ul>
+      <ul data-own="ticks">{rows.map((r) => { const on = show(s, f, r.get(f.id)) === 'Yes'; return <li key={r.id} data-id={r.id} className="flex min-h-[40px] items-center gap-3 border-b border-line last:border-0"><Cell src={src} f={f} r={r} /><span className={cx('min-w-0 flex-1 truncate text-sm', on ? 'text-ink-subtle line-through' : 'text-ink')}>{titleOf(s, src, r)}{about && <span className={cx('font-normal', GRAY)}>, {show(s, about, r.get(about.id))}</span>}</span>{word ? <Pill tone={toneOf(src, word, r.get(word.id))}>{show(s, word, r.get(word.id))}</Pill> : second && <span className={cx('text-xs', GRAY)}>{show(s, second, r.get(second.id))}</span>}</li>; })}</ul>
     </div>
   );
 }
@@ -205,6 +205,6 @@ export function MadeButton({ part, record, className }: { part: MadePart; record
 }
 /** On the dashboard. */
 export function MadeBody({ id }: { id: string }) {
-  const part = useStore((s) => s.made.find((m) => m.id === id)); return part ? <div className="flex min-h-0 flex-1 flex-col"><Safe small name="own part" at={id}><Block part={part} /></Safe></div> : null;
+  const part = useStore((s) => s.made.find((m) => m.id === id)); return part ? <div className="flex min-h-0 flex-1 flex-col"><Safe small name="own part" at={id}><Block part={part} small={!(part.kind === 'days' && part.span === 24)} /></Safe></div> : null;
 }
 

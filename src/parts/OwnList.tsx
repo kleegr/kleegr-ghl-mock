@@ -43,9 +43,10 @@ export function OwnListPage() {
 }
 
 function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: string) => void }) {
-  const s = useStore(), views = s.made.filter((m) => m.place === `view:${list.id}`), [view, setView] = useState<string>('all'), [q, setQ] = useState(''), [sort, setSort] = useState<{ f: string; down: boolean } | null>(null), [only, setOnly] = useState<Only[]>([]);
+  const s = useStore(), views = s.made.filter((m) => m.place === `view:${list.id}`), [to] = useSearchParams(), asks = to.get('view'), [view, setView] = useState<string>(() => (views.some((v) => v.id === asks) ? asks! : 'all')), [q, setQ] = useState(''), [sort, setSort] = useState<{ f: string; down: boolean } | null>(null), [only, setOnly] = useState<Only[]>([]);
   const [open, setOpen] = useState<'add' | 'fields' | 'view' | 'views' | 'remind' | 'bulk' | null>(null), [act, setAct] = useState<'flow' | 'email' | null>(null), go = useGo(), [pop, setPop] = useState<'filter' | 'sort' | 'more' | null>(null), [sel, setSel] = useState<string[]>([]);
   const now = views.find((v) => v.id === view); useEffect(() => { const last = views[views.length - 1]; if (last && /_new_/.test(last.id) && Date.now() - Number(last.id.match(/_(\d{12,})_/)?.[1] ?? 0) < 4000) setView(last.id); }, [views.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* the address says how it stands: /lists/<id>?view=<view> */ useEffect(() => { if (asks && views.some((v) => v.id === asks)) setView(asks); }, [asks, views.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const these = useThese(), asked = these.list === list.id ? these.ids : undefined; useEffect(() => () => { if (useThese.getState().list === list.id) allAgain(); }, [list.id]); useEffect(() => { if (asked) { setView('all'); setOnly([]); setSort(null); setQ(''); } }, [these.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => {
     let l = choose(s, src, [...(now?.only ?? []), ...only]); if (asked) l = asked.flatMap((id) => l.filter((x) => x.id === id)); const w = q.trim().toLowerCase(); if (w) l = l.filter((r) => src.fields.some((f) => show(s, f, r.get(f.id)).toLowerCase().includes(w)));
@@ -54,7 +55,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
   /* a list of three hundred lines comes in a blink on a slow tablet too: the first ones at once, more as he scrolls, and whatever is new or changed since the page opened stands there always */
   const [much, setMuch] = useState(LAZY ? FIRST : Infinity), was = useRef<Map<string, unknown>>(), raw = useMemo(() => new Map(list.rows.map((r) => [r.id, r.values])), [list.rows]); was.current ??= raw; useEffect(() => { if (LAZY) setMuch(FIRST); }, [view, q, sort, only]);
   const there = rows.length > much ? rows.filter((r, i) => i < much || sel.includes(r.id) || raw.get(r.id) !== was.current!.get(r.id)) : rows;
-  const own = useOwn(`list:${list.id}`), few = useFew(list.id, src.fields), pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', table = !now || now.kind === 'list';
+  const own = useOwn(`list:${list.id}`), few = useFew(list.id, src.fields.filter((f) => !f.tick)), pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', table = !now || now.kind === 'list';
   const people = [...new Set(src.rows.filter((r) => sel.includes(r.id)).map((r) => r.contactId).filter((x): x is string => !!x))], out = (l: Rec[]) => { saveTable(list.many.toLowerCase().replace(/[^a-z0-9]+/g, '-'), [src.fields.map((f) => f.name), ...l.map((r) => src.fields.map((f) => show(s, f, r.get(f.id))))]); s.pushToast({ title: `${l.length} ${l.length === 1 ? list.one : list.many} saved as a table`, variant: 'success' }); };
   const many = (a: 'flow' | 'email') => (people.length ? setAct(a) : s.pushToast({ title: `No customer stands on ${sel.length === 1 ? 'this one' : 'these'}`, description: 'Tie a contact to it first.', variant: 'info' }));
   return (
