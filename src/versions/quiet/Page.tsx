@@ -38,7 +38,7 @@ function Write({ p }: { p: P }) {
 
 export function Page({ p }: { p: P }) {
   const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, his = useHis(on || !!p.heard), said = useRead(p.line, !!p.ask), line = said || (his || p.signs ? '' : YOURS);
-  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('l6', 'q'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); return () => { off(); h.classList.remove('l6', 'q'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); return () => { off(); h.classList.remove('q'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { light.is(p.is); }, [p.is]);
   // its home is the round place in the button. Nobody there: act 0 has it
   useLayoutEffect(() => { const b = p.nobody ? { x: 540, y: H * (wide ? 0.42 : 0.4), r: wide ? 200 : 250 } : wide ? { x: 74 - x, y: H - 75, r: 40 } : { x: 28 + f.high / 2, y: f.bar + f.high / 2, r: f.high * 0.36 }, s = { x: (x + b.x) * k, y: b.y * k, r: b.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });

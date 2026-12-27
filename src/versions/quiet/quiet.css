@@ -1,4 +1,6 @@
 /* The one page (Page.tsx). Units: 1080 is the whole width of the glass. White, calm, one colour */
+html.q.kl-frame #kl-ai,html.q .sy-foot,html.q .fr-first{display:none!important}
+html.q.kl-frame.kl-frame body{transition:opacity .2s}
 html.q .sy-light{--sy-line:2.5px;background:rgb(109 61 245/.05);box-shadow:0 0 0 var(--sy-line) rgb(109 61 245/.7),0 10px 30px -10px rgb(76 29 149/.35)}
 .q-in{position:absolute;inset:0;color:#1d1a33;letter-spacing:-.018em}.q-in button{font:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .q-bar{position:absolute;left:28px;right:28px;top:var(--q-bar);height:var(--q-high);display:flex;gap:18px;pointer-events:auto}
