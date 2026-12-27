@@ -16,9 +16,9 @@
 .l6-low .l6-write{width:min(640px,94%);padding:0 .16em 0 .95em;background:#fff;box-shadow:0 0 0 2.5px #d8ccf7;font-weight:600;color:var(--k-ink)}.l6-write input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:inherit;letter-spacing:inherit;color:inherit;padding:0;-webkit-user-select:text;user-select:text}.l6-write input::placeholder{color:#6d6488;opacity:1}
 .l6-low .l6-write button{flex:none;width:calc(var(--l6-sign-h) - .34em);height:calc(var(--l6-sign-h) - .34em);border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;background:#c9bfe2}.l6-low .l6-write button[data-on]{background:linear-gradient(150deg,#9a3bf5,#5d4df6)}.l6-write button svg{width:1.05em;height:1.05em;stroke-width:2.6}.l6-low .l6-write:focus-within{box-shadow:0 0 0 4px #9a5bf5}
 /* Kleegr stands there: the light at the left, what it says and the one line beside it */
-.l6-in[data-view=kleegr]:not([data-wide]) .l6-line{left:var(--l6-ask-x);transform:none;width:var(--l6-w);max-width:none;text-align:left;animation-name:l6-beside}@keyframes l6-beside{from{opacity:0;transform:translateY(14px)}}
-.l6-in[data-view=kleegr]:not([data-wide]) .l6-ask{transform:none;min-width:0;max-width:var(--l6-w)}.l6-in[data-view=kleegr]:not([data-wide]) .l6-ask:active{transform:translateY(4px)}.l6-in[data-view=kleegr]:not([data-wide]) .l6-answers{left:var(--l6-ask-x);transform:none;justify-content:flex-start;max-width:var(--l6-w)}
-.l6-in[data-view=kleegr]:not([data-wide]) .l6-sign{left:var(--l6-ask-x);transform:none}.l6-in[data-view=kleegr]:not([data-wide]) .l6-talk{padding-left:.3em}.l6-in[data-view=kleegr]:not([data-wide]) .l6-write{width:var(--l6-w)}
+.l6-in:not([data-view=light],[data-wide]) .l6-line{left:var(--l6-ask-x);transform:none;width:var(--l6-w);max-width:none;text-align:left;animation-name:l6-beside}@keyframes l6-beside{from{opacity:0;transform:translateY(14px)}}
+.l6-in:not([data-view=light],[data-wide]) .l6-ask{transform:none;min-width:0;max-width:var(--l6-w)}.l6-in:not([data-view=light],[data-wide]) .l6-ask:active{transform:translateY(4px)}.l6-in:not([data-view=light],[data-wide]) .l6-answers{left:var(--l6-ask-x);transform:none;justify-content:flex-start;max-width:var(--l6-w)}
+.l6-in:not([data-view=light],[data-wide]) .l6-sign{left:var(--l6-ask-x);transform:none}.l6-in:not([data-view=light],[data-wide]) .l6-talk{padding-left:.3em}.l6-in:not([data-view=light],[data-wide]) .l6-write{width:var(--l6-w)}
 /* a computer: a slim strip, the light at the left */
 .l6-in[data-wide]{left:calc((1080px - var(--fr-full))/2);right:calc((1080px - var(--fr-full))/2)}.l6-in[data-wide] .l6-ground{display:none}.l6-in[data-wide] .l6-ask{transform:none;min-width:0}.l6-in[data-wide] .l6-ask:active{transform:translateY(3px)}.l6-in[data-wide] .l6-sign{left:auto;right:40px;transform:none}.l6-in[data-wide] .l6-write{width:420px}.l6-in[data-wide] .l6-line{bottom:calc(100% + 14px);left:40px;transform:none;padding:.4em .8em;border-radius:24px;background:#fff;box-shadow:0 0 0 2px #d8ccf7,0 14px 30px -14px rgb(60 40 140/.5);animation:none}
 
@@ -32,3 +32,4 @@ html.l6.l6-in-it.kl-frame.kl-frame body{transform:translate(calc(var(--l6-x) - v
 /* an act's own drawing: over Kleegr and the bottom, under the light */
 .l6-own{position:fixed;top:0;width:1080px;z-index:2147482530;pointer-events:none;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#26215c}.l6-own>*{pointer-events:auto}
 .l6-one{position:static!important}.l6-one>*{position:absolute}
+html.l6.kl-frame #kl-ai{display:none!important}
