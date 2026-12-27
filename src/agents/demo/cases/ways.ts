@@ -4,7 +4,7 @@
  */
 import type { Notes } from '../../index';
 import type { Case, Who } from '../show';
-import { S, cap, dayIn, fullOf, low, one, type One } from '../his';
+import { S, cap, dayIn, fullOf, listOf, low, one, type One } from '../his';
 import { nowIndustry } from '@/store/industry';
 import type { Contact } from '@/types';
 import { head } from '../head';
@@ -20,7 +20,7 @@ const guess = (does: string): Way => (/\brent|\blend/i.test(does) ? 'rent' : /\b
 /** The line for his trade: a made one is called "own-trucking". */
 export const askOf = (): Ask | undefined => ASKS[(nowIndustry()?.key ?? '').replace(/^own-/, '')];
 /** A trade nobody listed: how it goes there stands in the jobs of his people. */
-const byPeople = (does: string): Way => { const t = S().users.filter((u) => !u.isCurrentUser).map((u) => u.title ?? '').join(' . '), field = S().users.some((u) => u.field); return /picks up|\byard\b/i.test(t) && /rent|lend/i.test(does + (nowIndustry()?.label ?? '')) ? 'rent' : /stockroom|\bfloor\b/i.test(t) ? 'shop' : /workshop|bench|machine/i.test(t) && !field ? 'make' : field ? (guess(does) === 'ride' || guess(does) === 'day' ? guess(does) : 'visit') : guess(does); };
+const byPeople = (does: string): Way => { if (listOf('Between the stores')) return 'shop'; const t = S().users.filter((u) => !u.isCurrentUser).map((u) => u.title ?? '').join(' . '), field = S().users.some((u) => u.field); return /picks up|\byard\b/i.test(t) && /rent|lend/i.test(does + (nowIndustry()?.label ?? '')) ? 'rent' : /stockroom|\bfloor\b/i.test(t) ? 'shop' : /workshop|bench|machine/i.test(t) && !field ? 'make' : field ? (guess(does) === 'ride' || guess(does) === 'day' ? guess(does) : 'visit') : guess(does); };
 const ASK: Record<Way, string> = { visit: 'Hi, somebody told me about you. Can you come this week?', day: 'Hi, somebody told me about you. Are you free on Sunday?', rent: 'Hi, somebody told me about you. Is it free on Sunday?', shop: 'Hi, do you have one left? I can come tomorrow', make: 'Hi, somebody told me about you. Can I have it by {4}?', ride: 'Hi, somebody told me about you. Can you do it on {1}?', offer: 'Hi, somebody told me about you. Can we talk this week?' };
 interface Set { way: Way; text: string; what: string; price: number; when: string; by?: RegExp }
 export function asked(n: Notes): Set {
@@ -57,7 +57,7 @@ export function way(n: Notes): Case {
   ]);
   if (a.way === 'make') return made([
     asks({ rows: [...price, ['Ready by', d4]], press: 'Send the price and the day', did: 'Sent' }),
-    { id: 'office', who: w, to: ['customer'], say: `${Y(o, 'see', 'sees')} the price and when it can be ready. One press sends both.`, did: 'The customer has the price and the day.', chat: [us(`Hi ${first}, yes, we do that.${p ? ` It's ${p}, and it's` : ' It\'s'} ready by ${d4}. Should we start?`, { title: a.what, line: [p, `ready by ${d4}`].filter(Boolean).join(', '), press: 'Yes, please start', did: 'You said yes', next: 'yes' })] },
+    { id: 'office', who: w, to: ['customer'], say: `${Y(o, 'see', 'sees')} the price and when it can be ready. One press sends both.`, did: 'The customer has the price and the day.', chat: [us(`Hi ${first}, yes, sure.${p ? ` It's ${p}, and it's` : ' It\'s'} ready by ${d4}. Should we start?`, { title: a.what, line: [p, `ready by ${d4}`].filter(Boolean).join(', '), press: 'Yes, please start', did: 'You said yes', next: 'yes' })] },
     { id: 'yes', who: 'customer', to: [x, w], say: `${first} says yes with one press, and it stands in the back already.`, did: 'It can be started.', turns: turns('They said yes. It\'s started'), chat: [{ from: 'he', text: 'Yes, please!' }], gives: [{ who: x, tag: `Ready by ${d4}`, title: a.what, rows: [['For', full]], next: 'done', press: 'It\'s ready, take a photo', did: 'Ready, with a photo', pic: 'work' }] },
     { id: 'done', who: x, to: ['customer', w], say: alone ? 'You see what to do first and by when. Ready? One photo.' : `${m.name} sees what comes first and by when, and no prices. Ready? One photo.`, did: 'It\'s ready, and the bill is out.', turns: turns('Ready. The bill went out by itself'), real: () => billed(c?.id, a.what, a.price), chat: [us(`Hi ${first}, it's ready. You can pay here, and pick it up any time until 7.`, bill())] },
     paid('Ready on time, and paid before it was picked up. Ask for a few words on Google?', { say: 'Paid before it\'s even picked up. No line at the counter.' }), review,
@@ -65,7 +65,7 @@ export function way(n: Notes): Case {
   if (a.way === 'ride') return made([
     asks({ rows: [...price, ['Free', `${Y(m, 'are', 'is')}, ${d1} morning`]], press: alone ? 'Take it' : `Give it to ${m.name}`, did: alone ? 'You took it' : `${m.name} has it` }),
     { id: 'office', who: w, to: [x, 'customer'], say: `${Y(o, 'see', 'sees')} the price and who is free. One press, and nobody calls the drivers one after the other.`, did: 'It\'s set, and the customer knows.', chat: [us(`Hi ${first}, yes, we can do that.${p ? ` It's ${p}.` : ''} ${m.name === 'You' ? 'I come' : `${m.name} comes`} ${d1} morning. You get a message half an hour before.`)], gives: [{ who: x, tag: `${d1} morning`, title: a.what, rows: [['For', full], ['Pick up', where[1]]], next: 'done', press: 'We\'re there', did: 'There, on time' }] },
-    { id: 'done', who: x, to: ['customer', w], say: alone ? 'You have it on your phone: who, from where, and to where. One press when you\'re there.' : `${m.name} has it on the phone: who, from where and to where, and no prices. One press at the end.`, did: 'It\'s there, and the bill is out.', turns: turns('There, on time. The bill went out by itself'), real: () => billed(c?.id, a.what, a.price), chat: [us(`Hi ${first}, everything is there. Here is the bill.`, bill())] },
+    { id: 'done', who: x, to: ['customer', w], say: alone ? 'You have it on your phone: who, from where, and to where. One press when you\'re there.' : `${m.name} has it on the phone: who, from where and to where, and no prices. One press at the end.`, did: 'It\'s there, and the bill is out.', turns: turns('There, on time. The bill went out by itself'), real: () => billed(c?.id, a.what, a.price), chat: [us(`Hi ${first}, ${/ambulette|car-service|bus/.test(nowIndustry()?.key ?? '') ? 'everybody is there, safe and on time' : 'everything is there'}. Here is the bill.`, bill())] },
     paid('', { gives: [{ who: 'boss', tag: `Paid, ${full}`, title: a.what, big: p ? `+ ${p}` : undefined, line: `${Y(m, 'drive', 'drives')} back empty. Somebody on the way back asked for a price too. Take it?`, next: 'boss', press: 'Take it', no: 'Let it go', did: 'Taken' }] }),
     { id: 'boss', who: 'boss', to: ['office'], say: 'You see the money, and that the way back is still empty. One press, and it isn\'t.', did: 'The way back is paid too.', no: { did: 'Back home it is.', card: 'Let it go' } },
   ]);
