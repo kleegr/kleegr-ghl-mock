@@ -1,0 +1,25 @@
+/* The way of one customer (Way.tsx). Units: 1080 is the whole width of the glass */
+.wy{position:absolute;inset:0;pointer-events:none;font-weight:650;letter-spacing:-.02em}
+.wy *{pointer-events:none}
+.wy-line,.wy-line i{position:absolute;left:108px;width:864px;top:var(--y);height:6px;border-radius:3px;background:#e4dcfb;transition:opacity .4s}
+.wy-line i{left:0;top:0;width:100%;background:linear-gradient(90deg,#6d3df5,#4f7cf7 60%,#2fb4e8);transform-origin:0 50%;transition:transform .7s cubic-bezier(.3,.8,.3,1)}
+.wy-place{position:absolute;top:var(--y);width:68px;height:68px;margin:-31px 0 0 -34px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#8d83ad;box-shadow:0 0 0 4px #e4dcfb;transition:background .3s,color .3s,box-shadow .3s,opacity .4s,transform .4s cubic-bezier(.2,1.3,.4,1)}
+.wy-place svg{width:32px;height:32px;stroke-width:2.2}.wy-place b{font-size:34px;line-height:1}
+.wy-place em{position:absolute;top:78px;left:50%;transform:translateX(-50%);font-style:normal;font-size:24px;color:#6d6488;white-space:nowrap}
+.wy-place[data-is=done]{background:linear-gradient(145deg,#6d3df5,#4f7cf7);color:#fff;box-shadow:0 0 0 4px #fff}
+.wy-place[data-is=now]{opacity:0;transform:scale(.6)}.wy-place[data-is=now] em{opacity:0}
+/* the customer: a point of light with a name */
+.wy-her{position:absolute;left:0;top:0;width:0;height:0;transform:translate(var(--x),calc(var(--hers) + 3px));transition:transform .8s cubic-bezier(.35,.9,.3,1)}
+.wy-her b{position:absolute;left:-52px;top:-52px;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;font-size:50px;color:#fff;background:radial-gradient(circle at 34% 28%,#ff9cc4,#d4537e 46%,#8a3bd8);box-shadow:0 0 0 6px #fff,0 0 44px 10px rgb(212 83 126/.45);animation:wy-breathe 1.7s ease-in-out infinite alternate}
+@keyframes wy-breathe{to{transform:scale(1.07)}}
+.wy-her em{position:absolute;top:60px;left:0;transform:translateX(-50%);font-style:normal;font-size:32px;font-weight:750;color:#26215c;white-space:nowrap}
+/* only the light on the glass: the customer comes out of it, the way isn't there yet */
+.wy[data-big] .wy-line,.wy[data-big] .wy-place{opacity:0;transform:translateY(30px)}
+.wy[data-all] .wy-her b{background:radial-gradient(circle at 34% 28%,#ffd37a,#f5a300 50%,#d4537e)}
+.wy[data-held] .wy-her b{animation-play-state:paused}
+/* what flies */
+.wy-sign,.wy-ring{position:absolute;left:0;top:0;opacity:0}
+.wy-sign{width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 0 0 7px #fff,0 16px 40px rgb(50 20 130/.35);will-change:transform}
+.wy-sign svg{width:52px;height:52px;stroke-width:2.2}.wy-sign b{font-size:60px;line-height:1}
+.wy-ring{width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:8px solid}
+@media (prefers-reduced-motion:reduce){.wy-her b{animation:none}}

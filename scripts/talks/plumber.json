@@ -1,21 +1,75 @@
-{ "name": "Plumber, six guys, warm, asks in between", "trade": "home-services",
-  "hello": ["I'm a plumber", "Plumbing! So your phone rings the minute you're under a sink! Look up, watch this!"],
-  "says": {
-    "tour.inbox": "Look! Somebody writes, water in the basement, and he has his answer before you even found your phone!",
-    "tour.team?": "You got a team, or is it all you?",
-    "tour.person": "And there he is! Every call, every text, every email, all on one page. No asking around, 'who talked to this guy?'",
-    "tour.day": "He picked the time himself! And the night before he gets a reminder, so nobody stands in front of a locked door.",
-    "tour.board": "Every job is a card, see? One look and you know who waits for a part and who's fixed.",
-    "tour.runs": "And this stuff runs by itself. It answers at three in the morning, and it's polite. Try that with a person!",
-    "tour.paid": "And he pays right from his phone. Done! You see how much just happened? And nobody touched anything!",
-    "build.plan": "That was the general one. Now I build yours, and I start with those calls at night!",
-    "build.rule": "There! The night before, everybody gets a reminder, all by itself.",
-    "works.comes": "Now watch it live! One of your customers writes, right now!",
-    "end.yours": "That's your whole business, in one place. Six guys, one screen!",
-    "end.yours?": "So: a free demo right here, we remind you, or you scan the code. What's good for you?" },
-  "back": { "tour.runs": "And those calls at night? Look!", "tour.board": "So! Ninety-seven, and look what you get for it!" },
-  "cuts": [
-    { "at": "tour.team", "asks": true, "he": "Six guys and my wife in the office", "voice": "Six guys and a boss! Okay!" },
-    { "at": "tour.day", "after": 9, "he": "What does it cost?", "voice": "It starts at ninety-seven a month. What's one lost job worth to you?" },
-    { "at": "tour.board", "after": 14, "he": "You know what, nobody picks up my phone at night", "voice": "Nobody? Then it picks up! It asks what's wrong, books it, and you get a text." },
-    { "at": "end.yours", "asks": true, "he": "Okay, let's do the demo", "voice": "I love it! Right here, just your name and your number." } ] }
+{
+ "name": "Plumber, six guys, warm, asks in between",
+ "trade": "home-services",
+ "hello": [
+  "I'm a plumber",
+  "Plumbing! So your phone rings the minute you're under a sink! Look up, watch this!"
+ ],
+ "says": {
+  "build.plan": "Okay! Plumbing, six guys and a boss in the office. Here's what we're gonna do: five parts, and they all hang together. Your phone answers, that comes first, you told me why! Then your service calls. Your units, every boiler you ever put in. Your calendar. And one that runs by itself, no heat. All in one place, so hands off, just watch!",
+  "works.comes": "Now watch it live! One of your customers writes, right now!",
+  "end.yours": "That's your whole business, in one place. Six guys, one screen!",
+  "end.yours?": "So: a free demo right here, we remind you, or you scan the code. What's good for you?",
+  "build.agent": "What bothers you goes first: somebody who always picks up! It picks up when nobody can. It asks what it's about, 'where's the water coming from?' Puts it in the calendar, while they're still talking! Writes the customer a text, so he calms down. And tells you what happened, in the morning, not at three. Three in the morning, and it's still polite. Try that with a person!",
+  "build.pipeline": "Next, your service calls, that's where everything hangs. It gets called in, there! The day is set. He's on the way, so nobody asks you where he is. Waits for a part, yeah, we all know that one. And fixed! One look, and you know who's waiting for you. Your sticky notes can retire now!",
+  "build.object": "Now something no other program has: your units! Which unit, for which customer, where it stands, in the basement behind the boxes, of course. The brand. And the number, so nobody crawls in there twice. It all hangs on the customer. Try asking your Excel for that!",
+  "build.calendar": "Now your calendar, so nobody gets booked twice. Service in one color. New units, that takes half a day. And look and price, that's twenty minutes. They pick the time by themselves, no twenty texts back and forth!",
+  "build.automation": "And my favorite, this one works while you sleep: no heat! He writes, 'it's freezing', and it books an appointment, today. Sends a text, so he knows somebody's coming. Tells the team. Opens a ticket. And makes a task, call him now. Nobody pressed anything! And it never once called in sick.",
+  "build.whole": "That's it! Look at that! Your phone answers, it lands in the service calls, with the unit, in your calendar, and no heat runs by itself. Everything knows everything. Five parts, and I didn't even stop for coffee!",
+  "tour.meet": "This is Shifra. It's freezing, and her boiler just died. Of course at night!",
+  "tour.inbox": "She calls, she texts, she WhatsApps, she writes an email. And it all lands right here, one inbox!",
+  "tour.inbox#2": "See that? One customer, one line. Nobody runs around asking 'who talked to her?'",
+  "tour.inbox?": "How do people reach you mostly, they call?",
+  "tour.answer": "And look, she has her answer already! And you? You were asleep!",
+  "tour.person": "Her name, her number, that old boiler. And nobody typed that in!",
+  "tour.day": "She picked the hour all by herself. No 'I'm calling you back', 'no, I'm calling you back'!",
+  "tour.board": "Every job is a card, and hers says eight thousand nine hundred dollars!",
+  "tour.board?": "You got a team, or is it all you?",
+  "tour.rule": "The day before, a reminder goes out. By itself! Nobody has to remember anything.",
+  "tour.paid": "Job's done, and she pays on her phone. Eight thousand nine hundred, it's yours!",
+  "tour.stars": "And then it asks her for a review. Five stars. Of course!",
+  "tour.one": "One customer, one place, from the first call to the last star. And you didn't lift a finger!"
+ },
+ "back": {
+  "tour.board": "Ninety-seven, and look what you get for it!",
+  "tour.rule": "And those calls at night? I build you that in a minute! But look,"
+ },
+ "cuts": [
+  {
+   "at": "tour.inbox",
+   "asks": true,
+   "he": "They call. All day",
+   "voice": "All day! And you're under a sink!"
+  },
+  {
+   "at": "tour.day",
+   "after": 7,
+   "he": "What does it cost?",
+   "voice": "It starts at ninety-seven a month. What's one lost job worth to you?"
+  },
+  {
+   "at": "tour.board",
+   "asks": true,
+   "he": "Six guys and my wife in the office",
+   "voice": "Six guys and a boss! Okay!"
+  },
+  {
+   "at": "tour.rule",
+   "after": 9,
+   "he": "You know what, nobody picks up my phone at night",
+   "voice": "Nobody? That's the first thing I'm building you. Watch!"
+  },
+  {
+   "at": "build.object",
+   "after": 22,
+   "he": "Can I change the names there?",
+   "voice": "Every single one! You press on it and write what you want."
+  },
+  {
+   "at": "end.yours",
+   "asks": true,
+   "he": "Okay, let's do the demo",
+   "voice": "I love it! Right here, just your name and your number."
+  }
+ ]
+}
