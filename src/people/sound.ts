@@ -11,3 +11,7 @@ export const swoosh = () => { if (ready()) { tone(620, 0, 0.06, 0.02); tone(840,
 export function ring(kind: 'out' | 'in') { quiet(); if (!ready()) return; const one = () => (kind === 'out' ? (tone(440, 0, 1.2, 0.03), tone(480, 0, 1.2, 0.03)) : [0, 0.32].forEach((s) => { tone(988, s, 0.14, 0.04); tone(784, s + 0.14, 0.14, 0.04); })); one(); ringer = setInterval(one, kind === 'out' ? 2600 : 1900); }
 export function quiet() { if (ringer) clearInterval(ringer); ringer = null; }
 export const click = () => { if (ready()) tone(320, 0, 0.05, 0.03); };
+
+const LOW = [697, 770, 852, 941], HIGH = [1209, 1336, 1477];
+/** A key of the phone, with its two tones, as on every phone. */
+export const keyTone = (k: string) => { const i = '123456789*0#'.indexOf(k); if (i < 0 || !ready()) return; tone(LOW[Math.floor(i / 3)], 0, 0.14, 0.05); tone(HIGH[i % 3], 0, 0.14, 0.05); };
