@@ -54,7 +54,7 @@ export function usePage(): Page {
   const [why, setWhy] = useState(''); useEffect(() => { setWhy(at.note); if (!at.note || /^(?:mic|loud|device)$/.test(at.why)) return; const t = setTimeout(() => setWhy(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
   /* a long one of an act is read sentence by sentence: the one that's on */ const told = show.line.length > 120 ? tells(at.line, show.line) : show.line;
   const said = useRef(''); if (show.line) said.current = show.line; /* what the act said is no answer */
-  const quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || told || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== why && !said.current.includes(at.line) ? at.line : '');
+  const quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || told || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== why && !tells(at.line, said.current) ? at.line : '');
   const line = words || (signs ? 'Take your time. I\u2019m right here.' : show.state === 'off' && !talking ? 'Hi! What do you want to see?' : show.state !== 'plays' ? why : '');
   // nobody hears it: it moves as long as one reads
   const spoke = useRef(0), [reads, setReads] = useState(false); useEffect(() => { const ms = words ? 500 + words.split(/\s+/).length * 230 : 0; spoke.current = performance.now() + ms; setReads(!!ms); if (!ms) return; const t = setTimeout(() => setReads(false), ms); return () => clearTimeout(t); }, [words]);
