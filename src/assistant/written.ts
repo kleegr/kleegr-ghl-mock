@@ -2,7 +2,10 @@
  * What a command reports, for somebody who READS it (one page, ONE.md: "Correct English, no odd sentences"). The report itself is made for the voice, which says it in its own words: "INV-1033, Joel Klein, The work, $1,200, sent, due Jan 10, went out
  * with a button to pay". Written down it's "Joel Klein has your bill for $1,200, with a button to pay." Nothing is added here that isn't in the report. What no line here knows stays as it is, as a whole sentence.
  */
+import { useStore } from '@/store/useStore';
+
 type Say = (m: RegExpMatchArray) => string;
+/** Whoever stands in front of it is the one whose Kleegr this is: he never hears that name about himself. */ const me_ = (): string => useStore.getState().users.find((u) => u.isCurrentUser)?.name ?? '';
 const DAY = '(?:today|tomorrow|(?:next )?(?:sun|mon|tues|wednes|thurs|fri|satur)day|[a-z]{3,9} \\d{1,2})(?:,? \\d{4})?(?: at [\\d:]+ [ap]m)?', on = (d: string) => (/^(?:today|tomorrow|next)\b/i.test(d) ? d : `on ${d}`), r = (s: string) => new RegExp(s, 'i'), of = (n: string) => `${n}\u2019s`;
 const L: [RegExp, Say][] = [
   [r('^it\'s ringing at (.+?)\\. (?:he|she|they) talks? (?:himself|herself|themselves) now'), (m) => `Calling ${m[1]}.`],
@@ -35,7 +38,7 @@ const L: [RegExp, Say][] = [
   [r('^reminder to 1: (.+?) (\\$[\\d,.]+)$'), (m) => `${m[1]} got a reminder for ${m[2]}.`],
   [r('^reminder to (\\d+): (.+)$'), (m) => `${m[1]} got a reminder: ${m[2]}.`],
   [r('^(.+), (\\$[\\d,.]+), ([^,.$]+)$'), (m) => `${m[1]}, ${m[2]}, stands at \u201c${m[3]}\u201d now.`],
-  [r('^to do for ([^:]+): (.+?), (today|tomorrow|[^,]+)$'), (m) => `It\u2019s on ${of(m[1])} list for ${m[3]}: ${m[2]}.`],
+  [r('^to do for ([^:]+): (.+?), (today|tomorrow|[^,]+)$'), (m) => `It\u2019s on ${m[1] === me_() ? 'your' : of(m[1])} list for ${m[3]}: ${m[2]}.`],
   [r('^done: (.+)$'), (m) => `Checked off: ${m[1]}.`],
   [r('^taken back\\. It all stands'), () => 'Taken back. It\u2019s the way it was before.'],
   [r('^(.+, .+) (?:is|are) gone$'), (m) => `Deleted: ${m[1]}.`],

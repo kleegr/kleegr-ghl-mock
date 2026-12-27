@@ -4,7 +4,7 @@
  * Twice, for each of his sentences: at once, what plain words say (how many people, how many projects), and a second later what the thinking part read out of the whole of it (server/deep, `notes`). The second one only adds.
  */
 import { visitor, type Notes } from '@/agents';
-import { count, learnsSize, manyOf } from './size';
+import { corrected, count, learnsSize, manyOf } from './size';
 import { deep } from './server';
 
 /** Hello, can you hear me, what is this, what am I seeing here, I'm at the show, just looking: he told nothing about his business. */
@@ -52,9 +52,10 @@ export function open(n: Notes = visitor.get().notes): Open[] {
   if (!n.hurts.length) l.push({ what: 'what bothers him the most', q: 'What bothers you the most in your week?', key: 'hurts' }); if (!n.today.length) l.push({ what: 'what he keeps it in today', q: 'What do you keep it in today?', key: 'today' }); return l;
 }
 /** He answers a question it just asked, with nothing but the answer: "Six." "Clothing." Where that goes. Also with the voice, whatever words it asked in. */
-export function answered(asked: string, w: string): Read {
-  const x = w.trim().replace(/[.!]+$/, ''), n = visitor.get().notes, short = x.split(/\s+/).length < 9; if (!short || /\?\s*$/.test(w) || /^\W*(?:skip|i don'?t know|no idea|nothing|no|yes)\b/i.test(x)) return {};
+const MEN = /\b(?:people|guys|men|workers|employees|of us)\b/i;
+export function answered(asked: string, w_: string): Read {
+  const w = corrected(w_).replace(/\b(?:um+|uh+)\b[, ]*/gi, ''), x = w.trim().replace(/[.!]+$/, ''), n = visitor.get().notes, short = x.split(/\s+/).length < 9; if (!short || /\?\s*$/.test(w) || /^\W*(?:skip|i don'?t know|no idea|nothing|no|yes)\b/i.test(x)) return {};
   if (/\bwhat (?:do|are) you (?:sell|selling)\b|\bwhat(?:'|\u2019)?s in (?:your|the) stores?\b/i.test(asked)) return /, sells /.test(n.does) ? {} : { does: `${n.does.replace(/[.\s]+$/, '')}, sells ${x.replace(/^\W*(?:we|i) sell\s+/i, '').replace(/^(?:mostly|only|just)\s+/i, '')}` };
-  const what = asked.match(/\bhow many ([a-z' ]+)/i)?.[1] ?? '', k = what ? Math.round(count(x)) : NaN; if (Number.isFinite(k) && k > 0) return { size: { [/^(?:people|workers|employees|guys|men|of you)\b/i.test(what) ? 'people' : /^(?:stores|shops|offices|places|locations|branches|buildings)\b/i.test(what) ? 'places' : 'jobs']: k } };
+  const what = asked.match(/\bhow many ([a-z' ]+)/i)?.[1] ?? '', k = what ? Math.round(count(x)) : NaN; if (Number.isFinite(k) && k > 0) return { size: { [MEN.test(x) || /^(?:people|workers|employees|guys|men|of you)\b/i.test(what) ? 'people' : /^(?:stores|shops|offices|places|locations|branches|buildings)\b/i.test(what) ? 'places' : 'jobs']: k } };
   return {};
 }
