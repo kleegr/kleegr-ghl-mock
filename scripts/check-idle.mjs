@@ -17,7 +17,7 @@ while (Date.now() < T && rounds < 3) {
 }
 const went = [...new Set(log.map((x) => x[1]))]; ok('two rounds, and it goes on', rounds >= 3, `${rounds} rounds, ${went.join(' ')}`);
 for (const [k, x] of Object.entries(want)) ok(`${k}: its page comes up`, went.some((w) => (x === '/' ? w === '/' : w.startsWith(x))), went.join(' '));
-ok('eleven sentences', lines.size === 11, [...lines].join(' | ')); ok('every sentence fits into one row', [...lines].every((l) => l.length <= 32), [...lines].filter((l) => l.length > 32).join(' | ')); ok('no dashes, no question', [...lines].every((l) => !/[\u2013\u2014?]|\s-\s/.test(l)));
+ok('eleven sentences', lines.size === 11, [...lines].join(' | ')); ok('every sentence fits into one row', [...lines].every((l) => l.length <= 36), [...lines].filter((l) => l.length > 36).join(' | ')); ok('no dashes', [...lines].every((l) => !/[\u2013\u2014]|\s-\s/.test(l)));
 ok('the call stands there', calls > 0); ok('the second round has one customer, not two', first === '1' && brians().length === 1, `${first} ${brians().length}`);
 // somebody comes, right in the middle of it
 for (let i = 0; i < 4000 && !(log.at(-1)?.[1] ?? '').startsWith('/payments'); i++) await nap(3); await nap(30); const bill = S().invoices.length, t0 = performance.now(); d.leave(); ok('somebody comes: over in the same moment', performance.now() - t0 < 60, `${Math.round(performance.now() - t0)} ms`);

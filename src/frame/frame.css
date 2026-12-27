@@ -15,7 +15,9 @@ html.kl-frame.kl-frame.fr-lit body{box-shadow:0 0 0 4px rgb(140 38 242/.3)}
 html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:calc((1080px - 2*var(--fr-free))*var(--fr-k));height:calc(var(--fr-page-h)*var(--fr-k));border-radius:calc(15px*var(--fr-k));overflow:hidden}
 
 /* on top: the logo at the left, the code small at the right. Not a word */
-.fr-top{display:flex;align-items:center;gap:26px;padding:0 36px}.fr-top img{display:block;width:250px;height:auto;margin-right:auto}.fr-top svg{display:block}.fr-top p{margin:0;font-size:62px;line-height:1;transform:rotate(-3deg)}html.kl-wide .fr-top{display:none}
+.fr-top{display:flex;align-items:center;gap:26px;padding:0 84px 0 36px}.fr-top img{display:block;width:250px;height:auto;margin-right:auto}.fr-top svg{display:block}.fr-top p{margin:0;font-size:62px;line-height:1;transform:rotate(-3deg)}html.kl-wide .fr-top{display:none}
+/* the signature, in the corner of everything */
+.fr-sign{pointer-events:none;z-index:2147482560}.fr-sign span{position:absolute;right:20px;top:12px;font:600 27px/1 Arial,"Noto Sans Hebrew",sans-serif;color:#4a4467}html.kl-wide.q [data-tour="topbar"]{padding-right:52px}html.kl-wide .fr-sign{left:0;width:var(--fr-full)}html.kl-wide .fr-sign span{right:14px;top:9px;font-size:26px}
 
 /* the ball is the assistant's own, of its card only that is left. Empty, it stands big in the middle of the screen; when the first piece comes it goes down to his hand */
 html.kl-frame{--fr-soft:.9s cubic-bezier(.32,.72,.16,1);--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}

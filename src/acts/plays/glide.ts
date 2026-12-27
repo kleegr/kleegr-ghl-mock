@@ -11,7 +11,7 @@ export const IN = 1300, BACK = 620;
 const root = () => document.documentElement, num = (n: string) => parseFloat(root().style.getPropertyValue(n)) || 0;
 interface Box { x: number; y: number; w: number; h: number }
 /** Kleegr's own place on the glass, in pixels, as it stands without us; and how high the band with the line is. */
-export const place = (): Box & { band: number } => { const k = num('--fr-k') || 1, z = num('--fr-z') || 1; return { x: (num('--fr-bx') + num('--fr-free')) * k, y: num('--fr-page-y') * k, w: num('--fr-w') * k * z, h: num('--fr-wh') * k * z, band: (SYS.wide ? 150 : SYS.phone ? 210 : 178) * k }; };
+export const place = (): Box & { band: number } => { const k = num('--fr-k') || 1, z = num('--fr-z') || 1; return { x: (num('--fr-bx') + num('--fr-free')) * k, y: num('--fr-page-y') * k, w: num('--fr-w') * k * z, h: num('--fr-wh') * k * z, band: (SYS.wide ? 112 : SYS.phone ? 130 : 100) * k }; };
 let z = 1, turn = 0, last = (): void => undefined;
 function put(Z: number, X: number, Y: number, ms: number): void { z = Z; const s = root().style; s.setProperty('--id-ms', `${ms}ms`); s.setProperty('--id-z', Z.toFixed(4)); s.setProperty('--id-x', `${X.toFixed(1)}px`); s.setProperty('--id-y', `${Y.toFixed(1)}px`); }
 const of = (e: Element): Box => { const r = real.rect(e); return { x: r.left, y: r.top, w: r.width, h: r.height }; };

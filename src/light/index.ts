@@ -43,6 +43,7 @@ export interface Light {
   /** Bursts into any piece of an act's own drawing and becomes it. Show it in the same moment. */ openAt(e: Element): Promise<void>;
   /** That piece dissolves and flies back into it. Take it away when it's over. */ closeAt(e: Element): Promise<void>;
   /** An act moves it itself: to a place and a size, null = back to where the director has it. */ go(p: Place | null): Promise<void>;
+  /** It works on this: it leaves its place, stands small at its upper edge, looks at it and stays there until the next one (visit.ts, builder/pieces.ts). null: back to its place. `at`: how far along that edge, 0 to 1. */ by(e: Element | null, at?: number): void;
   /** Falls apart and hangs in the air over the whole glass; home() brings it together. */ air(): Promise<void>;
   /** For our own tests. */ readonly state: unknown;
 }
@@ -84,7 +85,8 @@ const living: Light = {
   hide(on) { box?.toggleAttribute('data-off', on); }, get way() { return body?.calm ? 130 : 400; },
   feel(m, s) { body?.feel(m, s); }, wink() { body?.wink(); }, swell(k) { body?.swell(k); }, knock(n) { body?.knock(n); }, hop() { body?.hop(); }, look(at, s) { body?.look(at as At, s); },
   async make(e) { await body?.make(e); }, async send(a, b, c) { await body?.send(a, b, c); }, from(e) { source = e ? { e, t: performance.now() } : null; }, async openAt(e) { turn++; if (body) await sure(body.open(e, { stay: true })); }, async closeAt(e) { turn++; if (body) await sure(body.close(e)); },
-  async go(p) { mine = p; if (body) await sure(body.go(null)); }, async air() { turn++; if (body) await sure(body.air()); }, get state() { return body?.state ?? null; },
+  async go(p) { mine = p; if (body) await sure(body.go(null)); },
+  by(e, at = 0.5) { if (!body) return; if (!e) { mine = null; void body.go(null); body.look('you', 2); return; } const b = rect(e), u = spot.r / 44, r = Math.max(15, 27 * u), W = box?.clientWidth || innerWidth; if (b.width < 4) return; mine = { x: Math.max(r * 1.4, Math.min(W - r * 1.4, b.left + b.width * at)), y: Math.max(r * 1.4, b.top - r * 0.55), r }; void body.go(null); body.look(e, 2.6); }, async air() { turn++; if (body) await sure(body.air()); }, get state() { return body?.state ?? null; },
 };
 /** A version may bring its own guide (src/versions): what it can do itself goes to it, by everybody who calls `light`, the acts too; what it can't, stays without effect. */
 let other: Partial<Light> | null = null;

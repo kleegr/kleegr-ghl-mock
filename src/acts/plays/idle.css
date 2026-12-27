@@ -2,10 +2,11 @@
 html.kl-idle.kl-frame.kl-frame.kl-frame.kl-frame body{transform:translate(var(--id-x,0px),var(--id-y,0px)) scale(calc(var(--fr-k)*var(--fr-z)*var(--id-z,1)));transition:transform var(--id-ms,0ms) cubic-bezier(.45,.05,.15,1)!important;border-radius:0;box-shadow:none}
 .id{position:fixed;inset:0;z-index:2147482400;pointer-events:none;contain:layout style;font-family:Inter,"Segoe UI",system-ui,sans-serif}
 .id>div{position:absolute;box-sizing:border-box}
-.id-frame{box-shadow:0 0 0 4000px #fff}
+/* a finger anywhere on it only ends the show: Kleegr takes its whole place in that moment, and nothing is pressed by accident */
+.id-frame{box-shadow:0 0 0 4000px #fff;pointer-events:auto}.id[data-gone] .id-frame{pointer-events:none}
 .id-cover{background:#fff;opacity:0;transition:opacity .34s ease}.id-cover[data-on]{opacity:1;transition:opacity .26s ease}
 /* a finger on the line ends the show and presses nothing that lies under it */
 .id-line{display:flex;align-items:center;justify-content:center;font-size:60px;background:#fff;pointer-events:auto;transition:opacity .3s ease}
-.id-line p{margin:0;padding:0 .3em;color:#1d1a33;font-weight:750;line-height:1;letter-spacing:-.04em;white-space:nowrap;animation:id-in .5s ease both}@keyframes id-in{from{opacity:0}}
+.id-line p{margin:0;padding:0 .3em;color:#5b2fe0;font-weight:700;line-height:1;letter-spacing:-.035em;white-space:nowrap;animation:id-in .5s ease both}@keyframes id-in{from{opacity:0}}
 .id[data-gone] .id-line{opacity:0;pointer-events:none}
 html.kl-wide .id-line{justify-content:flex-start;padding-left:.1em}

@@ -45,7 +45,7 @@ export function her(c: Pick<Ctx, 'keep' | 'knows'>, its?: Way): Kept {
 }
 const once = (k: Kept, what: string, f: () => void) => { if (k.said.includes(what)) return; k.said.push(what); quietly(f); };
 export const talkOf = (id: ID): ID | undefined => S().conversations.find((c) => c.contactId === id)?.id;
-const when = (k: Kept) => spoken(k.at);
+export const when = (k: Kept) => spoken(k.at);
 
 // ── the phone rings ──
 const RING = 'day_tour';

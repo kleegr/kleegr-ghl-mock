@@ -19,6 +19,8 @@ import { Still } from './Still';
 
 /** Always there: whose screen this is at the left, the code at the right, and "win big" beside it (his words, Dec 25, 1:52 PM: "I like the QR code to the logo on top. That's it"). */
 const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" title="From the start" role="button" data-tour="frame.start" onClick={() => { if (useAlone.getState().mode !== 'off') Alone.next(); }} /><p><Pen x="win big" /></p><Code words={LINK} size={118} color="#0f172b" /></Place>;
+/** On everything he makes, small, at the top right (Chaim, Dec 25: "every single thing that we do ... This is like our signature"). */
+const Sign = () => <Place part="top" className="fr-sign"><span lang="he" dir="rtl">בס&quot;ד</span></Place>;
 
 /** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
 function Signs() {
@@ -39,4 +41,4 @@ function Middle() {
   useEffect(() => { if (!off || on || mine) return; const t = setTimeout(() => Alone.begin(), 0); return () => clearTimeout(t); }, [off, on, mine]);
   return null;
 }
-export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Words /><Middle /><Low /><Signs /><Still /><Away /></> : null; }
+export function Frame() { const on = useFrame((s) => s.on); return on ? <><Top /><Sign /><Words /><Middle /><Low /><Signs /><Still /><Away /></> : null; }
