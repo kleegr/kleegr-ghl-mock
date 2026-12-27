@@ -7,7 +7,7 @@ import { nowIndustry } from '@/store/industry';
 import { openSized, sizedAs, type Told } from '@/store/sized';
 import { useStore } from '@/store/useStore';
 import type { ID, OwnList } from '@/types';
-import type { Notes } from '../index';
+import { visitor, type Notes } from '../index';
 import { allOf } from './decide';
 
 const S = useStore.getState;
@@ -15,11 +15,11 @@ const S = useStore.getState;
 const NONE = /^\W*(?:hi|hello|hey|yes|no|ok(?:ay)?|nothing|i don'?t know|just looking|(?:i'?m )?(?:here )?(?:by|at|in|for) the (?:show|expo|booth))\b/i;
 const toldOf = (n: Notes): Told => ({ does: n.trade || n.does, trade: n.does, people: n.size.people, places: n.size.places, jobs: n.size.jobs, runs: n.today.join(', '), said: allOf(n) });
 /** What he is, in one word: when it changes, his Kleegr begins anew. '' = nobody knows yet. */
-export function whoIs(n: Notes): string { const w = n.trade || n.does; if (!w.trim() || (!n.trade && NONE.test(w))) return ''; const { key, size, how } = sizedAs({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); return [key.startsWith('own-') && /^own-\d+$/.test(key) ? n.does.toLowerCase() : key, size, how ?? ''].join(' '); }
+export function whoIs(n: Notes): string { const w = n.trade || n.does; if (!w.trim() || (!n.trade && NONE.test(w))) return ''; const { key, size, how } = sizedAs({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); return [key.startsWith('own-') && /^own-\d+$/.test(key) ? n.does.toLowerCase() : key, size, how ?? ''].join('|'); }
 let open = '', at: unknown;
 /** true: it's another Kleegr now, whatever was built stands no more. */
 export function opens(n: Notes): boolean {
-  const who = whoIs(n); if (!who) return false; const v = S().visitor, same = who === open && v === at && !!nowIndustry(); if (!same) { openSized({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); if (n.size.jobs) onlySo(n.size.jobs); open = who; } at = S().visitor;
+  const who = whoIs(n); if (!who) return false; const v = S().visitor, stands = visitor.get().pieces.some((p) => p.way === 'in' && p.id !== 'inbox' && (p.state === 'stands' || p.state === 'builds')), same = v === at && !!nowIndustry() && (who === open || (stands && who.split('|')[0] === open.split('|')[0])); /* it's being built already, and he only says how many they are: his pages stay */ if (!same) { openSized({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); if (n.size.jobs) onlySo(n.size.jobs); open = who; } at = S().visitor;
   if (n.name && S().account.name !== n.name) S().setAccount({ name: n.name }); hisPeople(n); return !same;
 }
 /** Nobody stands there any more. */ export const shuts = (): void => { open = ''; at = undefined; };

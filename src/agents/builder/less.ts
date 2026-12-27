@@ -7,8 +7,8 @@ import { nowIndustry } from '@/store/industry';
 import type { Notes } from '../index';
 import { and, up } from './words';
 
-/** Always there: who his customers are. */
-export const BASE = ['/contacts'];
+/** Always there: the first page, and who his customers are. */
+export const BASE = ['/', '/contacts'];
 /** Where a piece stands in the menu. Who sees what stands in Settings and the page for the boss on the dashboard: no line of their own. */
 export function menuOf(p: { kind: Part['kind'] | 'inbox'; page: string; from?: string }): string[] {
   switch (p.kind) { case 'inbox': return ['/conversations']; case 'pipeline': return ['/opportunities']; case 'automation': return ['/automations?tab=workflows']; case 'calendar': return ['/calendars']; case 'bill': return ['/payments?tab=invoices']; case 'form': return ['/sites?tab=forms']; case 'agent': return ['/ai/voice']; case 'object': return p.from ? [`/lists/${p.from}`] : []; case 'report': return p.page === '/' ? [] : ['/reporting?tab=custom']; default: return []; }

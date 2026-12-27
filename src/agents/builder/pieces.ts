@@ -2,20 +2,19 @@
  * HOW A PIECE COMES INTO HIS KLEEGR, on the real page, in three to eight seconds (acts/build/up.ts knows how each kind of page builds itself). He talks or presses: it throws, and all of it stands there at once, so nothing is ever half built.
  * Only when it really stands there it goes into his menu and gives back what's there now; '' = it didn't work, and nobody says a word about it.
  */
-import { useCanvas } from '@/canvas/state';
 import { upOf, type Up } from '@/acts/build/up';
 import { all, bare, glow, nth, rise, there, veil } from '@/acts/build/raise';
 import type { Part } from '@/assistant/plan';
 import type { Ctx } from '@/director/types';
-import { useShell } from '@/components/shell/useShell';
 import { useStore } from '@/store/useStore';
 import type { Hands, Notes, Piece } from '../index';
+import { small } from '../small';
 import type { Choice, Decision } from './decide';
 import { saysOf } from './decide';
 import { BASE } from './less';
-import { called, up } from './words';
+import { called, low, up } from './words';
 
-const S = useStore.getState, stirs = () => useShell.getState().stirMenu();
+const S = useStore.getState;
 /** What an up of the show asks for, out of the hands of an agent. `quick`: how much of its own time it takes. */
 const ctxOf = (h: Hands, quick: number): Ctx => ({ trade: h.notes.trade, knows: {}, voice: false, again: h.again, store: S, keep: {}, signal: h.signal, go: (p) => h.go(p), point: async () => true, press: async () => true, type: async () => true, run: async () => ({ ok: true, did: '' }), say: async () => undefined, wait: (ms) => h.wait(Math.round(ms * quick)) });
 /** So long each word of it takes, and how much of its own time (an automation was made for somebody who explains it meanwhile). */
@@ -37,24 +36,20 @@ export function didOf(c: Choice, n: Notes): string {
     default: return `${up(t)} ${many ? 'are' : 'is'} in.`;
   }
 }
-/** Its line comes into his menu, in the moment it stands there. */
-export function comes(menu: string[]): void { const has = useCanvas.getState().mine ?? BASE, more = menu.filter((x) => !has.includes(x)); if (!more.length) return; stirs(); useCanvas.setState({ mine: [...has, ...more], full: false }); }
-export function goes(menu: string[]): void { const has = useCanvas.getState().mine; if (!has) return; stirs(); useCanvas.setState({ mine: has.filter((x) => !menu.includes(x)) }); }
-
-export const pieceOf = (c: Choice, say: string): Omit<Piece, 'state' | 'did'> => ({ id: c.id, name: c.kind === 'inbox' ? 'One inbox' : c.idea.name.split(' ').length < 6 ? c.idea.name : c.name, way: 'in', say, page: c.page, async do(h) {
-  if (!stands(c)) return ''; const how = howOf(c), [pace, quick] = PACE[c.kind] ?? [350, 0.8]; if (!how) { await h.go(c.page); comes(c.menu); return didOf(c, h.notes); }
+export const pieceOf = (c: Choice, say: string): Omit<Piece, 'state' | 'did'> => ({ id: c.id, name: c.kind === 'inbox' ? 'One inbox' : c.idea.name.split(' ').length < 6 ? c.idea.name : c.name, way: 'in', say, page: c.page, menu: c.menu, async do(h) {
+  if (!stands(c)) return ''; const how = howOf(c), [pace, quick] = PACE[c.kind] ?? [350, 0.8]; if (!how) { await h.go(c.page); return didOf(c, h.notes); }
   const x = ctxOf(h, quick), to = how.opens(x), its = nth(), stop = () => bare(its); h.signal.addEventListener('abort', stop, { once: true });
   try {
-    await h.go(to); comes(c.menu); const first = how.begins(x); first.catch(() => undefined); await h.wait(300);
+    await h.go(to); const first = how.begins(x); first.catch(() => undefined); await h.wait(300);
     /* he cut in before: then it doesn't make him wait for it once more */ if (!h.again) for (let i = 0; i < Math.min(6, c.words.length); i++) { await how.brings(x, i); await h.wait(pace); } await how.ends(x); await first;
   } finally { h.signal.removeEventListener('abort', stop); bare(its); how.settles?.(); }
   return didOf(c, h.notes);
 } });
 
-/** The big menu gets small, in front of him. */
-export const lessPiece = (d: Decision): Omit<Piece, 'state' | 'did'> => ({ id: 'less', name: 'Only what you need', way: 'out', say: d.less.say, page: '/', async do(h) {
-  await h.go('/'); await h.wait(500); stirs(); useCanvas.setState({ mine: [...BASE], full: false }); await h.wait(1600); return 'Only what you need is in the menu now. The rest waits under More.';
+/** All of Kleegr stands there for a moment, and then only what he needs. */
+export const lessPiece = (d: Decision): Omit<Piece, 'state' | 'did'> => ({ id: 'less', name: 'Only what you need', way: 'out', say: d.less.say, page: '/', menu: [], async do(h) {
+  await h.go('/'); if (!h.again) { small.whole(true); await h.wait(2400); } small.only(BASE); await h.wait(1500); return 'Only what you need is in your menu now. The rest waits under All of Kleegr.';
 } });
 /** He doesn't want it any more: its line leaves the menu again, and nothing of his is lost. */
-export const outPiece = (c: Choice, keep: string[]): Omit<Piece, 'state' | 'did'> => ({ id: `out:${c.id}`, name: `Without ${c.name}`, way: 'out', say: `You don't need ${called(c, { does: '', trade: '', name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], said: [] }).t}, so I'm taking it out.`, page: '/', async do(h) { await h.go('/'); goes(c.menu.filter((m) => !keep.includes(m))); await h.wait(1200); return 'It\'s out. Say the word, and it\'s back.'; } });
+export const outPiece = (c: Choice, keep: string[], n: Notes): Omit<Piece, 'state' | 'did'> => ({ id: `out:${c.id}`, name: `Without ${low(c.idea.name)}`, way: 'out', say: `You don't need ${called(c, n).t}. I'm taking it out.`, page: '/', menu: c.menu.filter((m) => !keep.includes(m)), async do(h) { await h.go('/'); await h.wait(900); return 'It\'s out. Say the word, and it\'s back.'; } });
 export const piecesOf = (d: Decision, n: Notes): Omit<Piece, 'state' | 'did'>[] => { const says = saysOf(d.in, n); return [lessPiece(d), ...d.in.map((c, i) => pieceOf(c, says[i]))]; };

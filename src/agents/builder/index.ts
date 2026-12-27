@@ -17,7 +17,7 @@ const keeps = (d: Decision) => { last = d; [...d.in, ...d.ideas].forEach((c) => 
 const real = (): Piece[] => visitor.get().pieces.filter((p) => p.state === 'stands' || p.state === 'builds');
 
 /** What he said no to, and it stands there already: that one goes out again. */
-const goesOut = (n: Notes): Omit<Piece, 'state' | 'did'>[] => { const here = real(), stay = here.filter((p) => p.way === 'in' && !n.no.some((w) => { const c = known.get(p.id); return c && meant(c, w); })).flatMap((p) => known.get(p.id)?.menu ?? []); return here.flatMap((p) => { const c = known.get(p.id); return c && p.way === 'in' && n.no.some((w) => meant(c, w)) && !here.some((x) => x.id === `out:${c.id}`) ? [outPiece(c, stay)] : []; }); };
+const goesOut = (n: Notes): Omit<Piece, 'state' | 'did'>[] => { const here = real(), stay = here.filter((p) => p.way === 'in' && !n.no.some((w) => { const c = known.get(p.id); return c && meant(c, w); })).flatMap((p) => known.get(p.id)?.menu ?? []); return here.flatMap((p) => { const c = known.get(p.id); return c && p.way === 'in' && n.no.some((w) => meant(c, w)) && !here.some((x) => x.id === `out:${c.id}`) ? [outPiece(c, stay, n)] : []; }); };
 /** Writes it down: what stands already stays, and what he asked for comes next. */
 function writes(d: Decision, n: Notes): void {
   keeps(d); const here = real().map((p) => p.id), wants = d.in.filter((c) => n.yes.some((w) => meant(c, w)) && !here.includes(c.id)), more = here.length > 1 && wants.length ? wants.map((c) => pieceOf(c, `${c.idea.name}: here it comes. ${c.say}`)) : [], ids = new Set(more.map((p) => p.id));
