@@ -1,3 +1,4 @@
+import { isGeneral } from './general';
 import { hears } from './industries/hears';
 
 /** How the phone AI picks up: his name, that it's the office's AI, one question. Twelve words at most after the name, so whoever calls gets to talk. */
@@ -37,6 +38,7 @@ const SAYS: [RegExp, string][] = [
 export const firstWords = (key = '', trade = '') => lineFor(SAYS, key, trade) ?? 'I need somebody to come and look.';
 /** How one says it on the phone: "Blue Valve", and not "Blue Valve Heating and Plumbing LLC". One word alone is nobody's company ("Rosen, good day", "Your, good day"): then it's said whole. */
 export const short = (name: string) => { const legal = name.replace(/[\s,]+(?:LLC|Inc\.?|Corp\.?|Ltd\.?|Co\.)$/i, ''), x = legal.replace(/\s+(Company|Co|Services?|Heating and Plumbing|Construction|Management|Insurance|Staffing|Electric|Accounting)$/i, ''); return x.trim().includes(' ') ? x : legal; };
-export const helloIn = (name: string, key?: string, trade?: string) => `${short(name)}, good day. ${helloLine(key, trade)}`;
+/** Nobody told what it's called yet: then it just says hello, and never "Your Company". */
+export const helloIn = (name: string, key?: string, trade?: string) => `${isGeneral(name) ? 'Hello, good day' : `${short(name)}, good day`}. ${helloLine(key, trade)}`;
 /** One of ours, so it may carry his new name. What he wrote there himself stays the way he wrote it. */
 export const isOurs = (greeting: string) => /^.{2,60}, good day\. /.test(greeting) && LINES.some(([, x]) => greeting.endsWith(x)) || /what can i do for you\?$/i.test(greeting) || /^Thanks for calling .*This is the office's AI\.$/.test(greeting);
