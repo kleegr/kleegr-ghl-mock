@@ -7,13 +7,13 @@
  */
 import { kindOf } from '../profile/kinds';
 import type { Kind } from '../profile/can';
-import type { Notes, PlanScene } from '../index';
+import type { Notes } from '../index';
 import { S } from './his';
-import { page, type Col } from './stories/real';
+import { page, TICK, type As, type Col, type Its, type Real } from './stories/real';
 import { xOf, type X } from './stories/say';
-import { least } from './vary';
+import { least, reads_ } from './vary';
 
-export interface Table { name: string; one: string; icon?: string; cols: Col[]; rows: (string | number)[][]; /** The line that's meant. */ lit?: number }
+export interface Table { name: string; one: string; icon?: string; cols: Col[]; rows: (string | number)[][]; /** The line that's meant. */ lit?: number; /** What its bars count. */ bars?: string }
 export interface Look { id: string; /** What the owner asks himself: it stands on the button. */ ask: string; /** The one line under it, each time another one. */ say: string[]; /** Only for these: a man alone has no crew. */ when?: (x: X) => boolean; table(x: Y): Table }
 /** What the tables are filled with. */
 export interface Y extends X { /** His people, by first name. */ men: string[]; /** Customers, by full name. */ who: string[]; /** What he sells or does, by name, with its price. */ things: { name: string; price: number }[]; /** In so many days, never a Friday or a Saturday. */ day(n: number): string }
@@ -24,11 +24,11 @@ export function yOf(n: Notes): Y {
   const made = s.products.filter((p) => p.name.length < 30).map((p) => ({ name: p.name, price: p.price })), things = [...made, { name: x.now.name, price: x.now.price }, { name: x.his.name, price: x.his.price }].filter((t, i, l) => l.findIndex((y) => y.name === t.name) === i);
   return { ...x, men, who, things: things.length > 3 ? things : [...things, ...things, ...things, ...things], day: skip };
 }
-const t = (name: string, one: string, icon: string, cols: Col[], rows: (string | number)[][], lit = 0): Table => ({ name, one, icon, cols, rows, lit }), T = (...w: string[]): Col[] => w.map((x) => { const [name, type] = x.split(':'); return [name, (type ?? 'text') as Col[1]]; });
+const t = (name: string, one: string, icon: string, cols: Col[], rows: (string | number)[][], lit = 0, bars?: string): Table => ({ name, one, icon, cols, rows, lit, bars }), T = (...w: string[]): Col[] => w.map((x) => { const [name, type] = x.split(':'); return [name, (type ?? 'text') as Col[1]]; });
 const crew = (x: X) => !x.few, jobs = (x: Y): string[] => [x.his.short, x.two.short, ...x.who.slice(2, 5).map((w, i) => `${w.split(' ').pop()}, ${x.things[i]?.name.toLowerCase() ?? x.one}`)].map((w) => (w.length > 34 ? w.split(',')[0] : w));
 const cut = (w: string) => (w.length > 28 ? w.split(/,| \(/)[0] : w);
 
-const MADE: Look = { id: 'made', ask: 'Which job loses money?', say: ['Each job, and what\u2019s left of it for you.', 'One of them loses money. Here you see which.', 'What it brings, what it costs, what stays.'], table: (x) => t('What each job makes', 'job', 'wallet', T('Job', 'Price:money', 'Cost so far:money', 'Left:money'), jobs(x).slice(0, 5).map((j, i) => { const p = Math.round((x.now.price || 4000) * [1, 0.7, 1.3, 0.55, 0.9][i] / 10) * 10, c = Math.round(p * [0.61, 1.06, 0.48, 0.72, 0.35][i] / 10) * 10; return [j, p, c, p - c]; }), 1) };
+const MADE: Look = { id: 'made', ask: 'Which job loses money?', say: ['Each job, and what\u2019s left of it for you.', 'One of them loses money. Here you see which.', 'What it brings, what it costs, what stays.'], table: (x) => t('What each job makes', 'job', 'wallet', T('Job', 'Price:money', 'Cost so far:money', 'Left:money'), jobs(x).slice(0, 5).map((j, i) => { const p = Math.round((x.now.price || 4000) * [1, 0.7, 1.3, 0.55, 0.9][i] / 10) * 10, c = Math.round(p * [0.61, 1.06, 0.48, 0.72, 0.35][i] / 10) * 10; return [j, p, c, p - c]; }), 1, 'Left') };
 const MENS: Look = { id: 'men', ask: 'Where are my people?', when: crew, say: ['Seven o\u2019clock, and you see who is where.', 'You call nobody. Here is where each one is.', 'One didn\u2019t press yet. You see him first.'], table: (x) => t('Where everybody is', 'man', 'users', T('Who', 'Where', 'Since', 'Stands at:choice'), x.men.map((m, i) => [m, jobs(x)[i % 5], ['6:58 AM', '7:04 AM', '7:10 AM', '', '7:15 AM'][i], ['Is there', 'Is there', 'On the way', 'Didn\u2019t press yet', 'Is there'][i]]), 3) };
 const PRICES: Look = { id: 'prices', ask: 'Who didn\u2019t answer my price?', say: ['Every price you gave, and who never answered.', 'Two got quiet. Those are the ones to ask.', 'A price goes out, and it doesn\u2019t get forgotten.'], table: (x) => t('Prices that are out', 'price', 'send', T('Who', 'For what', 'Price:money', 'Sent:date', 'Answer:choice'), x.who.slice(1, 6).map((w, i) => [w, cut(x.things[i % x.things.length].name), x.things[i % x.things.length].price || 480, x.day(-[9, 2, 6, 1, 4][i]), ['Nothing yet', 'Opened it', 'Nothing yet', 'Said yes', 'Asked a question'][i]]), 0) };
 const CALLS: Look = { id: 'calls', ask: 'Whom did I forget?', say: ['Whoever waits for you stands on top.', 'Nobody sits only in your head any more.', 'Three people wait for you. The oldest first.'], table: (x) => t('Waits for you', 'one', 'clock', T('Who', 'About', 'Since', 'Stands at:choice'), x.who.slice(2, 6).map((w, i) => [w, ['Wants a price', 'Has a question', 'Wants a day', 'Wants to pay'][i], ['3 days', 'Yesterday', '9:20 AM', '10:05 AM'][i], ['Late', 'Waits', 'Waits', 'Waits'][i]]), 0) };
@@ -66,10 +66,29 @@ const BY: Record<Exclude<Kind, ''> | 'any', Look[]> = {
 /** The kind of business for the pages. Nobody knows it: the eight that fit everybody, taking turns. */
 export const looksOf = (n: Notes): Look[] => { const k = kindOf(n), x = xOf(n), l = (k ? BY[k] : BY.any).filter((y) => !y.when || y.when(x)); return l.length > 2 ? l : [...l, ...BY.any.filter((y) => (!y.when || y.when(x)) && !l.some((z) => z.id === y.id))].slice(0, 4); };
 /** The same page may stand with several trades: it's counted once. */ export const keyOf = (y: Look): string => `look.${y.say[0]}`;
-/** Three pages for him, the ones nobody saw lately first. Always the same ones as long as he's there. */
-let his: { of: string; l: Look[] } | null = null;
+/** How a page of his can stand there: what fits it best comes first. Whatever isn't named here goes by what's on it. */
+const STANDS: Record<string, As[]> = {
+  men: ['board', 'chart'], made: ['table', 'chart'], holds: ['table'], subs: ['check', 'board'], prices: ['board', 'chart'], extras: ['check', 'board'], today: ['table', 'board'], unbilled: ['chart', 'days'], again: ['board', 'table'], trucks: ['board', 'table'], calls: ['check', 'board'], missing: ['check', 'board'], shop: ['board', 'days'],
+  yes: ['board', 'chart'], left: ['chart', 'table'], late: ['chart', 'board'], sold: ['chart', 'table'], waits: ['board', 'check'], sells: ['chart', 'table'], gone: ['chart', 'board'], due: ['board', 'days'], owes: ['chart', 'table'], less: ['chart', 'table'], floor: ['board', 'days'], changed: ['check', 'board'], short: ['days', 'chart'],
+  packs: ['board', 'table'], back: ['chart', 'table'], cart: ['check', 'board'], out: ['table', 'board'], party: ['board', 'chart'], staff: ['check', 'board'], broken: ['board', 'check'], rent: ['check', 'chart'], lease: ['board', 'table'], city: ['days', 'table'], hours: ['table', 'board'], sooner: ['check', 'board'], forms: ['check', 'days'],
+  papers: ['table', 'chart'], files: ['days', 'table'], dates: ['days', 'table'], tomorrow: ['board', 'check'], worked: ['chart', 'table'], until: ['board', 'table'], places: ['chart', 'days'], signed: ['check', 'board'], tuition: ['chart', 'board'], class: ['check', 'table'], new: ['board', 'days'], promised: ['chart', 'board'], lastyear: ['chart', 'table'],
+  help: ['check', 'board'], quiet: ['board', 'chart'], road: ['board', 'table'], rides: ['chart', 'table'], free: ['chart', 'table'], fresh: ['board', 'check'], agents: ['chart', 'table'], deals: ['table'], night: ['check', 'board'], families: ['table'], who: ['board', 'days'], small: ['chart', 'check'], starts: ['table', 'days'],
+};
+/** He sees them now: the next one gets others. */ export const sawLooks = (): void => his?.as.forEach((a, i) => reads_(`as.${i}.${a}`));
+/** Behind a tick stands: it's settled. */ const SETTLED = /^(?:yes|signed|good|comes|paid|paid today|all in|bought it|is there|said yes|came in|it came in|delivered|is ready|ready|in \d+ minutes?|on time|comes back)$/i, soon = (v: string | number): boolean => { const t = +new Date(String(v)), d = new Date(); d.setHours(0, 0, 0, 0); const from = +d - d.getDay() * 864e5; return t >= from && t < from + 35 * 864e5; };
+/** Which of them this page can be, with what's on it. */
+function can(t: Table, as: As): boolean {
+  const i = t.cols.findIndex((c) => c[1] === (as === 'days' ? 'date' : 'choice')), kinds = i < 0 ? 0 : new Set(t.rows.map((r) => r[i])).size; return as === 'table' ? true : as === 'chart' ? t.cols.some((c) => c[1] === 'money' || c[1] === 'number') : as === 'days' ? i >= 0 && t.rows.filter((r) => soon(r[i])).length > 2 : i >= 0 && (as === 'check' ? t.rows.some((r) => SETTLED.test(String(r[i]))) : kinds > 1 && kinds < 5);
+}
+const ways = (look: Look, t: Table): As[] => [...new Set<As>([...(STANDS[look.id] ?? []), 'board', 'chart', 'check', 'days', 'table'])].filter((a) => can(t, a));
+/** What can be settled carries a yes or no beside it, which only a page to tick off shows. */
+function stood(t: Table, as: As): Its { const i = t.cols.findIndex((c) => c[1] === 'choice'); return can(t, 'check') ? { ...t, as, cols: [...t.cols, [TICK, 'yesno']], rows: t.rows.map((r) => [...r, SETTLED.test(String(r[i]))]) } : { ...t, as }; }
+/** Can this page of his stand that way? */ export const able = (m: Mine, as: As): boolean => can(m.its as Table, as);
+/** One page of his, the way it stands with him. */ export interface Mine { look: Look; its: Its; scene: Real }
+/** Three pages for him, the ones nobody saw lately first, and each one standing another way. Always the same ones as long as he's there. */
+let his: { of: string; l: Look[]; as: As[] } | null = null;
 export const letsGo = (): void => { his = null; };
-export function looks(n: Notes): { look: Look; scene: PlanScene }[] {
-  const of = `${n.does} ${n.size.people ?? ''} ${n.size.places ?? ''}`; if (!his || his.of !== of) { const l = looksOf(n), at = (y: Look) => keyOf(y); his = { of, l: [...l].sort((a, b) => least(at(a)) - least(at(b)) || l.indexOf(a) - l.indexOf(b)).slice(0, 3) }; }
-  const y = yOf(n); return his.l.map((look) => ({ look, scene: { ...page(look.say[0], look.table(y)), id: look.id, what: `a page of his own: ${look.ask}` } }));
+export function looks(n: Notes): Mine[] {
+  const of = `${n.does} ${n.size.people ?? ''} ${n.size.places ?? ''}`, y = yOf(n); if (!his || his.of !== of) { const l = looksOf(n), at = (z: Look) => keyOf(z), three = [...l].sort((a, b) => least(at(a)) - least(at(b)) || l.indexOf(a) - l.indexOf(b)).slice(0, 3), as: As[] = []; for (const z of three) { const w = ways(z, z.table(y)), i = as.length; /* the one before him saw another kind here */ const by = [...w].sort((a, b) => least(`as.${i}.${a}`) * 0.7 + w.indexOf(a) - least(`as.${i}.${b}`) * 0.7 - w.indexOf(b)); as.push(by.find((a) => !as.includes(a)) ?? by[0]); } his = { of, l: three, as }; }
+  return his.l.map((look, i) => { const its = stood(look.table(y), his!.as[i]); return { look, its, scene: { ...page(look.say[0], its), id: look.id, what: `a page of his own: ${look.ask}` } }; });
 }

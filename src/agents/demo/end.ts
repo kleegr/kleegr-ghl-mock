@@ -20,6 +20,8 @@ const BECAME: Record<string, (x: X) => Line> = {
 };
 /** What stands there anyway, after what he saw of Kleegr. */
 const ANYWAY: ((x: X) => Line)[] = [(x) => [`${x.now.full}`, 'Called, booked and paid'], () => ['3 calls last night', 'All answered'], () => ['Reminders for today', 'Went out']];
+/** What stands there tomorrow morning, line by line. */
+export function became(n: Notes, ids: string[]): Line[] { const x = xOf(reads(n)), own = ids.flatMap((id) => (BECAME[id] ? [BECAME[id](x)] : [])); return [...own, ...ANYWAY.map((f) => f(x)).filter(([k]) => !own.some(([y]) => y === k))].slice(0, Math.max(3, Math.min(5, own.length + 1))); }
 /** `ids`: the headaches he told, or the case he saw. */
 export function rests(n: Notes, ids: string[]): Case {
   const x = xOf(reads(n)), own = ids.flatMap((id) => (BECAME[id] ? [BECAME[id](x)] : [])), rows = [...own, ...ANYWAY.map((f) => f(x)).filter(([k]) => !own.some(([y]) => y === k))].slice(0, Math.max(3, Math.min(5, own.length + 1)));

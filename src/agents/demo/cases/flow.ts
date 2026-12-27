@@ -22,7 +22,7 @@ export function flow(f: Flow): Case {
   const give = (l: Step['gives']) => (l ?? []).filter((c) => has(c.who)).forEach(({ next, ...c }) => show.card({ ...c, scene: next }));
   const say = (l: Step['chat']) => (l ?? []).forEach(({ from, text, paper }) => { show.line(from, text, paper && { ...paper, scene: paper.next }); if (from === 'he') hears(who, text); else writes(who, text); });
   const acts = steps.map((s): Act => ({
-    id: s.id, who: s.who, types: people.find((p) => p.id === s.who)?.kind === 'customer' && s.chat?.[0]?.from === 'he' && !steps.some((q) => q.chat?.some((l) => l.paper?.next === s.id)) ? s.chat[0].text : undefined, sees: s.to.filter((x) => has(x) && x !== s.who), say: s.say,
+    id: s.id, who: s.who, types: people.find((p) => p.id === s.who)?.kind === 'customer' && s.chat?.[0]?.from === 'he' && !steps.some((q) => q.chat?.some((l) => l.paper?.next === s.id)) ? s.chat[0].text : undefined, sees: s.to.filter((x) => has(x) && x !== s.who), say: s.say, out: !!s.chat?.some((l) => l.from === 'us'),
     act: () => { show.turn(s.id, 'yes'); (s.turns ?? []).forEach(([k, did]) => show.turn(k, 'yes', { did })); s.real?.(); say(s.chat); give(s.gives); return s.did; },
     no: s.no && (() => { const n = s.no!; show.turn(s.id, 'no', { did: n.card }); (n.turns ?? []).forEach(([k, did]) => show.turn(k, 'yes', { did })); if (n.chat) say([{ from: 'us', text: n.chat }]); return n.did; }),
   }));
