@@ -22,7 +22,7 @@ const css = (n: string) => parseFloat(document.documentElement.style.getProperty
 // ── nobody there: an owner's day, drawn in one line (idle.ts says what comes when) ──
 export function Idle({ stop, view }: P) {
   const t = STORY.find((x) => x.id === stop); useEffect(() => { if (view === 'kleegr' || !t?.pic) { line.ring(); if (t?.laughs) line.laughs(t.ms); else if (stop === 'hey') line.hops(); } else line.draws(t.pic, 2.25); }, [stop, view]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => line.ring(), []); return t && view !== 'kleegr' ? <h2 key={stop} className="v3-words" data-long={t.words.length > 16 || undefined}>{t.words}</h2> : null;
+  useEffect(() => () => line.ring(), []); return t && view !== 'kleegr' ? <h2 key={stop} className="v3-words" data-long={t.words.length > 16 || undefined} data-low={t.pic === 'truck' || undefined}>{t.words}</h2> : null;
 }
 
 // ── the tour: one customer rides along, and whatever comes in or goes out flies between the line and the very spot in Kleegr ──
@@ -42,15 +42,17 @@ export function Tour({ stop, view }: P) {
 
 // ── the plan: what it understood, and his Kleegr drawn in one stroke while each part is named ──
 const PIC: Record<string, string> = { pipeline: 'board', automation: 'gear', calendar: 'calendar', form: 'paper', agent: 'phone', bill: 'money' };
+const partPic = (p: { kind: string; name: string }): string => (p.kind === 'object' ? picOf(p.name) : p.kind === 'pipeline' && /change|extra|permit|paper|insur|bid|estimate|quote/i.test(p.name) ? 'paper' : PIC[p.kind] ?? 'check');
 export function Plan({ view }: P) {
   const { parts, shown, said, name } = usePlanView(), top = css('--fr-page-y'), high = css('--fr-page-h'); if (view !== 'own' || !parts.length) return null; const head = said.length ? 250 : 150;
-  return <div className="v3-plan" style={{ top, height: high }}><h2 data-long={name.length > 18 || undefined}>{name || 'Your business'}</h2>{said[0] && <q>{said[0]}</q>}<OneLine things={parts.map((p) => ({ id: p.id, pic: p.kind === 'object' ? picOf(p.name) : PIC[p.kind] ?? 'check', name: calledOf(p) }))} shown={shown} high={high - head} size={Math.min(200, (high - head) / Math.ceil(parts.length / 2) - 150)} /></div>;
+  return <div className="v3-plan" style={{ top, height: high }}><h2 data-long={name.length > 18 || undefined}>{name || 'Your business'}</h2>{said[0] && <q>{said[0]}</q>}<OneLine things={parts.map((p) => ({ id: p.id, pic: partPic(p), name: calledOf(p) }))} shown={shown} high={high - head} size={Math.min(250, (high - head) / Math.ceil(parts.length / 2) - 150)} /></div>;
 }
 
 // ── the end: all of it, his name on top, and the three ways to go on ──
 export function Ends(_: P) {
   const s = useStore(), signs = useFrame((x) => x.signs), parts = usePlanView((x) => x.parts), built = useRef<string[]>([]), name = director.knows.name || s.account.name, [shown, show] = useState(0), top = css('--fr-page-y'), high = css('--fr-page-h'); if (parts.length) built.current = parts.map(placeOfPart);
-  const places = choose(built.current, 6).map((id) => placed(id, s)).filter((x): x is Place => !!x), n = places.length; useEffect(() => { if (shown >= n) return; const t = setTimeout(() => show((x) => x + 1), (shown ? 330 : 250) * pace()); return () => clearTimeout(t); }, [shown, n]); if (signs) return null; const pick = (w: string) => byPress(() => director.answer(w)), ways = 380, line_ = high - ways - 130;
-  return <div className="v3-plan v3-end" style={{ top, height: high }}><h2 data-long={name.length > 18 || undefined}>{name}</h2><OneLine things={places.map((p) => ({ id: p.id, pic: p.pic, name: p.word, small: p.n }))} shown={shown} high={line_} size={Math.min(150, line_ / 3 - 112)} />
-    <div className="v3-ways"><div><button type="button" className="v3-go" data-tour="end.demo" {...pick('A demo, right here')}><b>Book a free demo</b><small>{CREDIT} credit. {valid()}</small></button><button type="button" data-tour="end.remind" {...pick('Remind me')}><b>Remind me later</b><small>Leave your number.</small></button></div><button type="button" className="v3-code" data-tour="end.code" {...pick('The code')}><Code words={LINK} size={236} color="#26215c" /><small>Or scan me</small></button></div></div>;
+  const places = choose(built.current, 6).map((id) => placed(id, s)).filter((x): x is Place => !!x), n = places.length; useEffect(() => { if (shown >= n) return; const t = setTimeout(() => show((x) => x + 1), (shown ? 330 : 250) * pace()); return () => clearTimeout(t); }, [shown, n]); if (signs) return null;
+  const pick = (w: string) => byPress(() => director.answer(w)), wide = innerWidth > innerHeight, big = document.documentElement.classList.contains('kl-phone'), rows = Math.ceil(n / 2) || 1, line_ = high - 140 - (wide ? 380 : 0);
+  return <><div className="v3-plan v3-end" style={{ top, height: high }}><h2 data-long={name.length > 18 || undefined}>{name}</h2><OneLine things={places.map((p) => ({ id: p.id, pic: p.pic, name: p.word, small: p.n }))} shown={shown} high={line_} size={Math.min(200, line_ / rows - 136)} /></div>
+    <div className="v3-plan v3-ways" data-big={big || undefined}><div><button type="button" className="v3-go" data-tour="end.demo" {...pick('A demo, right here')}><b>Book a free demo</b><small>{CREDIT} credit. {valid()}</small></button><button type="button" data-tour="end.remind" {...pick('Remind me')}><b>Remind me later</b><small>Leave your number.</small></button></div><button type="button" className="v3-code" data-tour="end.code" {...pick('The code')}><Code words={LINK} size={big ? 246 : 192} color="#26215c" /><small>Or scan me</small></button></div></>;
 }
