@@ -12,6 +12,7 @@ import { outPiece, pieceOf, piecesOf } from './pieces';
 import { saysOf } from './decide';
 import { wishesFrom } from './wish';
 import { again as profileAgain, start as profiler } from '../profile';
+import { stood } from '../profile/lately';
 import { called } from '../profile/read';
 import { another } from './less';
 
@@ -34,7 +35,7 @@ async function builds(n: Notes, signal: AbortSignal): Promise<void> {
   const d = decide(n); writes(d, n); const better = await deeper(n, d, real(), signal); if (better && !signal.aborted) writes(better, n);
 }
 /** Runs as long as the page is there. */
-export function start(): () => void { wishesFrom(() => ({ ideas: [...(last?.ideas ?? []), ...visitor.get().ideas.flatMap((i) => known.get(i.id) ?? [])].filter((c, i, l) => l.findIndex((x) => x.id === c.id) === i && !real().some((p) => p.id === c.id)), here: visitor.get().pieces.filter((p) => p.way === 'in' && p.state !== 'no').flatMap((p) => known.get(p.id) ?? []), all: everyOf(visitor.get().notes), now: () => decide(visitor.get().notes).in })); const thinks = profiler(), off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); called.clear(); another(); } /* he said what goes wrong by him, and nobody wrote it down yet: it counts at once */ else if (s.notes.said !== was.notes.said && s.rev === was.rev && s.notes.does && troubles(s.notes).length > troubles(was.notes).length) setTimeout(() => visitor.note({}), 0); }); return () => { thinks(); off(); gone(); }; }
+export function start(): () => void { wishesFrom(() => ({ ideas: [...(last?.ideas ?? []), ...visitor.get().ideas.flatMap((i) => known.get(i.id) ?? [])].filter((c, i, l) => l.findIndex((x) => x.id === c.id) === i && !real().some((p) => p.id === c.id)), here: visitor.get().pieces.filter((p) => p.way === 'in' && p.state !== 'no').flatMap((p) => known.get(p.id) ?? []), all: everyOf(visitor.get().notes), now: () => decide(visitor.get().notes).in })); const thinks = profiler(), off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { stood(was.pieces.filter((p) => p.way === 'in' && p.id !== 'inbox').map((p) => known.get(p.id)?.name ?? p.name)); shuts(); last = undefined; known.clear(); called.clear(); another(); } /* he said what goes wrong by him, and nobody wrote it down yet: it counts at once */ else if (s.notes.said !== was.notes.said && s.rev === was.rev && s.notes.does && troubles(s.notes).length > troubles(was.notes).length) setTimeout(() => visitor.note({}), 0); }); return () => { thinks(); off(); gone(); }; }
 /** For the checks, and to look at in the page. */
 export const decided = (): Decision | undefined => last;
 export { saysOf };

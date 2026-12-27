@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+/**
+ * NEVER THE SAME EXAMPLE FOR EVERYBODY (Chaim, Dec 27, 3:03 PM: "This has to be more dynamic. It looks like you have a hard-coded slogan that you are always using. I hate it."): everybody of profile.people.json, once with all he said and once with only what
+ * he does, and six of the same trade one after the other. What comes first, how often, and whether a sentence of ours comes back. `node scripts/check-dynamic.mjs` · SHOW=1 prints everybody · MORE=file.json adds people
+ */
+import { readFileSync } from 'node:fs';
+globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16);
+const { app } = await import('./lib/app.mjs'), m = await app({ picture: '@/agents/profile/read', tradeOf: '@/assistant/ready', ready: '@/know', canOf: '@/agents/profile/can', opens: '@/agents/builder/opens', shuts: '@/agents/builder/opens', decide: '@/agents/builder/decide', piecesOf: '@/agents/builder/pieces', visitor: '@/agents', passes: '@/agents/profile/lately', stood: '@/agents/profile/lately', anew: '@/agents/profile/lately', ANSWERS: '@/agents/profile/lately' }); await m.ready;
+const P = [...JSON.parse(readFileSync(new URL('./profile.people.json', import.meta.url))), ...(process.env.MORE ? JSON.parse(readFileSync(process.env.MORE)) : [])].filter((b) => b.does); let right = 0, wrong = 0; const ok = (n, y, w = '') => { if (y) right++; else { wrong++; console.log('  FAIL ', n, JSON.stringify(w)?.slice(0, 500)); } };
+const N = (b, mute) => { const n = { does: b.does, trade: '', name: '', size: b.size ?? {}, people: [], today: mute ? [] : b.today ?? [], hurts: mute ? [] : b.hurts ?? [], yes: [], no: mute ? [] : b.no ?? [], said: (mute ? [b.does] : b.said).map((x) => (typeof x === 'string' ? { who: 'he', text: x } : { who: 'you', text: x.you })) }; n.trade = b.trade ?? m.tradeOf(b.does)?.key ?? ''; return n; };
+const area = (s) => m.canOf(s.id)?.area, see = (b, mute) => { const n = N(b, mute), p = m.picture(n, 1); m.visitor.fresh(); m.shuts(); m.opens(n); const l = m.piecesOf(m.decide(n), n).filter((x) => x.way === 'in'); return { n, p, l }; }, leaves = ({ p, l }) => { m.passes(p.sees.slice(0, 3).map((s) => s.id)); m.stood(l.filter((x) => x.id !== 'inbox').map((x) => x.name)); };
+const top = (x) => Object.entries(x).sort((a, b) => b[1] - a[1]), add = (x, k) => { x[k] = (x[k] ?? 0) + 1; };
+for (const mute of [false, true]) {
+  m.anew(); const first = {}, built = {}, says = {}; let phones = 0; for (const b of P) {
+    const v = see(b, mute), { p, l } = v, three = p.sees.slice(0, 3), spoke = p.hurts.some((h) => h.sure === 'said' && /^(?:phone|callback|night|first|everywhere|many)$/.test(h.id)); add(first, three[0]?.id); add(built, l[0]?.name); l.forEach((x) => add(says, x.say));
+    if (process.env.SHOW) console.log(`${String(b.who).slice(0, 34).padEnd(34)} | ${three.map((s) => `${s.name}${s.sure === 'said' ? '!' : ''}`).join(' / ')} || ${l.map((x) => x.name).join(' / ')}`);
+    if (m.ANSWERS.test(three[0]?.id)) phones++; ok(`${b.who}: nobody hears of an answered call first who didn't speak of calls`, spoke || three[0]?.sure === 'said' || !m.ANSWERS.test(three[0]?.id), three.map((s) => s.id)); ok(`${b.who}: the phone isn't among the three`, spoke || !three.some((s) => /^(?:phone|missed|calls)\b/.test(s.id)) , three.map((s) => s.id));
+    ok(`${b.who}: three things out of three parts of Kleegr`, three.length < 3 || new Set(three.map(area)).size === 3 || p.sees.filter((s) => !three.includes(s)).every((s) => three.some((x) => area(x) === area(s) || x.page === s.page)), three.map((s) => [s.id, area(s)])); ok(`${b.who}: his own trouble first`, !p.hurts.some((h) => h.sure === 'said' && h.id) || three[0].sure === 'said', three[0]);
+    ok(`${b.who}: the first piece is his own`, spoke || !/^(?:inbox|agent)$/.test(l[0]?.id), l.map((x) => x.name)); leaves(v); }
+  console.log(`\n${mute ? 'only what he does' : 'with all he said'}, ${P.length} owners\n  he should see first: ${top(first).map(([k, v]) => `${k} ${v}`).join(', ')}\n  gets built first: ${top(built).map(([k, v]) => `${k} ${v}`).join(', ')}\n  answered calls or messages first: ${phones}\n  the sentence that came back most: ${top(says)[0]?.[1]} times, ${top(says)[0]?.[0]}`);
+  ok('nothing stands first for more than one in five', top(first)[0][1] <= Math.ceil(P.length / 5) && top(built)[0][1] <= Math.ceil(P.length / 5), [top(first)[0], top(built)[0]]); ok('no sentence for more than one in five', top(says)[0][1] <= Math.ceil(P.length / 5), top(says).slice(0, 3));
+}
+// six of the same trade, one after the other, and nobody says more than what he does
+for (const does of ['plumber', 'we build houses', 'a dress store', 'property management', 'insurance agency', 'home care agency', 'lawyer', 'we sell paper goods by the case']) {
+  m.anew(); const l = []; for (let i = 0; i < 6; i++) { const v = see({ does, size: { people: 12 }, said: [does] }, true); l.push({ s: v.p.sees[0].id, p: v.l[0].name, q: v.p.ask?.q, w: v.l.map((x) => x.say) }); leaves(v); }
+  if (process.env.SHOW) console.log(does, l.map((x) => `${x.s} | ${x.p} | ${x.q}`)); ok(`${does}: never the same first twice in a row`, l.every((x, i) => !i || (x.s !== l[i - 1].s && x.p !== l[i - 1].p)), l.map((x) => [x.s, x.p])); ok(`${does}: three different ones at least`, new Set(l.map((x) => x.s)).size > 2 && new Set(l.map((x) => x.p)).size > 1, l.map((x) => [x.s, x.p])); ok(`${does}: another question`, l.every((x, i) => !i || x.q !== l[i - 1].q), l.map((x) => x.q));
+}
+console.log(`never the same example: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

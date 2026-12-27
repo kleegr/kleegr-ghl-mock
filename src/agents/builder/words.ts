@@ -1,4 +1,5 @@
 /** How the builder talks: what a thing is called in the middle of a sentence, what a rule of his does, and one line for "We can also do this". Everything in plain words, as he'd say it to somebody at his table. */
+import { other } from '../profile/lately';
 import type { Kind } from '@/assistant/plan';
 import { manyOf } from '@/assistant/size';
 import { useStore } from '@/store/useStore';
@@ -20,12 +21,12 @@ export function called(p: Named, n: Notes): { t: string; many: boolean } {
   return { t: `${/^all /.test(name) ? name.replace(/^all /, 'all your ') : `your ${count > 1 ? `${spell(count)} ` : ''}${name}`}`, many: true };
 }
 /** In front of each one, and never the same words twice. */
-const OPEN: ((t: string, many: boolean) => string)[] = [(t) => `First, ${t}.`, (t) => `Now I'm adding ${t}.`, (t) => `You probably want this one too: ${t}.`, (t) => `Next, ${t}.`, (t, m) => `And here ${m ? 'come' : 'comes'} ${t}.`, (t) => `One more: ${t}.`];
+const OPEN: ((t: string, many: boolean) => string)[] = [(t, m) => other([`First, ${t}.`, `I'm starting with ${t}.`, `Here ${m ? 'come' : 'comes'} ${t}.`]), (t) => `Now I'm adding ${t}.`, (t) => `You probably want this one too: ${t}.`, (t) => `Next, ${t}.`, (t, m) => `And here ${m ? 'come' : 'comes'} ${t}.`, (t) => `One more: ${t}.`];
 const BECAUSE: ((q: string, t: string, many: boolean) => string)[] = [(q, t, m) => `You said "${q}". So here ${m ? 'are' : 'is'} ${t}.`, (q, t) => `And "${q}", you told me. For that I'm adding ${t}.`, (q, t, m) => `"${q}": that's what ${t} ${m ? 'are' : 'is'} for.`];
 /** `i`: which piece it is. `q`: which of the ones that answer something he said. */
 export function sentence(p: Named & { say: string; because?: string }, i: number, q: number, n: Notes): string {
   const { t, many } = called(p, n); if (p.because) return `${BECAUSE[Math.min(q, 2)](p.because, t, many)} ${p.say}`;
-  if (p.kind === 'report') return `And the last one is only for you: ${low(p.say.replace(/^(?:And )?this page is only for you:\s*/i, ''))}`; if (p.kind === 'sees') return `Now, who sees what. ${p.say}`; return `${OPEN[i % OPEN.length](t, many)} ${p.say}`;
+  if (p.kind === 'report') return `${other(['And the last one is only for you:', 'And this one only you see:', 'In the morning you open one page:'])} ${low(p.say.replace(/^(?:And )?this page is only for you:\s*/i, ''))}`; if (p.kind === 'sees') return `Now, who sees what. ${p.say}`; return `${(i ? other(OPEN.slice(1), i) : OPEN[0])(t, many)} ${p.say}`;
 }
 
 /** The same, to be read: one row what it is, one row why. His own words first, when it ends something he told. */
