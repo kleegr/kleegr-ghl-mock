@@ -1,5 +1,6 @@
 import { dayName, clock } from './time';
 import { knows, lists } from './knows';
+import { names } from '@/shows/names';
 import { fullName } from './people';
 import type { Command, Store } from './types';
 
@@ -49,6 +50,9 @@ export function listing(all: Command[]): string {
 export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string; /** who "him" and "it" are, by id */ means?: (string | undefined)[] }
 /** All that stands about whoever and whatever his last words name: the answer is there, and nobody has to look first. */
 const named = (last: string, o: Now) => { const k = knows(last, o.store, o.means); return k ? `WHAT HIS WORDS NAME, all that stands about it:\n${k}\n` : ''; };
+/** He asks how, or wants something set up: the buttons of the pages it's about, so the steps of show.steps and screen.do can be written at once (shows/names.ts). */
+const HOWS = /\b(?:how|where|show|teach|demonstrate|explain|set ?up|settings?|configure|turn (?:on|off)|switch|connect|build|create|make|add|import|export|change|customi[sz]e|can (?:it|i|you|we|kleegr))\b/i;
+const buttons = (last: string) => { const t = HOWS.test(last) ? names(last) : ''; return t ? `WHAT ONE CAN PRESS THERE (exactly these names, for show.steps and screen.do):\n${t}\n` : ''; };
 export function now(o: Now): string {
   const m = o.memory, last = o.last || [...m.turns].reverse().find((t) => t.who === 'he')?.text || '', talk = m.turns.slice(-30).map((t) => (t.who === 'he' ? 'He: ' : t.who === 'you' ? 'The voice: ' : '[screen] ') + t.text).join('\n');
   return `THIS MOMENT
@@ -62,7 +66,7 @@ UNDER WAY: ${o.under.join(' | ') || 'nothing'}
 THE TALK
 ${talk || '(nothing yet)'}
 
-${o.steer ? o.steer + '\n' + named(last, o) + '\n' : ''}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
+${o.steer ? o.steer + '\n' + named(last, o) + buttons(last) + '\n' : buttons(last)}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
 }
 
 type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK' | /** what he may want next: the small prompts */ 'NEXT';

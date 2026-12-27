@@ -3,6 +3,8 @@ import { built, type Made } from '@/canvas/built';
 import { done, signs } from '@/frame/signs';
 import { changes, own, picture, told, undo } from './back';
 import { Hand } from './hand';
+import { stage } from '@/shows/stage';
+import { AT, tapOf } from '@/shows/taps';
 import { core, isName, loose, nobody, remark, question } from './mean';
 import { bare, findPerson, isHouse, look, mateOf, titled } from './people';
 import { num } from './num';
@@ -105,7 +107,9 @@ export class Work {
     try {
       const ctx = this.ctx(signal, step), many = c.looks && !counts(c, args, ctx) ? undefined : meantBy(c, args, ctx);      // one, these, all: tools/many.ts
       ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
-      const to = typeof c.screen === 'function' ? c.screen(args) : c.screen; if (to) await this.open(to); if (step.stop) throw new Stopped();
+      const to = (stage.can && AT[name]) || (typeof c.screen === 'function' ? c.screen(args) : c.screen); if (to) await this.open(to); if (step.stop) throw new Stopped();
+      // one sees his hand at the button it's done with (shows/taps.ts), and then it happens
+      if (!c.looks && stage.can && !stage.on && !(many && many.rows.length > 1)) { const e = tapOf(name, args); if (e) await Promise.race([Hand.tap(e).catch(() => false), wait(900)]); if (step.stop) throw new Stopped(); }
       const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); if (missed.length) d.did = `${d.did.replace(/\.$/, '')}. I don't see ${missed.map((x) => `"${x}"`).join(' or ')}`; const list = changes(before, this.host.store());
       if (vague && !seen) { const n = Math.max(0, ...list.map((x) => ('whole' in x || /^(messages|conversations|notifications|runs|calls|activities|toasts)$/.test(x.key) ? 0 : x.was.length + x.gone.length + (x.was.length || x.gone.length ? 0 : x.added.length)))); if (n > Math.max(1, near)) throw new Problem(vague === 'one' ? `Which one? That would be ${n} of them.` : `That's ${n}. All of them?`, vague === 'some' ? all : undefined); }
       for (const x of list) if (!('whole' in x) && x.added.length && (x.key === 'contacts' || x.key === 'users') && !MAKES.test(name) && !name.startsWith('record.')) for (const p of (this.host.store()[x.key] as { id: string; firstName?: string; lastName?: string; name?: string }[]).filter((y) => x.added.includes(y.id))) if (nobody(p)) throw new Problem(x.key === 'users' ? `Who of your people? There's ${this.host.store().users.filter((u) => !x.added.includes(u.id)).slice(0, 5).map((u) => u.name.split(' ')[0]).join(', ')}.` : 'Who do you mean? Say the name.');      // nobody is called "Half"
