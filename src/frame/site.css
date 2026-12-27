@@ -1,7 +1,7 @@
 /* His website (newsite.kleegr.com) as names. Everything around the pieces takes its colors and letters from here. In words: demo-system/tall-screen/LOOK-SITE.md */
 @font-face{font-family:Caveat;font-weight:400 700;font-display:block;src:url('../assets/fonts/Caveat.woff2') format('woff2')}
 :root{--k-ink:#0f172b;--k-text:#45556c;--k-soft:#62748e;--k-faint:#90a1b9;--k-line:#e2e8f0;--k-ground2:#f8fafc;--k-pen:#8c26f2;--k-pen2:#755ad8;--k-pen3:#7282d9;--k-pen4:#62acda;--k-mark:#e8d4fc;
---k-big:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--k-hand:Caveat,cursive;--k-land:cubic-bezier(.2,.9,.25,1);--k-ease:cubic-bezier(.5,.1,.3,1);--k-card:0 0 0 1.5px var(--k-line),0 10px 38px rgb(15 23 43/.05)}
+--k-big:Inter,"Segoe UI",system-ui,sans-serif;/* one kind of letters on the whole glass, his Kleegr's own (Dec 27) */--k-hand:Caveat,cursive;--k-land:cubic-bezier(.2,.9,.25,1);--k-ease:cubic-bezier(.5,.1,.3,1);--k-card:0 0 0 1.5px var(--k-line),0 10px 38px rgb(15 23 43/.05)}
 /* one purple pen: it writes, marks, circles and points. Everything stands there finished without it, too */
 .pen-hand{font-family:var(--k-hand);font-weight:700;letter-spacing:-.01em;color:var(--k-pen);white-space:nowrap}
 .pen-word{display:inline-block;animation:pen-word var(--for,.3s) linear var(--at,0s) both}

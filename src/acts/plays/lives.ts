@@ -18,11 +18,12 @@ export const WAITS = 11_000, NEXT = 16_000;
 const S = useStore.getState, open = () => !!document.querySelector('[role=dialog],[data-shell] [data-tour="topbar.dialer"] [data-tour="phone.callButton"]');
 /** "need a boiler tune-up, when can you do it" is what somebody types. On the phone it's a sentence. */
 const says = (w: string) => { const x = w.trim().replace(/^need /i, 'I need ').replace(/, when can/i, '. When can'); return x[0].toUpperCase() + x.slice(1) + (/[.!?]$/.test(x) ? '' : '?'); };
+const up = (w: string) => w[0].toUpperCase() + w.slice(1);
 /** Somebody calls, and is in the calendar half a minute later. Gives back what to tell at the foot, step by step. */
 async function calls(n: number, tells: (line: string) => void, on: () => boolean): Promise<void> {
   const s = S(), who = s.contacts.filter((c) => c.phone && c.firstName && c.lastName)[7 + n * 5], cal = s.calendars.find((x) => x.id === s.voiceAgents[0]?.calendarId) ?? s.calendars[0], t = cal && s.freeTimes(cal.id, 6, 45)[2 + n]; if (!who || !t || useCall.getState().call) return;
   const voice = callVoice.now; callVoice.use(null); const first = `Somebody calls, and your AI picks up.`, off = useCall.subscribe((c) => { if (on() && c.call?.booked) tells('And it\u2019s booked.'); });
-  tells(first); try { const done = callIn(who.id, { answered: 'ai', straight: true, why: 'wants somebody to come', lines: [{ who: 'us', text: helloNow() }, { who: 'caller', text: says(personOf(who).asks) }, { who: 'us', text: `Sure. ${spoken(t)} is free. Is that good?` }, { who: 'caller', text: 'That\u2019s good. Thank you!' }, { who: 'us', text: `You're in, ${spoken(t)}. A text is on its way to you.` }] }); quiet(); await done; } finally { off(); callVoice.use(voice); }
+  tells(first); try { const done = callIn(who.id, { answered: 'ai', straight: true, why: 'wants somebody to come', lines: [{ who: 'us', text: helloNow() }, { who: 'caller', text: says(personOf(who).asks) }, { who: 'us', text: `Sure. ${up(spoken(t))} is free. Is that good?` }, { who: 'caller', text: 'That\u2019s good. Thank you!' }, { who: 'us', text: `You're in, ${spoken(t)}. A text is on its way to you.` }] }); quiet(); await done; } finally { off(); callVoice.use(voice); }
   if (on()) { await new Promise((r) => setTimeout(r, 4500)); if (on() && useCall.getState().call?.state === 'over') dropCall(); }
 }
 /** A bill that's out gets paid. */
