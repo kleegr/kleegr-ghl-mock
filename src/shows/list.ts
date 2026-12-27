@@ -102,7 +102,7 @@ export const SHOWS: Show[] = [
     did: () => 'a task stands on the list' },
   { key: 'form', title: 'Make a form', order: 'form.make', asks: /\b(?:forms?|questionnaire|sign ?up sheet|intake)\b/i,
     steps: () => [
-      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { press: 'Radio', say: 'One more question is one press.' }, { press: 'Options', say: 'Options.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
+      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { press: 'Radio', say: 'One more question is one press.' }, { press: 'Settings', say: 'Settings.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { press: 'Integrate', say: 'Integrate.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
     did: () => 'a form stands there, ready for the website' },
   { key: 'website', title: 'Make a website', order: 'page.make', asks: /\b(?:web ?sites?|web ?pages?|landing pages?|funnels?)\b/i,
     steps: () => [

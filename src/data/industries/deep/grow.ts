@@ -31,7 +31,8 @@ export const big = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 export const short = (n: string) => n.split(',')[0];
 
 /** What he sells, for the big sums: his own things with a price, without fees and small service. */
-export const goodsOf = (p: KitPlan, n = 8) => [...p.services, ...p.products].filter((g) => g.price > 0 && !/fee|deposit|gift card|deliver|a month|\ba visit|tip\b|late\b|rush/i.test(g.name)).slice(0, n);
+export const enough = <T extends { name: string; price: number }>(l: T[], n: number, what: string): T[] => { const more = [['for stores', 0.9], ['small', 0.45], ['big', 1.7], ['mixed', 1.1], ['special', 1.35]] as const, a = l[0] ?? ({ name: what, price: 60 } as T), out = l.length ? [...l] : [a]; for (let i = 0; out.length < n; i++) out.push({ ...a, name: `${short(a.name)}, ${more[i % 5][0]}`, price: cent(a.price * more[i % 5][1]) }); return out; };
+export const goodsOf = (p: KitPlan, n = 8) => [...p.services, ...p.products].filter((g) => g.price > 0 && !/fee\b|deposit|gift card|deliver|a month|\bvisit\b|tip\b|late\b|rush|gift wrap|wrapped|bring it|upstairs|at your place|second coat|lift gate|name on it|sample|same as last|by tomorrow|taped|broken open|help carry|repair|pick ?up/i.test(g.name)).slice(0, n);
 
 const HIS = 'Yanky Mendel Ari Chesky Motty Nachman Lazer Hershel Binyomin Gershon Akiva Yechiel Feivel Daniel Luis Marco Kevin Jorge Andre Tyler'.split(' '), HERS = 'Chaya Suri Shaindy Goldie Frimet Zissy Dobby Baila Gella Henny Breindy Libby Laura Gail Denise Paula Donna Ana Lucia Tina'.split(' '), LAST = 'Adler Bloom Deutsch Ehrlich Fogel Glick Hoffman Kohn Landau Nussbaum Pollak Rand Teller Vogel Beck Eisen Hecht Lopez Rivera Santos Brown Diaz Ortiz Allen'.split(' ');
 /** `men`: out in the field, on the truck, on the machines. */

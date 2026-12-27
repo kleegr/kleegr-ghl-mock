@@ -69,7 +69,7 @@ export interface Ctx {
   /** The contact he means. Throws a Problem when there's none, or only one that sounds alike. */
   find: (name: string) => Contact;
   /** The one he means, or a new contact with that name. Only for adding, booking and new deals. */
-  make: (name: string, /** also when somebody sounds alike */ anew?: boolean) => Contact;
+  make: (name: string, /** also when somebody sounds alike */ anew?: boolean | 'new') => Contact;
   /** The time he said, or a Problem with the reason and two free ones. Never another time without a word. */
   when: (words: string, o?: { minutes?: number; except?: string; was?: Date; /** only what stands with this one of his people counts as taken */ of?: string; /** two at the same hour are fine */ anyway?: boolean; /** The calendar it goes on: one with twelve tables is only full when all twelve are. */ cal?: Calendar }) => When;
   go: (path: string) => Promise<void>;

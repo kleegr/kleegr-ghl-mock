@@ -99,7 +99,7 @@ export function ContactDetails({ contact, onClose, page }: {
         </div>
 
         <div role="tablist" className="mt-2 flex h-[25px] rounded bg-surface text-sm">
-          {([['fields', 'All fields'], ['dnd', 'DND'], ['actions', 'Actions']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('flex-1 rounded', tab === id ? 'bg-[#eaecf0] font-medium text-ink' : 'text-ink-strong hover:bg-surface-sunken')}>{label}</button>)}
+          {([['fields', 'All fields'], ['dnd', 'DND'], ['actions', 'Actions']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('flex-1 whitespace-nowrap rounded px-1.5', tab === id ? 'bg-[#eaecf0] font-medium text-ink' : 'text-ink-strong hover:bg-surface-sunken')}>{label}</button>)}
         </div>
 
         {tab === 'fields' && (
