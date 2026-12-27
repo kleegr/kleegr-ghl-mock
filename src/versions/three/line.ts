@@ -26,7 +26,7 @@ export class Line {
   is: Is = 'rest'; to: Spot = { x: 540, y: 700, r: 200 }; talk: () => number = () => 0; hear: () => number = () => 0; look: () => { x: number; y: number } | null = () => null; hidden = false; /** On a slow screen: no shine, half the pictures. */ calm = false;
   private c: HTMLCanvasElement | null = null; private g: CanvasRenderingContext2D | null = null; private box: HTMLElement | null = null; private frame = 0; private d = 1; private W = 0; private H = 0;
   private now: Spot | null = null; private pose: Pose = { is: 'ring' }; private since = -1e9; private from: Dots = new Float32Array(N * 2); private base: Dots = new Float32Array(N * 2); private at: Dots = new Float32Array(N * 2); private born = 0; private last = 0;
-  private a = 0; private h = 0; private ear = 0; private think = 0; private face = 1; private gaze = { x: 0, y: 0 }; private wander = { x: 0, y: 0, till: 0 }; private blink = 1800; private glad = 0; private aim: { x: number; y: number; till: number } | null = null; private hop = -1e9; private dirty: [number, number, number, number] | null = null; private sparksOn: Spark[] = []; private odd = false; private late = 0; private seen = 0; private roll = 0; private opens = false;
+  private a = 0; private h = 0; private ear = 0; private think = 0; private face = 1; private gaze = { x: 0, y: 0 }; private wander = { x: 0, y: 0, till: 0 }; private blink = 1800; private glad = 0; private aim: { x: number; y: number; till: number } | null = null; private hop = -1e9; private dirty: [number, number, number, number] | null = null; private sparksOn: Spark[] = []; private odd = false; private late = 0; private seen = 0; private roll = 0; private opens = false; private ghost: { r: Rect; t: number } | null = null; private swell = 0;
 
   mount(box: HTMLElement): () => void {
     this.box = box; box.textContent = ''; const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; box.append(c); this.c = c; this.g = c.getContext?.('2d') ?? null; this.now = null; this.born = performance.now(); this.size(); addEventListener('resize', this.size); const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (box.clientWidth !== this.W || box.clientHeight !== this.H) this.size(); }) : null; watch?.observe(box);
@@ -37,8 +37,12 @@ export class Line {
 
   // ── what it is ──
   get draws_(): string { return this.pose.is === 'draws' ? this.pose.what : ''; }
-  private turns(p: Pose): void { this.from.set(this.base); this.opens = this.pose.is === 'frame'; this.pose = p; this.since = performance.now(); }
-  ring(): void { if (this.pose.is !== 'ring') this.turns({ is: 'ring' }); }
+  private turns(p: Pose): void { this.swell = 0; this.from.set(this.base); this.opens = this.pose.is === 'frame'; this.pose = p; this.since = performance.now(); }
+  ring(): void {
+    if (this.pose.is === 'ring') return; const f = this.pose.is === 'frame' ? this.pose.r : null; this.turns({ is: 'ring' });
+    // Kleegr stands there now: the frame fades where it is, and the ring swells up out of the ground. Nothing runs across Kleegr
+    if (f) { this.ghost = { r: f, t: performance.now() }; this.swell = performance.now(); }
+  }
   draws(what: string, size = 2.3): void { if (this.pose.is === 'draws' && this.pose.what === what) return; this.turns({ is: 'draws', what, size }); }
   frames(r: Rect): void { this.turns({ is: 'frame', r }); }
   /** Out of the frame around Kleegr back into the ring. */
@@ -50,7 +54,7 @@ export class Line {
 
   // ── one picture of it ──
   private shape(t: number): [number, number][] {
-    const n = this.now!, y = n.y + n.r, L = -30, R = this.W + 30, p = this.pose; if (p.is === 'ring') { const s = n.r * 2; return [[L, y], ...LOOP.map(([a, b]): XY => [n.x + a * s, y + b * s]), [R, y]]; }
+    const n = this.now!, y = n.y + n.r, L = -30, R = this.W + 30, p = this.pose; if (p.is === 'ring') { const s = n.r * 2 * (this.swell ? 0.04 + 0.96 * soft(hold((t - this.swell) / 420)) : 1); return [[L, y], ...LOOP.map(([a, b]): XY => [n.x + a * s, y + b * s]), [R, y]]; }
     if (p.is === 'draws') {
       const { line, wide } = drawn(p.what), s = Math.min(n.r * p.size, (this.W * 0.8) / wide), ms = t - this.since, m = moves(p.what), rings = m === 'rings' ? Math.sin(t / 21) * 0.075 * (ms % 1500 < 900 ? 1 : 0) : m === 'swings' ? Math.sin(ms / 260) * 0.05 * Math.max(0, 1 - ms / 2600) : 0, cos = Math.cos(rings), sin = Math.sin(rings), dx = m === 'drives' ? -(this.W * 0.75) * (1 - soft(hold(ms / 1100))) ** 2 : 0, flat = m === 'turns' ? Math.cos(hold((ms - 700) / 700) * Math.PI * 2) : 1, up = m === 'drives' && ms > 900 ? Math.sin(t / 38) * n.r * 0.008 : 0; this.put = ([a, b]) => { const u = a * flat, v = b; return [n.x + dx + (u * cos - (v + 0.5) * sin) * s, y + up + (u * sin + (v + 0.5) * cos - 0.5) * s]; };
       return [[L, y], [n.x + dx - 1, y], ...line.map(this.put), [n.x + dx + 1, y], [R, y]];
@@ -69,7 +73,7 @@ export class Line {
     this.clean(); if (this.hidden) return;
 
     // where every point of it is: on its way from what it was to what it is, the change runs along it
-    const p = even(this.shape(t)), whole = this.pose.is === 'frame' || this.opens /* into the frame and out of it all of it moves at once */, k = (t - this.since) / TURN, b = this.base, q = this.at, y0 = m.y + m.r, cy = m.y; if (k < 1.02) for (let i = 0; i < N; i++) { const e = soft(hold(whole ? k * 1.1 : k * 1.6 - (i / N) * 0.6)); b[i * 2] = mix(this.from[i * 2], p[i * 2], e); b[i * 2 + 1] = mix(this.from[i * 2 + 1], p[i * 2 + 1], e); } else b.set(p);
+    const p = even(this.shape(t)), whole = this.pose.is === 'frame' || this.opens /* into the frame and out of it all of it moves at once */, k = (t - this.since) / TURN, b = this.base, q = this.at, y0 = m.y + m.r, cy = m.y; if (k < 1.02 && !this.swell) for (let i = 0; i < N; i++) { const e = soft(hold(whole ? k * 1.1 : k * 1.6 - (i / N) * 0.6)); b[i * 2] = mix(this.from[i * 2], p[i * 2], e); b[i * 2 + 1] = mix(this.from[i * 2 + 1], p[i * 2 + 1], e); } else b.set(p);
     // it waves: the ground up and down, the ring in and out
     const loud = Math.max(this.a, this.h * 0.9), high = m.r * (0.02 + 0.42 * loud), s = t / 1000, hop = Math.max(0, Math.sin(hold((t - this.hop) / 420) * Math.PI)) * m.r * 0.22; let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
     for (let i = 0; i < N; i++) {
@@ -81,6 +85,7 @@ export class Line {
     // inside of the ring it's light: that's its face
     if (this.face > 0.02) { g.globalAlpha = this.face; const r = m.r * 0.985, in_ = g.createRadialGradient(m.x - r * 0.3, cy - r * 0.35, r * 0.1, m.x, cy, r); in_.addColorStop(0, '#ffffff'); in_.addColorStop(0.62, '#faf8ff'); in_.addColorStop(1, '#ebe4ff'); g.fillStyle = in_; g.beginPath(); g.arc(m.x, cy - hop, r, 0, 7); g.fill(); g.globalAlpha = 1; }
     const go = (a = 0, z = N) => { g.beginPath(); g.moveTo(q[a * 2], q[a * 2 + 1]); for (let i = a + 1; i < z - 1; i++) g.quadraticCurveTo(q[i * 2], q[i * 2 + 1], (q[i * 2] + q[i * 2 + 2]) / 2, (q[i * 2 + 1] + q[i * 2 + 3]) / 2); };
+    if (this.ghost) { const { r, t: t0 } = this.ghost, a = 1 - (t - t0) / 320; if (a <= 0) this.ghost = null; else { g.globalAlpha = a; g.strokeStyle = color; g.lineWidth = 11 * a; g.beginPath(); const q = Math.min(26, r.w * 0.03); g.moveTo(r.x + q, r.y); g.arcTo(r.x + r.w, r.y, r.x + r.w, r.y + r.h, q); g.arcTo(r.x + r.w, r.y + r.h, r.x, r.y + r.h, q); g.arcTo(r.x, r.y + r.h, r.x, r.y, q); g.arcTo(r.x, r.y, r.x + r.w, r.y, q); g.closePath(); g.stroke(); g.globalAlpha = 1; x1 = Math.min(x1, r.x); x2 = Math.max(x2, r.x + r.w); y1 = Math.min(y1, r.y); y2 = Math.max(y2, r.y + r.h); } }
     g.strokeStyle = color; go(); if (!this.calm) { g.globalAlpha = 0.045 + 0.03 * loud; for (const z of [1.5, 2, 2.6, 3.3, 4.1, 5]) { g.lineWidth = w * z; g.stroke(); } } g.globalAlpha = 1; g.lineWidth = w; g.stroke();
     // a brighter bit of light runs along it, faster while it thinks
     const run = (n: number, len: number) => { const a = Math.floor(n * (N + len) - len), i0 = Math.max(0, a), i1 = Math.min(N, a + len); if (i1 - i0 < 3) return; g.strokeStyle = '#fff'; g.lineWidth = w * 0.42; g.globalAlpha = 0.8; go(i0, i1); g.stroke(); g.globalAlpha = 1; };

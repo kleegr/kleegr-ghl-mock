@@ -49,8 +49,10 @@ function Stop({ s, x, w, on, lit, go }: { s: { word: string; n: string; pic: str
   return <button type="button" className="v3-stop" data-on={on || undefined} data-lit={lit || undefined} style={{ left: x, top: w.ground, width: w.step - 8, fontSize: w.font }} {...byPress(go)}><Tiny pic={s.pic} size={w.font * 2.1} /><i /><b style={{ top: w.label - w.ground, fontSize: s.word.split(' ').some((x) => x.length > 11) ? '.86em' : undefined }}><span>{s.word}</span>{s.n && <em key={s.n}>{s.n}</em>}</b></button>;
 }
 
-export function Page({ p }: { p: P }) {
-  const w = whereOf(p), ways = p.room.wide ? p.room.kleegr.y + p.room.kleegr.h - 372 : w.ground + 44; if (p.act === 'end' && p.view === 'own' && !p.signs && !p.room.wide) w.words = { ...w.words, y: ways + (p.room.phone ? 340 : 272), h: 104 }; // the end: his business on top, the three ways to go on under the ring, close to his hand
+/** Where Kleegr stands is this version's own word (`desk`). Said by the glass it comes a moment late when he changes the version, and the line lay on the labels. */
+const mine = (p: P): P => (p.room.wide ? p : { ...p, room: { ...p.room, kleegr: { ...p.room.kleegr, ...desk({ H: p.room.H, top: p.room.phone ? 150 : 172, phone: p.room.phone } as Glass) } } });
+export function Page({ p: said }: { p: P }) {
+  const p = mine(said), w = whereOf(p), ways = p.room.wide ? p.room.kleegr.y + p.room.kleegr.h - 372 : w.ground + 44; if (p.act === 'end' && p.view === 'own' && !p.signs && !p.room.wide) w.words = { ...w.words, y: ways + (p.room.phone ? 340 : 272), h: 104 }; // the end: his business on top, the three ways to go on under the ring, close to his hand
   const box = useRef<HTMLDivElement>(null), { pathname, search } = useLocation(), { places, at, made } = usePlaces(pathname + search, w.most || 5), { k, x } = p.room, along = p.view === 'kleegr' && !p.room.wide, big = p.view === 'light';
   useEffect(() => { const off = guide.mount(box.current!), h = document.documentElement; guide.eyes(p.eyes); guide.ears(p.loud, p.hears); guide.hide(false); line.calm = h.classList.contains('kl-calm'); const trade = useStore.subscribe((s, o) => { if (s.plan.kit !== o.plan.kit) line.laughs(1200); }); return () => { trade(); off(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { guide.is(p.is); }, [p.is]);
