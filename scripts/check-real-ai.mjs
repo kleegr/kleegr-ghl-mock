@@ -2,7 +2,7 @@
 /** AI as somebody uses it for real: an agent made by talking, tried, taught, switched on, and a customer writes; what it knows; a phone agent called; an office job; the logs and the limit. K=1 (one part). */
 import { end, ok } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
-const p = await page('/ai/conversation?tab=agents', { usedAi: '@/store/ai', readFile: '@/modules/ai/knowledge/readFile' }), S = () => p.useStore.getState();
+const p = await page('/ai/conversation?tab=agents', { usedAi: '@/store/ai', readFile: '@/modules/ai/knowledge/readFile', jobOf: '@/modules/ai/office' }), S = () => p.useStore.getState();
 const words = (t) => { const e = p.find(t); return e ? p.words(e) : ''; }, only = process.env.K, trade = process.argv[2] ?? 'home-services', until = async (f, n = 40) => { for (let i = 0; i < n && !f(); i++) await p.wait(150); }, part = async (name, f) => { if (only && !name.startsWith(only)) return; try { await f(); } catch (e) { ok(`${name}: ${String(e.message).slice(0, 700)}`, false); } };
 const submit = (tour) => p.do(() => p.find(tour).closest('form').dispatchEvent({ type: 'submit', bubbles: true, cancelable: true, timeStamp: 1, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { this.stopped = true; } }));
 await p.do(() => p.openIndustry(trade)); let id; const A = () => S().chatAgents.find((a) => a.id === id), said = (t) => S().tryAgent(id, t).text, folk = () => S().contacts.filter((c) => !c.dnd && c.phone && !S().conversations.some((v) => v.contactId === c.id && v.aiOff));
@@ -50,6 +50,7 @@ await part('6 an office job', async () => {
   await p.go('/ai/managed'); ok('the ready ones', p.has('Build your own agent') && p.has('Review Request')); const n = S().officeAgents.length; await p.press(p.all('button').find((b) => p.words(b).startsWith('Review Request'))); await p.wait(50); ok('one press on a ready one opens it', S().officeAgents.length > n || !!p.find('[role="dialog"]') || /Review Request/.test(p.words()), p.at());
 });
 await part('7 an agent out of his own words', async () => {
+  { const l = S().officeAgents.filter((x) => x.on).map((x) => `${x.name}: ${p.jobOf(x)}`); ok('the ones that run here already keep their own job', l.every((x) => !/chore|words/.test(x)), l.join(' | ')); }
   const make = async (w) => { await p.go('/ai/managed'); await send('office.describe', w); await p.wait(200); return S().officeAgents[0]; }, now = (id) => S().officeAgents.find((a) => a.id === id), got = (c, w) => S().messages.some((m) => m.direction === 'outbound' && !m.draft && w.test(m.body) && S().conversations.some((v) => v.id === m.conversationId && v.contactId === c));
   const n = S().officeAgents.length; await p.go('/ai/managed'); await send('office.describe', 'Clean the carpets'); ok('what it can\'t do it says, and what it can', S().officeAgents.length === n && /can't build/.test(p.words()) && p.all('[data-tour="office.try"]').length === 4); await p.press(p.all('[data-tour="office.try"]')[0]); let a = S().officeAgents[0];
   ok('a reminder for tomorrow', /tomorrow/.test(a.name) && a.starts === 'Every weekday, 8:00 AM' && /see you \{when\}/.test(words('office.reads')), `${a.name} | ${words('office.reads')}`);
