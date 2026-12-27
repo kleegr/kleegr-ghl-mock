@@ -155,7 +155,7 @@ export const STARTS: Start[] = [
     { real: 'Conversations SLA', kind: 'chat.waits', line: 'A customer waits too long for an answer', says: /\b(customer|client|somebody|someone|message|chat|text) (waits?|is waiting|has been waiting|sits?) (too long|for (an|our|my) answer)\b/i },
     { real: 'Google lead form submitted', kind: 'lead.ad', only: 'Google', line: 'Somebody fills in a form in a Google ad', says: /\bgoogle (lead )?(form|ad)s?\b|\b(form|ad)s? (on|from|in) (a )?google\b/i },
     { real: 'Facebook - Comment(s) on a post', kind: 'post.comment', needs: 'your Facebook page', line: 'Somebody comments on a post', says: /\bcomments? (on|under) (a|the|my|our) (post|picture|ad)\b/i },
-    { real: 'Start IVR trigger', kind: 'ivr', line: 'Somebody calls and hears the menu', says: /\b(phone menu|press(es)? (one|two|three|\d)\b)/i },
+    { real: 'Start IVR trigger', kind: 'ivr', line: 'Somebody calls us', says: /\b(phone menu|press(es)? (one|two|three|\d)\b)/i },
   ]),
   ...g('Field service', [
     { real: 'Field service job', kind: 'job.status', beta: true, field: true, line: 'A job is done' }, { real: 'Field service visit', kind: 'visit.status', beta: true, field: true, line: 'A visit changes' }, { real: 'Field service request', kind: 'request.created', beta: true, field: true, line: 'A new request comes in' },

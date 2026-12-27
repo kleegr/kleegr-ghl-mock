@@ -3,7 +3,10 @@ import { useStore } from '@/store/useStore';
 import type { Contact, ID, Workflow } from '@/types';
 import { wants } from './play';
 import { wentOut } from './words';
-import { STEP_LABEL } from '@/data/rules';
+import { allSteps, STEP_LABEL } from '@/data/rules';
+import { listed, span, WEEK, YEAR } from '@/data/conds';
+import { isOpen, OPEN } from '@/data/hours';
+import type { Cond } from '@/types';
 
 const S = useStore.getState;
 /** Who stands on the next day of that list: the ones who get it first. `ahead`: only whom that text still reaches in time, 60 days before is 60 days before. */
@@ -45,4 +48,22 @@ export function ruleFor(words?: unknown): Workflow | undefined {
   const same = l.find((w) => w.id === words) ?? l.find((w) => w.name.toLowerCase() === q) ?? (/\s/.test(q) ? l.find((w) => w.name.toLowerCase().includes(q)) : undefined); if (same) return same;
   const kind = ABOUT.find(([re]) => re.test(q))?.[1], hit = kind && l.find((w) => w.triggers?.some((t) => kind.test(t.kind))); if (hit) return hit;
   const parts = q.split(/\W+/).filter((x) => x.length > 3), near = l.map((w) => ({ w, n: parts.filter((x) => `${w.name} ${w.trigger}`.toLowerCase().includes(x.replace(/s$/, ''))).length })).sort((a, b) => b.n - a.n)[0]; return near?.n ? near.w : undefined;
+}
+
+const asked = (w: Workflow): Cond[] => { const f = w.steps?.find((x) => x.kind === 'if'); return f ? [f.test, ...(f.tests ?? [])].filter((c): c is Cond => !!c) : []; };
+/** "Tuesday at 10:30 AM" */
+export const dayWord = (t: number) => { const d = new Date(t); return `${d.toLocaleDateString('en-US', { weekday: 'long' })} at ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
+/** When it has to be for the first question to be a yes: next Tuesday at half past ten, this evening at eight. Nothing: any time will do. `said`: the moment he named himself. */
+export function momentFor(w: Workflow, said?: string): number | undefined {
+  const conds: Cond[] = said ? momentIn(said) : asked(w).filter((c) => ['day', 'time', 'month', 'closed'].includes(c.of)); if (w.triggers?.[0]?.closed && !said) conds.push({ of: 'closed' }); if (!conds.length || (!said && allSteps(w.steps).find((x) => x.kind === 'if')?.any)) return undefined;
+  const hours = S().account.hours ?? OPEN, so = (t: number) => { const d = new Date(t), m = d.getHours() * 60 + d.getMinutes(); return conds.every((c) => { const v = c.value ?? '', [a, b] = c.of === 'time' ? span(v) : [0, 0], yes = c.of === 'day' ? listed(v).includes(WEEK[d.getDay()]) : c.of === 'month' ? listed(v).includes(YEAR[d.getMonth()]) : c.of === 'closed' ? !isOpen(t, hours) : m >= a && m < b; return yes !== !!c.not; }); };
+  if (so(Date.now()) && !(new Date().getDay() === 6)) return undefined; const TRY = [630, 750, 900, 1050, 1230, 1290, 510, 440, 1170, 1350]; for (let i = 0; i < 380; i++) { const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() + i); const g = day.getDay(); if (g === 6) continue; for (const m of TRY) { if (g === 5 && m >= 780) continue; const t = +day + m * 6e4; if (t > Date.now() && so(t)) return t; } }
+  return undefined;
+}
+const momentIn = (said: string): Cond[] => { const q = said.toLowerCase(), days = WEEK.filter((d) => q.includes(d.toLowerCase())), m = q.match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)/), h = m && (Number(m[1]) % 12) + (m[3] === 'pm' ? 12 : 0), night = /night|evening|closed/.test(q); return [...(days.length ? [{ of: 'day' as const, value: days.join(', ') }] : []), ...(m ? [{ of: 'time' as const, value: `${String(h).padStart(2, '0')}:00-${String(Number(h) + 1).padStart(2, '0')}:59` }] : night ? [{ of: 'closed' as const }] : [])]; };
+/** With whom it's tried: the one it fits, and where the first question is a yes, so the thing he asked for is what he sees. */
+export function fitting(w: Workflow, at?: number): Contact {
+  const s = S(), first = somebody(w), f = w.steps?.find((x) => x.kind === 'if' || x.kind.startsWith('wait')); if (f?.kind !== 'if') return first; const says = (c: Contact) => s.stepSays({ ...f, no: f.no?.[0]?.elseIf ? f.no : undefined }, c.id, w.id); void at;
+  const timed = new Set(['day', 'time', 'month', 'closed']), who = asked(w).filter((c) => !timed.has(c.of)); if (!who.length) return first; const only = { ...f, test: who[0], tests: who.slice(1), way: undefined, no: undefined }, yes = (c: Contact) => s.stepSays(only, c.id, w.id).startsWith('Goes the way of "Yes"'); void says;
+  return yes(first) ? first : s.contacts.filter((c) => !c.dnd && c.phone).slice(0, 160).find(yes) ?? first;
 }
