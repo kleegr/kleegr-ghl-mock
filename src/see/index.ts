@@ -82,7 +82,7 @@ function paints() {
 export const LIVE = false; let live_: { stream: MediaStream; end(): void } | null = null;
 function live(on: boolean): MediaStream | null {
   if (!on || !LIVE || state !== 'on' || !watch.here) { live_?.end(); live_ = null; changed(); return null; } if (live_) return live_.stream;
-  const c = document.createElement('canvas'); c.width = 480; c.height = 480; const x = c.getContext('2d')!, draw = () => { if (!cam || !watch.here) { live(false); return; } const p = aim(), side = Math.max(p.w, p.h); paint(x, cam.video, cam.video.videoWidth, cam.video.videoHeight, up.turn, { x: Math.max(0, Math.min(1 - side, p.x + (p.w - side) / 2)), y: Math.max(0, Math.min(1 - side, p.y + (p.h - side) / 2)), w: Math.min(1, side), h: Math.min(1, side) }, c.width, c.height); };
+  const c = document.createElement('canvas'); c.width = 480; c.height = 480; const x = c.getContext('2d')!, draw = () => { if (!cam || !watch.here) { live(false); return; } const p = aim(), [u, v] = cam.u(up.turn), side = Math.min(u, v, Math.max(p.w * u, p.h * v)), w = side / u, h = side / v; paint(x, cam.video, cam.video.videoWidth, cam.video.videoHeight, up.turn, { x: Math.max(0, Math.min(1 - w, p.x + (p.w - w) / 2)), y: Math.max(0, Math.min(1 - h, p.y + (p.h - h) / 2)), w, h }, c.width, c.height); };
   draw(); const t = setInterval(draw, 500), stream = c.captureStream(2); live_ = { stream, end: () => { clearInterval(t); stream.getTracks().forEach((k) => k.stop()); } }; changed(); return stream;
 }
 /** Something of him in the corner of the picture, when he wants to be in it: gives a picture of himself. */
