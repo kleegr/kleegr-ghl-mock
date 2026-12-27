@@ -9,7 +9,9 @@ import { useStore } from '@/store/useStore';
 import { useVisitor } from '@/agents';
 import { saysCalls } from '@/agents/builder/words';
 
-const S = useStore.getState;
+const S = () => useStore.getState();
+/** Goes up with every visitor: two of the same trade, one after the other, don't get the same one. */
+let at = Math.floor(Math.random() * 97), whose = -1; export const turnOf = (): number => { const v = S().visitor; if (v !== whose) { whose = v; at++; } return at; };
 /** Questions any business can ask. Each only stands there when there's an answer to it in his own Kleegr. */
 const OWES = 'Who owes me the most?', PRICE = 'Who didn\u2019t answer my price?', COMES = 'Who comes tomorrow?', WORKS = 'Who works tomorrow?', WROTE = 'Who wrote me today?', SELLS = 'What sells the most?', IN = 'How much came in this month?', SIGN = 'What isn\u2019t signed yet?', SOLD = 'Who sold the most?', ANY = [OWES, PRICE, COMES, SELLS, WROTE, IN, WORKS, SIGN, SOLD];
 /** What bothers him (agents/profile/heads.ts): which of his trade's own questions speak of it, and which one does where his trade has none. */
@@ -32,7 +34,5 @@ const answers = (q: string): boolean => { const x = counts(q)?.line; return !!x 
 export function asksOf(not: ReadonlySet<string> = new Set()): string[] {
   const s = S(), all = (OWN[s.plan.kit ?? ''] ?? []).map((x) => nice(x.q)).filter((q) => q.length <= MOST), out: string[] = [], add = (q?: string) => { if (q && !out.includes(q) && !not.has(q) && answers(q)) out.push(q); };
   for (const h of heads()) { const x = HEAD[h]; if (!x) continue; if (x[0]) all.filter((q) => x[0]!.test(q)).slice(0, 2).forEach(add); add(x[1]); if (out.length > 1) return out; }
-  const from = turn % Math.max(1, all.length); for (let i = 0; i < all.length && out.length < 2; i++) add(all[(from + i) % all.length]); for (let i = 0; i < ANY.length && out.length < 2; i++) add(ANY[(turn + i) % ANY.length]); return out;
+  const turn = turnOf(), from = turn % Math.max(1, all.length); for (let i = 0; i < all.length && out.length < 2; i++) add(all[(from + i) % all.length]); for (let i = 0; i < ANY.length && out.length < 2; i++) add(ANY[(turn + i) % ANY.length]); return out;
 }
-/** Goes up with every visitor: two of the same trade don't get the same one. */
-let turn = Math.floor(Math.random() * 97); useStore.subscribe((s, o) => { if (s.visitor !== o.visitor) turn++; });

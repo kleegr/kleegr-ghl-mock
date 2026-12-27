@@ -20,7 +20,7 @@ import { ofCalls } from './own';
 /** So long he only looks before something happens, and so long until the next thing (ms). */
 export const WAITS = 11_000, NEXT = 14_000;
 type Tells = (line: string) => void;
-const S = useStore.getState, open = () => !!document.querySelector('[role=dialog],[data-shell] [data-tour="topbar.dialer"] [data-tour="phone.callButton"]'), up = (w: string) => w[0].toUpperCase() + w.slice(1);
+const S = () => useStore.getState(), open = () => !!document.querySelector('[role=dialog],[data-shell] [data-tour="topbar.dialer"] [data-tour="phone.callButton"]'), up = (w: string) => w[0].toUpperCase() + w.slice(1);
 /** Whom it happens to: somebody else every time. */
 const used = new Set<string>(), who = (id?: string) => { const c = S().contacts.find((x) => x.id === id); return c && c.firstName && !used.has(c.id) ? c : undefined; }, somebody = (n: number) => S().contacts.filter((c) => c.phone && c.firstName && c.lastName && !used.has(c.id))[n];
 /** "need a boiler tune-up, when can you do it" is what somebody types. On the phone it's a sentence. */

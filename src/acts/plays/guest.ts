@@ -5,7 +5,7 @@ import { useStore, type StoreState } from '@/store/useStore';
 import { her, letGo, wayOf, type Kept } from '../tour/her';
 import { WAYS } from '../tour/ways';
 
-const S = useStore.getState;
+const S = () => useStore.getState();
 /** Whoever comes to the business of this moment: its own customer, with what he wants there (tour/ways.ts). */
 export const guest = (c: Ctx): Kept => her(c, WAYS[S().plan.kit ?? ''] ?? wayOf());
 

@@ -19,7 +19,7 @@ import { guest, home, keeps, wears } from './guest';
 import { pane } from './pane';
 import { ROUND, saysOf, type Part, type Plays } from './words';
 
-const S = useStore.getState, MAIN = '[data-shell] main', id = (x?: string) => (x ? one(`${MAIN} [data-id="${x}"]`) : undefined);
+const S = () => useStore.getState(), MAIN = '[data-shell] main', id = (x?: string) => (x ? one(`${MAIN} [data-id="${x}"]`) : undefined);
 /** It stands on the page. */
 const stands = async (c: Ctx, f: () => unknown) => { for (let i = 0; i < 60 && !f(); i++) await c.wait(40); return !!f(); };
 /** On a phone's list or a long page: the part that's meant is inside of its own box first. */
