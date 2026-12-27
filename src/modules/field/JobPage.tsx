@@ -3,12 +3,14 @@ import { ArrowLeft, CalendarPlus, CheckCircle2, ChevronDown, Eye, FileText, Lock
 import { Own } from '@/parts/Own';
 import type { ID, Job, JobLine, Message, Visit } from '@/types';
 import { areaOf, inArea, jobMinutes, jobStatus, jobTotal, money } from '@/store/fieldMath';
+import { dueOf } from '@/store/money';
 import { useGo } from '@/components/shell/useGo';
 import { useShell } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { useStore } from '@/store/useStore';
 import { box, Confirm, Customer, Dots, Field, Panel, Pill, type Item } from './bits';
+import { PayWindow } from '@/modules/payments/components/PayWindow';
 import { AddressFields } from './ContactPicker';
 import { FindTime } from './FindTime';
 import { JobLists } from './JobLists';
@@ -21,15 +23,15 @@ import { act, useField } from './useField';
 import { over } from './visit';
 import { VisitForm } from './VisitForm';
 import { DropVisit, VisitPanel } from './VisitPanel';
-import { address, cash, clock, date, hours, INVOICE, JOB, many, month, nameOf, shortDay, span, zone } from './words';
+import { address, billLook, cash, clock, date, hours, JOB, many, month, nameOf, shortDay, span, zone } from './words';
 
 /** One job: who, where, what, its visits, and the money on the right. */
 export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
-  const d = useField(), go = useGo(), job = d.job(id), c = d.customer(id), [title, setTitle] = useState(job?.title ?? ''), [lines, setLines] = useState<Draft[] | null>(null), [plan, setPlan] = useState(false), [find, setFind] = useState(false), [visit, setVisit] = useState<{ id: ID; edit?: boolean; part?: 'checklist' } | null>(null), [gone, setGone] = useState<'cancel' | 'delete' | null>(null), [where, setWhere] = useState(false), [sums, setSums] = useState(false), asked = d.requests.find((r) => r.id === job?.requestId), [drop, setDrop] = useState<Visit | null>(null);
+  const d = useField(), go = useGo(), job = d.job(id), c = d.customer(id), [title, setTitle] = useState(job?.title ?? ''), [lines, setLines] = useState<Draft[] | null>(null), [plan, setPlan] = useState(false), [find, setFind] = useState(false), [paying, setPaying] = useState<ID | null>(null), [visit, setVisit] = useState<{ id: ID; edit?: boolean; part?: 'checklist' } | null>(null), [gone, setGone] = useState<'cancel' | 'delete' | null>(null), [where, setWhere] = useState(false), [sums, setSums] = useState(false), asked = d.requests.find((r) => r.id === job?.requestId), [drop, setDrop] = useState<Visit | null>(null);
   useEffect(() => setTitle(job?.title ?? ''), [job?.title]);
   useEffect(() => { useShell.getState().setOwn(true); return () => useShell.getState().setOwn(false); }, []);
   if (!job) return null;
-  const status = jobStatus(d, job), m = money(d, job), total = jobTotal(job), visits = d.visits.filter((v) => v.jobId === id).sort((a, b) => +new Date(a.start) - +new Date(b.start)), area = areaOf(d, c), dirty = title.trim() !== job.title && !!title.trim(), out = status === 'cancelled' || !!job.closed, waits = visits.some((v) => !over(v)), missed = [...visits].reverse().find((v) => v.status === 'noshow');
+  const status = jobStatus(d, job), m = money(d, job), dep = d.invoices.find((v) => v.depositOf && !v.voidAt && job.invoiceIds.includes(v.id)), total = jobTotal(job), visits = d.visits.filter((v) => v.jobId === id).sort((a, b) => +new Date(a.start) - +new Date(b.start)), area = areaOf(d, c), dirty = title.trim() !== job.title && !!title.trim(), out = status === 'cancelled' || !!job.closed, waits = visits.some((v) => !over(v)), missed = [...visits].reverse().find((v) => v.status === 'noshow');
   const save = () => { if (dirty) act().updateJob(id, { title: title.trim() }); };
   const items: Item[] = [...(job.closed || job.cancelled ? [{ label: 'Open again', icon: RotateCcw, onPick: () => act().updateJob(id, { closed: false, cancelled: false }) }] : [{ label: 'Close job', about: waits ? 'Not while visits are open' : undefined, icon: Lock, onPick: () => { if (!waits) act().updateJob(id, { closed: true, action: undefined }); } }, { label: 'Cancel job', icon: XCircle, onPick: () => setGone('cancel') }]).filter((x) => !(x.label === 'Close job' && waits)), { label: 'Delete job', icon: Trash2, danger: true, line: true, onPick: () => setGone('delete') }];
   const keep = () => { if (lines) act().updateJob(id, { lines: lines.filter((l) => l.name.trim() && l.qty > 0) as JobLine[] }); setLines(null); };
@@ -80,15 +82,15 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
               <Field label="Job title"><input className={box} data-tour="field.job.title" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} /></Field>
               <dl className="mt-4 space-y-2.5 border-t border-line pt-3 text-sm">{([['Job ID', <b className="font-semibold text-ink">{job.number}</b>], ['Job status', <Pill look={JOB[status]} className="!h-[22px]" />], ['Created on', date(job.createdAt)], ['Created by', d.user(job.createdBy)?.name ?? 'By itself']] as [string, React.ReactNode][]).map(([k, x]) => <div key={k} className="flex items-center justify-between gap-3"><dt className="text-ink-gray">{k}</dt><dd className="text-ink">{x}</dd></div>)}</dl>
             </Panel>
-            <Panel title="Billing" tour="field.job.billing" right={<span className="rounded-full bg-[#f2f4f7] px-2 text-xs font-medium leading-[22px] text-ink-muted">{!m.invoiced ? 'Not invoiced' : m.left > 0 ? 'Partly invoiced' : m.out > 0 ? 'Invoiced' : 'Paid'}</span>}>
+            <Panel title="Billing" tour="field.job.billing" right={<span className="rounded-full bg-[#f2f4f7] px-2 text-xs font-medium leading-[22px] text-ink-muted">{!m.invoiced ? 'Not invoiced' : dep ? 'Deposit' : m.left > 0 ? 'Partly invoiced' : m.out > 0 ? 'Invoiced' : 'Paid'}</span>}>
               <p className="mb-2"><b className="text-lg font-semibold text-ink">{cash(total)}</b> <span className="text-sm text-ink-gray">current job total</span></p>
               <button type="button" data-tour="field.job.breakdown" aria-expanded={sums} onClick={() => setSums((x) => !x)} className="mb-3 inline-flex items-center gap-1 text-13 font-medium text-brand-link hover:underline">{sums ? 'Hide' : 'Show'} job total breakdown<ChevronDown size={14} className={sums ? 'rotate-180' : ''} /></button>
               {sums && <Breakdown job={job} className="mb-3" />}
               <dl className="space-y-2 border-t border-line pt-3 text-sm">{([['Total invoiced', m.invoiced], ['Total paid', m.paid], ['Outstanding', m.out]] as const).map(([k, n], i) => <div key={k} className={cx('flex justify-between', i === 2 ? 'font-semibold text-ink' : 'text-ink-muted')}><dt>{k}</dt><dd>{cash(n)}</dd></div>)}</dl>
-              {total > 0 && m.left > 0 && status !== 'cancelled' && <Button variant="secondary" className="mt-4 w-full" data-tour="field.job.invoice" onClick={() => act().invoiceJob(id)}><FileText size={16} />{m.invoiced ? `Invoice the other ${cash(m.left)}` : 'Create invoice'}</Button>}
+              {total > 0 && m.left > 0 && status !== 'cancelled' && <Button variant="secondary" className="mt-4 w-full" data-tour="field.job.invoice" onClick={() => act().invoiceJob(id)}><FileText size={16} />{m.invoiced && !dep ? `Invoice the other ${cash(m.left)}` : 'Create invoice'}</Button>}
               {d.invoices.filter((v) => job.invoiceIds.includes(v.id)).map((v) => (
-                <div key={v.id} data-id={v.id} className="mt-3 rounded-lg border border-line p-3 text-sm"><p className="flex items-center justify-between gap-2"><button type="button" className="font-medium text-brand-link hover:underline" onClick={() => go('/payments?tab=invoices', ['invoice', v.id])}>{v.number}</button><Pill look={INVOICE[v.status]} className="!h-[22px]" /></p><p className="mt-1 text-ink-muted">{cash(v.total)}{v.paidAt ? `, paid ${date(v.paidAt)}` : `, due ${date(v.dueAt)}`}</p>
-                  {v.status !== 'paid' && <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant={v.status === 'draft' ? 'primary' : 'secondary'} data-tour="field.job.sendInvoice" onClick={() => act().sendInvoice(v.id)}>{v.status === 'draft' ? 'Send' : 'Remind'}</Button><Button size="sm" variant="secondary" data-tour="field.job.paid" onClick={() => act().payInvoice(v.id, 'check')}>Paid by check</Button></div>}</div>))}
+                <div key={v.id} data-id={v.id} className="mt-3 rounded-lg border border-line p-3 text-sm"><p className="flex items-center justify-between gap-2"><button type="button" className="font-medium text-brand-link hover:underline" onClick={() => go('/payments?tab=invoices', ['invoice', v.id])}>{v.number}</button><Pill look={billLook(v)} className="!h-[22px]" /></p><p className="mt-1 text-ink-muted">{cash(v.total)}{v.voidAt ? `, void since ${date(v.voidAt)}` : v.paidAt ? `, paid ${date(v.paidAt)}` : `${dueOf(v) < v.total ? `, ${cash(dueOf(v))} open` : ''}, due ${date(v.dueAt)}`}</p>
+                  {v.status !== 'paid' && !v.voidAt && <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" variant={v.status === 'draft' ? 'primary' : 'secondary'} data-tour="field.job.sendInvoice" onClick={() => act().sendInvoice(v.id)}>{v.status === 'draft' ? 'Send' : 'Remind'}</Button><Button size="sm" variant="secondary" data-tour="field.job.paid" onClick={() => act().payInvoice(v.id, 'check')}>Paid by check</Button><Button size="sm" variant="secondary" data-tour="field.job.record" onClick={() => setPaying(v.id)}>Record a payment</Button></div>}</div>))}
             </Panel>
             <Notes job={job} />
             <Own on="jobs" id={job.id} />
@@ -97,6 +99,7 @@ export function JobPage({ id, onBack }: { id: ID; onBack: () => void }) {
         </div>
       </div>
       {find && <FindTime jobId={id} onClose={() => setFind(false)} />}
+      {paying && <PayWindow key={paying} id={paying} onClose={() => setPaying(null)} />}
       {visit && <VisitPanel key={visit.id} id={visit.id} edit={visit.edit} part={visit.part} onClose={() => setVisit(null)} />}
       {drop && <DropVisit v={drop} onClose={() => setDrop(null)} />}
       {gone && <Gone job={job} what={gone} onClose={() => setGone(null)} onDone={() => { if (gone === 'delete') onBack(); }} />}

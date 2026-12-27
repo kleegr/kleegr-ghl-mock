@@ -17,7 +17,8 @@ import { useGo } from '@/components/shell/useGo';
 import { AppointmentList } from './components/AppointmentList';
 import { BookWindow } from './components/BookWindow';
 import { Details } from './components/Details';
-import { Grid, type Column } from './components/Grid';
+import { Grid, type Column, type Pulled } from './components/Grid';
+import { Moved } from './components/Moved';
 import { Home } from '@/canvas/home';
 import { ManageView, EVERYTHING, VISITS, type Shown } from './components/ManageView';
 import { nowIndustry } from '@/store/industry';
@@ -53,7 +54,7 @@ export function Calendars() {
   const [panel, setPanel] = useState(() => !cut && !useShell.getState().narrow);
   const [menu, setMenu] = useState<'view' | 'kind' | 'more' | 'date' | null>(null);
   const [open, setOpen] = useState<ID | null>(null), [tips, setTips] = useState(false);
-  const [book, setBook] = useState<{ day?: Date; minute?: number; userId?: ID; calendarId?: ID; edit?: ID } | null>(null);
+  const [pulled, setPulled] = useState<Pulled | null>(null), [book, setBook] = useState<{ day?: Date; minute?: number; minutes?: number; userId?: ID; calendarId?: ID; edit?: ID } | null>(null);
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
   useFocus(['appointment', 'day'], (id, what) => {
     setPart('calendar');
@@ -109,15 +110,16 @@ export function Calendars() {
           </div>
           <div className="relative flex min-h-0 flex-1">
             <div className="min-w-0 flex-1">
-              {view === 'month' ? <Month anchor={anchor} list={list} onOpen={show} onDay={(d) => { setAnchor(d); setView('day'); }} onNew={(day) => setBook({ day })} /> : <Grid key={view} columns={columns} list={list} onOpen={show} onNew={(day, minute, userId) => setBook({ day, minute, userId })} wide={view === 'week'} />}
+              {view === 'month' ? <Month anchor={anchor} list={list} onOpen={show} onDay={(d) => { setAnchor(d); setView('day'); }} onNew={(day) => setBook({ day })} onPulled={setPulled} /> : <Grid key={view} columns={columns} list={list} onOpen={show} onNew={(day, minute, userId, minutes) => setBook({ day, minute, userId, minutes })} onPulled={setPulled} wide={view === 'week'} />}
             </div>
+            {pulled && <Moved key={`${pulled.id}${pulled.was.startTime}`} {...pulled} onClose={() => setPulled(null)} />}
             {panel && <div className="absolute inset-y-0 right-0 z-30 w-[320px] max-w-full shrink-0 lg:static"><ManageView value={shown} onChange={setShown} onClose={() => setPanel(false)} /></div>}
           </div>
         </div>
       )}
       {tips && <Tips onClose={() => setTips(false)} />}
       {open && <Details id={open} onClose={() => setOpen(null)} onOpen={setOpen} onEdit={() => { setBook({ edit: open }); setOpen(null); }} onAdd={(a) => { setBook({ day: midnight(+new Date(a.startTime)), minute: minuteOf(a.startTime), calendarId: a.calendarId }); setOpen(null); }} />}
-      {book && <BookWindow start={book.day && { day: book.day, minute: book.minute, userId: book.userId, calendarId: book.calendarId }} edit={s.appointments.find((a) => a.id === book.edit)} onClose={() => setBook(null)} />}
+      {book && <BookWindow start={book.day && { day: book.day, minute: book.minute, minutes: book.minutes, userId: book.userId, calendarId: book.calendarId }} edit={s.appointments.find((a) => a.id === book.edit)} onClose={() => setBook(null)} />}
     </div>
   );
 }

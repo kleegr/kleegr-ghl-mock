@@ -2,7 +2,8 @@ import type { Appointment, FieldRequest, ID, Invoice, Job, JobLine, ServiceArea,
 import { dayKey, MIN, nextOpen } from '@/data/hours';
 import { MOST_PHOTOS, nextShot, SITE_LIST, siteJob } from '@/data/more/field';
 import { newId, nowIso, replace, spoken, type Get, type Set } from './base';
-import { areaOf, bestRoute, coverFor, jobMinutes, jobTotal, live, money, over, servicesOf, townsOf, zipAreaOf, type Plan } from './fieldMath';
+import { areaOf, bestRoute, coverFor, isCrew, jobMinutes, jobTotal, live, money, over, servicesOf, townsOf, zipAreaOf, type Plan } from './fieldMath';
+import { depositOn } from './money';
 import { fillNote, labelsOf, onJob, PLAIN_RULES, rulesOf, STATUSES, usualLabel, VISIT_WORDS, type Checklist, type FieldRules, type Label, type OfficeNote } from './fieldRules';
 
 export { VISIT_WORDS };
@@ -19,6 +20,8 @@ export interface FieldSlice {
   updateRequest: (id: ID, patch: Partial<FieldRequest>) => void;
   removeRequest: (id: ID) => void;
   jobFromRequest: (id: ID) => Job | undefined;
+  /** The customer said yes: the same lines as a job. A bill that's made already hangs on it. */
+  jobFromEstimate: (id: ID) => Job | undefined;
   /** The same once more, new and without a visit or a job. */
   copyRequest: (id: ID) => FieldRequest | undefined;
   /** One more picture on it: his own, or the next made-up one. False when ten stand there. */
@@ -112,6 +115,14 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
     updateRequest: (id, patch) => set((s) => ({ requests: replace(s.requests, id, patch) })),
     removeRequest: (id) => set((s) => { const looks = s.jobs.filter((j) => j.siteOf === id).map((j) => j.id); return { requests: s.requests.filter((r) => r.id !== id), ...(looks.length ? { jobs: s.jobs.filter((j) => !looks.includes(j.id)), visits: s.visits.filter((v) => !looks.includes(v.jobId)) } : {}) }; }),
     jobFromRequest: (id) => { const r = get().requests.find((x) => x.id === id); if (!r) return undefined; const j = get().addJob({ contactId: r.contactId, title: r.title, lines: [...r.serviceIds, ...(r.goodIds ?? [])].map((p) => ({ productId: p, name: '' })), requestId: id }); [...(r.notes ?? [])].reverse().forEach((n) => get().addJobNote(j.id, n.body)); set((s) => ({ requests: replace(s.requests, id, { status: 'converted', jobId: j.id }) })); return j; },
+    jobFromEstimate: (id) => {
+      const e = get().estimates.find((x) => x.id === id); if (!e) return undefined; const there = get().jobs.find((j) => j.id === e.jobId); if (there) return there;
+      const j = get().addJob({ contactId: e.contactId, title: e.name, estimateId: id, requestId: e.requestId, lines: e.lineItems.map((l) => ({ productId: l.productId || undefined, name: l.name, qty: l.qty, rate: l.unitPrice })) }), bill = get().invoices.find((v) => v.id === e.invoiceId) ?? depositOn(get().invoices, id);
+      set((s) => ({ estimates: replace(s.estimates, id, { jobId: j.id }), ...(e.requestId ? { requests: replace(s.requests, e.requestId, { jobId: j.id }) } : {}), ...(bill ? { invoices: replace(s.invoices, bill.id, { jobId: j.id }), jobs: replace(s.jobs, j.id, { invoiceIds: [bill.id] }) } : {}) }));
+      // the hour he was told when he said yes is the job's first visit
+      const told = get().appointments.find((a) => a.contactId === e.contactId && a.title === e.name && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()); if (told) get().addVisit({ jobId: j.id, start: +new Date(told.startTime), minutes: Math.max(jobMinutes(get(), j), (+new Date(told.endTime) - +new Date(told.startTime)) / MIN), userIds: get().users.some((u) => u.id === told.userId && isCrew(u)) ? [told.userId!] : [] });
+      return get().jobs.find((x) => x.id === j.id);
+    },
     copyRequest: (id) => { const r = get().requests.find((x) => x.id === id); if (!r) return undefined; const n: FieldRequest = { ...r, id: newId('req'), number: `REQ-${next(get().requests)}`, status: 'new', createdAt: nowIso(), siteVisitId: undefined, jobId: undefined, estimateId: undefined, reason: undefined }; set((s) => ({ requests: [n, ...s.requests] })); return n; },
     addPhoto: (id, photo) => { const l = get().requests.find((x) => x.id === id)?.photos ?? []; if (l.length >= MOST_PHOTOS || !get().requests.some((x) => x.id === id)) return false; set((s) => ({ requests: replace(s.requests, id, { photos: [...l, photo ?? nextShot(l)] }) })); return true; },
     addRequestNote: (id, body) => { if (body.trim()) set((s) => ({ requests: s.requests.map((r) => (r.id === id ? { ...r, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: 'u_me' }, ...(r.notes ?? [])] } : r)) })); },
@@ -130,7 +141,7 @@ export const fieldSlice = (set: Set, get: Get): FieldSlice => {
     addJobNote: (id, body) => { if (body.trim()) set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, notes: [{ id: newId('note'), body: body.trim(), at: nowIso(), by: 'u_me' }, ...j.notes] } : j)) })); },
     cancelJob: (id) => set((s) => ({ jobs: replace(s.jobs, id, { cancelled: true }), visits: s.visits.map((v) => (v.jobId === id && v.status === 'pending' ? { ...v, status: 'cancelled' } : v)) })),
     removeJob: (id) => set((s) => ({ jobs: s.jobs.filter((j) => j.id !== id), visits: s.visits.filter((v) => v.jobId !== id) })),
-    invoiceJob: (id) => { const j = get().jobs.find((x) => x.id === id); const m = j && money(get(), j); if (!j || !m || !j.lines.length || (m.invoiced && !m.left)) return undefined; return get().addInvoice({ contactId: j.contactId, name: j.title, items: m.invoiced ? [{ name: `${j.title}, what's left`, unitPrice: m.left }] : j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), jobId: id, ...(j.lines.every((l) => !l.rate || get().products.find((p) => p.id === l.productId)?.noTax) ? { tax: null } : {}) }); },
+    invoiceJob: (id) => { const j = get().jobs.find((x) => x.id === id); const m = j && money(get(), j); if (!j || !m || !j.lines.length || (m.invoiced && !m.left)) return undefined; const tax = j.lines.every((l) => !l.rate || get().products.find((p) => p.id === l.productId)?.noTax) ? { tax: null } : {}, dep = get().invoices.find((v) => v.depositOf && !v.voidAt && j.invoiceIds.includes(v.id)); if (dep) return get().fromDeposit(dep.id, { contactId: j.contactId, name: j.title, jobId: id, items: j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), ...tax }); return get().addInvoice({ contactId: j.contactId, name: j.title, items: m.invoiced ? [{ name: `${j.title}, what's left`, unitPrice: m.left }] : j.lines.map((l) => ({ productId: l.productId, name: l.name, qty: l.qty, unitPrice: l.rate })), jobId: id, ...tax }); },
 
     addVisit: (x) => {
       const j = get().jobs.find((y) => y.id === x.jobId), minutes = x.minutes ?? (j ? jobMinutes(get(), j) : 60), v: Visit = { id: newId('vis'), jobId: x.jobId, title: x.title ?? j?.title ?? 'Visit', start: new Date(x.start).toISOString(), end: new Date(x.start + minutes * MIN).toISOString(), anytime: x.anytime, userIds: x.userIds, status: 'pending', notes: [], checklist: items(j) };
