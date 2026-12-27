@@ -24,7 +24,8 @@ const holds = (q: string): string => (TOLD.test(q) || DEED.test(q) ? '' : /^agai
 const DEED = /^(?:please )?(?:remind|text|tell|call|send|write|ask|e-?mail|charge|make|put|give|copy|book|order|let|have)\b(?! (?:comes?|is|from|in)\b)|^by .+ from (?:the|my|a) /i, SPAN = /\b(?:until|till|before|after|by|from|at)\s+(?:\w+ )?(?:noon|midnight|\d{1,2}(?::\d\d)?(?:\s*(?:am|pm|o'clock))?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i, SOMEBODY = /\b(?:available|there|works?|working|answers?|in the office|around|here|must|has to|have to|needs? to|should)\b/i;
 const DAYS = '^(?:sunday|monday|tuesday|wednesday|thursday|friday|january|february|march|april|may|june|july|august|september|october|november|december)';
 /** What he was asked to write as a box and wrote the same way again: then the AI decides it, and one sees that. */
-const asked = new Map<string, number>(), again = (k: string) => { const now = Date.now(), was = asked.get(k); asked.set(k, now); return !!was && now - was < 90_000; };
+const asked = new Map<string, number>();
+export const again = (k: string) => { const now = Date.now(), was = asked.get(k); asked.set(k, now); return !!was && now - was < 90_000; };
 
 /** "only for the same therapist" > "It's for the same therapist". "except Mrs. Katz" > "It's Mrs. Katz", and then not. */
 export function sentence(q: string): { words: string; not: boolean } {
