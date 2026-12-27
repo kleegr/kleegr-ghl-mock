@@ -32,7 +32,7 @@ export interface Learner { contactId: ID; at: string; done: ID[]; last?: string;
 export interface Course { id: ID; name: string; about: string; price: number; published: boolean; lessons: Lesson[]; students: Learner[]; createdAt: string; cover?: string; /** Chapters. A chapter can open some days after somebody joined. */ mods?: { id: ID; name: string; days?: number; off?: boolean }[]; teacher?: { name?: string; about?: string } }
 export interface GroupPost { id: ID; by: ID; text: string; at: string; likes: number; answers: { id: ID; by: ID; text: string; at: string }[]; title?: string; pic?: string; /** In which channel. None: the first one. */ in?: ID; pinned?: boolean; /** Who pressed the heart since it's here. */ hearts?: ID[] }
 export interface Group { id: ID; name: string; about: string; members: ID[]; posts: GroupPost[]; cover?: string; channels?: { id: ID; name: string; /** Only the office writes there. */ only?: boolean }[]; /** Asks first, and is let in by hand. */ closed?: boolean; asks?: ID[]; /** Who helps to keep order. */ heads?: ID[]; courses?: ID[]; seen?: number }
-export interface OfficeEvent { id: ID; name: string; about: string; place: string; at: string; places: number; price: number; guests: { contactId: ID; at: string; here?: boolean }[] }
+export interface OfficeEvent { id: ID; name: string; about: string; place: string; at: string; places: number; price: number; guests: { contactId: ID; at: string; here?: boolean; /** What he paid. */ paid?: number }[]; cover?: string; /** Which words go out by themselves. None said: all of them. */ tells?: { day?: boolean; hour?: boolean; after?: boolean }; /** Who was invited, by text or email. */ asked?: { contactId: ID; at: string }[]; seen?: number; /** What was asked while it was on. */ talk?: { by: ID; text: string; at: string; answer?: string }[] }
 export interface PortalLogin { id: ID; contactId: ID; invitedAt: string; lastAt?: string }
 export interface SavedReport { id: ID; name: string; parts: string[]; createdAt: string }
 export interface QrCode { id: ID; name: string; to: string; scans: number; /** How it looks. */ look?: { color?: string; back?: string; logo?: boolean; frame?: 'none' | 'line' | 'box'; words?: string }; /** Every scan since it's here, the newest first. */ hits?: { at: string; by?: ID }[]; /** The words a text or an email starts with. */ says?: string }
@@ -46,7 +46,7 @@ export interface GoogleStep { id: ID; label: string; help: string; done: boolean
 export interface Redirect { id: ID; from: string; to: string; used: number; at?: string }
 export interface Domain { id: ID; name: string; for: string; ok: boolean }
 /** Given to whoever finished. */
-export interface Certificate { id: ID; name: string; courseId: ID; words: string; given: { contactId: ID; at: string }[] }
+export interface Certificate { id: ID; name: string; courseId: ID; words: string; given: { contactId: ID; at: string; /** How often it was looked at and passed on. */ seen?: number; shared?: number }[]; look?: { style?: 'classic' | 'modern' | 'dark'; color?: string; head?: string; sign?: string; role?: string; seal?: boolean } }
 export interface Timer { id: ID; name: string; ends: string; color: string; /** It runs from the moment each one opens it, so many minutes. */ minutes?: number; ink?: string; /** Which parts stand on it. */ units?: ('days' | 'hours' | 'minutes' | 'seconds')[]; round?: number; /** What stands there when it's over. None: zeros. */ after?: string; /** Words over it. */ top?: string }
 
 

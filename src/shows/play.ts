@@ -81,7 +81,7 @@ export const player = {
         else if ('press' in s) { ok = await Hand.click(findPress(target!) ?? target!); }
         else if ('type' in s) { ok = await Hand.fill(target!, s.type); }
         else if ('carry' in s) { ok = await Hand.drag(target!, s.to); if (ok && going()) s.drops(); }
-        else if ('look' in s || 'result' in s) { const e = spot(target!); if (e) { if (document.documentElement.classList.contains('kl-sys')) light(e); await stage.to(e, 'result' in s ? 'result' : 'look'); ok = stage.has || await Hand.point(e); } }
+        else if ('look' in s || 'result' in s) { const e = spot(target!); if (e) { if (document.documentElement.classList.contains('kl-sys')) light(e); await stage.to(e, 'result' in s ? 'result' : 'look'); ok = (stage.has && !stage.marks) || await Hand.point(e); } }
         if (!going()) break; if (!ok && !s.maybe) { missing = name('press' in s ? s.press : 'type' in s ? s.into : 'it'); break; }
         await or(said); if (!going()) break; await or(wait((say ? 260 : 480) * slow()));
       }

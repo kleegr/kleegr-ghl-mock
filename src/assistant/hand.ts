@@ -30,10 +30,10 @@ function draw() {
   layer.innerHTML = `<svg class="kl-mark" width="100%" height="100%" style="position:absolute;left:0;top:0;max-width:none;overflow:visible;opacity:0;transition:opacity .2s"><path fill="none" stroke="#7c3aed" stroke-width="4" stroke-linecap="round"/></svg>
   <div class="kl-finger" style="position:absolute;left:0;top:0;opacity:0;transition:opacity .25s;will-change:transform"><svg width="38" height="44" viewBox="0 0 38 44" style="filter:drop-shadow(0 3px 6px rgba(30,20,90,.45))"><path d="M4 3 33 20.500 19.500 23.500 13 37z" fill="#7c3aed" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>`;
   document.documentElement.append(layer);      // beside the page, so the tall screen's scale doesn't touch it
-  dot = layer.querySelector('.kl-finger'); ringBox = layer.querySelector('.kl-mark');
+  dot = layer.querySelector('.kl-finger'); { const s = document.createElement('i'); s.style.cssText = 'display:none;position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;box-sizing:border-box;background:#7c3aed;border:3px solid #fff;box-shadow:0 2px 8px rgba(30,20,90,.5)'; dot?.append(s); } /* his arm shows the way: only a small mark on the spot */ ringBox = layer.querySelector('.kl-mark');
 }
 async function moveTo(x: number, y: number) {
-  clearTimeout(leaves); if (document.documentElement.classList.contains('kl-sys') && !stage.on) leaves = setTimeout(() => Hand.rest(), 1900 / Speed.k); draw(); if (!dot) return; if (!at.on) { at.x = innerWidth * 0.55; at.y = view().bottom * 0.8; at.on = true; dot.style.opacity = '1'; }
+  clearTimeout(leaves); if (document.documentElement.classList.contains('kl-sys') && !stage.on) leaves = setTimeout(() => Hand.rest(), 1900 / Speed.k); draw(); if (!dot) return; { const [a, m] = [...dot.children] as HTMLElement[]; if (a && m) { a.style.display = stage.marks ? 'none' : ''; m.style.display = stage.marks ? 'block' : 'none'; } } if (!at.on) { at.x = innerWidth * 0.55; at.y = view().bottom * 0.8; at.on = true; dot.style.opacity = '1'; }
   const far = Math.hypot(x - at.x, y - at.y), ms = Math.min(520, 150 + far * 0.45) / Speed.k;
   const a = dot.animate([{ transform: `translate(${at.x}px,${at.y}px)` }, { transform: `translate(${(at.x + x) / 2 + (y - at.y) * 0.08}px,${(at.y + y) / 2 - (x - at.x) * 0.08}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
   at.x = x; at.y = y; await Promise.race([a.finished.catch(() => undefined), wait(ms + 120)]);
@@ -69,13 +69,14 @@ async function until(t: Target, ms = 900): Promise<HTMLElement | null> { const e
 async function reach(t: Target, does: Does = 'look'): Promise<HTMLElement | null> {
   const e = await until(t); if (!e) return null; const r = real.rect(e);
   const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40 || r.left < v.left || r.right > v.right || !inSight(e)) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); }
-  await still(e); if (stage.has) { at.x = real.rect(e).left + real.rect(e).width / 2; at.y = real.rect(e).top + real.rect(e).height / 2; await stage.to(e, does); return e; } /* the character has the stick */ void stage.to(e, does);
-  const q = real.rect(e); await moveTo(q.left + Math.min(q.width / 2, 140), q.top + Math.min(q.height / 2, 60)); return e;
+  await still(e); if (stage.has && !stage.marks) { at.x = real.rect(e).left + real.rect(e).width / 2; at.y = real.rect(e).top + real.rect(e).height / 2; await stage.to(e, does); return e; } /* the character has the stick */ const there = stage.to(e, does);
+  const q = real.rect(e); await moveTo(q.left + Math.min(q.width / 2, 140), q.top + (stage.marks && q.height < 90 ? q.height - 3 /* at its foot, so its words stay free */ : Math.min(q.height / 2, 60))); if (stage.marks) await there; return e;
 }
 /** A window that slides in, a list that rolls: nobody points at something that's still moving. */
 async function still(e: Element) { let was = ''; for (let i = 0; i < 14; i++) { const r = real.rect(e), now = `${Math.round(r.left)} ${Math.round(r.top)}`; if (now === was) return; was = now; await wait(34); } }
+const taps = () => { if (stage.has) stage.tap(); if (!stage.has || stage.marks) ripple(); };
 function press(e: HTMLElement) {
-  if (stage.has) stage.tap(); else ripple(); const o = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, button: 0 };
+  taps(); const o = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, button: 0 };
   e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new MouseEvent('mousedown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('mouseup', o)); e.click();
 }
 /** Types the way React hears it. */
@@ -111,10 +112,10 @@ export const Hand: HandApi & { use: (r: () => HTMLElement) => void; halt: () => 
   use: (r) => { root = r; },
   async point(t) { return !!(await reach(t)); },
   /** Only for the eye: the finger goes there and one sees the press, but nothing is pressed. */
-  async tap(t) { const my = stops, e = await reach(t, 'press'); if (!e || my !== stops) return false; await wait(60 / Speed.k); if (stage.has) stage.tap(); else ripple(); await wait(160 / Speed.k); return true; },
+  async tap(t) { const my = stops, e = await reach(t, 'press'); if (!e || my !== stops) return false; await wait(60 / Speed.k); taps(); await wait(160 / Speed.k); return true; },
   async click(t) { const my = stops, e = await reach(t, 'press'); if (!e || my !== stops) return false; await wait(60 / Speed.k); if (my !== stops) return false; press(e); await wait(90 / Speed.k); return true; },
   async fill(t, value) {
-    const my = stops; if (!field(t)) await until(t); const e = field(t); if (!e || my !== stops) return false; await reach(e, 'type'); if (my !== stops) return false; if (stage.has) stage.tap(); else ripple(); e.focus({ preventScroll: true });
+    const my = stops; if (!field(t)) await until(t); const e = field(t); if (!e || my !== stops) return false; await reach(e, 'type'); if (my !== stops) return false; taps(); e.focus({ preventScroll: true });
     if (e instanceof HTMLSelectElement) { const w = norm(value), o = [...e.options].find((x) => norm(x.text) === w) || [...e.options].find((x) => norm(x.text).includes(w)); if (!o) return false; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(e, o.value); e.dispatchEvent(new Event('change', { bubbles: true })); return true; }
     const i = e as HTMLInputElement; if (/^(date|time|number|datetime-local|color|range)$/.test(i.type)) { put(i, value); return true; }
     const n = Math.max(1, Math.ceil(value.length / 22)); for (let k = n; k < value.length + n; k += n) { if (my !== stops) return false; put(i, value.slice(0, k)); await wait(18 / Speed.k); } return true;

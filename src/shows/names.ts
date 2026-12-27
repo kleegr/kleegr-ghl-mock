@@ -26,7 +26,7 @@ const list = (l: string[], n: number) => l.slice(0, n).join(', ');
 /** One page in a few lines, in the words the steps use. */
 export function standsOn(path: string, short = false): string {
   const s = MAP[path]; if (!s) return ''; const n = short ? 12 : 26;
-  return `${REAL ? realPath(path) : path}: press ${list(s.b, n) || 'nothing'}${s.f.length ? `; fields ${list(s.f, short ? 6 : 16)}` : ''}${Object.entries(s.o ?? {}).slice(0, short ? 3 : 7).map(([k, x]) => `\n  after ${k}: ${x.b.length ? `press ${list(x.b, short ? 9 : 18)}` : ''}${x.f.length ? `${x.b.length ? '; ' : ''}fields ${list(x.f, short ? 9 : 14)}` : ''}`).join('')}`;
+  return `${REAL ? realPath(path) : path}: press ${list(s.b, n) || 'nothing'}${s.f.length ? `; fields ${list(s.f, short ? 6 : 16)}` : ''}${Object.entries(s.o ?? {}).slice(0, short ? 3 : 7).map(([k, x]) => `\n  ${k === '@row' ? 'after press the first one' : k === '@dots' ? 'in the dots at its end' : `after ${k}`}: ${x.b.length ? `press ${list(x.b, short ? 9 : 18)}` : ''}${x.f.length ? `${x.b.length ? '; ' : ''}fields ${list(x.f, short ? 9 : 14)}` : ''}`).join('')}`;
 }
 /** For the thinking part: only when his words ask how, or for something to be set up. At most about 1,800 letters. */
 export function names(words: string, most = 1800): string { let out = ''; for (const p of pagesFor(words)) { const t = standsOn(p, true); if (out.length + t.length > most) break; out += `${out ? '\n' : ''}${t}`; } return out; }

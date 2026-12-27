@@ -76,7 +76,9 @@ export function gotOf(c: Campaign, s: StoreState, what: Got, now = Date.now()): 
   switch (what) {
     case 'to': return l; case 'waits': return l.filter((h) => h.at > now || h.left !== undefined); case 'bounced': return l.filter((h) => h.no && in_(h.at)); case 'delivered': return l.filter((h) => !h.no && in_(h.at));
     case 'open': return l.filter((h) => in_(h.open)); case 'click': return l.filter((h) => in_(h.click)); case 'off': return l.filter((h) => in_(h.off)); case 'back': return l.filter((h) => in_(h.back) && h.words !== 'STOP'); case 'unopened': return l.filter((h) => !h.no && in_(h.at) && !in_(h.open));
-    case 'ordered': { const days = Number(String(s.prefs.find((p) => p.id === 'mail.window')?.value ?? '7').split(' ')[0]) * 24 * HOUR, only = pref(s, 'mail.clickonly', false); return l.filter((h) => { const from = only ? h.click : h.open ?? h.click; return in_(from) && s.invoices.some((v) => v.contactId === h.id && v.paidAt && +new Date(v.paidAt) >= from! && +new Date(v.paidAt) <= Math.min(now, from! + days)); }); }
+    case 'ordered': { const days = Number(String(s.prefs.find((p) => p.id === 'mail.window')?.value ?? '7').split(' ')[0]) * 24 * HOUR, only = pref(s, 'mail.clickonly', false); const said = (id: string, usual: string) => String(s.prefs.find((p) => p.id === id)?.value ?? usual), wares = said('mail.which', 'All campaigns') !== 'All campaigns', fits = (x: Campaign) => !wares || allBits(x.rows ?? []).some((b) => b.kind === 'product'), way = said('mail.count', 'The last email he opened'), start = (h?: Hit) => (h ? (only ? h.click : h.open ?? h.click) : undefined); if (!fits(c)) return [];
+      return l.filter((h) => { const from = start(h); if (!in_(from)) return false; const paid = s.invoices.filter((v) => v.contactId === h.id && v.paidAt).map((v) => +new Date(v.paidAt!)).filter((t) => t >= from! && t <= Math.min(now, from! + days)); if (!paid.length || way.startsWith('Every')) return !!paid.length;
+        const rest = s.campaigns.filter((x) => x.id !== c.id && x.type === 'email' && x.status === 'sent' && fits(x)).map((x) => start(hitsOf(x, s).find((y) => y.id === h.id))).filter((t): t is number => t !== undefined); return paid.some((t) => !rest.some((o) => o <= t && o + days >= t && (way.startsWith('The first') ? o < from! : o > from!))); }); }
   }
 }
 export function counted(c: Campaign, s: StoreState, now = Date.now()) {
@@ -97,7 +99,7 @@ export function* mailingDue(get: Get, set: Put, from: number, to: number): Gener
   }
 }
 function happens(get: Get, set: Put, id: ID, t: number, l: Hit[]): void {
-  const c = get().campaigns.find((x) => x.id === id); if (!c) return; const mail = c.type === 'email', now = l.filter((h) => h.at === t && !h.out); if (now.length) carry(get, set, c, now);
+  const c = get().campaigns.find((x) => x.id === id); if (!c) return; const on = new Set((c.hits ?? []).map((h) => h.id)); l = l.filter((h) => on.has(h.id)); const mail = c.type === 'email', now = l.filter((h) => h.at === t && !h.out); if (now.length) carry(get, set, c, now);
   const read = new Set(l.filter((h) => (mail ? h.open : h.read) === t).map((h) => h.id));
   if (read.size && (!mail || pref(get(), 'mail.opens', true))) { const talks = new Map(get().conversations.map((v) => [v.id, v.contactId])); set((s) => ({ messages: s.messages.map((m) => (m.ref?.id === id && m.status !== 'read' && m.status !== 'failed' && read.has(talks.get(m.conversationId) ?? '') ? { ...m, status: 'read' as const } : m)) })); }
   for (const h of l) {
@@ -111,9 +113,11 @@ function happens(get: Get, set: Put, id: ID, t: number, l: Hit[]): void {
 export const versionOf = (c: Campaign, v = 0) => (v && c.test?.more[v - 1] ? { subject: c.test.more[v - 1].subject || c.content.subject, preview: c.test.more[v - 1].preview ?? c.content.preview, body: c.test.more[v - 1].body || c.content.body } : c.content);
 /** It goes out to these. */
 export function carry(get: Get, set: Put, c: Campaign, l: Hit[]): void {
-  const s = get(), a = s.account, by = new Map(s.contacts.map((p) => [p.id, p])), failed = new Set<ID>();
-  for (const h of l) { const p = by.get(h.id); if (!p || (h.at > +new Date(c.sentAt ?? 0) + 5e3 && silent(p, c.type))) continue; const w = versionOf(c, h.v), m = get().write(p.id, merged(w.body ?? '', p, a), { channel: c.type === 'email' ? 'email' : 'sms', subject: w.subject ? merged(w.subject, p, a) : undefined, auto: c.name, ref: { kind: 'campaign', id: c.id } }); if (h.no && m) failed.add(m.id); }
+  const s = get(), a = s.account, by = new Map(s.contacts.map((p) => [p.id, p])), failed = new Set<ID>(), off = new Set<ID>();
+  for (const h of l) { const p = by.get(h.id); if (!p || (h.at > +new Date(c.sentAt ?? 0) + 5e3 && silent(p, c.type))) { off.add(h.id); continue; } const w = versionOf(c, h.v), m = get().write(p.id, merged(w.body ?? '', p, a), { channel: c.type === 'email' ? 'email' : 'sms', subject: w.subject ? merged(w.subject, p, a) : undefined, auto: c.name, ref: { kind: 'campaign', id: c.id } }); if (h.no && m) failed.add(m.id); }
   if (failed.size) set((x) => ({ messages: x.messages.map((m) => (failed.has(m.id) ? { ...m, status: 'failed' as const } : m)) }));
+  // whoever took himself off before his turn came gets nothing, so he doesn't count either
+  if (off.size) set((x) => ({ campaigns: x.campaigns.map((y) => (y.id === c.id && y.hits ? { ...y, hits: y.hits.filter((h) => !off.has(h.id)), audienceSize: Math.max(0, y.audienceSize - off.size) } : y)) }));
 }
 /** Somebody opens it, presses in it or takes himself off right now, on the letter that's open on the screen. */
 export function touch(get: Get, set: Put, id: ID, who: ID, what: 'open' | 'click' | 'off', on?: string): void {

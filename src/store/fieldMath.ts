@@ -40,7 +40,7 @@ export function breakdown(d: Pick<D, 'products'>, j: Job, rate = 0) {
 export const jobMinutes = (d: Pick<D, 'products'>, j: Job) => j.lines.reduce((t, l) => t + (l.kind === 'service' ? (l.minutes ?? d.products.find((p) => p.id === l.productId)?.minutes ?? 60) * l.qty : 0), 0) || 60;
 export const over = (v: Visit) => v.status === 'completed' || v.status === 'noshow' || v.status === 'cancelled' || v.status === 'invalid';
 /** More than the deposit from an online booking. */
-const billed = (d: Pick<D, 'invoices'>, j: Job) => j.invoiceIds.some((id) => d.invoices.some((v) => v.id === id && !v.voidAt && !v.depositOf && !/^Deposit, /.test(v.name ?? '')));
+const billed = (d: Pick<D, 'invoices'>, j: Job) => j.invoiceIds.some((id) => d.invoices.some((v) => v.id === id && !v.voidAt && !v.depositOf && !v.jobPart && !/^Deposit, /.test(v.name ?? '')));
 /** What stands in the lists of jobs: not what a site visit hangs on. */
 export const isJob = (j: Job) => !j.siteOf;
 /** Nobody types it: the system works it out from the visits and the bills. */

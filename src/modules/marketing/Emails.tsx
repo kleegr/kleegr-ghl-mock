@@ -7,7 +7,7 @@ import { isMade, newId } from '@/store/base';
 import { roll } from '@/data/rand';
 import { at as atMin, overRest, workday } from '@/data/hours';
 import { Avatar, Button } from '@/components/ui/primitives';
-import { cx, fullName } from '@/utils';
+import { cx } from '@/utils';
 import { useGo } from '@/components/shell/useGo';
 import { AREA, Box, day, dayTime, Dots, Drawer, Field, Find, INPUT, Pill, say, stamp, Table } from '../office/kit';
 import { counted, gotOf, share } from '@/store/mailing';
@@ -20,6 +20,7 @@ import { EmailSettings, MailCards, useMailList } from './more/EmailTools';
 import { Letter as Built, openRoom, startMail, useRoom, When } from './more/MailRoom';
 import { MailResults, useGrows } from './more/MailResults';
 import { kindRows } from './more/TemplateRoom';
+import { AiMail } from './more/AiMail';
 import { WhoGets } from './more/WhoGets';
 import { READY as DESIGNS } from '../build/kit';
 import { setMailKinds, useMailKinds, type MailKind } from './more/mailKinds';
@@ -38,7 +39,7 @@ export function Emails({ type, open, clear }: { type: 'email' | 'sms'; open?: ID
   const [tab, setTab_] = useState(() => (open && open !== 'new' ? 'list' as const : type === 'email' ? useRoom.getState().tab : 'stats' as const)), setTab = (t: typeof tab) => { setTab_(t); if (type === 'email') useRoom.setState({ tab: t }); }, [way, setWay] = useState<MailWay>('mail'), flows = useStore((s) => s.workflows), many = useManyMails(), [write, setWrite_] = useState<Start | null>(open === 'new' && type === 'sms' ? {} : null), begun = useRef(false), [look, setLook] = useState<ID | null>(open && open !== 'new' ? open : null);
   const [from_, setFrom_] = useState<'campaign' | 'ready' | 'import' | null>(null), kinds = useMailKinds((x) => x.list), tools = useMailList(l, type === 'email' ? 'campaigns' : 'texts', (x) => (type === 'sms' ? answered(x) : seen(x).open));
   /** A text is written right here. An email opens in its own room, as a draft from the first second. */
-  const setWrite = (x: Start | null) => { if (!x || type === 'sms') return setWrite_(x); const s = useStore.getState(); if (x.from) { const k = kindRows(x.from); startMail({ name: x.from.name, subject: k.subject, rows: k.rows, look: x.from.look, step: x.from.rows ? 'design' : 'send' }); } else if (x.words) { const m = mail(x.words, s.account, s.products); startMail({ name: x.words[0].toUpperCase() + x.words.slice(1), subject: m.subject, body: m.body, step: 'send' }); } else startMail(); };
+  const [ai, setAi] = useState(false), setWrite = (x: Start | null) => { if (!x || type === 'sms') return setWrite_(x); if (x.ai && !x.words) return setAi(true); const s = useStore.getState(); if (x.from) { const k = kindRows(x.from); startMail({ name: x.from.name, subject: k.subject, rows: k.rows, look: x.from.look, step: x.from.rows ? 'design' : 'send' }); } else if (x.words) { const m = mail(x.words, s.account, s.products); startMail({ name: x.words[0].toUpperCase() + x.words.slice(1), subject: m.subject, body: m.body, step: 'send' }); } else startMail(); };
   useEffect(() => { if (open !== 'new' || type !== 'email' || begun.current) return; begun.current = true; clear?.(); startMail(); }, []); useGrows(l); // eslint-disable-line react-hooks/exhaustive-deps
   if (write) return <Writer type={type} start={write} onClose={() => { setWrite(null); clear?.(); }} done={() => { setWrite(null); setTab('list'); clear?.(); }} />;
   const c = l.find((x) => x.id === look), state = (x: Campaign) => (x.status === 'sent' ? (counted(x, useStore.getState()).waits ? <Pill tone={x.paused ? 'orange' : 'blue'}>{x.paused ? 'Paused' : 'Sending'}</Pill> : <Pill tone="green">Sent</Pill>) : x.status === 'scheduled' ? <Pill tone="blue">{x.sendAt ? dayTime(x.sendAt) : 'Planned'}</Pill> : <Pill>Draft</Pill>);
@@ -53,7 +54,7 @@ export function Emails({ type, open, clear }: { type: 'email' | 'sms'; open?: ID
       {from_ && <NewTemplate way={from_} campaigns={l} onClose={() => setFrom_(null)} write={(x) => { setFrom_(null); setWrite(x); }} />}
       {tab === 'stats' && <Numbers l={l} type={type} />}
       {tab === 'settings' && <EmailSettings />}
-      {tab === 'list' && (type === 'sms' ? <>{heading('All texts')}{list}</> : <Kinds at={way} set={setWay}>{way === 'row' ? <Sequences /> : way === 'mail' ? <>{heading('All campaigns')}{l.length ? list : <NoMail title="No email campaigns yet" line="Create one-time emails to announce updates, share newsletters, or run promotions. Track performance and resend to unopened contacts, all in one place."><Button onClick={() => setWrite({})}><Plus size={16} />Create campaign</Button></NoMail>}</> : <><h3 className="mb-4 text-15 font-semibold text-ink">All campaigns</h3><SentList rows={way === 'flow' ? flowMails(flows) : many} type={way === 'flow' ? 'Workflow' : 'Bulk action'} none={way === 'flow' ? <NoMail title="No workflow campaigns yet" line="An automation that writes an email shows up here, with what came of it."><Button onClick={() => go('/automations?tab=workflows')}>Open Workflows</Button></NoMail> : <NoMail title="No bulk action campaigns yet" line="Tick a few contacts in the list and send them an email together. It shows up here."><Button onClick={() => go('/contacts')}>Open Contacts</Button></NoMail>} /></>}</Kinds>)}
+      {ai && <AiMail onClose={() => setAi(false)} />}{tab === 'list' && (type === 'sms' ? <>{heading('All texts')}{list}</> : <Kinds at={way} set={setWay}>{way === 'row' ? <Sequences /> : way === 'mail' ? <>{heading('All campaigns')}{l.length ? list : <NoMail title="No email campaigns yet" line="Create one-time emails to announce updates, share newsletters, or run promotions. Track performance and resend to unopened contacts, all in one place."><Button onClick={() => setWrite({})}><Plus size={16} />Create campaign</Button></NoMail>}</> : <><h3 className="mb-4 text-15 font-semibold text-ink">All campaigns</h3><SentList rows={way === 'flow' ? flowMails(flows) : many} type={way === 'flow' ? 'Workflow' : 'Bulk action'} none={way === 'flow' ? <NoMail title="No workflow campaigns yet" line="An automation that writes an email shows up here, with what came of it."><Button onClick={() => go('/automations?tab=workflows')}>Open Workflows</Button></NoMail> : <NoMail title="No bulk action campaigns yet" line="Tick a few contacts in the list and send them an email together. It shows up here."><Button onClick={() => go('/contacts')}>Open Contacts</Button></NoMail>} /></>}</Kinds>)}
       {tab === 'templates' && <Templates kinds={kinds} write={setWrite} fresh={setFrom_} email={type === 'email'} />}
       {c && <MailResults key={c.id} c={c} onClose={() => { setLook(null); clear?.(); }} again={setLook} room={(id) => { setLook(null); clear?.(); if (id.startsWith('Only:')) startMail({ to: id }); else openRoom(id); }} />}
     </div>

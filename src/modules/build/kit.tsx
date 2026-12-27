@@ -1,12 +1,11 @@
 /** What can be put in: the parts with their names and what each starts with. */
-import { AlignLeft, CalendarDays, ChevronsUpDown, Clock, Code2, CreditCard, FileText, Heading, HelpCircle, Image as ImageIcon, List, MapPin, Menu, Minus, MousePointerClick, PanelBottom, Percent, Share2, Shapes, ShoppingBag, Star, Text, Type, Video } from 'lucide-react';
+import { AlignLeft, CalendarDays, ChevronsUpDown, Clock, Code2, FileText, Heading, HelpCircle, Image as ImageIcon, List, MapPin, Menu, Minus, MousePointerClick, PanelBottom, Percent, Share2, Shapes, ShoppingBag, Star, Text, Type, Video } from 'lucide-react';
 import type { Bit, BitKind, MailLook, Row } from '@/data/bits';
 import { newRow } from '@/data/bits';
 import { newId } from '@/store/base';
 import type { StoreState } from '@/store/useStore';
 import { mail as writeMail } from '../office/write';
 
-void CreditCard;
 export const NAME: Record<BitKind, [string, typeof Type]> = { text: ['Text', Text], head: ['Headline', Heading], sub: ['Sub-Headline', Type], list: ['Bullet List', List], image: ['Image', ImageIcon], button: ['Button', MousePointerClick], line: ['Divider', Minus], space: ['Spacer', ChevronsUpDown], social: ['Social Icons', Share2], video: ['Video', Video], logo: ['Logo', Shapes], timer: ['Countdown Timer', Clock], product: ['Product', ShoppingBag], code: ['Custom Code', Code2], foot: ['Footer', PanelBottom], faq: ['FAQ', HelpCircle], progress: ['Progress Bar', Percent], form: ['Form', FileText], survey: ['Survey', AlignLeft], calendar: ['Calendar', CalendarDays], map: ['Map', MapPin], reviews: ['Reviews', Star], menu: ['Navigation Menu', Menu], part: ['Section', PanelBottom] };
 export const label = (b: Bit, mail?: boolean) => (mail && (b.kind === 'head' || b.kind === 'sub') ? 'Text' : b.kind === 'text' && !mail ? 'Paragraph' : NAME[b.kind][0]);
 export const MAIL_PARTS: BitKind[] = ['text', 'image', 'button', 'logo', 'line', 'space', 'social', 'video', 'product', 'timer', 'code', 'foot'];
@@ -29,7 +28,9 @@ export function made(kind: BitKind, s: StoreState, mail?: boolean): Bit {
   }
 }
 
-export const mailLook = (s: StoreState): MailLook => { const v = (id: string, u: string) => String(s.prefs.find((p) => p.id === id)?.value ?? u); return { bg: '#f2f4f7', paper: '#ffffff', font: v('mail.font', 'Arial'), width: 600, round: 10, link: s.account.color }; };
+/** The brand that holds now, for its letters: what he never touched stays as it is. */
+export const lettersOf = (s: Pick<StoreState, 'brands'>): { text?: string; heads?: string } => { const b = s.brands.find((x) => x.main) ?? s.brands[0]; return { text: b && b.text !== 'Inter' ? b.text : undefined, heads: b && b.heads !== b.text ? b.heads : undefined }; };
+export const mailLook = (s: StoreState): MailLook => { const v = (id: string, u: string) => String(s.prefs.find((p) => p.id === id)?.value ?? u), l = lettersOf(s); return { bg: '#f2f4f7', paper: '#ffffff', font: v('mail.font', l.text ?? 'Arial'), ...(l.heads ? { heads: l.heads } : {}), width: 600, round: 10, link: s.account.color }; };
 /** Plain words made into parts: the logo, the words, a button, the line under it. */
 export function rowsFrom(body: string, s: StoreState, o: { head?: string; picture?: string; button?: string; to?: string } = {}): Row[] {
   const size = Number(s.prefs.find((p) => p.id === 'mail.size')?.value ?? 15), text = body.trim(), cut = text.search(/\n\n(?=(thank|warm|best|kind|see you|your )\b|[^\n]{2,40}$)/i), up = cut > 0 ? text.slice(0, cut) : text, down = cut > 0 ? text.slice(cut).trim() : '';

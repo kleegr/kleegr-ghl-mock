@@ -1,5 +1,5 @@
 /** How the parts look: in an email, on a page, in a pop-up. The same view in the builder and at the customer. */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronDown, Facebook, Globe, Instagram, Linkedin, Music2, Play, Youtube } from 'lucide-react';
 import { merged, type Bit, type Known, type Row } from '@/data/bits';
 import { useStore } from '@/store/useStore';
@@ -9,7 +9,7 @@ import { cx } from '@/utils';
 import { onColor, usd } from '../office/kit';
 import { Shot } from './Shot';
 
-export interface Dress { mail?: boolean; color: string; ink: string; paper: string; font: string; link: string; dark?: boolean }
+export interface Dress { mail?: boolean; color: string; ink: string; paper: string; font: string; heads?: string; link: string; dark?: boolean }
 export interface Ctx { look: Dress; phone?: boolean; who?: Known; press?: (b: Bit) => void; /** Forms, calendars, reviews: a page knows how to show them. */ slot?: (b: Bit) => ReactNode; off?: () => void }
 export const SOCIAL: Record<string, [string, string, React.ElementType]> = { facebook: ['Facebook', '#1877f2', Facebook], instagram: ['Instagram', '#d62976', Instagram], linkedin: ['LinkedIn', '#0a66c2', Linkedin], youtube: ['YouTube', '#ff0000', Youtube], tiktok: ['TikTok', '#111111', Music2], website: ['Website', '#475467', Globe] };
 /** The size a kind has as long as he doesn't pick one. */
@@ -17,7 +17,7 @@ export const sizeOf = (b: Bit, mail?: boolean, phone?: boolean) => { const n = b
 export const padOf = (b: Bit) => b.pad ?? (b.kind === 'space' ? 0 : b.kind === 'line' ? 12 : 8);
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' };
 
-export const wordStyle = (b: Bit, c: Ctx): CSSProperties => ({ fontSize: sizeOf(b, c.look.mail, c.phone), lineHeight: b.kind === 'head' ? 1.18 : 1.55, fontWeight: (b.bold ?? b.kind === 'head') ? 700 : b.kind === 'sub' ? 500 : 400, fontStyle: b.italic ? 'italic' : undefined, textDecoration: b.under ? 'underline' : undefined, color: b.color ?? c.look.ink, textAlign: b.align ?? 'left', fontFamily: b.font ?? c.look.font, letterSpacing: b.space ? `${b.space}px` : undefined, background: b.bg, borderRadius: b.bg ? b.round ?? 6 : undefined, padding: b.bg ? '10px 14px' : undefined });
+export const wordStyle = (b: Bit, c: Ctx): CSSProperties => ({ fontSize: sizeOf(b, c.look.mail, c.phone), lineHeight: b.kind === 'head' ? 1.18 : 1.55, fontWeight: (b.bold ?? b.kind === 'head') ? 700 : b.kind === 'sub' ? 500 : 400, fontStyle: b.italic ? 'italic' : undefined, textDecoration: b.under ? 'underline' : undefined, color: b.color ?? c.look.ink, textAlign: b.align ?? 'left', fontFamily: b.font ?? (b.kind === 'head' ? c.look.heads : undefined) ?? c.look.font, letterSpacing: b.space ? `${b.space}px` : undefined, background: b.bg, borderRadius: b.bg ? b.round ?? 6 : undefined, padding: b.bg ? '10px 14px' : undefined });
 function Timer({ id, color, who }: { id?: string; color: string; who?: string }) { const t = useStore((s) => s.timers.find((x) => x.id === id) ?? s.timers[0]); return t ? <ClockOf t={t} who={who} small /> : <span style={{ color }}>00:00:00</span>; }
 function Faq({ b, c }: { b: Bit; c: Ctx }) { const [at, setAt] = useState(0); return <div className="divide-y" style={{ borderColor: '#eaecf0' }}>{(b.items ?? []).map((x, i) => <div key={i} className="py-3"><button type="button" aria-expanded={at === i} onClick={() => setAt(at === i ? -1 : i)} className="flex w-full items-center gap-3 text-left text-base font-semibold" style={{ color: b.color ?? c.look.ink }}><span className="flex-1">{x.q}</span><ChevronDown size={18} className={cx('shrink-0 transition-transform', at === i && 'rotate-180')} /></button>{at === i && <p className="mt-2 whitespace-pre-wrap text-[15px] leading-6 opacity-80" style={{ color: c.look.ink }}>{x.a}</p>}</div>)}</div>; }
 /** The line under every email: who it's from, and the way out. */
