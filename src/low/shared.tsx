@@ -60,6 +60,9 @@ export function useHears(v: ReturnType<typeof useVoice>): string {
   return on === 'why' ? note : on && up && !v.heard ? (came.current ? 'I\u2019m listening.' : 'one second.') : '';
 }
 export const begin = () => (idea === 5 ? him.press() : begins()), talks = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
+/** What he's just writing stays when the version changes under his fingers (main chat, Dec 27: a wish written right after pressing 3 was gone). Somebody new finds nothing of it. */
+const draft = { w: '', of: -1 };
+export const useDraft = (): [string, (w: string) => void] => { const [w, set] = useState(() => (draft.of === useStore.getState().visitor ? draft.w : '')); return [w, (x) => { draft.w = x; draft.of = useStore.getState().visitor; set(x); }]; };
 export const say = (words: string) => { if (idea === 5) { him.write(words); return; } const t = talk(); if (t) void t.type(words); };
 export const business = (key: string) => { openIndustry(key); void canvas.system('/'); };
 export const useTrade = (): string | undefined => useStore((s) => (s.plan === HOME_PLAN ? undefined : s.plan.kit));
