@@ -6,6 +6,7 @@ import { linesOf } from '@/modules/automations/words';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { senses, weighs } from '@/visit/senses';
+import { deepParts } from './fitsize';
 import { sizeOf, type Size } from './size';
 import type { Workflow } from '@/types';
 import type { Turn } from './mind';
@@ -24,11 +25,14 @@ const N: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', f
 const COUNT = `(\\d{1,4}|${Object.keys(N).join('|')})`, MEN = '(?:people|guys|men|workers|employees|agents|drivers|techs?|technicians|girls|women|ladies|teachers|nurses|doctors|lawyers|of us|in the office|on the road|brothers|partners)';
 const NOT = '(?!\\s*(?:-|hundred|thousand|dozen|or|%|dollars|years|months|days|hours|minutes|stores|locations|trucks|houses|homes|doors|units|apartments|buildings|calls|customers|clients|jobs|cars|o\'clock|am\\b|pm\\b))', SOFT = '(?:about |around |maybe |like |almost |over |only |just )?';
 const TEAM = [new RegExp(`\\b(?:we(?:'re| are)|there(?:'s| are))\\s+${SOFT}(?:a team of )?${COUNT}\\b${NOT}`, 'i'), new RegExp(`\\b${COUNT}\\s+(?:\\w+ )?${MEN}\\b`, 'i'), new RegExp(`^\\W*(?:(?:yes|yeah|so|like|maybe|about)[, ]+)*${COUNT}[.!]?$`, 'i')];
-const ALONE = /\b(?:just|only) me\b|\bby myself\b|\bon my own\b|\bi'?m alone\b|\bi do (?:it all|everything) (?:myself|alone)\b|\bone man\b/i;
+/** "Only me and my partner see the prices" isn't about how many they are. */
+const ALONE = /\b(?:just|only) me\b(?!\s+(?:and|sees?|knows?|has|gets|can|should)\b)|\bby myself\b|\bon my own\b|\bi'?m alone\b|\bi do (?:it all|everything) (?:myself|alone)\b|\bone man\b/i;
 const REACH: [string, RegExp][] = [['WhatsApp', /\bwhats ?app\b/i], ['calls', /\b(?:calls?|calling|phone|ring(?:s|ing)?)\b/i], ['texts', /\btexts?\b|\bsms\b/i], ['email', /\be-?mails?\b/i], ['walk in', /\bwalk[- ]?ins?\b|\bcome (?:in|into)\b|\bthe door\b/i], ['the website', /\bwebsite|online\b/i], ['Instagram or Facebook', /\binstagram|facebook\b/i]];
 /** An order or a question is no complaint: "show me who owes me" isn't his trouble. */
 const ASKS = /^\W*(?:(?:ok(?:ay)?|so|and|please|yes|yeah|now)[, ]+)*(?:show|open|let me|let's|go|can|could|does|do you|is there|what|how|which|where|who|text|send|call|put|add|make|book)\b|\?\s*$/i;
 const HURTS = /\b(?:nobody|no one|never|always|forgets?|forgot|miss(?:es|ed|ing)?|late|cancels?|lost|los(?:e|es|ing)|chas(?:e|ing)|headache|problem|trouble|mess|crazy|hard|worst|too (?:much|many|long)|does ?n[o']?t|do ?n[o']?t|can'?t|did ?n[o']?t|wait(?:s|ing)?|no idea|at night|all day|drives? me|nuts|hate|paper|by hand|myself|in my head|everywhere|spreadsheets?|excel|notebook|sticky)\b/i;
+/** "Excel and WhatsApp" says what he uses, it's no complaint. */
+const PROGRAMS = /^(?:excel|whats|app|whatsapp|quick|books|quickbooks|paper|and|or|a|on|in|with|google|sheets?|the|we|i|use|some|mostly|just|my|notebook|email|gmail|outlook|spreadsheets?)$/;
 const tidy = (t: string) => t.trim().replace(/\s+/g, ' ').replace(/^\W+/, '').replace(/^(?:(?:so|and|well|yeah|yes|listen|look|you know(?: what)?|the thing is|honestly|like)[, ]+)+/i, '').replace(/[\s.,;!]+$/, '');
 
 export function facts(turns: Turn[], name = ''): Facts {
@@ -37,13 +41,13 @@ export function facts(turns: Turn[], name = ''): Facts {
     const t = turns[i]; if (t.who !== 'he') continue; const before = [...turns.slice(0, i)].reverse().find((y) => y.who === 'you')?.text ?? '', reached = /\b(?:reach|contact|get (?:to|hold of) you|find you|come to you|customers (?:call|write)|write (?:to )?you)\b/i.test(before.slice(-200));
     if (ALONE.test(t.text)) out.team = 'just me'; else for (const [k, r] of TEAM.entries()) { const m = t.text.match(r); if (m && (k < 2 || /\b(?:team|how many|people|alone|just you|workers|guys)\b/i.test(before.slice(-160)))) { const n = m[1].toLowerCase(); out.team = N[n] ?? n; break; } }
     if (reached || /\b(?:customers?|clients?|people|they|everybody|tenants|patients|parents) (?:\w+ )?(?:call|text|write|e-?mail|whats ?app|message|walk|come)/i.test(t.text)) for (const [n, r] of REACH) if (r.test(t.text) && !out.reach.includes(n)) out.reach.push(n);
-    for (const s of t.text.split(/(?<=[.!?])\s+/)) { const w = tidy(s); if (w.split(' ').length < 3) continue; const asks = ASKS.test(s), f = senses(w) ?? (asks ? ((x) => (x && x[1] >= 3 ? { place: x[0] } : undefined))(weighs(w)[0]) : undefined); if (!f) continue; if (asks) { if (!out.asked.includes(f.place)) out.asked.push(f.place); } else if (HURTS.test(w) && !out.hurts.some((y) => y.place === f.place)) out.hurts.push({ place: f.place, words: w }); }
+    for (const s of t.text.split(/(?<=[.!?])\s+/)) { const w = tidy(s); if (w.split(' ').length < 3 || !w.toLowerCase().split(/[^a-z]+/).some((y) => y && !PROGRAMS.test(y))) continue; const asks = ASKS.test(s), f = senses(w) ?? (asks ? ((x) => (x && x[1] >= 3 ? { place: x[0] } : undefined))(weighs(w)[0]) : undefined); if (!f) continue; if (asks) { if (!out.asked.includes(f.place)) out.asked.push(f.place); } else if (HURTS.test(w) && !out.hurts.some((y) => y.place === f.place)) out.hurts.push({ place: f.place, words: w }); }
   }
   return out;
 }
 
 /** The same out of what the show knows (`c.knows` of a stop): what bothers him stands there sentence by sentence, with " / " between. */
-export const planFor = (knows: Record<string, string>): Part[] => { const x = nowIndustry(), hurts = (knows.hurts ?? '').split(' / ').map((w) => w.trim()).filter(Boolean); return plan({ trade: x?.key ?? '', label: x?.label ?? '', name: knows.name ?? '', team: /^(?:just me|only me|1|one)$/i.test(knows.team ?? '') ? 'just me' : knows.team ?? '', reach: (knows.reach ?? '').split(/,\s*/).filter(Boolean), hurts: hurts.flatMap((words) => { const f = senses(words); return f ? [{ place: f.place, words }] : []; }), asked: (knows.asked ?? '').split(/,\s*/).filter(Boolean), size: sizeOf(knows).sure ? sizeOf(knows).size : undefined }); };
+export const planFor = (knows: Record<string, string>): Part[] => { const x = nowIndustry(); if (x?.deep) { const l = deepParts(knows); if (l.length > 2) return l; } const hurts = (knows.hurts ?? '').split(' / ').map((w) => w.trim()).filter(Boolean); return plan({ trade: x?.key ?? '', label: x?.label ?? '', name: knows.name ?? '', team: /^(?:just me|only me|1|one)$/i.test(knows.team ?? '') ? 'just me' : knows.team ?? '', reach: (knows.reach ?? '').split(/,\s*/).filter(Boolean), hurts: hurts.flatMap((words) => { const f = senses(words); return f ? [{ place: f.place, words }] : []; }), asked: (knows.asked ?? '').split(/,\s*/).filter(Boolean), size: sizeOf(knows).sure ? sizeOf(knows).size : undefined }); };
 
 /** Which part answers which trouble, the first one first. */
 const ANSWERS: Record<string, Kind[]> = { night: ['agent', 'automation'], talk: ['agent', 'automation'], stand: ['pipeline'], forgot: ['automation'], tasks: ['automation', 'object'], price: ['automation', 'pipeline'], own: ['pipeline'], day: ['calendar'], sick: ['calendar'], owe: ['bill'], bill: ['bill'], week: ['bill'], paper: ['form'], people: ['object'], person: ['object'], steps: ['pipeline'], team: ['object'], helper: ['agent'], stars: ['automation'], site: ['form'], first: ['form'], today: ['calendar'], time: ['calendar'], program: ['object'], work: ['object'] };

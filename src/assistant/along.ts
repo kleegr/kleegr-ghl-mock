@@ -8,6 +8,7 @@
 import type { Ctx } from '@/director/types';
 import { him } from './him';
 import type { Kind, Part } from './plan';
+import { deepWhy } from './fitsize';
 import { whyOf } from './size';
 
 /** `first`: what comes and why. `names`: the pieces in their order. `means`: what it's worth to him. `joke`: only if it fits. */
@@ -31,7 +32,7 @@ const CALLED: Partial<Record<Kind, string>> = { agent: 'Your phone answers', bil
 export const calledOf = (p: Part) => CALLED[p.kind] ?? p.name;
 export function talkOfPlan(parts: Part[], knows: Record<string, string>): Talk {
   const n = parts.length, team = knows.team === 'just me' ? 'you do it all by yourself' : /^\d+$/.test(knows.team ?? '') ? `you're ${knows.team} people` : '', hurt = parts.find((p) => p.because);
-  const why = whyOf(knows); return { first: `Okay! ${[knows.name || (knows.does ? low(knows.does).replace(/^./, (x) => x.toUpperCase()) : ''), why ? '' : team].filter(Boolean).join(', and ') || 'Your business'}. ${why ? `${why} ` : ''}Here's what we're going to do: ${MANY[n] ?? n} parts, and they all hang together.${hurt ? ` You told me: "${hurt.because}". So that comes first.` : ''}`, names: parts.map(calledOf), means: 'And all of it ends up in one place. Hands off, just watch.', joke: 'Usually this takes a meeting. And then a second meeting, about the first one.' };
+  const why = deepWhy(knows) || whyOf(knows); return { first: `Okay! ${[knows.name || (knows.does ? low(knows.does).replace(/^./, (x) => x.toUpperCase()) : ''), why ? '' : team].filter(Boolean).join(', and ') || 'Your business'}. ${why ? `${why} ` : ''}Here's what we're going to do: ${MANY[n] ?? n} parts, and they all hang together.${hurt ? ` You told me: "${hurt.because}". So that comes first.` : ''}`, names: parts.map(calledOf), means: 'And all of it ends up in one place. Hands off, just watch.', joke: 'Usually this takes a meeting. And then a second meeting, about the first one.' };
 }
 /** Behind the last part. */
 export const talkOfEnd = (parts: Part[], knows: Record<string, string>): Talk => ({ first: `That's it! That's ${knows.name || 'your own Kleegr'}, and it's all one thing now.`, names: parts.map(calledOf), means: 'Everything knows everything: the call, the customer, the visit, the money.', joke: `${(MANY[parts.length] ?? String(parts.length)).replace(/^./, (x) => x.toUpperCase())} parts, and I didn't even stop for coffee.` });
