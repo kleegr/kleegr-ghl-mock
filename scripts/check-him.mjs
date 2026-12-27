@@ -174,6 +174,13 @@ if (on(19)) { // it talks the whole time while it builds, and each piece drops i
   // no voice: it stands there to be read, sentence after sentence, and the pieces come with it
   await l.close(); came.length = 0; const r0 = performance.now(); await D.play('build'); void r0; un(); D.leave(); D.fresh(); D.follows = true;
 }
+if (on(21)) { // without a voice, what main chat wrote while it played the page (Dec 27, 6:40 AM)
+  const x = await start({ sounds: {}, ok_: false }); x.l.refuse = ['device', 'device', 'device']; him.press(); await until(() => him.at.why === 'device', 5000); him.write('I run a construction company with 14 projects'); await until(() => !!x.kit(), 4000); await wait(600);
+  const rules = () => S().workflows.length, newest = (old) => S().workflows.find((y) => !old.has(y.id)), did = (n) => x.log.some((l) => JSON.stringify(l).includes(n));
+  for (const [w, is] of [['When a permit is about to run out in 30 days, text the project manager', /permit/i], ['No phone calls on Tuesdays', /Tuesday/]]) { const old = new Set(S().workflows.map((y) => y.id)); him.write(w); ok(`21 "${w}" is built, and it's no lesson`, await until(() => /There it is/.test(him.at.line) && !!newest(old), 9000) && is.test(JSON.stringify(newest(old))) && !did('show.how'), [him.at.line, JSON.stringify(newest(old) ?? '').slice(0, 300)]); await wait(300); }
+  const n0 = rules(), day = () => { const w = S().workflows.find((y) => /Tuesday/.test(JSON.stringify(y))); return JSON.stringify([w?.steps, w?.triggers]); };
+  him.write('Wednesday too, but my wife can always call'); ok('21 "Wednesday too, but my wife can always call": both parts go into the rule he just got', await until(() => /Wednesday/.test(day()) && /wife/i.test(day()) && /wife/i.test(him.at.line), 7000) && rules() === n0 && !did('show.how') && /wife/i.test(him.at.line), [him.at.line, day().slice(0, 500), rules() - n0]);
+}
 if (on(20)) { // what he writes counts just like what he says: "14 jobs, 25 people" is never asked again, and it stands there big
   const D = m.director; for (const voice of [true, false]) { const x = await start(); if (!voice) { x.l.refuse = ['voice', 'voice', 'voice', 'voice', 'voice', 'voice']; } D.fresh(); him.press(); await until(() => voice ? x.l.on : him.at.why === 'voice'); await wait(800);
     him.write('Construction company, ground up'); ok(`20 written, voice ${voice}: it's his business`, await until(() => x.kit() === 'construction', 6000), x.kit()); await wait(2500); him.write('14 jobs, 25 people'); await wait(3000);
