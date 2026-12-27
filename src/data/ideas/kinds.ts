@@ -17,7 +17,16 @@ D Only the money || money, late bills, estimates
 D Who does how much || team, deals won, appointments
 D Where they come from || where they come from, new customers, calls
 D What stands still || deals, late bills, messages that wait
-D For the office || calls, appointments, messages that wait, reviews`;
+D For the office || calls, appointments, messages that wait, reviews
+R Who owes me the longest?
+R What sells the most?
+R Who's waiting for an answer?
+R Who on my team did the most?
+R Who didn't hear from us in two months?
+R How much came in this month?
+R Where do my customers come from?
+R Who is my best customer?
+R What's stuck on the board?`;
 
 /** Everybody with a list of his own has these: they're made of nothing but his own words. */
 export const OWN = `
