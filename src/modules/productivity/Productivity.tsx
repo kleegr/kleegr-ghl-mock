@@ -5,6 +5,7 @@ import type { ID, Task } from '@/types';
 import { useStore } from '@/store/useStore';
 import { usePagePath } from '@/components/shell/useShell';
 import { useGo } from '@/components/shell/useGo';
+import { useAskAi } from '@/components/shell/askAi';
 import { useFocus } from '@/utils/useFocus';
 import { cx } from '@/utils';
 import { Line, Pop } from '../office/Pop';
@@ -18,7 +19,7 @@ const TABS = [{ id: 'overview', label: 'Overview', I: LayoutGrid }, { id: 'proje
 const VIEWS = [['board', Columns3, 'Board'], ['table', List, 'Table'], ['timeline', GanttChart, 'Timeline'], ['calendar', CalendarDays, 'Calendar']] as const;
 
 export function Productivity() {
-  const tasks = useStore((s) => s.tasks), projects = useStore((s) => s.projects), users = useStore((s) => s.users), contacts = useStore((s) => s.contacts), deals = useStore((s) => s.opportunities), unread = useStore((s) => s.notifications.filter((n) => !n.read).length), go = useGo();
+  const askAi = useAskAi(), tasks = useStore((s) => s.tasks), projects = useStore((s) => s.projects), users = useStore((s) => s.users), contacts = useStore((s) => s.contacts), deals = useStore((s) => s.opportunities), unread = useStore((s) => s.notifications.filter((n) => !n.read).length), go = useGo();
   const [tab, setTab_] = useState(() => usePrefs.getState().home), [make, setMake] = useState<false | 'new' | 'plans' | 'goal' | 'doc'>(false), [project, setProject] = useState<ID | null>(null), [task, setTask] = useState<ID | null>(null), [draft, setDraft] = useState<Draft | null>(null), [view, setView] = useState<(typeof VIEWS)[number][0]>('board'), [looking, setLooking] = useState(false), [find, setFind] = useState('');
   const [f, setF] = useState<{ status: string; priority: Task['priority'] | ''; who: string; due: 'late' | 'today' | 'week' | ''; contact: string; deal: string }>({ status: '', priority: '', who: '', due: '', contact: '', deal: '' });
   const setTab = (t: string) => { setTab_(t); setProject(null); };
@@ -40,7 +41,7 @@ export function Productivity() {
         <span data-tour="productivity.create-task" className="flex h-9 shrink-0 items-stretch overflow-hidden rounded-[10px] bg-[linear-gradient(135deg,#2563EB,#1E40AF)] text-white">
           <span data-tour="tasks.addButton" className="flex"><Pop label="New Task" width={270} className="flex items-center gap-1.5 px-3.5 text-[13.5px] font-semibold hover:bg-white/10" button={() => <><Plus size={15} />New Task</>}>{start}</Pop></span><Pop label="Create new" width={270} className="border-l border-white/25 px-2 hover:bg-white/10" button={() => <ChevronDown size={14} />}>{start}</Pop>
           <button type="button" data-tour="tasks.words" aria-label="Smart Create" title="Smart Create" onClick={() => setDraft({ words: true, projectId: project ?? undefined })} className="border-l border-white/25 px-2.5 hover:bg-white/10"><Sparkles size={15} /></button>
-          <button type="button" aria-label="Ask AI" title="Ask AI" onClick={() => (document.getElementById('kl-ai') ? window.dispatchEvent(new Event('ask-ai')) : go('/ask-ai'))} className="border-l border-white/25 px-2.5 hover:bg-white/10"><Mic size={15} /></button>
+          <button type="button" aria-label="Ask AI" title="Ask AI" onClick={askAi} className="border-l border-white/25 px-2.5 hover:bg-white/10"><Mic size={15} /></button>
         </span>
         <Pop label="More to do" width={210} className={icon} button={() => <MoreHorizontal size={17} />}>{(close) => <div className="py-1.5"><Line I={PieChart} title="Reports" run={() => { close(); setTab('reports'); }} /><Line I={Zap} title="Automations" run={() => { close(); setTab('automations'); }} /><Line I={Gear} title="Settings" run={() => { close(); setTab('settings'); }} /></div>}</Pop>
       </header>

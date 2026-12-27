@@ -18,6 +18,7 @@ import { Deal, Joined } from '@/components/shell/icons';
 import { Stars } from '@/components/shell/TopBar';
 import { Modal } from '@/components/ui/Modal';
 import { useGo } from '@/components/shell/useGo';
+import { useAskAi } from '@/components/shell/askAi';
 import { cx, fullName, moneyCents } from '@/utils';
 import { clock, dayYear } from '@/components/talk/channels';
 import { ContactDetails } from './ContactDetails';
@@ -43,10 +44,10 @@ const SIGNS: { key: RailKey; label: string; icon: LucideIcon }[] = [
 const KEYS: [what: string, press: string[]][] = [['Search everywhere', ['Ctrl', 'K']], ['Send the message', ['Enter']], ['New line in the message', ['Shift', 'Enter']], ['Close what is open', ['Esc']]];
 
 export function ContactRail({ active, onPick, withContact }: { active: RailKey | null; onPick: (key: RailKey | null) => void; withContact?: boolean }) {
-  const view = useView(), go = useGo(), [keys, setKeys] = useState(false), sign = 'grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink hover:bg-surface/70';
+  const view = useView(), go = useGo(), askAi = useAskAi(), [keys, setKeys] = useState(false), sign = 'grid h-9 w-9 shrink-0 place-items-center rounded-lg text-ink hover:bg-surface/70';
   return (
     <nav aria-label="About this contact" className="flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto py-3">
-      <button title="Ask AI" aria-label="Ask AI about this contact" onClick={() => { if (document.getElementById('kl-ai')) window.dispatchEvent(new Event('ask-ai')); else go('/ask-ai'); }} className={sign}><Stars size={20} /></button>
+      <button title="Ask AI" aria-label="Ask AI about this contact" onClick={askAi} className={sign}><Stars size={20} /></button>
       {arranged(SIGNS.filter((x) => withContact || x.key !== 'contact'), (x) => (x.key === 'contact' ? '' : x.key), view).map(({ key, label, icon: Icon }) => (
         <button key={key} title={label} aria-label={label} aria-pressed={active === key} onClick={() => onPick(active === key ? null : key)} className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-lg', active === key ? 'bg-surface text-brand-link shadow-xs' : 'text-ink hover:bg-surface/70')}><Icon size={20} strokeWidth={1.7} /></button>
       ))}
