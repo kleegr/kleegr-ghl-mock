@@ -2,7 +2,7 @@
 .hm{--g:14px;--r:16px;min-height:100%;height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:var(--g);padding:20px 20px 22px;background:#fff;color:#101426;font-size:16px;line-height:1.3;letter-spacing:-.01em}
 .hm button{text-align:left;color:inherit;font:inherit;letter-spacing:inherit}
 .hm-top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:2px 2px 0}.hm-top h1{font-size:29px;line-height:1.12;font-weight:650;letter-spacing:-.03em}.hm-top span{font-size:16px;color:#667085;white-space:nowrap}
-.hm-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--g)}
+.hm-main{flex:1 0 auto;display:flex;flex-direction:column;gap:var(--g)}
 .hm-box h2{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;letter-spacing:-.02em;margin-bottom:10px}.hm-box h2>i{margin-left:auto;font-style:normal;font-size:15px;font-weight:500;color:#667085}
 .hm-pill{display:inline-flex;align-items:center;min-height:26px;padding:3px 10px;border-radius:99px;font-size:14px;line-height:1.15;font-weight:550;background:rgb(var(--brand-soft));color:rgb(var(--brand))}
 .hm [data-tone=good]{--t:#067647;--s:#e7f8ef;--l:#17a368}.hm [data-tone=bad]{--t:#b42318;--s:#feeceb;--l:#e5483b}.hm [data-tone=warn]{--t:#93370d;--s:#fff3d6;--l:#eda320}.hm [data-tone=blue]{--t:rgb(var(--brand));--s:rgb(var(--brand-soft));--l:rgb(var(--brand))}.hm [data-tone=quiet]{--t:#475467;--s:#f1f3f6;--l:#c9d0da}
@@ -62,3 +62,6 @@ html.kl-small [data-tour="dashboard.page"].hm section[data-widget]{height:auto}
 /* the small one has no second line over its pages: where he is stands in the menu */html.kl-small [data-shell]>[data-menu]~div>[data-tour=topbar]{display:none}html.kl-small [data-shell]>[data-menu]:not([data-menu=top])~div>main{border-radius:0;border-top:0;margin-left:0}
 /* from Kleegr to his own (Turn.tsx) */
 .hm-turn{position:absolute;inset:0;z-index:60;overflow:hidden}.hm-turn>i{position:absolute;width:120px;height:120px;border-radius:50%;will-change:transform}.hm-turn>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:0 48px;text-align:center;color:#fff}.hm-turn b{display:grid;place-items:center;width:132px;height:132px;border-radius:36px;background:#fff;font-size:56px;font-weight:650;letter-spacing:-.02em}.hm-turn span{font-size:54px;line-height:1.06;font-weight:650;letter-spacing:-.04em;text-wrap:balance}
+/* on a glass that lies it's wider than high */
+.hm{container:hm/inline-size}
+@container hm (min-width:1000px){.hm-main:has(>.hm-map){flex-direction:row}.hm-map{flex:1.35 1 0}.hm-men{flex:1.1 1 0;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-content:start}.hm-men section:nth-child(n+4){display:none}.hm-homes{grid-template-columns:repeat(3,minmax(0,1fr))}.hm-homes section:first-child{grid-column:span 2}.hm-grid{grid-auto-rows:minmax(42px,1fr)}.hm-hours .hm-head>i{width:34px;height:34px;font-size:16px}.hm-sales{flex-basis:240px;min-height:240px}.hm-duo{flex-basis:auto}.hm-seats>button,.hm-due>button,.hm-talks>button{flex-basis:62px}}
