@@ -1,79 +1,107 @@
 {
  "stands": {
-  "src": "stands-0269e49f67.mp4",
-  "matte": "right",
-  "man": {
-   "top": 0.0537,
-   "chin": 0.2114,
-   "x": 0.4919,
-   "foot": 0.9574,
-   "cut": 0.5056
-  },
-  "ends": {
-   "top": 0.0537,
-   "chin": 0.2114,
-   "x": 0.4919,
-   "foot": 0.9574,
-   "cut": 0.5056
-  },
-  "long": 5920,
-  "high": 1080,
-  "kind": "stands",
-  "standin": true,
-  "mouth": {
-   "face": "stands-0269e49f67.face.json",
-   "pics": "two-b41365e8.webp",
-   "k": 0.88525
-  }
- },
- "looks": {
-  "src": "looks-35933f346e.mp4",
-  "matte": "right",
-  "man": {
-   "top": 0.0537,
-   "chin": 0.2114,
-   "x": 0.4919,
-   "foot": 0.9574,
-   "cut": 0.5056
-  },
-  "ends": {
-   "top": 0.0537,
-   "chin": 0.2114,
-   "x": 0.4919,
-   "foot": 0.9574,
-   "cut": 0.5056
-  },
-  "long": 14720,
-  "high": 1080,
-  "kind": "looks",
-  "standin": true,
-  "mouth": {
-   "face": "looks-35933f346e.face.json",
-   "pics": "two-b41365e8.webp",
-   "k": 0.88525
-  }
- },
- "take a picture": {
-  "src": "take-a-picture-b4f1c01a5f.mp4",
+  "src": "stands-66109e3bfc.mp4",
   "matte": "right",
   "man": {
    "top": 0.0528,
    "chin": 0.2116,
-   "x": 0.5052,
+   "x": 0.5032,
+   "foot": 0.963,
+   "cut": 0.5079
+  },
+  "ends": {
+   "top": 0.0528,
+   "chin": 0.2116,
+   "x": 0.5032,
+   "foot": 0.963,
+   "cut": 0.5079
+  },
+  "long": 5440,
+  "high": 1080,
+  "kind": "stands",
+  "standin": true,
+  "also": "looks",
+  "mouth": {
+   "face": "stands-66109e3bfc.face.json",
+   "pics": "wave-58a5e126.webp",
+   "k": 0.80357
+  }
+ },
+ "listen": {
+  "src": "listen-7b5560c8d1.mp4",
+  "matte": "right",
+  "man": {
+   "top": 0.0528,
+   "chin": 0.2116,
+   "x": 0.5039,
+   "foot": 0.963,
+   "cut": 0.5079
+  },
+  "ends": {
+   "top": 0.05,
+   "chin": 0.2135,
+   "x": 0.482,
+   "foot": 0.987,
+   "cut": 0.5185
+  },
+  "long": 6040,
+  "high": 1080,
+  "kind": "listens"
+ },
+ "wave": {
+  "src": "wave-21c88fca35.mp4",
+  "matte": "right",
+  "man": {
+   "top": 0.0528,
+   "chin": 0.2116,
+   "x": 0.503,
    "foot": 0.963,
    "cut": 0.5079
   },
   "ends": {
    "top": 0.0519,
    "chin": 0.2108,
-   "x": 0.5019,
+   "x": 0.5007,
    "foot": 0.963,
    "cut": 0.5074
   },
   "long": 6040,
   "high": 1080,
   "kind": "move",
-  "when": "he takes out his phone, takes a picture of them and gives a thumbs up; 6 seconds",
-  "flash": 3.1
+  "when": "he waves at them and calls them over; when somebody comes or goes; 6 seconds",
+  "also": "waves",
+  "mouth": {
+   "face": "wave-21c88fca35.face.json",
+   "pics": "wave-58a5e126.webp",
+   "k": 0.80357
+  }
+ },
+ "take a picture": {
+  "src": "take-a-picture-036bf0fe58.mp4",
+  "matte": "right",
+  "man": {
+   "top": 0.0528,
+   "chin": 0.2116,
+   "x": 0.5035,
+   "foot": 0.963,
+   "cut": 0.5079
+  },
+  "ends": {
+   "top": 0.0519,
+   "chin": 0.2108,
+   "x": 0.5011,
+   "foot": 0.963,
+   "cut": 0.5074
+  },
+  "long": 6040,
+  "high": 1080,
+  "kind": "move",
+  "own": true,
+  "flash": 3.1,
+  "mouth": {
+   "face": "take-a-picture-036bf0fe58.face.json",
+   "pics": "phone-f53fab7f.webp",
+   "k": 0.80357
+  }
  }
 }
