@@ -1,11 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Archive, ArchiveRestore, CheckCircle2, Copy, FilePlus2, History, LayoutTemplate, LibraryBig, FileText, Link2, Pencil, Send, Settings, Smartphone, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, CalendarX2, CheckCircle2, Copy, Download, FilePlus2, History, LayoutTemplate, LibraryBig, FileText, Link2, Pencil, Send, Settings, Smartphone, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button, Tabs } from '@/components/ui/primitives';
 import { useStore } from '@/store/useStore';
 import type { ID, Paper } from '@/types';
 import { cx } from '@/utils';
 import { cash, dayTime, nameOf, paperState } from '../lib/words';
+import { ExpiryWindow, savePaper } from './Expiry';
 import { STARTS } from '../lib/papers';
 import { useKept } from '../lib/useKept';
 import { archive, copyPaper, DeletePaper } from './PaperRecord';
@@ -17,7 +18,7 @@ const TABS: { id: Tab; label: string }[] = [{ id: 'draft', label: 'Draft' }, { i
 interface View { find: string; span: Span; tab: Tab; sort: Sort }
 
 export function PapersPage({ tabs, onPublic, onOpen, onNew, onEdit, onSend, onPhone, onSettings }: { /** Documents, Templates, Public Documents */ tabs?: ReactNode; onPublic: () => void; onSettings: () => void; onOpen: (id: ID) => void; onNew: (start?: string) => void; onEdit: (id: ID) => void; onSend: (id: ID) => void; onPhone: (id: ID) => void }) {
-  const papers = useStore((s) => s.papers), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<View>('papers', { find: '', span: { from: '', to: '' }, tab: 'waiting', sort: { key: 'changed', down: true } }), [gone, setGone] = useState<ID>(), [library, setLibrary] = useState(false), [story, setStory] = useState<ID>(), done = useStore((s) => s.paperDone);
+  const papers = useStore((s) => s.papers), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), [view, setView] = useKept<View>('papers', { find: '', span: { from: '', to: '' }, tab: 'waiting', sort: { key: 'changed', down: true } }), [gone, setGone] = useState<ID>(), [library, setLibrary] = useState(false), [story, setStory] = useState<ID>(), [ends, setEnds] = useState<ID>(), done = useStore((s) => s.paperDone);
   const fit = useMemo(() => {
     const q = view.find.trim().toLowerCase(), name = (d: Paper) => nameOf(contacts, d.contactId), key: Record<string, (d: Paper) => string | number> = { title: (d) => d.title.toLowerCase(), customer: (d) => name(d).toLowerCase(), changed: (d) => d.updatedAt, value: (d) => d.value ?? 0 }, by = key[view.sort.key];
     return papers.filter((d) => (!q || `${d.title} ${name(d)}`.toLowerCase().includes(q)) && inside(d.updatedAt, view.span)).sort((a, b) => { const x = by(a), y = by(b); return (x < y ? -1 : x > y ? 1 : 0) * (view.sort.down ? -1 : 1); });
@@ -43,7 +44,7 @@ export function PapersPage({ tabs, onPublic, onOpen, onNew, onEdit, onSend, onPh
                 <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{dayTime(d.updatedAt)}</td>
                 <td className={cx(CELL, 'whitespace-nowrap font-medium text-good')}>{cash(d.value ?? 0)}</td>
                 <td className="pr-2 align-middle"><Dots label={`More for ${d.title}`} up={i > 5 && i > pages.shown.length - 5} items={[
-                  { label: 'Open', icon: FileText, onPress: () => onOpen(d.id) }, !d.signedAt && d.status !== 'archived' && { label: 'Edit', icon: Pencil, onPress: () => onEdit(d.id) }, !d.signedAt && d.status !== 'archived' && { label: d.status === 'draft' ? 'Send' : 'Send again', icon: Send, onPress: () => onSend(d.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => onPhone(d.id) }, { label: 'View History', icon: History, onPress: () => setStory(d.id) }, d.status !== 'completed' && d.status !== 'archived' && { label: 'Mark as Completed', icon: CheckCircle2, onPress: () => done(d.id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('paper', d.id) },
+                  { label: 'Open', icon: FileText, onPress: () => onOpen(d.id) }, !d.signedAt && d.status !== 'archived' && { label: 'Edit', icon: Pencil, onPress: () => onEdit(d.id) }, !d.signedAt && d.status !== 'archived' && { label: d.status === 'draft' ? 'Send' : 'Send again', icon: Send, onPress: () => onSend(d.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => onPhone(d.id) }, { label: 'View History', icon: History, onPress: () => setStory(d.id) }, { label: 'Download PDF', icon: Download, onPress: () => savePaper(d) }, !d.signedAt && d.status !== 'archived' && { label: d.until ? 'Change Expiry' : 'Add Expiry', icon: CalendarX2, onPress: () => setEnds(d.id) }, d.status !== 'completed' && d.status !== 'archived' && { label: 'Mark as Completed', icon: CheckCircle2, onPress: () => done(d.id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('paper', d.id) },
                   { label: 'Copy', icon: Copy, onPress: () => onOpen(copyPaper(d).id) }, { label: d.status === 'archived' ? 'Take out of the archive' : 'Archive', icon: d.status === 'archived' ? ArchiveRestore : Archive, onPress: () => archive(d) }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(d.id) },
                 ]} /></td>
               </tr>
@@ -52,6 +53,7 @@ export function PapersPage({ tabs, onPublic, onOpen, onNew, onEdit, onSend, onPh
         </Table>
         {pages.foot}
       </TableCard>
+      {ends && papers.some((d) => d.id === ends) && <ExpiryWindow paper={papers.find((d) => d.id === ends)!} onClose={() => setEnds(undefined)} />}
       {story && papers.some((d) => d.id === story) && <PaperHistory paper={papers.find((d) => d.id === story)!} onClose={() => setStory(undefined)} />}
       {library && <Library onPick={onNew} onClose={() => setLibrary(false)} />}
       {del && <DeletePaper paper={del} onNo={() => setGone(undefined)} onDone={() => setGone(undefined)} />}

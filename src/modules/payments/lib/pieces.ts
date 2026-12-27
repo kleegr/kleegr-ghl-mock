@@ -25,13 +25,17 @@ export function piecesOf(d: Pick<Paper, 'title' | 'body' | 'pieces'>): PaperPiec
   const parts = d.body.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean).map((x) => { const l = x.split('\n'); return l.length > 1 && l.every((y) => /^(•|-|\d+\.)\s/.test(y)) ? P('list', { text: l.map((y) => y.replace(/^(•|-|\d+\.)\s+/, '')).join('\n') }) : P('text', { text: x }); });
   return [P('image', { photo: 'logo' }), P('heading', { text: d.title || 'Untitled' }), ...(parts.length ? parts : [P('text', { text: '' })]), P('signature', { must: true })];
 }
-const plain = (x: PaperPiece) => x.kind === 'list' ? (x.text ?? '').split('\n').filter(Boolean).map((y, i) => `${i + 1}. ${y}`).join('\n') : x.kind === 'products' ? (x.items ?? []).map((q) => `${q.qty} x ${q.name}: ${(q.qty * q.unitPrice).toLocaleString('en-US', { style: 'currency', currency: 'USD' })}`).join('\n') : x.text ?? '';
+/** What counts of a product list: all of it but what he may choose and didn't. */
+export const chosen = (x: Pick<PaperPiece, 'items'>) => (x.items ?? []).filter((q) => !q.pick || q.picked);
+/** The lines for the bill. */
+export const linesOf = (l: PaperPiece[]) => l.flatMap((x) => (x.kind === 'products' ? chosen(x) : [])).map(({ pick: _p, picked: _d, ...q }) => q);
+const plain = (x: PaperPiece) => x.kind === 'list' ? (x.text ?? '').split('\n').filter(Boolean).map((y, i) => `${i + 1}. ${y}`).join('\n') : x.kind === 'products' ? chosen(x).map((q) => `${q.qty} x ${q.name}: ${(q.qty * q.unitPrice).toLocaleString('en-US', { style: 'currency', currency: 'USD' })}`).join('\n') : x.text ?? '';
 /** What the rest of Kleegr reads: only the words. The first heading is the title already. */
 export function wordsOf(l: PaperPiece[]) {
   const top = l.findIndex((y) => y.kind === 'heading');
   return l.filter((x, i) => ['text', 'list', 'products'].includes(x.kind) || (x.kind === 'heading' && i !== top)).map(plain).filter((x) => x.trim()).join('\n\n');
 }
-export const sumOf = (l: PaperPiece[]) => Math.round(l.flatMap((x) => (x.kind === 'products' ? x.items ?? [] : [])).reduce((n, q) => n + q.qty * q.unitPrice, 0) * 100) / 100;
+export const sumOf = (l: PaperPiece[]) => Math.round(l.flatMap((x) => (x.kind === 'products' ? chosen(x) : [])).reduce((n, q) => n + q.qty * q.unitPrice, 0) * 100) / 100;
 export const hasProducts = (l: PaperPiece[]) => l.some((x) => x.kind === 'products');
 /** Page by page. */
 export const pagesOf = (l: PaperPiece[]) => l.reduce<PaperPiece[][]>((a, x) => { if (x.kind === 'break') a.push([]); else a[a.length - 1].push(x); return a; }, [[]]);
@@ -57,7 +61,7 @@ export function answered(l: PaperPiece[], given: Record<ID, string> = {}, c?: Co
     if (x.kind === 'card') return 'Card ending 4242';
     return /phone|number|cell/i.test(w) ? c?.phone ?? '' : /mail/i.test(w) ? c?.email ?? '' : /name/i.test(w) ? name : '';
   };
-  return l.map((x) => (isField(x.kind) && x.kind !== 'signature' ? { ...x, answer: given[x.id] || known(x) || undefined } : x));
+  return l.map((x) => (x.kind === 'products' && x.items?.some((q) => q.pick) ? { ...x, items: x.items.map((q, i) => (q.pick && `${x.id}.${i}` in given ? { ...q, picked: !!given[`${x.id}.${i}`] } : q)) } : isField(x.kind) && x.kind !== 'signature' ? { ...x, answer: given[x.id] || known(x) || undefined } : x));
 }
 
 /** Blocks that are ready, with his own business in them. */

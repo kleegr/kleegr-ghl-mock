@@ -5,9 +5,10 @@
  */
 import { invoiceState } from '@/modules/payments/lib/words';
 import { dueOf, takings } from '@/store/money';
+import { cardOnFile } from '@/store/payplan';
 import { num } from '@/assistant/num';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowDownUp, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Keyboard, PenLine, Plus, RefreshCw, Search, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CircleDollarSign, CreditCard, CircleUserRound, ClipboardCheck, FileText, Keyboard, PenLine, Plus, RefreshCw, Search, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { minutesOf } from '@/store/calendars';
@@ -56,6 +57,11 @@ export function ContactRail({ active, onPick, withContact }: { active: RailKey |
 }
 
 const CARD = 'rounded border border-line bg-surface p-3';
+/** The card that's kept for the next bill: put there by the office, or since he paid with it. */
+function CardLine({ contact, onDone }: { contact: Contact; onDone: (words: string) => void }) {
+  const file = useStore((s) => cardOnFile(s, contact.id)?.last), s = useStore.getState();
+  return <div data-tour="contact.card" className={cx(CARD, 'flex items-center gap-2.5 text-sm text-ink-strong')}><CreditCard size={17} className="shrink-0 text-ink-gray" />{file ? <><span className="min-w-0 flex-1">Card on file, ending in {file}</span><Button size="xs" variant="secondary" onClick={() => { s.updateContact(contact.id, { card: 'none' }); onDone('Card removed'); }}>Remove</Button></> : <><span className="min-w-0 flex-1 text-ink-gray">No card on file</span><Button size="xs" variant="secondary" onClick={() => { s.updateContact(contact.id, { card: 'kept' }); onDone('Card kept, ending in 4242'); }}>Add Card on File</Button></>}</div>;
+}
 const TONE: Record<string, string> = { won: 'text-good', paid: 'text-good', completed: 'text-good', confirmed: 'text-good', resolved: 'text-good', showed: 'text-good', lost: 'text-bad', overdue: 'text-bad', cancelled: 'text-bad', no_show: 'text-bad' };
 const Said = ({ word }: { word: string }) => <span className={cx('capitalize', TONE[word] ?? 'text-ink-strong')}>{word.replace('_', ' ')}</span>;
 
@@ -145,6 +151,7 @@ function Panel({ contact, active, label, onClose, wide }: { contact: Contact; ac
       {bar && !adding && <button onClick={() => setAdding(true)} className="mx-4 mt-3 flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#eff4ff] text-sm font-medium text-brand-link hover:bg-brand-soft"><Plus size={16} />{active === 'notes' ? 'Add note' : 'Add task'}</button>}
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
         {adding && <div className={CARD}>{form}</div>}
+        {active === 'payments' && !adding && <CardLine contact={contact} onDone={saved} />}
         {turned ? [...rows].reverse() : rows}
         {rows.length === 0 && !adding && (() => { const [Icon, title, line, button] = NOTHING[active]!; return <div className="mx-auto max-w-[330px] px-2 py-10 text-center"><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-[#eff4ff] text-brand"><Icon size={20} /></span><p className="mt-3 text-sm font-medium text-ink">{q ? 'Nothing found' : title}</p><p className="mt-1 text-13 text-ink-gray">{q ? 'Your search does not match anything. Clear it or add a new one.' : line}</p>{!q && !bar && <Button size="sm" className="mt-4" onClick={() => setAdding(true)}><Plus size={15} />{button}</Button>}</div>; })()}
       </div>

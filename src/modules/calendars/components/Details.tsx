@@ -76,7 +76,7 @@ export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit
                 {!a.blocked && <Own on="appointments" id={a.id} side mine />}
               </div>
             ) : contact && <div className="min-h-0 flex-1">{part === 'talk' ? <TalkPane contact={contact} page noName /> : <RailPanel contact={contact} active={part as RailKey} />}</div>}
-            {!a.blocked && part !== 'talk' && <footer className="flex h-[74px] shrink-0 items-center gap-3 border-t border-line px-6 text-sm font-medium text-ink-strong">Status :<StatusPick value={a.status} onPick={(status) => (status === 'cancelled' && a.series ? setEnding('cancel') : s.updateAppointment(a.id, { status }))} /></footer>}
+            {!a.blocked && part !== 'talk' && <footer className="flex h-[74px] shrink-0 items-center gap-3 border-t border-line px-6 text-sm font-medium text-ink-strong">Status :<StatusPick value={a.status} label={a.label} onPick={(status, label) => (status === 'cancelled' && a.series ? setEnding('cancel') : s.updateAppointment(a.id, { status, label }))} /></footer>}
           </div>
           <nav aria-label="About this appointment" className="flex w-[50px] shrink-0 flex-col items-center gap-3 border-l border-line pt-1">{SIGNS.filter(([k]) => contact || k === 'info').map(([k, label, Icon]) => <button key={k} title={label} aria-label={label} aria-pressed={part === k} onClick={() => setPart(k)} className={cx('-ml-px grid h-10 w-full place-items-center border-l-2', part === k ? 'border-brand text-brand' : 'border-transparent text-ink-gray hover:text-ink')}><Icon size={22} strokeWidth={1.6} /></button>)}</nav>
         </div>

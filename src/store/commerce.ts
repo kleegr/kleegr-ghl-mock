@@ -10,7 +10,7 @@ type Item = NewInvoice['items'][number];
 /** How it gets to the customer: picked up ('pickup', or 'pickup:<place>' where there are several), or one of the shipping prices by its id. */
 export type Way = 'pickup' | ID;
 export const isPickup = (w?: Way) => !!w && /^pickup(:|$)/.test(w);
-export interface NewOrder { contactId: ID; items: Item[]; from: OrderFrom; name?: string; link?: ID; recurring?: Invoice['recurring']; /** A coupon's code. */ code?: string; /** A gift card's code: it pays first, the card pays the rest. */ gift?: string; way?: Way; /** Where it goes, for the tax there. */ state?: string }
+export interface NewOrder { contactId: ID; items: Item[]; from: OrderFrom; name?: string; link?: ID; recurring?: Invoice['recurring']; repeat?: Invoice['repeat']; /** A coupon's code. */ code?: string; /** A gift card's code: it pays first, the card pays the rest. */ gift?: string; way?: Way; /** Where it goes, for the tax there. */ state?: string }
 
 export interface CommerceSlice extends DeepSlice {
   commerce: CommerceSettings;
@@ -35,7 +35,7 @@ export interface CommerceSlice extends DeepSlice {
   /** Somebody buys: the bill, with coupon, gift card and shipping, paid right away. */
   placeOrder: (x: NewOrder) => Invoice;
   /** It went out, or it's ready to be picked up. The customer hears about it, unless words is null. */
-  finishOrder: (id: ID, words?: string | null) => void;
+  finishOrder: (id: ID, words?: string | null, o?: { track?: string; carrier?: string }) => void;
   remindCheckout: (id: ID, o?: { words?: string; channel?: SendBy; coupon?: ID }) => void;
   /** The customer comes back to the cart and buys it. */
   finishCheckout: (id: ID, o?: Pick<NewOrder, 'code' | 'gift' | 'way'>) => Invoice | undefined;
@@ -72,6 +72,8 @@ export const priceSeen = (c: CommerceSettings, price: number, state?: string) =>
 /** 8.375, "Sales tax" and what they're counted on make "Sales tax, 8.375%". */
 export const taxWords = (t?: Invoice['taxed']) => (t ? `${t.name}, ${t.rate}%` : 'Tax');
 export const chargeOf = (c: CommerceSettings['charges'][number], sum: number) => (c.percent ? cents((sum * c.amount) / 100) : c.amount);
+/** The processing charge on what's paid by card right now. */
+export const cardFeeOf = (c: CommerceSettings, where: 'invoice' | 'link' | 'store', amount: number) => (c.processing?.on && c.processing.where.includes(where) && amount > 0 ? cents((amount * c.processing.percent) / 100) : 0);
 export const shipPrice = (r: CommerceSettings['shipping']['rates'][number], sum: number) => (r.freeFrom && sum >= r.freeFrom ? 0 : r.price);
 /** The sum "free from" is held against: with the tax in it, when he wants it so. */
 export const shipBase = (c: CommerceSettings, sum: number) => (c.shipping.taxIn ? cents(sum + taxOf(sum, taxNow(c))) : sum);
@@ -88,9 +90,9 @@ export const readyWords = (name: string, v: Invoice, c: CommerceSettings, a: Pic
 /** The line for bringing it: no coupon counts on it. */
 export const SHIP = /^Shipping, /;
 /** What a purchase comes to before it's made, counted the same way as the bill that comes out of it. */
-export function quote(s: { commerce: CommerceSettings; coupons: Coupon[]; giftCards: GiftCard[]; invoices: Invoice[]; products?: Product[] }, items: Item[], o: Pick<NewOrder, 'code' | 'gift' | 'way' | 'state'> & { contactId?: ID }) {
+export function quote(s: { commerce: CommerceSettings; coupons: Coupon[]; giftCards: GiftCard[]; invoices: Invoice[]; products?: Product[] }, items: Item[], o: Pick<NewOrder, 'code' | 'gift' | 'way' | 'state'> & { contactId?: ID; /** Where he buys it, for the processing charge there. */ where?: 'link' | 'store' }) {
   const c = s.commerce, sum = cents(items.reduce((t, l) => t + (l.qty ?? 1) * l.unitPrice, 0)), rate = c.shipping.rates.find((r) => r.id === o.way), ship = rate ? shipPrice(rate, shipBase(c, sum)) : 0, k = o.code ? readCode(s, o.code, items, o.contactId) : undefined, off = k && 'off' in k ? k.off : 0;
-  const tax = taxOf(taxBase([...items.map((l) => ({ qty: l.qty ?? 1, unitPrice: l.unitPrice, noTax: l.noTax ?? s.products?.find((p) => (l.productId ? p.id === l.productId : p.name === l.name))?.noTax })), ...(ship ? [{ qty: 1, unitPrice: ship }] : []), ...(off ? [{ qty: 1, unitPrice: -off }] : [])]), taxNow(c, o.state)), total = cents(sum + ship - off + tax), g = o.gift ? readCode(s, o.gift, items) : undefined, gift = g && 'left' in g ? Math.min(g.left, total) : 0; return { sum, ship, off, tax, total, gift, due: cents(total - gift) };
+  const tax = taxOf(taxBase([...items.map((l) => ({ qty: l.qty ?? 1, unitPrice: l.unitPrice, noTax: l.noTax ?? s.products?.find((p) => (l.productId ? p.id === l.productId : p.name === l.name))?.noTax })), ...(ship ? [{ qty: 1, unitPrice: ship }] : []), ...(off ? [{ qty: 1, unitPrice: -off }] : [])]), taxNow(c, o.state)), total = cents(sum + ship - off + tax), g = o.gift ? readCode(s, o.gift, items) : undefined, gift = g && 'left' in g ? Math.min(g.left, total) : 0; const fee = o.where ? cardFeeOf(c, o.where, cents(total - gift)) : 0; return { sum, ship, off, tax, total: cents(total + fee), gift, fee, due: cents(total - gift + fee) };
 }
 
 /* ── orders ── */
@@ -98,7 +100,7 @@ export function quote(s: { commerce: CommerceSettings; coupons: Coupon[]; giftCa
 const SHOP = 'Order from the shop';
 /** An order is a bill that came by itself: from the shop, over a payment link, or a gift card. */
 export const orderFrom = (v: Pick<Invoice, 'order' | 'link' | 'name'>): OrderFrom | undefined => v.order?.from ?? (v.link ? 'link' : v.name === SHOP ? 'shop' : undefined);
-export const ordersOf = (l: Invoice[]) => l.filter((v) => orderFrom(v));
+export const ordersOf = (l: Invoice[]) => l.filter((v) => orderFrom(v) && !(v.status === 'draft' && v.repeat?.from)); // what begins after free days is an order on the day it's paid
 export const cartSum = (x: { items: InvoiceLineItem[] }) => cents(x.items.reduce((t, l) => t + l.qty * l.unitPrice, 0));
 export const thingsIn = (l: { name: string; qty?: number }[]) => l.map((x) => ((x.qty ?? 1) > 1 ? `${x.qty} x ${x.name}` : x.name)).join(', ');
 const orderName = (l: Item[]) => (l.length > 1 ? `${l[0].name} and ${l.length - 1} more` : l[0]?.name ?? 'Order');
@@ -167,12 +169,12 @@ export const commerceSlice = (set: Set, get: Get): CommerceSlice => {
 
     placeOrder: (x) => {
       const c = get().commerce, sum = x.items.reduce((t, l) => t + (l.qty ?? 1) * l.unitPrice, 0), rate = x.way && !isPickup(x.way) ? c.shipping.rates.find((r) => r.id === x.way) : undefined, ship = rate && { name: `Shipping, ${rate.name}`, unitPrice: shipPrice(rate, shipBase(c, sum)) };
-      const v = get().addInvoice({ contactId: x.contactId, name: x.name ?? orderName(x.items), items: [...x.items, ...(ship ? [ship] : [])], status: 'sent', dueInDays: 0, link: x.link, recurring: x.recurring, ...(x.state && c.taxZones?.length ? { tax: taxNow(c, x.state) ?? null } : {}), order: { from: x.from, way: isPickup(x.way) ? 'pickup' : rate ? 'ship' : undefined, place: placeOf(c, x.way)?.name } });
-      if (x.code) get().takeCoupon(v.id, x.code); if (x.gift) get().payWithGift(x.gift, v.id); get().payInvoice(v.id, 'card'); const now = bill(v.id) ?? v;
+      const v = get().addInvoice({ contactId: x.contactId, name: x.name ?? orderName(x.items), items: [...x.items, ...(ship ? [ship] : [])], status: 'sent', dueInDays: 0, link: x.link, recurring: x.recurring, repeat: x.repeat, ...(x.state && c.taxZones?.length ? { tax: taxNow(c, x.state) ?? null } : {}), order: { from: x.from, way: isPickup(x.way) ? 'pickup' : rate ? 'ship' : undefined, place: placeOf(c, x.way)?.name } });
+      if (x.code) get().takeCoupon(v.id, x.code); if (x.gift) get().payWithGift(x.gift, v.id); { const b = bill(v.id); get().payInvoice(v.id, 'card', undefined, undefined, { fee: b ? cardFeeOf(c, x.from === 'link' ? 'link' : 'store', dueOf(b)) : 0 }); } const now = bill(v.id) ?? v;
       if (c.notify.thanks && may(x.contactId)) { const is = orderVars(get().contacts.find((y) => y.id === x.contactId), now, get()), own = hisWords(get(), 'thanks', is); get().write(x.contactId, own.words ?? `Hi ${is.first}, thank you! Your order is in: ${is.items}, ${is.amount}. We write you when it's ready.`, { auto: 'Order confirmation', ref: { kind: 'invoice', id: v.id } }); } return now;
     },
-    finishOrder: (id, words) => {
-      const v = bill(id); if (!v) return; const s = get(); set((x) => ({ invoices: replace(x.invoices, id, { order: { from: orderFrom(v) ?? 'shop', ...v.order, done: nowIso() } }) }));
+    finishOrder: (id, words, o) => {
+      const v = bill(id); if (!v) return; const s = get(); set((x) => ({ invoices: replace(x.invoices, id, { order: { from: orderFrom(v) ?? 'shop', ...v.order, ...(o?.track ? { track: o.track, carrier: o.carrier } : {}), done: nowIso() } }) }));
       if ((words || (words === undefined && s.commerce.notify.ready)) && may(v.contactId)) s.write(v.contactId, words ?? hisWords(s, 'ready', orderVars(s.contacts.find((y) => y.id === v.contactId), v, s)).words ?? readyWords(first(v.contactId), v, s.commerce, s.account), { ref: { kind: 'invoice', id } });
     },
     remindCheckout: (id, o) => { const x = get().checkouts.find((y) => y.id === id); if (!x || x.orderId || !may(x.contactId)) return; const c = o?.coupon ? get().coupons.find((y) => y.id === o.coupon) : undefined; set((s) => ({ checkouts: replace(s.checkouts, id, { reminders: [...x.reminders, nowIso()] }) })); const own = cartSays(get(), x, c); get().write(x.contactId, o?.words ?? own.words, { channel: o?.channel, subject: o?.channel === 'email' ? own.subject : undefined, ref: { kind: 'checkout', id } }); },
