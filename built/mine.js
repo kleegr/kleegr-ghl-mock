@@ -4,3 +4,6 @@ window.till=async(re,ms=40000)=>{const t=performance.now();while(performance.now
 window.fresh_=async()=>{klVisit1.ends();klVisitor.fresh();klVisitor.step('asks');await nap(400)};
 window.scene_=()=>document.querySelector('[data-shell]')?'':'' ;
 window.go_=async(w)=>{klVisit1.ends();klVisitor.fresh();klVisitor.step('asks');await nap(300);rec();await say_(w)};
+window.O_=async(d,s,m)=>{klVisit1.ends();klVisitor.fresh();klVisitor.step('asks');await nap(500);const l=klVisit1.plays_(d,s,m);klVisitor.step('builds');await nap(300);window.PL=l;return l};
+window.s_=async(i)=>klVisit1.shot(i);
+window.start_=async(sha,w,h)=>{};
