@@ -56,7 +56,10 @@ class Cast {
     if (rest > 1.6 && this.calm(false) !== l.kind) this.goes_();
   }
   /** Which calm clips fit now, the nearest thing to it when they aren't made yet. */
-  private calm(counts = true): Lists { const c = this.clips, m = this.mood; if (m === 'talks' && c.talks?.length) return 'talks'; if (m === 'listens' && c.listens?.length && (!counts || Math.random() < 0.7 || !c.stands?.length)) return 'listens'; return c.near?.length ? 'near' : c.stands?.length ? 'stands' : 'looks'; }
+  private calm(counts = true): Lists {
+    const c = this.clips, m = this.mood, again = (k: Lists) => counts && this.on?.kind === k && !!c.stands?.length && (c[k]!.length < 2 || Math.random() < 0.35); // one alone isn't played twice in a row, and between two gestures he also just stands there
+    if (m === 'talks' && c.talks?.length && !again('talks')) return 'talks'; if (m === 'listens' && c.listens?.length && !again('listens') && (!counts || this.on?.kind === 'stands' || Math.random() < 0.7)) return 'listens';
+    return c.near?.length ? 'near' : c.stands?.length ? 'stands' : 'looks'; }
   private pointed = 0;
   /** He points: at the one who stands there ('you'), or up at Kleegr ('up'). `side`: where, 0 the left edge of the glass, 1 the right. Not a second time while the arm is still there. */
   points(at: 'you' | 'up', side = 0.5): number {
