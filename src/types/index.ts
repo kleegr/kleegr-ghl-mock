@@ -502,6 +502,12 @@ export interface Campaign {
   batch?: number;
   /** Put away: not in the list any more, still there. */
   away?: boolean;
+  /** Built out of parts (data/bits.ts); `content.body` holds the same as plain words. */
+  rows?: import('@/data/bits').Row[]; look?: import('@/data/bits').MailLook;
+  /** An A/B test, and going out in portions (store/mailing.ts). */
+  test?: import('@/store/mailing').MailTest; pace?: import('@/store/mailing').Pace;
+  /** What became of it for everybody it went to. `paused`: the rest waits. `again`: this one was sent once more to who didn't open it. `of`: it is that second one. */
+  hits?: import('@/store/mailing').Hit[]; paused?: boolean; again?: ID; of?: ID; /** Answers go here. */ reply?: string;
 }
 
 export interface Task {
