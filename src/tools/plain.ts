@@ -43,7 +43,7 @@ function whom(rest: string, c: Ctx): [string, string] | undefined {
 /** His words as a message. Not when they're about the one who gets it ("tell him his kitchen is ready"), or only what it's about: that's for the brain to write. */
 export function letter(said: string, name?: string): string | undefined {
   const w = said.trim().replace(/^(?:that|saying|say)\s+/i, '').replace(/[.\s]+$/, ''); if (w.split(' ').length < 2 || /\b(?:he|she|they|him|his|hers?|their|them|himself|herself)\b/i.test(w) || /^(?:to|about|a|an|the|for|if|when|what|where|how|why|with|on|by|whatsapp|text|e-?mail|something|reminder|again|back|now)\b/i.test(w)) return undefined;
-  const t = /^(?:I|I['\u2019]\w+|[A-Z][a-z]+day)\b/.test(w) || /^[A-Z]{2}/.test(w) ? w : w[0].toLowerCase() + w.slice(1); return `Hi${name ? ` ${name}` : ''}, ${t.replace(/\bi\b(?=['\u2019 ])/g, 'I')}${/[?!]$/.test(t) ? '' : '.'}`;
+  const t = byName(w) || /^(?:I|I['\u2019]\w+|[A-Z][a-z]+day)\b/.test(w) || /^[A-Z]{2}/.test(w) ? w : w[0].toLowerCase() + w.slice(1); return `Hi${name ? ` ${name}` : ''}, ${t.replace(/\bi\b(?=['\u2019 ])/g, 'I')}${/[?!]$/.test(t) ? '' : '.'}`;
 }
 /** An amount and what it's for, in whatever order: "5 thousand for the deposit", "a deck, 20 thousand". */
 function sum(rest: string): { amount?: string; what?: string } {
@@ -186,3 +186,7 @@ function menu(said: string, c: Ctx): string | undefined {
   const w = low(said).replace(/\b(?:the|my|tab|page|button|part|section|menu|thing|things|stuff|from|out)\b/g, ' ').replace(/\s+/g, ' ').trim(); if (w.length < 3) return undefined; const l = PLACES.find(([r]) => r.test(w)); void c; void alike; return l?.[1];
 }
 const PLACES: [RegExp, string][] = [[/^(?:marketing|advertising)$/, 'Marketing'], [/^(?:reviews?|reputation)$/, 'Reputation'], [/^(?:calendars?)$/, 'Calendars'], [/^(?:opportunities|pipelines?|deals)$/, 'Opportunities'], [/^payments?$/, 'Payments'], [/^automations?$/, 'Automations'], [/^(?:sites?|web ?sites?)$/, 'Sites'], [/^(?:memberships?|courses)$/, 'Memberships'], [/^(?:media|media storage)$/, 'Media Storage'], [/^(?:reporting|reports)$/, 'Reporting'], [/^(?:conversations|inbox)$/, 'Conversations'], [/^(?:contacts)$/, 'Contacts'], [/^(?:dashboard)$/, 'Dashboard'], [/^(?:ai agents?|agents?)$/, 'AI Agents'], [/^(?:tickets?|help ?desk)$/, 'Tickets'], [/^whatsapp$/, 'WhatsApp']];
+
+const STARTS = /^(?:we|our|ours|the|an?|it|its|this|that|these|those|your|you|his|her|he|she|they|their|there|here|my|please|can|could|will|would|is|are|do|does|don'?t|if|when|what|where|who|how|why|not|no|yes|ok|okay|all|both|one|some|any|every\w*|some\w+|any\w+|nobody|nothing|today|tomorrow|tonight|thank|thanks|sorry|good|great|parts?|work|price|bill|invoice|estimate|order|job|delivery|payment|office|kitchen|car|house)\b/i;
+/** "Yossi is on the way": it begins with somebody's name, and a name stays big. */
+export const byName = (t: string): boolean => !STARTS.test(t) && /^\p{Lu}[\p{L}'-]+(?: \p{Lu}[\p{L}'-]+)? (?:and|is|isn't|was|will|can|can't|has|had|comes?|came|called|calls|said|says|needs?|wants?|lost|found|sent|sends|left|brings?|picks?|picked|told|goes|from)\b/u.test(t);
