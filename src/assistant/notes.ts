@@ -1,0 +1,43 @@
+/**
+ * What the one who talks learns about him, onto the page the three agents share (agents/index.ts; demo-system/ONE.md). Only his own words: what he didn't say stays empty, and nobody's business is guessed out of "I'm here by the show"
+ * (Chaim, Dec 27, 8:46 AM: that sentence became a door repair company).
+ * Twice, for each of his sentences: at once, what plain words say (how many people, how many projects), and a second later what the thinking part read out of the whole of it (server/deep, `notes`). The second one only adds.
+ */
+import { visitor, type Notes } from '@/agents';
+import { count, learnsSize } from './size';
+import { deep } from './server';
+
+/** Hello, can you hear me, what is this, what am I seeing here, I'm at the show, just looking: he told nothing about his business. */
+const NOTHING = /^\W*(?:(?:hi|hello|hey|yes|yeah|no|ok(?:ay)?|so|um+|uh+|well|good (?:morning|evening|afternoon)|shalom(?: aleichem)?|testing|test)[\s,.!?]*)*(?:(?:can|do|did) you hear(?: me)?.*|(?:what|who|how|where|why|when|can|could|is|are|does|do) .*|(?:i'?m|i am|we'?re|we are) (?:(?:just|only|still) )*(?:here|at (?:the|a|this|your)|by (?:the|a|this|your)|from|in (?:the|a|this) (?:show|hall|expo|booth|middle)|on (?:the|my|a)|with (?:my|the|him|her|them)|standing|visiting|walking|looking|trying|checking|pressing|testing|waiting|good|fine|okay)\b.*|(?:just |only )?(?:looking|testing|trying|checking)(?: around| it| it out)?)?\W*$/i;
+export const saysNothing = (w: string): boolean => NOTHING.test(w.replace(/[\u2019]/g, "'"));
+
+type Read = Partial<Omit<Notes, 'said' | 'trade'>>;
+const str = (v: unknown, n = 160): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : ''), list = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => str(x)).filter(Boolean).slice(0, 8) : []), num = (v: unknown): number | undefined => { const n = Number(v); return Number.isFinite(n) && n > 0 && n < 100_000 ? Math.round(n) : undefined; };
+/** What came back, only what's really a note. A number he never said isn't one, nor is a name. */
+export function cleanNotes(v: unknown, said: string): Read {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>, out: Read = {}, low = said.toLowerCase(), has = (w: string) => w.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2).some((x) => low.includes(x)), ws = low.match(/[a-z']+|\d[\d,]*/g) ?? [], spelled = (n: number) => ws.some((_, i) => [1, 2, 3].some((k) => Math.round(count(ws.slice(i, i + k).join(' '))) === n)), all = (w: string) => { const l = w.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 1); return !!l.length && l.every((x) => low.includes(x)); };
+  const does = str(o.does), name = str(o.name, 60); if (does && has(does) && !saysNothing(does)) out.does = does; if (name && all(name)) out.name = name;
+  const s = (o.size ?? {}) as Record<string, unknown>, size: Notes['size'] = {}; for (const k of ['people', 'jobs', 'places'] as const) { const n = num(s[k]); if (n && spelled(n)) size[k] = n; } if (Object.keys(size).length) out.size = size;
+  const people = (Array.isArray(o.people) ? o.people : []).map((p) => { const x = (p ?? {}) as Record<string, unknown>, many = num(x.many), nm = str(x.name, 40); return { role: str(x.role, 40), ...(nm && all(nm) ? { name: nm } : {}), ...(many && many > 1 ? { many } : {}) }; }).filter((p) => p.role).slice(0, 8); if (people.length) out.people = people;
+  for (const k of ['today', 'hurts', 'yes', 'no'] as const) { const l = list(o[k]).filter(has); if (l.length) out[k] = l; }
+  return out;
+}
+let last = '', stop: AbortController | null = null, timer: ReturnType<typeof setTimeout> | undefined;
+/** He said something. `trade`: the key of his business when it plainly stands in his words. `team`: how many they are, out of all he said so far (plan.ts). */
+export function noted(words: string, trade = '', team = '', log: (what: string, d?: unknown) => void = () => undefined): void {
+  const w = words.trim(); if (!w || w === last) return; last = w; const n = visitor.get().notes, was = n.said[n.said.length - 1];
+  if (was?.who === 'he' && w.startsWith(was.text)) was.text = w; else visitor.said('he', w); if (saysNothing(w)) return;
+  const s = learnsSize(w), size: Notes['size'] = {}; for (const [k, v] of [['people', team], ['jobs', s.jobs], ['places', s.places]] as const) { const x = v ? Math.round(count(String(v).toLowerCase())) : NaN; if (Number.isFinite(x) && x > 0 && x !== n.size[k]) size[k] = x; }
+  if (Object.keys(size).length || (trade && trade !== n.trade)) visitor.note({ ...(Object.keys(size).length ? { size } : {}), ...(trade && trade !== n.trade ? { trade, ...(n.does ? {} : { does: w.slice(0, 160) }) } : {}) });
+  clearTimeout(timer); timer = setTimeout(() => void reads(log), 450);
+}
+async function reads(log: (what: string, d?: unknown) => void): Promise<void> {
+  stop?.abort(); const my = (stop = new AbortController()), n = visitor.get().notes, said = n.said.filter((x) => x.who === 'he').map((x) => x.text).join(' ');
+  const r = await deep('notes', { known: { does: n.does, name: n.name, size: n.size, people: n.people, today: n.today, hurts: n.hurts, yes: n.yes, no: n.no }, talk: n.said.slice(-8) }, my.signal).catch(() => undefined); if (my.signal.aborted || !r) return;
+  const x = cleanNotes(r, said); if (!Object.keys(x).length) return; log('notes', x); visitor.note(x);
+}
+/** Somebody new. */ export const forgets = (): void => { last = ''; stop?.abort(); clearTimeout(timer); };
+/** What isn't known yet and is worth one short question, the most useful first. */
+export function open(n: Notes = visitor.get().notes): string[] {
+  const l: string[] = []; if (!n.does) return ['what he does']; if (!n.size.people && !n.people.length) l.push('how many people work with him'); if (!n.hurts.length) l.push('what bothers him the most'); if (!n.today.length) l.push('what he keeps it in today'); return l;
+}

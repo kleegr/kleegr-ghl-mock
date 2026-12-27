@@ -60,6 +60,7 @@ export function kind(s: S): Kind<Opportunity> {
   return {
     one: called(s, 1), many: called(s, 2), pool: [...open, ...rest], shown: shownOn(s), name: (o) => o.name, whose: (o) => o.contactId, size: (o) => o.monetaryValue, came: (o) => +new Date(o.createdAt),
     also: (o) => { const c = x.contact(o.contactId); return `${c ? `${fullName(c)} ${c.town ?? ''}` : ''} ${o.businessName ?? ''}`; },
+    row: (l) => { const at = new Map(stepsOf(boardOf(s)).map((y, i) => [y.id, i])), on = new Map(shownOn(s).map((o, i) => [o.id, i])), far = (o: Opportunity) => [at.get(o.stageId) ?? 99, on.get(o.id) ?? 9999]; return [...l].sort((p, q) => far(p)[0] - far(q)[0] || far(p)[1] - far(q)[1]); },
     hint: 'Say a name, a step, who has it, or an amount.',
     rule: (w) => {
       const bare = w.replace(/^(the|my) /, ''); if (bare.length > 3 && s.opportunities.some((o) => o.name.toLowerCase() === bare)) return undefined;

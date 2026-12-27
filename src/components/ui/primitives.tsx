@@ -273,7 +273,7 @@ const QUIET_WORDS = ['#32302c', '#5d1715', '#49290e', '#402c1b', '#1c3829', '#18
 const AVATAR_PALETTE = ['#b2ddff', '#ffd6ae', '#d0f8ab', '#a5f0fc', '#d1e0ff', '#fcceee', '#d9d6fe', '#fee4e2', '#d1fadf'];
 
 function avatarInitials(name?: string): string {
-  if (!name) return '?';
+  if (!name) return '?'; if (!/\p{L}/u.test(name)) return '#'; /* only a number so far */
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? '?';
   return ((parts[0][0] ?? '') + (parts[1][0] ?? '')).toUpperCase();

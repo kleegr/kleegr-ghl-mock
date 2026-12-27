@@ -5,14 +5,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUp, Square } from 'lucide-react';
+import { Code } from '@/frame/Code';
+import { Pen } from '@/frame/pen';
 import { byPress } from '@/frame/steady';
 import { light } from '@/light';
 import { useDraft } from '@/low/shared';
+import { LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 import { fits } from '../once';
 import type { Page as P } from '../page';
 import { Stage } from '../Stage';
-import { footOf } from './room';
+import { useVisitor, visitor } from '@/agents';
+import { parts, useVisit, visit } from '@/agents/visit';
+import { place } from '@/frame/parts';
+import { footOf, listHigh, ROW, rows } from './room';
 import './quiet.css';
 
 const YOURS = 'This is your Kleegr. Touch anything.';
@@ -36,9 +42,14 @@ function Write({ p }: { p: P }) {
   return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder="Or write what you want done" aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
 }
 
+/** "We can also do this" (Chaim, Dec 27, 9:02 AM): only after he told what he does. Yes, and it gets built; no, and it's gone. */
+function Also({ top, high, wide }: { top: number; high: number; wide: boolean }) {
+  const ideas = useVisitor((s) => s.ideas), n = ideas.length; useLayoutEffect(() => { if (wide) return; rows.n = n; place(); dispatchEvent(new Event('resize')); return () => { rows.n = 0; }; }, [n, wide]); if (!n) return null;
+  return <div className="q-also" style={wide ? undefined : { top, height: high }}><h2>We can also do this</h2>{ideas.map((x) => <div key={x.id} className="q-idea" style={{ height: ROW }}><p><b>{x.name}</b><span>{x.why}</span></p><button type="button" data-tour="also.no" {...byPress(() => visitor.answers(x.id, false))}>No</button><button type="button" data-yes="" data-tour="also.yes" {...byPress(() => visitor.answers(x.id, true))}>Yes</button></div>)}</div>;
+}
 export function Page({ p }: { p: P }) {
-  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, his = useHis(on || !!p.heard), said = useRead(p.line, !!p.ask), line = said || (his || p.signs ? '' : YOURS);
-  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('l6', 'q'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); return () => { off(); h.classList.remove('l6', 'q'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const { H, phone, wide, k, x } = p.room, f = footOf(H, phone), box = useRef<HTMLDivElement>(null), ball = useRef<HTMLSpanElement>(null), on = p.up || p.soon, his = useHis(on || !!p.heard), said = useRead(p.line, !!p.ask), step = useVisitor((s) => s.step), held = useVisitor((s) => s.held), ready = useVisitor((s) => s.step === 'talks' && s.pieces.some((x) => x.state === 'waits')), demo = useVisitor((s) => (s.step === 'demo' ? s.demo : null)), scene = useVisit((s) => s.scene), told = useVisit((s) => s.line), line = told || said || (his || p.signs || step !== 'plays' && step !== 'asks' ? '' : YOURS), go = held ? 'Go on' : ready ? 'Build mine' : '', Screens = parts.Screens, high = wide ? 0 : listHigh(phone);
+  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); return () => { off(); h.classList.remove('q'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { light.is(p.is); }, [p.is]);
   // its home is the round place in the button. Nobody there: act 0 has it
   useLayoutEffect(() => { const b = p.nobody ? { x: 540, y: H * (wide ? 0.42 : 0.4), r: wide ? 200 : 250 } : wide ? { x: 74 - x, y: H - 75, r: 40 } : { x: 28 + f.high / 2, y: f.bar + f.high / 2, r: f.high * 0.36 }, s = { x: (x + b.x) * k, y: b.y * k, r: b.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
@@ -50,7 +61,10 @@ export function Page({ p }: { p: P }) {
         <button type="button" className="q-talk" data-tour="who.talk" data-up={p.up || undefined} data-soon={p.soon || undefined} aria-pressed={on} onClick={p.begin}><span ref={ball} className="q-ball" /><span className="q-word">{p.up ? 'I\u2019m listening' : p.soon ? 'One second' : 'Talk to me'}</span>{p.up ? <><Beams p={p} /><i className="q-stop" aria-label="Stop"><Square aria-hidden /></i></> : null}</button>
         <Write p={p} />
       </div>
-      <div className="q-line" role="status">{line && <p key={line} data-yours={line === YOURS || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, p.ask ? 640 : 1024) }}>{line}</p>}{p.ask && p.ask.answers.length > 0 && <span className="q-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</span>}</div>
+      <div className="q-line" role="status">{line && <p key={line} data-yours={line === YOURS || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, p.ask || go ? 680 : 1024) }}>{line}</p>}{go && !p.ask && <span className="q-answers"><button type="button" data-yes="" data-tour="visit.go" {...byPress(() => (held ? visit.goes() : void visit.builds()))}>{go}</button></span>}{p.ask && p.ask.answers.length > 0 && <span className="q-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</span>}</div>
+      {!p.signs && <Also top={f.foot - high} high={high - 18} wide={wide} />}
+      {demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h }}><Screens demo={demo} scene={scene} room={{ w: 1080, h: p.room.kleegr.h, wide, phone }} /></div>}
+      {wide && <span className="q-win"><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
     </div></Stage>
   </>;
 }

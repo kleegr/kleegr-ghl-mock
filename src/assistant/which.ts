@@ -4,7 +4,7 @@
  */
 import { RANGE, range } from '@/tools/range';
 import { ahead, days } from '@/tools/which';
-import { at as standing, places } from '@/tools/nth';
+import { at as standing, parts, places, spot } from '@/tools/nth';
 import { num } from './num';
 import { single } from './mean';
 import { meantAll } from './one';
@@ -23,10 +23,13 @@ export interface Kind<T extends { id: string }> {
   /** More of his words for it: 'invoice|invoices'. */ nouns?: string;
   /** One person has two of them and only he was named: this one goes first. Else the newest. */ first?: (a: T, b: T) => number;
   /** His own ones, for "my tasks". */ me?: T[];
+  /** The way they stand on the page, from the first one he sees: for "the first two". */ row?: (l: T[]) => T[];
   /** Nothing fits: what he could say. */ hint?: string;
 }
 /** He named several and one of them isn't there: the others are done, and this one is said (work.ts). */
 export const unseen: string[] = [];
+/** "The first five", and only three stand there: that's said too. */
+export const fewer: string[] = [];
 /** What was meant last, by the word for it: "them", "those two", "it". */
 const last = new Map<string, string[]>(); let fresh: string[] = [];
 export const remember = (many: string, ids: string[]) => { last.set(many, ids); fresh = ids; };
@@ -52,6 +55,10 @@ export function some<T extends { id: string }>(k: Kind<T>, said: string): T[] { 
 function found<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   let w = plain(said); if (!w.trim()) return [];
   if (/^ (them|those|these|it|that one|this one|the same( ones?)?)( (two|three|four|five|ones?))? $/.test(w)) { const was = (k.pool.some((x) => fresh.includes(x.id)) ? fresh : last.get(k.many) ?? []).map((id) => k.pool.find((x) => x.id === id)).filter((x): x is T => !!x); if (was.length) return was; }
+  // "the last one and the first two", "the first two and Klein": every part by itself, and what isn't there is said
+  const nouns = [k.one, k.many, ...(k.nouns ?? '').split('|').filter((x) => /^[\w -]+$/.test(x))], own = k.pool.some((x) => plain(k.name(x)) === w), text = String(said).trim(), l0 = own ? undefined : parts(text, nouns, (x) => k.pool.some((y) => plain(`${k.name(y)} ${k.also?.(y) ?? ''}`).includes(plain(x).trim())));
+  if (l0) { const no: string[] = [], hit = l0.flatMap((x) => { const at = spot(x, nouns); if (at) { const l = spotted(k, at); if (!l.length) no.push(x); return l; } let l: T[] = []; try { l = some(k, x); } catch (e) { if (!(e instanceof Problem) || /Which one/.test(e.say)) throw e; } if (!l.length) no.push(x); return l; }); if (hit.length) { no.forEach((x) => { if (!unseen.includes(x)) unseen.push(x); }); return uniq(hit); } if (l0.some((x) => !spot(x, nouns))) throw new Problem(`I don't see "${no.join('" or "')}" in the ${k.many}.${k.hint ? ` ${k.hint}` : ''}`); }
+  const one0 = !own && k.row ? spot(text, nouns) : undefined; if (one0 && (one0.n > 1 || one0.at[0] >= 0) && !/came|new/.test(w)) { const l = spotted(k, one0); if (l.length) return l; }
   // "half of them", "half of the late ones": what stands behind it has to be a kind of them, every word. "Half of them want to cancel anyway" is something he tells
   const half = w.match(/^ (?:(?:just|only|about|like|the (?:first|other)|the) )?half(?: (?:of )?(.+?))? $/); if (half) { const x = (half[1] ?? 'them').trim(), l = /^(them|those|these|it)( all)?$/.test(x) ? k.shown : some(k, x); return l.slice(0, Math.ceil(l.length / 2)); }
   const spots = places(w, [k.one, k.many, ...(k.nouns ?? '').split('|').filter((x) => /^[\w -]+$/.test(x))], /appointment|visit|event/.test(k.one)); if (spots && !k.pool.some((x) => plain(k.name(x)) === w)) { const l = standing(k.shown.length ? k.shown : k.pool, spots, fresh); if (l.length) return [...new Set(l)]; }
@@ -76,6 +83,10 @@ function found<T extends { id: string }>(k: Kind<T>, said: string): T[] {
   const named = find(k, rest.trim(), every) ?? find(k, w.trim(), every); if (named) return named; if (rule) return rule;
   for (const from of [w, rest]) { const parts = from.split(/ and |,/).map((x) => x.trim()).filter(Boolean); if (parts.length > 1) { const all = parts.map((x) => some(k, x)); if (all.every((x) => x.length)) return uniq(all.flat()); } }
   return [];
+}
+/** The ones at these places, the way he sees them. Fewer than he said: he hears how many there are. */
+function spotted<T extends { id: string }>(k: Kind<T>, at: { at: number[]; of?: string; n: number }): T[] {
+  const from = at.of ? some(k, at.of) : k.shown.length ? k.shown : k.pool, l = uniq(standing(k.row ? k.row(from) : from, at.at, k.row ? [] : fresh, !!k.row)); if (l.length && l.length < at.n) { const x = `There ${from.length === 1 ? 'is' : 'are'} only ${counted(from.length, k)}${at.of ? ` ${at.of}` : ''} there`; if (!fewer.includes(x)) fewer.push(x); } return l;
 }
 const uniq = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
 
