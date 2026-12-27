@@ -16,7 +16,7 @@ export const PILLS: [key: string, label: string][] = [
 const HEARD: [string, string][] = [['said', 'What he wrote'], ['stars', 'How many stars'], ['review', 'What he wrote'], ['sum', 'Amount']];
 
 /** "Hi {first}" as somebody reads it who never saw a bracket: "Hi [first name]". Only for looking at, not for changing. */
-export const plain = (s: string) => s.replace(/\{(\w+)\}/g, (all, k: string) => { const p = [...PILLS, ...HEARD].find(([key]) => key === k); return p ? `[${p[1].toLowerCase()}]` : `[${k}]`; });
+export const plain = (s: string) => s.replace(/\{([\w ]+)\}/g, (all, k: string) => { const p = [...PILLS, ...HEARD].find(([key]) => key === k); return p ? `[${p[1].toLowerCase()}]` : `[${k}]`; });
 
 export const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
