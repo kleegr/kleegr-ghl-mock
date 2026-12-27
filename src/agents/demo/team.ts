@@ -3,7 +3,7 @@
  * team member will see"), and once it was over nothing led back to it. An order with one of them in it ("give my driver the job on Main Street") is no such question.
  */
 import { useVisitor } from '../index';
-import { useShow, type Case, type Kind } from './show';
+import type { Case, Kind } from './show';
 
 const KINDS: [Kind, string][] = [
   ['bills', 'book ?keeper|accountant|billing'], ['van', 'drivers?|truck|delivery (?:man|guy)'], ['customer', '(?:my )?(?:customers?|clients?|patients?|tenants?|parents?|borrowers?)'], ['store', 'stores?|shops?|cashiers?|store managers?|sales(?:man|woman|person|girl|people)'],
@@ -21,5 +21,5 @@ export function asksTeam(w_: string): string | undefined {
   const kind = KINDS.find(([, r]) => new RegExp(`^(?:${r})$`, 'i').test(said))?.[0]; if (!kind) return undefined; const near: Partial<Record<Kind, Kind[]>> = { van: ['site'], site: ['van', 'store'], bills: ['office'], office: ['store', 'bills'], store: ['office'] };
   return c.people.find((p) => p.kind === kind)?.id ?? near[kind]?.map((k) => c.people.find((p) => p.kind === k)?.id).find(Boolean) ?? '';
 }
-/** What he hears with it. */
-export const teamLine = (): string => { const s = useShow.getState(), p = s.now?.people.find((x) => x.id === s.at); return !p || p.kind === 'customer' ? 'Here they are. Press on anybody.' : p.kind === 'boss' ? 'That\'s your phone. Press on anybody up there.' : `That's what ${p.name} sees. ${p.sees}.`.replace(/\.\.$/, '.'); };
+/** What he hears with it. Whose screen it is stands over it already. */
+export const teamLine = () => 'Here they are. Press on anybody, and try it.';
