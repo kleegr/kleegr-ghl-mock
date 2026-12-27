@@ -4,6 +4,7 @@
  * Nothing is taken as it is: a headache he didn't say, a number he didn't say, a thing Kleegr doesn't have or he doesn't want falls out, and what's left is filled up with the first picture.
  */
 import { deep } from '@/assistant/server';
+import { TAKES_BACK } from './back';
 import type { Hurt, Learned, Need, Notes, Profile } from '../index';
 import { AREAS, canOf, type Kind } from './can';
 import { head, headOf } from './heads';
@@ -20,7 +21,7 @@ export const hisWords = (t: string, n: Notes): boolean => { const w = words(t).m
 const WORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 /** A sentence that may be said: plain, not too long, what stands in quotes is really his, and no number about him he didn't say. */
 export function sound(t: string, n: Notes, most = 34): boolean {
-  if (!t || BAD.test(t) || words(t).length > most) return false; const a = all(n); for (const q of t.matchAll(/"([^"]+)"/g)) if (!hisWords(q[1], n)) return false; const bare = t.replace(/"[^"]*"/g, '');
+  if (!t || BAD.test(t) || words(t).length > most || TAKES_BACK.test(t.replace(/"[^"]*"/g, ''))) return false; const a = all(n); for (const q of t.matchAll(/"([^"]+)"/g)) if (!hisWords(q[1], n)) return false; const bare = t.replace(/"[^"]*"/g, '');
   if ([...bare.matchAll(/\d[\d,.]*/g)].some((x) => !a.includes(x[0].replace(/[,.]/g, '')))) return false; return ![...bare.matchAll(/\byour (\w+) (?:\w+ )?\w+s\b/gi)].some((x) => { const k = WORD.indexOf(x[1].toLowerCase()); return k > 1 && !a.includes(String(k)) && !a.includes(WORD[k]); });
 }
 /** Says he said something, and there are no words of his in it: that's no quote. */ const CLAIMS = /\byou (?:said|told|asked|complained|mentioned)\b/i;

@@ -7,6 +7,7 @@ import { deep } from '@/assistant/server';
 import { linesOf } from '@/modules/automations/words';
 import { useStore } from '@/store/useStore';
 import type { Notes, Piece } from '../index';
+import { TAKES_BACK } from '../profile/back';
 import { allOf, everyOf, type Choice, type Decision, type Make } from './decide';
 import { thereIs } from './make';
 
@@ -22,7 +23,7 @@ export function mayOf(n: Notes): { may: string; by: Map<string, Choice> } {
 }
 const BAD = /\b(?:synergy|leverage|optimi[sz]e|streamline|solutions?|seamless|robust|empower|CRM|High ?Level|GoHigh\w*|GHL|LeadConnector|module|undefined|null)\b|[{}<>]/i, WORD = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 /** A sentence he may hear: plain, short, and no number in it that he didn't say. */
-export function sound(t: string, n: Notes, most = 44): boolean { const all = `${allOf(n)} ${JSON.stringify(n.size)}`.toLowerCase(), bare = t.replace(/["\u201c][^"\u201d]*["\u201d]/g, ''); return !!t && !BAD.test(t) && t.split(' ').length <= most && [...bare.matchAll(/\$?\d[\d,.]*/g)].every((x) => all.includes(x[0].replace(/[$,.]/g, ''))) && [...bare.matchAll(/\byour (\w+) \w+s\b/gi)].every((x) => { const k = WORD.indexOf(x[1].toLowerCase()); return k < 1 || all.includes(String(k)) || all.includes(WORD[k]); }); }
+export function sound(t: string, n: Notes, most = 44): boolean { const all = `${allOf(n)} ${JSON.stringify(n.size)}`.toLowerCase(), bare = t.replace(/["\u201c][^"\u201d]*["\u201d]/g, ''); return !!t && !BAD.test(t) && !TAKES_BACK.test(t.replace(/[\u2018\u2019]/g, "'").replace(/"[^"]*"/g, '')) && t.split(' ').length <= most && [...bare.matchAll(/\$?\d[\d,.]*/g)].every((x) => all.includes(x[0].replace(/[$,.]/g, ''))) && [...bare.matchAll(/\byour (\w+) \w+s\b/gi)].every((x) => { const k = WORD.indexOf(x[1].toLowerCase()); return k < 1 || all.includes(String(k)) || all.includes(WORD[k]); }); }
 const cut = (t: string, n: number) => t.split(' ').length <= n;
 
 function made(x: Said, n: Notes): Choice | undefined {
@@ -41,5 +42,5 @@ export function read(a: Answer | undefined, d: Decision, n: Notes, by: Map<strin
 /** undefined = nobody there, or nothing better: what was decided stays. */
 export async function deeper(n: Notes, d: Decision, stands: Piece[], signal: AbortSignal): Promise<Decision | undefined> {
   const { may, by } = mayOf(n), ref = (id: string) => [...by].find(([, c]) => c.id === id)?.[0] ?? id;
-  try { const a = await deep<Answer>('builder', { notes: { ...n, said: n.said.slice(-14) }, may, first: d.in.map((c) => ({ use: ref(c.id), ...(c.because ? { because: c.because } : {}) })), stands: stands.map((p) => p.name) }, signal); return signal.aborted ? undefined : read(a, d, n, by, stands); } catch { return undefined; }
+  try { const a = await deep<Answer>('builder', { notes: { ...n, asked: undefined, said: n.said.slice(-14) }, may, first: d.in.map((c) => ({ use: ref(c.id), ...(c.because ? { because: c.because } : {}) })), stands: stands.map((p) => p.name) }, signal); return signal.aborted ? undefined : read(a, d, n, by, stands); } catch { return undefined; }
 }
