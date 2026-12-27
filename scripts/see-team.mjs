@@ -1,0 +1,7 @@
+import { app } from './lib/app.mjs';
+const m = await app({ make: '@/agents/demo/index', asksTeam: '@/agents/demo/team', visitor: '@/agents/index', opens: '@/agents/builder/opens' });
+for (const [does, size] of [['We are a chain of stores', { people: 200, places: 6 }], ['We build houses', { people: 40, jobs: 9 }]]) {
+  m.visitor.fresh(); m.visitor.note({ does, size }); m.opens(m.visitor.get().notes); m.visitor.demo(m.make(m.visitor.get().notes)); console.log('==', does, m.visitor.get().demo.people.map((p) => `${p.id}:${p.name}/${p.role}`).join(', '));
+  for (const w of ['Show me my team', 'show me my team again', 'What does my secretary see?', 'what will my driver get on his phone', 'what does my office manager see', "show me my foreman's phone", 'how does it look for my guys?', 'What do I see?', 'what do I see on my phone', 'what do my customers get?', 'who sees what?', 'what does everybody see', "Let me see the boss's screen", 'show me the demonstration again', 'go back to my team', 'show me what my secretary sees', 'show me how my workers use it', '-- not these', 'add Malky to my team', 'what does it cost', 'what did we sell today', 'show me my team calendar', 'what does my customer owe', 'who works the most', 'show me my customers', 'what does Klein owe me', 'give my driver the job', 'what do my workers get paid', 'what does Stern have']) console.log('  ', JSON.stringify(m.asksTeam(w)), w);
+}
+process.exit(0);

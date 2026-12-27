@@ -1,6 +1,6 @@
 /**
  * What a customer of each trade really writes, and how it goes there. One line a trade: the way | which of his goods it is | what the customer writes | who does it (by the job) | what to call it, when his goods' name isn't enough.
- * The price is always the one in his own Kleegr, so the question and the bill fit. `{2}` is a working day from now. The ways: ways.ts. `node scripts/.data-which.mjs` reads them all.
+ * The price is always the one in his own Kleegr, so the question and the bill fit. `{2}` is a working day from now. The ways: ways.ts. `node scripts/see-cases.mjs` reads them all.
  */
 export type Way = 'visit' | 'day' | 'rent' | 'shop' | 'make' | 'ride' | 'offer';
 export interface Ask { way: Way; goods?: RegExp; text: string; by?: RegExp; what?: string; when?: string }
