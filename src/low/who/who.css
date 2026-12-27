@@ -1,0 +1,16 @@
+/* Only the character (Low.tsx). Units: 1080 is the whole width of the glass. Everything here stays small and light: he's the main thing. */
+.w5-in{position:absolute;inset:0}.w5-in>*{position:absolute}
+.w5-him{pointer-events:none;overflow:visible;z-index:2}
+/* where he stands: a soft light on the floor, so the empty place is a place */
+.w5-floor{left:calc(var(--w5-home) - 330px);top:calc(var(--w5-floor) - 46px);width:660px;height:92px;border-radius:50%;background:radial-gradient(closest-side,rgb(110 60 200/.17),rgb(110 60 200/.06) 60%,transparent)}
+/* the small prompts */
+.w5-asks{right:44px;top:var(--w5-top);width:var(--w5-w);display:flex;flex-direction:column;align-items:flex-end;gap:var(--w5-gap);z-index:3}html.kl-phone .w5-asks{right:30px}
+.w5 .w5-ask{height:var(--w5-h);padding:0 .95em;border-radius:999px;display:inline-flex;align-items:center;gap:.4em;background:rgb(255 255 255/.92);box-shadow:0 0 0 2.5px #e3d6fa,0 14px 30px -14px rgb(88 48 200/.34);font-weight:650;font-size:var(--w5-font);line-height:1.05;letter-spacing:-.022em;color:var(--k-ink);white-space:nowrap;transition:transform .16s var(--k-ease),box-shadow .16s;animation:w5-in .45s var(--k-land) backwards}.w5-ask:nth-child(2){animation-delay:.06s}.w5-ask:nth-child(3){animation-delay:.12s}.w5-ask:nth-child(4){animation-delay:.18s}.w5-ask:nth-child(5){animation-delay:.24s}@keyframes w5-in{from{opacity:0;transform:translateX(50px)}}
+.w5 .w5-ask:active{transform:translateY(4px);background:var(--k-mark);box-shadow:0 0 0 2.5px #c9b0f6}
+.w5 .w5-talk{font-weight:750;color:#fff;background:linear-gradient(150deg,#9a3bf5,#5d4df6);box-shadow:0 0 0 2.5px #7a3cf0,0 18px 36px -14px rgb(88 48 200/.6)}.w5-talk svg{width:1em;height:1em;stroke-width:2.5}.w5 .w5-talk:active{background:linear-gradient(150deg,#8a2be6,#4f40e6)}
+.w5 .w5-talk[data-up]{background:linear-gradient(150deg,#12b981,#0d9f8f);animation:w5-hears 1.6s ease-out infinite}@keyframes w5-hears{from{box-shadow:0 0 0 2.5px #0fa37a,0 0 0 2.5px rgb(18 185 129/.55)}to{box-shadow:0 0 0 2.5px #0fa37a,0 0 0 34px rgb(18 185 129/0)}}html.kl-soon .w5 .w5-talk{opacity:.7}
+/* he can't talk or hear: it says so */
+.w5-note{left:44px;right:44px;top:22px;margin:0;text-align:center;text-wrap:balance;font-weight:650;font-size:38px;line-height:1.15;letter-spacing:-.022em;color:var(--k-ink);animation:w5-note .35s var(--k-land) both}html.kl-phone .w5-note{font-size:58px}@keyframes w5-note{from{opacity:0;transform:translateY(14px)}}
+/* a computer: the prompts in one line under Kleegr, he stands in the corner at the right, over it */
+.w5-in[data-wide]{left:calc((1080px - var(--fr-full))/2);right:calc((1080px - var(--fr-full))/2)}.w5-in[data-wide] .w5-asks{left:24px;right:500px;top:38px;width:auto;flex-direction:row;justify-content:flex-start}.w5-in[data-wide] .w5-note{left:24px;right:500px;top:auto;bottom:calc(100% + 14px);font-size:26px;text-align:left}
+@media (prefers-reduced-motion:reduce){.w5 *{animation:none!important}}
