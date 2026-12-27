@@ -5,10 +5,10 @@ import { OPEN } from '@/data/hours';
 import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
 import type { Hours, ID, Pipeline, Step, Trigger, Workflow } from '@/types';
-import { ANY_HOUR } from './hours';
+import { ANY_HOUR, hoursLine } from './hours';
 import { adjust } from './change';
 import { readOutline } from './outline';
-import { triggerLine } from './words';
+import { triggerLine, USUAL, whoGets, wordsFor } from './words';
 
 /** Something to tell him. `hire` = a name nobody on the team has yet. */
 export interface Remark { text: string; hire?: string }
@@ -139,12 +139,15 @@ export function findPlace(w: Workflow, words = ''): Where | undefined {
   return undefined;
 }
 
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], list_ = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+/** "Not on Fridays" changed exactly that, and so it says exactly that. */
+function hoursDiff(was: Hours, now: Hours): string { const off = DAY_NAMES.filter((_, i) => was[i] && !now[i]), on = DAY_NAMES.filter((_, i) => !was[i] && now[i]), i = now.findIndex((x, d) => x && was[d] && (x[0] !== was[d]![0] || x[1] !== was[d]![1])); return [off.length ? `nothing goes out on ${list_(off)} any more` : '', on.length ? `it goes out on ${list_(on)} too` : '', i >= 0 || (!off.length && !on.length) ? `it goes out ${hoursLine(now)}` : ''].filter(Boolean).join(', and '); }
 /** What a change did, in a few words, and the box it happened at. */
 export interface Changed { did: string; at?: ID; remarks: Remark[] }
 /** Changes an automation the way he says it: "make it five days", "not when it's family", "take out the email", "then tell Rivky". */
 export function changeByWords(id: ID, sentence: string): Changed {
   const quick = adjust(id, sentence); if (quick) return quick; const s = store(), w = s.workflows.find((x) => x.id === id)!, words = sentence.trim().replace(/[.!]+$/, '').replace(/^(please|and|then|also|ok|now|can you|could you|i want)\b[\s,]*/i, ''), low = words.toLowerCase(), remarks: Remark[] = [];
-  const hours = hoursFrom(low); if (hours && !/\b(text|send|tell|write)\b/.test(low)) { s.updateWorkflow(id, { hours }); return { did: 'changed the hours when it may go out', remarks }; }
+  const hours = hoursFrom(low); if (hours && !/\b(text|send|tell|write)\b/.test(low)) { const was = w.hours ?? s.account.hours ?? OPEN; s.updateWorkflow(id, { hours }); return { did: hoursDiff(was, hours), remarks }; }
   const called = words.match(/^(?:call it|name it|rename (?:it )?to)\s+(.+)$/i); if (called) { const name = called[1].replace(/^["“]|["”]$/g, ''); s.updateWorkflow(id, { name }); return { did: `it's called "${name}" now`, remarks }; }
   const out = low.match(/^(?:take (?:out|away|off)|remove|delete|without|drop|no)\s+(.+?)(?:\s+(?:out|away))?$/) ?? low.match(/^take\s+(.+?)\s+(?:out|away)$/);
   if (out) { const x = findStep(w, out[1]); if (!x) return { did: '', remarks: [{ text: `I don't see "${out[1]}" in here.` }] }; s.removeStep(id, x.id); return { did: `took out "${x.kind.startsWith('wait') ? `wait ${spell(x.minutes ?? 1440)}` : x.label}"`, remarks }; }
@@ -156,7 +159,9 @@ export function changeByWords(id: ID, sentence: string): Changed {
   const lead = words.match(/^((?:before|after) (?:the|that|step) [\w\s]+?),\s*(.+)$/i); if (lead && findPlace(w, lead[1])) return changeByWords(id, `${lead[2]} ${lead[1]}`);
   const place = words.match(/\s*,?\s*\b((?:before|after|in front of)\s+(?:the|that|step)\s+[\w\s]+|at the (?:end|beginning|top)|first)$/i), body = (place && !/^(wait|if)/.test(low) ? words.slice(0, place.index) : words).replace(/^(add|put in|put|insert)\s+(a |an )?(step\s*)?[:,]?\s*/i, ''), where = findPlace(w, place?.[1]);
   const steps = hearSteps(/^(tag|text|email|note|task|wait|if|not|unless)/i.test(body) || !/^(add|put)/i.test(words) ? body : `make a ${body}`, remarks, w.triggers?.[0]); if (!steps.length) return { did: '', remarks: remarks.length ? remarks : [{ text: 'I didn\'t get what should change.' }] };
-  let at: Where = where ?? (/^(not|unless|only)\b/.test(low) ? { first: true } : {}), first: ID | undefined;
+  for (const x of steps) if ((x.kind === 'sms' || x.kind === 'whatsapp' || x.kind === 'email') && (!x.text || x.text === USUAL[x.kind])) { const t = wordsFor(w); if (t) x.text = t; }
+  const whole = (w.steps ?? []).length === 1 && w.steps![0].kind === 'if' && !w.steps![0].no?.length && w.triggers?.[0]?.kind !== 'ivr' ? w.steps![0] : undefined; /* it stands in "only when it isn't Friday": what comes in new holds only then too */ let at: Where = where ?? (/^(not|unless|only)\b/.test(low) ? { first: true } : whole ? { inside: whole.id, branch: 'yes' } : {}), first: ID | undefined;
   for (const x of steps) { const put = store().addStep(id, x, at); first ??= put.id; at = { after: put.id }; }
+  const by = steps.length === 1 && { sms: 'a text', whatsapp: 'a WhatsApp', email: 'an email' }[steps[0].kind as 'sms']; if (by) return { did: `${whoGets(w)} gets ${by} now too`, at: first, remarks };
   return { did: `put in: ${steps.map((x) => (x.kind.startsWith('wait') ? `wait ${spell(x.minutes ?? 1440)}` : x.label.toLowerCase())).join(', ')}`, at: first, remarks };
 }

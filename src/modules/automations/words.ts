@@ -26,6 +26,17 @@ export const USUAL: Partial<Record<Step['kind'], string>> = {
   review: 'Hi {first}, how did we do? Two words from you help us a lot.', book: 'Hi {first}, pick a time that\'s good for you.', invoice: 'Hi {first}, here\'s your invoice.', estimate: 'Hi {first}, here\'s your estimate.', document: 'Hi {first}, please sign here.', task: 'Call {first}',
 };
 
+/** "Also text him", and he didn't say what: words that belong to what starts it. "What can we do for you?" to a sub who didn't confirm made no sense (PLAYED.md, 11). */
+const ABOUT: [RegExp, string][] = [
+  [/confirm/, 'Hi {first}, this is {business}. Is it still good for you? Please answer yes or no.'], [/nobody picks? up|missed call|call\.missed/, 'Sorry we missed you, this is {business}. What can we do for you?'], [/show up|noshow|didn't come|doesn't come/, 'Hi {first}, we missed you. Do you want another time? Just write which day is good.'],
+  [/insurance|\bpaper|certificate|license/, 'Hi {first}, we still need the paper from you. Can you send it today?'], [/overdue|owes?\b|\bpay|unpaid|\bis \d+ \w+ late/, 'Hi {first}, your bill of {amount} is still open. You can pay it right here: {pay}'], [/estimate|quote|\bbid\b|\boffer\b|price/, 'Hi {first}, did you get a chance to look at our price? Just write back if you have a question.'],
+  [/answer|repl/, 'Hi {first}, we didn\'t hear from you yet. Is there anything you want to ask?'], [/before an appointment|appointment\.before/, 'Hi {first}, we see you {when}. Please answer yes if it\'s good.'], [/\blate\b|behind/, 'Hi {first}, we\'re waiting for you. When will you be here?'], [/is done|finished|completed|\bready\b/, 'Hi {first}, it\'s ready.'], [/order/, 'Hi {first}, we have your order. We tell you when it\'s on the way.'],
+];
+const about = (w: Workflow) => (w.triggers ?? []).map((t) => `${t.label} ${t.who ?? ''} ${t.kind}`).join(' ').toLowerCase();
+export const wordsFor = (w: Workflow): string | undefined => ABOUT.find(([r]) => r.test(about(w)))?.[1];
+/** Who gets it: "the sub", "the tenant", else the customer. */
+export const whoGets = (w: Workflow): string => { const n = about(w).match(/\b(sub|supplier|driver|worker|tenant|patient|parent|student|client|buyer|seller|landlord|teacher|nurse|donor|member)s?\b/)?.[1]; return `the ${n ?? 'customer'}`; };
+
 export const triggerKind = (t: Trigger) => TRIGGERS.find((x) => x.kind === t.kind);
 const VISIT: Record<string, string> = { onway: 'A worker is on the way', checkedin: 'A worker arrived', completed: 'A visit is done', noshow: 'Nobody was home' };
 const CHANNEL: Record<string, string> = { sms: 'by text', whatsapp: 'on WhatsApp', email: 'by email', webchat: 'on the website', facebook: 'on Facebook', instagram: 'on Instagram' };
