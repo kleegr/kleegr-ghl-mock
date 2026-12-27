@@ -1,8 +1,8 @@
 /** The phone system: his numbers, where they ring, what happens when nobody picks up. The same rules the calls in here go by. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowDown, BadgeCheck, EllipsisVertical, Plus, RotateCcw } from 'lucide-react';
-import type { PhoneNumber } from '@/types';
+import { ArrowDown, BadgeCheck, ChevronDown, EllipsisVertical, Plus, RotateCcw } from 'lucide-react';
+import type { Account, PhoneNumber } from '@/types';
 import { Messaging, More, Voice } from '@/modules/phone/PhoneSystem';
 import { useStore } from '@/store/useStore';
 import { usePagePath } from '@/components/shell/useShell';
@@ -26,7 +26,7 @@ export function Phones() {
     <div className="min-h-full min-w-0 bg-surface px-[18px] pb-10">
       <div className="no-bar flex items-center gap-5 overflow-x-auto overflow-y-hidden border-b border-line pl-1">
         <h1 className="shrink-0 text-lg font-medium text-ink">Phone System</h1>
-        <div role="tablist" aria-label="Phone System" className="flex shrink-0 gap-6 xl:gap-[30px]">{TABS.map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('h-[58px] shrink-0 border-b-[3px] pt-1 text-sm font-medium', tab === id ? 'border-brand text-brand-link' : 'border-transparent text-ink-gray hover:text-ink')}>{name}</button>)}</div>
+        <div role="tablist" aria-label="Phone System" className="flex shrink-0 gap-3.5 xl:gap-[30px]">{TABS.map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('h-[58px] shrink-0 border-b-[3px] pt-1 text-13 font-medium xl:text-sm', tab === id ? 'border-brand text-brand-link' : 'border-transparent text-ink-gray hover:text-ink')}>{name}</button>)}</div>
       </div>
       <div className="mt-[18px]">{tab === 'numbers' ? <Numbers /> : tab === 'trust' ? <Trust /> : ['messaging', 'voice', 'more'].includes(tab) ? <div className="max-w-[1100px] space-y-4">{tab === 'messaging' ? <Messaging /> : tab === 'voice' ? <Voice /> : <More />}</div> : tab === 'rich' ? <Quiet title="Not registered yet" line="Texts that come with your name and logo on top, and buttons to press. The phone companies look at the business first." /> : <Quiet title="No bundle needed" line="Numbers in the United States work without one. For a number in another country, the papers go in here." />}</div>
     </div>
@@ -80,5 +80,14 @@ function NumberForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-const DONE: [string, string][] = [['Business profile', 'Name, address and who stands for it'], ['Brand registration', 'The phone companies know who sends'], ['Texting registration', 'Texts to a list may go out'], ['Caller name', 'Your name shows when you call']];
-const Trust = () => <Card title="Trust Center" right={<span className="inline-flex items-center gap-1.5 text-sm font-medium text-good"><BadgeCheck size={17} />All done</span>}>{DONE.map(([a, b]) => <div key={a} data-id={a} className="flex items-center gap-3 border-b border-line py-3.5 last:border-0"><span className="flex-1"><span className="block text-sm font-medium text-ink">{a}</span><span className="block text-13 text-ink-gray">{b}</span></span><span className="rounded-full bg-good-soft px-2.5 py-0.5 text-13 font-medium text-good">Approved</span></div>)}</Card>;
+/** What the phone companies have on him, one under the other. Open, it says what was handed in. */
+const DONE: [string, string, (a: Account) => [string, string][]][] = [
+  ['Business profile', 'Name, address and who stands for it', (a) => [['Legal name', a.name], ['Address', [a.street, a.town, a.state].filter(Boolean).join(', ') || 'On file'], ['Website', a.website || 'On file'], ['Phone', a.phone]]],
+  ['A2P Messaging', 'Your texts are registered, so the phone companies let them through', (a) => [['Brand', a.name], ['What for', 'Appointments, answers and offers to your own customers'], ['Sample text', `Hi Esty, this is ${a.name}. We'll be there tomorrow at 9. Reply STOP to opt out.`], ['Where people agree', `The tick under every form on ${a.website || 'your website'}`]]],
+  ['Caller name', 'Your name shows when you call', (a) => [['Shows as', a.name.toUpperCase().slice(0, 15)]]],
+  ['Voice Integrity', 'Your number is known to the companies that mark calls as spam', () => [['Handed in to', 'All three that mark calls'], ['Marked as spam', 'No']]],
+];
+function Trust() {
+  const a = useStore((s) => s.account), [open, setOpen] = useState('');
+  return <Card title="Trust Center" right={<span className="inline-flex items-center gap-1.5 text-sm font-medium text-good"><BadgeCheck size={17} />All done</span>}>{DONE.map(([name, line, more]) => <div key={name} data-id={name} className="border-b border-line last:border-0"><button type="button" aria-expanded={open === name} onClick={() => setOpen(open === name ? '' : name)} className="flex min-h-[64px] w-full items-center gap-3 py-3 text-left"><span className="min-w-0 flex-1"><span className="block text-sm font-medium text-ink">{name}</span><span className="block text-13 text-ink-gray">{line}</span></span><span className="shrink-0 rounded-full bg-good-soft px-2.5 py-0.5 text-13 font-medium text-good">Approved</span><ChevronDown size={18} className={cx('shrink-0 text-ink-gray', open === name && 'rotate-180')} /></button>{open === name && <dl className="mb-4 space-y-2.5 rounded-lg bg-surface-sunken px-4 py-3 text-sm">{more(a).map(([k, v]) => <div key={k} className="flex flex-wrap gap-x-4"><dt className="w-[150px] shrink-0 text-ink-gray">{k}</dt><dd className="min-w-[180px] flex-1 text-ink">{v}</dd></div>)}</dl>}</div>)}</Card>;
+}

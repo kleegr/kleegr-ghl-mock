@@ -6,6 +6,7 @@ import { useGo } from '@/components/shell/useGo';
 import { SelectField } from '@/components/ui/SelectField';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
+import { START_WORDS, STOP_WORDS } from '@/store/stopWords';
 
 const input = 'h-10 w-full rounded border border-line-strong bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-brand', area = 'w-full resize-none rounded border border-line-strong bg-surface px-3 py-2 text-sm leading-5 text-ink outline-none focus:border-brand', box = 'rounded-lg border border-line bg-surface shadow-card';
 const Label = ({ t, children, hint }: { t: string; children: React.ReactNode; hint?: string }) => <label className="block"><span className="mb-1.5 block text-sm font-medium text-ink-strong">{t}</span>{children}{hint && <span className="mt-1 block text-13 text-ink-gray">{hint}</span>}</label>;
@@ -37,6 +38,7 @@ export function Messaging() {
   );
 }
 export function More() {
-  const s = useStore(), w = s.phoneNumbers;
-  return <Card title="Additional Settings"><div className="grid gap-4 p-4 sm:grid-cols-2"><Label t="Number for new calls and texts" hint="The one people see when you write first."><SelectField label="Number for new calls and texts" tall className="w-full" value={w[0]?.id ?? ''} onChange={(id) => useStore.setState({ phoneNumbers: [...w.filter((x) => x.id === id), ...w.filter((x) => x.id !== id)] })} options={w.map((x) => ({ value: x.id, label: `${x.label}, ${x.number}` }))} /></Label><div className="flex items-end"><Button variant="secondary" onClick={() => s.openDialer()}><Handset size={16} />Open the phone</Button></div></div></Card>;
+  const s = useStore(), w = s.phoneNumbers, r = s.phoneRules, out = s.contacts.filter((c) => c.dnd).length;
+  return <><Card title="Additional Settings"><div className="grid gap-4 p-4 sm:grid-cols-2"><Label t="Number for new calls and texts" hint="The one people see when you write first."><SelectField label="Number for new calls and texts" tall className="w-full" value={w[0]?.id ?? ''} onChange={(id) => useStore.setState({ phoneNumbers: [...w.filter((x) => x.id === id), ...w.filter((x) => x.id !== id)] })} options={w.map((x) => ({ value: x.id, label: `${x.label}, ${x.number}` }))} /></Label><div className="flex items-end"><Button variant="secondary" onClick={() => s.openDialer()}><Handset size={16} />Open the phone</Button></div></div></Card>
+    <Card title="SMS Compliance" about="Whoever writes STOP is off the list the same second, and START puts him back."><div className="grid gap-4 p-4 sm:grid-cols-2" data-tour="phones.stop"><Label t="The answer to STOP" hint="{business} is your name."><textarea rows={3} value={r.stopWords ?? STOP_WORDS} onChange={(e) => s.setPhoneRules({ stopWords: e.target.value })} className={area} /></Label><Label t="The answer to START"><textarea rows={3} value={r.startWords ?? START_WORDS} onChange={(e) => s.setPhoneRules({ startWords: e.target.value })} className={area} /></Label></div><p className="border-t border-line px-4 py-3 text-sm text-ink-muted">{out === 1 ? '1 customer is' : `${out} customers are`} off the list now.</p></Card></>;
 }
