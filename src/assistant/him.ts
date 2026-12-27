@@ -8,7 +8,8 @@
  */
 import { nowIndustry } from '@/store/industry';
 import { bestOf } from '@/visit/best';
-import { fits } from '@/shows/list';
+import { fits, more } from '@/shows/list';
+import { player } from '@/shows/play';
 import { answers, asksTrade } from './quick';
 import { Paper } from './paper';
 import { Server } from './server';
@@ -125,11 +126,16 @@ class Him {
   /** May this device use the thinking part? */ private get thinks() { return !!Server.count?.ok; }
   /** Not even the thinking part is there: what's plain still happens, and the rest gets an honest word. */
   private async local(w: string): Promise<void> {
-    const t = this.t; if (!t) return; if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); const tell = (s: string) => { this.paper.tell(s); this.draw(); }; if (this.trade(w)) { tell('Look up, that\u2019s your business now. What do you want to see?'); return; } const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
+    const t = this.t; if (!t) return; if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); const tell = (s: string) => { this.paper.tell(s); this.draw(); };
+    const plays = async (name: string, args: Record<string, unknown>) => { const r = await t.work.run(name, args, new AbortController().signal); if (player.left) { tell('I stopped. Should I go on?'); return; } t.next_ = { at: now(), asks: more() }; tell(r.ok ? 'That was it. Pick another one, or ask me.' : 'I couldn\u2019t show that one to the end. Pick another one, or ask me.'); };
+    // a finger or a word of his stopped it: "go on" goes on from there
+    if (player.left && /^\W*(?:yes|yeah|yep|sure|ok(?:ay)?|please|go on|go ahead|continue|keep going|carry on)\b/i.test(w)) { await plays('show.go-on', {}); return; } if (player.left && /^\W*(?:no|nope|not now|stop|enough)\b/i.test(w)) { player.forget(); t.next_ = { at: now(), asks: more() }; tell('OK. Pick another one, or ask me.'); return; }
+    if (this.trade(w)) { tell('Look up, that\u2019s your business now. What do you want to see?'); return; } const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
     const need = needs(w); if (need) { tell((await t.lead?.brings?.(need, w, '').catch(() => '')) || 'Look up.'); return; }
     // "how do I send a broadcast": he shows it on the page by himself, without the thinking part (BUILD, for the page on the web)
-    const how = /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? fits(w) : undefined; if (how) { tell(`${how.title}: look up, I do it once.`); const r = await t.work.run('show.how', { what: how.key }, new AbortController().signal); tell(r.ok ? 'That was it. What else do you want to see?' : 'I couldn\u2019t show that one to the end. What else do you want to see?'); return; }
+    const how = /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? fits(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}: look up, I do it once.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
     const l = t.work.order(w); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); tell(r.did || r.say); if (!r.ok) return; } return; }
+    const any = fits(w); if (any && !/\b(?:cost|price of (?:this|kleegr)|you charge)\b/i.test(w)) { await show(any); return; } /* "What about reviews?" */
     tell('That one needs my voice. Press one of these, and I\u2019ll show you.');
   }
   private trade(w: string): boolean { const t = this.t, b = t?.lead?.hisTrade?.(w); if (!t || !b) return false; t.becomes(b.key); return b.all; }
@@ -176,8 +182,8 @@ class Him {
   /** Three or four small prompts: answers to what he just asked, else what somebody in this business may want next. Never one that was pressed already. */
   private asks(line: string): Ask[] {
     const t = this.t!, x = t.times, fresh = (l: Ask[]) => l.filter((a) => !this.used.has(a.text.toLowerCase()) && !this.used.has((a.says ?? '').toLowerCase())), known = !!nowIndustry(), turns = t.memory.turns.filter((y) => y.who === 'he').length, asked = t.line.on && x.you >= x.he ? line : '';
-    const said: Ask[] = asked && !(asksTrade(asked) && !known) ? answers(asked).map((y) => ({ text: y })) : []; if (!known) return (said.length ? [...said, ...fresh(FIRST)] : fresh(FIRST).length ? fresh(FIRST) : FIRST).slice(0, said.length ? 3 : 4);
-    const next: Ask[] = t.next_.at > x.he - 200 ? t.next_.asks.map((y) => ({ text: y })) : [], best: Ask[] = bestOf().filter((b) => !t.brought.has(b.key)).map((b) => ({ text: b.name, says: SAYS[b.key] ?? `Show me this: ${b.name}` })), end: Ask[] = turns > 4 ? [{ text: 'Book a demo', does: () => this.demo() }] : turns > 2 ? [COST] : [];
+    const next: Ask[] = t.next_.at > x.he - 200 ? t.next_.asks.map((y) => ({ text: y })) : [], said: Ask[] = asked && !(asksTrade(asked) && !known) ? answers(asked).map((y) => ({ text: y })) : []; if (!known && !said.length && fresh(next).length) return fresh(next).slice(0, 4); if (!known) return (said.length ? [...said, ...fresh(FIRST)] : fresh(FIRST).length ? fresh(FIRST) : FIRST).slice(0, said.length ? 3 : 4);
+    const best: Ask[] = bestOf().filter((b) => !t.brought.has(b.key)).map((b) => ({ text: b.name, says: SAYS[b.key] ?? `Show me this: ${b.name}` })), end: Ask[] = turns > 4 ? [{ text: 'Book a demo', does: () => this.demo() }] : turns > 2 ? [COST] : [];
     if (turns > 3 && there().klSee?.camera === 'on' && there().klSee?.wanted && !this.used.has('take my picture')) best.splice(1, 0, { text: 'Take my picture', does: () => { this.used.add('take my picture'); void there().klSee?.wanted?.(); } });
     const l = [...said.slice(0, 3), ...fresh(next), ...fresh(best)], out: Ask[] = []; for (const a of l) if (out.length < 4 - end.length && ![...out, ...end].some((y) => alike(y.text, a.text))) out.push(a); return [...out, ...fresh(end)];
   }

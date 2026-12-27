@@ -58,6 +58,7 @@ const until = async <T,>(f: () => T | null | undefined, ms: number, going: () =>
 
 export const player = {
   use(n: typeof nav) { nav = n; },
+  /** He doesn't want the rest of it. */ forget() { left = null; clears(); },
   get left() { return left && left.visitor === S().visitor ? left : null; },
   async play(steps: Step[], o: { title: string; did: string; keep: boolean; /** An order, not a show: no waiting, no words. */ quick?: boolean; from?: number; before?: ReturnType<typeof picture>; signal?: AbortSignal }): Promise<Shown> {
     if (!o.from) { clears(); left = null; } const before = o.before ?? picture(S()), visitor = S().visitor, k = Speed.k; let stopped = false, at = o.from ?? 0, missing: string | undefined;
