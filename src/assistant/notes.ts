@@ -4,7 +4,7 @@
  * Twice, for each of his sentences: at once, what plain words say (how many people, how many projects), and a second later what the thinking part read out of the whole of it (server/deep, `notes`). The second one only adds.
  */
 import { visitor, type Notes } from '@/agents';
-import { count, learnsSize } from './size';
+import { count, learnsSize, manyOf } from './size';
 import { deep } from './server';
 
 /** Hello, can you hear me, what is this, what am I seeing here, I'm at the show, just looking: he told nothing about his business. */
@@ -22,6 +22,7 @@ export function cleanNotes(v: unknown, said: string): Read {
   for (const k of ['today', 'hurts', 'yes', 'no'] as const) { const l = list(o[k]).filter(has); if (l.length) out[k] = l; }
   return out;
 }
+const many = (trade: string) => manyOf(trade, true);
 let last = '', stop: AbortController | null = null, timer: ReturnType<typeof setTimeout> | undefined;
 /** He said something. `trade`: the key of his business when it plainly stands in his words. `team`: how many they are, out of all he said so far (plan.ts). */
 export function noted(words: string, trade = '', team = '', log: (what: string, d?: unknown) => void = () => undefined): void {
@@ -37,7 +38,22 @@ async function reads(log: (what: string, d?: unknown) => void): Promise<void> {
   const x = cleanNotes(r, said); if (!Object.keys(x).length) return; log('notes', x); visitor.note(x);
 }
 /** Somebody new. */ export const forgets = (): void => { last = ''; stop?.abort(); clearTimeout(timer); };
-/** What isn't known yet and is worth one short question, the most useful first. */
-export function open(n: Notes = visitor.get().notes): string[] {
-  const l: string[] = []; if (!n.does) return ['what he does']; if (!n.size.people && !n.people.length) l.push('how many people work with him'); if (!n.hurts.length) l.push('what bothers him the most'); if (!n.today.length) l.push('what he keeps it in today'); return l;
+/** One thing that isn't known yet, and the question for it. `key`: where the answer goes. */
+export interface Open { what: string; q: string; key: 'does' | 'sells' | 'people' | 'jobs' | 'places' | 'hurts' | 'today' }
+/** "We have a chain of stores, six stores": how many, and not one word about what's in them. */
+const PLAIN = /\b(?:we|we're|i|i'm|have|has|got|own|owns|run|runs|runing|do|are|is|am|be|a|an|the|of|in|on|with|and|at|for|about|around|over|like|some|few|couple|several|many|all|different|big|small|little|large|family|chain|retail|stores?|shops?|business|company|branches|locations|places|outlets|people|workers|employees|guys|working|work|there|it's|its|my|our|us|me|total|hundred|dozen|thousand|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|yes|yeah|so|well|ok|okay|hi|hello|new|york|brooklyn|monroe|monsey|jersey|\d[\d,]*)\b/gi;
+const sellsUnknown = (n: Notes): boolean => /\b(?:stores?|shops?|retail|chain)\b/i.test(n.does) && !/\bsells?\b|\bselling\b/i.test(n.does) && !n.does.replace(/[\u2019]/g, "'").replace(PLAIN, ' ').replace(/[^a-z]+/gi, ' ').trim();
+/** What isn't known yet and is worth one short question, the most useful first: what's in his stores, how many of what his business has many of (size.ts), what bothers him, what he keeps it in today. */
+export function open(n: Notes = visitor.get().notes): Open[] {
+  if (!n.does) return [{ what: 'what he does', q: 'What do you do?', key: 'does' }]; const l: Open[] = [], m = many(n.trade), sized = !!(n.size.people || n.size.jobs || n.size.places || n.people.length);
+  if (sellsUnknown(n)) l.push({ what: 'what he sells', q: 'What do you sell?', key: 'sells' });
+  if (m && !n.size[m.key]) l.push({ what: `how many ${m.many}`, q: m.key === 'places' ? `How many ${m.many} do you have?` : m.q, key: m.key }); else if (!sized) l.push({ what: 'how many people work with him', q: 'How many people work with you?', key: 'people' });
+  if (!n.hurts.length) l.push({ what: 'what bothers him the most', q: 'What bothers you the most in your week?', key: 'hurts' }); if (!n.today.length) l.push({ what: 'what he keeps it in today', q: 'What do you keep it in today?', key: 'today' }); return l;
+}
+/** He answers a question it just asked, with nothing but the answer: "Six." "Clothing." Where that goes. Also with the voice, whatever words it asked in. */
+export function answered(asked: string, w: string): Read {
+  const x = w.trim().replace(/[.!]+$/, ''), n = visitor.get().notes, short = x.split(/\s+/).length < 9; if (!short || /\?\s*$/.test(w) || /^\W*(?:skip|i don'?t know|no idea|nothing|no|yes)\b/i.test(x)) return {};
+  if (/\bwhat (?:do|are) you (?:sell|selling)\b|\bwhat(?:'|\u2019)?s in (?:your|the) stores?\b/i.test(asked)) return /, sells /.test(n.does) ? {} : { does: `${n.does.replace(/[.\s]+$/, '')}, sells ${x.replace(/^\W*(?:we|i) sell\s+/i, '').replace(/^(?:mostly|only|just)\s+/i, '')}` };
+  const what = asked.match(/\bhow many ([a-z' ]+)/i)?.[1] ?? '', k = what ? Math.round(count(x)) : NaN; if (Number.isFinite(k) && k > 0) return { size: { [/^(?:people|workers|employees|guys|men|of you)\b/i.test(what) ? 'people' : /^(?:stores|shops|offices|places|locations|branches|buildings)\b/i.test(what) ? 'places' : 'jobs']: k } };
+  return {};
 }
