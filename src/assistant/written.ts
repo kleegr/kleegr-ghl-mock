@@ -19,6 +19,7 @@ const L: [RegExp, Say][] = [
   [r('^(.+?) is in, (.+?)\\. No money'), (m) => `${m[1]} is in, ${m[2]}.`],
   [r('^([^.]+?) is open\\. (?:Came from[^.]*\\. )?(?:.*?\\b(Next: [^.]+)\\.)?'), (m) => `Here\u2019s ${m[1]}.${m[2] ? ` ${m[2]}.` : ''}`],
   [r('^it stands on (.+?) now: "([\\s\\S]*)"$'), (m) => `It\u2019s on ${of(m[1])} page now: \u201c${m[2]}\u201d`],
+  [r('^([^.]+?) is (\\$[\\d,.]+), (?:\\d+ (?:minutes?|hours?)|[^,]+)$'), (m) => `\u201c${m[1]}\u201d costs ${m[2]} now.`],
   [r('^tag "(.+?)" on (.+)$'), (m) => `${m[2]} has the tag \u201c${m[1]}\u201d now.`],
   [r('^(.+?) belongs to (.+?) now'), (m) => `${m[2]} takes care of ${m[1]} now.`],
   [r('^([^:,"]+): (phone|e-?mail|address|name|company|birthday) (.+)$'), (m) => `${of(m[1])} ${m[2].toLowerCase()} is ${m[3]} now.`],

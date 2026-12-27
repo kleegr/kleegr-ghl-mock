@@ -47,7 +47,7 @@ function whom(order: Order, key: string, v: string, words: string, k: Known): st
 /** Words he dictates: they're his own, as they are. But "WHO is late", "IN the Elm Street building" and "and make the other one urgent" are no part of it. */
 function text(order: Order, v: string): string[] {
   const t = v.replace(/^Hi(?: \p{Lu}[\p{L}'-]*)?, /u, '').trim(), a = t.match(/^(?:who|which|whose|but|except|and|or|nor|nicely|in the|at the|from the|with the|of the|instead|not|what|whatever|how|if|because)\b/i); if (a) return [a[0].toLowerCase()];
-  if (/, no,? /i.test(t)) return ['no'];
+  if (/, no,? /i.test(t) && !(order.name === 'contact.note' && !/, no, /i.test(t))) return ['no']; /* "second floor, no elevator" is a note, "at two, no, three" isn't */
   const b = t.match(/(?:, ?(?:and |then )?|\band (?:then )?)(?:make|move|delete|remove|cancel|mark|bill|invoice|book|open|show|put)\b/i); if (b) return [b[0].toLowerCase().trim()]; return /^(?:price|record|estimate|invoice)\./.test(order.name) && DAY.test(t) ? [t.match(DAY)![0].toLowerCase()] : /^price\./.test(order.name) && words_(t).some((x) => [...names()].some((y) => y.toLowerCase() === x)) ? ['somebody in a price'] : order.name === 'task.add' && /\b(?:him|her|them|it)\b/i.test(t) && !/\p{Lu}[\p{L}'-]{2,}/u.test(t.slice(1)) ? ['whom'] : [];
 }
 /** A name is written big: "my business is slow in the winter" has none. */

@@ -23,9 +23,12 @@ let tagged: { id: string; tag: string } | null = null;
 /** "Forget that": the tag that left him out goes too. */
 export const forgetTag = (): void => { const t = tagged; tagged = null; const x = t && useStore.getState().contacts.find((y) => y.id === t.id); if (x) useStore.getState().updateContact(x.id, { tags: x.tags.filter((y) => y !== t!.tag) }); };
 
+/** A few words that change the rule in front of him, and no order of their own ("Order ten more", "Ten percent off for Weiss"). On another page only what plainly speaks of it. */
+export const changesIt = (w: string, there: boolean): boolean => (there ? /^\W*(?:(?:ok(?:ay)?|no|wait|actually|please)[, ]+)*(?:also|too|and|but|not|only|except|unless|without|skip|till|until|to|from|make it|make that|better|instead|by|after|before|at|on|every|wait|call|tell|text|email|forget|take out|leave out|drop|add|change|for|if|when|in)\b|\b(?:too|also|as well|instead|only|except|not|unless|hears?|gets?)\b|\b(?:minutes?|hours?|days?|weeks?|o'?clock|[ap]m)\b/i : /^\W*(?:(?:ok(?:ay)?|no|wait|actually)[, ]+)*(?:also|and (?:also|on|for|by)|but|not|only (?:for|on|if|when|after|before|new)|except|unless|make it|instead|till|until)\b|\b(?:too|as well)\W*$|\bthe rule\b/i).test(w);
+
 /** His words the way the rule's command understands them, and what has to be done beside it. */
 export function plainly(said: string): { words: string; after?: () => string } {
-  const w = hours(clock(said.replace(/[\u2018\u2019]/g, "'"))), c = customer(w); if (!c) return { words: w };
+  const w = hours(clock(said.replace(/[\u2018\u2019]/g, "'").replace(/\b(?:shabb?[oae]s|shabb?at|shabbath|sabbath)\b/gi, 'Saturday'))), c = customer(w); if (!c) return { words: w };
   const tag = c.lastName.toLowerCase(), calls = near()?.triggers?.[0]?.kind === 'ivr', name = `${c.firstName} ${c.lastName}`.trim();
   return { words: calls ? `But not for my ${tag}` : `Not my ${tag}`, /* the rule leaves out whoever has that tag: so that's him from now on */ after: () => { const x = useStore.getState().contacts.find((y) => y.id === c.id); if (x && !x.tags.includes(tag)) { useStore.getState().updateContact(c.id, { tags: [...x.tags, tag] }); tagged = { id: c.id, tag }; } return calls ? `${name} gets through as always.` : `Not for ${name} any more. Everybody else as before.`; } };
 }
