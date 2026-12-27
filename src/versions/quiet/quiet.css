@@ -43,12 +43,12 @@ html.kl-phone .q-open p{font-size:66px;line-height:78px}
 /* a new line in his small menu */
 .q-comes{transition:background .3s}.q-comes[data-fresh]{animation:q-comes 2.4s ease-out both}@keyframes q-comes{0%{opacity:0;transform:translateX(-14px);background:#e5dbff}14%{opacity:1;transform:none}70%{background:#e5dbff}}
 /* a glass that's wider than high: one strip under Kleegr, the same things in it, and the logo and the code at its right */
-.q-in[data-wide]{left:var(--q-x);width:var(--fr-full);right:auto}.q-in[data-wide] .q-ground{left:0}.q-in[data-wide] .q-bar{flex-direction:row}.q-in[data-wide] .q-talk{flex:none;min-width:460px}.q-in[data-wide] .q-write{flex:1 1 0}
+.q-in[data-wide]{left:var(--q-x);width:var(--fr-full);right:auto}.q-in[data-wide] .q-ground{left:0}.q-in[data-wide] .q-bar{flex-direction:row}.q-in[data-wide] .q-talk{flex:none;min-width:360px}.q-in[data-wide] .q-write{flex:1 1 0}
 .q-in[data-wide] .q-line{flex-direction:row;align-items:center;justify-content:flex-start;gap:28px}.q-in[data-wide] .q-line p{text-align:left;padding-left:6px}.q-in[data-wide] .q-answers button{flex:none;padding:0 34px}.q-in[data-wide] .q-saved{right:auto;font-size:21px;height:24px}.q-in[data-wide] .q-saved button{height:24px}
-.q-win{position:absolute;right:34px;top:var(--q-foot);bottom:0;display:flex;align-items:center;gap:26px;font-size:56px;line-height:1}.q-win svg{display:block}.q-win img{width:190px;height:auto}
+.q-win{position:absolute;right:34px;top:var(--q-foot);bottom:0;display:flex;align-items:center;gap:26px;font-size:56px;line-height:1}.q-win svg{display:block}.q-win img{width:160px;height:auto}.q-in[data-wide] .q-win{flex-direction:column;justify-content:center;gap:12px}.q-in[data-wide] .q-win svg{width:150px;height:150px}
 
 /* a computer, a tablet lying: the face has its own place at the left (room.ts), the logo and the code on top of it, and Kleegr all the rest */
-.q-in[data-side]{left:var(--q-x);width:var(--q-side);right:auto}.q-in[data-side] .q-ground{left:0;width:100%;top:0}.q-in[data-side] .q-win{left:0;right:0;top:0;bottom:auto;height:172px;box-sizing:border-box;padding:0 30px 0 34px;justify-content:space-between;background:#fff}.q-in[data-side] .q-win img{width:250px}
+.q-in[data-side]{left:var(--q-x);width:var(--q-side);right:auto}.q-in[data-side] .q-ground{left:0;width:100%;top:0}.q-in[data-side] .q-win{left:0;right:0;top:0;bottom:auto;height:172px;box-sizing:border-box;padding:0 30px 0 34px;justify-content:space-between;background:#fff}.q-in[data-side] .q-win img{width:250px}.q-in[data-side] .q-win svg{width:134px;height:134px}
 .q-in[data-side] .q-saved{font-size:22px}.q-in[data-side] .q-says{left:calc(var(--q-side) + 28px);right:auto;width:calc(var(--fr-full) - var(--q-side) - 56px);box-sizing:border-box}
 .q-open[data-side]{justify-content:center}.q-open[data-side] p{margin-top:16px;font-size:44px;line-height:52px}
 .q-in[data-signs] .q-answers{display:none}html.q .ak-full .ak-who{display:none}
