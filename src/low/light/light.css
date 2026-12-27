@@ -26,10 +26,8 @@
 html.l6 .sy-light{--sy-line:2px;background:rgb(140 38 242/.045);box-shadow:0 0 0 var(--sy-line) rgb(140 38 242/.55),0 10px 34px -8px rgb(76 29 149/.45)}html.l6 .sy-light[data-on]{transition:opacity .22s .34s ease-out}html.l6.kl-phone .sy-light{--sy-line:4px}
 /* Kleegr in the light, and out of it (mode.ts, 'asked') */
 html.l6.kl-frame.kl-frame body{transition:transform .72s cubic-bezier(.2,1.12,.36,1),opacity .34s ease-out,visibility 0s}
-html.l6.l6-in-it.kl-frame.kl-frame body{transform:translate(calc(var(--l6-x) - var(--fr-k)*(var(--fr-bx,0px) + var(--fr-free))),calc(var(--l6-y) - var(--fr-k)*var(--fr-page-y))) scale(.02);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.6,0,.8,.3),opacity .4s .08s,visibility 0s .5s}
+html.l6.kl-in.kl-frame.kl-frame body{transform:translate(calc(var(--l6-x) - var(--fr-k)*(var(--fr-bx,0px) + var(--fr-free))),calc(var(--l6-y) - var(--fr-k)*var(--fr-page-y))) scale(.02);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.6,0,.8,.3),opacity .4s .08s,visibility 0s .5s}
 @media (prefers-reduced-motion:reduce){.l6-low *{animation:none!important}}
 
-/* an act's own drawing: over Kleegr and the bottom, under the light */
-.l6-own{position:fixed;top:0;width:1080px;z-index:2147482530;pointer-events:none;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#26215c}.l6-own>*{pointer-events:auto}
 .l6-one{position:static!important}.l6-one>*{position:absolute}
 html.l6.kl-frame #kl-ai{display:none!important}

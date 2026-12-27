@@ -64,13 +64,21 @@ function tell(h: HTMLElement, t: Told): void {
 }
 /** Since Dec 27 (EXPERIENCE.md) Kleegr is a whole tall screen, no strip in the middle. */
 const tall = idea === 5;
+/** What a version has to know about the glass, in units (1080 = its whole width). `top`: how high the strip with the logo and the code is. */
+export interface Glass { H: number; top: number; phone: boolean }
+/** Where Kleegr stands on it, and how wide it is inside. */
+export interface Desk { x: number; y: number; w: number; h: number; W: number }
+let lay: ((g: Glass) => Desk) | undefined;
+/** A version puts Kleegr somewhere else (src/versions). Nothing said: as version 1. */
+export const layout = (f?: (g: Glass) => Desk): void => { if (f === lay) return; lay = f; place(); };
 /** The real Kleegr on this glass. */
 function desk(h: HTMLElement): void {
   const wide = innerWidth > innerHeight, phone = !wide && isPhone(), k = wide ? Math.max(0.36, Math.min(0.62, innerHeight / 1250)) : Math.min(innerWidth / WIDE, innerHeight / 1800), H = innerHeight / k, full = innerWidth / k, long = wide ? H - STRIP / 2 - BALL : Math.max(0, H - (phone ? 1905 : 1920));
-  const top = wide ? 0 : phone ? 150 : 172, W = wide ? Math.max(DESK.W, Math.round(innerWidth)) : tall ? 1200 /* a size bigger to read from where one stands */ : DESK.W, w = wide ? full : WIDE, z = w / W, page = wide ? H - STRIP : tall ? Math.max(DESK.H * z, H - top - (phone ? 660 : 610)) /* Kleegr as big as it goes, the living light under it */ : DESK.H * z, foot = top + page, x = Math.max(0, full - WIDE) / 2;
+  const top = wide ? 0 : phone ? 150 : 172, d = tall && !wide ? lay?.({ H, top, phone }) ?? { x: 0, y: top, w: WIDE, h: H - top - (phone ? 660 : 610) /* Kleegr as big as it goes, the living light under it */, W: 1200 /* a size bigger to read from where one stands */ } : null;
+  const W = d ? d.W : wide ? Math.max(DESK.W, Math.round(innerWidth)) : DESK.W, w = d ? d.w : wide ? full : WIDE, z = w / W, page = d ? d.h : wide ? H - STRIP : DESK.H * z, y = d ? d.y : top, foot = y + page, x = Math.max(0, full - WIDE) / 2;
   BUILD[0].high = top; BUILD[1].high = page; Object.assign(SYS, { phone, wide, W, z, H: Math.round(page / z), x: 0, y: 0 });
-  tell(h, { k, x, bx: wide ? 0 : x, free: 0, w, wh: page, z: 1, long, H, top, page });
-  const mid = BALL + long, own = tall && !wide /* there he signs up where Kleegr stood, and the light stays under it */, from = wide ? 24 : own ? top + 20 : foot + 24 /* signing up (modules/close): under the desktop, down to the ball. On a wide glass there's no room under it */, room = (wide || own ? foot : mid - 80) - from - 12, first = foot + (H - foot) * (phone ? 0.36 : 0.3);
+  tell(h, { k, x, bx: wide ? 0 : x + (d?.x ?? 0), free: 0, w, wh: page, z: 1, long, H, top, page }); h.style.setProperty('--fr-page-y', `${y}px`);
+  const mid = BALL + long, own = !!d /* there he signs up where Kleegr stood, and the light stays under it */, from = wide ? 24 : own ? y + 20 : foot + 24 /* signing up (modules/close): under the desktop, down to the ball. On a wide glass there's no room under it */, room = (wide || own ? foot : mid - 80) - from - 12, first = foot + (H - foot) * (phone ? 0.36 : 0.3);
   for (const [n, v] of [['sy-w', `${W}px`], ['sy-h', `${SYS.H}px`], ['sy-z', String(z)], ['fr-first-y', `${wide ? mid : first}px`], ['fr-full', `${full}px`], ['fr-below-y', `${foot}px`], ['fr-ask-y', `${from}px`], ['fr-ask-h', `${room}px`], ['fr-ask-keys', `${Math.max(340, Math.min(640, room * 0.42))}px`], ['fr-below-h', `${H - foot}px`]]) h.style.setProperty(`--${n}`, v);
   // what's under it, on a glass that's higher than wide: src/low
   if (!wide) { const l = where({ foot, H, phone }); for (const [n, v] of vars(l)) h.style.setProperty(n, v); h.classList.toggle('lo-three', l.talk.three); }
