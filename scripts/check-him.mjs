@@ -162,4 +162,9 @@ if (on(19)) { // it talks the whole time while it builds, and each piece drops i
   // no voice: it stands there to be read, sentence after sentence, and the pieces come with it
   await l.close(); came.length = 0; const r0 = performance.now(); await D.play('build'); void r0; un(); D.leave(); D.fresh(); D.follows = true;
 }
+if (on(20)) { // what he writes counts just like what he says: "14 jobs, 25 people" is never asked again, and it stands there big
+  const D = m.director; for (const voice of [true, false]) { const x = await start(); if (!voice) { x.l.refuse = ['voice', 'voice', 'voice', 'voice', 'voice', 'voice']; } D.fresh(); him.press(); await until(() => voice ? x.l.on : him.at.why === 'voice'); await wait(800);
+    him.write('Construction company, ground up'); ok(`20 written, voice ${voice}: it's his business`, await until(() => x.kit() === 'construction', 6000), x.kit()); await wait(2500); him.write('14 jobs, 25 people'); await wait(3000);
+    ok(`20 written, voice ${voice}: both numbers are known`, /^(?:14|fourteen)/.test(D.knows.jobs ?? '') && /^(?:25|twenty)/.test(D.knows.team ?? ''), D.knows); ok(`20 written, voice ${voice}: and it stands there big`, S().users.length > 11, S().users.length); him.end(); await wait(500); }
+}
 console.log(`him: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
