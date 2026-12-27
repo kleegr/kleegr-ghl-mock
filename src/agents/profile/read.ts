@@ -12,7 +12,8 @@ import { head, headOf, HEADS } from './heads';
 import { heard, heardIn, meantBy, sameWords } from './heard';
 import { nearest } from './tell';
 import { atLeast, kindInfo, kindOf, manyAsk, sizeOf } from './kinds';
-import { ANSWERS, CALLS, justNow, lately, other, PHONE, WRITES } from './lately';
+import { answerOf, QUESTIONS } from './question';
+import { ANSWERS, CALLS, ONLY_SAID, justNow, lately, other, PHONE, WRITES } from './lately';
 
 const ASKS = /\?\s*$|^\W*(?:(?:ok(?:ay)?|so|and|but|well|yes|yeah|no|wait|hey|hi)[\s,]+)*(?:can|could|does|do (?:i|you|they|we)|how|what|when|where|why|who|is|are|will|would|show|open|build|make|give|let me|let's|go|put|i want to see|i wanna see)\b/i;
 /** "dont", "cant", "nobodys": the way people write on a screen. */
@@ -100,7 +101,7 @@ function leaves(n: Notes, k: Kind, size: Size): Not[] {
 const COSTS: Record<string, number> = { yes: 0, first: 0.6, switch: 1, plan: 1, build: 1.6 };
 const orders = (c: Can): string[] => { for (const id of c.cards) { const l = id.endsWith('*') ? undefined : card(id)?.show; if (l?.length) return l.slice(0, 3); } return []; };
 /** Why just this for just him, in words one can say to him. What's only likely is said about others. */
-export const whyOf = (c: Can, h: Hurt | undefined, k: Kind): string => h?.sure === 'said' && h.words ? `You said "${h.words}." ${c.does}` : h ? `Most ${kindInfo(k).many} ${head(h.id)?.most ?? 'have that'}. ${c.does}` : c.does;
+export const whyOf = (c: Can, h: Hurt | undefined, k: Kind, /** the how manyeth reason of its kind in this answer: six that begin the same way read like a form */ at = 0): string => { const w = h?.words ? h.words[0].toUpperCase() + h.words.slice(1) : ''; return h?.sure === 'said' && w ? [`You said "${h.words}." ${c.does}`, `"${w}." ${c.does}`, `${c.does} That one is for "${h.words}."`][at % 3] : h && !at ? `Most ${kindInfo(k).many} ${head(h.id)?.most ?? 'have that'}. ${c.does}` : c.does; };
 export const needOf = (c: Can, h: Hurt | undefined, k: Kind, why = whyOf(c, h, k), sure: Need['sure'] = h?.sure ?? 'likely'): Need => ({ id: c.id, name: c.name, why, sure, ends: h?.id ?? '', page: c.page, show: orders(c), cards: c.cards.filter((x) => !x.endsWith('*')).slice(0, 6), has: c.has, ...(c.but ? { but: c.but } : {}) });
 const wordsOf = (n: Notes): string => [n.does, ...n.hurts, ...he(n)].join('. ');
 /** May he see it at all: it's for such a business, he's that big, and he didn't say no. */
@@ -112,12 +113,12 @@ export function sees(n: Notes, k: Kind, size: Size, hurts: Hurt[], asked: Told['
   const wow = (c: Can) => { const w = i.wow.indexOf(c.id); return c.wow + (w >= 0 ? 2.4 - w * 0.3 : 0) + (c.for ? 0.8 : 0) + (c.also?.test(wordsOf(n)) ? 2 : 0) - COSTS[c.has]; };
   const ends = (id: string) => may.filter((c) => c.ends.includes(id) && (calls || !PHONE.test(c.id))).sort((a, b) => (wow(b) + (b.ends[0] === id ? 3 : b.ends[1] === id ? 1.2 : 0)) - (wow(a) + (a.ends[0] === id ? 3 : a.ends[1] === id ? 1.2 : 0)));
   const again = asked.find((a) => a.times > 1); if (again && fits(again.can, k, size, n, no)) push(again.can, undefined, again.words); const corner = (c: Can) => out.some((x) => x.c.area === c.area || x.c.page === c.page);
-  said.forEach((h, at) => { if (!h.id) { push(may.find((c) => c.id === (/\b(?:list|many|each|every|where|find|piece|which)\b/i.test(h.words ?? '') ? 'own.list' : 'rule')), h); return; } const l = ends(h.id); /* what stands there ends this one too */ if (at && l[0] && has(l[0])) return; /* the next headache gets a thing out of another part of Kleegr, when one ends it as well */ push((at ? l.find((c) => !corner(c) && c.ends.indexOf(h.id) <= Math.max(1, l[0]?.ends.indexOf(h.id) ?? 0)) : undefined) ?? l[0], h); const two = l.slice(1).find((c) => c.area !== l[0].area || (c.wow > 2 && c.ends[0] === h.id)); if (!at && said.length < 3 && two) push(two, h); });
+  said.forEach((h, at) => { if (!h.id) { push(may.find((c) => c.id === (/\b(?:list|many|each|every|where|find|piece|which)\b/i.test(h.words ?? '') ? 'own.list' : 'rule')), h); return; } const way = canOf(answerOf(h.id, h.words ?? '', n).way ?? ''), l = way && fits(way, k, size, n, no) ? [way, ...ends(h.id).filter((c) => c !== way)] : ends(h.id); /* what stands there ends this one too */ if (at && l[0] && has(l[0])) return; /* the next headache gets a thing out of another part of Kleegr, when one ends it as well */ push((at && l[0] !== way ? l.find((c) => !corner(c) && c.ends.indexOf(h.id) <= Math.max(1, l[0]?.ends.indexOf(h.id) ?? 0)) : undefined) ?? l[0], h); const two = l.slice(1).find((c) => c.area !== l[0].area || (c.wow > 2 && c.ends[0] === h.id)); if (!at && said.length < 3 && two) push(two, h); });
   for (const a of asked) if (fits(a.can, k, size, n, no)) push(a.can, undefined, a.words);
   const likely = hurts.filter((h) => h.sure === 'likely'), rest = may.filter((c) => !has(c)).map((c) => ({ c, h: likely.find((h) => c.ends.includes(h.id)), p: wow(c) - lately(c.id) - (justNow(c.id) ? 2 : 0) + Math.max(0, ...likely.map((h, at) => (c.ends[0] === h.id ? 2.2 - at * 0.3 : c.ends.includes(h.id) ? 1 - at * 0.15 : 0))) })).sort((a, b) => b.p - a.p);
   /* not three of one corner, and not twice the same headache */ const areas = new Map<string, number>(); out.forEach((x) => areas.set(x.c.area, (areas.get(x.c.area) ?? 0) + 1)); const ended = new Set(out.map((x) => x.h?.id).filter(Boolean)); const room = size === 'alone' ? 3 : 6;
   for (const twice of [false, true]) for (const x of rest) { if (out.length >= Math.max(room, Math.min(out.length, 6))) break; if (has(x.c) || (!calls && PHONE.test(x.c.id) && out.length < 4) || (!writes && ANSWERS.test(x.c.id) && !out.length) || (areas.get(x.c.area) ?? 0) > (twice ? 2 : /^(?:rules|money)$/.test(x.c.area) ? 1 : 0) || (!twice && x.h && ended.has(x.h.id))) continue; areas.set(x.c.area, (areas.get(x.c.area) ?? 0) + 1); if (x.h) ended.add(x.h.id); push(x.c, x.h); }
-  return three(out.map((x) => (x.words ? needOf(x.c, x.h, k, `You asked: "${x.words}?" ${x.c.does}`, 'said') : needOf(x.c, x.h, k))), writes);
+  let told = 0, guess = 0; return three(out.map((x) => (x.words ? needOf(x.c, x.h, k, `You asked: "${x.words}?" ${x.c.does}`, 'said') : needOf(x.c, x.h, k, whyOf(x.c, x.h, k, x.h ? (x.h.sure === 'said' ? told++ : guess++) : 0)))), writes);
 }
 /** The first three are three different things, each out of another part of Kleegr: what hurts him most stays first, and what stands in the same corner as one before it comes after them. And nobody begins with a call that gets answered who didn't speak of calls. */
 export function three(l: Need[], writes: boolean): Need[] {
@@ -134,12 +135,22 @@ export function nextAsk(n: Notes, k: Kind, size: Size, hurts: Hurt[], is: Manner
   const i = kindInfo(k), l: NonNullable<Profile['ask']>[] = [], short_ = is.hurry > 1 || is.quiet > 1; if (!n.does) return askedAlready('what do you do, what kind of business', n) ? null : { what: 'does', q: 'What do you do?', why: 'so I can show you your own business, and not somebody else\'s' };
   const m = manyAsk(k); if (!size || (m.key === 'places' && !n.size.places) ) l.push({ what: m.key, q: m.q, why: m.why }); const said = hurts.filter((h) => h.sure === 'said'); if (short_) return l.find((x) => !askedAlready(x.q, n)) ?? null;
   /* another one for the next visitor of the same kind */ if (!said.length) { const ways = [{ what: 'day', q: i.day, why: 'so I start where it hurts you', yes: i.yes }, ...Object.entries(i.next).filter(([id]) => !CALLS.test(id)).map(([id, q]) => ({ what: id, q, why: 'so I show you that one first', ...(/\bright\?$/i.test(q) && head(id) ? { yes: head(id)!.like } : {}) }))], first = other(ways); l.push(first, ...ways.filter((x) => x !== first)); }
+  /* he just told a trouble: one question that makes it his own story, before anything else, and none when he said it already */ for (const h of [...said].reverse()) { const a = answerOf(h.id, h.words ?? '', n); if (h.id && !a.asked && !a.way) { l.unshift({ what: h.id, q: QUESTIONS[h.id].q, why: 'so I show you exactly that' }); break; } }
   for (const h of said) if (h.id && i.next[h.id]) l.push({ what: h.id, q: i.next[h.id], why: 'so I build exactly that' }); return l.find((x) => !askedAlready(x.q, n)) ?? null;
+}
+
+/**
+ * Is it him already? His business and one of his troubles: yes. His business and how many they are: only when he was asked what's hard for him and didn't say, or he told three things and none of them is a trouble. A business alone: no, two builders have nothing in common;
+ * but whoever said four things and nothing more of himself doesn't wait for ever. When the whole of Kleegr was shown to its end and he says nothing, the DIRECTOR may begin with the business alone: better his trade than nothing.
+ */
+export function enoughOf(n: Notes, hurts: Hurt[], size: Size): { enough: boolean; misses: Profile['misses'] } {
+  const does = !!n.does.trim(), told = hurts.some((h) => h.sure === 'said') || n.hurts.length > 0, sized = !!size || !!(n.size.people || n.size.jobs || n.size.places), l = n.said, said = l.filter((x) => x.who === 'he').length, at = l.findIndex((x) => x.who === 'you' && /\bright\?|\bbother|\bheadache|\bhard(?:est)?\b|\bworst\b|\bannoy|\bdrives? you\b/i.test(x.text)), answered = at >= 0 && l.slice(at + 1).some((x) => x.who === 'he');
+  return { enough: does && (told || (sized && (answered || said > 2)) || said > 3), misses: [...(does ? [] : ['does' as const]), ...(told ? [] : ['hurts' as const]), ...(sized ? [] : ['people' as const])] };
 }
 
 /** All of it. `learned`: what earlier visitors of his kind told moves only what's likely. */
 export function picture(n: Notes, rev: number, learned: Learned | null = null, since = 0): Profile {
-  const k = kindOf(n), size = sizeOf(n), i = kindInfo(k), t = told(n, k, since), have = new Set(t.hurts.map((h) => h.id)), more = learned && learned.visits > 2 && learned.trade === n.trade ? learned.hurts.filter((h) => h.times > 1).map((h) => h.id).filter((id) => head(id)) : [];
+  const k = kindOf(n), size = sizeOf(n), i = kindInfo(k), t = told(n, k, since), have = new Set(t.hurts.map((h) => h.id)), more = learned && learned.visits > 2 && learned.trade === n.trade ? learned.hurts.filter((h) => h.times > 1).map((h) => h.id).filter((id) => head(id) && !ONLY_SAID.test(id)) : [];
   const likely = !n.does ? [] : [...new Set([...((size === 'alone' && i.alone) || i.most), ...more])].map((id, at) => ({ id, p: at - (more.includes(id) ? 2.5 - more.indexOf(id) * 0.5 : 0) })).sort((a, b) => a.p - b.p).map((x) => x.id).filter((id) => !have.has(id)).slice(0, Math.max(2, 5 - t.hurts.length)).map((id): Hurt => ({ id, text: head(id)!.name, sure: 'likely' }));
-  const hurts = [...t.hurts, ...likely], is = manner(n); return { rev, by: 'rules', trade: n.trade, kind: k ? i.many : '', size, line: lineOf(n, hurts), facts: facts(n), ...others(n), hurts, is, sees: n.does || t.asked.length || t.hurts.length ? sees(n, k, size, hurts, t.asked) : [], not: leaves(n, k, size), ask: nextAsk(n, k, size, hurts, is) };
+  const hurts = [...t.hurts, ...likely], is = manner(n); return { rev, by: 'rules', trade: n.trade, kind: k ? i.many : '', size, line: lineOf(n, hurts), facts: facts(n), ...others(n), ...enoughOf(n, hurts, size), hurts, is, sees: n.does || t.asked.length || t.hurts.length ? sees(n, k, size, hurts, t.asked) : [], not: leaves(n, k, size), ask: nextAsk(n, k, size, hurts, is) };
 }

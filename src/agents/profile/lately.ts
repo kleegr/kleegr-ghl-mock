@@ -15,3 +15,4 @@ export function passes(ids: string[]): void { seen.forEach((v, k) => (v < 0.4 ? 
 
 /** Somebody calls and gets an answer: the phone, and everything that only answers. It comes first only when that's his own trouble. */
 export const ANSWERS = /^(?:phone\.ai|missed\.text|phone\.lines|calls\.written|chat\.ai|new\.answer|inbox|answers\.ready|answer\.clock|whatsapp)$/, PHONE = /^(?:phone\.ai|missed\.text|phone\.lines|calls\.written)$/, CALLS = /^(?:phone|callback|night|first)$/, WRITES = /^(?:everywhere|many)$/;
+/** These are never guessed about anybody: only when he says so himself. */ export const ONLY_SAID = /^(?:phone|callback|night|first|many)$/;

@@ -5,6 +5,7 @@
 import { tradeOf } from '@/assistant/ready';
 import { madeOf } from '@/data/industries/made/now';
 import { nowIndustry } from '@/store/industry';
+import { kindOf } from './kinds';
 
 const LEAD = /^\W*(?:(?:no|nope|sorry|wait|actually|listen|look|but|well|so|um+|uh+|oh|yeah|yes|and)\b[\s,.!]*)*/i, WE = "(?:(?:i|we)(?:'m|'re| am| are| do| build| make| sell| have| run)?|it'?s|this is|that'?s)";
 /* what he throws out: up to five words, till a comma, a "but" or the word that begins the right one */ const NOT = new RegExp(`^(?:${WE} )?(?:not|don'?t (?:do|sell|make|build|have)|never do|isn'?t|aren'?t) (?:just |only |really |doing |in )?((?:[\\w'&-]+ ){0,4}?[\\w'&-]+?)s?(?:\\s*[,.;]+\\s*(?:but |it'?s |just |only )*|\\s+(?=(?:but|we|i|it'?s|the whole|a whole|whole|the entire|only|just|full)\\b)(?:but |it'?s |just |only )*)(.+)$`, 'i');
@@ -20,3 +21,6 @@ export function putRight(words: string, does = ''): { does: string; key: string 
   const out = stems(m[1]), is = new Set(stems(standing(does))), said = m[2].trim().replace(/^(?:(?:the|a) )?(?:entire|full|whole) (house|home|building|job|thing)s?$/i, 'whole $1s'), plain = said.replace(new RegExp(`^${WE} `, 'i'), '').replace(/^(?:an?|the) /i, ''); if (!out.length || !(out.some((x) => is.has(x)) || new RegExp(`^${WE} not (?:an? )`, 'i').test(w))) return undefined;
   const t = /^whole (?:house|home|building|job|thing)s?$/i.test(plain) ? tradeOf('we build houses') : [said, `we do ${plain}`, `we build ${plain}`, plain].reduce<ReturnType<typeof tradeOf>>((a, x) => a ?? tradeOf(x), undefined); if (!t || t.key === here.key) return undefined; const now = /^whole /i.test(plain) ? `we build ${plain.replace(/s?$/, 's')}` : said.slice(0, 160); last = { words: words.trim(), does: now }; return { does: now, key: t.key };
 }
+
+/** "I am from Rosen Builders" (tools/company.ts hears the name): it says what they do as well. undefined = a name that says nothing about it. */
+export function doesByName(name: string): { does: string; trade?: string } | undefined { const key = tradeOf(name)?.key ?? ''; return key || !/^(?:|office)$/.test(kindOf({ does: name, trade: '', said: [] })) ? { does: name, ...(key ? { trade: key } : {}) } : undefined; }
