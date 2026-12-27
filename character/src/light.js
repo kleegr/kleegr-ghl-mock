@@ -10,7 +10,7 @@ const glow=(cap)=>new T.ShaderMaterial({uniforms:{cap:{value:cap},t:{value:0},v:
  float core=pow(max(0.,1.-length(q-vec2(-.08,.10))*.92),1.5); k=mix(k,vec3(1.,.97,1.),core*(.36+.34*v)); k*=.90+.16*q.y; k=mix(k,violet*.72,smoothstep(.45,.95,f)*.62); k+=vec3(.75,.62,1.)*smoothstep(.70,1.,f)*.55; k=mix(k,violet*.80,lid*.75);
  vec3 h=texture2D(cap,q*.485+.5).rgb; k+=smoothstep(.32,.95,h)*.42*(1.-lid*.8); gl_FragColor=vec4(k,1.); }`});
 /** Look 2: the light that listens (the ball he likes at the bottom of version 2) gets a face, gloves, a headset and sneakers. Quick, curious, a little cheeky. */
-export const light={ key:'light', height:1.62, speed:1.5, reach:.50, scale:1.24,
+export const light={ key:'light', height:1.62, speed:1.5, reach:.50, clear:[.80,1.1], scale:1.24,
   build(a){ const {caps:c,geo}=a.env, g=geo.light, m={glow:glow(c.soft),lid:glow(c.soft),white:cloth(c.gloss),glove:cloth(c.glove,{ao:[.55,.48,.75]}),pur:cloth(c.purple),dark:cloth(c.black),shine:cloth(c.dark),ink:cloth(c.purple,{tint:[.42,.38,.62]}),gold:cloth(c.gold)}; m.lid.uniforms.lid.value=1; this.m=m;
     const h=a.head; h.position.set(0,HY,0); const add=(p,k,mt,dy=0)=>{ const x=new T.Mesh(g[k],mt); x.position.y=dy; p.add(x); return x; };
     const b=new T.Mesh(new T.SphereGeometry(R,64,48),m.glow); b.scale.set(1,.965,.97); h.add(b); this.ball=b;

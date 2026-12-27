@@ -3,7 +3,7 @@ import {V,clamp,mix,ease,Limb,cloth,mirror,withAO} from './kit.js';
 import {Eyes,Mouth,lips} from './face.js';
 const HY=1.70, NECK=1.28;
 /** Look 1: the man from the office. White shirt, black vest, sleeves rolled up. Knows everybody, has an answer for everything. */
-export const man={ key:'man', height:2.2, speed:1.15, reach:.62,
+export const man={ key:'man', height:2.2, speed:1.15, reach:.62, clear:[.575,1.30],
   build(a){ const {caps:c,geo}=a.env, g=geo.man, m={skin:cloth(c.skin,{ao:[.62,.30,.26]}),hair:cloth(c.hair,{ao:[.30,.18,.16],tint:[.86,.78,.76]}),kippa:cloth(c.velvet,{tint:[.86,.82,.98]}),shirt:cloth(c.white,{ao:[.56,.50,.70]}),vest:cloth(c.black,{ao:[.35,.3,.45]}),pants:cloth(c.black,{ao:[.35,.3,.45],tint:[.82,.82,.9]}),shoe:cloth(c.dark),pipe:cloth(c.purple),gold:cloth(c.gold)}; this.m=m; const t=a.torso,h=a.head; h.position.set(0,NECK,0);
     const add=(p,k,mt,dy=0)=>{ const x=new T.Mesh(g[k],mt); x.position.y=dy; p.add(x); return x; };
     add(t,'shirt',m.shirt); add(t,'vest',m.vest); add(t,'piping',m.pipe); add(t,'pants',m.pants); add(t,'collar',m.shirt);
