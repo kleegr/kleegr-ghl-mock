@@ -1,0 +1,220 @@
+
+
+# KINDS
+- builds: builders. Mostly: where, extras, crew, cost, owed, runsout
+- visits: service companies. Mostly: phone, who, onway, billing, quiet, service
+- fixes: repair shops. Mostly: asks, sign, owed, phone, lost
+- stores: stores. Mostly: stock, sells, everywhere, orders, lost
+- wholesale: wholesalers. Mostly: orders, owed, lost, sales, twice
+- factory: factories. Mostly: where, orders, stock, asks, extras
+- online: online stores. Mostly: onway, many, returns, more, lost
+- food: places like yours. Mostly: quiet, phone, orders, crew, owed
+- buildings: property managers. Mostly: repairs, owed, runsout, asks, where, night
+- hours: offices like yours. Mostly: noshow, phone, papers, service, double
+- files: offices like yours. Mostly: papers, asks, runsout, outside, where
+- sends: agencies like yours. Mostly: crew, hours, papers, runsout, outside, hire
+- school: schools. Mostly: papers, owed, crew, asks, everywhere
+- giving: organizations. Mostly: owed, lost, tasks, everywhere
+- events: people in events. Mostly: double, quiet, extras, owed, crew
+- rides: people with trucks. Mostly: onway, where, runsout, owed, crew
+- rents: rental companies. Mostly: stock, double, runsout, owed, returns
+- deals: people who sell. Mostly: first, quiet, callback, sales, asks
+- office: offices like yours. Mostly: sign, tasks, extras, billing, asks
+
+# HEADACHES
+- cost: not knowing which job made money
+- extras: extras nobody bills
+- spend: money spent without his yes
+- outside: waiting for somebody outside
+- sign: waiting for signatures
+- hours: hours and payroll by hand
+- hire: finding workers
+- crew: workers who don't come
+- double: two at the same time
+- noshow: customers who don't show up
+- home: driving there for nothing
+- repairs: repairs tenants call about
+- onway: where is my delivery
+- who: who goes where
+- returns: complaints and things that come back
+- sells: which store sells what
+- stock: what's on the shelf
+- orders: orders from every side
+- service: the yearly visit nobody books
+- runsout: papers that run out
+- papers: papers that are missing
+- cash: paying before he's paid
+- billing: bills that never go out
+- owed: money people owe him
+- quiet: prices nobody answers
+- pricing: writing every price by hand
+- night: calls at night
+- many: the same questions all day
+- phone: calls nobody picks up
+- callback: forgetting to call back
+- first: new ones gone before they get an answer
+- lost: customers who stop coming
+- sales: not seeing what his salesmen do
+- sees: who may see what
+- tasks: things nobody does
+- system: a system nobody uses
+- twice: typing everything twice
+- asks: customers asking where it stands
+- everywhere: messages from every side
+- where: not knowing where each job stands
+- head: everything in one head
+- numbers: no numbers in the morning
+- stars: no stars on Google
+- more: wanting more customers
+- calm: too much on his own shoulders
+
+# CORNERS (what he can say no to)
+- money: bills and payments
+- calendar: a calendar
+- phone: the phone
+- store: an online store
+- marketing: marketing
+- courses: courses
+- field: routes and visits
+- team: who sees what
+- numbers: reports
+- forms: forms
+- papers: papers to sign
+- tasks: tasks
+- tickets: tickets
+- ai: the AI
+- portal: a page for his customers
+
+# WHAT KLEEGR CAN, by corner. Only what stands here may stand in sees
+## inbox
+- inbox (2) Everything in one inbox: Calls, texts, WhatsApp and email land in one place, and you answer all of it from there. | ends everywhere, system
+- whatsapp (2) Your own WhatsApp number in it: Your WhatsApp chats stand beside the texts and the emails, with the groups and the voice notes. | ends everywhere, sales, orders
+- answer.clock (2) Nobody waits too long: You say how fast somebody has to get an answer, and what runs late turns red. | ends callback, first, everywhere | from small
+- answers.ready (1) Ready answers: The answers you give ten times a day are one press. | ends many
+- store.inbox (2) Which store did he write to: Whichever store he writes to, it lands in one place and says which store and who answers. | ends everywhere, asks | only for stores, food, hours | only with several places
+- ask.stores (2) One store asks the other: One question goes to all your stores, and the one that has it answers. | ends stock | only for stores | only with several places | true with it: It doesn't count what's on the shelf.
+- building.text (2) One text to the whole building: Water is off from ten to twelve? One text, and the whole building knows. | ends phone, asks | only for buildings
+## customers
+- customer.page (3) One customer, everything he ever said: Every call, message, job, paper and bill of one customer stands on one page. | ends everywhere, head, twice, sign, asks
+## team: who sees what
+- one.name (2) One name on every chat: Every customer has one of your people on him, and you see who answered and who didn't. | ends tasks, sales, everywhere | from small
+- left.customers (2) He leaves, his customers stay: When somebody leaves, his customers and every word with them stay and get a new name on them. | ends sees, sales | only for wholesale, deals, office, stores, files | from small
+- salesmen (2) Every salesman his own, you see all: Each one sees his own customers, and you see what everybody wrote and who went quiet. | ends sales, sees | only for wholesale, deals, office, files | from small
+- fill (3) He can't come, the first yes is on top: One text goes to everybody who could take it, and the answers come in beside the names. | ends crew, who | only for sends, events, food, stores, school, hours, giving, rides, visits | from small | true with it: A person says who gets it.
+- rights (2) Everybody sees only his own: Your people see their own work and no prices, and you see everything. | ends sees | from small
+## phone: the phone
+- phone.ai (3) Somebody always picks up: When nobody can pick up, Kleegr answers in your name, asks what's needed and books it. | ends phone, night, many, first
+- missed.text (2) A missed call gets a text: Nobody picked up? He gets a text in that second and stands on your list. | ends phone, callback, first, night | true with it: It works on calls that reach your number in Kleegr.
+- calls.written (2) Every call written up: After a call it stands there in writing, what was said and what has to be done. | ends head, sales, tasks | from small
+- phone.lines (1) Your number on everybody's phone: The business number rings where you want it, with hours, a menu and voicemail. | ends phone | another plan
+## ai: the AI
+- chat.ai (3) Answers in writing, day and night: Somebody writes at midnight and gets a real answer, out of what you gave it. | ends night, many, first | only for online, stores, hours, events, deals, school, office, rents, food, fixes | true with it: Not on WhatsApp yet.
+- ai.knows (1) What it knows about your business: You give it your website and your papers, and it answers out of them. | ends many, head
+- ask.ai (3) You ask, it looks it up: You ask in one sentence who still owes you or what's on tomorrow, and you get the answer. | ends numbers, where, calm, head
+- ask.does (3) You say it, it's done: You say it once, and the customer is in, the visit is booked, the bill is out. | ends twice, pricing, billing, calm
+- ai.office (2) Office work by itself: The dull office work in the background gets done, and you see what was done. | ends twice | from small
+- ai.link (1) Kleegr inside your own AI app: The AI app you already use, like Claude or ChatGPT, can look into your Kleegr. | ends numbers, system
+## marketing: marketing
+- text.many (2) One text to all of them: One text goes to everybody it's for, and the answers come in beside the names. | ends more, lost, tasks | true with it: Only to people who agreed to your texts.
+- stars (2) Happy customers write it on Google: The job is done, he gets one text with a link, and two taps later it stands on Google. | ends stars, more | only for builds, visits, fixes, stores, food, hours, events, rides, buildings, files, online
+- posts (1) Posts for the whole month: You plan the posts once, and they go up by themselves. | ends more | only for stores, food, events, hours, online, school, deals
+- mail.news (1) One mail to everybody: One nice mail goes out to all of them, and you see who opened it. | ends more, lost | only for stores, online, school, giving, events, wholesale
+- from.where (1) Where the customers come from: You see which ad or which friend brought them, and what came of it. | ends more, numbers | only for visits, deals, online, hours, files, office
+## board
+- board (3) Where every job stands: Every job stands in its step, and one look tells you which one is stuck and who has it. | ends where, asks, head, outside
+- projects (3) All your projects, one look: Every project with its step, and you see which one waits for a permit and since when. | ends where, asks, head, outside | only for builds | from small
+- files.board (3) Every file has its step and its date: Hundreds of open files, each with its next date and one name on it. | ends where, asks, head, outside | only for files
+- production (3) From the order to the truck: Every order goes through your own steps, and the late ones stand out. | ends where, asks | only for factory, fixes
+- loads (3) Every load with its driver: Every load has its step, its driver and its papers, and the customer hears when it's there. | ends where, onway, asks | only for rides
+- its.here (2) It's here, come and get it: What he ordered comes in, and he hears it from you with what's left to pay. | ends onway, lost, asks | only for stores, fixes, factory
+- orders.in (3) Every order on one board: An order by WhatsApp, phone or mail becomes one card with a number and a name on it. | ends orders, everywhere, twice | only for wholesale, factory, food, stores | our team builds it
+- vacancy (2) Every empty apartment and who wants it: Everybody who called, looked and sent papers stands in his step. | ends first, callback, more | only for buildings
+- hire (2) They apply, the right ones land on your desk: Everybody who applies gets asked the same questions and stands in his step. | ends hire, crew | only for sends, stores, food, builds, events, hours, factory | from company
+## rules
+- stuck (3) What stands still speaks up: A job that doesn't move for a week tells you by itself, with the name of who has it. | ends where, callback, outside, tasks
+- told (2) They hear it before they call: The job moves one step, and the customer gets a text about it by itself. | ends asks, onway, phone | only for builds, visits, fixes, factory, files, rides, online, wholesale, events, stores
+- day.moves (2) The day moves, everybody knows: The date changes once, and everybody who has to know gets it. | ends asks, outside, who | only for files, events, builds, school | true with it: Somebody puts the day in.
+- sub.day (3) The sub says yes the day before: The sub gets a text the day before, says yes or no, and a no reaches you the same evening. | ends crew, who | only for builds, events | from small
+- boss.yes (3) Big sums wait for your yes: Anything over the sum you say waits, and you get it on your phone first. | ends spend, cost | from small
+- later (1) Eleven months later they hear from you: A year after the job they hear from you by themselves, before they think of somebody else. | ends lost, service, stars | only for builds, visits, fixes, events
+- same.again (3) The same as last week?: Every Sunday he gets asked, says yes or changes it, and the order stands there. | ends orders, lost | only for wholesale, food
+- went.quiet (3) Who stopped ordering: Somebody who orders every week and didn't for three, you hear it, with a name on it. | ends lost, sales | only for wholesale, deals, stores, office, online, giving
+- leases (2) Ninety days before the lease ends: She gets a text, are you staying, and you have her answer before the lease is over. | ends runsout, lost | only for buildings, rents
+- missing (3) It asks for the missing paper itself: It says which paper is missing and asks for it again until it's in. | ends papers, outside, sign | only for files, school, sends, buildings, office, builds, hours
+- renews (2) Ninety days before it ends: Everything that runs out has its day, and you and the customer hear it before. | ends runsout, lost | only for files, office, rents, visits, sends, school, wholesale
+- recall (2) Time for the next visit: Six months later they get a text with a link, and who doesn't answer gets one more. | ends service, lost | only for hours, visits, fixes
+- price.again (3) It asks again when nobody answers: The price is out and it's quiet, so three days later he gets a friendly word, by itself. | ends quiet, callback | only for builds, visits, fixes, events, food, office, factory, rents, deals, files, hours, wholesale
+- bill.done (3) The job is done, the bill goes out: He presses done, and the bill goes out in the same minute. | ends billing, cash
+- rule (3) When this happens, do that: You say it the way you'd say it to a good worker, and from then on it happens by itself.
+- new.answer (3) The new one has an answer in a minute: Somebody new writes or fills in the page, and he hears from you in that minute. | ends first, more, night
+## tasks: tasks
+- one.task (2) One name on every task: Every task has one person and one day, and what's late turns red. | ends tasks, head, calm | from small | another plan
+- small.things (2) Walk through and say what's missing: You say what's left in the house, and every line lands at the man who has to do it. | ends tasks, where | only for builds, buildings | from small
+- open.close (2) Every store opened, and you see it: Every store gets its list in the morning, and at nine you see who opened and who didn't. | ends tasks, crew | only for stores, food | only with several places | another plan
+## lists
+- own.list (2) A list only you have: Whatever you have many of gets a list of its own, with the days, the people and the papers. | ends head, stock, twice
+- sub.papers (2) No insurance paper, no check: Every sub has his page, and a month before his insurance runs out he gets a text. | ends runsout, papers | only for builds | from small
+- permits (2) Every permit has its date: Every permit and inspection has its date, and somebody hears it two weeks before. | ends runsout, outside | only for builds, visits
+- machines (2) Where every machine is: Every machine and tool has its page: on which site it is, who took it, when it's due for service. | ends stock, service | only for builds, rents, visits
+- parts (3) What's missing before the truck leaves: You see which part isn't here yet, before anybody drives out. | ends stock, orders, where | only for factory, builds
+- units (2) Every building, every apartment: Open a building and you see who lives there, till when, and what's broken right now. | ends head, where | only for buildings
+- city (2) Violations with their dates: Every violation, boiler check and certificate has its date and its person, and speaks up before it's late. | ends runsout, outside | only for buildings
+- worker.papers (3) Whose papers run out: One list of who misses what and what ends next month, and it asks each one by itself. | ends runsout, papers | only for sends, rides, hours | from small
+## papers: papers to sign
+- extras (3) Extras get a price and a signature first: She wants something extra, it gets a price, she signs on her phone, and it stands on the bill. | ends extras, sign | only for builds, visits, factory, events, office, fixes
+- contract (3) Signed and paid in one go: He signs with his finger, pays on the same page, and your people hear that they can start. | ends sign, owed, twice | only for office, events, files, deals, school, rents, hours, builds, visits
+## money: bills and payments
+- draws (2) Paid step by step: Each part of the price goes out when that step is done, down to the last ten percent. | ends owed, cash, billing | only for builds, events, factory, school
+- job.cost (3) What each job really made: What you billed and what it cost stand beside each other, so you see what's left while the job still runs. | ends cost, numbers | only for builds, visits, factory, wholesale, events, office, sends, rides | our team builds it
+- price.size (2) A price by size: Width, height, material, and it says the price. | ends pricing | only for factory, builds | our team builds it
+- account (2) They buy now and pay later: You see for each one what's open, and he gets a word before it's due and after. | ends owed, cash | only for wholesale, stores, factory, rides
+- statement (1) One bill for the whole month: Everything he got this month collects on one bill, and it goes out on the first. | ends billing, owed | only for wholesale, factory, food | our team builds it
+- commission (2) What each salesman earned: He sees what he earned and why, and you see what you owe him. | ends sales, hours | only for wholesale, deals, office, files | from small | our team builds it
+- rent (3) The rent asks for itself: The rent goes out on the first, she pays from her phone, and the late ones hear about it. | ends owed | only for buildings, rents
+- price.now (3) The price goes out on the spot: You say what it is, and he has a clean price on his phone before you're back in the car. | ends pricing, first | only for builds, visits, fixes, events, food, office, factory, rents, wholesale, deals
+- yes.phone (3) He presses yes on his phone: The price is on his phone, he presses yes, and the work goes on. | ends sign, quiet, asks | only for fixes, visits, builds, factory
+- bill.phone (2) Paid from the phone: The bill comes as a text, he pays with one tap, and it says paid. | ends owed, billing
+- bill.again (3) Late bills ask for themselves: Who owes you hears it by itself, friendly, again and again until it's paid. | ends owed, cash
+- bill.monthly (2) The monthly bill by itself: What's the same every month goes out by itself, and you only see who didn't pay. | ends billing, owed | only for office, school, hours, files, giving, visits, sends
+- books (1) The bills go into QuickBooks: The bill goes over to QuickBooks by itself, and nobody types it again. | ends twice, system
+- giving (3) Promised, reminded, paid: What somebody promised stands there, he gets a kind reminder, and a thank you the same day. | ends owed, lost | only for giving
+## forms: forms
+- bids (2) Five prices side by side: One text goes to your five plumbers, and their prices come back in one list. | ends pricing, twice | only for builds, buildings | from small
+- daily (3) Pictures from the site at five: Your man presses a text, takes three pictures, says what was done, and you see it at home. | ends where, tasks, calm | only for builds, visits, sends, buildings | from small
+- report.signed (2) The paper with pictures, signed: He gets a clean paper on his phone with the pictures and his signature on it. | ends sign, returns | only for visits, builds, sends, buildings, rents
+- order.link (2) They order by a link: He opens a link, puts in what he needs, and it stands on your list without anybody typing. | ends orders, twice | only for wholesale, factory, food, stores, sends
+- hours (3) The hours come in by themselves: Everybody gets a link on Friday, puts in his hours, and you have one clean list with who's missing. | ends hours | only for sends, builds, visits, events, food, factory, hours, stores | from small | true with it: It doesn't pay anybody.
+- intake (2) The new one fills it in himself: A new customer fills in one page on his phone, and everything stands where it belongs. | ends papers, twice, first | only for files, hours, school, sends, office, events, giving
+## field: routes and visits
+- crew.day (3) Who's where tomorrow: Everybody's day side by side, and who's free when somebody can't come. | ends who, crew, double | only for builds, visits, sends, rides | from small | true with it: One of our newer parts, our team switches it on with you.
+- visit (3) From the call to the paid visit: He calls, somebody goes, it gets done, and the bill is out before the van starts. | ends who, where, billing | only for visits | true with it: One of our newer parts, our team switches it on with you.
+- on.the.way (3) "I'm on my way": Your man presses one button, and the customer has the text. | ends onway, asks, home | only for visits, stores, wholesale, rides | true with it: It doesn't show where the truck is. One of our newer parts, our team switches it on with you.
+- drivers (3) Every driver his stops: Every driver has his stops on his phone, presses done, and the office sees the picture. | ends onway, who, orders | only for wholesale, stores, factory, food, rides | from small | true with it: It doesn't show where the truck is.
+## numbers: reports
+- stores (3) All your stores side by side: Each store with its own orders, people and numbers, and you see all of them on one page. | ends sells, numbers, where | only for stores, food, fixes | only with several places | true with it: What goes over your register stays in your register. Our team looks if the two can talk.
+- owner.report (1) A page for every owner: Once a month each owner gets what was repaired, what's open and what's empty. | ends asks, numbers | only for buildings, sends | our team builds it
+- boss (3) Your page in the morning: One page tells you what came in, what's stuck and who owes you, before you ask anybody. | ends numbers, where, sells, calm | from small
+## tickets: tickets
+- complaints (2) Every complaint has a name on it: It gets a number, one person and a clock, until it's done. | ends returns, tasks | from small | another plan
+- repair (3) A picture, and the super has it: The tenant sends a picture, it becomes a repair with a name on it, and she hears who's coming. | ends repairs, night, asks | only for buildings
+- certificates (2) The certificate by five o'clock: He needs a paper today, it becomes a request with a name and a clock on it. | ends runsout, papers | only for files | only when he speaks of it | another plan
+## store: an online store
+- shop.online (2) Your store online: Your things stand online, he pays, and the order lands in the same Kleegr. | ends more | only for stores, online, wholesale, food
+- cart (2) The full cart that was left: He filled the cart and left, and gets one friendly word the next morning. | ends lost, more | only for online
+## portal: a page for his customers
+- portal (2) He looks it up himself: Your customer signs in and sees his bills, papers and files, and doesn't call for a copy. | ends asks, papers | only for files, builds, buildings, office, school | from small | another plan
+## calendar: a calendar
+- booking (2) They book by themselves: They see what's free and take it, and it stands in your calendar. | ends phone, double, who, first | only for hours, visits, deals, events, office, fixes, school
+- remind (2) A word the day before: The day before they get a text, press yes, and you know who's coming. | ends noshow, home | only for hours, visits, events, deals, fixes, office, school
+- refill (3) The empty hour is full again: Somebody cancels, the next one gets asked, and the hour is taken. | ends noshow | only for hours, fixes, events | our team builds it
+- doctors (2) All of them side by side: Everybody has his own days in each office, and the front desk sees all of them together. | ends who, double | only for hours | from small
+- deposit (2) The day is his when he paid: He picks the day and pays the deposit, and only then it's held. | ends double, noshow, owed | only for events, hours, rents, food
+- rentals (3) What's out, and when it comes back: You see what's out, who has it and till when, and he gets a word before it's due back. | ends stock, double, runsout | only for rents, events
+## menu
+- only.yours (2) Only what you need: What you don't need leaves the page, and what's left is yours. | ends system, calm
+- phone.app (1) All of it on your phone: Everything is in your pocket, also when you stand on a roof. | ends calm
+- move.over (1) Your old list comes along: Our team brings your old list in and cleans it first. | ends system, twice | our team builds it
+- big.program (1) Your own program stays: You keep the program you need, and our team looks if the two can talk. | ends system, twice | our team builds it
+## courses: courses
+- lessons (1) Your own lessons: Your lessons stand online, one after the other, and you see who got how far. | ends more | only for school, office
+- tickets.sold (2) Places at an event: They take a place, pay, and get checked in at the door. | ends more, owed | only for giving, school, events
