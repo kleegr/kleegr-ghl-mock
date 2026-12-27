@@ -28,7 +28,12 @@ export interface InboxRule { field: string; not?: boolean; value: string; or?: b
 /** A list of talks he made himself: its name and what has to fit. */
 export interface InboxView { id: ID; name: string; rules: InboxRule[] }
 
-export interface PeopleMore { gone: Gone[]; turns: Turn[]; scoreRules: ScoreRule[]; ties: Tie[]; aiColumns: AiColumn[]; colorRules: ColorRule[]; customerViews: CustomerView[]; answerRules: AnswerRule[]; teamChats: TeamChat[]; inboxViews: InboxView[] }
+/** Two objects that belong together: "Equipment" and "Homeowner". `a`, `b`: contacts, companies, deals, tickets, or one of his own lists. `other`: b's word for it, when each side has its own. */
+export interface ObjectTie { id: ID; a: ID; b: ID; label: string; other?: string; /** One of b may have many of a, one of a many of b. */ manyA: boolean; manyB: boolean; at: string }
+/** One record tied to another one by such a tie. */
+export interface RowTie { id: ID; tie: ID; a: ID; b: ID }
+
+export interface PeopleMore { objectTies: ObjectTie[]; rowTies: RowTie[]; gone: Gone[]; turns: Turn[]; scoreRules: ScoreRule[]; ties: Tie[]; aiColumns: AiColumn[]; colorRules: ColorRule[]; customerViews: CustomerView[]; answerRules: AnswerRule[]; teamChats: TeamChat[]; inboxViews: InboxView[] }
 
 export function peopleMore(p: BusinessPlan, x: Around): PeopleMore {
   void p; const C = (i: number) => x.contacts[i % x.contacts.length].id, office = x.users.filter((u) => !u.field), who = (i: number) => (office[i % Math.max(1, office.length)] ?? x.users[0]).id;
@@ -44,6 +49,7 @@ export function peopleMore(p: BusinessPlan, x: Around): PeopleMore {
     gone: [], teamChats, inboxViews: [{ id: 'iview_1', name: 'Waiting on us', rules: [{ field: 'direction', value: 'inbound' }] }],
     turns: [{ id: 'turn_1', contactId: C(7), way: 'call', why: 'Asked for a call back in the morning', from: 'By hand', by: who(1), at: ago('mt1', 0, 1), state: 'waiting' }],
     scoreRules: [rule('sc_1', 'opened', 5), rule('sc_2', 'wrote', 3), rule('sc_3', 'booked', 10), rule('sc_4', 'paid', 15), rule('sc_5', 'noshow', -15), rule('sc_6', 'quiet', -10, true, '30'), rule('sc_7', 'pressed', 5, false)],
+    objectTies: [], rowTies: [],
     ties: ([[1, 12, 'brother-in-law'], [0, 9, 'sister'], [3, 25, 'accountant'], [5, 20, 'business partner'], [15, 23, 'neighbor']] as const).map(([a, b, as], i) => ({ id: `tie_${i + 1}`, a: C(a), b: C(b), as })),
     aiColumns: [], colorRules: [],
     customerViews: [{ id: 'cview_1', name: 'Everybody', who: 'all', boxes: [], hidden: [] }],

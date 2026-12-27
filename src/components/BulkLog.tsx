@@ -1,4 +1,4 @@
-/** "Bulk actions": what was done to many records at once, for contacts and for opportunities. */
+/** "Bulk actions": what was done to many records at once, for contacts, for opportunities and for each list of his own. */
 import { useState } from 'react';
 import { create } from 'zustand';
 import { BarChart2, Calendar, EllipsisVertical, Search } from 'lucide-react';
@@ -9,7 +9,8 @@ import { SelectField } from '@/components/ui/SelectField';
 import { clock, dayYear } from '@/components/talk/channels';
 import { dayKey } from '@/data/hours';
 
-export type BulkArea = 'contacts' | 'opportunities';
+/** contacts, opportunities, or the id of one of his own lists. */
+export type BulkArea = string;
 interface Done { id: number; area: BulkArea; label: string; what: string; count: number; at: string; by: string }
 export const useDone = perVisitor(create<{ list: Done[] }>(() => ({ list: [] })));
 export const logBulk = (area: BulkArea, what: string, count: number, label?: string) => {
