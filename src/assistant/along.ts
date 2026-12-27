@@ -41,7 +41,7 @@ export const talkOfEnd = (parts: Part[], knows: Record<string, string>): Talk =>
 
 /** No comma left standing where something was too long, or empty. */ const whole = (l: string[]) => l.map((x) => x.replace(/[,;:\s]+$/, ''));
 /** As it stands there when nobody hears it, and what the voice gets it out of. */
-const lineOf = (t: Talk, from: number) => { const l = whole(t.names.slice(from)); return [from ? 'So, where were we? This is still missing here.' : t.first, l.length ? `${l.map((x) => (/[.?!]$/.test(x) ? x : `${x}.`)).join(' ')}` : '', t.means].filter(Boolean).join(' '); };
+const lineOf = (t: Talk, from: number) => { const l = whole(t.names.slice(from)); return [from ? (l.length ? 'So, where were we? This is still missing here.' : 'So, where were we?') : t.first, l.length ? `${l.map((x) => (/[.?!]$/.test(x) ? x : `${x}.`)).join(' ')}` : '', t.means].filter(Boolean).join(' '); };
 const known = new Map<string, { t: Talk; from: number }>();
 /** The cue for the voice, when this line is one of these talks (him.tells asks). */
 export function cueOf(line: string): { cue: string; words: number } | undefined {
