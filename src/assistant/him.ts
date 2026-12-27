@@ -134,7 +134,7 @@ const needs = (w: string): string => bestOf().find((b) => (SAYS[b.key] ?? `Show 
 const bag = (w: string): string[] => w.toLowerCase().match(/[a-z]{3,}/g) ?? [], alike = (a: string, b: string) => { const x = bag(a), y = bag(b), n = x.filter((w) => y.includes(w)).length; return a.toLowerCase() === b.toLowerCase() || (n > 0 && n >= Math.min(x.length, y.length) && n > 1) || (n > 0 && x.length === 1 && y.length === 1); };
 const COST: Ask = { text: 'What does it cost?' };
 
-/** What runs his visit (agents/visit.ts), if it's there: it takes him.ts in its hand, so not the other way round. */ const visit = () => (globalThis as { klVisit1?: { goesBy?(): boolean; builds(): Promise<void>; goes(): void; team(who: string): Promise<boolean> } }).klVisit1;
+/** What runs his visit (agents/visit.ts), if it's there: it takes him.ts in its hand, so not the other way round. */ const visit = () => (globalThis as { klVisit1?: { goesBy?(): boolean; wants?(w: string): boolean; builds(): Promise<void>; goes(): void; team(who: string): Promise<boolean> } }).klVisit1;
 
 class Him {
   at: At = { is: 'rest', line: '', heard: '', note: '', why: '', aims: '', asks: FIRST }; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** What the page does when somebody wants the free demo. */ demo: () => void = () => undefined; log: (what: string, data?: unknown) => void = () => undefined;
@@ -349,6 +349,7 @@ class Him {
     if (near && (!one || near.startsWith('kleegr.')) && (!one || /\?\s*$/.test(w) || /^\W*(?:how|what|who|why|when|where|which|do|does|did|is|are|can|could|will|would)\b/i.test(w)) && says(near)) return;
     if (!one) { tell('That one needs my voice. Press one of these, and I\u2019ll show you.'); return; }
     /* "Only with my voice" answers an order it understood and can't do alone, nothing else (BUILD, Dec 27) */ const v_ = visitor.get(), q_ = /\?\s*$/.test(w) || /^\W*(?:(?:and|so|but|ok(?:ay)?)[, ]+)*(?:how|what|who|whose|why|when|where|which|do|does|did|is|are|was|were|can|could|will|would|should)\b/i.test(w), told = (r: RegExp) => t.memory.turns.some((x) => x.who === 'you' && r.test(x.text)); if (half_) { tell('I couldn\u2019t put that part in, so it stands the way it was.'); return; } if (ORDERS.test(w) || ORDERED.test(w)) { const who_ = one ? stranger(w) : ''; if (who_) { this.adds(who_, w, tell); return; } tell('That one I can\u2019t do this second. Touch it up there, it works the same.'); return; } { const who_ = one ? stranger(w) : ''; if (who_ && !q_) { this.adds(who_, w, tell); return; } }
+    /* "What else can it do?": the next page of his own is the answer, it comes by itself */ if (visit()?.wants?.(w)) { tell(['This, too.', 'Here\u2019s another one.', 'One more of yours.', 'A lot. Look at this.'][this.elses++ % 4]); return; }
     if (q_) { const k = knowsIt(w); if (k && k.sure > 1.6) { void this.proves(k); tell(forGlass(k.say)); return; } tell(/\b(?:kleegr|you|yours?|contract|sign up|sign for|install|set ?up|support|a (?:real )?person|(?:does|is|will|can) (?:it|this))\b/i.test(w) && !/\b(?:my|our)\b/i.test(w) ? 'The team right here can tell you exactly.' : 'That one I don\u2019t know for sure, the team right here does. Ask me something else, or touch it.'); return; }
     /* a hint, no order: "My wife does the bills", "The reviews are terrible": the page it's about */ const hint = v_.notes.does && v_.step !== 'talks' && w.split(/\s+/).length > 2 ? hintOf(w) ?? pageFor(w) : undefined; if (hint) { await run('screen.open', { where: hint }); if (mine()) tell(explains()); return; }
     if (!v_.notes.does) { tell('Ask me anything about Kleegr, or just touch it.'); return; }
@@ -361,6 +362,7 @@ class Him {
   /** The trouble behind that guess, the sense of it and no sentence. */
   private guessed(): string { const v = visitor.get(), w = `${v.notes.does} ${v.notes.trade} ${v.profile?.kind ?? ''}`; return v.profile?.ask?.yes || GUESS.find(([r]) => r.test(w))![2]; }
   /** He named his headache: that's what begins the building, in the same second. */
+  /** How often he asked for more. */ private elses = 0;
   private fixes(tell: (s: string) => void): boolean { const s = visitor.get(); if (!s.notes.does || !s.notes.hurts.length || !visit() || !/^(?:plays|asks|talks)$/.test(s.step)) return false; /* all of Kleegr goes by: he sees the whole of it first, and his own right after (Chaim, 3:24 PM) */ if (visit()?.goesBy?.()) { tell(AFTER_[after_++ % AFTER_.length]); return true; } tell('That one first. Watch.'); setTimeout(() => { if (/^(?:plays|asks|talks)$/.test(visitor.get().step)) void visit()?.builds(); }, 900 * this.pace); return true; }
   /** Without a voice and without the thinking part it still leads the talk, with the same few questions: what he does, how many they are, what bothers him, then whether it should build. '' = that was something else. */
   private async answers(w: string, tell: (s: string) => void): Promise<boolean> {
