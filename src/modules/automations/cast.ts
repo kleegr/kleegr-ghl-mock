@@ -4,7 +4,7 @@ import type { Contact, ID, Step, Workflow } from '@/types';
 import { wants } from './play';
 import { wentOut } from './words';
 import { allSteps, STEP_LABEL } from '@/data/rules';
-import { listed, span, WEEK, YEAR } from '@/data/conds';
+import { listed, nthOf, span, WEEK, YEAR } from '@/data/conds';
 import { isOpen, OPEN } from '@/data/hours';
 import type { Cond } from '@/types';
 
@@ -56,7 +56,7 @@ export const dayWord = (t: number) => { const d = new Date(t); return `${d.toLoc
 /** When it has to be for the first question to be a yes: next Tuesday at half past ten, this evening at eight. Nothing: any time will do. `said`: the moment he named himself. */
 export function momentFor(w: Workflow, said?: string): number | undefined {
   const conds: Cond[] = said ? momentIn(said) : [...asked(w), ...(w.triggers?.[0]?.filters ?? [])].filter((c) => ['day', 'time', 'month', 'closed'].includes(c.of)); if (w.triggers?.[0]?.closed && !said) conds.push({ of: 'closed' }); if (!conds.length || (!said && allSteps(w.steps).find((x) => x.kind === 'if')?.any)) return undefined;
-  const hours = S().account.hours ?? OPEN, so = (t: number) => { const d = new Date(t), m = d.getHours() * 60 + d.getMinutes(); return conds.every((c) => { const v = c.value ?? '', [a, b] = c.of === 'time' ? span(v) : [0, 0], yes = c.of === 'day' ? listed(v).includes(WEEK[d.getDay()]) : c.of === 'month' ? listed(v).includes(YEAR[d.getMonth()]) : c.of === 'closed' ? !isOpen(t, hours) : m >= a && m < b; return yes !== !!c.not; }); };
+  const hours = S().account.hours ?? OPEN, so = (t: number) => { const d = new Date(t), m = d.getHours() * 60 + d.getMinutes(); return conds.every((c) => { const v = c.value ?? '', [a, b] = c.of === 'time' ? span(v) : [0, 0], yes = c.of === 'day' ? listed(v).includes(WEEK[d.getDay()]) && (!c.nth || nthOf(d, c.nth)) : c.of === 'month' ? listed(v).includes(YEAR[d.getMonth()]) : c.of === 'closed' ? !isOpen(t, hours) : m >= a && m < b; return yes !== !!c.not; }); };
   if (so(Date.now()) && !(new Date().getDay() === 6)) return undefined; const TRY = [630, 750, 900, 1050, 1230, 1290, 510, 440, 1170, 1350]; for (let i = 0; i < 380; i++) { const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() + i); const g = day.getDay(); if (g === 6) continue; for (const m of TRY) { if (g === 5 && m >= 780) continue; const t = +day + m * 6e4; if (t > Date.now() && so(t)) return t; } }
   return undefined;
 }

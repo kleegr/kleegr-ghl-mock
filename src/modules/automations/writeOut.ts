@@ -1,5 +1,5 @@
 /** The other way round of outline.ts: an automation that stands, written down in one line, so that the AI sees all of it and writes it again with what's different. */
-import { hourly as clockWord, listed } from '@/data/conds';
+import { hourly as clockWord, listed, NTH } from '@/data/conds';
 import { spell, STEP_LABEL } from '@/data/rules';
 import { testLabel } from '@/data/spoken';
 import { useStore } from '@/store/useStore';
@@ -9,7 +9,7 @@ const name = (id?: string) => useStore.getState().users.find((u) => u.id === id)
 export function condOut(c: Cond): string {
   const n = !!c.not, v = c.value ?? '', is = n ? 'not ' : '';
   switch (c.of) {
-    case 'day': return `${n ? "it's not" : "it's"} ${listed(v).join(' or ')}`; case 'month': return `${is}in ${listed(v).join(' or ')}`; case 'closed': return n ? "we're open" : "we're closed"; case 'amount': return `amount ${(v[0] === '<') !== n ? 'under' : 'over'} ${nr(v)}`; case 'tag': return `${is}tagged ${v}`; case 'new': return n ? 'not a new customer' : 'new customer';
+    case 'day': return `${n ? "it's not" : "it's"} ${c.nth ? `the ${NTH[c.nth]} ` : ''}${listed(v).join(' or ')}${c.nth ? ' of the month' : ''}`; case 'month': return `${is}in ${listed(v).join(' or ')}`; case 'closed': return n ? "we're open" : "we're closed"; case 'amount': return `amount ${(v[0] === '<') !== n ? 'under' : 'over'} ${nr(v)}`; case 'tag': return `${is}tagged ${v}`; case 'new': return n ? 'not a new customer' : 'new customer';
     case 'time': { const m = v.match(/^([<>]?)(\d\d:\d\d)(?:-(\d\d:\d\d))?$/); return !m ? testLabel(c) : m[3] ? `${is}between ${clockWord(m[2])} and ${clockWord(m[3])}` : `${is}${m[1] === '<' ? 'before' : 'after'} ${clockWord(m[2])}`; }
     case 'ai': return n ? testLabel(c) : `AI: ${v}`; case 'says': return `${n ? "doesn't say" : 'says'} "${v}"`; case 'answered': return n ? 'no answer' : 'answered'; case 'paid': case 'signed': case 'booked': case 'done': return `${is}${c.of}`; case 'again': return `${is}ordered again`; case 'source': return `${is}from ${v}`; case 'town': return `${is}lives in ${v}`; case 'stage': return `${is}stage ${v}`; case 'pressed': return `${is}pressed ${v}`; case 'owner': return `${is}assigned to ${v}`;
     case 'stars': return `${/^<=?/.test(v) ? 'less than' : 'more than'} ${v.replace(/\D/g, '')} stars`; case 'field': return `field ${c.field} ${({ empty: 'is empty', filled: 'is filled in', has: `contains ${v}`, more: `is over ${v}`, less: `is under ${v}`, not: `is not ${v}` } as Record<string, string>)[c.op ?? ''] ?? `is ${v}`}`; default: return testLabel(c);
