@@ -16,13 +16,16 @@ import { inside } from '@/modules/payments/components/parts';
 import { AgentList } from './AgentList';
 import { nameOf } from './askRead';
 import { against, MOOD, numberFrom, useCalls } from './more/Board';
-import { atHour, DayChart, daysOf, Head, onDate, SearchBox, StatCard, TD, TH, thisMonth } from './parts';
+import { atHour, DayChart, daysOf, Head, onDate, SearchBox, StatCard, Switch, TD, TH, thisMonth } from './parts';
 import { clockOf, TalkDrawer } from './TalkDrawer';
 import { VoiceAgentPage } from './VoiceAgentPage';
+import { isTest } from './testCalls';
+import { StartLink } from './start/StartLink';
+import { HOME, zoneName } from './zone';
 
 const TABS = [{ id: 'dashboard', label: 'Dashboard & Logs' }, { id: 'agents', label: 'Agent List' }];
 /** "Every call" or "When nobody picks up", and at which hours. */
-export const picksUp = (a: VoiceAgent) => `${a.answers === 'always' ? 'Every call' : 'When nobody picks up'}${a.hours ? ', set hours' : ''}`;
+export const picksUp = (a: VoiceAgent) => `${a.answers === 'always' ? 'Every call' : 'When nobody picks up'}${a.hours ? ', set hours' : ''}${a.zone && a.zone !== HOME ? `, ${zoneName(a.zone)}` : ''}`;
 
 export function VoiceAI() {
   const { agentId } = useParams(), [params] = useSearchParams(), navigate = useNavigate(), s = useStore(), [tab, setTab] = useTab('Voice AI', TABS), [call, setCall] = useState<ID | null>(params.get('call')), [play, setPlay] = useState(false);
@@ -34,7 +37,7 @@ export function VoiceAI() {
   if (agent) return <VoiceAgentPage key={agent.id} agent={agent} />;
   return (
     <div data-tour="voice.page" className="px-6 pb-10 pt-[34px] xl:px-[54px]">
-      <Head big title="AI Agents" line="Create and manage Voice Agents for your Business">{folders.create}<Button className="!h-10 rounded-lg" onClick={create} data-tour="voice.create"><Plus size={16} />Create Agent</Button></Head>
+      <Head big title="AI Agents" line="Create and manage Voice Agents for your Business"><StartLink />{folders.create}<Button className="!h-10 rounded-lg" onClick={create} data-tour="voice.create"><Plus size={16} />Create Agent</Button></Head>
       <Tabs tabs={TABS} active={tab} onChange={setTab} className="mt-[26px] !gap-3 [&>button]:px-2 [&>button]:pb-2.5 [&>button]:!font-medium" />
       {tab === 'dashboard' ? <Board onOpen={(id) => { setPlay(false); setCall(id); }} /> : <Agents folders={folders} />}
       {folders.layer}{session && <TalkDrawer key={session.id} session={session} play={play} onClose={() => setCall(null)} />}
@@ -44,20 +47,20 @@ export function VoiceAI() {
 
 type Card = 'calls' | 'actions' | 'mood';
 function Board({ onOpen }: { onOpen: (callId: ID) => void }) {
-  const s = useStore(), [span, setSpan] = useState(thisMonth), [way, setWay] = useState('in'), [agent, setAgent] = useState('all'), [card, setCard] = useState<Card>('calls');
-  const more = useCalls(s.sessions.filter((x) => inside(x.at, span) && x.channel === 'call' && (way === 'out') === (s.calls.find((c) => c.id === x.callId)?.direction === 'outbound') && (agent === 'all' || x.agentId === agent))), l = more.l, callOf = (id?: ID) => s.calls.find((c) => c.id === id), sec = l.reduce((t, x) => t + (callOf(x.callId)?.durationSec ?? x.minutes * 60), 0);
+  const s = useStore(), [span, setSpan] = useState(thisMonth), [way, setWay] = useState('in'), [agent, setAgent] = useState('all'), [card, setCard] = useState<Card>('calls'), [kind, setKind] = useState<'live' | 'test'>('live');
+  const more = useCalls(s.sessions.filter((x) => isTest(s, x.callId) === (kind === 'test') && inside(x.at, span) && x.channel === 'call' && (way === 'out') === (s.calls.find((c) => c.id === x.callId)?.direction === 'outbound') && (agent === 'all' || x.agentId === agent))), l = more.l, callOf = (id?: ID) => s.calls.find((c) => c.id === id), sec = l.reduce((t, x) => t + (callOf(x.callId)?.durationSec ?? x.minutes * 60), 0);
   const cards: { id: Card; label: string; value: number | string; line: string; count: (x: (typeof l)[number]) => number; unit: string }[] = [{ id: 'calls', label: 'Total Calls', value: l.length, line: against(l, () => 1, 'calls'), count: () => 1, unit: 'calls' }, { id: 'actions', label: 'Actions Triggered', value: l.reduce((t, x) => t + x.did.length, 0), line: against(l, (x) => x.did.length, 'did'), count: (x) => x.did.length, unit: 'actions' }, { id: 'mood', label: 'Sentiment', value: `${more.share}% Positive`, line: `${against(l, (x) => (more.mood(x) === 'good' ? 1 : 0), 'mood')}`, count: (x) => (more.mood(x) === 'good' ? 1 : 0), unit: 'happy callers' }], now = cards.find((c) => c.id === card)!;
   return (
     <div className="space-y-4">
       <Tabs tabs={[{ id: 'in', label: 'Inbound' }, { id: 'out', label: 'Outbound' }]} active={way} onChange={setWay} className="mt-1 !gap-3 [&>button]:px-2 [&>button]:!font-medium" />
-      <div className="flex flex-wrap gap-2 [&_input]:!h-[34px]"><SelectField label="Agent" className="w-[207px] [&>select]:h-9" value={agent} onChange={setAgent} options={[{ value: 'all', label: 'All Agents' }, ...s.voiceAgents.map((a) => ({ value: a.id, label: a.name }))]} /><span className="flex h-9 overflow-hidden rounded border border-line-strong bg-surface [&>*+*]:border-l [&>*+*]:border-line-strong">{([['From', 'from'], ['To', 'to']] as const).map(([label, k]) => <input key={k} type="date" aria-label={label} value={span[k]} onChange={(e) => setSpan({ ...span, [k]: e.target.value })} className="w-[130px] bg-transparent px-2 text-sm text-ink outline-none" />)}</span></div>
+      <div className="flex flex-wrap gap-2 [&_input]:!h-[34px]"><Switch label="Live calls or tests" value={kind} onChange={setKind} options={[{ id: 'live', label: 'Live calls' }, { id: 'test', label: 'Tests' }]} tour="voice.kind" /><SelectField label="Agent" className="w-[207px] [&>select]:h-9" value={agent} onChange={setAgent} options={[{ value: 'all', label: 'All Agents' }, ...s.voiceAgents.map((a) => ({ value: a.id, label: a.name }))]} /><span className="flex h-9 overflow-hidden rounded border border-line-strong bg-surface [&>*+*]:border-l [&>*+*]:border-line-strong">{([['From', 'from'], ['To', 'to']] as const).map(([label, k]) => <input key={k} type="date" aria-label={label} value={span[k]} onChange={(e) => setSpan({ ...span, [k]: e.target.value })} className="w-[130px] bg-transparent px-2 text-sm text-ink outline-none" />)}</span></div>
       <div className="grid gap-4 md:grid-cols-3">{cards.map((c) => <StatCard low key={c.id} label={c.label} value={String(c.value)} line={c.line} on={c.id === card} onClick={() => setCard(c.id)} tour={`voice.card.${c.id}`} />)}</div>
       <DayChart title={now.id === 'calls' ? 'Calls Completed' : now.label} {...daysOf(span)} unit={now.unit} count={(d) => l.filter((x) => dayKey(x.at) === d).reduce((t, x) => t + now.count(x), 0)} />
       <div className="grid gap-4 md:grid-cols-2">{[['Total Duration', `${clockOf(sec)} min`], ['Average Call Duration', l.length ? `${clockOf(sec / l.length)} min` : '0:00 min']].map(([a, b]) => <div key={a} className="flex items-center justify-between rounded-lg border border-line bg-surface p-4 shadow-card"><span className="text-base font-medium text-ink-muted">{a}</span><span className="text-2xl font-medium text-ink">{b}</span></div>)}</div>
       <div className="flex flex-wrap items-center gap-2.5 pt-2"><h2 className="mr-auto text-base font-semibold text-ink">Call Logs ({l.length})</h2>{more.ui}</div>
       <div className="overflow-x-auto rounded-lg border border-line bg-surface"><table className="w-full" data-tour="voice.calls"><thead><tr>{['Caller', 'From Number', 'Summary', 'What it did', 'Sentiment', 'Duration', 'When'].map((h) => <th key={h} className={TH}>{h}</th>)}</tr></thead><tbody>
         {l.map((x) => { const c = callOf(x.callId); return <tr key={x.id} data-id={x.callId} onClick={() => x.callId && onOpen(x.callId)} className="cursor-pointer align-top hover:bg-surface-sunken"><td className={cx(TD, 'whitespace-nowrap font-medium text-brand-link')}>{nameOf(s, x.contactId)}</td><td className={cx(TD, 'whitespace-nowrap')}>{numberFrom(s, x)}</td><td className={cx(TD, 'min-w-[220px]')}>{c?.summary}</td><td className={TD}>{x.did.join(', ') || 'Answered'}</td><td className={cx(TD, 'whitespace-nowrap')}>{MOOD[more.mood(x)]}</td><td className={cx(TD, 'whitespace-nowrap')}>{clockOf(c?.durationSec ?? 0)}</td><td className={cx(TD, 'whitespace-nowrap')}>{onDate(x.at)}, {atHour(x.at)}</td></tr>; })}
-        {!l.length && <tr><td colSpan={7}><EmptyState icon={<PhoneCall />} title="No calls here yet" body="Open an agent and press Start Web Call to hear how it goes." /></td></tr>}
+        {!l.length && <tr><td colSpan={7}><EmptyState icon={<PhoneCall />} title={kind === 'test' ? 'No test call yet' : 'No calls here yet'} body={kind === 'test' ? 'Open an agent and press Start Web Call, or let it call your phone. What you tried stands here, and not under the live calls.' : 'As soon as somebody calls and it picks up, the call stands here.'} /></td></tr>}
       </tbody></table></div>
     </div>
   );

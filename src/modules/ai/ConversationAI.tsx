@@ -17,6 +17,7 @@ import { nameOf } from './askRead';
 import { ChatAgentPage } from './ChatAgentPage';
 import { TalkDrawer } from './TalkDrawer';
 import { useContact } from './more/Board';
+import { StartLink } from './start/StartLink';
 import { AGENT_CHANNELS, atHour, booked, ChannelMark, channelName, DayChart, Face, handed, Head, ModePill, onDate, SearchBox, StatCard, TD, thisMonth, daysOf, dayFirst, Two } from './parts';
 import { dayKey } from '@/data/hours';
 
@@ -32,7 +33,7 @@ export function ConversationAI() {
   if (agent) return <ChatAgentPage key={agent.id} agent={agent} />;
   return (
     <div data-tour="aiAgents.page" className="px-6 pb-10 pt-6">
-      <Head title="Conversation AI Agents" line="Create And Manage Multiple Agents For Your Business">
+      <Head title="Conversation AI Agents" line="Create And Manage Multiple Agents For Your Business"><StartLink />
         <Button variant="secondary" className="!h-10 rounded-lg" onClick={() => navigate('/ai/knowledge')} data-tour="ai.knowledge"><SquareArrowOutUpRight size={15} />Manage Knowledge Base</Button>
         <Button className="!h-10 rounded-lg" onClick={create} data-tour="ai.createAgent"><Plus size={16} />Create Agent</Button>
       </Head>

@@ -82,7 +82,7 @@ function post(s: State, n: number): string {
 export function runOffice(id: ID, o: { at?: number; ref?: ID } = {}): string {
   const s = useStore.getState(), a = s.officeAgents.find((x) => x.id === id); if (!a) return ''; const when = new Date(o.at ?? Date.now()).toISOString(), asks = a.asks !== false, add = (r: Omit<OfficeAgent['runs'][number], 'at' | 'id'>) => { useStore.getState().addOfficeRun(id, { at: when, ...r }); return r.did; };
   if (s.aiUsage.used.reduce((t, x) => t + x.amount, 0) >= s.aiUsage.limit) return 'The AI limit for this month is reached, so it didn\'t run.';
-  const job = jobOf(a); if (job === 'leads' || job === 'week' || job === 'report') return add(runMore(job, a, o.ref));
+  const job = jobOf(a); if (job === 'leads' || job === 'week' || job === 'report' || job === 'find' || job === 'rivals') return add(runMore(job, a, o.ref));
   switch (job) {
     case 'chore': { const r = runChore(choreOf(a, s)!, a, o.ref, (d) => doDeed(d, useStore.getState)); return r ? add(r) : ''; }
     case 'review': {

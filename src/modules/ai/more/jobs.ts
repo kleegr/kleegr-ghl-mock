@@ -7,14 +7,18 @@ import { mail, post } from '../../office/write';
 import { answer } from '../ask';
 import { nameOf, type State } from '../askRead';
 import { bits } from './mind';
+import { find, hello, KINDS, listOf, reportOf, towns } from '../../marketing/find/prospects';
+import { othersOf } from './rivals';
 
-export type MoreJob = 'leads' | 'week' | 'report';
-export const jobIn = (w: string): MoreJob | undefined => (/score|lead research|research .*(lead|customer)|how (good|hot|warm) .*(lead|customer)/i.test(w) ? 'leads' : /creative studio|(post|email|picture).*for the (whole )?week\b/i.test(w) ? 'week' : /marketing.*report|report.*marketing|how (the|our|my) marketing/i.test(w) ? 'report' : undefined);
-export const JOB_NAME: Record<MoreJob, string> = { leads: 'Lead research & scoring', week: 'Weekly creative studio', report: 'Marketing performance report' };
+export type MoreJob = 'leads' | 'week' | 'report' | 'find' | 'rivals';
+export const jobIn = (w: string): MoreJob | undefined => (/competit|rivals?\b|others in town/i.test(w) ? 'rivals' : /prospect|find (me )?(\w+ )?(new |possible )?(businesses|customers|companies|leads)/i.test(w) ? 'find' : /score|lead research|research .*(lead|customer)|how (good|hot|warm) .*(lead|customer)/i.test(w) ? 'leads' : /creative studio|(post|email|picture).*for the (whole )?week\b/i.test(w) ? 'week' : /marketing.*report|report.*marketing|how (the|our|my) marketing/i.test(w) ? 'report' : undefined);
+export const JOB_NAME: Record<MoreJob, string> = { leads: 'Lead research & scoring', week: 'Weekly creative studio', report: 'Marketing performance report', find: 'Prospect finder', rivals: 'Competitor watch' };
 export const MORE_READY = [
   { name: 'Lead Research & Scoring', line: 'Looks up every new lead, gives it a score out of 100 and says why.', words: 'When there is a new customer, research and score the lead' },
   { name: 'Weekly Creative Studio', line: 'Gets a post, an email and a picture ready for the week, every Sunday.', words: 'Every Sunday make a post, an email and a picture for the week' },
   { name: 'Marketing Performance Report', line: 'Tells you every Monday what your marketing brought in.', words: 'Every Monday send me the marketing report' },
+  { name: 'Prospect Finder', line: 'Finds five possible customers near you, looks each one up, and puts them on your list under Prospecting.', words: 'Every Monday find five new prospects near us' },
+  { name: 'Competitor Watch', line: 'Looks at the others in town every week: their stars, their new reviews, and where you stand.', words: 'Every Sunday look at our competitors and tell me what changed' },
 ];
 
 /** How good this lead is, and why. Everything out of what stands in here. */
@@ -45,5 +49,16 @@ function report(s: State): { did: string; text?: string; go?: Go } {
   const says = ['How many new customers this month?', 'Where do my customers come from?', 'How did the last emails do?', 'What do they say about us?'].map((q) => answer(q, s)).filter((r) => r.topic).map((r) => r.say), out = s.posts.filter((x) => x.status !== 'draft' && +new Date(x.at) <= Date.now()).length, sent = s.campaigns.filter((x) => x.status === 'sent').length;
   s.tell({ type: 'task', title: 'Marketing performance report', body: says[0] ?? '', link: '/ai/managed' }); return { did: says[0] ?? 'The report is ready', text: [...says, `${out} posts and ${sent} emails and texts to many are out.`].join('\n'), go: { path: '/reporting' } };
 }
+/** Five new ones of the kind he named, else of the kind that's on his list the least. Really on the list under Prospecting. */
+function finder(s: State, a: OfficeAgent): { did: string; text?: string; go?: Go } {
+  const w = a.about.toLowerCase(), list = listOf(s), kind = KINDS.find((k) => w.includes(k.toLowerCase().slice(0, -2))) ?? [...KINDS].sort((x, y) => list.filter((p) => p.kind === x).length - list.filter((p) => p.kind === y).length)[0], town = towns(s).find((t) => w.includes(t.toLowerCase())) ?? towns(s)[a.runs.length % Math.max(1, towns(s).length)] ?? s.account.town, l = find(kind, town, 5).map((p) => ({ p, r: reportOf(p) })).sort((x, y) => x.r.all - y.r.all); if (!l.length) return { did: `Looked for ${kind.toLowerCase()} around ${town}, nobody new` };
+  s.tell({ type: 'new_lead', title: `${l.length} new prospects`, body: `${kind} around ${town}. The first one: ${l[0].p.name}.`, link: '/marketing/prospecting' });
+  return { did: `Found ${l.length} ${kind.toLowerCase()} around ${town}, they stand under Prospecting`, text: `${l.map(({ p, r }) => { const weak = [...r.parts].sort((x, y) => x.n - y.n)[0]; return `${p.name}, ${p.phone}. ${r.all} out of 100. ${weak.line}`; }).join('\n')}\n\nWrite to ${l[0].p.name} first: ${hello(useStore.getState(), l[0].p)}`, go: { path: '/marketing/prospecting' } };
+}
+function rivals(s: State): { did: string; text?: string; go?: Go } {
+  const l = othersOf(s), me = l.findIndex((x) => x.me), own = l[me], top = l.find((x) => !x.me), quick = l.filter((x) => !x.me).sort((x, y) => y.month - x.month)[0]; if (!top || !quick) return { did: 'There\'s nobody on the list of the others in town yet', go: { path: '/reputation?tab=others' } };
+  const place = ['first', 'second', 'third', 'fourth', 'fifth'][me] ?? `number ${me + 1}`, need = own.month < quick.month ? `${quick.name} got ${quick.month} reviews in the last 30 days, you got ${own.month}. Ask ${Math.max(3, quick.month - own.month + 2)} happy customers this week, and you pass them.` : `Nobody got more reviews than you in the last 30 days: ${own.month}. Keep asking.`;
+  s.tell({ type: 'task', title: 'Competitor watch', body: `You're ${place} of ${l.length} by stars.`, link: '/reputation?tab=others' }); return { did: `You're ${place} of ${l.length} in ${s.account.town} by stars`, text: `${l.map((x) => `${x.me ? 'You' : x.name}: ${x.stars} stars, ${x.n} reviews, ${x.month} in the last 30 days, ${x.back}% answered`).join('\n')}\n\n${need}`, go: { path: '/reputation?tab=others' } };
+}
 /** One run of it. ref: the customer it's about, when it started by one. */
-export const runMore = (job: MoreJob, a: OfficeAgent, ref?: ID): { did: string; text?: string; go?: Go } => { const s = useStore.getState(); return job === 'leads' ? leads(s, ref) : job === 'week' ? week(s, a.runs.length) : report(s); };
+export const runMore = (job: MoreJob, a: OfficeAgent, ref?: ID): { did: string; text?: string; go?: Go } => { const s = useStore.getState(); return job === 'leads' ? leads(s, ref) : job === 'find' ? finder(s, a) : job === 'rivals' ? rivals(s) : job === 'week' ? week(s, a.runs.length) : report(s); };

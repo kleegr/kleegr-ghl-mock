@@ -11,6 +11,7 @@ import { useFocus } from '@/utils/useFocus';
 import type { OfficeAgent, OfficeRun } from '@/types';
 import { cx } from '@/utils';
 import { DeedCard } from './DeedCard';
+import { MicButton } from './AskAdd';
 import { MORE_READY } from './more/jobs';
 import { SortBy, sorted, type Order } from './more/Sorted';
 import { buildOffice, nextRun, officeNo, officeYes, reachesOut, readsAs, runOffice, STARTS, TRY } from './office';
@@ -25,6 +26,8 @@ const READY: { name: string; line: string; words: string; starts: string; uses?:
   { name: 'New Deal Brief', line: "Briefs the owner on every new deal with the contact's history and needs, and sets the next step.", words: 'When there is a new deal, tell me about it', starts: 'New opportunity', uses: 'Web search' },
   { name: 'Email Campaign', line: 'Drafts an on-brand, ready-to-send campaign in your email builder every two weeks.', words: 'Every 2 weeks write an email campaign', starts: 'Every 2 weeks', uses: 'Images', more: 1 },
   { name: 'Weekly Creative Studio', line: 'Creates a batch of on-brand posts with images on its own each week, saved as drafts.', words: job('Weekly Creative Studio'), starts: 'Weekly', uses: 'Images', more: 2 },
+  { name: 'Prospect Finder', line: 'Finds five possible customers near you every week, looks each one up, and puts them under Prospecting.', words: job('Prospect Finder'), starts: 'Weekly', uses: 'Web search' },
+  { name: 'Competitor Watch', line: 'Looks at the others in town every week: stars, new reviews, and where you stand.', words: job('Competitor Watch'), starts: 'Weekly', uses: 'Web search' },
   { name: 'Marketing Performance Report', line: 'Tells you every Monday what your marketing brought in.', words: job('Marketing Performance Report'), starts: 'Weekly' },
   { name: 'Who owes me', line: 'Tells you every Sunday morning who owes, how much and how long.', words: 'Every Sunday morning tell me who owes me money', starts: 'Weekly' },
   { name: 'Friendly reminder', line: 'Gets a reminder ready every week for everybody with an open bill.', words: 'Every Monday remind everybody who owes me', starts: 'Weekly' },
@@ -56,7 +59,7 @@ export function ManagedAgents() {
         {agent ? <One key={agent.id} agent={agent} say={say} /> : (
           <div className="mx-auto max-w-[798px] px-6 pb-12 pt-[38px] text-center">
             <Stars size={26} className="mx-auto text-ink" /><h2 className="mt-3 text-2xl font-semibold leading-8 text-ink">Build your own agent</h2><p className="mx-auto mt-2 max-w-[350px] text-sm leading-5 text-ink-muted">Describe what you want your agent to do, or pick a template below.</p>
-            <TalkField className="mt-6 text-left" label="What the agent should do" placeholder="Describe what your agent should do..." onSend={build} tour="office.describe" />
+            <TalkField className="mt-6 text-left" label="What the agent should do" placeholder="Describe what your agent should do..." onSend={build} tour="office.describe" tail={(words, set) => <MicButton words={words} onWords={set} onWhy={setSay} />} />
             {say && <><p role="status" className="mt-3 text-sm text-ink-muted">{say}</p><div className="mt-2.5 flex flex-wrap justify-center gap-2">{TRY.map((w) => <button key={w} type="button" data-tour="office.try" onClick={() => build(w)} className="rounded-full border border-line px-3 py-1 text-13 text-ink-strong hover:bg-surface-sunken">{w}</button>)}</div></>}
             <div className="mt-10 flex items-center gap-4 text-13 text-ink-gray"><span className="h-px flex-1 bg-line" />OR<span className="h-px flex-1 bg-line" /></div>
             <h3 className="mt-10 text-left text-lg font-semibold text-ink">Start from a use case</h3><p className="mt-1 text-left text-13 text-ink-muted">Pre-wired channels and tools. Edit anything after you pick.</p>
