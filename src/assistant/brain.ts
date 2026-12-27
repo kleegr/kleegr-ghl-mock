@@ -7,6 +7,9 @@ export type Think = (now: string, o: { kind: 'do' | 'him' | 'steer' | 'office' |
 export const Used = { in: 0, cached: 0, out: 0 };
 export const Brain = { think: null as Think | null, /** Ask AI in writing may use it too. */ writes: false, ready() { return !!this.think; } };
 
+/** He writes, and nobody hears a voice: then the deeper one answers every sentence. The small one said the price before it knew what he does, and answered a joke with "What does it do by itself?" (PROMPTS.md, Dec 27, 5:40 PM). */
+export const WRITES = '[hard] he writes';
+
 export async function ask(now: string, o: AskOptions = {}): Promise<{ text: string; first: number; ms: number }> {
   if (!Brain.think) throw { code: 'off', text: '' } as AskFail;
   const ctl = new AbortController(), t0 = performance.now(); let got = 0, why = '', part = '';

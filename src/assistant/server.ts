@@ -1,5 +1,5 @@
 import { realNow } from '@/data/clock';
-import { Used, type Think } from './brain';
+import { Used, WRITES, type Think } from './brain';
 
 /* The small server beside the page. It holds the key, opens a talk only for our own devices, and counts. */
 /** The newest one stands beside the page he uses, at /next/, with doors of its own, so that trying it changes nothing of his. */
@@ -55,8 +55,19 @@ export const Server = {
   async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },
 };
 
-/** The lines of the working brain, as they come. The last line is what it used. */
-export const think: Think = async (now, o) => {
+/**
+ * The lines of the working brain, as they come. In writing the deeper one gets up to 6 seconds now and then, and nobody waits that long in front of a still page: not a word after `SMALL` ms, or it broke off, and the small one thinks beside it. Whoever says
+ * the first word has it, the other one is stopped.
+ */
+const SMALL = 4000;
+export const think: Think = (now, o) => (o.kind === 'him' && now.includes(WRITES) ? both(now, o) : one_(now, o));
+const both: Think = (now, o) => new Promise<string>((ok, no) => {
+  const ctl = [new AbortController(), new AbortController()], over = [false, false]; let has = -1, small = false;
+  const run = (i: 0 | 1, text: string) => { void one_(text, { ...o, signal: AbortSignal.any([o.signal, ctl[i].signal]), onText: (t) => { if (has < 0 && t.trim()) { has = i; clearTimeout(late); ctl[1 - i].abort(); } if (has === i) o.onText(t); } }).then((t) => { if (has < 0) has = i; if (has === i) { clearTimeout(late); ok(t); } }, (e) => { over[i] = true; if (has === i || o.signal.aborted || (e as { code?: string })?.code === 'off') { clearTimeout(late); no(e); } else if (has < 0) { if (!small) second(); else if (over[0] && over[1]) no(e); } }); };
+  const second = () => { if (small || has >= 0 || o.signal.aborted) return; small = true; clearTimeout(late); run(1, now.replace(/\[(?:hard|wish)\][^\n]*/g, '')); }, late = setTimeout(second, SMALL); run(0, now);
+});
+/** One of them, from the first word to the last line, which is what it used. */
+const one_: Think = async (now, o) => {
   const post = (p: string) => fetch(THINK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: p, ...(o.kind === 'him' ? { set: set() } : {}) }), signal: o.signal });
   let w = o.kind === 'ask' || !pass ? await mine() : { pass, by: Used }; if (!w.pass) throw { code: 'off' };
   let r = await post(w.pass); if (r.status === 403 && (o.kind === 'ask' || o.kind === 'him')) { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); } // that pass was over: a new one, once

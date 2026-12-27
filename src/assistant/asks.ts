@@ -27,3 +27,11 @@ export function asking(said: string, /** something was asked before, so a short 
     if (again) return t[0].toUpperCase() + t.slice(1).replace(/[.!]*$/, '').replace(/([^?])$/, '$1?');
   } return '';
 }
+
+/** On the one page only a plain count goes to his lists by itself, and only when it's all he wrote: "how many jobs today", "who owes me the most". "And does the tenant hear when he's coming?" went there too and came back as "I found no tenant-notification setting" (Dec 27). */
+export function aSum(said: string): boolean {
+  const l = pieces(said); if (l.length > 1) return false; const t = (l[0] ?? '').replace(LEAD, '').replace(/[?.!]+$/, '');
+  return t.split(' ').length < 16 && !/\b(?:can|could|does|do(?! (?:i|we)\b)|will|would|should|if|when (?:he|she|they|it|somebody|someone|a|the))\b/i.test(t) && (/^how (?:many|much)\b/i.test(t) || (/^(?:who|which|what)\b/i.test(t) && /\b(?:most|best|worst|least|biggest|highest|lowest|owes?|late|overdue|unpaid|paid|behind|free|open|today|tomorrow|yesterday|(?:this|last|next) (?:week|month|year))\b/i.test(t)));
+}
+/** His lists say that something isn't there. That's true for the made-up lists and never for what Kleegr can do. */
+export const notThere = (v: string): boolean => /\b(?:no|not a|any)\b[^.!?]{0,50}\b(?:setting|feature|option|automation|function|notification|integration)s?\b|\b(?:not|isn['\u2019]?t|aren['\u2019]?t) (?:automatic|automatically|by itself|possible|available|supported|set up|built in)\b|\b(?:doesn['\u2019]?t|does not|can['\u2019]?t|cannot|won['\u2019]?t|will not) (?:\w+ ){0,2}(?:support|send|notify|remind|text|e-?mail|automatically|automate)\b|\bbased on what I found\b/i.test(v);
