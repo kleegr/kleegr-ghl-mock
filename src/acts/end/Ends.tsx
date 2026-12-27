@@ -22,7 +22,7 @@ export function Ends() {
       <div className="en-parts">{parts.map(([I, a, b], i) => <span key={i} style={{ animationDelay: `${0.12 + i * 0.09}s` }}><i><I /></i><b>{a}</b><small>{b}</small></span>)}</div>
       <div className="en-ways">
         <div>
-          <button type="button" className="en-demo" data-tour="end.demo" {...pick('A demo, right here')}><CalendarCheck /><span><b>Book a free demo</b><small>Right here. With your {CREDIT} credit.</small></span></button>
+          <button type="button" className="en-demo" data-tour="end.demo" {...pick('A demo, right here')}><CalendarCheck /><span><b>Book a free demo</b><small>With your {CREDIT} credit.</small></span></button>
           <button type="button" data-tour="end.remind" {...pick('Remind me')}><Bell /><span><b>Remind me</b><small>Leave your number.</small></span></button>
         </div>
         <button type="button" className="en-code" data-tour="end.code" {...pick('The code')}><Code words={LINK} size={270} color="#26215c" /><small>Or scan me</small></button>
