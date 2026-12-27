@@ -9,6 +9,7 @@
 import { nowIndustry } from '@/store/industry';
 import { bestOf } from '@/visit/best';
 import { fits } from '@/shows/list';
+import '@/know'; // what he knows about all of Kleegr, it gives itself to ./cards
 import { answers, asksTrade } from './quick';
 import { Paper } from './paper';
 import { Server } from './server';
