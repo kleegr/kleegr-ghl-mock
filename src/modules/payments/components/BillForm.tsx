@@ -3,7 +3,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { AlignLeft, Copy, Ellipsis, Minus, Palette, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { chargeOf, taxNow } from '@/store/commerce';
-import { cameIn, nextEstimate, nextInvoice, taxOf } from '@/store/money';
+import { cameIn, depositOn, nextEstimate, nextInvoice, taxOf } from '@/store/money';
+import { hasProducts, linesOf, sumOf } from '../lib/pieces';
 import { amountsOf, cardOnFile, partsOf, planTrouble, taxBase } from '@/store/payplan';
 import { fieldsOf, fieldsOn } from '@/store/moneyDeep';
 import { useStore } from '@/store/useStore';
@@ -37,7 +38,7 @@ const OFF = /^Discount, ([\d.]+)%$/;
 const rateOf = (x: { tax: number; subtotal: number }) => Math.round((x.tax / x.subtotal) * 1e5) / 1e3;
 export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClose: () => void; onSaved: (kind: 'invoice' | 'estimate', id: ID, send: boolean) => void }) {
   const { kind } = start, invoice = kind === 'invoice', s = useStore.getState(), old = start.id ? (invoice ? s.invoices : s.estimates).find((x) => x.id === start.id) : undefined, from = start.from ? s.estimates.find((x) => x.id === start.from) : undefined, paper = s.papers.find((x) => x.id === start.paper), kept = s.billTemplates.find((x) => x.id === start.template), about = paper?.title.replace(/^(Agreement|Extra), /, '') ?? '', title0 = about && about[0].toUpperCase() + about.slice(1);
-  const base = old ?? from ?? (paper && { contactId: paper.contactId, name: title0, note: undefined, lineItems: [{ productId: '', name: title0, qty: 1, unitPrice: paper.value ?? 0 }] as InvoiceLineItem[] }) ?? (kept && { contactId: '', name: kept.name, note: kept.note, lineItems: kept.items });
+  const base = old ?? from ?? (paper && { contactId: paper.contactId, name: title0, note: undefined, lineItems: (paper.pieces && hasProducts(paper.pieces) && sumOf(paper.pieces) === paper.value ? linesOf(paper.pieces) : [{ productId: '', name: title0, qty: 1, unitPrice: paper.value ?? 0 }]) as InvoiceLineItem[] }) ?? (kept && { contactId: '', name: kept.name, note: kept.note, lineItems: kept.items });
   const commerce = useStore((x) => x.commerce), account = useStore((x) => x.account), contacts = useStore((x) => x.contacts), products = useStore((x) => x.products), toast = useStore((x) => x.pushToast), bill = account.billing;
   const [contactId, setContact] = useState(base?.contactId ?? start.contactId ?? ''), [name, setName] = useState(base?.name ?? ''), [note, setNote] = useState(base?.note ?? (old ? '' : bill?.note ?? ''));
   const [lines, setLines] = useState<LineIn[]>(() => base?.lineItems.filter((l) => !isOff(l)).map((l) => ({ name: l.name, qty: String(l.qty), price: String(l.unitPrice), productId: l.productId || undefined, about: l.about ?? (l.photos?.length ? '' : undefined), photos: l.photos, noTax: l.noTax, sizeId: l.sizeId })) ?? [EMPTY]);
@@ -72,7 +73,7 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
     if (old && invoice) s.updateInvoice(id, { contactId, name: title, items, tax: keep, dueAt: fromField(until).toISOString(), plan: parts, recurring: every || undefined, repeat: every ? goesOn(send) : undefined, note: note.trim() || undefined, ...((old as Invoice).status === 'overdue' && +fromField(until) > Date.now() ? { status: 'sent' as const } : {}) });
     else if (old) s.updateEstimate(id, { contactId, name: title, items, tax: keep, plan: parts, validUntil: fromField(until).toISOString(), note: note.trim() || undefined });
     else if (!invoice) { id = s.addEstimate({ contactId, name: title, items, tax: taxed, plan: parts, note: note.trim() || undefined }).id; s.updateEstimate(id, { validUntil: fromField(until).toISOString() }); }
-    else id = s.addInvoice({ contactId, name: title, items, tax: taxed, dueInDays: daysUntil(until), plan: parts, recurring: every || undefined, repeat: every ? goesOn(send) : undefined, note: note.trim() || undefined, jobId: from?.jobId }).id;
+    else { const x = { contactId, name: title, items, tax: taxed, dueInDays: daysUntil(until), plan: parts, recurring: every || undefined, repeat: every ? goesOn(send) : undefined, note: note.trim() || undefined, jobId: from?.jobId }; id = (s.fromDeposit(depositOn(s.invoices, from?.id)?.id, x) ?? s.addInvoice(x)).id; }
     // a sum far above what this business writes is asked back once: then nothing was made yet, and the form stays
     if (!old && !(invoice ? useStore.getState().invoices : useStore.getState().estimates).some((x) => x.id === id)) return;
     // The number and the day it was written, when he changed them.
@@ -81,7 +82,7 @@ export function BillForm({ start, onClose, onSaved }: { start: FormStart; onClos
     const said = Object.fromEntries(mine.filter((f) => (own[f.id] ?? f.usual) !== f.usual || own[f.id]).map((f) => [f.id, own[f.id].trim()])), goes = { files: files?.length ? files : undefined, fields: Object.keys(said).length ? said : undefined };
     if (!invoice) s.updateEstimate(id, { ...goes, thenBill: thenBill || undefined });
     else { const at = s.invoices.find((v) => v.id === id); s.updateInvoice(id, { ...goes, late: late ?? undefined, tips: tips || undefined, ...(!late && at?.lateFee ? { lateFee: undefined, items, tax: keep } : {}) }); }
-    if (from) s.updateEstimate(from.id, { status: 'invoiced', invoiceId: id });
+    if (from) s.updateEstimate(from.id, { status: 'invoiced', invoiceId: id }); if (paper && invoice && !old) s.updatePaper(paper.id, { invoiceId: id });
     toast({ title: send && later ? 'It starts by itself' : old ? 'Saved' : invoice ? 'Invoice made' : 'Estimate made', description: send && later ? `${title}, the first one on ${fromField(startDay).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : `${title}, ${cash(all)}`, variant: 'success' }); onSaved(kind, id, send && !later);
   };
 

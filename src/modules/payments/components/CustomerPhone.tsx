@@ -19,7 +19,7 @@ import { cardsOn } from '../lib/billing';
 import { linkLook } from '../lib/linkLook';
 import { goodsOf } from '../lib/made';
 import { cx } from '@/utils';
-import { cash as money, day, dayTime, HOW, host, isLate, nameOf, onColor, PER, slug } from '../lib/words';
+import { cash as money, day, dayTime, HOW, host, isLate, nameOf, onColor, paperOver, PER, slug } from '../lib/words';
 import { CodeField, StateField, WayField } from './CheckoutBits';
 import { Beside, Say, Words } from '../more/shop';
 import { OpenPaper } from '../more/OpenPaper';
@@ -168,9 +168,9 @@ function AnswerPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) 
 function SignPage({ id, toInvoice }: { id: ID; toInvoice: (id: ID) => void }) {
   const d = useStore((s) => s.papers.find((x) => x.id === id)), bill = useStore((s) => s.invoices.find((x) => x.id === d?.invoiceId)), account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), sign = useStore((s) => s.signPaper), toast = useStore((s) => s.pushToast), [path, setPath] = useState(''), [answers, setAnswers] = useState<Record<ID, string>>({}), [round, setRound] = useState(0);
   if (!d) return <Page><Result good={false} title="This paper isn't there any more" line="Ask the office for a new one." /></Page>;
-  const next = [d.contactId, ...(d.more ?? [])].find((x) => !d.signs?.some((y) => y.by === x)) ?? d.contactId, name = nameOf(contacts, next), open = d.status === 'waiting', miss = d.pieces?.find((p) => p.must && ['field', 'check', 'initials', 'card'].includes(p.kind) && !answers[p.id] && !p.answer);
+  const next = [d.contactId, ...(d.more ?? [])].find((x) => !d.signs?.some((y) => y.by === x)) ?? d.contactId, name = nameOf(contacts, next), late = paperOver(d), open = d.status === 'waiting' && !late, miss = d.pieces?.find((p) => p.must && ['field', 'check', 'initials', 'card'].includes(p.kind) && !answers[p.id] && !p.answer);
   return (
-    <Page foot={open ? <Press tour="payments.phoneSign" off={!path || !!miss} onPress={() => { sign(d.id, { signature: path, name, answers }); setPath(''); setRound(round + 1); toast({ title: 'Paper signed', description: `${name} signed "${d.title}"`, variant: 'success' }); }}>Sign</Press> : d.signedAt ? (bill && bill.status !== 'paid' ? <Press tour="payments.phoneBill" onPress={() => toInvoice(bill.id)}>{d.pay?.now ? `Pay ${cash(bill.total)}` : 'See the invoice'}</Press> : undefined) : <NotYet what="paper" />}>
+    <Page foot={open ? <Press tour="payments.phoneSign" off={!path || !!miss} onPress={() => { sign(d.id, { signature: path, name, answers }); setPath(''); setRound(round + 1); toast({ title: 'Paper signed', description: `${name} signed "${d.title}"`, variant: 'success' }); }}>Sign</Press> : d.signedAt ? (bill && bill.status !== 'paid' ? <Press tour="payments.phoneBill" onPress={() => toInvoice(bill.id)}>{d.pay?.now ? `Pay ${cash(bill.total)}` : 'See the invoice'}</Press> : undefined) : late ? <p className="text-center text-sm font-medium text-ink-muted">It could be signed until {day(d.until!)}. Ask {account.name} for a new one.</p> : <NotYet what="paper" />}>
       {d.signedAt && <div className="mb-4 flex items-center gap-2 rounded-xl bg-good-soft px-4 py-3 text-sm font-medium text-good" data-tour="payments.phoneResult"><CheckCircle2 size={18} />Signed. A copy stays here for you.</div>}
       {open && !!d.signs?.length && <p className="mb-4 rounded-xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-link">{d.signs.map((x) => x.name).join(', ')} signed. Now {name}.</p>}
       <PaperSheet small account={account} paper={d} customer={name} sign={open ? <SignPad key={round} onChange={setPath} /> : undefined} given={{ answers, put: (k, v) => setAnswers((x) => ({ ...x, [k]: v })), name }} />

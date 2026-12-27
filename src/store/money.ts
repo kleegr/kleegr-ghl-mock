@@ -1,6 +1,6 @@
 import type { Account, CommerceSettings, Contact, Estimate, ID, Invoice, InvoiceLineItem, LateFee, Paper, Payment, PayPlan } from '@/types';
 import { at, DAY, minuteOf, overRest, startOfDay, weekday } from '@/data/hours';
-import { answered } from '@/modules/payments/lib/pieces';
+import { answered, hasProducts, linesOf, sumOf, wordsOf } from '@/modules/payments/lib/pieces';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { commerceSlice, COUPON, orderFrom, stateIn, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 import { billVars, deepDue, fillIn, takenOff } from './moneyDeep';
@@ -137,8 +137,8 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
   /** Signed, and it says what happens with the money: the bill is made and goes out by itself. */
   const billOf = (id: ID) => {
     const d = get().papers.find((x) => x.id === id), pay = d?.pay; if (!d?.value || d.invoiceId || !(pay?.now || pay?.send)) return;
-    const items = d.pieces?.flatMap((q) => (q.kind === 'products' ? q.items ?? [] : [])) ?? [], whole = Math.round(items.reduce((n, l) => n + l.qty * l.unitPrice, 0) * 100) === Math.round(d.value * 100);
-    const made = pay.parts && pay.parts.length > 1 ? get().splitInvoice({ contactId: d.contactId, name: d.title, total: d.value, parts: pay.parts.map((q, i) => ({ share: q.percent / 100, label: q.name, inDays: i * 30 })) }) : [get().addInvoice({ contactId: d.contactId, name: d.title, items: whole ? items : [{ name: d.title, unitPrice: d.value }], dueInDays: pay.now ? 0 : undefined, recurring: pay.every })];
+    const items = linesOf(d.pieces ?? []), whole = Math.round(items.reduce((n, l) => n + l.qty * l.unitPrice, 0) * 100) === Math.round(d.value * 100);
+    const parts = pay.parts && pay.parts.length > 1 ? pay.parts : undefined, made = [get().addInvoice({ plan: parts && { by: 'percent', parts: parts.map((q, i) => ({ id: newId('part'), name: q.name, share: q.percent, dueAt: new Date(i ? weekday(Date.now() + i * 30 * DAY) : Date.now() + 9 * 36e5).toISOString() })) }, contactId: d.contactId, name: d.title, items: whole ? items : [{ name: d.title, unitPrice: d.value }], dueInDays: pay.now ? 0 : undefined, recurring: pay.every })];
     if (!made[0]) return; set((s) => ({ papers: replace(s.papers, id, { invoiceId: made[0].id }) })); get().sendInvoice(made[0].id);
   };
   /** The next number, when receipts go out at all. */
@@ -237,7 +237,7 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     updatePaper: (id, patch) => set((s) => ({ papers: replace(s.papers, id, { ...('body' in patch && !('pieces' in patch) ? { pieces: undefined } : {}), ...patch, updatedAt: nowIso() }) })),
     sendPaper: (id, o) => { const d = get().papers.find((x) => x.id === id); if (!d) return; set((s) => ({ papers: replace(s.papers, id, { status: d.signedAt ? d.status : 'waiting', sentAt: nowIso(), updatedAt: nowIso() }) })); get().write(d.contactId, o?.words ?? paperWords(person(d.contactId), d), { channel: o?.channel, auto: o?.auto, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } }); if (!d.order) d.more?.forEach((x) => get().write(x, paperWords(person(x), d), { channel: o?.channel, subject: subject(o, d.mail?.subject || d.title), ref: { kind: 'document', id } })); },
     signPaper: (id, o) => {
-      const d = get().papers.find((x) => x.id === id); if (!d) return;
+      const d = get().papers.find((x) => x.id === id); if (!d || (d.until && !d.signedAt && +new Date(d.until) < Date.now())) return; const said = d.pieces && answered(d.pieces, o?.answers); /* what he ticked in the price list is the price he signs */ if (said && hasProducts(said) && sumOf(said) !== d.value) set((s) => ({ papers: replace(s.papers, id, { value: sumOf(said), body: wordsOf(said) }) }));
       if (d.more?.length && !d.signedAt) {
         const all = [d.contactId, ...d.more], by = all.find((x) => !d.signs?.some((y) => y.by === x)) ?? d.contactId, signs = [...(d.signs ?? []), { by, name: o?.name ?? who(by), at: nowIso(), signature: o?.signature }], next = all.find((x) => !signs.some((y) => y.by === x));
         set((s) => ({ papers: replace(s.papers, id, { signs, updatedAt: nowIso(), ...(d.pieces && { pieces: answered(d.pieces, o?.answers, person(by)) }) }) }));

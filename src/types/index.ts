@@ -759,6 +759,8 @@ export interface InvoiceLineItem {
   photos?: string[];
   /** The tax of the bill isn't counted on this line. */
   noTax?: boolean;
+  /** On a paper to sign: he may choose it, and it counts only once he did (`picked`). */
+  pick?: boolean; picked?: boolean;
   /** Which of its prices: small, large. */
   sizeId?: ID;
 }
@@ -926,6 +928,8 @@ export interface Paper {
   values?: { name: string; value: string }[];
   /** The bill that came out of it by itself. */
   invoiceId?: ID;
+  /** Nobody can sign it after this day. */
+  until?: string;
   /** It came out of this public one, signed by whoever opened the link. */
   open?: ID;
   /** Nobody signed it on the phone: the office marked it as completed. */
