@@ -59,8 +59,8 @@ function stopsOf(c: Ctx): Stop[] {
     do: async (c2) => { if (l.calls && !l.did.includes('came')) { try { rings(l); await c2.wait(1700); const t = linesOf(l); talks(t.slice(0, 1)); await c2.wait(Math.max(2200, t[0].text.length * 48)); talks(t); await c2.wait(Math.max(2600, t[1].text.length * 42)); } finally { hangsUp(); came(l); } } else { await c2.wait(700); came(l); } S().setFocus('conversation', caller(l)); if (l.calls) await c2.go('/conversations'); await c2.wait(250); await c2.point(inbox(l, caller(l))); await c2.wait(800); } });
   const knew = l.row && !l.row.fresh ? l.parts.find((p) => p.kind === 'object' && p.from === l.row!.list) : undefined, before = knew && stopOf(knew, l, name); if (before && l.said) out.push(before);
   // the rule goes
-  if (w) out.push({ id: main?.id ?? 'goes', name: `"${w.name}"`, page: `/automations/workflow/${w.id}`, light: 'gear', say: l.said ? `"${w.name}" heard that, and goes. Nobody pressed anything.` : `${l.asks ? 'And look: ' : ''}${l.asks ? low(w.triggers?.[0]?.label ?? 'something happens') : w.triggers?.[0]?.label ?? 'It happens'}. "${w.name}" sees it, and goes. Nobody pressed anything.`,
-    do: async (c2) => { if (l.did.includes('ran')) { seeAll(w.id, 0.4); runs(w.id); await c2.wait(2400); return; } const was = had(); l.did.push('ran'); await c2.wait(500); try { await goes(c2, w, l.who, 17_000); } finally { made(l, was); } } });
+  if (w) out.push({ id: main?.id ?? 'goes', name: `"${w.name}"`, page: `/automations/workflow/${w.id}`, light: 'gear', say: l.said ? `"${w.name}" heard that, and goes. Nobody pressed anything.` : w.triggers?.[0]?.kind === 'call.missed' ? `And whoever hangs up too early? "${w.name}" writes to them right away.` : `${l.asks ? 'And look: ' : ''}${l.asks ? low(w.triggers?.[0]?.label ?? 'something happens') : w.triggers?.[0]?.label ?? 'It happens'}. "${w.name}" sees it, and goes. Nobody pressed anything.`,
+    do: async (c2) => { if (l.did.includes('ran')) { seeAll(w.id, 0.4); runs(w.id); await c2.wait(2400); return; } const was = had(); l.did.push('ran'); await c2.wait(500); try { await goes(c2, w, l.who, 17_000); } finally { made(l, was); draws(l); } } });
   // what came of it, page by page
   const rest = l.parts.filter((p) => p !== main && p !== agent && p !== knew).sort((a, b) => Number(waits(b)) - Number(waits(a)));
   if (!l.parts.some((p) => p.kind === 'calendar') && w?.steps?.some((x) => x.kind === 'appointment')) out.push({ ...visitStop(l, name), skip: () => !l.visit });
@@ -79,8 +79,10 @@ const low = (t: string) => (/^(?:I|WhatsApp)\b/.test(t) ? t : t.charAt(0).toLowe
 
 export const act: Act = {
   id: 'works', title: 'Now watch it work', Own, stops: stopsOf,
-  begins: (c) => { const l = live(c), ids = stopsOf(c).map((s) => s.id), parts = ids.flatMap((id) => l.parts.find((p) => p.id === id) ?? []); now = l; usePlanView.setState({ parts, shown: parts.length, said: [], name: c.knows.name || nowIndustry()?.label || '' }); },
+  begins: (c) => { now = live(c); order = stopsOf(c).map((s) => s.id); usePlanView.setState({ said: [], name: c.knows.name || nowIndustry()?.label || '' }); draws(now); },
   ends: () => { endTrial(); near.hold(0); lit({}); letGo(now); usePlanView.setState({ parts: [], shown: 0 }); },
 };
-let now: Live | undefined;
+let now: Live | undefined, order: string[] = [];
+/** The small line under the light: exactly the parts that run, a list only when something is in it for this one. */
+function draws(l: Live): void { const parts = order.flatMap((id) => l.parts.find((p) => p.id === id && (p.kind !== 'object' || l.row?.list === p.from)) ?? []); usePlanView.setState({ parts, shown: parts.length }); }
 export { act as works };
