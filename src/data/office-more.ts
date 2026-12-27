@@ -32,7 +32,11 @@ export interface Payout { id: ID; partnerId: ID; amount: number; at: string; how
 /** What a partner can send around: a picture, words for WhatsApp, an email. */
 export interface PartnerMedia { id: ID; name: string; kind: 'words' | 'picture' | 'email'; words: string; at: string; campaign?: ID }
 
-export interface OfficeMore { partnerCampaigns: PartnerCampaign[]; partners: Partner[]; payouts: Payout[]; partnerMedia: PartnerMedia[]; collectors: Collector[]; sequences: Sequence[]; folders: Folder[]; offers: Offer[]; courseNews: CourseNews[]; courseTalk: CourseComment[]; authors: Author[]; blogKinds: BlogKind[]; chats: ChatWidget[]; brands: Brand[] }
+/** A funnel: pages one after the other. `in`: who went on from that step. */
+export interface FunnelStep { id: ID; name: string; pageId: ID; /** A second page against the first: how many percent get it. */ other?: ID; split?: number; in: ID[] }
+export interface Funnel { id: ID; name: string; steps: FunnelStep[]; at: string }
+
+export interface OfficeMore { funnels: Funnel[]; partnerCampaigns: PartnerCampaign[]; partners: Partner[]; payouts: Payout[]; partnerMedia: PartnerMedia[]; collectors: Collector[]; sequences: Sequence[]; folders: Folder[]; offers: Offer[]; courseNews: CourseNews[]; courseTalk: CourseComment[]; authors: Author[]; blogKinds: BlogKind[]; chats: ChatWidget[]; brands: Brand[] }
 
 export function officeMore(p: BusinessPlan, x: { contacts: Contact[]; products: Product[] }, o: { courses: { id: ID; name: string; price: number; lessons: { id: ID }[] }[]; blog: { id: ID }[]; links: { id: ID }[] }): OfficeMore {
   const now = Date.now(), iso = (t: number) => new Date(t).toISOString(), C = (i: number) => x.contacts[i % x.contacts.length], ago = (key: string, from: number, to: number) => iso(Math.min(now - 9 * MIN, weekday(at(startOfDay(now) - int(key, from, to) * DAY + 3 * 3600e3, int(`${key}t`, 560, 1040)))));
@@ -80,5 +84,6 @@ export function officeMore(p: BusinessPlan, x: { contacts: Contact[]; products: 
     { id: 'pm_2', name: 'Picture with the link', kind: 'picture', words: `${p.name}. ${s(0)}.`, at: ago('pm2', 40, 60) },
     { id: 'pm_3', name: 'Email to a friend', kind: 'email', words: `Hi,\n\nyou asked me who does ${low(s(0))} for us. It's ${p.name}, and I'd take them again.\n\nHere's the link: {link}`, at: ago('pm3', 20, 40), campaign: 'pc_1' },
   ];
-  return { partnerCampaigns, partners, payouts: [], partnerMedia, collectors, sequences, folders, offers, courseNews, courseTalk, authors, blogKinds, chats, brands };
+  const funnels: Funnel[] = [{ id: 'fun_1', name: `From the first question to a time`, at: ago('fu1', 6, 20), steps: [{ id: 'fs_1', name: 'Sign up', pageId: 'page_2', in: [] }, { id: 'fs_2', name: 'Pick a time', pageId: 'book', in: [] }] }];
+  return { funnels, partnerCampaigns, partners, payouts: [], partnerMedia, collectors, sequences, folders, offers, courseNews, courseTalk, authors, blogKinds, chats, brands };
 }

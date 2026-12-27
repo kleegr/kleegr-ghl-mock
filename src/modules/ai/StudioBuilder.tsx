@@ -12,7 +12,7 @@ import { PageView } from './PageView';
 import { atHour, onDate, useBottom, Whole } from './parts';
 
 const SIZES = [['computer', 'Computer', Monitor, '100%'], ['tablet', 'Tablet', Tablet, '768px'], ['phone', 'Phone', Smartphone, '390px']] as const;
-const STEP: Record<PageBlock['kind'], string> = { top: 'The title', text: 'The text', services: 'Your services and prices', photo: 'A place for a picture', hours: 'Your hours', reviews: 'Your reviews', form: 'The form', booking: 'Times to pick, off your calendar', button: 'A button', foot: 'Address and phone' };
+const STEP: Record<PageBlock['kind'], string> = { top: 'The title', text: 'The text', services: 'Your services and prices', photo: 'A place for a picture', hours: 'Your hours', reviews: 'Your reviews', form: 'The form', booking: 'Times to pick, off your calendar', button: 'A button', foot: 'Address and phone', rows: 'Own section' };
 const icon = 'grid h-8 w-8 place-items-center rounded-md';
 
 export function StudioBuilder({ page }: { page: SitePage }) {
