@@ -71,7 +71,7 @@ how do people pay > money.invoice
 can they pay with a card > money.invoice
 who owes me money > @numbers money.owing
 does it chase the people who dont pay > money.reminders auto.invoice
-does it work with quickbooks > money.quickbooks
+does it work with quickbooks > program.known money.quickbooks
 can it write estimates > money.estimate
 can customers sign on the phone > paper.sign
 can it do contracts > paper.contract
@@ -129,7 +129,7 @@ can it call me if something is wrong > auto.tell-team task.remind
 how do i follow up with people > money.estimate-follow auto.estimate deal.board
 can it remember who called > ai.phone-after phone.recording contact.page
 can it read my emails > mail.connect inbox.all inbox.email-write
-does it work with outlook > mail.connect calendar.sync
+does it work with outlook > program.known mail.connect calendar.sync
 does it work with my cash register > product.register big.program
 can i see it on a map > field-job.live-location field-job.route
 can people order from me online > store.shop
@@ -140,11 +140,11 @@ can i turn it off > auto.stop auto.pause auto.hand-over
 does it work on shabbos > auto.pause calendar.block ai.phone-hours phone.quiet-days
 do i still need docusign > kleegr.stop-paying
 i pay ringcentral 200 a month > kleegr.stop-paying
-does it work with calendly > kleegr.stop-paying
-does it work with my program > program.unknown
+does it work with calendly > program.known kleegr.stop-paying
+does it work with my program > program.known program.unknown
 can it connect to xero > program.known
 do you have integrations > program.unknown
-does it work with sage > big.program program.unknown
+does it work with sage > program.known big.program program.unknown
 what if you go out of business > kleegr.leave kleegr.support
 somebody has to put the information in? > kleegr.once
 who types all that in > kleegr.once
@@ -155,10 +155,10 @@ who is this for > kleegr.kinds
 do you have a certificate > kleegr.certificate
 can a salesman erase anything > set.permissions set.own-only
 but if i fire a guy and he deletes everything > set.permissions
-can this connect to shopify > store.shopify
+can this connect to shopify > program.known store.shopify
 if i have your system do i still need quickbooks > money.quickbooks money.bookkeeping
 if i export my data can it upload > kleegr.move-over contact.import
-does it work with slack > program.slack
+does it work with slack > program.known program.slack
 can i take ach payments > money.bank-transfer
 can he sign and pay in it > paper.sign paper.payment paper.contract
 how long till my people know how to use it > kleegr.training kleegr.start

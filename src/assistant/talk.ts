@@ -200,6 +200,7 @@ export class Talk {
   /** The page handed this over by itself, the voice came a moment later with the same. */ private selfed: { words: string; at: number } | null = null;
   /** What was built for him last, in the system's own words, and how many times he had spoken by then: "Wednesday too" changes that one. */ private built: { name: string; did: string; n: number } | null = null;
   private spokeN() { return this.memory.turns.reduce((n, x) => n + (x.who === 'he' ? 1 : 0), 0); }
+  /** A rule was built just now: "also text him" and "forget the text" change that one, and are no yes or no to a piece of his. */ get changing(): boolean { return /^automation\./.test(this.built?.name ?? '') && !!this.fresh_(); }
   /** Still what they're at? Three sentences long. */ private fresh_() { if (this.built?.name === 'shows.need') { const w = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text ?? ''; if (this.spokeN() - this.built.n > 1 || w.trim().split(/\s+/).length < 3 || !/\b(?:before|after|again|also|too|instead|not|only|every|at night|days?|hours?|weeks?|on whats ?app|by (?:text|email))\b/i.test(w)) return ''; } /* a scene he saw: only when he plainly wants something different in it */ return this.built && this.spokeN() - this.built.n < 4 ? `${this.built.name}: ${this.built.did.slice(0, 2400)}` : ''; }
   /** What he was shown already, by its place. */ brought = new Set<string>();
   /** Like the work's own run. Only what bothers him goes its own way: that place does orders by itself, and one order can't wait for another inside of it. */

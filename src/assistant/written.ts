@@ -66,7 +66,7 @@ const L: [RegExp, Say][] = [
 ];
 /** 9:00 AM is 9 AM, and it's a whole sentence. */
 const tidy = (t: string) => { const x = t.trim().replace(/\bhis (?=(?:whole |own )?(?:kleegr|company|business|office|phone number)\b)/gi, (m) => (m[0] === 'H' ? 'Your ' : 'your ')).replace(/\b(\d{1,2}):00 ([AP]M)\b/g, '$1 $2').replace(/ Say "[^"]*" (?:to|and) [^.]*\.$/i, '').replace(/([.?!])\.$/, '$1').replace(/^[a-z]/, (c) => c.toUpperCase()); return !x || /[.!?\u201d"]$/.test(x) ? x : `${x}.`; };
-export function written(did: string, name = ''): string { const d = did.trim().replace(/\s+/g, ' ');
+export function written(did: string, name = ''): string { const d = did.trim().replace(/\s+/g, ' ').replace(/\s*\((?:True, say it|The lines behind it|Say it)\b[\s\S]*$/i, '');
   if (name === 'deal.change') { const m = d.match(/^(.+), (\$[\d,.]+), [^$]+$/); if (m) return tidy(`${m[1]}: ${m[2]} now.`); }
   for (const [q, say] of L) { const m = d.match(q); if (m) return tidy(say(m)); } return tidy(d); }
 /** Several of them, one behind the other: "is ready, it isn't sent yet" and then "has your price" is one thing, and no sentence ends twice. */

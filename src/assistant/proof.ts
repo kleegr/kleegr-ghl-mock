@@ -2,13 +2,14 @@
  * He interviews Kleegr (Chaim, Dec 27, 1:05 PM: "it should be able to answer questions from the user, showcase"): what he asks about, what's true about it, and the page that proves it, all in the same moment. No AI in it, so it's there with
  * his last word: whoever writes without the thinking part gets the answer and the page, and with the thinking part or the voice the page stands there already while the answer comes. `node scripts/check-asks.mjs`.
  */
+import { paidFor, worksWith } from '@/data/industries/programs';
 import { card, fits, heard, several } from '@/know';
 import { knows_ } from './cards';
 import { aboutIt } from './itself';
 import { typed } from './typed';
 import { featureFor } from '@/tools/features';
 
-export interface Known { /** The card it comes from, '' = words of ours. */ id: string; say: string; /** The page that proves it, '' = no page does. */ to: string; sure: number }
+export interface Known { /** The card it comes from, '' = words of ours. */ id: string; say: string; /** The page that proves it, '' = no page does. */ to: string; sure: number; /** The orders that show it on that page (HANDS, data/industries/programs.ts). */ show?: string[] }
 /** Where the card names no page, or one that proves nothing: the one that shows it best. */
 const SHOWN: Record<string, string> = {
   'kleegr.prices': '/settings/staff', 'kleegr.parts': '/', 'kleegr.setup-price': '', 'kleegr.offer': '', 'kleegr.support': '/conversations', 'kleegr.who': '/', 'kleegr.start': '/contacts?tab=imports', 'kleegr.this-talk': '', 'kleegr.not-there': '/integrations', 'big.price': '/settings/staff', 'big.not': '/integrations',
@@ -18,6 +19,7 @@ const SHOWN: Record<string, string> = {
 const IT = '(?:it|this|kleegr|the system|the ai|ai|that|this thing|you)', CAN = `(?:can|could|does|do|will|would|is|are) (?:${IT})`;
 const r = (s: string) => new RegExp(s, 'i');
 const ASKS: [RegExp, string][] = [
+  [r(`\\bwhat (?:else )?(?:can|could|do|would) (?:i|we) (?:stop|quit|drop|cancel|get rid of|not need|save)\\b|\\bwhat (?:does|would|can) (?:it|this|kleegr) replace\\b|\\bwhat (?:am i|are we) paying for (?:already|twice|now)\\b`), 'kleegr.stop-paying'],
   // what clients really ask (the five talks): by itself, who types it in, which businesses
   [r(`\\b(?:who|somebody|someone|i|we|my (?:girl|secretary|office))\\b.{0,24}\\b(?:types?|enters?|fill(?:s|ing)? (?:it )?in|put(?:s)? (?:in )?(?:the |all the |all this |everything|it all)(?:information|info|data|stuff)?(?: in)?)\\b.{0,24}\\b(?:in|everything|information|info|data)?\\W*$|\\b(?:lot|much) (?:of )?work to (?:keep|run|maintain)\\b|\\bkeep it up ?to ?date\\b`), 'kleegr.once'],
   [r(`\\b(?:who else|which (?:businesses|companies)|what (?:kind|type)s? of (?:business(?:es)?|compan(?:y|ies)|people)|who)\\b.{0,16}\\b(?:uses?|using|takes?|buys?|has|works? with|signs? up|is it for|is this for)\\b(?!.*\\b(?:my|our)\\b)`), 'kleegr.kinds'],
@@ -154,7 +156,9 @@ const QUIET = /^kleegr\.(?:prices|setup-price|offer|support|this-talk|who|start|
 /** What does it cost, and nothing else in it. */ export const PRICE = /^kleegr\.(?:prices|people|parts|setup-price|by-use)$/;
 export const isAsked = (said: string): boolean => { const w = typed(said).trim(); return /\?\s*$/.test(w) || /^\W*(?:(?:and|so|but|ok(?:ay)?|wait|hey|also|now|then|well|kleegr|tell me|i want to know)[, ]+)*(?:how|what|who|whose|why|when|where|which|do|does|did|is|isn't|are|aren't|can|can't|could|will|would|should|have you|has it)(?:'s|'re)?\b/i.test(w); };
 export function knowsIt(said: string): Known | undefined {
+  /* the program he names has its own true sentence, and it goes first: "Does it work with Drake Tax?" got "Yes. You put in your tax once" (CONNECTS.md 12, 13) */ const goes = /\b(?:why|switch|change|better|instead|enough)\b/i.test(said) || /^\W*(?:do|does) (?:you|it|kleegr) have\b/i.test(said) ? undefined : worksWith(said); if (goes?.say) return { id: 'program.known', say: isAsked(said) ? goes.say : goes.say.replace(/^Yes[.,] (.)/, (_, x: string) => x.toUpperCase()), to: goes.at, sure: 9, show: goes.show };
   const w = typed(said).trim(); let id = ASKS.find(([x]) => x.test(w))?.[1] ?? '', say = '', sure = 9;
+  /* what he pays somebody else for, by its kind, only when he speaks of paying (14) */ if (id === 'kleegr.stop-paying' || /\bpay(?:s|ing)?\b.{0,24}\bfor\b|\bstop paying\b|\bcancel\b.{0,20}\b(?:subscription|account)\b/i.test(w)) { const p = paidFor(w); if (p) return { id: 'kleegr.stop-paying', say: p.line, to: p.at, sure: 9, show: p.show }; }
   if (id === 'kleegr.what') id = 'kleegr.who'; if (id === 'program.known') return { id, say: 'Yes, that one connects. Our team sets it up with you.', to: '/settings/integrations', sure }; if (!id || !card(id)) { const own = aboutIt(w); if (own) return { ...own, to: SHOWN[own.id] ?? (own.id ? card(own.id)?.at ?? '' : '/'), sure }; const [x] = several(w, 2); if (!x || x.s < SURE) return undefined; id = x.c.id; sure = x.s; }
   const c = card(id)!, way_ = WAYS.find(([i, x]) => i === id && x.test(w))?.[2], way = way_ && /^(?:Yes|No)\b/.test(way_) && !AUX.test(w) ? '' : way_; say = OTHER.find(([i, x]) => i === id && x.test(w))?.[2] ?? c.say; if (say === c.say && !SAYS.test(say)) say = `${way ?? (YESNO.test(w) && /^(?:yes|first|switch|plan)$/.test(c.has) ? 'Yes. ' : '')}${say}`;
   return { id, say, to: id === 'kleegr.stop-paying' ? PAID.find(([x]) => x.test(w))?.[1] ?? c.at : SHOWN[id] ?? c.at, sure };
