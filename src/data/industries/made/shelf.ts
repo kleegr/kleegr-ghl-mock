@@ -69,6 +69,7 @@ import medicalSupplies from './shelf/medical-supplies';
 import moving from './shelf/moving';
 import music from './shelf/music';
 import musicLessons from './shelf/music-lessons';
+import medicalOffice from './shelf/medical-office';
 import nursingHome from './shelf/nursing-home';
 import officeCleaning from './shelf/office-cleaning';
 import officeCoffee from './shelf/office-coffee';
@@ -127,7 +128,7 @@ export const SHELF: Record<string, string> = {
   'day-care': dayCare, 'dog-grooming': dogGrooming, 'driving-school': drivingSchool, 'dry-cleaner': dryCleaner, embroidery, 'energy-broker': energyBroker,
   engraving, 'event-planner': eventPlanner, fences, flooring, flowers, 'food-distributor': foodDistributor,
   framing, furniture, 'garage-doors': garageDoors, 'gown-rental': gownRental, 'grant-writer': grantWriter, grocery,
-  handyman, 'hardware-store': hardwareStore, 'home-care': homeCare, 'nursing-home': nursingHome, 'home-inspector': homeInspector, 'house-cleaning': houseCleaning, 'interior-design': interiorDesign,
+  handyman, 'hardware-store': hardwareStore, 'home-care': homeCare, 'medical-office': medicalOffice, 'nursing-home': nursingHome, 'home-inspector': homeInspector, 'house-cleaning': houseCleaning, 'interior-design': interiorDesign,
   'it-support': itSupport, jewelry, 'judaica-books': judaicaBooks, 'junk-dumpsters': junkDumpsters, 'landscaping-snow': landscapingSnow, lighting,
   locksmith, 'medical-billing': medicalBilling, moving, 'music-lessons': musicLessons, music, 'office-cleaning': officeCleaning,
   'office-coffee': officeCoffee, painting, 'paper-goods': paperGoods, 'party-rental': partyRental, paving, 'payroll-company': payrollCompany,
