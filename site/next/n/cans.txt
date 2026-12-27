@@ -2,15 +2,15 @@
 
 # KINDS
 - builds: builders. Mostly: where, extras, crew, cost, owed, runsout
-- visits: service companies. Mostly: phone, who, onway, billing, quiet, service
-- fixes: repair shops. Mostly: asks, sign, owed, phone, lost
+- visits: service companies. Mostly: who, billing, onway, quiet, service
+- fixes: repair shops. Mostly: sign, asks, owed, lost
 - stores: stores. Mostly: stock, sells, everywhere, orders, lost
 - wholesale: wholesalers. Mostly: orders, owed, lost, sales, twice
 - factory: factories. Mostly: where, orders, stock, asks, extras
-- online: online stores. Mostly: onway, many, returns, more, lost
-- food: places like yours. Mostly: quiet, phone, orders, crew, owed
-- buildings: property managers. Mostly: repairs, owed, runsout, asks, where, night
-- hours: offices like yours. Mostly: noshow, phone, papers, service, double
+- online: online stores. Mostly: onway, returns, lost, more
+- food: places like yours. Mostly: quiet, orders, crew, owed
+- buildings: property managers. Mostly: repairs, owed, runsout, asks, where
+- hours: offices like yours. Mostly: noshow, papers, service, double, owed
 - files: offices like yours. Mostly: papers, asks, runsout, outside, where
 - sends: agencies like yours. Mostly: crew, hours, papers, runsout, outside, hire
 - school: schools. Mostly: papers, owed, crew, asks, everywhere
@@ -18,8 +18,8 @@
 - events: people in events. Mostly: double, quiet, extras, owed, crew
 - rides: people with trucks. Mostly: onway, where, runsout, owed, crew
 - rents: rental companies. Mostly: stock, double, runsout, owed, returns
-- deals: people who sell. Mostly: first, quiet, callback, sales, asks
-- care: homes like yours. Mostly: callback, crew, hours, runsout, papers, asks
+- deals: people who sell. Mostly: sales, quiet, lost, asks
+- care: homes like yours. Mostly: crew, hours, runsout, papers, asks
 - office: offices like yours. Mostly: sign, tasks, extras, billing, asks
 
 # HEADACHES
