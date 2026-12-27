@@ -17,6 +17,7 @@
 import { type Cut, cutOut, wideOf } from './cut';
 import whole from './keeper/whole.webp';
 import { type Face, Lips, Mouth, type Says } from './mouth';
+import { body } from './moves';
 import type { Room } from './body';
 
 /** Where he is in a picture, 0 to 1 of its height and width: the top of his hat, the end of his beard, the middle of his face. `foot`: the soles, when he's there whole. `cut`: down to here he may be seen when he's near. */
@@ -111,4 +112,5 @@ class Cast {
   private draws(): void { const g = this.head; if (!g) return; for (const l of [this.on, ...this.old]) if (l?.w) { const v = l.v, m = l.take.ends && v?.duration ? between(l.take.man, l.take.ends, Math.min(1, v.currentTime / v.duration)) : l.take.man, s = g.h / ((m.chin - m.top) * l.h); l.el.style.transform = `translate(${(g.x - m.x * l.w * s).toFixed(1)}px,${(g.y - m.top * l.h * s).toFixed(1)}px) scale(${s.toFixed(5)})`; } }
 }
 export const cast = new Cast();
+body.can = () => cast.can; body.does = (n) => cast.does(n);
 if (typeof window !== 'undefined') Object.assign(window, { klCast: cast });
