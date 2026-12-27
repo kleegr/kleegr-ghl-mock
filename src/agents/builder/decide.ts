@@ -59,7 +59,7 @@ const HELPS: { hurt: RegExp; by: (c: Choice) => number }[] = [
   { hurt: /\bpaper(?:s|work)?\b|\bsign(?:ed|ature)?\b|\bforms?\b|\bby hand\b|\btwice\b/i, by: (c) => (c.kind === 'form' ? 6 : c.kind === 'object' ? 1 : 0) },
   { hurt: /\bwhats ?app\b|\bmessages?\b|\btexts?\b|\beverywhere\b|\bemails?\b|\bgroups?\b/i, by: (c) => (c.kind === 'inbox' ? 6 : 0) },
   { hurt: /\bsee(?:s|ing)? (?:the |my |our )?(?:prices?|money|numbers|profit)\b|\bnot everybody\b|\bshould ?n[o']?t (?:see|know)\b/i, by: (c) => (c.kind === 'sees' ? 8 : 0) },
-  { hurt: /\bchang(?:e|es|ed|ing)\b|\bextras?\b|\bmore than (?:we|what we) (?:said|agreed)\b/i, by: (c) => (/^changes$|wants something else|change is signed/i.test(c.name) ? 8 : 0) },
+  { hurt: /\bchang(?:e|es|ed|ing)\b|\bextras?\b|\bmore than (?:we|what we) (?:said|agreed)\b/i, by: (c) => (/^changes$/i.test(c.name) ? 10 : /wants something else|change is signed/i.test(c.name) ? 8 : 0) },
   { hurt: /\breviews?\b|\bgoogle\b|\bstars?\b/i, by: (c) => (c.kind === 'automation' && /review|good word|google/i.test(c.name) ? 7 : 0) },
 ];
 const DULL = new Set('the and for you your with what who when where how that this they them their have has had was are not never always every each one all day out our his her him she from into over than then there here about people somebody nobody everybody know knows thing things get gets got does did don isn can could would should too much many more just like only come comes came goes want wants need needs call calls time week year say said yes missing miss missed'.split(' '));

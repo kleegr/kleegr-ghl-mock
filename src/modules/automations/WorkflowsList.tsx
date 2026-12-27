@@ -1,3 +1,4 @@
+import { useHides } from '@/agents/small';
 import { useMemo, useState } from 'react';
 import { CalendarRange, Check, ChevronDown, ChevronRight, Clock, Copy, ExternalLink, Filter, Folder, FolderInput, FolderPlus, History, Info, List, MonitorPlay, Pencil, Plus, Power, RotateCcw, Search, SlidersHorizontal, TextCursorInput, Trash2, Workflow as FlowIcon, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -26,7 +27,7 @@ import { upper } from './words';
 const PAGE = 10;
 
 export function WorkflowsList({ onOpen, onMaps, missing }: { onOpen: (id: ID, part?: string) => void; onMaps: () => void; missing: boolean }) {
-  const navigate = useNavigate(), workflows = useStore((s) => s.workflows), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
+  const navigate = useNavigate(), hides = useHides(), every = useStore((s) => s.workflows), workflows = useMemo(() => (hides.length ? every.filter((w) => !hides.includes(w.id)) : every), [every, hides]), runs = useStore((s) => s.runs), week = useWeek((s) => s.week);
   const switchWorkflow = useStore((s) => s.switchWorkflow), copyWorkflow = useStore((s) => s.copyWorkflow), updateWorkflow = useStore((s) => s.updateWorkflow);
   const prefs = useStore((s) => s.prefs), all = useMemo(() => ({ prefs }), [prefs]), [ai] = usePref('automation.ai', true);
   const kept = useKept(), { folder, show } = useListAt(), setFolder = (f: string) => useListAt.setState({ folder: f }), setShow = (x: Show) => useListAt.setState({ show: x }), [naming, setNaming] = useState<string | null>(null) /* '' = a new folder, otherwise the one that gets another name */, [order, setOrder] = useState<'new' | 'name'>('name'), [stats, setStats] = useState<ID | null>(null), [sel, setSel] = useState<ID[]>([]);
