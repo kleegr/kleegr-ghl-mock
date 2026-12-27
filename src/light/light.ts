@@ -4,23 +4,23 @@
  */
 import { cut, shuffle, THINGS, words, type Cut, type Move, type Name } from './shapes';
 import { paint2D, paintGL, type Eye, type Paint, type Pic } from './gl';
-import { read } from './read';
+import { read, type Rect } from './read';
 import { Loud, type Sound } from './sound';
 
 export type What = Name | (string & {});
 export interface Place { x: number; y: number; r: number }
 export interface Spot { x: number; y: number; w: number; h: number; r?: number }
 export type At = Element | Spot | null | undefined;
-export type Mood = 'calm' | 'happy' | 'curious' | 'wow' | 'thinks';
+export type Mood = 'calm' | 'happy' | 'curious' | 'wow' | 'thinks' | 'sleeps';
 const BALL = 0, RING = 1, DUST = 2, SHAPE = 3, SPOT = 4, PAGE = 5, AIR = 6, SPARK = 7;
 const TAU = Math.PI * 2, clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x), fract = (x: number) => x - Math.floor(x), ease = (k: number) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), out = (k: number) => 1 - Math.pow(1 - k, 3.2);
 const COLORS = [[.50, .14, .93], [.38, .20, .95], [.25, .30, .96], [.14, .43, .94], [.08, .62, .95], [.90, .24, .74]], LEVELS = [[5200, 1.5], [3800, 1], [2600, .8], [1700, .62], [1100, .45]];
 /** A number that goes where it should like something with weight. */
 class Spring { v = 0; constructor(public x: number, public k = 90, public d = .72, public to = x) {} step(dt: number): number { const n = Math.max(1, Math.ceil(dt / .017)), h = dt / n, c = 2 * this.d * Math.sqrt(this.k); for (let i = 0; i < n; i++) { this.v += ((this.to - this.x) * this.k - this.v * c) * h; this.x += this.v * h; } return this.x; } set(x: number): void { this.x = this.to = x; this.v = 0; } }
-interface Box { el: Element | null; x: number; y: number; w: number; h: number; r: number; on: Spring; born: number; speed: number; frame: boolean }
+interface Box { el: Element | null; x: number; y: number; w: number; h: number; r: number; on: Spring; born: number; speed: number; frame: boolean; tap: number }
 interface Form { c: Cut | null; q: Float32Array | null; born: number; on: Spring; x: number; y: number; s: number; yaw: number; pitch: number; ms: Move[]; body: Move; what: string; pic: Pic | null; stay: boolean; size: number }
 
-export interface Options { /** Where its canvas goes, the whole window if nothing is given. */ host?: HTMLElement; /** Most points. */ points?: number; /** For tests. */ paint?: Paint; canvas?: HTMLCanvasElement; make?: (w: number, h: number) => HTMLCanvasElement; size?: () => [number, number]; by?: 'hand' }
+export interface Options { /** Where its canvas goes, the whole window if nothing is given. */ host?: HTMLElement; /** Most points. */ points?: number; /** For tests. */ paint?: Paint; canvas?: HTMLCanvasElement; make?: (w: number, h: number) => HTMLCanvasElement; size?: () => [number, number]; by?: 'hand'; /** Where something stands, in pixels of its canvas, when the page is made smaller. */ rect?: (e: Element | Range) => Rect; /** Whoever calls draws a line around what it circles himself. */ line?: boolean; /** Where the one stands who's in front of it, -1 to 1. */ who?: () => { x: number; y: number } | null }
 
 export class Light {
   readonly canvas: HTMLCanvasElement; readonly paint: Paint;
@@ -36,7 +36,7 @@ export class Light {
   private boxes: Box[]; private forms: Form[]; private bx = 0; private fx = 0; private base: { is: 'ball' | 'shape' | 'air'; form: number } = { is: 'air', form: 0 };
   private voice = new Loud(); private ear = new Loud(); private now = 0; private aside = false; private put: (() => Place) | null = null; private spotAt = -1; private run = 0; private held = new Map<Element, Animation>();
   // its face
-  private eyes = { lid: new Spring(0, 260, .9), shut: new Spring(0, 1500, 1), low: new Spring(0, 160, .7), arc: new Spring(0, 420, .9), big: new Spring(1, 200, .5), pupil: new Spring(1, 120, .6), on: new Spring(0, 120, .8), x: new Spring(0, 80, .8), y: new Spring(0, 80, .8), s: new Spring(1, 90, .7), odd: new Spring(0, 90, .7) };
+  private eyes = { lid: new Spring(0, 260, .9), shut: new Spring(0, 1500, 1), low: new Spring(0, 160, .7), arc: new Spring(0, 420, .9), big: new Spring(1, 200, .5), pupil: new Spring(1, 120, .6), on: new Spring(0, 120, .8), x: new Spring(0, 80, .8), y: new Spring(0, 80, .8), s: new Spring(1, 90, .7), odd: new Spring(0, 90, .7), zz: new Spring(0, 60, 1) };
   private mood: Mood = 'calm'; private moodTill = 0; private blinkAt = 1; private blinks = 0; private gaze: At | { x: number; y: number } | 'you' | null = null; private gazeTill = 0; private idleTo = [0, 0]; private idleAt = 0; private face = { on: 1, x: 0, y: 0, s: 1, w: 1 }; private away = 0;
   private raf = 0; private last = 0; private slow = 0; private frames = 0; private spent = 0; private since = 0; private sparkAt = 0; private sparkI = 0; private jobs: { at: number; f: () => void }[] = []; private runNo = 0; private ends: (() => void) | null = null; readonly calm: boolean;
   /** Pictures a second, for our own tests. */ fps = 0;
@@ -45,7 +45,8 @@ export class Light {
     this.o = o; this.canvas = o.canvas ?? document.createElement('canvas'); const c = this.canvas; if (!o.canvas) { c.setAttribute('aria-hidden', 'true'); c.dataset.light = ''; c.style.cssText = `position:${o.host ? 'absolute' : 'fixed'};left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:60`; (o.host ?? document.body).appendChild(c); }
     let p: Paint | null = o.paint ?? null; try { p ??= paintGL(c); } catch { p = null; } if (!p) { if (c.parentNode) { const f = c.cloneNode() as HTMLCanvasElement; c.replaceWith(f); (this as { canvas: HTMLCanvasElement }).canvas = f; } p = paint2D(this.canvas); } this.paint = p;
     this.calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const nav = typeof navigator === 'undefined' ? null : (navigator as Navigator & { deviceMemory?: number }); this.level = p.name === '2d' ? 4 : p.soft ? 3 : nav && ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4) ? 1 : 0;
+    const nav = typeof navigator === 'undefined' ? null : (navigator as Navigator & { deviceMemory?: number }); this.level = p.name === '2d' || p.name === 'none' ? 4 : p.soft ? 3 : nav && ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4) ? 1 : 0;
+    try { const l = Number(localStorage.getItem('kl.light2')); if (l > this.level && l < LEVELS.length) this.level = l; } catch { /* it finds out again */ }
     const N = this.N = o.points ?? LEVELS[0][0], f = (k: number) => new Float32Array(N * k); this.n = Math.min(N, LEVELS[this.level][0]);
     this.u = f(3); this.P = f(3); this.V = f(2); this.D = f(3); this.seed = f(4); this.mem = new Uint8Array(N); this.r0 = new Uint8Array(N); this.r1 = new Uint8Array(N); this.s0 = new Uint8Array(N); this.s1 = new Uint8Array(N); this.q0 = f(4); this.q1 = f(4); this.t0 = f(1); this.du = f(1).fill(.001); this.sw = f(1); this.ez = new Uint8Array(N); this.c0 = f(3); this.c1 = f(3); this.own = f(3); this.fade = f(1).fill(1); this.at = f(6); this.rgb = new Uint8Array(N * 4).fill(255);
     const order = shuffle(N);
@@ -56,7 +57,7 @@ export class Light {
       const k = clamp((y + 1) * 2.1 + (Math.random() - .5) * 1.9, 0, 4.99), b = Math.random() < .055 ? 5 : Math.floor(k); this.own.set(COLORS[b], i * 3); this.c0.set(COLORS[b], i * 3); this.c1.set(COLORS[b], i * 3);
       this.r0[i] = this.r1[i] = AIR; this.q1[i * 4] = this.q0[i * 4] = Math.random(); this.q1[i * 4 + 1] = this.q0[i * 4 + 1] = Math.random(); this.q1[i * 4 + 2] = this.q0[i * 4 + 2] = Math.random();
     }
-    this.boxes = Array.from({ length: 8 }, () => ({ el: null, x: 0, y: 0, w: 10, h: 10, r: 10, on: new Spring(0, 60, 1), born: 0, speed: .4, frame: false })); this.forms = Array.from({ length: 4 }, () => ({ c: null, q: null, born: 0, on: new Spring(0, 50, 1), x: 0, y: 0, s: 1, yaw: 0, pitch: 0, ms: [], body: { x: 0, y: 0, turn: 0, size: 1, alpha: 1 }, what: '', pic: null, stay: false, size: 0 }));
+    this.boxes = Array.from({ length: 8 }, () => ({ el: null, x: 0, y: 0, w: 10, h: 10, r: 10, on: new Spring(0, 60, 1), born: 0, speed: .4, frame: false, tap: -9 })); this.forms = Array.from({ length: 4 }, () => ({ c: null, q: null, born: 0, on: new Spring(0, 50, 1), x: 0, y: 0, s: 1, yaw: 0, pitch: 0, ms: [], body: { x: 0, y: 0, turn: 0, size: 1, alpha: 1 }, what: '', pic: null, stay: false, size: 0 }));
     this.measure(); const h = this.homeAt(); this.x.set(h.x); this.y.set(h.y); this.r.set(h.r); for (let i = 0; i < 32; i++) this.back.set([h.x, h.y, h.r], i * 3); for (let i = 0; i < N; i++) { this.goal(i, AIR, 0, this.q1); this.P.set(this.g3, i * 3); }
     if (o.by !== 'hand') { this.last = performance.now(); this.raf = requestAnimationFrame(this.frame); }
   }
@@ -74,11 +75,15 @@ export class Light {
   feel(m: Mood, seconds = 2.4): void { this.mood = m; this.moodTill = this.now + seconds; if (m === 'happy' || m === 'wow') this.puff.v += m === 'wow' ? 3.4 : 2.2; }
   /** A part of its points flies there and runs around it, and it looks there. null = they come back. */
   point(at: At = null): Promise<boolean> {
-    this.runNo++; if (!at) { this.unpoint(); return this.when(.5); } this.wake(); const old = this.spotAt, b = this.box(at, true), k = this.boxes[b]; k.speed = clamp(1000 / (2 * (k.w + k.h) + 1), .16, .6); this.spotAt = b; this.look(at instanceof Object && 'getBoundingClientRect' in at ? at : { x: k.x + k.w / 2, y: k.y + k.h / 2 }); this.puff.v += 1.3;
+    this.runNo++; if (!at) { this.unpoint(); return this.when(.5); } this.wake(); const old = this.spotAt, b = this.box(at, true), k = this.boxes[b]; k.speed = clamp(1000 / (2 * (k.w + k.h) + 1), .16, .6); this.spotAt = b; if (old >= 0) this.boxes[old].on.to = 0; this.look(at instanceof Object && 'getBoundingClientRect' in at ? at : { x: k.x + k.w / 2, y: k.y + k.h / 2 }); this.puff.v += 1.3;
     const want = clamp((k.w + k.h) / 2600, .13, .3); let q = 0;
-    for (let i = 0; i < this.N; i++) { const was = this.r1[i] === SPOT && old >= 0 && this.s1[i] === old; if (!was && (old >= 0 || this.hash(i) > want || this.r1[i] === PAGE)) continue; const s = this.seed[i * 4 + 1], line = (q++) % 5 < 2; this.to(i, SPOT, b, line ? this.seed[i * 4] : s * s, (this.seed[i * 4 + 2] - .5) * 2, line ? 1 : 0, i & 1 ? .5 : 0, line ? .30 + .3 * s : .02 + .34 * s, line ? .6 : .55, .42 * (k.x + k.w / 2 < this.x.x ? -1 : 1), 0); }
+    for (let i = 0; i < this.N; i++) { const was = this.r1[i] === SPOT && old >= 0 && this.s1[i] === old; if (!was && (old >= 0 || this.hash(i) > want || this.r1[i] === PAGE)) continue; const s = this.seed[i * 4 + 1], line = (q++) % 5 < 2; this.to(i, SPOT, b, line ? this.seed[i * 4] : s * s, (this.seed[i * 4 + 2] - .5) * 2, line ? 1 : 0, i & 1 ? .5 : 0, line ? .24 + .26 * s : .3 * s, line ? .5 : .42, .42 * (k.x + k.w / 2 < this.x.x ? -1 : 1), 0); }
     return this.when(.75);
   }
+  /** The spot it circles moved with the page: it stays with it. */
+  follow(s: Spot): void { if (this.spotAt >= 0) Object.assign(this.boxes[this.spotAt], { el: null, x: s.x, y: s.y, w: s.w, h: s.h }); }
+  /** Somebody presses what it circles: it closes in and springs open. */
+  tap(): void { if (this.spotAt >= 0) this.boxes[this.spotAt].tap = this.now; this.puff.v += 1.4; }
   /** It turns into a thing (phone, whatsapp, text, calendar, money, done, star, person, pipeline, automation, mail, reminder, paper), or, with any other words, into those words: a name. */
   become(what: What, o: { /** how high, in pixels */ size?: number; at?: Place | (() => Place); /** the ball isn't left behind as eyes */ words?: boolean } = {}): Promise<boolean> {
     this.wake(); const name = String(what), known = !o.words && Object.prototype.hasOwnProperty.call(THINGS, name) ? THINGS[name as Name] : null; if (o.at) this.go(o.at); this.unpoint(); this.runNo++; if (this.base.is === 'shape' && this.forms[this.base.form].what === name && !o.size) return this.when(.05);
@@ -92,13 +97,16 @@ export class Light {
   open(el: Element, o: { /** it stays where it is instead of going aside */ stay?: boolean } = {}): Promise<boolean> {
     this.wake(); this.unpoint(); const no = ++this.runNo; this.look(el, 2.2); this.settle(); if (!o.stay) { this.aside = true; this.put = null; } this.held.get(el)?.cancel(); this.held.delete(el); const slow = this.calm ? .4 : 1;
     try { el.animate([{ opacity: 0, scale: '.965' }, { opacity: 0, scale: '.965', offset: .42 }, { opacity: 1, scale: '1' }], { duration: 1050 * slow, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); } catch { /* an old screen: it's simply there */ }
-    this.puff.v -= 2.2; this.eyes.big.v += 3; const b = this.box(el, false); this.fly(b, el, 1); this.later(.16, () => { this.puff.v += 5; });
-    this.later(1.0, () => { if (this.r1.includes(PAGE)) this.land(b, .45); }); return this.when(1.05, no);
+    this.bursts(el); return this.when(1.05, no);
   }
+  /** Only the flight of it, for a page that comes by itself. */
+  bursts(el: Element): void { this.puff.v -= 2.2; this.eyes.big.v += 3; const b = this.box(el, false); this.fly(b, el, 1); this.later(.16, () => { this.puff.v += 5; }); this.later(.92, () => this.land(b, .45)); }
+  /** Only the way back, for a page that goes by itself. */
+  returns(el: Element): void { this.settle(); const b = this.box(el, false); this.fly(b, el, 0); this.later(.1, () => this.land(b, .34)); this.later(.46, () => { this.puff.v += 3; }); }
   /** The page dissolves into light and flies back into it. It holds the element unseen: take it away when the promise answers. */
   close(el: Element): Promise<boolean> {
-    this.wake(); this.unpoint(); const no = ++this.runNo, b = this.box(el, false); try { this.held.get(el)?.cancel(); this.held.set(el, el.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: 380, easing: 'ease-in', fill: 'forwards' })); } catch { /* gone at once */ }
-    this.fly(b, el, 0); this.later(.12, () => this.land(b, .4)); this.later(.5, () => { this.puff.v += 2.6; }); return this.when(.95, no);
+    this.wake(); this.unpoint(); const no = ++this.runNo; try { this.held.get(el)?.cancel(); this.held.set(el, el.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: 380, easing: 'ease-in', fill: 'forwards' })); } catch { /* gone at once */ }
+    this.returns(el); return this.when(.95, no);
   }
   /** A piece gets built: a handful of points flies out, draws it, and it pops up. Many at once are fine. */
   make(el: Element): Promise<boolean> {
@@ -122,6 +130,14 @@ export class Light {
   places(p: { home?: Element | Place | (() => Place); side?: Element | Place | (() => Place) }): void { if (p.home) this.homeAt = this.asPlace(p.home); if (p.side) this.sideAt = this.asPlace(p.side); if (this.base.is === 'air' && !this.there.x) { const h = this.where(); this.x.set(h.x); this.y.set(h.y); this.r.set(h.r); } }
   /** It flies there and stays until home() or open(). null = back to its own place. */
   go(p: Element | Place | (() => Place) | null): Promise<boolean> { this.put = p ? this.asPlace(p) : null; return this.when(.7); }
+  /** One eye shuts for a moment. */
+  wink(): void { this.winkAt = this.now; }
+  /** How full it is. */
+  swell(k: number): void { this.puff.to = clamp(k, .6, 1.6); }
+  /** It comes up to the glass and knocks on it from inside. */
+  knock(times = 3): void { this.look('you', 2.4); for (let i = 0; i < times; i++) this.later(i * .26, () => { this.puff.v += 4.6; this.ringAt = this.now; }); }
+  /** Whatever it is right now, it's the ball again, at once. */
+  gathers(): void { this.wake(); this.unpoint(); this.settle(); }
   /** A little happy hop. */
   hop(): void { this.y.v -= this.r.x * 5.5; this.feel('happy', 1.6); }
   end(): void { cancelAnimationFrame(this.raf); this.held.forEach((a) => a.cancel()); this.held.clear(); this.paint.end(); this.canvas.remove(); }
@@ -130,7 +146,8 @@ export class Light {
 
   // ── inside ──
   private hash(i: number): number { return fract(this.seed[i * 4 + 3] * 7.13 + .37); }
-  private asPlace(p: Element | Place | (() => Place)): () => Place { if (typeof p === 'function') return p; if ('getBoundingClientRect' in p) return () => { const b = p.getBoundingClientRect(), o = this.off(); return { x: b.left - o[0] + b.width / 2, y: b.top - o[1] + b.height / 2, r: Math.min(b.width, b.height) * .34 }; }; return () => p; }
+  private asPlace(p: Element | Place | (() => Place)): () => Place { if (typeof p === 'function') return p; if ('getBoundingClientRect' in p) return () => { const b = this.rect(p); return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.min(b.width, b.height) * .34 }; }; return () => p; }
+  private rect(e: Element | Range): Rect { if (this.o.rect) return this.o.rect(e); const r = e.getBoundingClientRect(), o = this.off(); return { left: r.left - o[0], top: r.top - o[1], width: r.width, height: r.height }; }
   private off(): [number, number] { if (!this.o.host) return [0, 0]; const b = this.canvas.getBoundingClientRect(); return [b.left, b.top]; }
   private where(): Place { return this.put ? this.put() : this.aside ? this.sideAt() : this.homeAt(); } private spotFor(): Place { return this.where(); }
   private wake(): void { if (this.base.is === 'air') void this.home({ aside: this.aside }); }
@@ -139,11 +156,11 @@ export class Light {
   private later(s: number, f: () => void): void { this.jobs.push({ at: this.now + s, f }); }
   private when(s: number, no = this.runNo): Promise<boolean> { return new Promise((r) => this.later(s, () => r(no === this.runNo))); }
   private kept = new Map<string, Cut>();
-  private ready(name: string, known: (() => ReturnType<typeof words>) | null): Cut { let c = this.kept.get(name); if (!c) { c = cut(known ? known() : words(name), this.N, this.o.make); this.kept.set(name, c); if (this.kept.size > 24) this.kept.delete(this.kept.keys().next().value!); } return c; }
+  private ready(name: string, known: (() => ReturnType<typeof words>) | null): Cut { if (this.paint.name === 'none') return { pts: new Float32Array(this.N * 4), rgb: new Float32Array(this.N * 3), n: this.N, sheet: this.canvas, cols: 1, rows: 1, wide: 1, thing: known ? known() : words(name) }; let c = this.kept.get(name); if (!c) { c = cut(known ? known() : words(name), this.N, this.o.make); this.kept.set(name, c); if (this.kept.size > 24) this.kept.delete(this.kept.keys().next().value!); } return c; }
   /** Draws the things before they're needed, one at a time, so that nothing ever waits. */
   prepare(list: string[] = Object.keys(THINGS)): void { const l = [...list], one = () => { const w = l.shift(); if (!w) return; this.ready(w, Object.prototype.hasOwnProperty.call(THINGS, w) ? THINGS[w as Name] : null); setTimeout(one, 60); }; setTimeout(one, 60); }
-  private box(at: At, frame: boolean): number { let b = this.bx; for (let k = 0; k < 8; k++) { b = this.bx = (this.bx + 1) % 8; if (b !== this.spotAt && this.now - this.boxes[b].born > 2.2) break; } const B = this.boxes[b], el = at && 'getBoundingClientRect' in at ? at : null; B.el = el; B.born = this.now; B.on.set(0); B.on.to = frame ? 1 : 0; B.frame = frame; B.r = 12; if (el) { try { B.r = Math.max(6, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8); } catch { B.r = 10; } this.measureBox(B); } else if (at) Object.assign(B, { x: (at as Spot).x, y: (at as Spot).y, w: (at as Spot).w, h: (at as Spot).h, r: (at as Spot).r ?? 12 }); return b; }
-  private measureBox(B: Box): void { if (!B.el) return; if (!B.el.isConnected) { B.el = null; return; } const r = B.el.getBoundingClientRect(), o = this.off(); if (r.width || r.height) { B.x = r.left - o[0]; B.y = r.top - o[1]; B.w = r.width; B.h = r.height; } }
+  private box(at: At, frame: boolean): number { let b = this.bx; for (let k = 0; k < 8; k++) { b = this.bx = (this.bx + 1) % 8; if (b !== this.spotAt && this.now - this.boxes[b].born > 2.2) break; } const B = this.boxes[b], el = at && 'getBoundingClientRect' in at ? at : null; B.el = el; B.born = this.now; B.on.set(0); B.on.to = frame ? 1 : 0; B.frame = frame && this.o.line !== false; B.tap = -9; B.r = 12; if (el) { try { B.r = Math.max(6, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8); } catch { B.r = 10; } this.measureBox(B); } else if (at) Object.assign(B, { x: (at as Spot).x, y: (at as Spot).y, w: (at as Spot).w, h: (at as Spot).h, r: (at as Spot).r ?? 12 }); return b; }
+  private measureBox(B: Box): void { if (!B.el) return; if (!B.el.isConnected) { B.el = null; return; } const r = this.rect(B.el); if (r.width || r.height) { B.x = r.left; B.y = r.top; B.w = r.width; B.h = r.height; } }
 
   /** A point gets a new goal. Where it is right now is where it starts. */
   private to(i: number, role: number, slot: number, a: number, b: number, c: number, d: number, wait: number, dur: number, swirl: number, ez: number): void {
@@ -159,7 +176,7 @@ export class Light {
   private toBase(i: number, wait: number, dur: number, swirl: number): void { if (this.base.is === 'shape' && this.mem[i] !== DUST) this.toShape(i, this.base.form, wait, dur, swirl); else if (this.base.is === 'air') this.to(i, AIR, 0, this.seed[i * 4], this.seed[i * 4 + 1], this.seed[i * 4 + 2], 0, wait, dur + .4, swirl, 0); else this.to(i, this.mem[i], 0, 0, 0, 0, 0, wait, dur, swirl, 0); }
   /** Points to the places of a page's words, or (out = 0) out of them. */
   private fly(b: number, el: Element, outward: number): void {
-    const bits = read(el), B = this.boxes[b], w = bits.map((k) => (k.line ? Math.sqrt(k.w * B.w * Math.min(k.h * B.h, 16)) * 6 + k.w * B.w : (k.w * B.w + k.h * B.h) * .55)), sum = w.reduce((a, c) => a + c, 0) || 1; let j = 0, used = 0; const share = .62, many = Math.round(this.N * share); let q = 0; const far = Math.hypot(this.W, this.H) * .6;
+    const bits = read(el, 260, (e) => this.rect(e), this.W, this.H), B = this.boxes[b], w = bits.map((k) => (k.line ? Math.sqrt(k.w * B.w * Math.min(k.h * B.h, 16)) * 6 + k.w * B.w : (k.w * B.w + k.h * B.h) * .55)), sum = w.reduce((a, c) => a + c, 0) || 1; let j = 0, used = 0; const share = .62, many = Math.round(this.N * share); let q = 0; const far = Math.hypot(this.W, this.H) * .6;
     for (let i = 0; i < this.N; i++) {
       if (this.mem[i] === DUST || this.hash(i) > share + .08) continue; let fx, fy, rgb; q++;
       if (q % 6 === 0) { const v = this.seed[i * 4] * 2 * (B.w + B.h); [fx, fy] = v < B.w ? [v / B.w, 0] : v < B.w + B.h ? [1, (v - B.w) / B.h] : v < 2 * B.w + B.h ? [(v - B.w - B.h) / B.w, 1] : [0, (v - 2 * B.w - B.h) / B.h]; rgb = null; }
@@ -177,7 +194,7 @@ export class Light {
     if (role === BALL) {
       const j = ((this.bi - ((s0 * 7) | 0) + 32) & 31) * 3, R = B[j + 2] * this.puff.x, a = this.cs, ux = this.u[i * 3], uy = this.u[i * 3 + 1], uz = this.u[i * 3 + 2], X = ux * a[0] + uz * a[1], Z0 = uz * a[0] - ux * a[1], Y = uy * a[2] - Z0 * a[3], Z = Z0 * a[2] + uy * a[3];
       const far = 1 - (Y * .34 + Z * .94), L = this.hist[(this.hi - ((far * 13) | 0) + 64) & 63], E = this.heard[(this.hi - (((2 - far) * 9) | 0) + 64) & 63];
-      let d = 1 + .035 * Math.sin(t * 1.5 + Y * 2.7) + .026 * Math.sin(X * 3.3 - t * 1.1 + Z * 2.1) + L * (.13 + .10 * Math.sin(far * 10 - t * 11) + .10 * (s1 - .5)) - E * (.05 + .06 * Math.sin(far * 8 + t * 9)); d *= 1 + this.thinkK.x * .05 * Math.sin(Y * 9 - t * 9);
+      let d = 1 + .035 * Math.sin(t * 1.5 + Y * 2.7) + .026 * Math.sin(X * 3.3 - t * 1.1 + Z * 2.1) + L * (.13 + .10 * Math.sin(far * 10 - t * 11) + .10 * (s1 - .5)) - E * (.05 + .06 * Math.sin(far * 8 + t * 9)); if (this.mood === 'sleeps') d += .05 * Math.sin(t * 1.6); d *= 1 + this.thinkK.x * .05 * Math.sin(Y * 9 - t * 9);
       const nx = this.sx, ny = this.sy, st = this.st; let ox = X * d, oy = Y * d; if (st > .001) { const al = ox * nx + oy * ny; ox = ox * (1 - st * .4) + nx * al * st * 1.4; oy = oy * (1 - st * .4) + ny * al * st * 1.4; }
       g[0] = B[j] + ox * R; g[1] = B[j + 1] + oy * R; g[2] = Z; const k = (Z + 1) * .5, tw = s2 > .93 ? .5 + .5 * Math.sin(t * 5 + s1 * 40) : 0; g[3] = (.13 + .82 * k * k + .1 * L) * this.full.x; g[4] = (.62 + .72 * k + tw * .9 + L * .28) * (.7 + .6 * s1); return;
     }
@@ -195,7 +212,7 @@ export class Light {
     if (role === SPOT) {
       const k = this.boxes[slot], line = Q[q + 2] > .5, w = k.w + 8, h = k.h + 8, r = Math.min(k.r + 4, w / 2, h / 2), L = 2 * (w + h) - (8 - TAU) * r, age = t - k.born; let u = line ? Q[q] + t * .05 : age * k.speed + Q[q + 3] - Q[q] * .34, nx = 0, ny = 0, x = 0, y = 0; u = fract(u) * L; const hw = w - 2 * r, hh = h - 2 * r, arc = r * Math.PI / 2;
       if (u < hw) { x = r + u; y = 0; ny = -1; } else if ((u -= hw) < arc) { const a = -Math.PI / 2 + u / r; nx = Math.cos(a); ny = Math.sin(a); x = w - r + nx * r; y = r + ny * r; } else if ((u -= arc) < hh) { x = w; y = r + u; nx = 1; } else if ((u -= hh) < arc) { const a = u / r; nx = Math.cos(a); ny = Math.sin(a); x = w - r + nx * r; y = h - r + ny * r; } else if ((u -= arc) < hw) { x = w - r - u; y = h; ny = 1; } else if ((u -= hw) < arc) { const a = Math.PI / 2 + u / r; nx = Math.cos(a); ny = Math.sin(a); x = r + nx * r; y = h - r + ny * r; } else if ((u -= arc) < hh) { x = 0; y = h - r - u; nx = -1; } else { u -= hh; const a = Math.PI + u / r; nx = Math.cos(a); ny = Math.sin(a); x = r + nx * r; y = r + ny * r; }
-      const f = line ? 0 : Q[q], lane = line ? Q[q + 1] * 1.5 : Q[q + 1] * (1.5 + 13 * f * f + 3 * Math.sin(t * 3 + s0 * 9) * f) + f * 3; g[0] = k.x - 4 + x + nx * lane; g[1] = k.y - 4 + y + ny * lane; g[2] = 1; g[3] = line ? .5 + .3 * Math.sin(t * 4 + s2 * 20) : 1 - f * .8; g[4] = line ? .85 : 1.65 - f * .95; return;
+      const tp = t - k.tap, hit = tp < .9 ? (tp < .11 ? -9 * tp / .11 : 26 * Math.exp(-(tp - .11) * 7) * Math.sin((tp - .11) * 9 + .4) * (.5 + s2)) : 0, f = line ? 0 : Q[q], lane = hit + (line ? Q[q + 1] * 1.5 : Q[q + 1] * (1.5 + 13 * f * f + 3 * Math.sin(t * 3 + s0 * 9) * f) + f * 3); g[0] = k.x - 4 + x + nx * lane; g[1] = k.y - 4 + y + ny * lane; g[2] = 1; g[3] = line ? .5 + .3 * Math.sin(t * 4 + s2 * 20) : 1 - f * .8; g[4] = line ? .85 : 1.65 - f * .95; return;
     }
     if (role === PAGE) { const k = this.boxes[slot]; g[0] = k.x + Q[q] * k.w + Math.sin(t * 5 + s1 * 30) * .7; g[1] = k.y + Q[q + 1] * k.h + Math.cos(t * 4 + s2 * 30) * .7; g[2] = 1; g[3] = .92; g[4] = 1.05; return; }
     // in the air: slowly drifting over the whole screen, near ones bigger
@@ -208,12 +225,12 @@ export class Light {
   private measure(): void { const [w, h] = this.o.size ? this.o.size() : this.o.host ? [this.o.host.clientWidth, this.o.host.clientHeight] : [innerWidth, innerHeight]; this.W = Math.max(1, w); this.H = Math.max(1, h); const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1; this.paint.size(this.W, this.H, Math.min(LEVELS[this.level][1], this.level ? Math.min(dpr, 1.2) * LEVELS[this.level][1] : dpr)); }
   private frame = (ms: number): void => { this.raf = requestAnimationFrame(this.frame); const dt = (ms - this.last) / 1000; this.last = ms; if (dt <= 0) return; this.watch(dt); this.step(Math.min(dt, .1)); this.draw(); };
   /** Draws less when the screen can't keep up, and never goes back and forth. */
-  private watch(dt: number): void { if (dt > .5) { this.frames = 0; this.spent = 0; return; } this.frames++; this.spent += dt; if (this.spent < .9) return; this.fps = this.frames / this.spent; this.frames = 0; this.spent = 0; if (this.now < 1.2) return; if (this.fps < 43) { if (++this.slow >= 2 && this.level < LEVELS.length - 1) { this.level++; this.slow = 0; this.n = Math.min(this.N, LEVELS[this.level][0]); this.measure(); } } else this.slow = 0; }
+  private watch(dt: number): void { if (dt > .5) { this.frames = 0; this.spent = 0; return; } this.frames++; this.spent += dt; if (this.spent < .9) return; this.fps = this.frames / this.spent; this.frames = 0; this.spent = 0; if (this.now < 1.2) return; if (this.fps < 43) { if (++this.slow >= 2 && this.level < LEVELS.length - 1) { this.level++; this.slow = 0; this.n = Math.min(this.N, LEVELS[this.level][0]); this.measure(); try { localStorage.setItem('kl.light2', String(this.level)); } catch { /* only for now */ } } } else this.slow = 0; }
 
   step(dt: number): void {
     this.now += dt; const t = this.now; if (this.jobs.length) { const due = this.jobs.filter((j) => j.at <= t); if (due.length) { this.jobs = this.jobs.filter((j) => j.at > t); due.sort((a, b) => a.at - b.at).forEach((j) => j.f()); } }
     if (++this.since > 20) { this.since = 0; this.measure(); }
-    const p = this.where(); this.x.to = p.x; this.y.to = p.y; this.r.to = p.r; this.x.step(dt); this.y.step(dt); this.r.step(dt); this.puff.step(dt); this.puff.x = clamp(this.puff.x, .62, 1.5); this.there.step(dt); this.full.step(dt); this.hearK.to = this.ear.on ? 1 : 0; this.hearK.step(dt); this.thinkK.step(dt);
+    const p = this.where(); this.x.to = p.x; this.y.to = p.y; this.r.to = p.r; this.x.step(dt); this.y.step(dt); this.r.step(dt); this.puff.step(dt); this.puff.x = clamp(this.puff.x, .6, 1.75); this.there.step(dt); this.full.step(dt); this.hearK.to = this.ear.on ? 1 : 0; this.hearK.step(dt); this.thinkK.step(dt);
     const talk = this.voice.step(t, dt), hear = this.ear.step(t, dt); if (talk > .5 && this.voice.on) this.puff.v += talk * dt * 5;
     // the past of where it was and how loud it was: the points further back come after it
     this.hold += dt; let k = 0; while (this.hold > 1 / 60 && k++ < 7) { this.hold -= 1 / 60; this.bi = (this.bi + 1) & 31; this.back[this.bi * 3] = this.x.x; this.back[this.bi * 3 + 1] = this.y.x; this.back[this.bi * 3 + 2] = this.r.x; this.hi = (this.hi + 1) & 63; this.hist[this.hi] = talk; this.heard[this.hi] = hear; }
@@ -232,7 +249,7 @@ export class Light {
     }
     this.dirty = false; this.run = fract(this.run + dt * .4);
   }
-  private hold = 0; private dirty = true; private done = new Float32Array(LEVELS[0][0]).fill(-99);
+  private winkAt = -9; private ringAt = -9; private hold = 0; private dirty = true; private done = new Float32Array(LEVELS[0][0]).fill(-99);
 
   /** A thing stands where the ball would be, sways a little, and its parts do what they do. */
   private pose(F: Form, t: number): void {
@@ -245,13 +262,14 @@ export class Light {
   /** Where it looks, how it feels, and that it blinks. */
   private faces(t: number, dt: number): void {
     const E = this.eyes; if (this.gaze && t > this.gazeTill) this.gaze = null; if (t > this.moodTill) this.mood = this.thinkK.to ? 'thinks' : 'calm'; let gx = 0, gy = 0; const G = this.gaze;
-    if (this.mood === 'thinks') { gx = .55 * Math.sin(t * .9); gy = -.8; } else if (G === 'you' || (!G && (this.voice.on || this.ear.on))) { gx = .07 * Math.sin(t * .7); gy = .06; }
-    else if (G) { let x = 0, y = 0; if ('getBoundingClientRect' in G) { const b = G.getBoundingClientRect(), o = this.off(); x = b.left - o[0] + b.width / 2; y = b.top - o[1] + b.height / 2; } else if ('w' in G) { x = G.x + G.w / 2; y = G.y + G.h / 2; } else { x = G.x; y = G.y; } const dx = (x - this.x.x) / (this.W * .42), dy = (y - this.y.x) / (this.H * .3), m = Math.max(1, Math.hypot(dx, dy)); gx = dx / m; gy = dy / m; }
+    if (this.mood === 'thinks') { gx = .55 * Math.sin(t * .9); gy = -.8; } else if (G === 'you' || (!G && (this.voice.on || this.ear.on))) { const w = this.o.who?.(); gx = w ? w.x * .85 : .07 * Math.sin(t * .7); gy = w ? w.y * .6 : .06; }
+    else if (G) { let x = 0, y = 0; if ('getBoundingClientRect' in G) { const b = this.rect(G); x = b.left + b.width / 2; y = b.top + b.height / 2; } else if ('w' in G) { x = G.x + G.w / 2; y = G.y + G.h / 2; } else { x = G.x; y = G.y; } const dx = (x - this.x.x) / (this.W * .42), dy = (y - this.y.x) / (this.H * .3), m = Math.max(1, Math.hypot(dx, dy)); gx = dx / m; gy = dy / m; }
+    else if (this.o.who?.()) { const w = this.o.who()!; gx = w.x * .85; gy = w.y * .6; }
     else { if (t > this.idleAt) { this.idleAt = t + 1.1 + Math.random() * 2.6; const k = Math.random(); this.idleTo = k < .45 ? [0, .05] : [(Math.random() - .5) * 1.7, (Math.random() - .55) * .9]; if (k > .82) this.tilt.to = (Math.random() - .5) * .3; else this.tilt.to = 0; } [gx, gy] = this.idleTo; }
     this.lx.to = clamp(gx, -1, 1); this.ly.to = clamp(gy, -1, 1); this.lx.step(dt); this.ly.step(dt); if (this.ear.on) this.tilt.to = .13 * Math.sin(t * .8); else if (this.voice.on) this.tilt.to = .05 * Math.sin(t * 1.7); this.tilt.step(dt);
-    const m = this.mood, hap = m === 'happy' ? 1 : 0; E.low.to = this.voice.on ? .08 : 0; E.arc.to = hap; E.big.to = m === 'wow' ? 1.24 : this.ear.on ? 1.1 : 1; E.pupil.to = m === 'wow' ? .82 : m === 'curious' || this.ear.on ? 1.1 : 1; E.odd.to = m === 'curious' ? 1 : 0;
-    let shut = 0; const lid = m === 'thinks' ? .16 : m === 'curious' ? .05 : 0; if (t > this.blinkAt) { const k = t - this.blinkAt; if (k < .12) { shut = 1; } else { this.blinkAt = t + (this.blinks++ % 4 === 2 ? .16 : 1.7 + Math.random() * 3.4); } } E.shut.to = shut; E.lid.to = lid;
-    const f = this.base.is === 'shape' ? this.forms[this.base.form].c?.thing.eyes ?? null : null, sh = this.base.is === 'shape'; E.on.to = this.there.to && (!sh || f) ? 1 : 0; for (const s of [E.lid, E.shut, E.low, E.arc, E.big, E.pupil, E.on, E.odd]) s.step(dt);
+    const m = this.mood, hap = m === 'happy' ? 1 : 0; E.low.to = this.voice.on ? .08 : 0; E.arc.to = hap; E.big.to = m === 'wow' ? 1.24 : this.ear.on ? 1.1 : 1; E.pupil.to = m === 'wow' ? .82 : m === 'curious' || this.ear.on ? 1.1 : 1; E.odd.to = m === 'curious' ? 1 : 0; E.zz.to = m === 'sleeps' ? 1 : 0;
+    let shut = 0; const lid = m === 'thinks' ? .16 : m === 'curious' ? .05 : 0; if (t > this.blinkAt) { const k = t - this.blinkAt; if (k < .12) { shut = 1; } else if (m !== 'sleeps') { this.blinkAt = t + (this.blinks++ % 4 === 2 ? .16 : 1.7 + Math.random() * 3.4); } } E.shut.to = shut; E.lid.to = lid;
+    const f = this.base.is === 'shape' ? this.forms[this.base.form].c?.thing.eyes ?? null : null, sh = this.base.is === 'shape'; E.on.to = this.there.to && (!sh || f) ? 1 : 0; for (const s of [E.lid, E.shut, E.low, E.arc, E.big, E.pupil, E.on, E.odd, E.zz]) s.step(dt);
     // on a thing the eyes sit where the thing has room for them
     if (sh && f) { this.mix.to = 1; this.fs = f; } else if (!sh) this.mix.to = 0; this.mix.step(dt);
   }
@@ -259,7 +277,7 @@ export class Light {
 
   draw(): void {
     const p = this.paint, t = this.now, R = this.r.x * this.puff.x, on = clamp(this.there.x) * clamp(this.full.x), talk = this.voice.level, hear = this.ear.level; p.clear();
-    if (on > .01) p.ball({ x: this.x.x, y: this.y.x, r: R * (1 + talk * .05), on, talk: clamp(talk * 1.1), hear: clamp(this.hearK.x * (.25 + hear)), hot: clamp(talk * .8 + (this.puff.x - 1) * 1.6), sx: this.sx, sy: this.sy, sk: this.st * .5 }, t);
+    if (on > .01) p.ball({ x: this.x.x, y: this.y.x, r: R * (1 + talk * .05), on, talk: clamp(Math.max(talk * 1.1, 1 - (t - this.ringAt) * 1.6)), hear: clamp(this.hearK.x * (.25 + hear)), hot: clamp(talk * .8 + (this.puff.x - 1) * 1.6), sx: this.sx, sy: this.sy, sk: this.st * .5 }, t);
     for (const B of this.boxes) if (B.frame && B.on.x > .02) p.frame({ x: B.x - 4, y: B.y - 4, w: B.w + 8, h: B.h + 8, r: B.r + 4, on: clamp(B.on.x), run: fract((t - B.born) * B.speed) });
     for (const F of this.forms) if (F.c && F.pic && F.on.x > .01) p.pic(F.pic);
     p.dots(this.at, this.rgb, 0, this.n);
@@ -267,7 +285,7 @@ export class Light {
     for (const s of [-1, 1]) {
       const a = this.lx.x * .52 + s * .335, b = this.ly.x * .44 - .09 - nod, X = Math.sin(a) * Math.cos(b), Y = Math.sin(b), k = Math.cos(a) / Math.cos(.335); let x = this.x.x + (X * Math.cos(T) - Y * Math.sin(T)) * R * .96, y = this.y.x + (Y * Math.cos(T) + X * Math.sin(T)) * R * .96, w = R * .172 * Math.max(.45, k), h = R * .235 * (1 - .12 * Math.abs(this.ly.x)), tu = T;
       if (mx > .01 && F.c) { const q = this.fs, S = F.s * .5 * q.s, ex = (q.x - 50) / 100 + s * .16 * q.s * 1.1 + this.lx.x * .035, ey = (q.y - 50) / 100 + this.ly.x * .025; this.lay(F, ex, ey, .06); x += (this.g[0] - x) * mx; y += (this.g[1] - y) * mx; w += (S * .15 * Math.max(.3, Math.cos(F.yaw)) - w) * mx; h += (S * .205 - h) * mx; tu = T * (1 - mx) + F.body.turn * mx; }
-      const od = 1 + s * .13 * E.odd.x, big = E.big.x * od * (.4 + .6 * eo), bl = clamp(E.lid.x); e.x = x; e.y = y; e.w = w * big * (1 + .08 * clamp(E.shut.x)); e.h = h * big * (1 - .92 * clamp(E.shut.x) * (1 - clamp(E.arc.x))); e.lid = bl; e.low = clamp(E.low.x, 0, .5); e.arc = clamp(E.arc.x); e.turn = tu + s * .05 * E.odd.x; p.eye(e);
+      const wk = t - this.winkAt, zz = Math.max(clamp(E.zz.x), s > 0 ? clamp(Math.min(wk / .06, (.5 - wk) / .07)) : 0); const od = 1 + s * .13 * E.odd.x, big = E.big.x * od * (.4 + .6 * eo), bl = clamp(E.lid.x); e.x = x; e.y = y; e.w = w * big * (1 + .08 * clamp(E.shut.x)); e.h = h * big * (1 - .92 * clamp(E.shut.x) * (1 - clamp(E.arc.x)) * (1 - zz)); e.lid = bl; e.low = clamp(E.low.x, 0, .5); e.arc = zz > .02 ? -zz : clamp(E.arc.x); e.turn = tu + s * .05 * E.odd.x; p.eye(e);
     }
   }
 }

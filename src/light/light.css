@@ -1,8 +1,6 @@
-/* How the light is drawn (ball.ts). LIGHT's file */
-/* over the whole glass: above Kleegr and what stands under it, below the keys. Fingers go through */
-.l6-sky{position:fixed;inset:0;z-index:2147482560;pointer-events:none;overflow:hidden;contain:strict}.l6-sky>*{position:absolute;left:0;top:0}.l6-points{width:100%;height:100%}
+/* The light's own glass: above Kleegr and what stands under it, below the keys. Fingers go through. LIGHT's file */
+.l6-sky{position:fixed;inset:0;z-index:2147482560;pointer-events:none;overflow:hidden;contain:strict}.l6-sky>canvas{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .3s}.l6-sky[data-off]>canvas{opacity:0}
 html.up-fr-keys .l6-sky,html.up-kl-says .l6-sky{opacity:0}
-/* 100 is its half width: ball.ts makes it as big as it is */
-.l6-soft{width:0;height:0;will-change:transform}.l6-soft::before{content:'';position:absolute;left:-190px;top:-190px;width:380px;height:380px;border-radius:50%;background:radial-gradient(closest-side,rgb(104 58 240/.72),rgb(106 76 245/.56) 34%,rgb(96 120 250/.3) 49%,rgb(140 110 255/.13) 62%,transparent)}
-.l6-soft::after{content:'';position:absolute;left:-90px;top:112px;width:180px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgb(70 40 170/.26),transparent)}
-.l6-face{width:0;height:0;will-change:transform}.l6-eye{position:absolute;left:-45px;top:-31px;width:33px;height:44px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgb(50 20 130/.35);transition:transform .07s;overflow:hidden}.l6-eye+.l6-eye{left:12px}.l6-pupil{position:absolute;left:7px;top:10px;width:19px;height:24px;border-radius:50%;background:#26215c}.l6-pupil::after{content:'';position:absolute;left:3.500px;top:4px;width:6.500px;height:7.500px;border-radius:50%;background:#fff}
+/* Kleegr comes out of the light and goes back into it: it stands at its place all the time, the points write it there first (index.ts, open and home) */
+html.l6.kl-frame.kl-frame.kl-frame body{transition:scale .5s .4s cubic-bezier(.2,1.1,.36,1),opacity .34s .42s ease-out,visibility 0s .4s}
+html.l6.l6-in-it.kl-frame.kl-frame.kl-frame body{transform:none;scale:.985;opacity:0;visibility:hidden;transition:scale .3s ease-in,opacity .24s ease-in,visibility 0s .26s}
