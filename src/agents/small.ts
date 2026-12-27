@@ -20,8 +20,10 @@ const set = useSmall.setState, get = useSmall.getState, bare = (p: string) => p.
 export const isSmall = (): boolean => !!get().lines && !get().whole;
 /** What everybody needs, before anything is built for him. */
 export const FIRST = ['/', '/conversations', '/calendars', '/contacts'];
+/** His first page is his: the numbers for the boss out of his own lists (store/sized.ts), as soon as they stand there, not the usual ones. */
+const boss = (): void => { const s = useStore.getState(); if (isSmall() && s.dashboardOn !== 'dash_boss' && s.dashboards.some((d) => d.id === 'dash_boss')) s.openDashboard('dash_boss'); };
 export const small = {
-  only(paths: string[]): void { set({ lines: [...new Set(paths)], whole: false, fresh: '' }); again(); },
+  only(paths: string[]): void { set({ lines: [...new Set(paths)], whole: false, fresh: '' }); again(); boss(); },
   add(path: string): void { const l = get().lines; if (!l || l.some((x) => bare(x) === bare(path))) return; set({ lines: [...l, path], fresh: path }); setTimeout(() => { if (get().fresh === path) set({ fresh: '' }); }, 2600); },
   out(path: string): void { const l = get().lines; if (l) set({ lines: l.filter((x) => bare(x) !== bare(path)) }); },
   hides(ids: string[]): void { set({ hides: ids }); },
@@ -31,5 +33,5 @@ export const small = {
   gone(): void { if (!get().lines && !get().whole) return; set({ lines: null, whole: false, fresh: '', hides: [], cols: {} }); again(); },
 };
 /** His business is known (visit.ts): another way of opening his Kleegr doesn't bring the big menu back. */ export const stays = { is: () => false };
-useStore.subscribe((s, o) => { if (s.visitor !== o.visitor && !stays.is()) small.gone(); });
+useStore.subscribe((s, o) => { if (s.visitor !== o.visitor && !stays.is()) small.gone(); if (s.dashboards !== o.dashboards && s.dashboards.some((d) => d.id === 'dash_boss') && !o.dashboards.some((d) => d.id === 'dash_boss')) setTimeout(boss, 0); });
 if (typeof window !== 'undefined') Object.assign(window, { klSmall: small });
