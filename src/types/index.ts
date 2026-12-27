@@ -754,6 +754,8 @@ export interface Invoice {
   sentAt?: string;
   /** One of several bills for the same price. */
   part?: { of: ID; no: number; all: number; label?: string };
+  /** Only the deposit, asked for when this estimate got its yes. The bill for all of it grows out of this one, so nobody is billed twice. */
+  depositOf?: ID;
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
   repeat?: Repeat;

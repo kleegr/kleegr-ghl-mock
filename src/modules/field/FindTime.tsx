@@ -29,7 +29,7 @@ export function FindTime({ jobId, request, visit, onClose, onBooked, onPick }: {
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i)), at = day && slots.some((s) => dayKey(s.start) === day) ? day : best ? dayKey(best.start) : '', ofDay = slots.filter((s) => dayKey(s.start) === at), times = [...new Map(ofDay.sort((a, b) => Number(!!a.best) - Number(!!b.best) || b.drive - a.drive).map((s) => [s.start, s])).values()].sort((a, b) => a.start - b.start);
   const use = (s: Slot) => {
     if (onPick) { onPick(s); onClose(); return; } if (request && !visit) { const v = act().bookSite({ requestId: request.id, start: s.start, minutes, userIds: [s.userId], tell }); if (v) onBooked?.(v.id); onClose(); return; }
-    if (visit) { act().updateVisit(visit.id, { end: new Date(+new Date(visit.start) + minutes * MIN).toISOString() }); act().moveVisit(visit.id, { start: s.start, userId: s.userId, tell }); onBooked?.(visit.id); } else onBooked?.(act().addVisit({ jobId, start: s.start, minutes, userIds: [s.userId], tell }).id);
+    if (visit) { act().updateVisit(visit.id, { end: new Date(+new Date(visit.start) + minutes * MIN).toISOString() }); act().moveVisit(visit.id, { start: s.start, userId: s.userId, tell }); onBooked?.(visit.id); } else { const v = act().addVisit({ jobId, start: s.start, minutes, userIds: [s.userId], tell }); onBooked?.(v.id); }
     onClose();
   };
   const verb = onPick ? 'Use' : visit ? 'Move here' : 'Book';
