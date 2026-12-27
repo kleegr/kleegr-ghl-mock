@@ -34,3 +34,6 @@ html.q .sy-light{--sy-line:2.5px;background:rgb(109 61 245/.05);box-shadow:0 0 0
 
 /* a blurred background costs time on the big glass, and shows the page several times where it's made smaller */
 html.q.kl-frame [class*="backdrop-blur"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* lying, with buttons: the words get their place first, the bar gives some of its own */
+.q-in[data-wide] .q-line:has(.q-answers){flex:0 0 auto;width:48%;gap:22px}.q-in[data-wide] .q-line:has(.q-answers) p{flex:1 1 0;min-width:0}.q-in[data-wide]:has(.q-answers) .q-bar{flex:1 1 0;min-width:0}
