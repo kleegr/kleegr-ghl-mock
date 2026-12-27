@@ -9,7 +9,7 @@ import type { Shown } from './gallery';
 import type { MetricsCtx } from './metrics';
 
 const time = (n: number) => { const s = Math.round(n), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };
-const word = (n: number, as?: string) => (as === 'money' ? (n < 100 && n % 1 ? `$${n.toFixed(2)}` : shortMoney(n)) : as === 'percent' ? `${(n * 100).toFixed(1).replace(/\.0$/, '')}%` : as === 'time' ? time(n) : as === 'stars' ? n.toFixed(1) : Math.round(n).toLocaleString('en-US'));
+const word = (n: number, as?: string) => (as === 'money' ? (n >= 0 && n < 100 && n % 1 ? `$${n.toFixed(2)}` : shortMoney(n)) : as === 'percent' ? `${(n * 100).toFixed(1).replace(/\.0$/, '')}%` : as === 'time' ? time(n) : as === 'stars' ? n.toFixed(1) : Math.round(n).toLocaleString('en-US'));
 const AXIS = { tick: { fontSize: 12, fill: '#607179', fontFamily: 'Inter, sans-serif' }, tickLine: false, axisLine: false } as const;
 
 export function Draw({ x }: { x: Shown }) {
