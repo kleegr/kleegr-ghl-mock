@@ -53,7 +53,7 @@ export function Page({ p }: { p: P }) {
   useEffect(() => { light.is(p.is); }, [p.is]);
   // its home is the round place in the button. Nobody there: act 0 has it
   useLayoutEffect(() => { const b = p.nobody ? { x: 540, y: H * (wide ? 0.42 : 0.4), r: wide ? 200 : 250 } : wide ? { x: 74 - x, y: H - 75, r: 40 } : { x: 28 + f.high / 2, y: f.bar + f.high / 2, r: f.high * 0.36 }, s = { x: (x + b.x) * k, y: b.y * k, r: b.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
-  const style = { '--q-bar': `${f.bar}px`, '--q-high': `${wide ? 104 : f.high}px`, '--q-line': `${f.line}px`, '--q-line-h': `${f.lineHigh}px`, '--q-font': `${wide ? 38 : f.font * 0.9}px`, '--q-x': `${-x}px` } as React.CSSProperties;
+  const style = { '--q-bar': `${f.bar}px`, '--q-high': `${wide ? 104 : f.high}px`, '--q-line': `${f.line}px`, '--q-line-h': `${f.lineHigh}px`, '--q-font': `${wide ? 38 : f.high * 0.32}px`, '--q-x': `${-x}px` } as React.CSSProperties;
   return <>
     {createPortal(<div ref={box} className="l6-sky q-sky" aria-hidden />, document.documentElement)}
     <Stage className="q-stage"><div id="kl-light" className="q-in" data-is={p.voice} data-wide={wide || undefined} data-nobody={p.nobody || undefined} data-signs={p.signs || undefined} style={style}>
