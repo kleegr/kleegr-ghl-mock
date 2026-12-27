@@ -39,7 +39,7 @@ function Beams({ p }: { p: P }) {
 }
 function Write({ p }: { p: P }) {
   const [w, set] = useDraft(), send = () => { if (!w.trim()) return; set(''); p.write(w); };
-  return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder="Or write what you want done" aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
+  return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder={p.up || p.soon ? 'Or write it' : 'Or write what you want done'} aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
 }
 
 /** "We can also do this" (Chaim, Dec 27, 9:02 AM): only after he told what he does. Yes, and it gets built; no, and it's gone. */
