@@ -13,7 +13,7 @@ import { cx } from '@/utils';
 import { DeedCard } from './DeedCard';
 import { MORE_READY } from './more/jobs';
 import { SortBy, sorted, type Order } from './more/Sorted';
-import { buildOffice, nextRun, officeNo, officeYes, reachesOut, runOffice, STARTS } from './office';
+import { buildOffice, nextRun, officeNo, officeYes, reachesOut, readsAs, runOffice, STARTS, TRY } from './office';
 import { atHour, Face, Menu, MenuRow, onDate, OnOff, SearchBox, TalkField, useOpen, Whole } from './parts';
 
 const job = (name: string) => MORE_READY.find((x) => x.name === name)!.words;
@@ -57,7 +57,7 @@ export function ManagedAgents() {
           <div className="mx-auto max-w-[798px] px-6 pb-12 pt-[38px] text-center">
             <Stars size={26} className="mx-auto text-ink" /><h2 className="mt-3 text-2xl font-semibold leading-8 text-ink">Build your own agent</h2><p className="mx-auto mt-2 max-w-[350px] text-sm leading-5 text-ink-muted">Describe what you want your agent to do, or pick a template below.</p>
             <TalkField className="mt-6 text-left" label="What the agent should do" placeholder="Describe what your agent should do..." onSend={build} tour="office.describe" />
-            {say && <p role="status" className="mt-3 text-sm text-ink-muted">{say}</p>}
+            {say && <><p role="status" className="mt-3 text-sm text-ink-muted">{say}</p><div className="mt-2.5 flex flex-wrap justify-center gap-2">{TRY.map((w) => <button key={w} type="button" data-tour="office.try" onClick={() => build(w)} className="rounded-full border border-line px-3 py-1 text-13 text-ink-strong hover:bg-surface-sunken">{w}</button>)}</div></>}
             <div className="mt-10 flex items-center gap-4 text-13 text-ink-gray"><span className="h-px flex-1 bg-line" />OR<span className="h-px flex-1 bg-line" /></div>
             <h3 className="mt-10 text-left text-lg font-semibold text-ink">Start from a use case</h3><p className="mt-1 text-left text-13 text-ink-muted">Pre-wired channels and tools. Edit anything after you pick.</p>
             <div className="mt-4 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-3">{READY.map((r) => <button key={r.name} type="button" data-tour="office.template" onClick={() => build(r.words)} className="flex min-h-[193px] flex-col items-start rounded-xl border border-line bg-surface px-4 pb-3.5 pt-4 text-left shadow-xs hover:border-line-strong hover:shadow-card"><Face name={r.name} size={36} /><span className="mt-3 block text-sm font-semibold text-ink">{r.name}</span><span className="mt-1 block flex-1 text-13 leading-[18px] text-ink-muted">{r.line}</span><span className="mt-3 flex max-w-full items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs font-medium text-ink-strong"><span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-[#f2f4f7] px-2"><Zap size={11} />{r.starts}</span>{r.uses && fits(r) && <span className="inline-flex h-[22px] items-center gap-1 rounded-full border border-line px-2">{r.uses === 'Images' ? <ImageIcon size={11} /> : <Search size={11} />}{r.uses}</span>}{(r.more || (r.uses && !fits(r))) && <span className="inline-flex h-[22px] items-center rounded-full border border-line px-1.5">+{(r.more ?? 0) + (r.uses && !fits(r) ? 1 : 0)}</span>}</span></button>)}</div>
@@ -69,13 +69,13 @@ export function ManagedAgents() {
 }
 
 function One({ agent, say }: { agent: OfficeAgent; say: string }) {
-  const s = useStore(), navigate = useNavigate(), set = (p: Partial<OfficeAgent>) => s.updateOfficeAgent(agent.id, p), [told, setTold] = useState(say), out = reachesOut(agent);
+  const s = useStore(), navigate = useNavigate(), set = (p: Partial<OfficeAgent>) => s.updateOfficeAgent(agent.id, p), [told, setTold] = useState(say), out = reachesOut(agent), reads = readsAs(agent, s);
   return (
     <div className="mx-auto max-w-[780px] px-6 pb-12 pt-8" data-tour="office.agent">
       <div className="flex flex-wrap items-center gap-3"><Face name={agent.name} size={46} /><label className="min-w-0 flex-1"><span className="sr-only">Name of the agent</span><input value={agent.name} onChange={(e) => set({ name: e.target.value })} className="w-full rounded bg-transparent px-1 text-[22px] font-semibold text-ink outline-none focus:bg-surface-sunken" /></label><span className="flex items-center gap-2 text-sm text-ink-muted">{agent.on ? 'On' : 'Off'}<OnOff on={agent.on} onChange={(on) => set({ on })} label={`${agent.name} is on`} tour="office.switch" /></span></div>
       {told && <p role="status" className="mt-3 rounded-lg bg-brand-soft px-3.5 py-2.5 text-sm text-ink">{told}</p>}
       <div className="mt-5 divide-y divide-line rounded-xl border border-line">
-        <label className="block p-4"><span className="text-13 font-semibold text-ink">What it does</span><textarea value={agent.about} onChange={(e) => set({ about: e.target.value })} rows={2} className="field mt-1.5 h-auto py-2 leading-5" /></label>
+        <label className="block p-4"><span className="text-13 font-semibold text-ink">What it does</span><textarea value={agent.about} onChange={(e) => set({ about: e.target.value })} rows={2} className="field mt-1.5 h-auto py-2 leading-5" />{reads && <span data-tour="office.reads" className={cx('mt-2 block text-13 leading-5', reads.bad ? 'text-bad' : 'text-ink-gray')}>{reads.say}</span>}</label>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4"><span className="w-28 text-13 font-semibold text-ink">Starts</span><SelectField label="When it starts" className="w-64" value={agent.starts} onChange={(starts) => set({ starts })} options={Array.from(new Set([agent.starts, ...STARTS])).map((v) => ({ value: v, label: v }))} /><span className="text-13 text-ink-gray">{agent.on ? nextRun(agent, s) : 'It waits until you turn it on'}</span></div>
         {out ? <div className="flex items-center gap-3 p-4"><span className="w-28 text-13 font-semibold text-ink">Asks you first</span><OnOff on={agent.asks !== false} onChange={(asks) => set({ asks })} label="It asks before anything goes to a customer" tour="office.asks" /><span className="min-w-0 flex-1 text-13 text-ink-gray">{agent.asks !== false ? 'Nothing goes to a customer before your yes.' : 'It writes to customers by itself.'}</span></div> : <p className="p-4 text-13 text-ink-gray">It only writes to you. Nothing goes to a customer.</p>}
         <div className="flex flex-wrap items-center gap-2.5 p-4"><Button variant="secondary" className="rounded-lg" data-tour="office.run" onClick={() => setTold(runOffice(agent.id) || 'There was nothing to do.')}><Play size={14} />Run it now</Button><Button variant="ghost" className="rounded-lg" onClick={() => { s.removeOfficeAgent(agent.id); navigate('/ai/managed'); }}><Trash2 size={14} />Delete</Button></div>

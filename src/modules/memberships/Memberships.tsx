@@ -9,7 +9,6 @@ import { usePagePath, useTab } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { useFocus } from '@/utils/useFocus';
 import { AREA, copy, Dots, Drawer, Field, Page, Pill, say, usd } from '../office/kit';
-import { PhotoArt } from '../sites/PhotoArt';
 import { AppBuilder } from './AppBuilder';
 import { Credentials } from './Credentials';
 import { Events } from './Events';
