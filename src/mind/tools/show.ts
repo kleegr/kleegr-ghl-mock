@@ -1,0 +1,54 @@
+/**
+ * `show { place, who? }`: one place or one thing, at once. It closes whatever lies over the page, opens it, puts the light on exactly that thing, and comes back only when it really stands there, with what one sees (see.ts).
+ * The forty quick ones stand in places.ts, every other page of Kleegr in more.ts, his own things are found by their name. What Kleegr hasn't is said as it is.
+ */
+import { Problem } from '@/assistant/types';
+import { nav } from '@/canvas/state';
+import { useStore } from '@/store/useStore';
+import { pagesFor } from '@/shows/names';
+import { clear, frame, lands, light, see, stands } from '../see';
+import type { Result, Tool } from '../types';
+import { MISSING, PAGES } from './more';
+import { byKey, KEYS, PLACES, placeOf, type Found, type Place } from './places';
+
+/** The newest wish counts: an older one that's still on its way does nothing more. */
+let turn = 0;
+export const newest = () => ++turn, still = (n: number) => n === turn;
+const now = () => performance.now(), plain = (p: string) => p.split(/[?#]/)[0].replace(/\/$/, '') || '/';
+/** Opens it and waits until it stands there. `found`: one thing on that page. */
+export async function open(path: string, at: Place['at'], found: Found | undefined, my: number, ms = 1100): Promise<HTMLElement | null | undefined> {
+  const s = useStore.getState(), from = nav.path(), again = from === path && !found?.kind;
+  await clear(); if (!still(my)) return undefined;
+  if (again || (plain(from) === plain(path) && !found?.kind && s.focus)) { /* the same address with something open inside: it starts anew */ s.setFocus('list', undefined as unknown as string); }
+  nav.go(path); if (found?.kind && found.id) useStore.getState().setFocus(found.kind, found.id);
+  const want = found?.at ?? at ?? [], end = now() + ms; let e = await lands(path, want, ms); if (!still(my)) return undefined;
+  if (want.length && !e && now() < end + 50) e = await lands(path, want, 150);
+  // something that was open before may lie over it still, or came up meanwhile
+  const x = see(e); if (x.over) { await clear(e); await frame(); } return e;
+}
+const near_ = (k: string) => `show ${k}`;
+
+export const show: Tool<{ place: string; who?: string }> = {
+  name: 'show',
+  description: `Opens one place or thing on the screen, in front of him, at once. Use it whenever you speak about something he could see. place: one of ${KEYS.join(', ')}. Anything else he asks to see: his own words for it. who: which one, a name, "the last one" or "the late ones"; empty = the one that shows it best.`,
+  parameters: { type: 'object', properties: { place: { type: 'string', description: 'a key from the list, or his own words' }, who: { type: 'string', description: 'whose, or which one' } }, required: ['place'] },
+  async run(a, c): Promise<Result> {
+    const my = newest(), s = useStore.getState(), words = String(a.place ?? '').trim(), who = String(a.who ?? '').trim(); let place: Place | undefined = byKey.get(words.toLowerCase().replace(/[\s-]+/g, '_')), found: Found | undefined, path = '', is = '';
+    if (!words) return { ok: false, why: 'what should I show?', now: see() };
+    const gone = MISSING.find(([r]) => r.test(words)); if (gone && !place) return { ok: false, why: `Kleegr doesn't have ${gone[1]} today, our team can look at building it`, now: see() };
+    const whole = words.replace(/\b(?:show|open|see|me|the|my|our|his|a|an|please|page|screen|tab)\b/gi, ' ').replace(/\s+/g, ' ').trim() || words;
+    // a page of its own by its own name comes before one word of it: "gift cards" isn't the board with its cards
+    if (!place) { const hits = PAGES.map((p) => ({ p, n: whole.match(p.words)?.[0].length ?? 0 })).filter((x) => x.n).sort((x, y) => y.n - x.n)[0], own = s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === whole.toLowerCase())), quick = placeOf(whole), q = quick ? whole.match(quick.words)?.[0].length ?? whole.length : 0; if (own) { path = `/lists/${own.id}`; is = `his list ${own.many}`; } else if (quick && q >= (hits?.n ?? 0)) place = quick; else if (hits) { path = hits.p.path; is = hits.p.is; } }
+    try {
+      if (place) { found = place.one?.(s, who); path = found?.path ?? (typeof place.path === 'function' ? place.path(s) : place.path); is = found?.name ?? place.is; }
+      else if (!path) { // something of his by its name: "the Honda", "3B", "Weiss"
+        const r = await c.run('screen.open', { where: words }); if (!still(my)) return { ok: false, why: 'something newer came', now: see() }; if (r.ok) { await clear(); const e = await lands(undefined, [], 300); void e; return { ok: true, did: r.did.split('. ')[0].slice(0, 120), now: await stands(300) }; }
+        const p = pagesFor(words, 1)[0]; if (!p) return { ok: false, why: `nothing here is called “${words}”`, instead: near_('home'), now: see() }; path = p; is = `the page where “${words}” is`; }
+    } catch (e) { return { ok: false, why: e instanceof Problem && e.say ? e.say.replace(/ Should I put them in\?$/, '') : `I don't see that one`, instead: near_(place?.key ?? 'home'), now: see() }; }
+    const e = await open(path, place?.at, found, my); if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
+    const there = plain(nav.path()) === plain(path); light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
+    if (!there || (found && !e)) return { ok: false, why: there ? `${is} doesn't open right now` : 'that page doesn\'t open right now', instead: near_(place && found ? place.key : 'home'), now: see() };
+    return { ok: true, did: found ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined) };
+  },
+};
+export { PLACES };

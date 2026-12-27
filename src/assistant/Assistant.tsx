@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { useWork } from '@/mind/hands';
 import { idea } from '@/low/idea';
 import { ideaFor } from '@/visit/ideas';
 import { shows } from '@/frame/glass';
@@ -47,6 +48,7 @@ export function Assistant() {
         collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true })), stand ? stand.line : new LiveLine(),
         { trade: near, there: stand ? undefined : async () => { await Server.look(); return Server.there; }, seen: () => (performance.now() - played.at < 9000 ? played.what : ''), log: stand?.log || ((w, d) => { (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), w, d]); }), fresh: () => { Alone.fresh(); useStore.getState().resetDemo(); useStore.setState({ sidebarCollapsed: !framed(), searchOpen: false, dialerOpen: false, toasts: [] }); } },
       );
+      useWork(talk.work); // the mind's own hands (src/mind/hands.ts) do their orders through the same door
       // the visit starts blank and leads from there: on the screen at the show always, everywhere else only with #visit behind the address
       const visit = new Leads(talk); talk.lead = visit; talk.work.finger(); visit.log = (w, d) => { stand?.log?.(`visit ${w}`, d); if (!stand) (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), `visit ${w}`, d]); }; if (stand) Lines.use(stand.lines); else void Server.lines().then((l) => Lines.use(l)); visit.follows(ideaFor(idea)); Object.assign(window, { klLeads: visit }); if (own) { him.log = (w, d) => { stand?.log?.(`him ${w}`, d); if (!stand) (window as unknown as { klLog?: unknown[] }).klLog?.push([Math.round(performance.now()), `him ${w}`, d]); }; him.demo = () => void closing.open(); } if (/\bvisit\b/.test(location.hash) || booth() || (own && WEB && !/\bplain\b/.test(location.hash))) setTimeout(() => { Show.allow(false); visit.begin(); }, 0);
       Hands.talk = () => talk.memory.turns.filter((t) => t.who !== 'screen' || t.text.startsWith('asked: ')).slice(-8).map((t) => ({ who: t.who === 'he' ? 'he' as const : 'you' as const, text: t.text.slice(0, 500) })); Hands.commands = () => [...talk.work.commands.values()]; Hands.run = (name, args) => talk.work.run(name, args, new AbortController().signal);
