@@ -65,3 +65,4 @@ html.kl-small [data-tour="dashboard.page"].hm section[data-widget]{height:auto}
 /* on a glass that lies it's wider than high */
 .hm{container:hm/inline-size}
 @container hm (min-width:1000px){.hm-main:has(>.hm-map){flex-direction:row}.hm-map{flex:1.35 1 0}.hm-men{flex:1.1 1 0;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-content:start}.hm-men section:nth-child(n+4){display:none}.hm-homes{grid-template-columns:repeat(3,minmax(0,1fr))}.hm-homes section:first-child{grid-column:span 2}.hm-grid{grid-auto-rows:minmax(42px,1fr)}.hm-hours .hm-head>i{width:34px;height:34px;font-size:16px}.hm-sales{flex-basis:240px;min-height:240px}.hm-duo{flex-basis:auto}.hm-seats>button,.hm-due>button,.hm-talks>button{flex-basis:62px}}
+[data-nums=foot] .hm-stack .hm-ticket:nth-of-type(n+3){display:none}
