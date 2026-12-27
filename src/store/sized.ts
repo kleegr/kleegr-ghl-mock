@@ -13,7 +13,7 @@ import { haveTeam, nowIndustry, openIndustry } from './industry';
 import { comesAlong } from './mine';
 import { useStore } from './useStore';
 
-export interface Told { /** His trade, by key or in his words. Nothing: the one that's open. */ does?: string; /** How he said what he does, when the trade is open already: "we manufacture closets" makes it a factory. */ trade?: string; name?: string; people?: number; /** Stores, offices, buildings. */ places?: number; /** Projects, orders or loans at once. */ jobs?: number; /** What he runs it on today. */ runs?: string; /** Who has to see what, or who says yes. */ sees?: string; /** Whatever else he said, what gets lost first of all. */ said?: string; /** Somebody else counted already (assistant/size.ts knows what's many in which trade). */ size?: Size }
+export interface Told { /** His trade, by key or in his words. Nothing: the one that's open. */ does?: string; /** How he said what he does, when the trade is open already: "we manufacture closets" makes it a factory. */ trade?: string; name?: string; people?: number; /** Stores, offices, buildings. */ places?: number; /** Projects, orders or loans at once. */ jobs?: number; /** What those are in his trade: "children". */ what?: string; /** What he runs it on today. */ runs?: string; /** Who has to see what, or who says yes. */ sees?: string; /** Whatever else he said, what gets lost first of all. */ said?: string; /** Somebody else counted already (assistant/size.ts knows what's many in which trade). */ size?: Size }
 export interface SizedPart extends DeepPart { /** The page it stands on. */ page: string; /** The list, the board, the automation or the dashboard it is. */ from?: ID; /** Its columns, fields or steps, six at most. */ words: string[]; /** His own words it answers. */ because?: string }
 export interface Sized { size: Size; /** One sentence: why it looks like this. */ why: string; /** One sentence: what isn't there, and why. */ left: string; parts: SizedPart[]; label: string }
 
@@ -27,7 +27,8 @@ export function sizeOf(t: Told): Size {
 /** An office of files where everybody has his own: nine loan officers are no small office, whatever the count of people says. */
 const FILES = /^(?:mortgage|insurance|real-estate|law-firm|travel-agency|own-business-loans|own-title-company|own-public-adjuster|own-energy-broker|own-card-processing)$/;
 /** Who sells by the case, runs machines or trucks is never a store with a counter, from six people on he gets the deep one. */
-const goesDeep = (t: Told, key: string, how?: Industry['how']) => (t.people ?? 0) > 5 && (!!how || (FILES.test(key) && (t.people ?? 0) > 6));
+const goesDeep = (t: Told, key: string, how?: Industry['how']) => { const p = t.people ?? 0, cases = !!how || /^own-(?:building-supplies|food-distributor|paper-goods|medical-supplies|office-coffee)$/.test(key);
+  return (p > 5 && cases) || (p > 6 && FILES.test(key)) || ((t.places ?? 0) > 1 && cases) || (p > 9 && !!industryOf(key, 'big')?.deep?.parts.some((q) => q.id === 'units')); /* sixteen technicians are teams, not one little shop */ };
 /** "We deliver to three hundred stores": those buy from him, they aren't his. */
 const ownPlaces = (t: Told, how?: Industry['how']): Told => ((t.places ?? 0) > 12 && how ? { ...t, places: undefined } : t);
 
@@ -55,7 +56,9 @@ export function partsNow(said = ''): SizedPart[] {
 
 /** A factory, somebody who sells by the case, or trucks: that says more about a big one than the thing itself. Never for those who build, rent out, send people or see patients. */
 const HOW: [RegExp, NonNullable<Industry['how']>][] = [[/\b(?:factor(?:y|ies)|manufactur\w*|fabricat\w*|production line|we (?:make|produce) (?:.{3,40} )?for (?:stores|companies|brands|other))\b/i, 'makes'], [/\b(?:wholesal\w*|distribut(?:e|es|or|ors|ing|ion)|importers?|we import|i import|(?:sell|supply|sells) (?:it |them )?(?:.{3,30} )?to (?:stores|shops|supermarkets|restaurants|contractors))\b/i, 'cases'], [/\b(?:trucking|freight|logistics|haul\w*|(?:do|run|make) deliveries)\b/i, 'drives']], NOT = /^(?:construction|property-management|staffing|medical-dental|real-estate|mortgage|law-firm|accounting|insurance)$/;
-const howOf = (t: Told, key: string) => (NOT.test(key) || !(t.does || t.trade) ? undefined : HOW.find(([r]) => r.test(`${t.does ?? ''}. ${t.trade ?? ''}. ${t.said ?? ''}`))?.[1]);
+/** A few stores that also sell to other stores: the big store has both. */ const SHELVES = /^(?:retail|own-(?:hardware-store|grocery|furniture|childrens-clothing|judaica-books|jewelry|toys|optical|pharmacy|lighting|sewing-machines|bikes|bakery))$/;
+const howOf = (t: Told, key: string) => { const h = saidHow(t, key); return h === 'cases' && SHELVES.test(key) && (t.places ?? 0) > 1 && (t.places ?? 0) < 13 ? undefined : h; };
+const saidHow = (t: Told, key: string) => (NOT.test(key) || !(t.does || t.trade) ? undefined : HOW.find(([r]) => r.test(`${t.does ?? ''}. ${t.trade ?? ''}. ${t.said ?? ''}`))?.[1]);
 
 /** "We have a factory that makes plastic bags": the bags are his thing, not the factory. Trucks go to those who drive, also when he said who they drive for. */
 const plainly = (w: string) => w.replace(/\b(?:have|own|run|got|we'?re|i'?m|it'?s)?\s*(?:a |an |the )?(?:big |small )?factory\b\s*(?:that|which|who|where we|and we)?\s*(?:makes?|making|produces?|producing|manufactures?|for|of)\s+/i, ' make ').replace(/\b(?:manufactures?|manufacturing|produces?|producing)\b/i, 'make').replace(/\s+/g, ' ').trim();
