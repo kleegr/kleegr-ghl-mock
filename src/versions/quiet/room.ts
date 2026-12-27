@@ -8,8 +8,8 @@ export function footOf(H: number, phone: boolean): Foot {
   const f = phone ? 1.55 : 1, high = 124 * f, lineHigh = 104 * f, end = phone ? H - 26 : H >= 1900 ? 1720 : H - 26, bar = end - high, line = bar - 14 - lineHigh; return { bar, high, line, lineHigh, font: 48 * f, foot: line - 12 };
 }
 /** The list "We can also do this" stands between Kleegr and the bar, one row for each. Kleegr makes room for it. */
-export const rows = { n: 0 }, ROW = 96, HEAD = 84;
-export const listHigh = (phone: boolean): number => (rows.n ? ((rows.n > 1 ? HEAD : 6) + rows.n * ROW + 40) * (phone ? 1.4 : 1) : 0);
+export const rows = { n: 0 }, ROW = 108, HEAD = 84;
+export const listHigh = (phone: boolean): number => (rows.n ? ((rows.n > 1 ? HEAD : 24) + rows.n * ROW + 40) * (phone ? 1.4 : 1) : 0);
 /** His small Kleegr has less in it, and all of it is bigger. */
 bigger.by = () => (isSmall() ? 1.32 : 1);
 export const desk = ({ H, top, phone }: Glass): Desk => ({ x: 0, y: top, w: 1080, h: footOf(H, phone).foot - top - listHigh(phone), W: isSmall() ? 880 : 1200 });

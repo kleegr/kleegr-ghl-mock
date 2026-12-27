@@ -70,7 +70,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
           </Popover>
         </div>
       </div>
-      <div className="mt-3 flex shrink-0 items-center gap-1 border-b border-line px-6" role="tablist" aria-label={`Views of ${list.many}`}>
+      <div data-row="views" className="mt-3 flex shrink-0 items-center gap-1 border-b border-line px-6" role="tablist" aria-label={`Views of ${list.many}`}>
         {[{ id: 'all', name: 'All' }, ...views].map((v) => (
           <button key={v.id} role="tab" data-id={v.id} data-part={v.id === 'all' ? undefined : `own/${v.id}`} aria-selected={view === v.id} onClick={() => setView(v.id)} className={cx('flex h-10 items-center gap-1.5 border-b-2 px-2.5 text-sm font-medium', view === v.id ? 'border-brand text-brand-link' : 'border-transparent text-ink-gray hover:text-ink')}><ListIcon size={14} />{v.name}</button>
         ))}
@@ -78,7 +78,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
         {now && <button onClick={() => { s.removeMade(now.id); setView('all'); }} aria-label={`Take the view ${now.name} away`} title="Take this view away" className="ml-auto grid h-8 w-8 place-items-center rounded text-ink-gray hover:bg-surface-sunken"><Trash2 size={15} /></button>}
         {list.tell && <span className={cx('flex items-center gap-1.5 text-xs text-ink-gray', !now && 'ml-auto')}><BellRing size={13} className="text-brand" />{list.tell.days === 0 ? 'On the day of' : list.tell.days === 1 ? 'A day before' : `${list.tell.days} days before`} "{list.fields.find((f) => f.id === list.tell!.fieldId)?.name}", {list.tell.to === 'customer' ? 'a text goes out' : 'a note to the office'}</span>}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 px-6 py-3">
+      <div data-row="tools" className="flex shrink-0 flex-wrap items-center gap-2 px-6 py-3">
         <Popover open={pop === 'filter'} setOpen={(v) => setPop(v ? 'filter' : null)} align="left" width="w-72" trigger={<button onClick={() => setPop(pop === 'filter' ? null : 'filter')} className={cx(pill, only.length || asked ? 'border-brand-line bg-brand-soft font-medium text-brand-link' : 'border-line text-ink-strong hover:bg-surface-sunken')}><ListFilter size={15} />Filters{only.length || asked ? ` (${only.length + (asked ? 1 : 0)})` : ''}</button>}>
           <Filter src={src} only={only} onChange={setOnly} />
         </Popover>
