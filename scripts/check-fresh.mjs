@@ -14,7 +14,7 @@ const LET = new Set(['demoRevision', 'visitor', 'lastTick', 'toasts', 'page', 'n
 const flat = (v, path = '', out = new Map()) => { if (typeof v === 'function') return out; if (v && typeof v === 'object') { for (const [k, x] of Object.entries(v)) if (path.includes('.') || !LET.has(k)) flat(x, `${path}.${k}`, out); if (Array.isArray(v)) out.set(`${path}.length`, v.length); return out; } out.set(path, typeof v === 'string' ? v.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z?/g, '<time>') : typeof v === 'number' && v > 1.5e12 ? '<time>' : v); return out; };
 const all = () => { const out = new Map(); for (const [k, st] of Object.entries(STORES)) flat(st.getState(), k, out); return out; };
 /** What each trade looks like when nobody was there yet. */
-const clean = {}; for (const t of ['home', 'staffing', 'construction']) { if (t === 'home') S().resetDemo(); else m.openIndustry(t); clean[t] = all(); }
+const clean = {}; for (const t of ['home', 'staffing', 'construction']) { if (t === 'home') { S().addTask({ title: 'zz' }); S().resetDemo(); } /* what nobody touched is fresh already and isn't made anew */ else m.openIndustry(t); clean[t] = all(); }
 const same = (what, t) => { const now = all(), bad = []; for (const [k, v] of now) if (!Object.is(clean[t].get(k), v)) bad.push(`${k}: ${JSON.stringify(clean[t].get(k))} is now ${JSON.stringify(v)}`); for (const k of clean[t].keys()) if (!now.has(k)) bad.push(`${k} is gone`); if (process.env.SHOW) console.log(what, now.size, 'values'); ok(what, !bad.length, `\n    ${bad.slice(0, +(process.env.MANY ?? 12)).join('\n    ')}${bad.length > 12 ? `\n    and ${bad.length - 12} more` : ''}`); };
 
 m.pace.pace = 0.02; const stop = m.people(), beat = setInterval(() => S().tick(), 1000);
