@@ -27,13 +27,16 @@ export function targets(s: S, object: ID): Target[] {
 export const need = (object: ID): string => (object === 'contacts' ? 'a name, a phone or an email' : object === 'deals' ? 'a name' : object === 'companies' ? 'a name' : 'its first field');
 const slug = (w: string) => w.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/** What stands in his list already, as another one of the same: "Unit 4" is "Unit 9", a name that names the line gets a number behind it. */
+const fresh = (w: string, i: number, first: boolean) => (!first ? w : /^\D*\d+\D*$/.test(w) && !/\d ?[AP]M|\bat \d/.test(w) ? w.replace(/\d+/, (d) => String(+d + 5 + i).padStart(d.length, '0')) : `${w}, no. ${i + 2}`);
+
 export function sampleOf(s: S, object: ID): Sheet {
   if (object === 'contacts') return { name: SAMPLE_IMPORT.fileName, sample: true, headers: SAMPLE_IMPORT.columns.map((c) => c.csvHeader), rows: SAMPLE_IMPORT.preview.map((r, i) => [r.firstName, r.lastName, r.email, r.phone, r.source, 'lead; newsletter', i ? '' : SAMPLE_IMPORT.columns[6].sample, 'imported batch 7']) };
   const name = `${slug(manyOf(s, object))}.csv`;
   if (object === 'deals') { const p = s.pipelines[0], usual = [...s.opportunities].filter((o) => o.pipelineId === p?.id).slice(0, 5), free = s.contacts.filter((c) => !s.opportunities.some((o) => o.contactId === c.id && o.status === 'open')).slice(0, 5); return { name, sample: true, headers: ['Deal', 'Customer', 'Amount', 'Stage', 'Came from'], rows: free.map((c, i) => [`${c.lastName || c.firstName}, ${usual[i]?.name.replace(/^[^,:-]*[,:-]\s*/, '') || 'new work'}`, fullName(c), String(Math.round((usual[i]?.monetaryValue || 1200 + i * 350) / 50) * 50), p?.stages[i % Math.max(1, p.stages.length - 1)]?.name ?? '', c.source || 'Referral']) }; }
   if (object === 'companies') return { name, sample: true, headers: ['Business', 'Phone', 'Site', 'Line of work', 'Town'], rows: ([['Hillcrest Realty', '(845) 555-0162', 'hillcrestrealty.example', 'Real estate', 'Monsey'], ['Ramapo Glass', '(845) 555-0174', 'ramapoglass.example', 'Glass and mirrors', 'Suffern'], ['Tappan Office Supply', '(845) 555-0119', 'tappanoffice.example', 'Office supplies', 'Nanuet'], ['Valley Print Shop', '(845) 555-0136', 'valleyprint.example', 'Printing', 'Spring Valley']]) };
   const l = s.lists.find((x) => x.id === object)!, fields = targets(s, object).map((t) => t.field!), n = l.rows.length;
-  return { name, sample: true, headers: fields.map((f) => f.name), rows: Array.from({ length: 5 }, (_, i) => { const line: Value[] = []; fields.forEach((f, k) => line.push(k === 0 && f.type === 'text' ? fill(f, n + i + 1, s, l.one, line) || `${l.one} ${n + i + 1}` : fill(f, n + i + 1, s, l.one, line))); return fields.map((f, k) => (f.type === 'yesno' ? (line[k] ? 'yes' : 'no') : show(s, f, line[k]))); }) };
+  return { name, sample: true, headers: fields.map((f) => f.name), rows: Array.from({ length: 5 }, (_, i) => { const line: Value[] = [], had = (f: ListField) => [...new Set(l.rows.map((r) => String(r.values[f.id] ?? '')).filter(Boolean))]; fields.forEach((f, k) => { const old = f.type === 'text' ? had(f) : [], made = fill(f, n + i + 1, s, l.one, line); line.push(f.type !== 'text' ? made : old.length ? fresh(old[(i * 2 + k) % old.length], i, k === 0) : made || (k ? '' : `${l.one} ${n + i + 1}`)); }); return fields.map((f, k) => (f.type === 'yesno' ? (line[k] ? 'yes' : 'no') : show(s, f, line[k]))); }) };
 }
 
 /** Commas, quotes, lines inside quotes; tabs when it was copied out of a sheet. */
