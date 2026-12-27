@@ -7,6 +7,7 @@
  */
 import { along } from '@/assistant/along';
 import type { Act, Ctx, Stop } from '@/director/types';
+import { asksNext, type Question } from '@/assistant/size';
 import { useStore } from '@/store/useStore';
 import { allIn, answers, billed, carded, comes, hangsUp, her, knows, lands, letGo, lit, moved, moves, pays, picksUp, reminder, reminds, rings, saysYes, sends, talkOf, thanks, total, types, worth, type Kept, type Sign } from './her';
 import { clears, flies, FLIGHT, useSigns } from './signs';
@@ -17,6 +18,8 @@ const S = useStore.getState, usd = (n: number) => `$${Math.round(n).toLocaleStri
 const who = (k: Kept) => (k.way.she ? { she: 'she', her: 'her', hers: 'her' } : { she: 'he', her: 'him', hers: 'his' });
 const SHORT = ['meet', 'inbox', 'day', 'paid', 'one'];
 export const short = (c: Pick<Ctx, 'knows'>) => !!c.knows.hurry;
+/** One small question behind what he just saw, the one that tells the most about how big his business is (assistant/size.ts). The same spot asks the same one again. */
+const asks = (c: Ctx, at: string): Question | undefined => { if (short(c)) return undefined; const k = (c.keep.asks ??= {}) as Record<string, Question | null>; if (!(at in k)) { const q = asksNext(c.knows, c.trade); k[at] = q && !Object.values(k).some((x) => x?.key === q.key) ? q : null; } return k[at] ?? undefined; };
 const alone = (c: Ctx) => /^(?:just me|1|one|alone|me|nobody)\b/i.test(c.knows.team ?? '');
 const NAMES: Record<Sign, string> = { call: 'A call', sms: 'A text', whatsapp: 'A WhatsApp', email: 'An email' };
 /** What he said comes first: how his customers reach him. */
@@ -44,7 +47,7 @@ export const act: Act = {
         } finally { hangsUp(); }
         allIn(k); S().setFocus('conversation', k.id); await c.point(line(k));
       },
-      ask: (c) => (short(c) ? undefined : { key: 'reach', q: 'How do people reach you?', answers: ['They call', 'WhatsApp', 'Everything at once'] }) },
+      ask: (c) => asks(c, 'inbox') },
 
     { id: 'answer', name: 'The answer', page: '/conversations', light: 'message', say: 'And it answers by itself. You were asleep.',
       do: async (c) => {
@@ -63,10 +66,10 @@ export const act: Act = {
         const k = her(c); if (!k.card) await brings(c, 'card', 'opportunities.stageColumn', () => { lit({ card: carded(k) }); }); else lit({ card: k.card }); await c.wait(160); await c.point({ id: k.card! });
         for (const n of moves(k)) { await c.wait(650); moved(k, n); await c.wait(120); await c.point({ id: k.card! }); } await c.wait(300);
       },
-      ask: (c) => (short(c) ? undefined : { key: 'team', q: 'You have a team?', answers: ['Just me', 'A few people', 'More than ten'] }) },
+      ask: (c) => asks(c, 'board') },
 
     { id: 'rule', name: 'By itself', skip: (c) => !reminder(her(c)), page: (c) => `/automations/workflow/${reminder(her(c))!.id}`, light: 'gear',
-      say: (c) => `${before(reminder(her(c))!.before)}, the reminder goes out by itself. ${alone(c) ? 'And you work alone?' : 'Nobody has to remember.'}`,
+      say: (c) => `${before(reminder(her(c))!.before)}, the reminder goes out by itself. ${alone(c) ? 'And you were on another job.' : 'Nobody has to remember.'}`,
       do: async (c) => { const k = her(c), r = reminder(k)!; await c.wait(200); await c.point({ id: r.trigger }); await c.wait(900); await c.point({ id: r.step }); await c.wait(500); if (!k.said.includes('reminder')) { flies('sms', { id: r.step }, true); reminds(k); } await c.wait(900); } },
 
     { id: 'paid', name: 'Paid', page: (c) => { const k = her(c); allIn(k); S().setFocus('invoice', billed(k)); return '/payments'; }, light: 'coin', say: (c) => { const w = who(her(c)); return `Job done? ${Up(w.she)} pays on ${w.hers} phone. ${usd(total(her(c)))}, it's yours.`; }, least: 2600,
