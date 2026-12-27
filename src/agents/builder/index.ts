@@ -1,0 +1,34 @@
+/**
+ * THE BUILDER, the second of the three agents (Chaim, Dec 27, 9:02 AM: "He should start building the platform, customize it according to what the conversation was, and explain also what's happening while it's being built").
+ * Every time the notes on him change: his business stands in the store (opens.ts), and out of all he said comes what leaves the big menu, what gets built, in which order and why, and what else he could want (decide.ts), at once and
+ * without a server. Then the deep model thinks about the same (deep.ts) and what still waits gets better. It only writes `pieces` and `ideas`; visit.ts builds them one after the other (pieces.ts).
+ */
+import { useStore } from '@/store/useStore';
+import { agent, useVisitor, visitor, type Notes, type Piece } from '../index';
+import { decide, meant, type Choice, type Decision } from './decide';
+import { deeper } from './deep';
+import { opens, shuts } from './opens';
+import { outPiece, pieceOf, piecesOf } from './pieces';
+import { saysOf } from './decide';
+
+/** The last decision, to know what stands behind an idea or a piece by its id. */
+let last: Decision | undefined; const known = new Map<string, Choice>();
+const keeps = (d: Decision) => { last = d; [...d.in, ...d.ideas].forEach((c) => known.set(c.id, c)); };
+const real = (): Piece[] => visitor.get().pieces.filter((p) => p.state === 'stands' || p.state === 'builds');
+
+/** What he said no to, and it stands there already: that one goes out again. */
+const goesOut = (n: Notes): Omit<Piece, 'state' | 'did'>[] => { const here = real(), stay = here.filter((p) => p.way === 'in' && !n.no.some((w) => { const c = known.get(p.id); return c && meant(c, w); })).flatMap((p) => known.get(p.id)?.menu ?? []); return here.flatMap((p) => { const c = known.get(p.id); return c && p.way === 'in' && n.no.some((w) => meant(c, w)) && !here.some((x) => x.id === `out:${c.id}`) ? [outPiece(c, stay, n)] : []; }); };
+/** Writes it down: what stands already stays, and what he asked for comes next. */
+function writes(d: Decision, n: Notes): void {
+  keeps(d); const here = real().map((p) => p.id), wants = d.in.filter((c) => n.yes.some((w) => meant(c, w)) && !here.includes(c.id)), more = here.length > 1 && wants.length ? wants.map((c) => pieceOf(c, `${c.idea.name}: here it comes. ${c.say}`)) : [], ids = new Set(more.map((p) => p.id));
+  visitor.pieces([...goesOut(n), ...more, ...piecesOf(d, n).filter((p) => !ids.has(p.id))]); visitor.ideas(d.ideas.filter((c) => !here.includes(c.id)).map((c) => ({ id: c.id, ...c.idea })));
+}
+async function builds(n: Notes, signal: AbortSignal): Promise<void> {
+  if (opens(n)) { known.clear(); if (visitor.get().pieces.length) useVisitor.setState({ pieces: [], ideas: [] }); } if (!useStore.getState().lists.length && !useStore.getState().pipelines.length) return;
+  const d = decide(n); writes(d, n); const better = await deeper(n, d, signal); if (better && !signal.aborted) writes(better, n);
+}
+/** Runs as long as the page is there. */
+export function start(): () => void { const off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); } }); return () => { off(); gone(); }; }
+/** For the checks, and to look at in the page. */
+export const decided = (): Decision | undefined => last;
+export { saysOf };
