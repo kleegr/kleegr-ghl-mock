@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
+import { SmallMenu } from './SmallMenu';
+import { isSmall, useSmall } from '@/agents/small';
 import { TopBar } from './TopBar';
 import { Bar, useBar } from './Bar';
 import { HomeBar, HomeFoot } from '@/modules/mine/Mine';
@@ -43,7 +45,7 @@ export function AppShell() {
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
   const { pathname } = useLocation(), go = useNavigate(); nav.go = go; nav.path = () => pathname; // also when the empty middle is gone and all of Kleegr stands there
   const changing = useShell((s) => s.changing), inApp = useBar(), bar = !full && !own ? inApp : null;
-  const canvas = useCanvas((s) => s.on), sys = useSystem(), waits = useCanvas((s) => s.on && !s.whole) && !sys, [layer, setLayer] = useState<HTMLDivElement | null>(null), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname);
+  const canvas = useCanvas((s) => s.on), sys = useSystem(), waits = useCanvas((s) => s.on && !s.whole) && !sys, [layer, setLayer] = useState<HTMLDivElement | null>(null), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname), small = useSmall((s) => !!s.lines && !s.whole);
 
   // How wide is the page really? The assistant's card can stand beside it, so the
   // window's width doesn't say it.
@@ -51,7 +53,7 @@ export function AppShell() {
     const el = frame.current;
     if (!el) return;
     // his own Kleegr is drawn as if the computer were small, but it keeps its menu
-    const tell = () => setWidth(his ? Math.max(1000, el.offsetWidth) : el.offsetWidth), watch = new ResizeObserver(tell);
+    const tell = () => setWidth(his || isSmall() ? Math.max(1000, el.offsetWidth) : el.offsetWidth), watch = new ResizeObserver(tell);
     watch.observe(el);
     tell();
     return () => watch.disconnect();
@@ -64,7 +66,7 @@ export function AppShell() {
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
     <Home.Provider value={sys ? layer : null}><div data-stage>{/* the glass it stands on: canvas/camera.ts brings a part of it closer */}<div ref={frame} data-shell data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
-      {!full && <Safe name="menu">{his ? <HisMenu /> : <Sidebar />}</Safe>}
+      {!full && <Safe name="menu">{small ? <SmallMenu /> : his ? <HisMenu /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />
         {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}
