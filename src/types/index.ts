@@ -721,6 +721,7 @@ export interface WaStatus {
   viewers: { contactId: ID; at: string }[]; replies: { contactId: ID; at: string; words: string }[];
 }
 export interface PhoneRules {
+  /** What goes back to whoever writes STOP, and START. {business} is the name. */ stopWords?: string; startWords?: string;
   voicemail: boolean; voicemailWords: string; record: boolean; timeout: number; /** Everybody at once, or one after the other. */ ring: 'all' | 'turn'; afterHours: 'ai' | 'voicemail'; whatsappReply: string; declineWhatsapp: boolean; /** They never see a Status. */ neverShow: ID[]; /** When "Add to queue" posts. */ postTimes: { day: number; min: number }[];
   /** "Press 1 for..." */ menu: { key: string; words: string; to: string }[];
 }

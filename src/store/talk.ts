@@ -2,6 +2,7 @@ import type { Call, Campaign, Channel, Contact, FocusKind, FormDef, ID, Message,
 import { unnamed } from '@/utils';
 import { billOf } from '@/modules/sites/build/bill';
 import { audienceOf, carry, gotOf, planHits } from './mailing';
+import { OUT, BACK_IN, START_WORDS, STOP_WORDS } from './stopWords';
 import { knownAs, newId, nowIso, replace, type Get, type Set } from './base';
 
 export interface TalkSlice {
@@ -57,7 +58,8 @@ export const talkSlice = (set: Set, get: Get): TalkSlice => {
   const me = () => get().users.find((u) => u.isCurrentUser)?.id;
   return {
     write: (contactId, body, o = {}) => { const to = get().contacts.find((c) => c.id === contactId), words = to ? unnamed(body.trim(), to) : ''; if (!words) return undefined; return post(contactId, { direction: 'outbound', body: words, channel: o.channel, subject: o.subject, status: o.draft ? undefined : 'delivered', draft: o.draft, auto: o.auto, by: o.auto ? undefined : o.by ?? me(), ref: o.ref, attachments: o.attachments?.length ? o.attachments : undefined, replyTo: o.replyTo, forwarded: o.forwarded }); },
-    hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice, subject: o.subject, replyTo: o.replyTo, status_: o.status, attachments: o.attachments, paper: o.paper }); if (o.status) set((s) => ({ statuses: s.statuses.map((x) => (x.id === o.status ? { ...x, replies: [...x.replies, { contactId, at: m.createdAt, words: m.body }] } : x)) })); get().heard(contactId, m); get().ticketHears(contactId, m); return m; },
+    hear: (contactId, body, o = {}) => { const m = post(contactId, { direction: 'inbound', body: body.trim(), channel: o.channel, voice: o.voice, subject: o.subject, replyTo: o.replyTo, status_: o.status, attachments: o.attachments, paper: o.paper }); if (o.status) set((s) => ({ statuses: s.statuses.map((x) => (x.id === o.status ? { ...x, replies: [...x.replies, { contactId, at: m.createdAt, words: m.body }] } : x)) })); { /* STOP and START, the way the law wants it: he's out at once, one line back, and nobody has to do anything */ const out = OUT.test(m.body), back = BACK_IN.test(m.body), c = get().contacts.find((x) => x.id === contactId), r = get().phoneRules, name = get().account.name; if (c && !m.event && (m.channel === 'sms' || m.channel === 'whatsapp') && (out ? !c.dnd : back && c.dnd)) { if (back) get().updateContact(contactId, { dnd: false }); post(contactId, { direction: 'outbound', body: (out ? r.stopWords ?? STOP_WORDS : r.startWords ?? START_WORDS).replace(/\{business\}/g, name), channel: m.channel, status: 'delivered', auto: 'STOP and START' }); if (out) get().updateContact(contactId, { dnd: true }); get().emit('message.in', { contactId, only: m.channel, ref: { kind: 'conversation', id: m.conversationId }, vars: { said: m.body } }); return m; } }
+      get().heard(contactId, m); get().ticketHears(contactId, m); return m; },
     happened: (contactId, event, body, ref) => { if (get().contacts.some((c) => c.id === contactId)) post(contactId, { direction: 'outbound', event, body, ref }); },
     sendDraft: (id, words) => { const m = get().messages.find((x) => x.id === id); if (!m?.draft) return; const who = get().conversations.find((c) => c.id === m.conversationId)?.contactId, cal = get().calendars[0];
       // the answer says "you're in for Monday at 9": then he is, on the calendar too

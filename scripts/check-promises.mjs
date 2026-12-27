@@ -21,5 +21,11 @@ await step('reviews in several places', async () => {
   await p.go('/reputation?tab=settings&part=link'); await p.wait(10); await p.press('Review Balancing'); ok('Google and Facebook', p.has('60%') && p.has('40%'), p.words().slice(-500)); await p.press('More to Facebook'); ok('five more', p.has('45%') && p.has('55%')); await p.press('Yelp'); ok('three of them', p.has('Out of 20 you ask'), p.words().slice(-300));
 });
 await step('the phone is registered', async () => { await p.go('/settings/phones?tab=trust'); await p.wait(10); if (!p.has('Trust Center')) await p.go('/settings?section=phones&tab=trust'); await p.press(p.all('button').find((b) => p.words(b).startsWith('A2P Messaging'))); ok('what was handed in', p.has('Reply STOP to opt out')); });
+await step('STOP and START', async () => {
+  const c = S().contacts.find((x) => !x.dnd && x.phone), last = () => { const l = S().conversations.filter((x) => x.contactId === c.id).map((x) => x.id); return S().messages.filter((m) => l.includes(m.conversationId) && !m.event).at(-1); };
+  await p.do(() => S().hear(c.id, 'STOP', { channel: 'sms' })); ok('off the list, with one line back', S().contacts.find((x) => x.id === c.id).dnd === true && /off the list/.test(last().body) && last().body.startsWith(S().account.name), last().body);
+  await p.do(() => S().hear(c.id, 'Start.', { channel: 'sms' })); ok('and back on it', S().contacts.find((x) => x.id === c.id).dnd === false && /welcome back/.test(last().body), last().body); await p.do(() => S().hear(c.id, 'Please stop by tomorrow', { channel: 'sms' })); ok('"stop by" is no STOP', !S().contacts.find((x) => x.id === c.id).dnd);
+  await p.go('/settings/phones?tab=more'); ok('its words stand in the settings', p.has('SMS Compliance'));
+});
 await step('a private dashboard', async () => { await p.go('/'); await p.press('More'); await p.press('Manage access'); await p.press('Private dashboard'); ok('only he sees it', p.all('[role="switch"]').some((b) => b.getAttribute('aria-label') === 'Private dashboard' && b.getAttribute('aria-checked') === 'true')); await p.press('Done'); });
 end('what it promises');
