@@ -23,7 +23,7 @@ import { justNow, unseen as missed } from './which';
 import { at, places, read } from '@/tools/nth';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
-export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; /** What is there now because of it, shown at the foot of his Kleegr. */ made?: Made[]; looks: boolean; /** it's done, but it doesn't stand on the glass, or too small: why. For the AI, never said out loud */ unseen?: string }
+export interface Result { ok: boolean; name: string; did: string; say: string; yes?: { name: string; args: Args }; /** What is there now because of it, shown at the foot of his Kleegr. */ made?: Made[]; looks: boolean; /** it's done, but it doesn't stand on the glass, or too small: why. For the AI, never said out loud */ unseen?: string; /** The thing it is about. */ at?: string }
 /** He took over before anything of this step stood there: it never happened. */
 class Stopped extends Error {}
 interface Step { before: ReturnType<typeof picture>; stop: boolean; /** something of it stood there already when he took over: then the rest of it still goes in, without moving anything */ had: boolean }
@@ -130,7 +130,7 @@ export class Work {
       const unseen = this.host.shown && !name.startsWith('show.') /* he saw every step of it himself */ && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       this.opened = c.looks && !gone() ? { name, args: given, at: performance.now() } : undefined;
       if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
-      return { ok: true, name, did: d.did, say: '', yes: d.yes, ...(d.made ? { made: d.made } : {}), looks: !!c.looks, ...(unseen ? { unseen } : {}) };
+      return { ok: true, name, did: d.did, say: '', yes: d.yes, ...(d.made ? { made: d.made } : {}), looks: !!c.looks, ...(unseen ? { unseen } : {}), ...(typeof d.point === 'object' && 'id' in d.point && d.point.id ? { at: String(d.point.id) } : {}) };
     } catch (e) {
       if (gone() || e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
       const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store()));      // half a job doesn't stay

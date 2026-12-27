@@ -286,6 +286,8 @@ export interface Calendar {
   about?: string;
   /** On its own page: the end of its address, a picture on top, what has to be ticked, the words on the button. */
   slug?: string; photo?: string; consent?: string; button?: string;
+  /** The form its questions were taken from. */
+  formId?: ID;
   /** When it can be booked: its own hours (none = the ones of the business), minutes kept free after each one, how many minutes before at the latest, the most in a day. */
   hours?: Hours;
   gap?: number;
@@ -1076,7 +1078,7 @@ export type FieldType = 'text' | 'choice' | 'date' | 'money' | 'number' | 'yesno
 /** On a form, survey or quiz: how a question looks and what it does there. */
 export type AskLook = 'email' | 'phone' | 'long' | 'many' | 'file' | 'rating' | 'address' | 'head' | 'words' | 'picture' | 'terms' | 'hidden' | 'sell' | 'pay';
 export interface AskRule { of: ID; is: 'is' | 'not' | 'has' | 'filled' | 'empty'; value?: string }
-export interface ListField { /** Forms only, all of them. */ look?: AskLook; hint?: string; help?: string; half?: boolean; /** Shows only then. */ when?: AskRule; /** Which slide of a survey it stands on. */ page?: number; /** An answer leads to another slide, to the end, or out. */ jump?: { value: string; to: number | 'end' | 'out' }[]; /** Quiz: what each answer is worth. */ points?: Record<string, number>; /** The answer also stands on the contact, under this name. */ keep?: boolean; /** What it starts with. */ start?: string; id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean; /** For "link": which list it points into, one of his own by id, or "jobs", "deals", "staff"... (src/parts/source.ts) */ of?: string }
+export interface ListField { /** Forms only, all of them. */ look?: AskLook; hint?: string; help?: string; half?: boolean; /** Shows only then. */ when?: AskRule; /** Which slide of a survey it stands on. */ page?: number; /** An answer leads to another slide, to the end, or out. */ jump?: { value: string; to: number | 'end' | 'out' }[]; /** Quiz: what each answer is worth. */ points?: Record<string, number>; /** The answer also stands on the contact, under this name. */ keep?: boolean; /** The answer goes into one of his own lists: "list.field". */ into?: string; /** What it starts with. */ start?: string; id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean; /** For "link": which list it points into, one of his own by id, or "jobs", "deals", "staff"... (src/parts/source.ts) */ of?: string }
 export interface ListRow { id: ID; values: Record<ID, string | number | boolean>; createdAt: string; /** Who takes care of it, who follows it, and what was written about it. */ ownerId?: ID; followers?: ID[]; notes?: Note[] }
 export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string; /** A sentence about it. */ about?: string; /** Two with the same name don't go in. */ unique?: boolean; /** What the window for a new one asks, in this order: fields, and associations as "tie:id". Missing: every field. */ ask?: ID[] }
 
