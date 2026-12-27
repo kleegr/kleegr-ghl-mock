@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp, Mic } from 'lucide-react';
 import { create } from 'zustand';
 import { him } from '@/assistant/him';
+import { useStage } from '@/shows/stage';
 import { begin, byPress, demo, say, Space, talks, useBall, useSpace } from '../shared';
 import { type Room, roomOf, useBody } from './body';
 import { cast } from './cast';
@@ -17,7 +18,7 @@ export interface Ask { /** What stands on it, four words at most. */ text: strin
 /** The prompts beside him. Whoever leads the talk changes them (`asks.set([...])`), nothing given: these. Never more than four. */
 const FIRST: Ask[] = [...him.at.asks];
 // "Schedule a demo" opens the page's own form wherever the talk offers it
-him.demo = demo;
+him.demo = demo; cast.sound = () => him.sound();
 const use = create<{ list: Ask[] }>()(() => ({ list: FIRST }));
 export const asks = { set: (list: Ask[] | null) => use.setState({ list: list?.length ? list.slice(0, 4) : FIRST }), get: () => use.getState().list };
 if (typeof window !== 'undefined') Object.assign(window, { klAsks: asks });
@@ -34,6 +35,8 @@ function Write() {
 /** He himself, in clips and live pictures. A finger on him is the same as "Talk to me". */
 function Him(r: Room) {
   const at = useRef<HTMLDivElement>(null); useLayoutEffect(() => { cast.fits(r); }); useEffect(() => cast.mount(at.current!), []);
+  // what goes without saying: he waves when somebody comes, and points up when something is shown there
+  useEffect(() => him.on((a) => { if (a.is === 'greets') cast.does('wave'); }), []); useEffect(() => useStage.subscribe((s, was) => { if (s.point && !was.point) cast.does('point'); }), []);
   const w = r.near ? 560 : 300, x = r.near ? r.close.x : r.floor.x, y = r.near ? r.close.top : r.floor.y - r.floor.tall;
   return <><div ref={at} className="w5-cast" aria-hidden /><button type="button" data-tour="who.him" aria-label="Talk to me" onClick={() => { if (!talks()) begin(); }} style={{ left: x - w / 2, top: y, width: w, height: (r.near ? r.h : r.floor.y) - y }} /></>;
 }

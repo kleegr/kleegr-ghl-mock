@@ -20,18 +20,18 @@ float is(vec2 q){ return smoothstep(near*.7,near*1.2,distance(cc(texture2D(t,q).
 void main(){ vec3 c=texture2D(t,u).rgb; float a=is(u), b=min(min(is(u+vec2(px.x,0.)),is(u-vec2(px.x,0.))),min(is(u+vec2(0.,px.y)),is(u-vec2(0.,px.y)))); a=min(a,mix(.35,1.,b));
   if(key.g>key.r&&key.g>key.b){ /* the green that shines on his edges goes, his own small green lights stay: nothing green is beside them */ float m=max(c.r,c.b); c.g=min(c.g,mix(m,c.g,b*smoothstep(.34,.6,dot(c,vec3(.299,.587,.114))))); }
   gl_FragColor=vec4(c*a,a); }`;
-/** Draws every new picture of `v` on `c`, only him. Gives back how to stop. */
-export function cutOut(v: HTMLVideoElement, c: HTMLCanvasElement, f: Cut, first: () => void): () => void {
+/** Draws every new picture of `v` on `c`, only him. `drew` hears which second of the film that was. Gives back how to stop. */
+export function cutOut(v: HTMLVideoElement, c: HTMLCanvasElement, f: Cut, first: () => void, drew: (t: number) => void = () => undefined): () => void {
   const g = c.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); if (!g) return () => undefined;
   const make = (k: number, s: string) => { const x = g.createShader(k)!; g.shaderSource(x, s); g.compileShader(x); return x; }, p = g.createProgram()!, at = (n: string) => g.getUniformLocation(p, n); g.attachShader(p, make(g.VERTEX_SHADER, V)); g.attachShader(p, make(g.FRAGMENT_SHADER, f.matte ? MATTE : KEY)); g.linkProgram(p); g.useProgram(p);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(p, 0, 'p'); g.vertexAttribPointer(g.getAttribLocation(p, 'p'), 2, g.FLOAT, false, 0, 0);
   g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [k, x] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]] as const) g.texParameteri(g.TEXTURE_2D, k, x);
   const n = parseInt((f.key ?? '#00ff00').slice(1), 16), q = f.part ?? { x: 0, y: 0, w: 1, h: 1 }; g.uniform4f(at('part'), q.x, q.y, q.w, q.h); if (!f.matte) { g.uniform3f(at('key'), (n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); g.uniform1f(at('near'), f.near ?? 0.22); }
   let on = true, came = false, raf = 0, old = -1; const every = typeof (v as { requestVideoFrameCallback?: unknown }).requestVideoFrameCallback === 'function';
-  const draw = () => {
+  const draw = (_?: number, m?: { mediaTime: number }) => {
     if (!on) return; const W = Math.round(v.videoWidth * wideOf(f) * q.w), H = Math.round(v.videoHeight * q.h);
-    if (W && H && v.readyState >= 2 && (every || v.currentTime !== old)) { old = v.currentTime; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; g.uniform2f(at('px'), 1.5 / v.videoWidth, 1.5 / v.videoHeight); } g.viewport(0, 0, W, H); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); if (!came) { came = true; first(); } }
+    if (W && H && v.readyState >= 2 && (every || v.currentTime !== old)) { old = v.currentTime; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; g.uniform2f(at('px'), 1.5 / v.videoWidth, 1.5 / v.videoHeight); } g.viewport(0, 0, W, H); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, v); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); drew(m?.mediaTime ?? v.currentTime); if (!came) { came = true; first(); } }
     next();
-  }, next = () => { if (every) (v as unknown as { requestVideoFrameCallback(f: () => void): number }).requestVideoFrameCallback(draw); else raf = requestAnimationFrame(draw); };
+  }, next = () => { if (every) (v as unknown as { requestVideoFrameCallback(f: typeof draw): number }).requestVideoFrameCallback(draw); else raf = requestAnimationFrame(() => draw()); };
   next(); return () => { on = false; cancelAnimationFrame(raf); g.getExtension('WEBGL_lose_context')?.loseContext(); };
 }

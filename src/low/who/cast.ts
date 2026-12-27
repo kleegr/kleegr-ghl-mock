@@ -1,31 +1,37 @@
 /**
- * WHAT HE'S MADE OF, and how one picture of him goes into the next without a jump. Two places: FAR, he stands there whole and looks for people (film clips, one after the other), and NEAR, somebody talks to
- * him and he's there from the waist up (a live picture, or clips). The trick is his HEAD: every picture says where his head is in it (`man`), and the page keeps the head in one place and one size while
- * the old picture goes and the new one comes. So clips of any shape fit, and when he comes near both pictures grow together, like one man who walks up to the glass.
+ * WHAT HE'S MADE OF: film clips of him, one after the other without a jump, his mouth drawn over them live (mouth.ts), and a list of movements he can be asked for at any moment, also while he talks.
+ * Two places: FAR, nobody is there, he stands there whole and looks for people. NEAR, somebody talks to him, he has come up to the glass.
+ * The trick is his HEAD: every picture says where his head is in it (`man`), and the page keeps the head in one place and one size while the old picture goes and the new one comes. So clips of any shape
+ * fit, and when he comes near both pictures grow together, like one man who walks up to the glass.
  *
  *   import { cast } from '@/low/who/cast';
- *   cast.set({ looks: [take, take], waves: [take], comes: [take], goes: [take], near: [take] });      // clips; whatever is missing the page does by itself
- *   cast.live({ stream, key: '#00ff00', man });   // the live picture is there. It takes over with its first picture, never before
- *   cast.live(null);                               // it's over: the clips go on
+ *   cast.set({ stands: [take], looks: [take, take], waves: [take], moves: { wave: take, 'point up': take, phone: take, laugh: take } });   // whatever is missing the page does by itself
+ *   cast.does('wave');        // the movement, now: 0 = there's none by that name, else how many milliseconds it takes. cast.can = the names. For the one who thinks: the command body.move
+ *   cast.live({ stream, key: '#00ff00', man });   // a live picture instead of clips (second choice, only if a live engine is bought). cast.live(null): over, the clips go on
  *
- * looks, waves: he stands there whole, begins and ends in the same pose. Alternating, never the same one twice. comes: he walks up to the glass; `man` is he at the beginning, `ends` at the end. goes: the
- * way back. near: he's near and only listens, for as long as no live picture is there.
- * How to make a clip: any film of him in front of a calm background, then demo-system/character/clip.py: it takes the background out and writes an mp4 with him at the left and his outline at the right
- * (`matte: 'right'`), and says `man` and `ends`. A slow Android plays that on its own chip; a see-through webm it has to count by itself. A live picture: green (#00ff00) behind him, `key`.
+ * stands: he stands there, listens, breathes; that's what plays while he talks. looks, waves: nobody there, by turns, never the same one twice. comes, goes: he walks up to the glass and back; `man` is he at
+ * the beginning, `ends` at the end. near: like stands, but filmed from close by. Every clip begins and ends in the same pose (picture 17: hands together, mouth shut).
+ * How to make a clip: any film of him in front of a calm background, mouth shut, then demo-system/character/clip.py: it takes the background out, writes an mp4 with him at the left and his outline at the
+ * right (`matte: 'right'`), and says `man` and `ends`. His face for the mouth: ONE's track.py and prep.py, on the same film. A slow Android plays that mp4 on its own chip.
  */
 import { type Cut, cutOut, wideOf } from './cut';
 import whole from './keeper/whole.webp';
+import { type Face, Lips, Mouth, type Says } from './mouth';
 import type { Room } from './body';
 
 /** Where he is in a picture, 0 to 1 of its height and width: the top of his hat, the end of his beard, the middle of his face. `foot`: the soles, when he's there whole. `cut`: down to here he may be seen when he's near. */
 export interface Pose { top: number; chin: number; x: number; foot?: number; cut?: number }
-export interface Take extends Cut { src?: string; stream?: MediaStream; still?: string; man: Pose; ends?: Pose; loop?: boolean }
-export interface Clips { looks?: Take[]; waves?: Take[]; comes?: Take[]; goes?: Take[]; near?: Take[] }
+export interface Take extends Cut {
+  src?: string; stream?: MediaStream; still?: string; man: Pose; ends?: Pose; loop?: boolean; /** How long it is, in milliseconds. */ long?: number;
+  /** His mouth for this clip: where his face is in it, his painted mouths, how many points of the clip one of the film's is (clip.py: `--high`), and from which second of the film the clip was taken. */ mouth?: { face: Face | string; pics: string; k?: number; from?: number };
+}
+export interface Clips { looks?: Take[]; waves?: Take[]; comes?: Take[]; goes?: Take[]; near?: Take[]; stands?: Take[]; /** What he can be asked for, by name. */ moves?: Record<string, Take> }
 /** Until the first clips are there: his picture, standing (demo-system/character/five/pictures/16, cut out). */
-const STILL: Take = { still: whole, man: { top: 0.004, chin: 0.176, x: 0.477, foot: 0.994, cut: 0.5 } };
+const STILL: Take = { still: whole, man: { top: 0.0051, chin: 0.178, x: 0.4618, foot: 0.9962, cut: 0.5 } };
 
 interface Head { x: number; y: number; h: number }
-interface Layer { take: Take; kind: keyof Clips | 'live'; el: HTMLDivElement; v?: HTMLVideoElement; w: number; h: number; ready: boolean; shown: boolean; stop: () => void }
+type Kind = keyof Clips | 'live'; type Lists = Exclude<keyof Clips, 'moves'>;
+interface Layer { take: Take; kind: Kind; el: HTMLDivElement; v?: HTMLVideoElement; w: number; h: number; ready: boolean; shown: boolean; stop: () => void; mouth?: Mouth; lips?: HTMLCanvasElement; t: number }
 const now = () => performance.now(), pick = <T,>(l: T[], not?: T): T | undefined => { const r = l.length > 1 ? l.filter((x) => x !== not) : l; return r[Math.floor(Math.random() * r.length)]; };
 const between = (a: Pose, b: Pose, t: number): Pose => ({ top: a.top + (b.top - a.top) * t, chin: a.chin + (b.chin - a.chin) * t, x: a.x + (b.x - a.x) * t });
 
@@ -36,8 +42,20 @@ class Cast {
 
   set(c: Clips): void { this.clips = c; if (this.box && (!this.on || this.on.take === STILL)) this.goes_(); }
   live(t: Take | null): void { const was = this.lives; this.lives = t; if (!this.box || was === t) return; if (t) { if (this.near && this.on?.kind !== 'comes') this.brings(t, 'live'); } else if (this.on?.kind === 'live' || this.next?.kind === 'live') this.goes_(); }
+  /** The movements he has. */ get can(): string[] { return Object.keys(this.clips.moves ?? {}); }
+  /** One movement, now, whatever plays. How long it takes in milliseconds, 0 when he has none by that name. */
+  does(name: string): number {
+    const m = this.clips.moves ?? {}, w = name.toLowerCase().trim(), k = Object.keys(m).find((x) => x.toLowerCase() === w) ?? Object.keys(m).find((x) => x.toLowerCase().split(/\W+/).some((y) => y.length > 2 && w.includes(y))); if (!k || !this.box || this.on?.kind === 'live') return 0;
+    if (this.on?.take === m[k] && !this.on.v?.ended) return Math.max(1, ((this.on.v?.duration ?? 0) - (this.on.v?.currentTime ?? 0)) * 1000); this.brings(m[k], 'moves'); return m[k].long ?? 2500;
+  }
+  /** What sounds out of him right now, for his mouth: `him.sound` (Low.tsx gives it). */ sound: () => AnalyserNode | null = () => null; private lips = new Lips(); private heard = new Float32Array(1024); private said: Says = { open: 0, wide: 0, round: 0, on: false }; private beat = 0; private at_ = 0;
+  /** His mouth follows the sound, 50 times a second and more, also between two pictures of the clip. */
+  private talks = (): void => { this.beat = requestAnimationFrame(this.talks); const dt = Math.min(0.1, Math.max(0.001, (now() - this.at_) / 1000)); this.at_ = now(); const a = this.sound(); if (a) { a.getFloatTimeDomainData(this.heard); this.said = this.lips.hear(this.heard, a.context.sampleRate, dt); } else this.said = { ...this.said, on: false }; for (const l of [this.on, ...this.old]) if (l?.mouth) this.paints(l, dt); };
+  private paints(l: Layer, dt: number): void { const c = l.lips!, g = c.getContext('2d'), m = l.take.mouth!; if (!g || !l.w) return; if (c.width !== l.w) { c.width = l.w; c.height = l.h; } else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height * 0.5); } l.mouth!.draw(g, l.t + (m.from ?? 0), this.said, dt, m.k ?? 1); }
+  private faces = new Map<string, Promise<Mouth | null>>();
+  private face(m: NonNullable<Take['mouth']>): Promise<Mouth | null> { const k = m.pics; let p = this.faces.get(k); if (!p) { p = (async () => { try { const f = typeof m.face === 'string' ? ((await (await fetch(m.face)).json()) as Face) : m.face, i = document.createElement('img'); await new Promise((ok, no) => { i.onload = ok; i.onerror = no; i.src = m.pics; }); return new Mouth(f, i); } catch { return null; } })(); this.faces.set(k, p); } return p; }
   /** The page: his box, and every time something about the room changes. */
-  mount(el: HTMLElement): () => void { this.box = el; this.goes_(); return () => { cancelAnimationFrame(this.raf); this.raf = 0; for (const l of [this.on, this.next, ...this.old]) l?.stop(); this.on = this.next = null; this.old = []; this.box = null; this.head = null; }; }
+  mount(el: HTMLElement): () => void { this.box = el; this.at_ = now(); this.beat = requestAnimationFrame(this.talks); this.goes_(); return () => { cancelAnimationFrame(this.beat); cancelAnimationFrame(this.raf); this.raf = 0; for (const l of [this.on, this.next, ...this.old]) l?.stop(); this.on = this.next = null; this.old = []; this.box = null; this.head = null; }; }
   fits(r: Room): void {
     const was = this.room, came = r.near !== this.near; this.room = r; this.near = r.near; if (!this.box) return; if (came) { this.goes_(); return; }
     if (was && (was.h !== r.h || was.floor.tall !== r.floor.tall) && this.on) this.moves(this.headOf(this.on), 1);
@@ -45,34 +63,35 @@ class Cast {
 
   // ── which one is next ──
   private goes_(): void {
-    const c = this.clips, one = (k: keyof Clips): Take | undefined => (this.last[k] = pick(c[k] ?? [], this.last[k])); if (this.near && this.on?.kind === 'comes' && !this.on.v?.ended) return; // he's on his way
+    const c = this.clips, one = (k: Lists): Take | undefined => (this.last[k] = pick(c[k] ?? [], this.last[k])); if (this.near && this.on?.kind === 'comes' && !this.on.v?.ended) return; // he's on his way
     if (this.near) {
       if (!this.wasNear && c.comes?.length && this.on) { this.brings(one('comes')!, 'comes'); return; }
-      if (this.lives) { this.brings(this.lives, 'live'); return; } if (c.near?.length) { this.brings(one('near')!, 'near'); return; }
-      if (!this.on) { this.brings(one('looks') ?? STILL, 'looks'); return; } this.next?.stop(); this.next = null; this.wasNear = true; const v = this.on.v; if (v?.ended) { v.currentTime = 0; void v.play().catch(() => undefined); } this.moves(this.headOf(this.on), 620); return;
+      if (this.lives) { this.brings(this.lives, 'live'); return; } if (c.near?.length) { this.brings(one('near')!, 'near'); return; } if (c.stands?.length) { this.wasNear = true; this.brings(one('stands')!, 'stands'); return; }
+      if (!this.on || this.on.v) { this.wasNear = true; const t = one('looks') ?? STILL; if (this.on?.take !== t) { this.brings(t, 'looks'); return; } } this.next?.stop(); this.next = null; this.wasNear = true; const v = this.on.v; if (v?.ended) { v.currentTime = 0; void v.play().catch(() => undefined); } this.moves(this.headOf(this.on), 620); return;
     }
     if (this.wasNear && c.goes?.length) { this.wasNear = false; this.brings(one('goes')!, 'goes'); return; } this.wasNear = false;
-    const w = !this.waved && !!c.waves?.length; this.waved = w; const t = (w ? one('waves') : one('looks')) ?? one('waves') ?? STILL; if (this.on?.take === t && t.still) { this.moves(this.headOf(this.on), 620); return; } this.brings(t, w ? 'waves' : 'looks');
+    const w = !this.waved && !!c.waves?.length; this.waved = w; const t = (w ? one('waves') : one('looks')) ?? one('waves') ?? one('stands') ?? STILL; if (this.on?.take === t && t.still) { this.moves(this.headOf(this.on), 620); return; } this.brings(t, w ? 'waves' : 'looks');
   }
   private wasNear = false;
 
   // ── a picture comes, the old one goes ──
   private brings(take: Take, kind: Layer['kind'], waits = false): void {
-    if (!this.box) return; this.next?.stop(); const el = document.createElement('div'); el.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;will-change:transform,opacity'; const l: Layer = { take, kind, el, w: 0, h: 0, ready: false, shown: false, stop: () => { el.remove(); } }; this.next = l; const q = take.part ?? { x: 0, y: 0, w: 1, h: 1 };
-    const first = () => { if (l.ready) return; l.ready = true; if (this.next === l && !waits) this.shows(l); };
+    if (!this.box) return; this.next?.stop(); const el = document.createElement('div'); el.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;will-change:transform,opacity'; const l: Layer = { take, kind, el, w: 0, h: 0, ready: false, shown: false, t: 0, stop: () => { el.remove(); } }; this.next = l; const q = take.part ?? { x: 0, y: 0, w: 1, h: 1 };
+    if (take.mouth) { const c = document.createElement('canvas'); l.lips = c; c.style.cssText = 'position:absolute;left:0;top:0;max-width:none'; void this.face(take.mouth).then((m) => { if (m) l.mouth = m; }); }
+    const first = () => { if (l.ready) return; if (l.lips) el.append(l.lips); l.ready = true; if (this.next === l && !waits) this.shows(l); };
     if (take.still) { const i = document.createElement('img'); i.alt = ''; i.draggable = false; i.onload = () => { l.w = i.naturalWidth; l.h = i.naturalHeight; i.style.cssText = `display:block;max-width:none;width:${l.w}px;height:${l.h}px`; first(); }; i.src = take.still; el.append(i); this.box.append(el); return; }
     const v = document.createElement('video'); l.v = v; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.loop = !!take.loop && kind !== 'comes' && kind !== 'goes'; if (take.stream) v.srcObject = take.stream; else if (take.src) v.src = take.src;
     let c: HTMLCanvasElement | null = null, off: () => void = () => undefined; const size = () => { if (!v.videoWidth) return; l.w = Math.round(v.videoWidth * wideOf(take) * q.w); l.h = Math.round(v.videoHeight * q.h); const css = `display:block;max-width:none;width:${l.w}px;height:${l.h}px`; if (c) c.style.cssText = css; else v.style.cssText = css; };
     v.addEventListener('loadedmetadata', size); v.addEventListener('resize', () => { size(); if (this.on === l) this.moves(this.headOf(l), 1); });
-    if (take.key || take.matte) { c = document.createElement('canvas'); el.append(c); v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0'; el.append(v); off = cutOut(v, c, take, () => { size(); first(); }); } else { el.append(v); v.addEventListener('playing', () => { size(); first(); }); }
+    if (take.key || take.matte) { c = document.createElement('canvas'); el.append(c); v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0'; el.append(v); off = cutOut(v, c, take, () => { size(); first(); }, (t) => { l.t = t; }); } else { el.append(v); v.addEventListener('playing', () => { size(); first(); }); }
     // the next one gets ready while this one still plays
-    v.addEventListener('timeupdate', () => { if (this.on === l && !v.loop && v.duration - v.currentTime < 1 && !this.next && !take.stream) this.readies(l); }); v.addEventListener('ended', () => { if (this.on === l) this.over(l); }); v.addEventListener('error', () => { if (this.next === l) { this.next = null; l.stop(); this.fails(kind, take); } });
+    v.addEventListener('timeupdate', () => { if (!c) l.t = v.currentTime; if (this.on === l && !v.loop && v.duration - v.currentTime < 1 && !this.next && !take.stream) this.readies(l); }); v.addEventListener('ended', () => { if (this.on === l) this.over(l); }); v.addEventListener('error', () => { if (this.next === l) { this.next = null; l.stop(); this.fails(kind, take); } });
     l.stop = () => { off(); v.pause(); v.srcObject = null; v.removeAttribute('src'); el.remove(); }; this.box.append(el); if (!waits) void v.play().catch(() => undefined);
   }
   /** One can't be played: it's left out, and he never stands there as an empty place. */
-  private fails(k: Layer['kind'], t: Take): void { if (k === 'live') { this.lives = null; } else this.clips = { ...this.clips, [k]: (this.clips[k] ?? []).filter((x) => x !== t) }; this.goes_(); }
+  private fails(k: Kind, t: Take): void { const c = this.clips; if (k === 'live') this.lives = null; else if (k === 'moves') this.clips = { ...c, moves: Object.fromEntries(Object.entries(c.moves ?? {}).filter(([, x]) => x !== t)) }; else this.clips = { ...c, [k]: (c[k] ?? []).filter((x) => x !== t) }; if (this.on?.v?.ended || !this.on) this.goes_(); else if (k !== 'moves') this.goes_(); }
   private planned: { near: boolean } | null = null;
-  private readies(l: Layer): void { this.planned = { near: this.near }; const c = this.clips, one = (k: keyof Clips) => (this.last[k] = pick(c[k] ?? [], this.last[k])); if (this.near || l.kind === 'comes' || l.kind === 'goes') return; const w = !this.waved && !!c.waves?.length, t = (w ? one('waves') : one('looks')) ?? one('waves'); if (!t || t.still) return; this.waved = w; this.brings(t, w ? 'waves' : 'looks', true); }
+  private readies(l: Layer): void { this.planned = { near: this.near }; const c = this.clips, one = (k: Lists) => (this.last[k] = pick(c[k] ?? [], this.last[k])); if (l.kind === 'comes' || l.kind === 'goes') return; if (this.near) { const k = c.near?.length ? 'near' : c.stands?.length ? 'stands' : 'looks', t = one(k); if (t && !t.still) this.brings(t, k, true); return; } const w = !this.waved && !!c.waves?.length, t = (w ? one('waves') : one('looks')) ?? one('waves'); if (!t || t.still) return; this.waved = w; this.brings(t, w ? 'waves' : 'looks', true); }
   private over(l: Layer): void { const n = this.next; if (n && this.planned?.near === this.near && n.v && !n.shown && !n.take.stream) { this.next = n; const go = () => { if (this.next === n) this.shows(n); }; n.ready = false; void n.v.play().then(() => setTimeout(go, n.take.key || n.take.matte ? 60 : 20)).catch(() => go()); return; } if (l.kind === 'comes') this.wasNear = true; this.goes_(); }
   private shows(l: Layer): void {
     if (!l.w || !l.h) { setTimeout(() => { if (this.next === l) this.shows(l); }, 40); return; } const was = this.on; this.on = l; this.next = null; l.ready = l.shown = true; const to = this.headOf(l), was_ = this.head, near = l.kind === 'near' || l.kind === 'live'; if (near) this.wasNear = true; if (!was_) this.head = to;
