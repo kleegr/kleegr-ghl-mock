@@ -10,7 +10,7 @@ import { cx, fullName } from '@/utils';
 import { onColor, usd } from '../office/kit';
 import { Go, Picks, Row, Sheet, useNew } from '../office/Big';
 import { post as write } from '../office/write';
-import { PhotoArt } from '../sites/PhotoArt';
+import { PostShot } from '@/channels/film';
 import { answered } from './Emails';
 import { Clock } from './Marketing';
 import { isOut, Logo } from './Social';
@@ -24,7 +24,7 @@ function Post({ about, words }: { about: string; words: string }) {
   const a = useStore((s) => s.account), made = useNew((s) => s.posts), [text] = useState(() => words || write(about || goods()[1]?.name || '', 'short', a, S().products)), [to, setTo] = useState<Place[]>(['facebook', 'instagram']), p: Partial<SocialPost> = made ?? { text, to, picture: about || goods()[1]?.name || a.trade }, out = !!made;
   return (
     <div className="bg-white text-ink"><p className="flex items-center gap-3 px-5 pb-3 pt-4"><span className="grid h-11 w-11 place-items-center rounded-full text-base font-bold" style={{ background: a.color, color: onColor(a.color) }}>{a.logoText}</span><b className="min-w-0 flex-1 truncate text-lg font-semibold">{a.name}</b></p>
-      <p className="line-clamp-4 whitespace-pre-line px-5 pb-3 text-[17px] leading-6">{p.text}</p><PhotoArt words={p.picture ?? ''} color={a.color} height={120} />
+      <p className="line-clamp-4 whitespace-pre-line px-5 pb-3 text-[17px] leading-6">{p.text}</p><div className="aspect-[1200/628] w-full"><PostShot src={p.picture} text={p.text} shape="wide" still /></div>
       <div className="space-y-4 p-5"><p className="flex justify-between">{USED.map((x) => { const on = (p.to ?? []).includes(x); return <button key={x} type="button" aria-label={x} aria-pressed={on} disabled={out} onClick={() => setTo(on ? to.filter((y) => y !== x) : [...to, x])} className={cx('grid h-14 w-14 place-items-center rounded-2xl transition', on ? 'opacity-100' : 'opacity-25 grayscale')}><Logo p={x} size={48} /></button>; })}</p>
         <Go off={!to.length} done={out && (isOut(made) ? `Out in ${made.to.length} places` : 'Planned')} run={() => S().addTo('posts', { text, to, picture: p.picture, status: 'planned', at: new Date().toISOString(), likes: 0, answers: 0 })}><Send size={20} />Post it</Go></div></div>
   );

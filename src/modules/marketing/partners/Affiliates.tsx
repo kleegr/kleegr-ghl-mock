@@ -13,7 +13,7 @@ import type { ID } from '@/types';
 import { cx, fullName } from '@/utils';
 import { saveTable } from '@/utils/saveFile';
 import { AREA, Box, copy, day, Drawer, Field, INPUT, Number as Stat, Page, Pill, say, Switch, Table, usd } from '../../office/kit';
-import { PhotoArt } from '../../sites/PhotoArt';
+import { PostShot } from '@/channels/film';
 import { usePref } from '../../settings/usePref';
 import { addPartner, linkOf, payOut, putIn } from './do';
 import { partWords, salesOf, sumsOf } from './math';
@@ -127,7 +127,7 @@ function Media() {
     <div data-tour="partners.media">
       <Title title="Media" sub="Words and pictures your partners can send around. Everybody's own link goes in by itself."><Button onClick={() => setEdit({ kind: 'words' })}><Plus size={16} />Add media</Button></Title>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{l.map((m) => <Box key={m.id} data-id={m.id} title={<span className="flex items-center gap-2">{m.kind === 'email' ? <Mail size={16} /> : <MessageCircle size={16} />}{m.name}</span>}>
-        <div className="p-4">{m.kind === 'picture' ? <PhotoArt words={m.words} color={a.color} height={132} /> : <p className="min-h-[132px] whitespace-pre-line text-sm leading-5 text-ink-muted">{fill(m.words)}</p>}<div className="mt-3 flex gap-3 border-t border-line pt-3 text-13 font-semibold"><button type="button" onClick={() => copy(fill(m.words))} className="text-brand-link">Copy</button><button type="button" onClick={() => setEdit(m)} className="text-ink-strong">Edit</button><button type="button" onClick={() => dropFrom('partnerMedia', m.id)} className="ml-auto text-bad">Delete</button></div></div></Box>)}</div>
+        <div className="p-4">{m.kind === 'picture' ? <div className="aspect-[1200/628] w-full overflow-hidden rounded-xl"><PostShot src={m.words} text={m.words} shape="wide" still /></div> : <p className="min-h-[132px] whitespace-pre-line text-sm leading-5 text-ink-muted">{fill(m.words)}</p>}<div className="mt-3 flex gap-3 border-t border-line pt-3 text-13 font-semibold"><button type="button" onClick={() => copy(fill(m.words))} className="text-brand-link">Copy</button><button type="button" onClick={() => setEdit(m)} className="text-ink-strong">Edit</button><button type="button" onClick={() => dropFrom('partnerMedia', m.id)} className="ml-auto text-bad">Delete</button></div></div></Box>)}</div>
       {!l.length && <p className="py-14 text-center text-sm text-ink-gray">Nothing here yet.</p>}
       {edit && <Drawer open onClose={() => setEdit(null)} title={edit.id ? 'Edit media' : 'Add media'} foot={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button disabled={!edit.name?.trim()} onClick={save}>Save</Button></>}><div className="space-y-4"><Field label="Name" must><input aria-label="Media name" className={INPUT} value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field><Field label="Type"><select aria-label="Media type" className={INPUT} value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value as PartnerMedia['kind'] })}><option value="words">Text</option><option value="picture">Picture</option><option value="email">Email</option></select></Field><Field label="Words" hint="{link} is everybody's own link."><textarea aria-label="Media words" rows={6} className={AREA} value={edit.words ?? ''} onChange={(e) => setEdit({ ...edit, words: e.target.value })} /></Field></div></Drawer>}
     </div>
