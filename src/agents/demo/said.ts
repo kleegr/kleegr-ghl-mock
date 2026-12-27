@@ -4,6 +4,7 @@
  */
 import type { Notes } from '../index';
 import type { Case } from './show';
+import { head } from './head';
 import { allSaid } from './his';
 
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -36,6 +37,8 @@ export function named(text: string): Notes['people'] {
   for (const m of text.matchAll(new RegExp(`\\b([A-Z][a-z]{2,})(?:'s|,|\\s+is)?\\s+(?:my|our|the)\\s+(${ROLES})\\b`, 'g'))) put(m[2], m[1]);
   return out;
 }
+/** "We do catering, 20 people. Goldy is my office manager": what he does is the first of it. */
+export const doesOf = (n: Notes): string => n.does.split(/(?<=[.!?])\s+/).find((x) => x.split(/\s+/).length > 1 && !named(x).length) ?? n.does;
 const TROUBLE = /\b(?:never|nobody|always|los(?:e|t|ing)|forg(?:e|o)t|problem|hard|late|too (?:much|many|long)|(?:don|can|doesn|isn|won)'?t|all day|at night|mess|chaos|crazy|headache|through me|owes?|calls? me|everybody)\b/i, SIZE = /\b(?:\d+|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty)\s+(?:people|workers|employees|guys|men|projects|jobs|stores|trucks|offices)\b/i;
 /**
  * What he said, once more from his own sentences: the notes hold it by the question that was asked, and people answer something else. A sentence that names his people is no trouble, "in Excel" is what he keeps it in, and
@@ -46,7 +49,7 @@ export function reads(n: Notes): Notes {
   const people = [...n.people]; for (const p of all.flatMap(named)) { const same = people.find((x) => x.name === p.name || (!x.name && x.role.includes(p.role))); if (!same) people.push(p); else if (!same.name) same.name = p.name; }
   const who = (t: string) => named(t).length > 0, keeps = (t: string) => TODAY.some(([w]) => w.test(t)) && /\b(?:in|on|with|by|over|use|using|through|have)\b|^\S+(?: \S+)?$/i.test(t) && !TROUBLE.test(t.replace(/\beverybody\b/i, ''));
   const today = [...new Set([...n.today.filter((t) => !who(t) && !(TROUBLE.test(t) && t.split(' ').length > 2)), ...said.filter((t) => keeps(t) && t.split(' ').length < 14)])], hurts = [...new Set([...n.hurts.filter((t) => !who(t) && !keeps(t) && !(SIZE.test(t) && !TROUBLE.test(t))), ...[...n.today, ...said].filter((t) => TROUBLE.test(t) && !who(t) && !SIZE.test(t) && t.split(' ').length > 2 && t.length <= 70 && !/^(?:show|open|let|can|could|what|how|why|wait|stop|no\b|yes\b|ok|please|i don'?t (?:want|need|think|know what))/i.test(t))])];
-  return { ...n, people: people.map((p) => ({ ...p })), today, hurts };
+  return { ...n, does: doesOf(n), people: people.map((p) => ({ ...p })), today, hurts };
 }
 
 export function withHis(c: Case, n: Notes): Case {
@@ -57,7 +60,8 @@ export function withHis(c: Case, n: Notes): Case {
   const { people, jobs, places } = n.size, jobsName = JOBS.find(([w]) => w.test(all))?.[1], placeName = PLACES.find(([w]) => w.test(all))?.[1] ?? 'places', sizes = [places && places > 1 ? `${count(places)} ${placeName}` : '', jobs && jobs > 1 && jobsName && jobsName !== placeName ? `${count(jobs)} ${jobsName}` : '', people && people > 2 ? `${count(people)} people` : ''].filter(Boolean).slice(0, 2);
   const last = acts[acts.length - 1]; if (sizes.length) { last.say = last.say.match(/^.*?[.?!](?= |$)/)?.[0] ?? last.say; more.set(last.id, `With ${sizes.join(' and ')} it goes the same way every time.`); }
   // what bothers him, in his own words, the worst first
-  for (const h of n.hurts.slice(0, 2)) { const w = h.trim().replace(/[.!]+$/, ''), k = /\bwait/i.test(w) ? (c.id === 'time' ? [/./, 'out', 'Here they know it before they leave the house.'] as const : [/./, 'office', 'This one got an answer right away.'] as const) : HURT.find(([x]) => x.test(w)); if (!k || w.length > 70) continue; if (!add(is[k[1]] as never, `You told me: "${w}." ${k[2]}`) && k[1] !== 'boss') add(is.boss as never, `You told me: "${w}." ${k[2]}`); }
+  const deep = head.of(n)?.hurts ?? []; for (const h of deep) { const w = `You told me: "${h.words}." ${h.say}`; if (!add(is[h.at] as never, w)) add(is.boss as never, w); }
+  if (!deep.length) for (const h of n.hurts.slice(0, 2)) { const w = h.trim().replace(/[.!]+$/, ''), k = /\bwait/i.test(w) ? (c.id === 'time' ? [/./, 'out', 'Here they know it before they leave the house.'] as const : [/./, 'office', 'This one got an answer right away.'] as const) : HURT.find(([x]) => x.test(w)); if (!k || w.length > 70) continue; if (!add(is[k[1]] as never, `You told me: "${w}." ${k[2]}`) && k[1] !== 'boss') add(is.boss as never, `You told me: "${w}." ${k[2]}`); }
   // what he keeps it in today
   const t = TODAY.find(([x]) => n.today.some((y) => x.test(y))); if (t) add((a) => is.office(a) || is.boss(a), t[1]);
   for (const a of acts) { const m = more.get(a.id); if (m) a.say = `${a.say} ${m}`; }
