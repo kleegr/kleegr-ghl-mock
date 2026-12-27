@@ -11,7 +11,7 @@ import type { Hours, ID, VoiceAgent } from '@/types';
 import { cx } from '@/utils';
 import { Chip, OnOff, Switch, useOpen, Whole } from './parts';
 import { KnowledgePick } from './knowledge/Pick';
-import { AfterCall, Spam, Tongues, Transfers } from './more/Phone';
+import { AfterCall, NewAction, Spam, Texts, Tongues, Transfers } from './more/Phone';
 import { TalkDrawer } from './TalkDrawer';
 import { TestCall } from './TestCall';
 
@@ -62,7 +62,7 @@ function Job({ agent, set }: { agent: VoiceAgent; set: Set }) {
 function Fold({ title, line, children, open: first = false }: { title: string; line: string; children: ReactNode; open?: boolean }) {
   const [open, setOpen] = useState(first); return <div className="border-b border-line px-4 py-3.5 last:border-0"><button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-start justify-between gap-2 text-left"><span><span className="block text-sm font-semibold text-ink">{title}</span><span className="block text-13 text-ink-gray">{line}</span></span><ChevronDown size={16} className={cx('mt-0.5 shrink-0 text-ink-gray transition-transform', open && 'rotate-180')} /></button>{open && <div className="mt-3">{children}</div>}</div>;
 }
-const Act = ({ icon, name, children }: { icon: ReactNode; name: string; children: ReactNode }) => <div className="rounded-lg border border-line p-2.5"><span className="inline-flex items-center gap-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-13 font-medium text-brand-link">{icon}{name}</span><div className="mt-2">{children}</div></div>;
+const Act = ({ icon, name, tour, children }: { icon: ReactNode; name: string; tour?: string; children: ReactNode }) => <div className="rounded-lg border border-line p-2.5" data-tour={tour}><span className="inline-flex items-center gap-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-13 font-medium text-brand-link">{icon}{name}</span><div className="mt-2">{children}</div></div>;
 
 function Actions({ agent, set }: { agent: VoiceAgent; set: Set }) {
   const s = useStore(), open = useOpen(), calls = s.sessions.filter((x) => x.agentId === agent.id).length;
@@ -71,10 +71,12 @@ function Actions({ agent, set }: { agent: VoiceAgent; set: Set }) {
       <Fold open title="Actions" line="What your agent can do">
         <p className="mb-2 text-xs font-semibold uppercase text-ink-gray">During the call</p>
         <div className="space-y-2">
-          <Act icon={<CalendarDays size={13} />} name="Appointment Booking"><SelectField label="Calendar it books on" className="w-full" value={agent.calendarId ?? ''} onChange={(v) => set({ calendarId: v || undefined })} options={[{ value: '', label: 'Any calendar' }, ...s.calendars.map((c) => ({ value: c.id, label: c.name }))]} /></Act>
+          <Act icon={<CalendarDays size={13} />} name="Appointment Booking" tour="voice.booking"><SelectField label="Calendar it books on" className="w-full" value={agent.calendarId ?? ''} onChange={(v) => set({ calendarId: v || undefined })} options={[{ value: '', label: 'Any calendar' }, ...s.calendars.map((c) => ({ value: c.id, label: c.name }))]} /></Act>
           <Transfers agentId={agent.id} />
+          <Texts agentId={agent.id} />
           <Act icon={<ScrollText size={13} />} name="Take a message"><SelectField label="Who calls back" className="w-full" value={agent.passTo ?? 'u_me'} onChange={(passTo) => set({ passTo })} options={s.users.map((u) => ({ value: u.id, label: `${u.name} calls back` }))} /></Act>
           <Spam agent={agent} set={set} />
+          <NewAction />
         </div>
         <p className="mb-2 mt-4 text-xs font-semibold uppercase text-ink-gray">After the call</p>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line p-2.5 text-sm text-ink"><span className="inline-flex items-center gap-2"><MessageSquareText size={14} className="text-brand" />Text the caller the time</span><OnOff label="Text the caller after the call" on={agent.textAfter} onChange={(textAfter) => set({ textAfter })} tour="voice.textAfter" /></div>
@@ -91,8 +93,8 @@ function Deploy({ agent, set }: { agent: VoiceAgent; set: Set }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2.5"><div className="mx-auto max-w-[720px] space-y-5 rounded-lg bg-surface p-6">
       <div><h2 className="text-base font-semibold text-ink">Phone number</h2><p className="mt-1 flex items-center gap-2 text-sm text-ink-muted"><PhoneCall size={15} className="text-brand" />{s.phoneNumbers[0]?.number}, {s.phoneNumbers[0]?.label}</p></div>
-      <div><h2 className="text-base font-semibold text-ink">When does it pick up?</h2><div className="mt-2.5 grid gap-3 sm:grid-cols-2">{([['always', 'Answer Calls Directly', 'It picks up every call, right away.'], ['backup', 'Use as Backup', 'It picks up when nobody of yours does.']] as const).map(([id, a, b]) => <button key={id} type="button" aria-pressed={agent.answers === id} data-tour={`voice.answers.${id}`} onClick={() => set({ answers: id })} className={cx('rounded-lg border p-3.5 text-left', agent.answers === id ? 'border-brand bg-brand-soft' : 'border-line-strong hover:bg-surface-sunken')}><span className="block text-sm font-semibold text-ink">{a}</span><span className="mt-0.5 block text-13 text-ink-gray">{b}</span></button>)}</div></div>
-      <div><h2 className="text-base font-semibold text-ink">Hours</h2><div className="mt-2.5"><Switch label="Hours" value={agent.hours ? 'own' : 'all'} onChange={(v) => set({ hours: v === 'all' ? undefined : [...s.account.hours] })} options={[{ id: 'all', label: 'All Hours' }, { id: 'own', label: 'Custom Schedule' }]} tour="voice.hours" /></div>
+      <div><h2 className="text-base font-semibold text-ink">Call Routing</h2><p className="mt-0.5 text-13 text-ink-gray">When does it pick up?</p><div className="mt-2.5 grid gap-3 sm:grid-cols-2">{([['always', 'Answer Calls Directly', 'It picks up every call, right away.'], ['backup', 'Use as Backup', 'It picks up when nobody of yours does.']] as const).map(([id, a, b]) => <button key={id} type="button" aria-pressed={agent.answers === id} data-tour={`voice.answers.${id}`} onClick={() => set({ answers: id })} className={cx('rounded-lg border p-3.5 text-left', agent.answers === id ? 'border-brand bg-brand-soft' : 'border-line-strong hover:bg-surface-sunken')}><span className="block text-sm font-semibold text-ink">{a}</span><span className="mt-0.5 block text-13 text-ink-gray">{b}</span></button>)}</div></div>
+      <div><h2 className="text-base font-semibold text-ink">Working Hours</h2><div className="mt-2.5"><Switch label="Working Hours" value={agent.hours ? 'own' : 'all'} onChange={(v) => set({ hours: v === 'all' ? undefined : [...s.account.hours] })} options={[{ id: 'all', label: 'All Hours' }, { id: 'own', label: 'Custom Schedule' }]} tour="voice.hours" /></div>
         {agent.hours && <><div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => set({ hours: night })}>Only after you close</Button><Button size="sm" variant="secondary" onClick={() => set({ hours: [...s.account.hours] })}>While you're open</Button></div>
           <ul className="mt-3 divide-y divide-line rounded-lg border border-line">{DAYS.map((name, i) => { const h = hours[i]; return <li key={name} className="flex h-12 items-center gap-3 px-3.5 text-sm"><OnOff on={!!h} label={`${name}: it picks up`} onChange={(on) => day(i, on ? s.account.hours[i] ?? [540, 780] : null)} /><span className="w-24 text-ink">{name}</span>{h ? <span className="flex items-center gap-2 text-ink-muted"><input type="time" aria-label={`${name}, from`} value={hhmm(h[0])} onChange={(e) => e.target.value && day(i, [minutes(e.target.value), h[1]])} className="field w-32" />to{h[1] >= 1440 ? <span className="w-32 px-2.5">midnight</span> : <input type="time" aria-label={`${name}, until`} value={hhmm(h[1])} onChange={(e) => e.target.value && day(i, [h[0], minutes(e.target.value)])} className="field w-32" />}</span> : <span className="text-ink-gray">It doesn't pick up</span>}</li>; })}</ul></>}
       </div>

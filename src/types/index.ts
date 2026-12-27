@@ -1005,6 +1005,7 @@ export interface ChatAgent {
   id: ID; name: string; channels: Channel[]; mode: 'off' | 'suggest' | 'auto';
   /** Which knowledge base it answers from. None = the first one. */
   kb?: ID; calendarId?: ID; handoverTo?: ID; delay: number; role: string; goals: string[]; rules: string[]; examples: string[];
+  /** The goals he put in himself: these it asks first. */ own?: string[];
   /** The talk that made it. */
   talk: { who: 'you' | 'ai'; text: string; picks?: string[] }[];
   /** Him as the customer, trying it out. */

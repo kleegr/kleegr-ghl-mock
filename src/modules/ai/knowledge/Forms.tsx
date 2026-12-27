@@ -7,6 +7,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useStore } from '@/store/useStore';
 import { putPairs, readPages } from './build';
 import { inBase, size } from './look';
+import { ownFiles, readFile } from './readFile';
 
 const LABEL = 'block text-sm font-medium text-ink', FIELD = 'field mt-1.5 h-10 font-normal';
 const Foot = ({ onClose, onSave, can, tour }: { onClose: () => void; onSave: () => void; can: boolean; tour: string }) => <><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={onSave} disabled={!can} data-tour={tour}>Save</Button></>;
@@ -36,15 +37,15 @@ export function TableDoc({ base, doc, onClose }: { base: ID; doc?: KnowledgeDoc;
   );
 }
 
-const plain = (f: File) => /\.txt$/i.test(f.name) || (f.type === 'text/plain' && !/\.\w+$/.test(f.name));
 export function FileDoc({ base, onClose }: { base: ID; onClose: () => void }) {
   const s = useStore(), pick = useRef<HTMLInputElement>(null), [list, setList] = useState<{ name: string; size: number; text?: string }[]>([]), [over, setOver] = useState(false);
-  const take = async (l: FileList | null) => { const files = [...(l ?? [])], read = await Promise.all(files.map(async (f) => ({ name: f.name, size: f.size, text: plain(f) ? await f.text() : undefined }))); setList((x) => [...x, ...read]); };
+  const take = async (l: FileList | null) => { const files = [...(l ?? [])], read = await Promise.all(files.map(async (f) => ({ name: f.name, size: f.size, text: await readFile(f) }))); setList((x) => [...x, ...read]); };
   const save = () => { list.forEach((f) => s.addDoc({ base, kind: 'file', title: f.name, size: f.size, text: f.text })); onClose(); };
   return (
     <Modal open onClose={onClose} title="Upload files" footer={<Foot onClose={onClose} onSave={save} can={list.length > 0} tour="knowledge.file.save" />}>
       <button type="button" onClick={() => pick.current?.click()} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files); }} className={`flex w-full flex-col items-center gap-1.5 rounded-lg border border-dashed px-4 py-8 text-center ${over ? 'border-brand bg-brand-soft' : 'border-line-strong hover:bg-surface-sunken'}`}><Upload size={20} className="text-brand" /><b className="text-sm font-semibold text-brand-link">Choose files</b><span className="text-13 text-ink-gray">or drop them here</span></button><input ref={pick} type="file" multiple aria-label="Choose files" data-tour="knowledge.file.pick" className="sr-only" onChange={(e) => { void take(e.target.files); e.target.value = ''; }} />
-      <p className="mt-3 text-13 text-ink-gray">Text files (.txt) are read, and the agents answer from them. Of any other file only its name and size are kept.</p>
+      <p className="mt-3 text-13 text-ink-gray">Text, Word documents, tables (.csv) and web pages are read, and the agents answer from them. Of a PDF, a picture or anything else only its name and size are kept.</p>
+      <p className="mt-3 text-13 font-medium text-ink">Or one you have already</p><div className="mt-1.5 flex flex-wrap gap-2">{ownFiles(s).filter((f) => !list.some((x) => x.name === f.name) && !s.baseDocs.some((d) => d.base === base && d.title === f.name)).map((f) => <button key={f.name} type="button" data-tour="knowledge.file.own" onClick={() => setList((l) => [...l, { ...f, size: f.text.length }])} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-13 text-ink-strong hover:bg-surface-sunken"><FileText size={14} className="text-ink-gray" />{f.name}</button>)}</div>
       {list.length > 0 && <ul className="mt-3 divide-y divide-line rounded-lg border border-line">{list.map((f, i) => <li key={`${f.name}${i}`} className="flex items-center gap-3 px-3 py-2.5 text-sm"><FileText size={16} className="shrink-0 text-ink-gray" /><span className="min-w-0 flex-1"><span className="block truncate text-ink">{f.name}</span><span className="block text-13 text-ink-gray">{size(f.size)}{f.text === undefined ? ', not read' : f.text.trim() ? `, ${f.text.trim().split(/\s+/).length.toLocaleString('en-US')} words read` : ', nothing in it'}</span></span><button type="button" aria-label={`Take out ${f.name}`} onClick={() => setList((l) => l.filter((_, j) => j !== i))} className="grid h-8 w-8 place-items-center text-ink-gray hover:text-bad"><X size={15} /></button></li>)}</ul>}
     </Modal>
   );
