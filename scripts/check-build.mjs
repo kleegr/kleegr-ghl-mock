@@ -12,7 +12,8 @@ p.director.use({
   say: async (l) => { said.push([D().stop, l]); await nap(1); }, still: () => {}, voice: () => false, trade: () => trade, store: S, become: async () => {}, view: async () => {}, speed: () => {},
 });
 const all = (q) => [...document.querySelectorAll(q)], left = (q) => all(q).filter((e) => !e.hasAttribute('data-bwin')).length;
-const PARTS = { pipeline: ['[data-tour="opportunities.stageColumn"]', '[data-tour="opportunities.card"]'], automation: ['[data-tour="automations.triggerNode"]', '[data-tour="automations.actionNode"]', '[data-tour="automations.canvas"] path[data-to]', '[data-sign]', '[data-tour="automations.addNodeButton"]'] };
+const PARTS = { pipeline: ['[data-tour="opportunities.stageColumn"]', '[data-tour="opportunities.card"]'], automation: ['[data-tour="automations.triggerNode"]', '[data-tour="automations.actionNode"]', '[data-tour="automations.canvas"] path[data-to]', '[data-sign]', '[data-tour="automations.addNodeButton"]'],
+  object: ['[data-tour="lists.page"] thead th[data-id]', '[data-tour="lists.page"] tbody tr'], calendar: ['[data-tour="calendars.appointmentChip"]'], form: ['[data-tour="form.canvas"] [data-bit]'], agent: ['[data-tour="voice.job"]', '[data-tour="voice.greeting"]', '[data-tour="voice.booking"]', '[data-tour="voice.sms"]', '[data-tour="voice.message"]'], bill: ['[data-tour="payments.invoiceRow"]'] };
 /** The page of the stop that's over still stands there: was everything on it brought? */
 function stood(n, kind) { for (const q of PARTS[kind] ?? []) { const l = all(q); ok(`${n}: ${kind}, there is something: ${q}`, l.length > 0 || /card|sign|path/.test(q), l.length); ok(`${n}: ${kind}, all of it came: ${q}`, !left(q), `${left(q)} of ${l.length}`); } ok(`${n}: ${kind}, nothing is kept back`, !veil(), veil()); }
 const fresh = async () => { p.director.fresh(); await p.do(() => p.openIndustry(trade)); await p.wait(40); };

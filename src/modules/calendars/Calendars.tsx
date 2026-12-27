@@ -28,6 +28,7 @@ import { Connections } from './more/Links';
 import { Rentals, rentWords } from './more/Rentals';
 import { Services } from './more/Services';
 import { MonthPick, Tips } from './components/Bits';
+import { veiled } from '@/acts/build/raise';
 
 const PARTS = [{ id: 'calendar', label: 'Calendar View' }, { id: 'settings', label: 'Meeting Calendars' }, { id: 'appointments', label: 'Appointment List' }, { id: 'services', label: 'Services' }, { id: 'rentals', label: 'Rentals' }, { id: 'connections', label: 'Connections' }];
 const VIEWS: Record<View, string> = { day: 'Day view', week: 'Week view', month: 'Month view' };
@@ -46,7 +47,7 @@ export function Calendars() {
   const [part, setPart] = useTab('Calendars', PARTS);
   // alone and big on the empty canvas: one day, and at most two people in it
   const cut = !!useContext(Home);
-  const [view, setView] = useState<View>(() => (cut || tiny || (!REAL && nowIndustry()?.byDay) ? 'day' : 'week'));
+  const [view, setView] = useState<View>(() => (veiled('days') ? 'week' /* it's being built in front of somebody: the whole week fills up */ : cut || tiny || (!REAL && nowIndustry()?.byDay) ? 'day' : 'week'));
   const [anchor, setAnchor] = useState(() => midnight(Date.now()));
   const [kind, setKind] = useState<'Meetings' | 'Services' | 'Rentals'>('Meetings');
   const [shown, setShown] = useState<Shown>(EVERYTHING);

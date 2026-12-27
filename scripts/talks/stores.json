@@ -1,0 +1,2 @@
+{ "name": "Furniture, four stores, 60 people", "trade": "own-furniture", "hello": ["I have furniture stores, four locations", "Four stores! So people pick up at the wrong one! Look up, watch this!"], "says": {}, "back": {},
+ "cuts": [ { "at": "tour.inbox", "asks": true, "he": "Sixty people", "voice": "Sixty! Okay!" }, { "at": "tour.board", "asks": true, "he": "Excel and WhatsApp", "voice": "Eleven tabs, I know!" } ] }
