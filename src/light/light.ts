@@ -45,8 +45,8 @@ export class Light {
     this.o = o; this.canvas = o.canvas ?? document.createElement('canvas'); const c = this.canvas; if (!o.canvas) { c.setAttribute('aria-hidden', 'true'); c.dataset.light = ''; c.style.cssText = `position:${o.host ? 'absolute' : 'fixed'};left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:60`; (o.host ?? document.body).appendChild(c); }
     let p: Paint | null = o.paint ?? null; try { p ??= paintGL(c); } catch { p = null; } if (!p) { if (c.parentNode) { const f = c.cloneNode() as HTMLCanvasElement; c.replaceWith(f); (this as { canvas: HTMLCanvasElement }).canvas = f; } p = paint2D(this.canvas); } this.paint = p;
     this.calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const nav = typeof navigator === 'undefined' ? null : (navigator as Navigator & { deviceMemory?: number }); this.level = p.name === '2d' || p.name === 'none' ? 5 : p.soft ? 4 : nav && ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4) ? 2 : nav && (nav.hardwareConcurrency ?? 8) < 8 ? 1 : 0;
-    try { const l = Number(localStorage.getItem('kl.light2')); if (l > this.level && l < LEVELS.length) this.level = l; } catch { /* it finds out again */ }
+    const nav = typeof navigator === 'undefined' ? null : (navigator as Navigator & { deviceMemory?: number }); this.level = p.name === '2d' || p.name === 'none' ? 5 : p.soft ? 3 : nav && ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4) ? 2 : nav && (nav.hardwareConcurrency ?? 8) < 8 ? 1 : 0;
+    try { const l = Number(localStorage.getItem('kl.light2')); if (localStorage.getItem('kl.light2') !== null && l >= 0 && l < LEVELS.length) this.level = l; } catch { /* it finds out again */ }
     const N = this.N = o.points ?? LEVELS[0][0], f = (k: number) => new Float32Array(N * k); this.n = Math.min(N, LEVELS[this.level][0]);
     this.u = f(3); this.P = f(3); this.V = f(2); this.D = f(3); this.seed = f(4); this.mem = new Uint8Array(N); this.r0 = new Uint8Array(N); this.r1 = new Uint8Array(N); this.s0 = new Uint8Array(N); this.s1 = new Uint8Array(N); this.q0 = f(4); this.q1 = f(4); this.t0 = f(1); this.du = f(1).fill(.001); this.sw = f(1); this.ez = new Uint8Array(N); this.c0 = f(3); this.c1 = f(3); this.own = f(3); this.fade = f(1).fill(1); this.at = f(6); this.rgb = new Uint8Array(N * 4).fill(255);
     const order = shuffle(N);
@@ -86,11 +86,11 @@ export class Light {
   tap(): void { if (this.spotAt >= 0) this.boxes[this.spotAt].tap = this.now; this.puff.v += 1.4; }
   /** It turns into a thing (phone, whatsapp, text, calendar, money, done, star, person, pipeline, automation, mail, reminder, paper), or, with any other words, into those words: a name. */
   become(what: What, o: { /** how high, in pixels */ size?: number; at?: Place | (() => Place); /** the ball isn't left behind as eyes */ words?: boolean } = {}): Promise<boolean> {
-    this.wake(); const name = String(what), known = !o.words && Object.prototype.hasOwnProperty.call(THINGS, name) ? THINGS[name as Name] : null; if (o.at) this.go(o.at); this.unpoint(); this.runNo++; if (this.base.is === 'shape' && this.forms[this.base.form].what === name && !o.size) return this.when(.05);
+    this.wake(); const name = String(what), known = !o.words && Object.prototype.hasOwnProperty.call(THINGS, name) ? THINGS[name as Name] : null; if (o.at) this.go(o.at); this.runNo++; if (this.base.is === 'shape' && this.forms[this.base.form].what === name && !o.size) return this.when(.05);
     const f = this.fx = (this.fx + 1) % this.forms.length, F = this.forms[f], c = this.ready(name, known), was = this.base.is === 'shape' ? this.forms[this.base.form] : null; if (was) was.on.to = 0;
     Object.assign(F, { c, q: c.pts, born: this.now, what: name, stay: true, size: o.size ?? 0 }); F.on.set(0); F.pic = { cut: c, corners: new Float32Array(c.thing.parts.length * 12), alphas: new Float32Array(c.thing.parts.length), on: 0, wipe: 9, shine: -1 }; F.ms = c.thing.parts.map(() => ({ x: 0, y: 0, turn: 0, size: 1, alpha: 1 })); this.base = { is: 'shape', form: f }; this.full.to = 0; this.r.to = this.spotFor().r; this.puff.v -= 2.4;
     const writes = !!c.thing.writes, side = Math.random() < .5 ? -1 : 1;
-    for (let i = 0; i < this.N; i++) { if (this.mem[i] === DUST) { if (this.r1[i] !== DUST) this.to(i, DUST, 0, 0, 0, 0, 0, .1, .8, .3, 0); continue; } if (this.r1[i] === PAGE) continue; const X = c.pts[i * 4], Y = c.pts[i * 4 + 1], s = this.seed[i * 4 + 3], d = writes ? (X / c.wide + .5) * .62 + s * .1 : .02 + .2 * fract(Math.atan2(Y, X) / TAU + .25) + s * .14; this.toShape(i, f, d, writes ? .5 : .58, side * (writes ? .16 : .34)); }
+    for (let i = 0; i < this.N; i++) { if (this.mem[i] === DUST) { if (this.r1[i] !== DUST) this.to(i, DUST, 0, 0, 0, 0, 0, .1, .8, .3, 0); continue; } if (this.r1[i] === PAGE || this.r1[i] === SPOT) continue; const X = c.pts[i * 4], Y = c.pts[i * 4 + 1], s = this.seed[i * 4 + 3], d = writes ? (X / c.wide + .5) * .62 + s * .1 : .02 + .2 * fract(Math.atan2(Y, X) / TAU + .25) + s * .14; this.toShape(i, f, d, writes ? .5 : .58, side * (writes ? .16 : .34)); }
     this.later(writes ? .3 : .42, () => { F.on.to = 1; if (!writes) this.puff.v += 1.8; }); return this.when(writes ? 1.25 : .9);
   }
   /** It bursts and becomes this page or piece: the points fly to where its words and pictures are, then it stands there for real. Show the element in the same moment, it stays unseen until the light is there. */
@@ -100,9 +100,9 @@ export class Light {
     this.bursts(el); return this.when(1.05, no);
   }
   /** Only the flight of it, for a page that comes by itself. */
-  bursts(el: Element): void { this.puff.v -= 2.2; this.eyes.big.v += 3; const b = this.box(el, false); this.fly(b, el, 1); this.later(.16, () => { this.puff.v += 5; }); this.later(.92, () => this.land(b, .45)); }
+  bursts(el: Element): void { this.puff.v -= 2.2; this.eyes.big.v += 3; this.settle(); const b = this.box(el, false); this.fly(b, el, 1); this.sweep(); this.later(.16, () => { this.puff.v += 5; }); this.later(.92, () => this.land(b, .45)); }
   /** Only the way back, for a page that goes by itself. */
-  returns(el: Element): void { this.settle(); const b = this.box(el, false); this.fly(b, el, 0); this.later(.1, () => this.land(b, .34)); this.later(.46, () => { this.puff.v += 3; }); }
+  returns(el: Element): void { this.settle(); const b = this.box(el, false); this.fly(b, el, 0); this.sweep(); this.later(.1, () => this.land(b, .34)); this.later(.46, () => { this.puff.v += 3; }); }
   /** The page dissolves into light and flies back into it. It holds the element unseen: take it away when the promise answers. */
   close(el: Element): Promise<boolean> {
     this.wake(); this.unpoint(); const no = ++this.runNo; try { this.held.get(el)?.cancel(); this.held.set(el, el.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: 380, easing: 'ease-in', fill: 'forwards' })); } catch { /* gone at once */ }
@@ -136,8 +136,12 @@ export class Light {
   swell(k: number): void { this.puff.to = clamp(k, .6, 1.6); }
   /** It comes up to the glass and knocks on it from inside. */
   knock(times = 3): void { this.look('you', 2.4); for (let i = 0; i < times; i++) this.later(i * .26, () => { this.puff.v += 4.6; this.ringAt = this.now; }); }
+  /** It was a thing long enough: the ball again. What circles something stays there. */
+  again(): void { if (this.base.is !== 'shape') return; this.runNo++; this.settle(); this.sweep(); this.later(.42, () => { this.puff.v += 2.4; }); }
   /** Whatever it is right now, it's the ball again, at once. */
   gathers(): void { this.wake(); this.unpoint(); this.settle(); }
+  /** What's still lying around as a thing goes home. */
+  private sweep(): void { for (let i = 0; i < this.N; i++) if (this.r1[i] === SHAPE && this.base.is !== 'shape') this.toBase(i, .2 * this.seed[i * 4 + 3], .58, .4); }
   /** A little happy hop. */
   hop(): void { this.y.v -= this.r.x * 5.5; this.feel('happy', 1.6); }
   end(): void { cancelAnimationFrame(this.raf); this.held.forEach((a) => a.cancel()); this.held.clear(); this.paint.end(); this.canvas.remove(); }
@@ -224,8 +228,14 @@ export class Light {
   private sx = 0; private sy = 0; private st = 0; private whirl = 0;
   private measure(): void { const [w, h] = this.o.size ? this.o.size() : this.o.host ? [this.o.host.clientWidth, this.o.host.clientHeight] : [innerWidth, innerHeight]; this.W = Math.max(1, w); this.H = Math.max(1, h); const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1; this.paint.size(this.W, this.H, Math.min(LEVELS[this.level][1], dpr)); }
   private frame = (ms: number): void => { this.raf = requestAnimationFrame(this.frame); const dt = (ms - this.last) / 1000; this.last = ms; if (dt <= 0) return; this.watch(dt); this.step(Math.min(dt, .1)); this.draw(); };
-  /** Draws less when the screen can't keep up, and never goes back and forth. */
-  private watch(dt: number): void { if (dt > .5) { this.frames = 0; this.spent = 0; return; } this.frames++; this.spent += dt; if (this.spent < .9) return; this.fps = this.frames / this.spent; this.frames = 0; this.spent = 0; if (this.now < 1.2) return; if (this.fps < 43) { if (++this.slow >= 2 && this.level < LEVELS.length - 1) { this.level++; this.slow = 0; this.n = Math.min(this.N, LEVELS[this.level][0]); this.measure(); try { localStorage.setItem('kl.light2', String(this.level)); } catch { /* only for now */ } } } else this.slow = 0; }
+  /** Draws less when the screen can't keep up. When less doesn't help, something else is slow there, and it goes back to looking its best. */
+  private watch(dt: number): void {
+    if (dt > .5) { this.frames = 0; this.spent = 0; return; } this.frames++; this.spent += dt; if (this.spent < .9) return; this.fps = this.frames / this.spent; this.frames = 0; this.spent = 0; if (this.now < 2 || this.now < this.leave) return;
+    if (this.before) { const was = this.before; this.before = 0; if (this.fps < was * 1.15) { this.sets(this.level - 1); this.leave = this.now + 60; return; } }
+    if (this.fps > 43) { this.slow = 0; return; } if (++this.slow < 2 || this.level >= LEVELS.length - 1) return; this.slow = 0; this.before = this.fps; this.sets(this.level + 1); this.leave = this.now + 1;
+  }
+  private before = 0; private leave = 0;
+  private sets(l: number): void { this.level = l; this.n = Math.min(this.N, LEVELS[l][0]); this.measure(); this.dirty = true; try { localStorage.setItem('kl.light2', String(l)); } catch { /* only for now */ } }
 
   step(dt: number): void {
     this.now += dt; const t = this.now; if (this.jobs.length) { const due = this.jobs.filter((j) => j.at <= t); if (due.length) { this.jobs = this.jobs.filter((j) => j.at > t); due.sort((a, b) => a.at - b.at).forEach((j) => j.f()); } }
