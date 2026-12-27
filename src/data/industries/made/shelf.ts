@@ -91,6 +91,7 @@ import permits from './shelf/permits';
 import pestControl from './shelf/pest-control';
 import pharmacy from './shelf/pharmacy';
 import phoneComputerRepair from './shelf/phone-computer-repair';
+import phoneStore from './shelf/phone-store';
 import photographer from './shelf/photographer';
 import pianoTuner from './shelf/piano-tuner';
 import platters from './shelf/platters';
@@ -146,7 +147,7 @@ export const SHELF: Record<string, string> = {
   'it-support': itSupport, jewelry, 'judaica-books': judaicaBooks, 'junk-dumpsters': junkDumpsters, 'landscaping-snow': landscapingSnow, lighting,
   locksmith, 'medical-billing': medicalBilling, moving, 'music-lessons': musicLessons, music, 'office-cleaning': officeCleaning,
   'office-coffee': officeCoffee, painting, 'paper-goods': paperGoods, 'party-rental': partyRental, paving, 'payroll-company': payrollCompany,
-  permits, 'pest-control': pestControl, 'phone-computer-repair': phoneComputerRepair, photographer, 'piano-tuner': pianoTuner, pools,
+  permits, 'pest-control': pestControl, 'phone-computer-repair': phoneComputerRepair, 'phone-store': phoneStore, photographer, 'piano-tuner': pianoTuner, pools,
   'print-shop': printShop, recruiting, roofing, 'school-buses': schoolBuses, 'self-storage': selfStorage, 'sewing-machines': sewingMachines,
   'shipping-abroad': shippingAbroad, 'shoe-repair': shoeRepair, signs, sofer, solar, sprinklers,
   'swim-lessons': swimLessons, tailor, 'tool-rental': toolRental, towing, toys, 'translator-notary': translatorNotary,

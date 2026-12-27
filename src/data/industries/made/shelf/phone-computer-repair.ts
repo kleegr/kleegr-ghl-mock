@@ -108,5 +108,5 @@ FIRM: School | Tablets and laptops, by the box
 NEWS: Before you buy a new one | Hi {first}, is your phone slow, or empty by noon? Mostly it's the battery. $69, half an hour, and it's like last year.
 NEWS: Everybody's away | Hi {first}, going away? Bring the cracked one now, before it's the only camera you have. One hour, $129.
 CAREFUL: Kleegr doesn't look into anybody's phone or computer and can't say what's broken. It keeps whose it is, in which bag it lies, and who heard that it's ready.
-HEARS: phone repair, computer repair, fix phones, fix computers, cell phone repair, cell phones, cracked screens, laptops | phones, computers, tablets, screens
+HEARS: phone repair, computer repair, fix phones, fix computers, cell phone repair, fix cell phones, repair phones, cracked screens | phones, computers, tablets, screens
 `;
