@@ -7,6 +7,7 @@ import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { SumUp } from '@/components/shell/icons';
 import { useGo } from '@/components/shell/useGo';
+import { SumCard } from '@/modules/ai/SumCard';
 import { RailPanel, type RailKey } from '@/components/contact/ContactRail';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { cx, fullName, moneyCents } from '@/utils';
@@ -56,7 +57,6 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
     s.pushToast({ title: 'Opportunity updated', variant: 'success' });
     onClose();
   };
-  const line = deal && contact && `${fullName(contact)} asked about ${deal.name.replace(new RegExp(`^${fullName(contact)}[,\\s-]*`), '') || 'this'}. It stands at ${s.pipelines.find((p) => p.id === deal.pipelineId)?.stages.find((x) => x.id === deal.stageId)?.name}, for ${moneyCents(deal.monetaryValue)}, since ${dayYear(stepSince(deal))}. ${deal.status === 'won' ? 'It is won.' : deal.status === 'lost' ? 'It is lost.' : deal.nextFollowUpAt ? `Next step on ${dayYear(deal.nextFollowUpAt)}.` : 'No next step is set yet.'}`;
   const pick = (value: string, options: [string, string][], onPick: (v: string) => void, label: string, empty?: string) => (
     <Pick label={label} value={value} options={options} onPick={onPick} empty={empty} />
   );
@@ -68,7 +68,7 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
   return (
     <Window
       title={deal ? `Edit "${deal.name}"` : 'Add new opportunity'} line={deal ? 'Add and edit opportunity details, tasks, notes and appointments.' : 'Create new opportunity by filling in details and selecting a contact'} tour={deal ? 'opportunities.detail' : 'opportunities.create'} onClose={onClose}
-      side={deal && <span className="mt-3 flex flex-wrap justify-end gap-2">{deal.status === 'open' && <button data-tour="opportunities.markUrgent" aria-pressed={urgent} onClick={() => s.markUrgent([deal.id], !urgent)} className={cx('flex h-7 items-center gap-1.5 rounded border px-2.5 text-13 font-medium', urgent ? 'border-bad bg-bad text-white' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Flame size={14} className={urgent ? '' : 'text-bad'} />{urgent ? 'Urgent' : 'Mark as urgent'}</button>}<button onClick={() => setSum(!sum)} className="flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button></span>}
+      side={deal && <span className="mt-3 flex flex-wrap justify-end gap-2">{deal.status === 'open' && <button data-tour="opportunities.markUrgent" aria-pressed={urgent} onClick={() => s.markUrgent([deal.id], !urgent)} className={cx('flex h-7 items-center gap-1.5 rounded border px-2.5 text-13 font-medium', urgent ? 'border-bad bg-bad text-white' : 'border-line-strong bg-surface text-ink-strong hover:bg-surface-sunken')}><Flame size={14} className={urgent ? '' : 'text-bad'} />{urgent ? 'Urgent' : 'Mark as urgent'}</button>}<button data-tour="opportunities.summarize" aria-pressed={sum} onClick={() => setSum(!sum)} className="flex h-7 items-center gap-2 rounded border border-ai-line bg-ai-soft px-2.5 text-13 font-medium text-ai"><SumUp size={14} />Summarize</button></span>}
       footer={<>
         {deal && <p className="hidden min-w-0 flex-1 pl-2 text-xs leading-[17px] text-ink-gray sm:block">Created by: <span className="text-brand-link">{deal.createdBy === 'By itself' ? 'Automation' : deal.createdBy}</span><br />Created on: {dayYear(deal.createdAt)}, {clock(deal.createdAt)} (EST)<br /><span className="flex items-center gap-1">Audit log: <button type="button" title="Copy" onClick={() => { void navigator.clipboard?.writeText(deal.id).catch(() => undefined); s.pushToast({ title: 'Copied', variant: 'success' }); }} className="flex items-center gap-1 text-brand-link">{deal.id.replace(/[^a-zA-Z0-9]/g, '').slice(-14)}<Copy size={12} /></button></span></p>}
         <span className="ml-auto flex gap-2">
@@ -78,7 +78,7 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
         </span>
       </>}
     >
-      {sum && line && <p className="mx-4 mt-3 rounded-lg border border-ai-line bg-ai-soft/60 p-3 text-sm text-ink">{line}</p>}
+      {sum && deal && contact && <SumCard contact={contact} deal={deal} title="Opportunity summary" className="mx-4 mt-3 max-h-[46%] shrink-0 overflow-y-auto" onClose={() => setSum(false)} />}
       <div className="flex min-h-0 flex-1 flex-col px-4 sm:flex-[0_1_626px] sm:flex-row">
         <nav aria-label="Parts of this opportunity" className="no-bar flex shrink-0 gap-1 overflow-x-auto py-3 sm:w-[212px] sm:flex-col sm:gap-0 sm:border-r sm:border-line sm:pr-5">
           {(deal ? PARTS : PARTS.slice(0, 1)).map(([k, label]) => <button key={k} onClick={() => setPart(k)} aria-current={part === k} className={cx('h-8 shrink-0 truncate rounded px-2 text-left text-xs', part === k ? 'bg-[#eff6ff] font-bold text-[#1e40af]' : 'text-ink-gray hover:bg-surface-sunken')}>{label}</button>)}
