@@ -13,7 +13,7 @@ import type { ID, OwnList } from '@/types';
 import type { Notes } from '../index';
 import { lessOf, menuOf } from './less';
 import { runsOut } from './make';
-import { and, called, doesOf, end, ideaOf, low, RULES, sentence, spell, up } from './words';
+import { and, called, doesOf, end, ideaOf, low, RULES, sentence, spell, up, shortOf } from './words';
 
 export type Kind = Usual | 'inbox';
 /** An order of the assistant's that makes something, and how one sees that it's there. */ export interface Make { run: string; args: Record<string, unknown>; kind: 'object' | 'automation' | 'pipeline'; name: string; /** For a board: "what | how much", one for each card. */ cards?: string[] }
@@ -38,7 +38,7 @@ const kindOf = (p: SizedPart): Kind => (p.kind === 'people' ? 'sees' : p.kind ==
 function big(n: Notes): Choice[] { return partsNow().map((p) => choice({ kind: kindOf(p), name: p.name, words: p.words, page: p.page, from: p.from, say: /every store, every department/i.test(p.say) && !may('wholesale', n) ? p.say.replace(/,? and who owes you/i, ', and what came back').replace(/department, and/, 'department and') : p.say, hears: p.hears })); }
 function small(n: Notes): Choice[] {
   const x = nowIndustry(), p = n.size.people, f: Facts = { ...facts([], n.name), trade: x?.key ?? '', label: x?.label ?? '', name: n.name, team: p ? (p < 2 ? 'just me' : String(p)) : '', reach: [], hurts: [], asked: [], size: undefined }, kinds: Usual[] = ['pipeline', 'object', 'automation', 'agent', 'bill', 'calendar', 'form'], had = new Map<Usual, Part>(); for (const place of ['', 'night', 'owe', 'day', 'paper']) for (const q of plan({ ...f, hurts: place ? [{ place, words: 'x' }] : [] })) if (!had.has(q.kind)) had.set(q.kind, q);
-  const with_ = (c: Choice, say: string): Choice => ({ ...c, say, idea: ideaOf({ ...c, say }) }); return kinds.flatMap((k) => { const q = had.get(k); if (!q) return []; const c = choice(q); return [k === 'object' ? { ...with_(c, fieldsOf(S().lists.find((l) => l.id === q.from))), idea: { name: c.name, why: 'All of them on one page, and nobody has to look.' } } : k === 'pipeline' ? with_(c, 'Every one is a card. One look, and you know where each one stands.') : k === 'automation' && q.from ? ruleOf({ id: q.from, name: q.name }) : c]; });
+  const with_ = (c: Choice, say: string): Choice => ({ ...c, say, idea: ideaOf({ ...c, say }) }); return kinds.flatMap((k) => { const q = had.get(k); if (!q) return []; const c = choice(q); return [k === 'object' ? { ...with_(c, fieldsOf(S().lists.find((l) => l.id === q.from))), idea: { name: c.name, why: shortOf(c.name) ?? 'All of them on one page, and nobody has to look.' } } : k === 'pipeline' ? with_(c, 'Every one is a card. One look, and you know where each one stands.') : k === 'automation' && q.from ? ruleOf({ id: q.from, name: q.name }) : c]; });
 }
 
 // ── which piece answers what he said ──
@@ -63,12 +63,13 @@ const HELPS: { hurt: RegExp; by: (c: Choice) => number }[] = [
   { hurt: /\breviews?\b|\bgoogle\b|\bstars?\b/i, by: (c) => (c.kind === 'automation' && /review|good word|google/i.test(c.name) ? 7 : 0) },
 ];
 const DULL = new Set('the and for you your with what who when where how that this they them their have has had was are not never always every each one all day out our his her him she from into over than then there here about people somebody nobody everybody know knows thing things get gets got does did don isn can could would should too much many more just like only come comes came goes want wants need needs call calls time week year say said yes missing miss missed'.split(' '));
-const stems = (t: string): string[] => [...new Set((t.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((w) => !DULL.has(w)).map((w) => (w.length < 5 ? w.replace(/(?<=[a-z]{2}[^s])s$/, '') : w.replace(/ies$/, 'y').replace(/(?:ing|ed|es|s)$/, ''))))];
+export const stems = (t: string): string[] => [...new Set((t.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter((w) => !DULL.has(w)).map((w) => (w.length < 5 ? w.replace(/(?<=[a-z]{2}[^s])s$/, '') : w.replace(/ies$/, 'y').replace(/(?:ing|ed|es|s)$/, ''))))];
 /** How well this piece answers that sentence of his. Three is an answer. */
 export function answers(hurt: string, c: Choice): number { const w = stems(hurt), name = stems(c.name), rest = stems(`${c.say} ${c.words.join(' ')}`), help = Math.max(0, ...HELPS.filter((h) => h.hurt.test(hurt)).map((h) => h.by(c))); return help + (c.hears?.test(hurt) ? 2 : 0) + w.reduce((a, x) => a + (name.includes(x) ? 3 : rest.includes(x) ? 1 : 0), 0); }
 
 /** Said yes or no in his own words: "no calendar", "I don't need the bills". */
 const WORDS: Partial<Record<Kind, RegExp>> = { calendar: /calendar|appointment|schedul|booking/i, bill: /\bbills?\b|invoic|payments?\b/i, agent: /phone|robot|answer(?:s|ing)? (?:the )?calls/i, form: /\bforms?\b/i, sees: /who sees|permission|rights/i, report: /report|numbers|dashboard/i, inbox: /inbox|messages/i };
+export const fitsWord = (c: Choice, w: string): boolean => WORDS[c.kind]?.test(w) ?? false;
 export const meant = (c: Choice, w: string): boolean => w === c.id || (WORDS[c.kind]?.test(w) ?? false) || (w.length > 3 && (w.toLowerCase().includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(w.toLowerCase()) || c.idea.name.toLowerCase() === w.toLowerCase()));
 
 /** Everything he could get: the inbox, what a business like his has, whoever answers the phone, the bills, all his rules. */
