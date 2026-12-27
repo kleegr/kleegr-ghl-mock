@@ -4,6 +4,7 @@
  * SWEEP=1/4 … 4/4 also presses every single button of every page and window. LOUD=1 tells what it is doing.
  */
 import { build } from 'esbuild';
+globalThis.kleegrNoTalk = true; // the pages alone, without the talk
 import { mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
