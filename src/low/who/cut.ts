@@ -3,7 +3,9 @@ export interface Cut { /** The colour behind him. */ key?: string; /** How much 
 const V = 'attribute vec2 p; varying vec2 u; uniform vec4 part; void main(){ vec2 q=p*.5+.5; u=vec2(part.x+q.x*part.z, part.y+(1.-q.y)*part.w); gl_Position=vec4(p,0.,1.); }';
 const FR = `precision mediump float; varying vec2 u; uniform sampler2D t; uniform vec3 key; uniform float near;
 vec2 cc(vec3 c){ return vec2(-.169*c.r-.331*c.g+.5*c.b, .5*c.r-.419*c.g-.081*c.b); }
-void main(){ vec3 c=texture2D(t,u).rgb; float d=distance(cc(c),cc(key)), a=smoothstep(near*.55,near,d); float m=max(c.r,c.b); if(key.g>key.r&&key.g>key.b) c.g=min(c.g,mix(m,c.g,smoothstep(near,near*2.2,d))); gl_FragColor=vec4(c*a,a); }`;
+void main(){ vec3 c=texture2D(t,u).rgb; float d=distance(cc(c),cc(key)), a=smoothstep(near*.7,near*1.2,d);
+  if(key.g>key.r&&key.g>key.b){ /* the green that shines on his edges goes, his own small green lights stay: they're bright, and far from the green behind him */ float m=max(c.r,c.b), l=dot(c,vec3(.299,.587,.114)); c.g=min(c.g,m+max(0.,c.g-m)*smoothstep(near*1.1,near*1.9,d)*smoothstep(.34,.6,l)); }
+  gl_FragColor=vec4(c*a,a); }`;
 /** Takes the colour out of every new picture of `v` and draws the rest on `c`. Gives back how to stop. */
 export function cutOut(v: HTMLVideoElement, c: HTMLCanvasElement, f: Cut, first: () => void): () => void {
   const g = c.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); if (!g) return () => undefined;
