@@ -203,7 +203,12 @@ export const SHOWS: Show[] = [
 ];
 /** Which one answers his words: the one with the most of them. "How do I email all my customers" is the email, not the text. */
 export function fits(words: string): Show | undefined {
-  const w = words.replace(/[’`]/g, '\'').toLowerCase(); let best: Show | undefined, n = 0;
+  const w = words.replace(/[’`]/g, '\'').toLowerCase(), named = SHOWS.find((s) => s.title.toLowerCase() === w.replace(/[^\w ]+$/, '').trim()); if (named) return named; let best: Show | undefined, n = 0;
   for (const s of SHOWS) { const m = w.match(s.asks); if (!m) continue; const k = m[0].split(/\s+/).length + (s.title.toLowerCase().split(' ').filter((x) => x.length > 3 && w.includes(x)).length) * 2; if (k > n) { n = k; best = s; } } return best;
 }
+/** What he may want to see next, by its name: what visitors ask most first, nothing he saw already. */
+const FIRST = ['broadcast', 'invoice', 'appointment', 'review', 'phone-ai', 'owes', 'workflow', 'sign', 'missed', 'status', 'summary', 'deal'], saw = { who: undefined as unknown, keys: new Set<string>() };
+const his = () => { if (saw.who !== S().visitor) { saw.who = S().visitor; saw.keys.clear(); } return saw.keys; };
+export const seen = (key: string) => { his().add(key); };
+export const more = (n = 3): string[] => FIRST.filter((k) => !his().has(k)).slice(0, n).map((k) => byKey(k)!.title);
 export const byKey = (key: string) => SHOWS.find((s) => s.key === key);
