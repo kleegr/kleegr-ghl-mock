@@ -20,6 +20,7 @@ export function cleanNotes(v: unknown, said: string): Read {
   const s = (o.size ?? {}) as Record<string, unknown>, size: Notes['size'] = {}; for (const k of ['people', 'jobs', 'places'] as const) { const n = num(s[k]); if (n && spelled(n)) size[k] = n; } if (Object.keys(size).length) out.size = size;
   const people = (Array.isArray(o.people) ? o.people : []).map((p) => { const x = (p ?? {}) as Record<string, unknown>, many = num(x.many), nm = str(x.name, 40); return { role: str(x.role, 40), ...(nm && all(nm) ? { name: nm } : {}), ...(many && many > 1 ? { many } : {}) }; }).filter((p) => p.role).slice(0, 8); if (people.length) out.people = people;
   for (const k of ['today', 'hurts', 'yes', 'no', 'steps', 'waits', 'keeps', 'tried', 'asked'] as const) { const l = list(o[k]).filter(has); if (l.length) out[k] = l; }
+  const runs = str(o.runs, 40); if (runs && has(runs)) out.runs = runs;
   return out;
 }
 const many = (trade: string) => manyOf(trade, true);
@@ -35,7 +36,7 @@ export function noted(words: string, trade = '', team = '', log: (what: string, 
 }
 async function reads(log: (what: string, d?: unknown) => void): Promise<void> {
   stop?.abort(); const my = (stop = new AbortController()), n = visitor.get().notes, said = n.said.filter((x) => x.who === 'he').map((x) => x.text).join(' ');
-  const r = await deep('notes', { known: { does: n.does, name: n.name, size: n.size, people: n.people, today: n.today, hurts: n.hurts, yes: n.yes, no: n.no }, talk: n.said.slice(-8) }, my.signal).catch(() => undefined); if (my.signal.aborted || !r) return;
+  const r = await deep('notes', { known: { does: n.does, name: n.name, size: n.size, people: n.people, today: n.today, hurts: n.hurts, yes: n.yes, no: n.no, steps: n.steps, waits: n.waits, keeps: n.keeps, tried: n.tried, runs: n.runs, asked: n.asked }, talk: n.said.slice(-8) }, my.signal).catch(() => undefined); if (my.signal.aborted || !r) return;
   const x = cleanNotes(r, said); if (!Object.keys(x).length) return; log('notes', x); visitor.note(x);
 }
 /** Somebody new. */ export const forgets = (): void => { last = ''; notTeam = ''; stop?.abort(); clearTimeout(timer); };
