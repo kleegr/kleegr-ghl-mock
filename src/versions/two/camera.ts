@@ -60,7 +60,7 @@ function look(): void {
   const b = focus ? of(focus) : up?.all && up.now ? (up.all.w < B.w * 0.62 && up.all.h < B.h * 0.4 ? up.all : up.now) : null, clear = focus ? b : up?.all ?? null;
   if (!b) { // nothing on it is meant yet: the page stands behind the veil, without its menu, and the words on top say what it is
     const how = SKETCH[root().getAttribute('data-bw') ?? ''], sk = shows && how ? union([...document.querySelectorAll(`[data-shell] :is(${how})`)].map(of)) : null, c = sk ? glass(part(sk), 10 * k) : null;
-    veil(!act ? 'off' : c && c.y < foot && c.y + c.h > top ? c : 'plain'); if (t - began > WHOLE && cam !== 'main' && t - at > STAYS) { cam = 'main'; if (M) go(near, M.x + M.w / 2, top); } return;
+    veil(!act ? 'off' : c && c.y < foot && c.y + c.h > top ? c : 'soft'); if (t - began > WHOLE && cam !== 'main' && t - at > STAYS) { cam = 'main'; if (M) go(near, M.x + M.w / 2, top); } return;
   }
   // a high column or a long list: its upper end is what one reads
   const f = part(b), menu = M && f.x + f.w / 2 < M.x, win = !!focus && !!focus.closest('[role=dialog]'), /* a window as high as the page: it goes along with what's marked in it */ tall = win && f.h > 0.62, m = tall ? of(mark && focus!.contains(mark) ? mark : focus!) : null, mp = m && m.h < B.h * 0.5 ? part(m) : null, high = tall ? 1 : win ? f.h * H : Math.min(f.h * H, see * 0.42), Z = menu ? 1 : Math.max(win ? 1 : near, Math.min(SYS.phone ? CLOSE_PHONE : CLOSE, 0.9 / f.w, (see * (win ? 0.94 : 0.72)) / high)), g = glass(f), key = focus ? `f${seen} ${Math.round(f.w * 50)} ${Math.round(f.h * 50)}` : `b${was}${up?.n}`;
