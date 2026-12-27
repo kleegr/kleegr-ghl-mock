@@ -104,3 +104,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-in, .animate-pop, .animate-side, .animate-column, .animate-row-in, .animate-row-out, .animate-new { animation: none; }
 }
+
+/* how a piece of a website comes in (the page builder, Animations) */
+@keyframes bit-fade { from { opacity: 0; } }
+@keyframes bit-up { from { opacity: 0; transform: translateY(28px); } }
+@keyframes bit-side { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes bit-grow { from { opacity: 0; transform: scale(.86); } }
+.bit-fade { animation: bit-fade .7s ease-out; }
+.bit-up { animation: bit-up .6s ease-out; }
+.bit-side { animation: bit-side .6s ease-out; }
+.bit-grow { animation: bit-grow .5s ease-out; }

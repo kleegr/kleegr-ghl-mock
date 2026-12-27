@@ -49,7 +49,7 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
     if (contact && reach.phone !== phoneWords(contact.phone)) s.updateContact(contact.id, { phone: reach.phone });
     const rest = { name: f.name.trim(), contactId: f.contactId, monetaryValue: value, ownerId: f.ownerId, followers: f.followers, businessName: f.businessName.trim() || undefined, source: f.source.trim() || undefined, tags: f.tags };
     const noon = f.close ? new Date(at(+new Date(`${f.close}T12:00`), 720)).toISOString() : '';
-    if (!deal) { const o = s.addOpportunity({ ...rest, pipelineId: pipeline.id, stageId: f.stageId, status: f.status }); if (noon) s.updateOpportunity(o.id, { closeAt: noon }); onClose(); return; }
+    if (!deal) { const o = s.addOpportunity({ ...rest, pipelineId: pipeline.id, stageId: f.stageId, status: f.status }); if (noon && !s.opportunities.some((x) => x.id === o.id)) s.updateOpportunity(o.id, { closeAt: noon }); onClose(); return; }
     // The stage decides the status by itself; a status that was picked by hand goes last.
     const stage = f.stageId !== deal.stageId, status = f.status !== deal.status;
     s.updateOpportunity(deal.id, { ...rest, ...(f.close !== (deal.status === 'open' && closeOf(deal) ? dayKey(closeOf(deal)!) : '') ? closeOn(deal, noon) : {}), customFields: { ...deal.customFields, ...(f.more.length && { contacts: f.more.join(',') }) } });

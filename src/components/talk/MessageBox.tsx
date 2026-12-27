@@ -49,7 +49,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   useEffect(() => { setChannel(first); }, [contact.id, first]);
   useEffect(() => { if (open) field.current?.focus(); }, [open, note, channel]);
   useEffect(() => {
-    const answer = (e: Event) => { const d = (e as CustomEvent<{ channel?: Channel; subject?: string; replyTo?: string }>).detail; setOpen(true); setNote(false); if (d?.channel) setChannel(d.channel); setTo(d?.replyTo ?? null); if (d?.subject) setSubject(/^re:/i.test(d.subject) ? d.subject : `Re: ${d.subject}`); };
+    const answer = (e: Event) => { const d = (e as CustomEvent<{ channel?: Channel; subject?: string; /** A new one, no answer. */ fresh?: boolean; replyTo?: string }>).detail; setOpen(true); setNote(false); if (d?.channel) setChannel(d.channel); setTo(d?.replyTo ?? null); if (d?.subject) setSubject(d.fresh ? d.subject : /^re:/i.test(d.subject) ? d.subject : `Re: ${d.subject}`); };
     window.addEventListener('talk-answer', answer);
     return () => window.removeEventListener('talk-answer', answer);
   }, []);
@@ -154,7 +154,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
             {answers && channel === 'whatsapp' && !note && <p className="mx-3 mt-2 flex items-center gap-2 rounded border-l-4 border-[#1faf55] bg-surface-sunken px-2 py-1 text-13 text-ink-muted"><span className="min-w-0 flex-1 truncate"><span className="block text-xs font-medium text-[#1a8f47]">{answers.direction === 'outbound' ? 'You' : answers.from ?? contact.firstName}</span>{answers.body}</span><button onClick={() => setTo(null)} aria-label="Don't quote it"><X size={14} /></button></p>}
             {rec !== null && <p className="mx-3 mt-2 flex items-center gap-3 rounded bg-bad-soft px-3 py-2 text-sm text-bad"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-bad" />Recording {Math.floor(rec / 60)}:{String(rec % 60).padStart(2, '0')}<button onClick={() => setRec(null)} className="ml-auto text-13 font-medium text-ink-muted">Cancel</button><button onClick={sendVoice} className="rounded bg-brand px-3 py-1 text-13 font-semibold text-white">Send</button></p>}
             <textarea
-              ref={field} value={text} onChange={(e) => setText(e.target.value)} aria-label="Message"
+              ref={field} data-tour="conversations.words" value={text} onChange={(e) => setText(e.target.value)} aria-label="Message"
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !email) { e.preventDefault(); send(); } }}
               placeholder={note ? '@ to tag users, Internal comment - visible only to your team.' : 'Type a message'}
               className={cx('block w-full resize-none bg-transparent px-3 py-2.5 text-15 leading-6 text-ink outline-none placeholder:text-ink-gray', big ? 'h-[300px]' : 'h-[124px]')}
