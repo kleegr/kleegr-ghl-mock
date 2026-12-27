@@ -15,6 +15,7 @@ import { spoken } from '@/store/base';
 import { Sane } from '@/store/sane';
 import { useStore } from '@/store/useStore';
 import { BIG, bigKind, EXTRA, firmWay, isBig, isLittle } from './big';
+import { forFamilies, jobWay } from './job';
 import { anyWay, LITTLE, WAYS, type Way } from './ways';
 
 const S = useStore.getState;
@@ -25,7 +26,7 @@ export function quietly<T>(f: () => T): T { const { emit, pushToast, ticketHears
 /** Who comes to him: a big one gets a big one's customer (big.ts). */
 export const wayOf = (knows: Record<string, string> = {}): Way => {
   const s = S(), key = s.plan.kit ?? '', l = s.products.filter((x) => x.price > 0), p = l.find((x) => x.kind === 'service' && x.price >= 100) ?? l.find((x) => x.price >= 100) ?? l[0] ?? s.products[0];
-  if (isBig(knows)) { if (BIG[key]) return BIG[key]; const kind = bigKind(), g = kind === 'firms' ? p : l.find((x) => !EXTRA.test(x.name)) ?? p; return firmWay(kind, g?.name ?? s.plan.work?.one ?? 'An order', g?.price ?? 0); }
+  if (isBig(knows)) { if (BIG[key]) return BIG[key]; } if (isBig(knows) && !forFamilies(key)) { const kind = bigKind(), job = kind === 'firms' ? jobWay(key, s.pipelines.map((b) => b.name)) : undefined; if (job) return job; const g = kind === 'firms' ? p : l.find((x) => !EXTRA.test(x.name)) ?? p; return firmWay(kind, g?.name ?? s.plan.work?.one ?? 'An order', g?.price ?? 0); }
   const w = (isLittle(knows) && LITTLE[key]) || WAYS[key]; if (w) return w; return anyWay(p?.name ?? s.plan.work?.one ?? 'An appointment', p?.price ?? 0, s.plan.asks);
 };
 
@@ -69,12 +70,14 @@ export const saysYes = (k: Kept) => { types(k, false); once(k, 'yes', () => { S(
 /** What the AI wrote on their page: what they have, and a note. */
 export const knows = (k: Kept) => once(k, 'about', () => { S().updateContact(k.id, { customFields: { ...k.way.about } }); S().addContactNote(k.id, k.way.note); });
 export function lands(k: Kept): ID { once(k, 'visit', () => { k.visit = S().addAppointment({ calendarId: k.calendar, contactId: k.id, title: k.way.day[1], startTime: new Date(k.at).toISOString(), endTime: new Date(k.at + k.way.day[2] * 6e4).toISOString() }).id; }); return k.visit ?? ''; }
-const stepId = (n: number): ID => { const l = S().pipelines[0]?.stages ?? [], i = n < 0 ? l.length + n : Math.min(n, l.length - 1); return l[i]?.id ?? ''; };
+/** His first board, or the one for the big ones. */
+export const boardOf = (k: Kept) => (k.way.board && S().pipelines.find((p) => p.name === k.way.board)) || S().pipelines[0];
+const stepId = (k: Kept, n: number): ID => { const l = boardOf(k)?.stages ?? [], i = n < 0 ? l.length + n : Math.min(n, l.length - 1); return l[i]?.id ?? ''; };
 export const worth = (k: Kept) => k.way.worth ?? k.way.sum.reduce((t, [, p, q = 1]) => t + p * q, 0);
-export function carded(k: Kept): ID { once(k, 'card', () => { const p = S().pipelines[0]; if (p) k.card = S().addOpportunity({ name: k.way.card, contactId: k.id, pipelineId: p.id, stageId: stepId(k.way.steps[0]), monetaryValue: worth(k), source: 'Phone' }).id; }); return k.card ?? ''; }
+export function carded(k: Kept): ID { once(k, 'card', () => { const p = boardOf(k); if (p) k.card = S().addOpportunity({ name: k.way.card, contactId: k.id, pipelineId: p.id, stageId: stepId(k, k.way.steps[0]), monetaryValue: worth(k), source: 'Phone' }).id; }); return k.card ?? ''; }
 /** Over the board, one step after the other. The last one waits until it's paid. */
 export const moves = (k: Kept): number[] => k.way.steps.slice(1, -1);
-export const moved = (k: Kept, n: number) => { const o = S().opportunities.find((x) => x.id === k.card); if (o && o.stageId !== stepId(n)) quietly(() => S().moveOpportunity(o.id, stepId(n))); };
+export const moved = (k: Kept, n: number) => { const o = S().opportunities.find((x) => x.id === k.card); if (o && o.stageId !== stepId(k, n)) quietly(() => S().moveOpportunity(o.id, stepId(k, n))); };
 export function billed(k: Kept): ID { once(k, 'bill', () => { k.bill = S().addInvoice({ contactId: k.id, name: k.way.sum[0][0], items: k.way.sum.map(([name, unitPrice, qty = 1]) => ({ name, unitPrice, qty })) }).id; }); return k.bill ?? ''; }
 export const sends = (k: Kept) => once(k, 'sent', () => S().sendInvoice(billed(k), { channel: 'sms' }));
 export const pays = (k: Kept) => { sends(k); once(k, 'paid', () => S().payInvoice(billed(k), 'card')); if (k.card) moved(k, k.way.steps[k.way.steps.length - 1]); };
