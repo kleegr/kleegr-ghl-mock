@@ -39,7 +39,7 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
   // The box that's new or at work comes into view.
   useEffect(() => {
     const b = eye && plan.boxes.find((x) => x.id === eye.id); if (!b) return; const { w, h } = size.current;
-    if (eye.mid) { const z = eye.mid; glide(() => ({ z, x: w / 2 - (b.x + W / 2) * z, y: h * 0.42 - (b.y + b.h / 2) * z }), true); return; }
+    if (eye.mid) { const z = Math.min(eye.mid, Math.max(0.8, h / 420)) /* a low glass: the box over it stays in sight */; glide(() => ({ z, x: w / 2 - (b.x + W / 2) * z, y: h * 0.42 - (b.y + b.h / 2) * z }), true); return; }
     glide((v) => { const l = v.x + b.x * v.z, t = v.y + b.y * v.z, inside = l > 30 && l + W * v.z < w - 30 && t > 40 && t + b.h * v.z < h - 110; return inside ? v : { ...v, x: w / 2 - (b.x + W / 2) * v.z, y: h * 0.45 - (b.y + b.h / 2) * v.z }; });
   }, [eye, plan, glide]);
 

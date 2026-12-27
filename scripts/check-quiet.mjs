@@ -41,6 +41,12 @@ const alone = (l) => l.rules.filter((r) => !/^He (?:pressed or wrote|typed|touch
 /** A finger: down, the page moves, up. */
 const press = async (t, name, to) => { t.touched(name, true); if (to) path = to; await wait(90); t.goesOn('pointerup'); };
 
+if (process.env.LIST) { // to read, no check: LIST=file.json with sentences, written one after the other without a voice: what came back, where it is, and which commands ran
+  globalThis.noDevice = true; const x = await start({ sounds: {}, ok_: false }), ran = [], run = x.t.work.run.bind(x.t.work); x.t.work.run = async (n, a, ...z) => { const o = await run(n, a, ...z); ran.push(`${o.ok ? '' : 'NOT '}${n} ${JSON.stringify(a)}`); return o; };
+  x.l.refuse = Array(999).fill('device'); him.press(); await until(() => /What do you do/.test(him.at.line));
+  for (const w of JSON.parse(await readFile(process.env.LIST, 'utf8'))) { ran.length = 0; const was = him.at.line, p = path; him.write(w); await until(() => him.at.line !== was && him.at.line, 7000); await wait(1200); console.log(`${w}\n      > ${him.at.line}${path !== p ? `   (${path})` : ''}${him.at.asks.length ? `   [${him.at.asks.map((a) => a.text).join('] [')}]` : ''}${ran.length ? `\n      ~ ${ran.join(' ; ').slice(0, 260)}` : ''}`); }
+  process.exit(0);
+}
 if (on(1)) { // his own try, five minutes, both hands full
   const list = JSON.parse(await readFile(new URL('./voice/his-try.json', import.meta.url), 'utf8')), x = await start({ sounds: {} }), { l, t } = x, n0 = m.useStore.getState().opportunities.length;
   l.wits = (w) => (/^\W*hello|hear me/i.test(w) ? { say: 'I hear you.' } : /what am i seeing/i.test(w) ? { say: `That's ${path}.` } : /work on the system|press buttons|doesn't work|maybe it did|by the show/i.test(w) ? { say: 'Sure, touch anything.' } : { hand: true });
@@ -105,5 +111,12 @@ if (on(9)) { // what it says is what changed (HIS-ASKS 30), and a "wait" before 
   ok('9 one card moved, and that is what it hears', told.length === 1 && !/will move|first two/i.test(told[0]) && new RegExp(who?.lastName ?? 'x').test(told[0]), told); told.length = 0;
   heads = [[/permits/i, 'TELL: The day it runs out has to be written in by somebody.\nDO: part.make {"kind":"list","name":"Permits","fields":"Permit; Runs out: date","rows":"Fence | Jan 12; Roof | Feb 2"}']]; await l.he('I need something for the permits, however it works best'); await until(() => told.length, 8000); await wait(1500); ok('9 a limit still comes along, behind what was made', told.length === 1 && /^[^[]*Permits/.test(told[0]) && /\[Only if .*written in by somebody/.test(told[0]), told); told.length = 0;
   heads = [[/ladder/i, 'TELL: I will move the ladder job.\nDO: deal.move {"which":"Zzyzx Nobody","step":"next"}'], [/./, 'NOTHING']]; await l.he('Can the ladder thing go one further please, whatever it is called'); await until(() => told.length, 9000); await wait(1500); ok('9 not there: it hears that nothing happened, no promise', told.length > 0 && !told.some((w) => /will move/i.test(w)), told);
+}
+if (on(10)) { // the button is always true (HIS-ASKS 28), and the internet goes away for a while (46)
+  const x = await start({ sounds: {} }), { l } = x, truth = []; const c = setInterval(() => { const on_ = /^(?:listens|hears|talks|thinks)$/.test(him.at.is); if (on_ !== l.on) truth.push([him.at.is, l.on]); }, 50);
+  him.press(); await wait(150); him.press(); await wait(150); him.press(); await until(() => l.on, 5000); await wait(2600); ok('10 pressed three times while it opens: it opens once, and listens', l.on && l.opens.length === 1, [l.on, l.opens.length]);
+  him.press(); await until(() => !l.on, 2000); await wait(400); ok('10 off is off', him.at.is === 'rest', him.at.is); const n = l.says.length; void l.he('Show me the calendar'); await wait(2500); ok('10 and it hears nothing then', path === '/' && l.says.length === n, path); him.press(); await until(() => l.on, 4000); await wait(500); l.wits = () => ({ say: 'Seven.' }); await l.he('How many customers are here?'); ok('10 on again: it answers the next sentence', await until(() => l.says.at(-1) === 'Seven.', 3000), l.says); clearInterval(c); ok('10 what stands on the button was never wrong for longer than a moment', truth.length < 12, truth.length);
+  const before = l.says.length; l.refuse = Array(30).fill('net'); l.on = false; l.ev.gone('net'); await until(() => him.at.why, 15_000); ok('10 no internet: one plain line, and nothing is said', !!him.at.note && him.at.note.split(/[.!?]\s/).length < 3 && l.says.length === before, him.at); if (show) console.log('       note', him.at.note, '|', him.at.why, him.at.is); path = '/contacts'; x.t.touched('Contacts', true); await wait(200); x.t.goesOn('pointerup'); await wait(1500); ok('10 his finger goes on working', path === '/contacts');
+  l.refuse = []; him.press(); ok('10 it\'s back: pressed, and it listens', await until(() => l.on, 6000), him.at); await wait(3000); ok('10 no hello again', l.says.length === before, l.says.slice(before));
 }
 console.log(`quiet: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

@@ -30,10 +30,20 @@ export function changes(before: Record<string, Rec[]>, s: Store): (Change | Whol
 /** Not his: a message that came in, a word the system wrote by itself, what was only looked at. */
 const LOOKED = new Set(['conversations', 'messages', 'runs', 'calls', 'notifications']);
 export const own = (l: (Change | Whole)[]) => l.filter((c) => ('whole' in c ? c.key !== 'aiUsage' : !LOOKED.has(c.key)));
+/** One press changes several lists (a customer goes, and his bills and jobs with him): the one he meant is the first of these. */
+const MEANT = ['contacts', 'companies', 'opportunities', 'jobs', 'visits', 'appointments', 'invoices', 'estimates', 'tasks', 'workflows', 'pages', 'funnels', 'forms', 'products', 'tickets', 'users', 'calendars', 'pipelines', 'lists'];
+const meant = (l: (Change | Whole)[]): Change | Whole => { const at = (c: Change | Whole) => ('whole' in c ? 200 : (MEANT.indexOf(c.key) < 0 ? 50 : MEANT.indexOf(c.key)) + (c.gone.length ? 0 : c.added.length ? 0 : 100)); return [...l].sort((a, b) => at(a) - at(b))[0]; };
+const called = (r?: Record<string, unknown>) => String(r?.name ?? r?.title ?? (r?.firstName !== undefined ? `${r.firstName} ${r.lastName}`.trim() : r?.number) ?? 'that one');
+/** What he did by hand, taken back: "Brian Foster is back". */
+export function wasBack(l: (Change | Whole)[], s: Store): string {
+  const c = meant(l); if ('whole' in c) return 'It\'s how it was'; const now = (s as unknown as Record<string, Rec[]>)[c.key] ?? [], few = (r: Rec[], one: string, many: string) => (r.length === 1 ? `${called(r[0] as Rec & Record<string, unknown>)} ${one}` : `${r.length} of them ${many}`);
+  if (c.gone.length) return few(c.gone.map((x) => x.rec), 'is back', 'are back'); if (c.added.length) return few(now.filter((x) => c.added.includes(x.id)), 'is out again', 'are out again');
+  const l_ = Object.values(c.now); return l_.length ? few(l_, 'is how it was', 'are how they were') : 'The order is how it was';
+}
 /** What he did by hand, in a few words: "Coleman, attic stands in Signed". */
 export function told(l: (Change | Whole)[], s: Store): string {
-  const c = l[0], key = c.key, all = 'whole' in c ? [] : [...Object.keys(c.now), ...c.added], rec = (id: string) => ((s as unknown as Record<string, Rec[]>)[key] ?? []).find((x) => x.id === id) as (Rec & Record<string, unknown>) | undefined;
-  const name = (r?: Record<string, unknown>) => String(r?.name ?? r?.title ?? (r?.firstName !== undefined ? `${r.firstName} ${r.lastName}`.trim() : r?.number) ?? 'that one');
+  const c = meant(l), key = c.key, all = 'whole' in c ? [] : [...Object.keys(c.now), ...c.added], rec = (id: string) => ((s as unknown as Record<string, Rec[]>)[key] ?? []).find((x) => x.id === id) as (Rec & Record<string, unknown>) | undefined;
+  const name = called;
   if ('whole' in c) return 'what you changed by hand'; const one = rec(all[0]), was = c.was[0] as (Rec & Record<string, unknown>) | undefined;
   if (key === 'opportunities' && one && was && one.stageId !== was.stageId) return `${name(one)} went to ${s.pipelines.flatMap((p) => p.stages).find((x) => x.id === one.stageId)?.name ?? 'another step'}`;
   if (!all.length && !c.gone.length) return 'the order you changed by hand';
