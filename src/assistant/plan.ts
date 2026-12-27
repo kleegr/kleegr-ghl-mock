@@ -20,13 +20,14 @@ export interface Facts { trade: string; label: string; name: string; /** "4", "j
 
 const N: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', fifteen: '15', twenty: '20', thirty: '30', forty: '40', fifty: '50' };
 const COUNT = `(\\d{1,4}|${Object.keys(N).join('|')})`, MEN = '(?:people|guys|men|workers|employees|agents|drivers|techs?|technicians|girls|women|ladies|teachers|nurses|doctors|lawyers|of us|in the office|on the road|brothers|partners)';
-const TEAM = [new RegExp(`\\b(?:we(?:'re| are)|there(?:'s| are)|i have|we have|i got|we got|got|with|about|around|maybe)\\s+(?:about |around |maybe |like |a team of )?${COUNT}\\b(?!\\s*(?:%|dollars|years|months|days|hours|minutes|stores|locations|trucks|houses|calls|customers))(?:\\s+(?:\\w+ )?${MEN})?`, 'i'), new RegExp(`\\b${COUNT}\\s+(?:\\w+ )?${MEN}\\b`, 'i'), new RegExp(`^\\W*(?:(?:yes|yeah|so|like|maybe|about)[, ]+)*${COUNT}[.!]?$`, 'i')];
+const NOT = '(?!\\s*(?:-|hundred|thousand|dozen|or|%|dollars|years|months|days|hours|minutes|stores|locations|trucks|houses|homes|doors|units|apartments|buildings|calls|customers|clients|jobs|cars|o\'clock|am\\b|pm\\b))', SOFT = '(?:about |around |maybe |like |almost |over |only |just )?';
+const TEAM = [new RegExp(`\\b(?:we(?:'re| are)|there(?:'s| are))\\s+${SOFT}(?:a team of )?${COUNT}\\b${NOT}`, 'i'), new RegExp(`\\b${COUNT}\\s+(?:\\w+ )?${MEN}\\b`, 'i'), new RegExp(`^\\W*(?:(?:yes|yeah|so|like|maybe|about)[, ]+)*${COUNT}[.!]?$`, 'i')];
 const ALONE = /\b(?:just|only) me\b|\bby myself\b|\bon my own\b|\bi'?m alone\b|\bi do (?:it all|everything) (?:myself|alone)\b|\bone man\b/i;
 const REACH: [string, RegExp][] = [['WhatsApp', /\bwhats ?app\b/i], ['calls', /\b(?:calls?|calling|phone|ring(?:s|ing)?)\b/i], ['texts', /\btexts?\b|\bsms\b/i], ['email', /\be-?mails?\b/i], ['walk in', /\bwalk[- ]?ins?\b|\bcome (?:in|into)\b|\bthe door\b/i], ['the website', /\bwebsite|online\b/i], ['Instagram or Facebook', /\binstagram|facebook\b/i]];
 /** An order or a question is no complaint: "show me who owes me" isn't his trouble. */
 const ASKS = /^\W*(?:(?:ok(?:ay)?|so|and|please|yes|yeah|now)[, ]+)*(?:show|open|let me|let's|go|can|could|does|do you|is there|what|how|which|where|who|text|send|call|put|add|make|book)\b|\?\s*$/i;
 const HURTS = /\b(?:nobody|no one|never|always|forgets?|forgot|miss(?:es|ed|ing)?|late|cancels?|lost|los(?:e|es|ing)|chas(?:e|ing)|headache|problem|trouble|mess|crazy|hard|worst|too (?:much|many|long)|does ?n[o']?t|do ?n[o']?t|can'?t|did ?n[o']?t|wait(?:s|ing)?|no idea|at night|all day|drives? me|nuts|hate|paper|by hand|myself|in my head|everywhere|spreadsheets?|excel|notebook|sticky)\b/i;
-const tidy = (t: string) => t.trim().replace(/\s+/g, ' ').replace(/^\W+/, '').replace(/^(?:(?:so|and|well|yeah|yes|listen|look|you know|the thing is|honestly|like)[, ]+)+/i, '').replace(/[\s.,;!]+$/, '');
+const tidy = (t: string) => t.trim().replace(/\s+/g, ' ').replace(/^\W+/, '').replace(/^(?:(?:so|and|well|yeah|yes|listen|look|you know(?: what)?|the thing is|honestly|like)[, ]+)+/i, '').replace(/[\s.,;!]+$/, '');
 
 export function facts(turns: Turn[], name = ''): Facts {
   const x = nowIndustry(), out: Facts = { trade: x?.key ?? '', label: x?.label ?? '', name, team: '', reach: [], hurts: [], asked: [] };
