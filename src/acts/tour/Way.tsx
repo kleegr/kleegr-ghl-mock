@@ -21,7 +21,7 @@ const unit = () => parseFloat(document.documentElement.style.getPropertyValue('-
 /** Only the light is there: the customer comes out of it, at its upper right. */
 function besideTheLight(): { x: number; y: number } { const b = document.querySelector<HTMLElement>('#kl-light .l6-ball'), k = unit(), x0 = parseFloat(document.documentElement.style.getPropertyValue('--fr-x')) || 0; if (!b) return { x: 760, y: 420 }; const r = real.rect(b), h = r.width / k / 2.2; return { x: (r.left + r.width / 2) / k - x0 + h * 1.02, y: (r.top + r.height / 2) / k - h * 0.86 }; }
 /** In units (1080 = the whole width): how high the line stands: in the free strip under everything one can press. No room for it (a tablet, a phone): 0, then only the signs fly. */
-function heightOf(): number { const h = document.documentElement, H = innerHeight / unit(); return h.classList.contains('kl-phone') || H < 1880 ? 0 : 1700 + (H - 1700) / 2 - 18; }
+function heightOf(): number { const h = document.documentElement, H = innerHeight / unit(); return h.classList.contains('kl-phone') || h.classList.contains('kl-wide') || H < 1880 ? 0 : 1700 + (H - 1700) / 2 - 18; }
 /** One thing on its way. It draws an arc, and where it lands a ring opens. */
 function Sign({ f, from }: { f: Flight; from: { x: number; y: number } }) {
   const chip = useRef<HTMLSpanElement>(null), ring = useRef<HTMLSpanElement>(null), [Icon, color] = LOOK[f.what];

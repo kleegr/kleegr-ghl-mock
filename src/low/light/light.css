@@ -20,7 +20,8 @@
 .l6-in:not([data-view=light],[data-wide]) .l6-ask{transform:none;min-width:0;max-width:var(--l6-w)}.l6-in:not([data-view=light],[data-wide]) .l6-ask:active{transform:translateY(4px)}.l6-in:not([data-view=light],[data-wide]) .l6-answers{left:var(--l6-ask-x);transform:none;justify-content:flex-start;max-width:var(--l6-w)}
 .l6-in:not([data-view=light],[data-wide]) .l6-sign{left:var(--l6-ask-x);transform:none}.l6-in:not([data-view=light],[data-wide]) .l6-talk{padding-left:.3em}.l6-in:not([data-view=light],[data-wide]) .l6-write{width:var(--l6-w)}
 /* a computer: a slim strip, the light at the left */
-.l6-in[data-wide]{left:calc((1080px - var(--fr-full))/2);right:calc((1080px - var(--fr-full))/2)}.l6-in[data-wide] .l6-ground{display:none}.l6-in[data-wide] .l6-ask{transform:none;min-width:0}.l6-in[data-wide] .l6-ask:active{transform:translateY(3px)}.l6-in[data-wide] .l6-sign{left:auto;right:40px;transform:none}.l6-in[data-wide] .l6-write{width:420px}.l6-in[data-wide] .l6-line{bottom:calc(100% + 14px);left:40px;transform:none;padding:.4em .8em;border-radius:24px;background:#fff;box-shadow:0 0 0 2px #d8ccf7,0 14px 30px -14px rgb(60 40 140/.5);animation:none}
+.l6-in[data-wide]{left:calc((1080px - var(--fr-full))/2);right:calc((1080px - var(--fr-full))/2);display:flex;align-items:center;gap:30px;padding:0 44px 0 236px}.l6-in[data-wide]>:not(.l6-ball){position:static!important;transform:none!important;animation-name:none!important}.l6-in[data-wide]>.l6-ball{transform:translateX(calc((var(--fr-full) - 1080px)/2))}
+.l6-low .l6-in[data-wide] .l6-line{flex:0 1 auto;max-width:900px;text-align:left;font-size:36px;line-height:1.2}.l6-low .l6-in[data-wide] .l6-ask{position:static;transform:none;min-width:0;height:76px;font-size:30px}.l6-in[data-wide] .l6-answers{height:80px}.l6-low .l6-in[data-wide] .l6-sign{margin-left:auto;height:72px;font-size:28px}.l6-low .l6-in[data-wide] .l6-write{width:460px}
 
 /* the page's own light (canvas/Light.tsx) comes on when the points are there, finer than without them */
 html.l6 .sy-light{--sy-line:2px;background:rgb(140 38 242/.045);box-shadow:0 0 0 var(--sy-line) rgb(140 38 242/.55),0 10px 34px -8px rgb(76 29 149/.45)}html.l6 .sy-light[data-on]{transition:opacity .22s .34s ease-out}html.l6.kl-phone .sy-light{--sy-line:4px}
@@ -29,5 +30,5 @@ html.l6.kl-frame.kl-frame body{transition:transform .72s cubic-bezier(.2,1.12,.3
 html.l6.kl-in.kl-frame.kl-frame body{transform:translate(calc(var(--l6-x) - var(--fr-k)*(var(--fr-bx,0px) + var(--fr-free))),calc(var(--l6-y) - var(--fr-k)*var(--fr-page-y))) scale(.02);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.6,0,.8,.3),opacity .4s .08s,visibility 0s .5s}
 @media (prefers-reduced-motion:reduce){.l6-low *{animation:none!important}}
 
-.l6-one{position:static!important}.l6-one>*{position:absolute}
+.l6-one{position:static!important}.l6-one>*{position:absolute}.l6-in[data-wide] .l6-one>*{position:static}
 html.l6.kl-frame #kl-ai{display:none!important}
