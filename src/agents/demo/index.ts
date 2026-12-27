@@ -9,7 +9,7 @@ import { extra } from './cases/extra';
 import { gift, missing, money, order, paper, repair, time } from './cases/kinds';
 import { askOf, way } from './cases/ways';
 import { listOf } from './his';
-import { withHis } from './said';
+import { reads, withHis } from './said';
 import { demoOf, type Case } from './show';
 
 /** Which case is his. */
@@ -30,6 +30,6 @@ export function pick(n: Notes): Case {
   if (/nonprofit/.test(w)) return gift(n);
   return way(n);
 }
-export const make = (n: Notes) => demoOf(withHis(pick(n), n));
+export const make = (his: Notes) => { const n = reads(his); return demoOf(withHis(pick(n), n)); };
 export const start = () => agent(async (n, signal) => { if (!signal.aborted) visitor.demo(make(n)); });
 export { Screens } from './Screens';
