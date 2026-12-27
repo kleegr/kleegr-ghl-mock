@@ -9,7 +9,7 @@ import { useStore } from '@/store/useStore';
 import { deedFor, DEEDS, type Shown } from './deeds';
 import { after } from './loose';
 
-interface Runs { run(name: string, args: Args, signal: AbortSignal): Promise<Result>; commands?: Map<string, Command> }
+interface Runs { run(name: string, args: Args, signal: AbortSignal): Promise<Result>; commands?: Map<string, Command>; busy?: boolean }
 const works = (): Runs | undefined => own ?? (globalThis as { klTalk?: { work?: Runs } }).klTalk?.work; let own: Runs | undefined;
 /** For the checks: there nobody talks. */
 export const deeds = { use(w: Runs) { own = w; }, /** What runs right now, or ran last. */ last: undefined as { id: string; over: boolean; did: string[]; no: string[] } | undefined, idle: Promise.resolve() as Promise<unknown> };
@@ -21,8 +21,10 @@ after.add((name, args) => { if (!mine.has(args) && name !== 'feature.show') turn
 const BETWEEN = 900;
 async function plays(x: Shown): Promise<void> {
   const my = ++turn, w = works(), who = useStore.getState().visitor, l = { id: x.id, over: false, did: [] as string[], no: [] as string[] }; deeds.last = l; if (!w) return;
+  // first the page he asked about stands there and the voice has its sentence, then it happens: begun together, the page was gone before it was seen, and the answer came five to fourteen seconds late
+  await wait(30); for (let k = 0; k < 60 && w.busy && my === turn; k++) await wait(40);
   for (const [i, o] of x.orders.entries()) {
-    await wait(i ? BETWEEN : 30); if (my !== turn || useStore.getState().visitor !== who) return;
+    if (i) await wait(BETWEEN); if (my !== turn || useStore.getState().visitor !== who) return;
     const args: Args = { ...o.args }; if (w.commands?.get(o.name)?.needs && 'sure?' in w.commands.get(o.name)!.needs! && !args.sure) args.sure = 'yes'; /* it's made up, and he asked to see it */ mine.add(args);
     let r = await w.run(o.name, args, new AbortController().signal).catch(() => undefined); if (r && !r.ok && r.yes && my === turn) { mine.add(r.yes.args); r = await w.run(r.yes.name, r.yes.args, new AbortController().signal).catch(() => undefined); }
     if (r?.ok) l.did.push(r.did); else { l.no.push(`${o.name}: ${r?.say ?? 'nothing'}`); break; }

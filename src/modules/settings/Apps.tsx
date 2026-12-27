@@ -16,7 +16,7 @@ import { nobodyKnows, programOf, PROGRAMS } from '@/data/industries/programs';
 
 interface App { id: string; name: string; line: string; sign: LucideIcon; color: string; /** Where its things stand in here. */ to: string; does: string; /** The names in the list of programs this card is for, when they're others than its own. */ is?: string[]; /** An AI app he already has: he asks there, the answer comes from here. */ ai?: AskedIn }
 /** Its own sentence out of the list. `keeps`: Kleegr has the same itself, and here he looks for his: what's true when he keeps it. */
-function say(name: string, keeps = false) { const x = PROGRAMS.find((p) => p.name === name)!; return keeps && x.keep ? x.keep : x.line; }
+function say(name: string, keeps = false) { const x = PROGRAMS.find((p) => p.name === name)!; return (keeps && x.keep ? x.keep : x.line).replace(/^Yes[.,] */, '').replace(/^./, (c) => c.toUpperCase()); }
 export const APPS: App[] = [
   { id: 'calendar', name: 'Google Calendar', line: 'A booking here shows up there, and what\'s busy there is taken here.', sign: CalendarDays, color: '#1a73e8', to: '/calendars', does: 'Keep both calendars in step' },
   { id: 'google', is: ['Gmail', 'Google Drive', 'Google reviews', 'Google Contacts'], name: 'Google', line: 'Gmail, Drive and Sheets, reviews of your business and your ads on Google.', sign: Search, color: '#34a853', to: '/reputation', does: 'Bring in the reviews' },
