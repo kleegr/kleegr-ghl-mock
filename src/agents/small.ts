@@ -20,5 +20,6 @@ export const small = {
   whole(on: boolean): void { if (!get().lines || get().whole === on) return; set({ whole: on }); again(); },
   gone(): void { if (!get().lines && !get().whole) return; set({ lines: null, whole: false, fresh: '' }); again(); },
 };
-useStore.subscribe((s, o) => { if (s.visitor !== o.visitor) small.gone(); });
+/** His business is known (visit.ts): another way of opening his Kleegr doesn't bring the big menu back. */ export const stays = { is: () => false };
+useStore.subscribe((s, o) => { if (s.visitor !== o.visitor && !stays.is()) small.gone(); });
 if (typeof window !== 'undefined') Object.assign(window, { klSmall: small });
