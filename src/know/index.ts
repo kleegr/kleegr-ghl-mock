@@ -11,7 +11,7 @@ export const ready: Promise<void> = import('./cards.json').then((m) => { it = fi
 
 /** What each of the seven words lets him promise. */
 const HAS: Record<Card['has'], string> = { yes: 'THERE TODAY', first: 'THERE, but something has to be done first (limits say what)', switch: 'THERE, our team switches it on for him', plan: 'THERE as an extra on some plans', soon: 'NOT FOR EVERYBODY YET, no date, the team here tells him', build: 'OUR TEAM BUILDS IT, he hears price and time before the start', no: "ISN'T THERE. Say no, then what's there instead" };
-export const line = (c: Card, how = true): string => [`${c.name}. ${HAS[c.has]}`, `say: ${c.say}`, `is: ${c.what}`, c.limits ? `limits: ${c.limits}` : '', how ? `how: ${c.how}` : '', how && c.at ? `page: ${c.at}` : '', how && c.show.length ? `shows it: ${c.show.join(' ; then ')}` : ''].filter(Boolean).join('\n  ');
+export const line = (c: Card, how = true): string => [`${c.name}. ${HAS[c.has]}`, `say: ${c.say}`, `is: ${c.what}`, c.limits ? `limits: ${c.limits}` : '', how ? `how: ${c.how}` : '', how && c.at ? `page: ${c.at}` : '', how && c.show.length ? `shows it, the names are only examples, take who and what stands here: ${c.show.join(' ; then ')}` : ''].filter(Boolean).join('\n  ');
 
 /** For the thinking part: the n cards nearest to his words, as plain lines. '' = nothing fits. */
 export const cards = (words: string, n = 5): string => { const one = it?.card(words.trim()); return one ? `- ${line(one)}` : (it?.find(words, n) ?? []).map((x) => `- ${line(x.c)}`).join('\n'); };
