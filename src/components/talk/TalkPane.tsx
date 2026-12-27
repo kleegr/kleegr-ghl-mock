@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, ChevronDown, EllipsisVertical, Mail, MailOpen, PhoneCall, Search, Settings, Star, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { useStore } from '@/store/useStore';
+import { SumCard } from '@/modules/ai/SumCard';
 import { ClockDots, SumUp, Talks } from '@/components/shell/icons';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
@@ -137,7 +138,7 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
             </span>
           </div>
           {find !== null && <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line bg-surface px-4"><Search size={16} className="text-ink-gray" /><input autoFocus value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search in this talk" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /><button onClick={() => setFind(null)} aria-label="Close search" className="text-ink-gray"><X size={16} /></button></label>}
-          {sum && <Summary contact={contact} onClose={() => setSum(false)} />}
+          {sum && <SumCard contact={contact} title="Conversation summary" className="mx-3.5 mt-3 max-h-[46%] shrink-0 overflow-y-auto" onClose={() => setSum(false)} />}
           <Thread contact={contact} some={only.length > 0} notes={!only.length || only.includes('comment')} messages={messages.filter((m) => showing(m, only, messages, kindOf(m, bots) === 'ai') && !hide.includes(kindOf(m, bots)))} newFrom={newFrom} find={find ?? undefined} typing={typing} does={does} />
           <MessageBox contact={contact} channel={talk?.channel ?? 'sms'} onSent={() => undefined} onNote={(b) => addContactNote(contact.id, b)} />
         </>
@@ -147,30 +148,6 @@ export function TalkPane({ contact, onBack, onDeleted, page, noName }: {
         <p className="text-sm text-ink-muted">All messages with {name} will be deleted. The contact stays.</p>
       </Modal>
     </section>
-  );
-}
-
-function Summary({ contact, onClose }: { contact: Contact; onClose: () => void }) {
-  const s = useStore();
-  const ids = new Set(s.conversations.filter((c) => c.contactId === contact.id).map((c) => c.id));
-  const said = s.messages.filter((m) => ids.has(m.conversationId) && !m.event && !m.draft).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
-  const last = [...said].reverse().find((m) => m.direction === 'inbound');
-  const deal = s.opportunities.find((o) => o.contactId === contact.id && o.status === 'open');
-  const next = s.appointments.filter((a) => a.contactId === contact.id && +new Date(a.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime))[0];
-  const owes = s.invoices.filter((i) => i.contactId === contact.id && (i.status === 'sent' || i.status === 'overdue')).reduce((n, i) => n + i.total, 0);
-  const waits = said.length > 0 && said[said.length - 1].direction === 'inbound';
-  const lines = [
-    last ? `Last wrote on ${dayYear(last.createdAt)}: "${last.body.length > 110 ? `${last.body.slice(0, 110)}...` : last.body}"` : `${contact.firstName} hasn't written yet.`,
-    deal && `Open deal: ${deal.name}, ${money(deal.monetaryValue)}.`,
-    next && `Next appointment: ${next.title}, ${dayYear(next.startTime)} at ${clock(next.startTime)}.`,
-    owes > 0 && `Still to pay: ${money(owes)}.`,
-    waits ? 'It\'s your turn to answer.' : 'Nothing waits for you here.',
-  ].filter(Boolean) as string[];
-  return (
-    <div className="animate-in mx-3.5 mt-3 shrink-0 rounded-lg border border-[#e9d7fe] bg-[#faf5ff] px-4 py-3">
-      <p className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-ai"><SumUp size={16} />Summary<button onClick={onClose} aria-label="Close the summary" className="ml-auto text-ink-gray hover:text-ink"><X size={15} /></button></p>
-      <ul className="space-y-1 text-sm text-ink-strong">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
-    </div>
   );
 }
 

@@ -8,6 +8,7 @@ import { Mic } from 'lucide-react';
 import { create } from 'zustand';
 import { begin, byPress, demo, say, Space, useBall, useSpace, useVoice } from '../shared';
 import { roomOf, useBody } from './body';
+import './film';
 import './who.css';
 
 export interface Ask { /** What stands on it, four words at most. */ text: string; /** What it's as if he had said. Without it: the text itself. */ says?: string; /** Or something the page does by itself. */ does?: () => void }
