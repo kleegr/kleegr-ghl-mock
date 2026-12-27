@@ -21,7 +21,7 @@ export const initials = (a: string, b?: string) =>
 
 export const fullName = (c: Pick<Contact, 'firstName' | 'lastName'>) => `${c.firstName} ${c.lastName}`;
 /** He called or wrote, and nobody knows his name yet. In the lists he stands as "New number", or "New visitor" on the website. */
-export const noName = (c?: Pick<Contact, 'firstName' | 'lastName'>): boolean => !c || (!c.lastName.trim() && /^(you|new|caller|new (caller|number|visitor|customer))?$/i.test(c.firstName.trim()));
+export const noName = (c?: Pick<Contact, 'firstName' | 'lastName'>): boolean => !c || (!c.lastName.trim() && /^(you|new|caller|new (caller|number|visitor|customer)|[\d\s()+*#.-]+)?$/i.test(c.firstName.trim())); /* he dialed it, and the card only has the number */
 /** "Hi David", or only "Hi" as long as nobody knows how he's called. */
 export const hiTo = (c?: Pick<Contact, 'firstName' | 'lastName'>): string => (noName(c) ? 'Hi' : `Hi ${c!.firstName || c!.lastName}`);
 /** A text to somebody without a name: "Hi New number, thanks" is "Hi, thanks". */
