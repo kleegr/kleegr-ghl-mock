@@ -40,11 +40,11 @@ export class LiveLine implements Line {
   constructor() { addEventListener('pagehide', () => { if (!this.on && !this.pc) return; this.send({ type: 'session.close' }); void Server.end(this.pass, this.used(), false, true); }); }
   private standsBy = false; private used() { return Math.max(this.seconds, this.since ? Math.ceil((performance.now() - this.since) / 1000) : 0); }
 
-  async open(before: { role: string; content: string }[], ev: LineEvents, as?: Role, led = false, how: { him?: boolean; sleeps?: boolean } = {}): Promise<string> {
+  async open(before: { role: string; content: string }[], ev: LineEvents, as?: Role, led = false, how: { him?: boolean; sleeps?: boolean; /** another ear than the microphone */ ear?: MediaStream } = {}): Promise<string> {
     if (this.shut) await this.shut; if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
-    const ear = await Ear.open(); if (!ear) return 'mic'; this.ear = ear;
+    const ear = how.ear ?? (await Ear.open()); if (!ear) return 'mic'; this.ear = ear; this.own = !!how.ear;
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
-    pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); Ear.mouth(out.srcObject as MediaStream); };
+    pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); if (!how.ear) Ear.mouth(out.srcObject as MediaStream); };
     this.ear.getAudioTracks().forEach((t) => pc.addTrack(t, this.ear!));
     const dc = (this.dc = pc.createDataChannel('oai-events')), gone = () => { if (this.on && this.pc === pc) this.lost('net'); }, started = new Promise<string>((ok) => { dc.onmessage = (e) => { try { this.take(JSON.parse(e.data as string) as Any, ok); } catch { /* not for us */ } }; });
     dc.onclose = () => { trace('state', 'channel closed'); gone(); }; pc.oniceconnectionstatechange = () => trace('state', `ice ${pc.iceConnectionState}`); pc.onconnectionstatechange = () => { trace('state', pc.connectionState); if (/failed|closed/.test(pc.connectionState)) gone(); else if (pc.connectionState === 'disconnected') setTimeout(() => { if (pc.connectionState !== 'connected') gone(); }, 3000); };
@@ -79,9 +79,10 @@ export class LiveLine implements Line {
   private listen(s: MediaStream) { try { this.ctx ||= new AudioContext(); const a = this.ctx.createAnalyser(); a.fftSize = 512; this.ctx.createMediaStreamSource(s).connect(a); this.meter = a; this.bits = new Uint8Array(a.fftSize); } catch { this.meter = null; } }
   level() { if (!this.meter) return 0; this.meter.getByteTimeDomainData(this.bits as Uint8Array<ArrayBuffer>); let m = 0; for (const x of this.bits) m = Math.max(m, Math.abs(x - 128)); return Math.min(1, m / 70); }
   sound() { return this.meter; }
+  /** What comes out of the line, as a stream. */ stream(): MediaStream | null { return (this.out?.srcObject as MediaStream | null) ?? null; } private own = false;
   private lost(why: string) { const ev = this.ev, was = this.on; this.drop(); void Server.end(this.pass, this.used(), why !== 'net'); if (was) ev?.gone(why); }
   /** Lets go of the microphone and everything else. */
-  private drop() { this.on = false; if (this.ear) { this.ear.getTracks().forEach((t) => t.stop()); this.ear = null; Ear.close(); } this.dc && (this.dc.onmessage = this.dc.onclose = null); this.pc?.close(); this.pc = null; this.dc = null; this.meter = null; if (this.out) this.out.srcObject = null; }
+  private drop() { this.on = false; if (this.ear) { this.ear.getTracks().forEach((t) => t.stop()); this.ear = null; if (!this.own) Ear.close(); } this.dc && (this.dc.onmessage = this.dc.onclose = null); this.pc?.close(); this.pc = null; this.dc = null; this.meter = null; if (this.out) this.out.srcObject = null; }
   /** Two askings close it once: the end of a talk is never sent for the next one. */
   close(): Promise<void> { if (this.shut) return this.shut; const p: Promise<void> = this.end().finally(() => { this.shut = null; closing.delete(p); }); closing.add(p); return (this.shut = p); }
   private async end() {
