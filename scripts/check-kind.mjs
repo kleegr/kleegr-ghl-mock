@@ -10,6 +10,8 @@ const L = [
   // nobody says when, and it's a wish all the same
   ['Two affairs on one night, warn me', 'w'], ['A bus is late, the parents of that bus should know', 'w'], ['The father did not pay two months, a letter, then I call him', 'w'], ['Third complaint about the same thing comes to me', 'w'], ['Third complaint about the same thing comes to me', 'w+'], ['After nine at night only floods wake me up', 'wp'], ['A client looks for a bookkeeper, everybody who fits should hear about it', 'w'],
   ['On WhatsApp, not a text', 'a+'], ['Three', 'a+'], ['Eight days', 'a+'], ['Over a million', 'a+'], ['No heat also, in the winter', 'a+'], ['Only before one', 'a+'], ['Five stores', '-+'], ['Sixty people', '-+'], ['One second', '-+'], ['Look, a nice building, I like it', '-'],
+  ['A sub does not get paid before I have his insurance', 'w'], ['A change order without a signature should never reach the bank', 'w'], ['Nobody gives a discount over ten percent without me', 'w'], ['I never go to work without coffee', '-'], ['We can not live without WhatsApp', '-'], ['He left without paying', '-'],
+  ['We have a system, nobody uses it', '-'], ['My cousin does not count', 'a+'], ['A couch is on order more than eight weeks, my buyer calls the factory', 'w'], ['The child is under two, the nurse calls the mother the next day', 'w'], ['The bank sends the papers, everybody on the file knows it the same minute', 'w'], ['The seller does not need it', 'a+'],
   // how he does it by hand
   ['I bill them once a month, all together', 'h'], ['My wife calls every customer one by one before a delivery', 'h'], ['Every Thursday night I sit and write the checks', 'h'],
   // rights

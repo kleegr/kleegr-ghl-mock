@@ -66,7 +66,8 @@ function smaller(x: Industry, o: ReturnType<typeof little>, people: number) {
 
 /** His Kleegr as big as he is. Nothing of the business before stays, only the name he gave. */
 export function openSized(t: Told): Sized | undefined {
-  const s = S(), size = sizeOf(t), now = nowIndustry(), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, { key, how } = keyOf(t, now), x = openIndustry(key, given, size, size === 'big' ? t.places : undefined, size === 'big' ? how : undefined); if (!x) return undefined;
+  const s = S(), size = sizeOf(t), now = nowIndustry(), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, { key, how } = keyOf(t, now), x = openIndustry(key, given, size, size === 'big' ? t.places : undefined, size === 'big' ? how : undefined);
+  if (!x) { if (!now) return undefined; useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); /* made out of his own words a minute ago: it stands there, and only what he said about it is new */ return { size, why: 'Every job gets a name on it and stands on one board, so nobody has to ask where it is.', left: 'Everything else is there the day you need it, and until then it\'s not in your way.', parts: partsNow([t.said, t.runs, t.sees].filter(Boolean).join('. ')), label: now.label }; }
   if (x.deep) { bossPage(); useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); }
   const small = size === 'small' ? little(x, t.people ?? 1) : undefined; if (small) smaller(x, small, t.people ?? 1);
   const why = x.deep ? x.deep.why(t) : small ? small.why : 'Every job gets a name on it and stands on one board, so nobody has to ask where it is.';

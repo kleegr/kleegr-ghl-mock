@@ -47,6 +47,7 @@ export interface Toast {
   title: string;
   description?: string;
   variant: 'default' | 'success' | 'info';
+  /** Somebody wrote, and he's on another page (channels/Notice.tsx). */ wrote?: { who: ID; on: 'instagram' | 'facebook'; words: string };
 }
 
 type Mode = 'demo' | 'tutorial';
@@ -290,7 +291,7 @@ export const useStore = create<StoreState>((write, get, api) => {
   pushToast: (t) => {
     const id = ++toastSeq;
     set((s) => ({ toasts: [...s.toasts, { ...t, id }] }));
-    setTimeout(() => get().dismissToast(id), 3800);
+    setTimeout(() => get().dismissToast(id), t.wrote ? 9000 : 3800);
   },
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })),
 
