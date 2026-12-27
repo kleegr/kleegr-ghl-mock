@@ -9,3 +9,6 @@ const an = Element.prototype.animate; Element.prototype.animate = function (k, o
 const breath = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
 w.adv = async (ms) => { const to = V.t + ms; while (V.t < to) { V.t += 1000 / 60; for (const [id, x] of [...V.q].filter(([, x]) => x.at <= V.t).sort((a, b) => a[1].at - b[1].at)) if (V.q.delete(id)) x.f(); await breath(); const l = [...V.f.values()]; V.f.clear(); l.forEach((f) => f(V.t)); for (const x of V.a) if (x.a.playState !== 'idle') x.a.currentTime = V.t - x.at; await breath(); } return Math.round(V.t); };
 w.hold = () => { V.t = R.now(); V.on = true; };
+w.rest = (ms) => new Promise((r) => R.st(r, ms));
+// goes on to the moment `ms` of this scene, whoever counts from hold()
+w.V0 = 0; w.upto = async (ms) => { if (!w.V0) w.V0 = V.t; await w.adv(w.V0 + ms - V.t); return JSON.stringify([w.useDirector.getState().stop, w.klIdle.now.words, w.klIdle.now.notes.join(), Object.values(w.klIdle.now.light).map(Math.round).join(), w.errs]); };
