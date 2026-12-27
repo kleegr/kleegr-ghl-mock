@@ -1,3 +1,4 @@
+import { groupsFor } from '@/modules/dashboard/gallery';
 import { standsUp } from '@/acts/build/asked';
 import { meant } from '@/assistant/one';
 import { nth } from '@/assistant/which';
@@ -87,6 +88,7 @@ export const commands: Command[] = [
         const there = findParts(c.store(), x, 'menu', here())[0], own = (y?: string) => !!y && alike(y, x) === 1, l = outNow(c.store(), x); if (l.length && !own(l[0].usual) && !own(l[0].name) && there && own(there.info.name)) throw Problem.already(`${there.info.name} is there already, ${there.info.where}.`); if (l.length) { const all = l.filter((p) => alike(p.usual, l[0].usual) === 1), list = all.find((p) => p.id.startsWith('menu.crm//lists/')); if (l[0].id.startsWith('menu')) stirs('menu/line'); c.store().putBack(list ? all.map((p) => p.id) : l[0].id); const p = partById(l[0].id); back.push(`${l[0].usual} ${l[0].where}`); point = { text: l[0].name ?? l[0].usual }; to = l[0].id.startsWith('menu.') ? keyOf(l[0].id) : NAV.find((y) => `menu/${y.id}` === l[0].id)?.path ?? p?.screen ?? l[0].seen?.screen ?? ''; continue; }
         const kind = sameWords(Object.keys(WIDGET_META).filter((k) => k !== 'made' && k !== 'trade') as WidgetKind[], x, (k) => WIDGET_META[k].title, 0.6), d = c.store().dashboards.find((y) => y.id === c.store().dashboardOn) ?? c.store().dashboards[0];
         if (kind && !d.widgets.some((y) => y.kind === kind)) { c.store().changeDashboard(d.id, { widgets: [makeWidget(kind, undefined, WIDGET_META[kind].scoped ? { pipelineId: 'all' } : {}), ...d.widgets] }); back.push(`${WIDGET_META[kind].title} on the dashboard`); point = { text: WIDGET_META[kind].title }; to = '/'; continue; }
+        const m = !kind && sameWords(groupsFor(c.store().lists).flatMap((g) => g.list), x, (y) => y.name, 0.7); if (m && !d.widgets.some((y) => y.metric === m.id)) { c.store().changeDashboard(d.id, { widgets: [{ ...makeWidget('metric', m.draw === 'number' ? 6 : 12), metric: m.id }, ...d.widgets] }); back.push(`${m.name} on the dashboard`); point = { text: m.name }; to = '/'; continue; }
         const h = findParts(c.store(), x, '', here())[0]; if (h && h.score > 0.85) throw new Problem(`${h.info.name} is there already, ${h.info.where}.`);
         throw new Problem(`There's no ${x} yet. Should I make it?`, { name: 'part.make', args: { name: x } });
       }
