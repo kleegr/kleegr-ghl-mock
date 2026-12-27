@@ -5,7 +5,7 @@
  */
 import { useStore } from '@/store/useStore';
 import { agent, useVisitor, visitor, type Notes, type Piece } from '../index';
-import { decide, meant, type Choice, type Decision } from './decide';
+import { decide, meant, troubles, type Choice, type Decision } from './decide';
 import { deeper } from './deep';
 import { opens, shuts } from './opens';
 import { outPiece, pieceOf, piecesOf } from './pieces';
@@ -28,7 +28,7 @@ async function builds(n: Notes, signal: AbortSignal): Promise<void> {
   const d = decide(n); writes(d, n); const better = await deeper(n, d, real(), signal); if (better && !signal.aborted) writes(better, n);
 }
 /** Runs as long as the page is there. */
-export function start(): () => void { const off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); } }); return () => { off(); gone(); }; }
+export function start(): () => void { const off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); } /* he said what goes wrong by him, and nobody wrote it down yet: it counts at once */ else if (s.notes.said !== was.notes.said && s.rev === was.rev && s.notes.does && troubles(s.notes).length > troubles(was.notes).length) setTimeout(() => visitor.note({}), 0); }); return () => { off(); gone(); }; }
 /** For the checks, and to look at in the page. */
 export const decided = (): Decision | undefined => last;
 export { saysOf };
