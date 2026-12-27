@@ -2,6 +2,7 @@
  * Lane DATA. The big construction company: 60 people, 14 projects at once, 14 subs, changes, payments stage by stage. The sums come out of construction.model.ts, the words stand here.
  * What hurts a company like that (STRUGGLES.md): where does each job stand, what did this one cost me, who has the insurance paper, and everything waits until the boss says yes.
  */
+import { OFFICE_WORDS } from '../office-words';
 import { h, ids, money, P, type Industry, type Kit, type KitPlan, type KitRule, type When } from '../kit';
 import { INSIDE, LIMIT, NEW, PAPER_OUT, TRADES, model, who, whole, type Project } from './construction.model';
 import { COUNT } from './grow';
@@ -178,6 +179,7 @@ const kit = (x: Industry) => (t: When): Kit => {
 
 export const bigConstruction = (x: Industry): Industry => ({
   ...x, size: 'big', exact: true, plan: plan(x), kit: kit(x),
+  /* a builder of whole buildings doesn't sell one box of tile: a bill of $71.50 stood beside his millions (main chat, Dec 27) */ office: ((o) => ({ ...o, shop: { ...o.shop, add: [['Paint for a whole house, in your color', 2900], ['Tile for a lobby, 40 boxes', 3480], ['Cabinet handles for a building, 400', 2200]] } }))(x.office ?? OFFICE_WORDS[x.key]),
   names: { ...x.names, Opportunities: 'Jobs' },
   special: { ...x.special, name: 'Projects', below: x.special.below, uses: { ...x.special.uses, sites: 'Projects' } },
   deep: {
