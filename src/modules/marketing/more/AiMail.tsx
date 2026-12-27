@@ -5,14 +5,14 @@ import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
 import { cx } from '@/utils';
 import { AREA, Drawer, Field, Switch } from '../../office/kit';
-import { aiMail, type Ask, type Tone } from '../../build/ai';
+import { aiMail, type Ask, type Tone, toneOf } from '../../build/ai';
 import { mailLook } from '../../build/kit';
 import { byAI } from '../../ai/more/pen';
 import { Letter, startMail } from './MailRoom';
 
 const TONES: [Tone, string][] = [['warm', 'Friendly'], ['short', 'Short'], ['formal', 'Formal']];
 export function AiMail({ onClose }: { onClose: () => void }) {
-  const s = useStore(), names = useMemo(() => s.products.filter((p) => p.price > 0).slice(0, 3).map((p) => p.name.toLowerCase()), [s.products]), ideas = [`15% off ${names[0] ?? 'this week'}`, `We have time for ${names[1] ?? 'you'} this week`, 'We haven\'t seen you in a while', 'Tell us how we did, a review'], [a, setA] = useState<Ask>({ idea: '', tone: 'warm', picture: true, product: false, said: false, clock: false, again: 0 }), [made, setMade] = useState<ReturnType<typeof aiMail> | null>(null), [busy, setBusy] = useState(false), look = useMemo(() => mailLook(s), []), set = (p: Partial<Ask>) => setA((x) => ({ ...x, ...p })); // eslint-disable-line react-hooks/exhaustive-deps
+  const s = useStore(), names = useMemo(() => s.products.filter((p) => p.price > 0).slice(0, 3).map((p) => p.name.toLowerCase()), [s.products]), ideas = [`15% off ${names[0] ?? 'this week'}`, `We have time for ${names[1] ?? 'you'} this week`, 'We haven\'t seen you in a while', 'Tell us how we did, a review'], [a, setA] = useState<Ask>({ idea: '', tone: toneOf(s), picture: true, product: false, said: false, clock: false, again: 0 }), [made, setMade] = useState<ReturnType<typeof aiMail> | null>(null), [busy, setBusy] = useState(false), look = useMemo(() => mailLook(s), []), set = (p: Partial<Ask>) => setA((x) => ({ ...x, ...p })); // eslint-disable-line react-hooks/exhaustive-deps
   const write = (p: Partial<Ask> = {}) => { const x = { ...a, ...p }; setA(x); setBusy(true); byAI(`An email about ${x.idea}`); setTimeout(() => { setMade(aiMail(x, useStore.getState())); setBusy(false); }, 700); }, use = () => { if (!made) return; const t = a.idea.trim() || made.subject; startMail({ name: t[0].toUpperCase() + t.slice(1, 60), subject: made.subject, preview: made.preview, rows: made.rows, step: 'design', look }); onClose(); };
   useEffect(() => { if (made) setMade(aiMail(a, useStore.getState())); }, [a.tone, a.picture, a.product, a.said, a.clock]); // eslint-disable-line react-hooks/exhaustive-deps
   return (

@@ -7,6 +7,7 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { onColor, usd } from '../office/kit';
 import { PhotoArt } from './PhotoArt';
+import { lettersOf } from '../build/kit';
 import { gone, Rows, type Ctx } from '../build/show';
 import { Slot, type SlotCtx } from './build/Slots';
 
@@ -14,16 +15,16 @@ export { FormView, HERE_PHONE, SignBox };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const hour = (m: number) => new Date(2026, 0, 4, 0, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '');
 /** How the parts of a page look: its color, its letters, light or dark. */
-export const pageCtx = (page: SitePage, x: SlotCtx & { phone?: boolean; onLink?: (to: string, words: string) => void }): Ctx => ({ look: { color: page.color, ink: page.dark ? '#ffffff' : '#101828', paper: page.dark ? '#111827' : '#ffffff', font: page.font ?? 'Inter', link: page.color, dark: page.dark }, phone: x.small, slot: (b) => <Slot b={b} c={{ ...x, color: page.color, dark: page.dark, here: page.id }} />, press: (b) => x.onLink?.(b.to ?? '', b.text ?? '') });
+export const pageCtx = (page: SitePage, x: SlotCtx & { phone?: boolean; onLink?: (to: string, words: string) => void }): Ctx => ({ look: { color: page.color, ink: page.dark ? '#ffffff' : '#101828', paper: page.dark ? '#111827' : '#ffffff', font: page.font ?? lettersOf(useStore.getState()).text ?? 'Inter', heads: page.font ? undefined : lettersOf(useStore.getState()).heads, link: page.color, dark: page.dark }, phone: x.small, slot: (b) => <Slot b={b} c={{ ...x, color: page.color, dark: page.dark, here: page.id }} />, press: (b) => x.onLink?.(b.to ?? '', b.text ?? '') });
 
 export function SiteView({ page, small, onSent, onButton, onPage, onLink, preview, picked, onPick, bare }: { /** Only this one section, without the head of the site: for the builder. */ bare?: boolean; /** A part of the page is pressed that leads somewhere. */ onLink?: (to: string, words: string) => void; page: SitePage; /** In the editor the menu on top opens the other page there. */ onPage?: (id: ID) => void; small?: boolean; onSent?: (contactId: ID) => void; onButton?: (words: string) => void; preview?: boolean; picked?: ID | null; onPick?: (block: ID) => void }) {
   const account = useStore((s) => s.account), products = useStore((s) => s.products), reviews = useStore((s) => s.reviews), forms = useStore((s) => s.forms), pages = useStore((s) => s.pages);
   const color = page.color || account.color, on = onColor(color), dark = !!page.dark, ground = dark ? 'bg-[#111827] text-white' : 'bg-white text-ink', soft = dark ? 'text-white/75' : 'text-ink-muted', card = dark ? 'border-white/15 bg-white/5' : 'border-line bg-white', pad = small ? 'px-5 py-10' : 'px-10 py-14';
   const services = products.filter((p) => p.kind === 'service').slice(0, 6), good = reviews.filter((r) => r.rating >= 4).slice(0, 3), stars = reviews.length ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length : 5;
-  const wall = useWidget();
+  const wall = useWidget(), brands = useStore((s) => s.brands), own = lettersOf({ brands }), text = own.text, heads = page.font ? undefined : own.heads;
   const others = pages.filter((p) => p.published && p.id !== page.id).slice(0, 3);
   return (
-    <div className={cx(!bare && 'min-h-full', ground)} data-id={page.id} style={{ fontFamily: page.font, background: page.ground }}>
+    <div className={cx(!bare && 'min-h-full', ground, heads && '[&_h1]:[font-family:var(--heads)] [&_h2]:[font-family:var(--heads)]')} data-id={page.id} style={{ fontFamily: page.font ?? text, background: page.ground, ...(heads ? { ['--heads' as string]: heads } : {}) }}>
       {!bare && <div className={cx('flex items-center justify-between gap-4 border-b', dark ? 'border-white/10' : 'border-line', small ? 'px-5 py-3' : 'px-10 py-4')}>
         <span className="flex min-w-0 items-center gap-2.5"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-bold" style={{ background: color, color: on }}>{account.logoText}</span><span className="truncate text-[15px] font-semibold">{account.name}</span></span>
         {!small && <span className={cx('flex items-center gap-6 text-sm font-medium', soft)}>{others.map((p) => <button key={p.id} type="button" onClick={() => (onPage ? onPage(p.id) : onButton?.(p.name))} className="hover:underline">{p.name}</button>)}<span className="flex items-center gap-1.5"><Phone size={14} />{account.phone}</span></span>}

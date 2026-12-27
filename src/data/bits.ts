@@ -15,7 +15,7 @@ export interface Bit {
 }
 export interface Row { id: ID; cols: Bit[][]; /** Shares of the columns, 1 and 1 when nothing stands here. */ share?: number[]; bg?: string; pad?: number; hide?: 'phone' | 'computer'; /** Stays side by side on a phone too. */ side?: boolean; name?: string; /** From edge to edge: a ready section. */ full?: boolean }
 /** What holds for the whole email. */
-export interface MailLook { bg: string; paper: string; font: string; width: number; round: number; link: string }
+export interface MailLook { bg: string; paper: string; font: string; /** The letters of the headlines, when they are others. */ heads?: string; width: number; round: number; link: string }
 
 export const mapBits = (rows: Row[], f: (b: Bit) => Bit | null): Row[] => rows.map((r) => ({ ...r, cols: r.cols.map((c) => c.map(f).filter((b): b is Bit => !!b)) }));
 export const allBits = (rows: Row[]): Bit[] => rows.flatMap((r) => r.cols.flat());

@@ -1,5 +1,5 @@
 /** What the office and marketing pages do to the store. One way to add, change and take away for all their lists, and the few things that are more than that. */
-import { award, lessonsOf } from './learning';
+import { award, lessonsOf, portalAt } from './learning';
 import { reviewIn } from './asking';
 import type { ID, Message, Task, Ticket } from '@/types';
 import type { OfficeData } from '@/data/office';
@@ -113,7 +113,7 @@ export const officeSlice = (set: Set, get: Get): OfficeSlice => {
       const c = get().courses.find((x) => x.id === id), q = c?.students.find((x) => x.contactId === contactId); if (!c || !q || !lessonsOf(c).every((x) => q.done.includes(x.id)) || get().prefs.find((p) => p.id === 'course.cert')?.value === false) return; if (done && !get().certificates.some((x) => x.courseId === id)) on('certificates', (l) => [...l, { id: newId('cert'), name: `${c.name}, finished`, courseId: id, words: `finished "${c.name}".`, given: [] }]); get().certificates.filter((x) => x.courseId === id).forEach((x) => { award(get, set, x.id, contactId); });
     },
     sayInGroup: (id, words, o = {}) => { const text = words.trim(), by = o.by ?? 'u_me'; if (!text) return; on('groups', (l) => l.map((g) => (g.id !== id ? g : { ...g, posts: o.under ? g.posts.map((p: { id: ID; answers: object[] }) => (p.id === o.under ? { ...p, answers: [...p.answers, { id: newId('ga'), by, text, at: nowIso() }] } : p)) : [{ id: newId('gp'), by, text, at: nowIso(), likes: 0, answers: [] }, ...g.posts] }))); },
-    invite: (contactId) => { const s = get(), c = s.contacts.find((x) => x.id === contactId); if (!c) return; if (!s.portal.some((x) => x.contactId === contactId)) on('portal', (l) => [{ id: newId('pl'), contactId, invitedAt: nowIso() }, ...l]); s.write(contactId, `Hi ${c.firstName || c.lastName}, from now on you find your bills, papers and appointments in one place: ${s.account.website}/portal`, { channel: c.email ? 'email' : 'sms', subject: `Your page at ${s.account.name}` }); },
+    invite: (contactId) => { const s = get(), c = s.contacts.find((x) => x.id === contactId); if (!c) return; if (!s.portal.some((x) => x.contactId === contactId)) on('portal', (l) => [{ id: newId('pl'), contactId, invitedAt: nowIso() }, ...l]); s.write(contactId, String(s.prefs.find((p) => p.id === 'portal.mail.invite')?.value ?? 'Hi {first}, from now on you find your bills, papers and appointments in one place: {link}').replace(/\{first\}/g, c.firstName || c.lastName).replace(/\{link\}/g, portalAt(s)), { channel: c.email ? 'email' : 'sms', subject: `Your page at ${s.account.name}` }); },
     sendSnippet: (id, contactId) => { const s = get(), q = s.snippets.find((x) => x.id === id), c = s.contacts.find((x) => x.id === contactId); if (!q || !c) return; s.write(contactId, q.body.replace(/\{first\}/g, c.firstName || c.lastName), { channel: q.kind === 'email' ? 'email' : undefined, subject: q.kind === 'email' ? q.name : undefined }); set((z) => ({ snippets: z.snippets.map((x) => (x.id === id ? { ...x, used: (x.used ?? 0) + 1 } : x)) })); },
   };
 };
