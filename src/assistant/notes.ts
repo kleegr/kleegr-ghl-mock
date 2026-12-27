@@ -28,7 +28,7 @@ let last = '', stop: AbortController | null = null, timer: ReturnType<typeof set
 export function noted(words: string, trade = '', team = '', log: (what: string, d?: unknown) => void = () => undefined): void {
   const w = words.trim(); if (!w || w === last) return; last = w; const n = visitor.get().notes, was = n.said[n.said.length - 1];
   if (was?.who === 'he' && w.startsWith(was.text)) was.text = w; else visitor.said('he', w); if (saysNothing(w)) return;
-  const s = learnsSize(w), size: Notes['size'] = {}; for (const [k, v] of [['people', team], ['jobs', s.jobs], ['places', s.places]] as const) { const x = v ? Math.round(count(String(v).toLowerCase())) : NaN; if (Number.isFinite(x) && x > 0 && x !== n.size[k]) size[k] = x; }
+  const s = learnsSize(w), size: Notes['size'] = {}, bare = w.split(/\s+/).length < 4 && Number.isFinite(count(w.replace(/^\W*(?:about|around|maybe|like|some)\s+/i, '').replace(/\W+$/, '').toLowerCase())) /* "Five." answers what was asked (answered), and after "How many stores?" it's no team of five */; for (const [k, v] of [['people', bare ? '' : team], ['jobs', s.jobs], ['places', s.places]] as const) { const x = v ? Math.round(count(String(v).toLowerCase())) : NaN; if (Number.isFinite(x) && x > 0 && x !== n.size[k]) size[k] = x; }
   if (Object.keys(size).length || (trade && trade !== n.trade)) visitor.note({ ...(Object.keys(size).length ? { size } : {}), ...(trade && trade !== n.trade ? { trade, ...(n.does ? {} : { does: w.slice(0, 160) }) } : {}) });
   clearTimeout(timer); timer = setTimeout(() => void reads(log), 450);
 }
