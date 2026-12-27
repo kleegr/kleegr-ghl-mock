@@ -19,7 +19,7 @@ import { makesSize } from './fitsize';
 import { steers } from './steers';
 import { player } from '@/shows/play';
 import { useStage } from '@/shows/stage';
-import '@/know'; // what he knows about all of Kleegr, it gives itself to ./cards
+import { forget } from '@/know'; // what he knows about all of Kleegr, it gives itself to ./cards
 import { answers, asksTrade } from './quick';
 import { Paper } from './paper';
 import { Ear } from './ear';
@@ -101,6 +101,7 @@ class Him {
   private async second(): Promise<void> { if (this.step > 0) return; this.step = 1; const w = await Sounds.say('again'); if (w && this.t) { this.line = w; this.t.memory.turns.push({ who: 'you', text: w }); this.t.line.know(`[page] You said this out loud as well: "${w}"`); this.draw(); } }
 
   // ── hello, and the line behind it ──
+  /** Standing by (it thinks only when somebody speaks) was refused by the voice in the real try of Dec 27, 2 AM, and the line closed: whoever answered the hello talked to nobody. So the line is wide awake from the hello on. */ standby = false;
   private async hello(how: 'press' | 'came' | 'touch' | 'voice', words = ''): Promise<void> {
     const t = this.t; if (!t || this.busy || t.line.on || t.get().call) return; this.busy = true; this.helloAt = now(); this.log('hello', how);
     try {
@@ -108,7 +109,7 @@ class Him {
       const knows = t.memory.turns.some((x) => x.who === 'he'); let said = '';
       if (words) { t.memory.turns.push({ who: 'he', text: words }); this.trade(words); } else if (!knows) { this.used.clear(); this.firsts = 0; /* the page may have made everything fresh by itself */ said = await Sounds.say(this.many && Sounds.has('many') ? 'many' : 'hello'); if (said) this.line = said; }
       this.draw(); if (how === 'came' || how === 'touch') { /* nobody pressed: the line opens only when he may listen already, else the browser would ask somebody who only walked by */ if (!(await mayHear())) { this.line = said || HELLO; this.draw(); return; } }
-      const why = await t.opens({ said, sleeps: !!said }); this.log('line', why || 'open'); if (this.t !== t) return; if (!why) { this.up(); if (!said) this.minds(words); return; } if (why === 'gone' || why === 'busy') return; await this.noVoice(why, said, words);
+      const why = await t.opens({ said, sleeps: !!said && this.standby }); this.log('line', why || 'open'); if (this.t !== t) return; if (!why) { this.up(); if (!said) this.minds(words); return; } if (why === 'gone' || why === 'busy') return; await this.noVoice(why, said, words);
     } finally { this.busy = false; this.draw(); const w = this.wants; if (w) { this.wants = null; this.write(w); } }
   }
   private up(): void { this.opened = this.said = now(); const l = this.t?.line; if (l?.on && there().klSee?.camera === 'on') l.know(SEES); if (l?.on && Sounds.playing) { l.mic(false); const t0 = now(), end = () => { if (Sounds.playing && now() - t0 < 6000) { setTimeout(end, 60); return; } setTimeout(() => { if (l.on && !this.t?.get().loud) l.mic(true); }, 120); }; end(); /* his own hello out of the loudspeaker is nobody's answer */ } this.why = this.note = ''; this.tries = 0; clearTimeout(this.again); if (!Sounds.playing) this.line = ''; if (this.t?.get().loud) this.note = NOTE.loud; this.draw(); }
@@ -174,7 +175,7 @@ class Him {
   /** The talk is over. The line closes, he stays. */
   private over(why: string): void { this.log('over', why); if (why === 'quiet' || why === 'nobody') void Sounds.say('bye'); this.overAt = now(); this.why = this.note = this.line = ''; clearTimeout(this.again); const t = this.t!; t.rest(); if (t.line.paper && this.live) t.line = this.live; this.draw(); }
   /** Whoever comes next is somebody new. */
-  private fresh(): void { this.log('fresh'); if (this.t) this.t.spokeAll = ''; /* a whole day of talking would fill it, and then nobody finds the newest words in it */ this.used.clear(); this.firsts = this.step = 0; this.line = this.note = this.why = ''; this.overAt = -1e9; this.many = false; this.t?.next(); if (this.t) { this.t.next_ = { at: -1e9, asks: [] }; this.t.brought.clear(); if (this.t.lead) (this.t.lead as { chats?: boolean }).chats = true; } }
+  private fresh(): void { this.log('fresh'); forget(); if (this.t) this.t.spokeAll = ''; /* a whole day of talking would fill it, and then nobody finds the newest words in it */ this.used.clear(); this.firsts = this.step = 0; this.line = this.note = this.why = ''; this.overAt = -1e9; this.many = false; this.t?.next(); if (this.t) { this.t.next_ = { at: -1e9, asks: [] }; this.t.brought.clear(); if (this.t.lead) (this.t.lead as { chats?: boolean }).chats = true; } }
 
   // ── he says what a show does while he points at it (SHOWS.md) ──
   private shows(left: number): void { const s = there().klStage; if (!s) { if (left && this.t) setTimeout(() => this.shows(left - 1), 500); return; } s.voice({ say: (l) => this.says(l), hush: () => { this.t?.line.hush(true); setTimeout(() => this.t?.line.hush(false), 400); } }); }

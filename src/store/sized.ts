@@ -44,8 +44,8 @@ export function partsNow(said = ''): SizedPart[] {
 
 /** His Kleegr as big as he is. Nothing of the business before stays, only the name he gave. */
 export function openSized(t: Told): Sized | undefined {
-  const s = S(), size = sizeOf(t), now = nowIndustry(), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, x = openIndustry(t.does || now?.key || '', given, size); if (!x) return undefined;
-  if (x.deep) { bossPage(); useStore.setState((y) => ({ plan: { ...y.plan, told: { people: t.people, places: t.places, jobs: t.jobs } } })); }
+  const s = S(), size = sizeOf(t), now = nowIndustry(), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, x = openIndustry(t.does || now?.key || '', given, size, size === 'big' ? t.places : undefined); if (!x) return undefined;
+  if (x.deep) { bossPage(); useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); }
   const why = x.deep ? x.deep.why(t) : size === 'small' ? 'It\'s you and a few people, so it stays small: your customers, your day, your bills. Nothing you\'d never open.' : 'Every job gets a name on it and stands on one board, so nobody has to ask where it is.';
   return { size, why, left: x.deep?.left ?? 'Everything else is there the day you need it, and until then it\'s not in your way.', parts: partsNow([t.said, t.runs, t.sees].filter(Boolean).join('. ')), label: x.label };
 }

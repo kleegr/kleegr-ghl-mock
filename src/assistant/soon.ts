@@ -18,6 +18,6 @@ const names = (w: string) => { const t = ` ${w.toLowerCase().replace(/[^a-z' ]/g
 export function howOf(all: string): Show | undefined { const w = lastOf(all), n = w.split(/\s+/).length; return n > 2 && n < 15 && HOW.test(w) && !names(w) ? pick(w, true) : undefined; }
 /** The page his question is about, when it's sure: "Can it answer my phone at night?" */
 export function pageFor(all: string): string | undefined {
-  const w = lastOf(all), n = w.split(/\s+/).length; if (n < 3 || n > 22 || !(HOW.test(w) || HAS.test(w)) || /\b(?:cost|price of (?:this|it|kleegr)|you charge|how much|real person|somebody real)\b/i.test(w)) return undefined;
+  const w = lastOf(all), n = w.split(/\s+/).length; if (n < 3 || n > 22 || !(HOW.test(w) || HAS.test(w)) || /\b(?:cost|price of (?:this|it|kleegr)|you charge|how much|real person|somebody real)\b/i.test(w) || /\bwhich (?:store|shop|office|branch|location|building|one)\b|\b(?:my|the|each|every|all|both|other|one|four|three|two) (?:stores?|shops?|locations?|branches)\b/i.test(w)) return undefined; /* his own shops are no online store */
   const s = pick(w, true); return s?.steps({}).flatMap((x) => ('go' in x ? [x.go] : []))[0];
 }
