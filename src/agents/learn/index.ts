@@ -38,7 +38,7 @@ function gives(): void { visitor.learned(learnedOf((of = trade()))); }
 const there = () => { const m = useAlone.getState().mode; return m !== 'empty' && m !== 'plays'; };
 
 export const Learn = {
-  nothing(): void { nothing(); useKeeps.setState({ keeps: false }); }, now: (): Learned | null => useVisitor.getState().learned, line: (): string => learnedLine(useVisitor.getState().learned), table: has, wantsNothing,
+  nothing(): void { nothing(); useKeeps.setState({ keeps: false }); }, now: (): Learned | null => useVisitor.getState().learned, line: (): string => learnedLine(useVisitor.getState().learned), table: has, wantsNothing: (w: string) => wantsNothing(w) /* asked when it's needed: these files import each other in a circle, and the page stood white with it */,
   /** For a test: that visit is over now. */ ends: () => ends('fresh'),
 };
 /** Runs as long as the page is there. */
