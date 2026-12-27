@@ -87,7 +87,7 @@ function ConversionBody({ ctx, pid, basis }: DealProps) {
   if (m.total === 0) return <Nothing />;
   return (
     <>
-      <div className="grid flex-1 place-items-center px-4 pb-2 pt-4"><ShareRing share={m.statusCounts.won / m.total} size={200} /></div>
+      <div className="grid min-w-0 flex-1 place-items-center px-4 pb-2 pt-4 [&>div]:mx-auto"><ShareRing share={m.statusCounts.won / m.total} size={200} /></div>
       <Sum words="Won revenue" value={shortMoney(m.wonValue)}><Against now={m.wonValue} was={was?.wonValue} /></Sum>
     </>
   );
