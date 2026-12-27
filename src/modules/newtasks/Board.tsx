@@ -20,7 +20,7 @@ export function Board({ tasks, statuses, by, open, picked, pick, add }: Common &
   const drag = useDrag((id, to) => { const x = lanes.find((l) => l.id === to); if (!x) return; if (x.priority) updateTask(id, { priority: x.priority }); else if (x.status) move(id, x.status); });
   return (
     <div className="flex min-h-0 flex-1 items-start gap-[11px] overflow-auto pb-3">
-      {lanes.map((x) => { const l = tasks.filter((t) => inLane(t, x, by, statuses)), Add = <button type="button" aria-label={`Add Task to ${x.label}`} onClick={() => setMaking(x.id)} className="h-[33px] w-full rounded border border-black/[.05] text-sm text-ink-muted hover:bg-white/50">+ Add Task</button>; return (
+      {lanes.map((x) => { const l = tasks.filter((t) => inLane(t, x, by, statuses)), Add = <button type="button" aria-label={`Add Task to ${x.label}`} aria-expanded={making === x.id} onClick={() => setMaking(making === x.id ? null : x.id)} className="h-[33px] w-full rounded border border-black/[.05] text-sm text-ink-muted hover:bg-white/50">+ Add Task</button>; return (
         <section key={x.id} data-id={`column_${x.id}`} data-drop={x.id} aria-label={x.label} className="w-[241px] shrink-0 rounded-md px-1 pb-1" style={{ background: `${x.color}${drag.over === x.id ? '55' : '30'}` }}>
           <h3 className="flex h-10 items-center gap-1.5 px-1 text-13 text-ink-muted">{x.status && by === 'state' ? <Pill s={x.status} /> : <span className="inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-bold uppercase text-white" style={{ background: x.color }}>{x.status ? <Ring s={x.status} /> : <FlagOf size={12} />}{x.label}</span>}{l.length}</h3>
           <div className="space-y-[9px]">
@@ -59,7 +59,7 @@ export function DatePick({ due, start, repeats, put }: { due: string; start?: st
   return (
     <div className="space-y-3 p-3">
       <div className="grid grid-cols-2 gap-2 text-xs font-medium text-ink-muted"><label>Start date<input type="date" aria-label="Start date" value={key(start)} onChange={(e) => put({ startDate: e.target.value ? of(e.target.value) : undefined })} className={cx(box, 'mt-1')} /></label><label>Due date<input type="date" aria-label="Due date" value={key(due)} onChange={(e) => put({ dueDate: e.target.value ? of(e.target.value) : '' })} className={cx(box, 'mt-1')} /></label></div>
-      <div>{quick.map(([w, t]) => <Opt key={w} run={() => put({ dueDate: end(t) })}>{w}<span className="ml-auto text-13 text-ink-gray">{new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span></Opt>)}</div>
+      <div>{quick.map(([w, t]) => <Opt key={w} on={key(due) === key(end(t))} run={() => put({ dueDate: end(t) })}>{w}<span className="ml-auto text-13 text-ink-gray">{new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span></Opt>)}</div>
       <label className="block text-xs font-medium text-ink-muted">Set Recurring<select aria-label="Set Recurring" value={repeats ?? ''} onChange={(e) => put({ repeats: (e.target.value || undefined) as Task['repeats'] })} className={cx(box, 'mt-1')}><option value="">Doesn't come back</option><option value="daily">Every working day</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select></label>
       <button type="button" onClick={() => put({ dueDate: '', startDate: undefined, repeats: undefined })} className="text-13 font-medium text-brand-link">Clear</button>
     </div>

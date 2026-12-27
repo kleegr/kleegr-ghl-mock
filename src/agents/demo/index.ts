@@ -2,7 +2,7 @@
  * THE ONE WHO PREPARES HIS DEMONSTRATION (Chaim, Dec 27, 9:02 AM). It works beside the talk: out of the shared notes it makes one customer of his with one real case and his team, so that it stands ready when the building ends.
  * First out of his own Kleegr, at once and without a server. What he didn't say isn't made up as if he had: the people without a name of his get the ones that stand in his Kleegr. `node scripts/check-demo.mjs`.
  */
-import { agent, visitor, type Notes } from '../index';
+import { agent, useVisitor, visitor, type Notes } from '../index';
 import { nowIndustry } from '@/store/industry';
 import { elsewhere } from './cases/elsewhere';
 import { extra } from './cases/extra';
@@ -31,5 +31,10 @@ export function pick(n: Notes): Case {
   return way(n);
 }
 export const make = (his: Notes) => { const n = reads(his); return demoOf(withHis(pick(n), n)); };
-export const start = () => agent(async (n, signal) => { if (!signal.aborted) visitor.demo(make(n)); });
+/** Made anew with every change of the notes, and also with every sentence of his: a name that he drops in the middle of the building is in it too. */
+export function start(): () => void {
+  let t: ReturnType<typeof setTimeout> | undefined; const off = agent(async (n, signal) => { if (!signal.aborted) visitor.demo(make(n)); }), his = (s: { who: string }[]) => s.filter((x) => x.who === 'he').length;
+  const said = useVisitor.subscribe((s, o) => { if (s.notes.said === o.notes.said || !s.demo || s.step === 'demo' || his(s.notes.said) === his(o.notes.said)) return; clearTimeout(t); t = setTimeout(() => { const v = visitor.get(); if (v.demo && v.step !== 'demo' && v.notes.does) visitor.demo(make(v.notes)); }, 500); });
+  return () => { off(); said(); clearTimeout(t); };
+}
 export { Screens } from './Screens';
