@@ -5,9 +5,10 @@
  *   the long one     all of them, about 90 seconds
  *   the short one    meet, inbox, day, paid, one: about 30. When `knows.hurry` is there, also in the middle of the long one
  */
+import { along } from '@/assistant/along';
 import type { Act, Ctx, Stop } from '@/director/types';
 import { useStore } from '@/store/useStore';
-import { allIn, answers, billed, carded, comes, hangsUp, her, knows, lands, letGo, lit, moved, moves, pays, picksUp, reminder, reminds, rings, saysYes, sends, SIGNS, talkOf, thanks, total, types, worth, type Kept } from './her';
+import { allIn, answers, billed, carded, comes, hangsUp, her, knows, lands, letGo, lit, moved, moves, pays, picksUp, reminder, reminds, rings, saysYes, sends, talkOf, thanks, total, types, worth, type Kept, type Sign } from './her';
 import { clears, flies, FLIGHT, useSigns } from './signs';
 import { Way } from './Way';
 
@@ -17,8 +18,9 @@ const who = (k: Kept) => (k.way.she ? { she: 'she', her: 'her', hers: 'her' } : 
 const SHORT = ['meet', 'inbox', 'day', 'paid', 'one'];
 export const short = (c: Pick<Ctx, 'knows'>) => !!c.knows.hurry;
 const alone = (c: Ctx) => /^(?:just me|1|one|alone|me|nobody)\b/i.test(c.knows.team ?? '');
-/** The first sentence at the inbox takes up what he said: how his customers reach him. */
-const inbox = (c: Ctx) => (/whats/i.test(c.knows.reach ?? '') ? 'WhatsApp, a call, a text, an email. It all lands in one inbox.' : 'A call, a text, a WhatsApp, an email. It all lands in one inbox.');
+const NAMES: Record<Sign, string> = { call: 'A call', sms: 'A text', whatsapp: 'A WhatsApp', email: 'An email' };
+/** What he said comes first: how his customers reach him. */
+const order = (c: Ctx): Sign[] => { const r = c.knows.reach ?? ''; return /whats/i.test(r) ? ['whatsapp', 'call', 'sms', 'email'] : /mail/i.test(r) && !/call|phone/i.test(r) ? ['email', 'call', 'sms', 'whatsapp'] : ['call', 'sms', 'whatsapp', 'email']; };
 const before = (minutes: number) => (minutes >= 2880 ? 'Two days before' : minutes >= 1440 ? 'The day before' : 'A few hours before');
 /** Something flies up, and what it brings stands there when it lands. */
 async function brings(c: Ctx, what: Parameters<typeof flies>[0], to: Parameters<typeof flies>[1], f: () => void) { flies(what, to); await c.wait(FLIGHT); f(); }
@@ -31,11 +33,16 @@ export const act: Act = {
   stops: (): Stop[] => ([
     { id: 'meet', name: 'The customer', view: 'light', light: 'person', say: (c) => { const { first, trouble } = her(c).way; return `Meet ${first}. ${trouble}`; }, least: 2400 },
 
-    { id: 'inbox', name: 'One inbox', page: '/conversations', light: 'message', say: inbox, least: 3000,
+    { id: 'inbox', name: 'The one inbox', page: '/conversations', light: 'message', least: 3000,
+      // each of the four lands the moment it's named (assistant/along.ts)
       do: async (c) => {
-        const k = her(c); if (!k.said.includes('call')) { rings(k); try { await c.wait(short(c) ? 700 : 1000); picksUp(k); await c.wait(short(c) ? 700 : 1300); } finally { hangsUp(); } }
-        for (const x of SIGNS) { if (k.said.includes(x)) continue; await brings(c, x, talkOf(k.id) ? { id: talkOf(k.id)! } : 'conversations.list', () => comes(k, x)); if (x === 'call') S().setFocus('conversation', k.id); await c.wait(short(c) ? 260 : 480); }
-        S().setFocus('conversation', k.id); await c.point(line(k)); await c.say('Same customer, same line. Nobody asks who wrote where.');
+        const k = her(c), l = order(c), there = l.filter((x) => k.said.includes(x)).length, { she } = who(k); if (!there) rings(k); else S().setFocus('conversation', k.id);
+        try {
+          await along(c, { first: `Now watch where it lands. ${Up(she)} tries every way there is.`, names: l.map((x) => NAMES[x]), means: 'And it\'s all in one inbox. Same customer, same line.', joke: 'Your three phones and the sticky notes can go home now.' }, async (i) => {
+            const x = l[i]; if (x === 'call') { picksUp(k); await c.wait(500); hangsUp(); } await brings(c, x, talkOf(k.id) ? { id: talkOf(k.id)! } : 'conversations.list', () => comes(k, x)); if (!i) S().setFocus('conversation', k.id);
+          }, there);
+        } finally { hangsUp(); }
+        allIn(k); S().setFocus('conversation', k.id); await c.point(line(k));
       },
       ask: (c) => (short(c) ? undefined : { key: 'reach', q: 'How do people reach you?', answers: ['They call', 'WhatsApp', 'Everything at once'] }) },
 
