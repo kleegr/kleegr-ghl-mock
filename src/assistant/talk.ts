@@ -13,6 +13,7 @@ import { asking, whatIf } from './asks';
 import { framed } from '@/frame/parts';
 import { offerOf, pageOf, pointed } from './about';
 import { howOf, pageFor } from './soon';
+import { deedOf, isAsked, knowsIt } from './proof';
 import { kindLine, kindOf, thinks, SWITCH } from './kind';
 import { madeHere, nobodysYet } from '@/store/mine';
 import { count, learnsSize } from './size';
@@ -183,6 +184,7 @@ export class Talk {
   private async soon(all: string) {
     const words = all.trim(), free = () => this.line.on && !this.his && !this.view.call && !this.turns.some((x) => !x.over) && Math.max(this.lastDone, this.asked) <= this.lastHe; if (!free() || this.host.path() === FORM || (NOTYET.test(words.slice(-60)) && !/\?\s*$/.test(words)) || this.soon_?.words === words) return;
     const s_ = one ? spoken(words) : { w: words, sure: true }; if (!s_.sure) return; const w = this.lead?.byName?.(s_.w) ?? s_.w, l_ = this.work.order(w), l = l_?.length && (this.lead?.sure?.(w, l_) ?? true) ? l_ : undefined, f = l_ ? undefined : this.lead?.looks?.(s_.w); if (l && !l.every((x) => OPENS.has(x.name))) return; /* that's an order, it changes something */
+    /* he asks what Kleegr can: the page opens and it happens there while the voice answers him (HANDS' feature.show) */ const k_ = l || f || !isAsked(s_.w) || s_.w.split(/\s+/).length > 22 ? undefined : knowsIt(s_.w), deed = k_ && k_.sure > 2 ? deedOf(k_) : ''; if (deed) { const s = (this.soon_ = { words, at: performance.now(), whole: true, line: '' }), a = { what: deed }; this.just.set(keyOf('feature.show', a), performance.now()); this.lastDone = this.shown = performance.now(); const r = await this.work.run('feature.show', a, new AbortController().signal, () => !this.his).catch(() => undefined); if (!r?.ok) { if (this.soon_ === s) this.soon_ = undefined; return; } s.line = `It's true, and it happens in front of him right now. If you said it already, say nothing more: ${k_!.say}`; this.seen = this.where(); this.o.log?.('he sees it happen', { words, deed }); this.memory.turns.push({ who: 'screen', text: `shown: ${r.did.slice(0, 200)}` }); this.line.know(`[screen] What he just asked about happens in front of him right now, by itself. The true answer, in your own few words, if you didn't give it yet: ${k_!.say}`); return; }
     const how = l || f ? undefined : pageFor(s_.w), before = this.host.path(), my = this.run, live = () => my === this.run && !this.his; if (!l && !f && (!how || how.split('?')[0] === before)) return;
     const s = (this.soon_ = { words, at: performance.now(), whole: !how, line: '' }); let ok = true;
     if (l) for (const x of l) { this.just.set(keyOf(x.name, x.args), performance.now()); ok &&= (await this.work.run(x.name, x.args, new AbortController().signal, live)).ok; } else if (f) s.line = await f().catch(() => { ok = false; return ''; }); else ok = (await this.work.run('screen.open', { where: how }, new AbortController().signal, live)).ok;
@@ -242,7 +244,7 @@ export class Talk {
    */
   writes(words: string): void { const s = clean(words, 700); if (!s) return; this.writing = true; if (this.line.on && this.line.paper) { void this.type(s); return; } if (this.line.on) { this.line.hush(true); this.after('hush', 900, () => this.line.hush(false)); } void this.pen().type(s); }
   /** The same, when the page knows the answer by itself: nothing to think about. */
-  answered(words: string, answer: string): void { const s = clean(words, 700), p = this.line.on && this.line.paper ? this : this.pen(); this.writing = true; this.later = null; p.say2('he', `${/[.!?]$/.test(s) ? s : `${s}.`} `); p.anew = false; p.lastHe = performance.now(); p.set({ heard: s, state: 'hearing' }); p.line.tell(answer); }
+  answered(words: string, answer: string): void { const s = clean(words, 700), p = this.line.on && this.line.paper ? this : this.pen(); this.writing = true; this.later = null; p.say2('he', `${/[.!?]$/.test(s) ? s : `${s}.`} `); p.anew = false; p.lastHe = performance.now(); p.lastYou = 0; /* an answer of its own, never the end of the last one */ p.set({ heard: s, state: 'hearing' }); p.line.tell(answer); }
   /** The last thing here came in writing: its answer is read. */ writing = false; private pen_: Talk | null = null;
   private pen(): Talk {
     if (this.pen_) return this.pen_; const ink = new Paper(), pen: Talk = new Proxy<Talk>(this, { get: (t, k, r) => (k === 'line' ? ink : Reflect.get(t, k, r)), set: (t, k, v) => Reflect.set(t, k, v) }); this.pen_ = pen;

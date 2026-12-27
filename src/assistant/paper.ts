@@ -1,5 +1,6 @@
 import { human } from '@/tools/human';
 import type { Line, LineEvents } from './line';
+import { num } from './num';
 
 /* No voice can come right now, and nobody stands there mute because of it: he writes or presses, the thinking part answers, and what it says stands in the bubble. It's a line like the other one, so everything behind it goes on as always. */
 export class Paper implements Line {
@@ -17,4 +18,7 @@ export class Paper implements Line {
 }
 /** What was meant for the voice, the way somebody reads it. */
 /** What only tells the voice how to say it is no word for him. */ const HOW = /^(?:say (?:both|it|that|this|in|only|so|yes|no)\b|tell him\b|ask him\b|lead back\b|no question\b|never (?:say|read)\b|don't (?:say|read|ask)\b|(?:in )?(?:one|two)(?: or two)? (?:short |plain )?sentences?\b|nothing to read\b|only if he asks\b)/i, forHim = (t: string) => { const l = t.split(/(?<=[.!?])\s+/), i = l.findIndex((x) => HOW.test(x.trim())); return i > 0 ? l.slice(0, i).join(' ') : t; };
-const plain = (t: string) => human(forHim(t.replace(/^\s*\[(?:screen|page|show)\]\s*/i, '').replace(/^Done:\s*/i, '').replace(/^It did NOT happen\.\s*/i, 'That didn\'t work. ').trim()).replace(/\s+/g, ' ')).slice(0, 260);
+/** "Ninety-seven dollars a month" is how one says it. Whoever reads it reads $97 (PLAYED.md 28). */
+const N_ = '(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)', SUM = new RegExp(`\\b(?:a (?=hundred|thousand|million))?${N_}(?:(?:[ -]| and )${N_})* dollars?\\b`, 'gi');
+export const figures = (t: string): string => t.replace(SUM, (m) => { const n = num(m); return n ? `$${n.toLocaleString('en-US')}` : m; });
+const plain = (t: string) => human(forHim(figures(t).replace(/^\s*\[(?:screen|page|show)\]\s*/i, '').replace(/^Done:\s*/i, '').replace(/^It did NOT happen\.\s*/i, 'That didn\'t work. ').trim()).replace(/\s+/g, ' ')).slice(0, 260);

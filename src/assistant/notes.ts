@@ -19,7 +19,7 @@ export function cleanNotes(v: unknown, said: string): Read {
   const does = str(o.does), name = str(o.name, 60); if (does && has(does) && !saysNothing(does)) out.does = does; if (name && all(name)) out.name = name;
   const s = (o.size ?? {}) as Record<string, unknown>, size: Notes['size'] = {}; for (const k of ['people', 'jobs', 'places'] as const) { const n = num(s[k]); if (n && spelled(n)) size[k] = n; } if (Object.keys(size).length) out.size = size;
   const people = (Array.isArray(o.people) ? o.people : []).map((p) => { const x = (p ?? {}) as Record<string, unknown>, many = num(x.many), nm = str(x.name, 40); return { role: str(x.role, 40), ...(nm && all(nm) ? { name: nm } : {}), ...(many && many > 1 ? { many } : {}) }; }).filter((p) => p.role).slice(0, 8); if (people.length) out.people = people;
-  for (const k of ['today', 'hurts', 'yes', 'no'] as const) { const l = list(o[k]).filter(has); if (l.length) out[k] = l; }
+  for (const k of ['today', 'hurts', 'yes', 'no', 'steps', 'waits', 'keeps', 'tried', 'asked'] as const) { const l = list(o[k]).filter(has); if (l.length) out[k] = l; }
   return out;
 }
 const many = (trade: string) => manyOf(trade, true);

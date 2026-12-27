@@ -3,11 +3,13 @@
  * with a button to pay". Written down it's "Joel Klein has your bill for $1,200, with a button to pay." Nothing is added here that isn't in the report. What no line here knows stays as it is, as a whole sentence.
  */
 import { useStore } from '@/store/useStore';
+import { opens } from './stands';
 
 type Say = (m: RegExpMatchArray) => string;
 /** Whoever stands in front of it is the one whose Kleegr this is: he never hears that name about himself. */ const me_ = (): string => useStore.getState().users.find((u) => u.isCurrentUser)?.name ?? '';
 const DAY = '(?:today|tomorrow|(?:next )?(?:sun|mon|tues|wednes|thurs|fri|satur)day|[a-z]{3,9} \\d{1,2})(?:,? \\d{4})?(?: at [\\d:]+ [ap]m)?', on = (d: string) => (/^(?:today|tomorrow|next)\b/i.test(d) ? d : `on ${d}`), r = (s: string) => new RegExp(s, 'i'), of = (n: string) => `${n}\u2019s`;
 const L: [RegExp, Say][] = [
+  /* what the thinking part reads off a page is nothing for him (PLAYED.md 33) */ [/^it's open now\b|\bheadings:|\bbuttons and tabs:/i, () => opens()],
   [r('^it\'s ringing at (.+?)\\. (?:he|she|they) talks? (?:himself|herself|themselves) now'), (m) => `Calling ${m[1]}.`],
   [r('^it\'s ringing at (.+?)\\.'), (m) => `Calling ${m[1]}.`],
   [r('^the call is over\\b'), () => 'The call is over.'],

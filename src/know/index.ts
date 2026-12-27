@@ -37,4 +37,5 @@ const SURE = 1.3;
 export const hears = (words: string, before = ''): { id: string; text: string }[] => (it?.find(whole(words, before), 2, trade(words)) ?? []).filter((x) => x.s >= SURE).map((x) => ({ id: x.c.id, text: line(x.c, false).slice(0, 1600) }));
 /** For the thinking part: whole cards, the best first, as many as go into the place it has. */
 export const fits = (words: string, before = '', most = 8800): string => { let t = ''; for (const x of it?.find(whole(words, before), 7, trade(words)) ?? []) { const l = `- ${line(x.c)}\n`; if (t.length + l.length > most) break; t += l; } return t.trim(); };
+export { hears as heard };
 knows_({ hears, for: fits });

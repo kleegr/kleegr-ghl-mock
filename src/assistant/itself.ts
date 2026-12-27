@@ -40,7 +40,9 @@ const ABOUT: [RegExp, /** a card's name, or the words themselves */ string, /** 
   [/\bwho (?:are you|made (?:this|it)|makes (?:this|it)|is behind)\b|\bwhere are you (?:from|located)\b/i, 'kleegr.who'],
 ];
 /** What he hears about it, or '' when he asks something else. */
-export function aboutKleegr(said: string): string { const w = said.replace(/[\u2018\u2019]/g, "'").trim(), f = ABOUT.find(([r]) => r.test(w)), x = f?.[1] ?? '', say = /^[a-z-]+\.[a-z-]+$/.test(x) ? card(x)?.say ?? '' : x; return say && f?.[2] && /^\W*(?:(?:and|so|but|ok(?:ay)?|wait)[, ]+)*(?:is|isn'?t|does|do|can|could|will|would|are|have) /i.test(w) ? `${f[2]} ${say}` : say; }
+export function aboutKleegr(said: string): string { return aboutIt(said)?.say ?? ''; }
+/** The same, with the card it comes from ('' = the words stand here). */
+export function aboutIt(said: string): { id: string; say: string } | undefined { const w = said.replace(/[\u2018\u2019]/g, "'").trim(), f = ABOUT.find(([r]) => r.test(w)), x = f?.[1] ?? '', of = /^[a-z-]+\.[a-z-]+$/.test(x), say = of ? card(x)?.say ?? '' : x; if (!say) return undefined; const yes = f?.[2] && !/^(?:yes|no)\b/i.test(say) && /^\W*(?:(?:and|so|but|ok(?:ay)?|wait)[, ]+)*(?:is|isn'?t|does|do|can|could|will|would|are|have) /i.test(w); return { id: of ? x : '', say: yes ? `${f![2]} ${say}` : say }; }
 /** A sentence that's no order and no question ("My wife does the bills", "Nobody answers the phone after five"): the page a good worker would open now. */
 const HINTS: [RegExp, string][] = [
   [/\breviews?\b|\bstars\b|\bon google\b/i, '/reputation'], [/\b(?:phone|calls?|ring\w*|voicemail)\b/i, '/phone'], [/\bwhats ?app\b/i, '/whatsapp'], [/\b(?:bills?|invoices?|pays?|paid|owes?|money|books|bookkeep\w*|collect\w*|check(?:s|book))\b/i, '/payments'],
