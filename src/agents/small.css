@@ -4,8 +4,10 @@ html.kl-small :is(nav[aria-label="Ways to see the inbox"],[data-tour="conversati
 /* customers */
 html.kl-small [data-tour="contacts.page"] :is([data-tour="contacts.fieldsButton"],[data-tour="contacts.sortButton"],[data-tour="contacts.newList"],[data-tour="contacts.aiColumn"]){display:none!important}
 /* the board */
-html.kl-small [data-tour="opportunities.page"] :is([data-tour="opportunities.newList"],[data-tour="opportunities.sort"],[data-tour="opportunities.manageFields"],[data-tour="opportunities.more"],[data-tour="opportunities.filters"]){display:none!important}
+html.kl-small [data-tour="opportunities.page"] :is([data-tour="opportunities.newList"],[data-tour="opportunities.sort"],[data-tour="opportunities.manageFields"],[data-tour="opportunities.more"],[data-tour="opportunities.filters"],[data-tour="opportunities.import"],[data-foot],[data-row="lists"]){display:none!important}
 html.kl-small [data-tour="opportunities.stageColumn"]{width:276px}
+html.kl-small [data-tour="opportunities.page"] [data-row="tools"]:not(:has([data-tour="opportunities.picked"])){display:none!important}html.kl-small [data-tour="opportunities.page"] [data-row="top"]{min-height:60px;padding-bottom:12px}
+html.kl-small [data-tour="opportunities.card"] [data-name]{font-size:15px}html.kl-small [data-tour="opportunities.card"] dl{font-size:13px;padding-top:6px;min-height:0}
 /* the bills */
 html.kl-small [data-tour="payments.summary"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html.kl-small [data-tour="payments.invoiceList"] :is(th:nth-child(2),td:nth-child(2),th:nth-child(4),td:nth-child(4)){display:none!important}
