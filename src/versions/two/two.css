@@ -1,5 +1,5 @@
 /* VERSION 2 (Page.tsx). Units: 1080 is the whole width of the glass; --f makes it bigger on a phone. */
-html.v2 .fr-top{background:#fff}html.v2:not(.kl-in) .fr-top{box-shadow:0 1px 0 rgb(38 33 92/.08)}
+html.v2 .fr-top{background:#fff}
 html.v2.kl-frame.kl-frame body{border-radius:0}
 .v2-none{display:none!important}
 /* the glass goes close, and steps back */
@@ -17,15 +17,19 @@ html.v2 .sy-light{--sy-line:3px}
 .v2-bar .v2-ask{flex:1;min-width:0;height:100%;padding:0;background:none;color:#5b2fe0;text-align:left;font-size:calc(43px*var(--f))!important;font-weight:700!important;white-space:nowrap;overflow:hidden}
 .v2-ask span{display:block;overflow:hidden;text-overflow:ellipsis;animation:v2-turn .42s cubic-bezier(.2,.9,.3,1) both}@keyframes v2-turn{from{opacity:0;transform:translateY(55%)}}
 .v2-in>.v2-ask-big{left:50%;top:calc(var(--by) - 176px*var(--f));height:calc(132px*var(--f));transform:translateX(-50%);max-width:1000px;padding:0 calc(52px*var(--f));border-radius:999px;background:#f4f0ff;color:#5b2fe0;font-size:calc(50px*var(--f));font-weight:700;white-space:nowrap}.v2-in>.v2-ask-big:active{background:#e9e1ff}
-.v2-now{flex:1;min-width:0;margin:0;font-size:calc(46px*var(--f));font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:v2-turn .42s cubic-bezier(.2,.9,.3,1) both}
 .v2-steps{display:flex;gap:14px;margin-left:auto}.v2-steps i{width:20px;height:20px;border-radius:50%;background:#e2d9fb;transition:background .3s,transform .4s cubic-bezier(.2,1.4,.4,1)}.v2-steps i[data-is=done]{background:#6d3df5}.v2-steps i[data-is=now]{background:#35c79a;transform:scale(1.5)}
+/* one thing to look at (camera.ts): everything around it steps back */
+.v2-veil{position:fixed;inset:0;z-index:2147482490;pointer-events:none;overflow:hidden;contain:strict}.v2-veil i{position:absolute;border-radius:calc(22px*var(--fr-k));box-shadow:0 0 0 5000px rgb(255 255 255/.8);opacity:0;transition:opacity .45s .3s ease-in-out}.v2-veil i[data-on]{opacity:1;transition:opacity .35s ease-out}
+/* what it is, to read from ten feet away */
+.v2-title{position:absolute;left:0;right:0;top:160px;height:calc(150px*var(--f));margin:0;padding:0 44px;display:flex;align-items:center;background:#fff;color:#26215c;font-size:min(104px,calc(1840px/var(--n)));line-height:1;font-weight:800;letter-spacing:-.045em;white-space:nowrap}.v2-title span{overflow:hidden;text-overflow:ellipsis;padding-bottom:.12em;animation:v2-turn .42s cubic-bezier(.2,.9,.3,1) both}
+.kl-phone .v2-title{font-size:min(124px,calc(1840px/var(--n)));height:180px;top:140px}
 /* the light is out in the page: its place stays free for it */
 .v2-bar::before{content:'';position:absolute;left:calc(var(--bh)*.13 + 4px);top:13%;width:74%;height:74%;width:calc(var(--bh)*.74);border-radius:50%;border:3px solid #ded5fa;box-sizing:border-box;opacity:0;transition:opacity .3s}html.v2-out .v2-bar::before{opacity:1}
 /* what's to be read, and the small question */
 .v2-says{left:50%;bottom:calc(100% - var(--by) + 26px);transform:translateX(-50%);width:max-content;max-width:1000px;padding:calc(26px*var(--f)) calc(40px*var(--f));border-radius:48px;background:rgb(255 255 255/.98);box-shadow:0 0 0 2.5px #ded5fa,0 26px 60px -20px rgb(60 32 150/.42);text-align:center;animation:v2-up .36s cubic-bezier(.2,.9,.3,1) both}@keyframes v2-up{from{opacity:0;transform:translate(-50%,22px)}}
 .v2-says p{margin:0;font-size:calc(46px*var(--f));line-height:1.16;font-weight:700;text-wrap:balance}.v2-in[data-view=light] .v2-says{background:none;box-shadow:none;padding:0;bottom:calc(100% - var(--by) + 64px)}.v2-in[data-view=light] .v2-says p{font-size:calc(66px*var(--f));letter-spacing:-.034em}
 .v2-answers{position:static!important;transform:none!important;width:auto!important;max-width:none!important;height:auto!important;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(16px*var(--f));margin-top:calc(24px*var(--f))}.v2-answers:first-child{margin-top:0}
-.v2-answers button{height:calc(104px*var(--f));padding:0 calc(38px*var(--f));border-radius:999px;background:#f0eaff;color:#5b2fe0;font-size:calc(42px*var(--f));font-weight:700;white-space:nowrap}.v2-answers button:active{background:#e2d6ff}
+.v2-answers button{height:2.45em;padding:0 .9em;border-radius:999px;background:#f0eaff;color:#5b2fe0;font-size:clamp(calc(34px*var(--f)),calc(880px/var(--n)),calc(44px*var(--f)));font-weight:700;white-space:nowrap}.v2-answers button:active{background:#e2d6ff}
 /* what it knows about him: it comes up from where he stands, and stays around the light */
 .v2-chip{top:var(--cy);padding:.42em .82em;border-radius:999px;background:#fff;color:#3b2aa0;font-size:calc(42px*var(--f));line-height:1.1;font-weight:700;white-space:nowrap;box-shadow:0 0 0 2.5px #ded5fa,0 22px 40px -18px rgb(60 32 150/.4);transform:translate(var(--dx,0),calc(-50% + var(--dy)));animation:v2-chip .9s cubic-bezier(.2,1.05,.34,1) both}@keyframes v2-chip{from{opacity:0;transform:translate(var(--dx,0),calc(var(--by) - var(--cy)))}}
 .v2-chip[data-at="0"]{left:44px;--dy:calc(var(--r)*-.98)}.v2-chip[data-at="1"]{right:44px;--dy:calc(var(--r)*-.72)}.v2-chip[data-at="2"]{right:44px;--dy:calc(var(--r)*.8)}.v2-chip[data-at="3"]{left:44px;--dy:calc(var(--r)*1.02)}.v2-chip[data-at="4"]{left:50%;--dx:-50%;--dy:calc(var(--r)*-1.46)}.v2-chip[data-at="5"]{left:50%;--dx:-50%;--dy:calc(var(--r)*1.46)}

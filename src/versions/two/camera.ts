@@ -1,8 +1,9 @@
 /**
- * The real Kleegr fills the whole glass, and the glass goes close to what's being done there, so one reads it from six feet; done, it steps back. Only <body> is moved: whatever measures itself in the page
- * goes on as always (frame/eyes.ts asks where it stands). While something is shown the menu lies beside the glass; as soon as it's his turn all of Kleegr stands there. His own finger in the page: it stays where it is.
+ * ONE THING TO LOOK AT. The real Kleegr fills the whole glass, and while something is shown the glass goes close to that one part: it stands there big and clear, everything around it steps back behind a white
+ * veil. So one reads it from a few steps away, and what one sees is always the real page. It stays with that part until the next one comes; the moment it's his turn, or his finger is on the page, all of Kleegr
+ * stands there as always. Only <body> is moved: whatever measures itself in the page goes on (frame/eyes.ts asks where it stands).
  */
-import { useNear } from '@/canvas/near';
+import { around, useNear } from '@/canvas/near';
 import { useDirector } from '@/director/director';
 import { real } from '@/frame/eyes';
 import { SYS } from '@/frame/parts';
@@ -10,34 +11,54 @@ import { stage } from '@/shows/stage';
 import { low as foot0 } from './desk';
 
 export interface Box { x: number; y: number; w: number; h: number }
+/** What Page.tsx says: from where to where Kleegr can be seen, in units, and the two sheets of the veil. */
+export interface Sight { top: number; foot: number; veil?: HTMLElement | null }
 /** Stays at least so long, and goes back so long after nothing is shown any more (ms). */
-const STAYS = 1900, BACK = 1100, /** All of it first, then closer. */ WHOLE = 1300;
+const STAYS = 1700, BACK = 1100, /** A page that just came: first all of it, behind the veil. */ WHOLE = 700, /** The closest it goes. */ CLOSE = 1.95, CLOSE_PHONE = 3;
 const root = () => document.documentElement, num = (n: string) => parseFloat(root().style.getPropertyValue(n)) || 0;
-let z = 1, x = 0, y = 0, at = -1e9, off = 0, timer: ReturnType<typeof setInterval> | undefined, low = 0, gone = 0, began = 0, last: unknown = null, was = '', known = new WeakSet<Element>(), fresh: { e: Element; t: number }[] = [];
+let z = 1, x = 0, y = 0, at = -1e9, off = 0, timer: ReturnType<typeof setInterval> | undefined, gone = 0, began = 0, focus: Element | null = null, seen = -1, cam = '', was = '', built: { e: Element; t: number; n: number }[] = [], known = new WeakSet<Element>(), sheet = 0, hole = 'off', sight: Sight = { top: 0, foot: 0 };
 
 /** What's marked on the page right now, on the glass (pixels). null: nothing. */
 export function marked(): Box | null { const l = document.querySelector<HTMLElement>('.sy-light[data-on]'); if (!l || root().classList.contains('kl-in')) return null; const r = real.rect(l); return r.width > 3 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null; }
 function put(Z: number, X: number, Y: number): void { if (Math.abs(Z - z) < 0.01 && Math.abs(X - x) < 2 && Math.abs(Y - y) < 2) return; z = Z; x = X; y = Y; at = performance.now(); const h = root().style; h.setProperty('--v2-z', Z.toFixed(4)); h.setProperty('--v2-x', `${X.toFixed(1)}px`); h.setProperty('--v2-y', `${Y.toFixed(1)}px`); }
+/** The veil: 'off', 'plain' (over everything), or a clear place in it. Two sheets, one goes as the other comes: nothing on it ever moves, so it costs a slow screen nothing. */
+function veil(to: 'off' | 'plain' | Box): void {
+  const l = sight.veil?.children as HTMLCollectionOf<HTMLElement> | undefined; if (!l || l.length < 2) return; const key = typeof to === 'string' ? to : [to.x, to.y, to.x + to.w, to.y + to.h].map((n) => Math.round(n / 9)).join(); if (key === hole) return; hole = key;
+  l[sheet].removeAttribute('data-on'); if (to === 'off') return; sheet = 1 - sheet; const s = l[sheet].style, b = to === 'plain' ? { x: -40, y: -40, w: 2, h: 2 } : to; s.left = `${b.x}px`; s.top = `${b.y}px`; s.width = `${b.w}px`; s.height = `${b.h}px`; l[sheet].setAttribute('data-on', '');
+}
 export const home = (): void => put(1, 0, 0);
-/** Where the whole page stands, and what can be seen of it: from the strip on top down to what stands at the foot. All of it in pixels. */
-const stands = () => { const k = num('--fr-k') || 1, X = num('--fr-bx') * k, Y = num('--fr-page-y') * k, W = num('--fr-w') * k, H = num('--fr-wh') * k; return { X, Y, W, H, foot: Math.min(innerHeight, low * k || innerHeight) }; };
-/** A page that builds itself (acts/build/raise.ts): what became real a moment ago, all of it together. */
-function built(t: number): Box | null {
-  const w = root().getAttribute('data-bw') ?? ''; if (w !== was) { was = w; known = new WeakSet(); fresh = []; } if (!w) return null;
-  document.querySelectorAll('[data-bwin]').forEach((e) => { if (!known.has(e)) { known.add(e); fresh.push({ e, t }); } }); fresh = fresh.filter((f) => t - f.t < 1500 && f.e.isConnected);
-  let L = 1e9, T = 1e9, R = -1e9, B = -1e9; for (const f of fresh) { if (t - f.t < 160) continue; const r = real.rect(f.e); if (r.width < 4 || r.height < 4) continue; L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); } return R > L ? { x: L, y: T, w: R - L, h: B - T } : null;
+const union = (l: Box[]): Box | null => { let L = 1e9, T = 1e9, R = -1e9, B = -1e9; for (const r of l) { if (r.w < 4 || r.h < 4) continue; L = Math.min(L, r.x); T = Math.min(T, r.y); R = Math.max(R, r.x + r.w); B = Math.max(B, r.y + r.h); } return R > L ? { x: L, y: T, w: R - L, h: B - T } : null; };
+const of = (e: Element): Box => { const r = real.rect(e); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+/** A page that builds itself (acts/build/raise.ts): all of it that stands there already, and what came just now. */
+function builds(t: number): { all: Box | null; now: Box | null; n: number } | null {
+  const w = root().getAttribute('data-bw') ?? ''; if (w !== was) { was = w; known = new WeakSet(); built = []; } if (!w) return null; const last = built[built.length - 1];
+  let n = last ? (t - last.t > 900 ? last.n + 1 : last.n) : 1; document.querySelectorAll('[data-bwin]').forEach((e) => { if (!known.has(e)) { known.add(e); built.push({ e, t, n }); } }); built = built.filter((b) => b.e.isConnected); if (!built.length) return null; n = built[built.length - 1].n;
+  return { all: union(built.filter((b) => t - b.t > 160).map((b) => of(b.e))), now: union(built.filter((b) => b.n === n && t - b.t > 160).map((b) => of(b.e))), n };
+}
+/** What belongs together around the marked thing: the open window it's in, its card, its row. */
+function piece(e: Element, W: number, H: number): Element {
+  const d = e.closest('[role=dialog]'); if (d && d.closest('[data-shell]')) return d; const c = around(e), r = of(c); return r.w < W * z * 0.84 && r.h < H * z * 0.45 ? c : e;
 }
 function look(): void {
-  const h = root().classList, t = performance.now(); if (SYS.wide || foot0.on || h.contains('kl-in') || h.contains('kl-real')) { if (!gone) gone = t; if (t - gone > 420) { home(); last = null; began = 0; } return; } /* it goes where it stands, and is back at its place before one sees it again */ gone = 0;
-  const s = useNear.getState(), d = useDirector.getState(); if (s.hand && t - s.at < 6000) { off = 0; return; } const shows = (d.state === 'plays' && !!d.act) || stage.on; if (!shows) began = 0; else if (!began) began = t;
-  const m = !s.hand && s.e ? marked() : null, to = m ?? built(t), key = m ? s.e : to ? `${was} ${fresh.length} ${Math.round(to.y / 40)}` : null, main = shows && t - began > WHOLE ? document.querySelector('[data-shell] main') : null; if (!to && !main) { if (!off) off = t; if (t - off > BACK && t - at > STAYS) { home(); last = null; } return; } off = 0;
-  const B = real.rect(document.body), { X, Y, W, H, foot } = stands(), see = foot - Y; if (B.width < 10) return; const part = (r: Box) => ({ x: (r.x - B.left) / B.width, y: (r.y - B.top) / B.height, w: r.w / B.width, h: r.h / B.height }), of = (e: Element): Box => { const r = real.rect(e); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-  const M = main ? part(of(main)) : null, near = M && M.w > 0.5 ? Math.min(1.34, 1 / M.w) : 1, set = (Z: number, cx: number, top: number) => { const L = Math.min(X, Math.max(X + W - W * Z, innerWidth / 2 - cx * W * Z)), T = Math.min(Y, Math.max(foot - H * Z, top)); put(Z, L - X, T - Y); };
-  if (!to) { if (M && last !== 'main' && t - at > STAYS) { last = 'main'; set(near, M.x + M.w / 2, Y); } return; }
-  if ((key === last && t - at < 6000) || (last && t - at < STAYS)) return; const f = part(to), menu = M && f.x + f.w / 2 < M.x, most = SYS.phone ? 2.7 : 1.62, Z = menu ? 1 : Math.max(near, Math.min(most, 0.84 / f.w, (see * 0.62) / (f.h * H)));
-  // it's well in sight already: nothing moves
-  const l = X + x + f.x * W * z, o = Y + y + f.y * H * z; if (last && Z < z * 1.22 && Z > z * 0.8 && l > 6 && l + f.w * W * z < innerWidth - 6 && o > Y + 4 && o + f.h * H * z < foot) { last = key; return; }
-  last = key; set(Z, f.x + f.w / 2, Y + see * 0.46 - (f.y + f.h / 2) * H * Z);
+  const h = root().classList, t = performance.now(); if (SYS.wide || foot0.on || h.contains('kl-in') || h.contains('kl-real')) { if (!gone) gone = t; veil('off'); focus = null; if (t - gone > 420) { home(); cam = ''; began = 0; } return; } /* it goes where it stands, and is back at its place before one sees it again */ gone = 0;
+  const s = useNear.getState(), d = useDirector.getState(), k = num('--fr-k') || 1, X = num('--fr-bx') * k, Y = num('--fr-page-y') * k, W = num('--fr-w') * k, H = num('--fr-wh') * k, foot = Math.min(innerHeight, sight.foot * k || innerHeight), top = Math.max(Y, sight.top * k), see = foot - top;
+  if (s.hand && t - s.at < 9000) { off = 0; focus = null; cam = ''; veil('off'); return; }
+  const shows = (d.state === 'plays' && !!d.act) || stage.on, mark = !s.hand && s.e?.isConnected && document.querySelector('.sy-light[data-on]') ? s.e : null; if (!shows) began = 0; else if (!began) began = t;
+  if (d.state === 'asks') { veil('plain'); focus = null; off = 0; return; } // the question is the one thing now
+  if (mark && s.n !== seen) { seen = s.n; focus = piece(mark, W, H); } else if (focus && (!focus.isConnected || of(focus).w < 4)) focus = null;
+  if (shows && !(focus && focus.closest('[role=dialog]'))) { const w = [...document.querySelectorAll('[data-shell] [role=dialog]')].filter((e) => of(e).w > 60).pop(); if (w) focus = w; }
+  if (!shows && !mark) { if (!off) off = t; if (t - off > BACK) { veil('off'); focus = null; if (t - at > STAYS) { home(); cam = ''; } } return; } off = 0;
+  const B = of(document.body); if (B.w < 10) return; const part = (r: Box): Box => ({ x: (r.x - B.x) / B.w, y: (r.y - B.y) / B.h, w: r.w / B.w, h: r.h / B.h }), glass = (f: Box, pad = 0): Box => ({ x: X + x + f.x * W * z - pad, y: Y + y + f.y * H * z - pad, w: f.w * W * z + 2 * pad, h: f.h * H * z + 2 * pad });
+  const go = (Z: number, cx: number, T: number) => put(Z, Math.min(X, Math.max(X + W - W * Z, innerWidth / 2 - cx * W * Z)) - X, Math.min(top, Math.max(foot - H * Z, T)) - Y), up = builds(t), main = document.querySelector('[data-shell] main'), M = main ? part(of(main)) : null, near = M && M.w > 0.5 ? Math.min(1.34, 1 / M.w) : 1;
+  const b = focus ? of(focus) : up?.all && up.now ? (up.all.w < B.w * 0.62 && up.all.h < B.h * 0.4 ? up.all : up.now) : null, clear = focus ? b : up?.all ?? null;
+  if (!b) { // nothing on it is meant yet: the page stands behind the veil, without its menu, and the words on top say what it is
+    veil('plain'); if (t - began > WHOLE && cam !== 'main' && t - at > STAYS) { cam = 'main'; if (M) go(near, M.x + M.w / 2, top); } return;
+  }
+  // a high column or a long list: its upper end is what one reads
+  const f = part(b), menu = M && f.x + f.w / 2 < M.x, win = !!focus?.matches('[role=dialog]'), high = win ? f.h * H : Math.min(f.h * H, see * 0.42), Z = menu ? 1 : Math.max(win ? 1 : near, Math.min(SYS.phone ? CLOSE_PHONE : CLOSE, 0.9 / f.w, (see * (win ? 0.94 : 0.72)) / high)), g = glass(f), key = focus ? `f${seen} ${Math.round(f.w * 50)} ${Math.round(f.h * 50)}` : `b${was}${up?.n}`;
+  const inSight = g.x > -10 && g.x + Math.min(g.w, innerWidth) < innerWidth + 10 && g.y > top - 10 && g.y + Math.min(g.h, see * 0.42) < foot + 10;
+  if ((key !== cam || !inSight /* its list still slid */) && t - at > (cam ? STAYS : 0)) { const well = cam && cam !== 'main' && inSight && Z < z * 1.15 && Z > z * 0.87; cam = key; if (!well) go(Z, f.x + f.w / 2, f.h * H * Z > see * 0.86 ? top + 26 * k - f.y * H * Z : top + see * 0.48 - (f.y + f.h / 2) * H * Z); }
+  const c = clear ? glass(part(clear), 14 * k) : null; veil(c && c.y < foot && c.y + c.h > top ? c : 'plain');
 }
-/** `foot`: from here down something else stands on the glass (units). */
-export function camera(foot: () => number): () => void { clearInterval(timer); timer = setInterval(() => { low = foot(); look(); }, 120); const back = () => { z = 0; last = null; home(); }; addEventListener('resize', back); return () => { clearInterval(timer); removeEventListener('resize', back); z = 0; home(); }; }
+/** `f`: what Page.tsx knows, asked every time. */
+export function camera(f: () => Sight): () => void { clearInterval(timer); const tick = () => { sight = f(); look(); }; timer = setInterval(tick, 120); const back = () => { z = 0; cam = ''; focus = null; hole = ''; home(); }; addEventListener('resize', back); return () => { clearInterval(timer); removeEventListener('resize', back); veil('off'); z = 0; home(); }; }
