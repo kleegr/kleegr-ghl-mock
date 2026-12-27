@@ -45,9 +45,9 @@ function Beams({ p }: { p: P }) {
   const box = useRef<HTMLSpanElement>(null); useEffect(() => { let f = 0, s = 0; const step = (t: number) => { f = requestAnimationFrame(step); const v = Math.max(p.hears(), p.is === 'talks' ? p.loud() : 0); s += (v - s) * 0.3; const l = box.current?.children; if (l) for (let i = 0; i < l.length; i++) (l[i] as HTMLElement).style.transform = `scaleY(${(0.2 + s * (0.5 + 0.4 * Math.sin(t / 110 + i * 1.7))).toFixed(3)})`; }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f); }, [p.is]); // eslint-disable-line react-hooks/exhaustive-deps
   return <span className="q-beams" ref={box} aria-hidden><i /><i /><i /><i /><i /></span>;
 }
-function Write({ p, wrote }: { p: P; wrote(): void }) {
+function Write({ p, wrote, short }: { p: P; wrote(): void; /** Lying, while a question with its buttons stands beside it. */ short: boolean }) {
   const [w, set] = useDraft(), send = () => { if (!w.trim()) return; set(''); wrote(); p.write(w); };
-  return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder={p.up || p.soon ? 'Or write it' : 'Or write what you want done'} aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
+  return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder={p.up || p.soon || short ? 'Or write it' : 'Or write what you want done'} aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
 }
 
 /** True only after it was so for a while. */
@@ -73,7 +73,7 @@ export function Page({ p }: { p: P }) {
     <Stage className="q-stage"><div id="kl-light" className="q-in" data-is={p.voice} data-wide={wide || undefined} data-nobody={p.nobody || undefined} data-signs={p.signs || undefined} style={style}>
       <div className="q-bar">
         <button type="button" className="q-talk" data-tour="who.talk" data-up={p.up || undefined} data-soon={p.soon || undefined} aria-pressed={on} onClick={p.begin}><span ref={ball} className="q-ball" /><span className="q-word">{p.up ? 'I\u2019m listening' : p.soon ? 'One second' : 'Talk to me'}</span>{p.up ? <><Beams p={p} /><i className="q-stop" aria-label="Stop"><Square aria-hidden /></i></> : null}</button>
-        <Write p={p} wrote={() => setWrote((n) => n + 1)} />
+        <Write p={p} short={wide && !!(ask || go)} wrote={() => setWrote((n) => n + 1)} />
       </div>
       <div className="q-line" role="status">{line && <p key={line} ref={words} data-yours={line === YOURS || undefined} data-his={!!heard || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, ask || go ? 680 : 1024) }}>{line}</p>}{go && !ask && <span className="q-answers"><button type="button" data-yes={open ? undefined : ''} data-tour="visit.go" {...byPress(() => (held ? visit.goes() : open ? p.write('Skip') : ready ? void visit.builds() : him.demo()))}>{go}</button></span>}{ask && ask.answers.length > 0 && <span className="q-answers">{ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => { setOver(ask.q); p.answer(a); })}>{a}</button>)}</span>}</div>
       {shows > 0 && <Also one={step === 'his'} top={f.foot - high + 22} high={high - 40} wide={wide} />}

@@ -3,7 +3,7 @@ import { explains } from './stands';
 import { plainly } from './changes';
 import { answersIt } from './asked';
 import { one } from '@/one';
-import { bothers, wish } from '@/agents/builder/wish';
+import { begun, bothers, wish } from '@/agents/builder/wish';
 import { question } from './mean';
 import { ranked } from '@/modules/ai/rank';
 import { tidyRule, wrongRule } from './ruled';
@@ -328,7 +328,7 @@ export class Talk {
     this.o.log?.('handed over again', words); this.line.know(busy ? 'That is being done already, what came of it comes in a moment.' : 'That was done already and stands up there. He said nothing new since. Hand nothing over now: the page goes on by itself, or he speaks.', id); return true;
   }
   private async hand(id: string, why = '', quiet = false, claim = false, self = false): Promise<void> {
-    if (one && (id || self) && !why) { const w = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text ?? '', s = wish(w) || bothers(w); if (s) { this.lastAsk = performance.now(); if (id && this.selfed?.words === w.trim() && performance.now() - this.selfed.at < 6000) { this.line.know('He got his answer to that already. Say nothing more about it.', id); return; } this.handled = { n: this.spokeN(), words: w.trim(), at: performance.now(), times: 1 }; this.line.tell(s, id); return; } } /* yes or no to a piece of his Kleegr, or what bothers him (agents/builder/wish.ts): nothing to think about, it happened already */
+    if (one && (id || self) && !why) { const w = [...this.memory.turns].reverse().find((x) => x.who === 'he')?.text ?? '', s = wish(w) || bothers(w); if (!s && begun(w)) { this.lastAsk = performance.now(); if (id) this.line.know('It is being built already, and the page says what comes. Say nothing about it now.', id); return; } if (s) { this.lastAsk = performance.now(); if (id && this.selfed?.words === w.trim() && performance.now() - this.selfed.at < 6000) { this.line.know('He got his answer to that already. Say nothing more about it.', id); return; } this.handled = { n: this.spokeN(), words: w.trim(), at: performance.now(), times: 1 }; this.line.tell(s, id); return; } } /* yes or no to a piece of his Kleegr, or what bothers him (agents/builder/wish.ts): nothing to think about, it happened already */
     if (id && !why && this.chats && !this.leads?.on && this.again_(id)) return;
     const led = this.leads, wise = this.wise, him = !!id || self; if (id && !why && led && led.hand(id, [...this.memory.turns].reverse().find((y) => y.who === 'he')?.text || '')) return; const out = (t: string) => { if (led?.on) led.tell(t, id || null); else this.line.tell(t, id); }, wants = () => { if (led?.on) led.yields(); };
     if (this.his) this.handBack(!!id); this.stopTimer('plan', 'claim', 'alone'); this.lastAsk = performance.now(); const me: Turn = { id, ctl: new AbortController(), born: performance.now(), begun: false, over: false, jobs: [], queue: [], cut: false }, my = this.run;

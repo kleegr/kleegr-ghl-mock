@@ -12,7 +12,8 @@ const time = (n: number) => { const s = Math.round(n), h = Math.floor(s / 3600),
 const word = (n: number, as?: string) => (as === 'money' ? (n >= 0 && n < 100 && n % 1 ? `$${n.toFixed(2)}` : shortMoney(n)) : as === 'percent' ? `${(n * 100).toFixed(1).replace(/\.0$/, '')}%` : as === 'time' ? time(n) : as === 'stars' ? n.toFixed(1) : Math.round(n).toLocaleString('en-US'));
 const AXIS = { tick: { fontSize: 12, fill: '#607179', fontFamily: 'Inter, sans-serif' }, tickLine: false, axisLine: false } as const;
 
-export function Draw({ x }: { x: Shown }) {
+export function Draw({ x, name = '' }: { x: Shown; name?: string }) {
+  /* "Over the goal: -$31K" is a riddle */ if ('n' in x && x.n < 0 && /^over\b/i.test(name)) return <div className="grid min-h-[84px] flex-1 place-items-center p-4"><p className="font-sans text-[32px] font-medium leading-10 text-[#334155]">{word(-x.n, x.as)} under</p></div>;
   if ('n' in x) return <div className="grid min-h-[84px] flex-1 place-items-center p-4"><p className="font-sans text-[32px] font-medium leading-10 text-[#334155]">{word(x.n, x.as)}</p></div>;
   if ('line' in x) return x.line.every(([, n]) => !n) ? <Nothing /> : (
     <div className="min-h-[180px] flex-1 px-3 pb-4 pt-5"><ResponsiveContainer width="100%" height="100%"><LineChart data={x.line.map(([day, n]) => ({ day, n }))} margin={{ top: 4, right: 12, bottom: 0, left: 0 }}>
@@ -31,7 +32,7 @@ export function Draw({ x }: { x: Shown }) {
 
 export function MetricBody({ id, ctx }: { id?: string; ctx: MetricsCtx }) {
   const s = useStore(), m = anyMetric(id, s);
-  return m ? <Draw x={m.of({ s: { ...s, ...ctx.data }, c: ctx })} /> : <Nothing words="This card was taken away" />;
+  return m ? <Draw name={m.name} x={m.of({ s: { ...s, ...ctx.data }, c: ctx })} /> : <Nothing words="This card was taken away" />;
 }
 
 /** "Elements": a title, a few words, a page from outside, a picture. */

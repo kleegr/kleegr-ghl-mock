@@ -9,11 +9,14 @@ export const short = (w: string): string => w.replace(/[\u2019`]/g, "'").replace
 type By = (c: Choice) => number;
 const by = (r: RegExp, p: number, kind?: Choice['kind']): By => (c) => ((!kind || c.kind === kind) && r.test(c.name) ? p : 0), kind = (k: Choice['kind'], p: number): By => (c) => (c.kind === k ? p : 0), best = (...l: By[]): By => (c) => Math.max(0, ...l.map((f) => f(c)));
 /** `only`: it's about nothing else then, whatever other words stand in it. */
-interface Help { hurt: RegExp; by: By; only?: boolean; /** Plain enough, also without a word like "nobody" or "never". */ sure?: boolean }
+interface Help { hurt: Pick<RegExp, 'test'>; by: By; only?: boolean; /** Plain enough, also without a word like "nobody" or "never". */ sure?: boolean }
 const RUNS_OUT = /\b(?:renew\w*|expir\w*|laps(?:e|es|ed)|deadlines?)\b|\b(?:polic(?:y|ies)|leases?|contracts?|licen[sc]es?|permits?|insurance|papers?|certificates?|registrations?|warrant(?:y|ies)|inspections?|cards?|agreements?|memberships?|plans?|locks?|visas?|passports?)\b(?: \w+){0,5}? (?:ends?|ended|r[ua]ns? out|is up|are up|due)\b|\b(?:rate )?lock\b.{0,20}\b(?:r[ua]ns? out|end)/i;
+const HIS_ = /\b(?:papers?|licen[sc]es?|cards?|insurance|certificates?|training)\b.{0,16}\b(?:of|for|from) (?:the |my |our )?(?:guys?|workers?|men|drivers?|aides?|nurses?|teachers?|technicians?|subs?|employees?|staff|cleaners?|guards?|people)\b|\b(?:guys?|workers?|drivers?|aides?|nurses?|guards?|subs?)['’]?s?['’]? (?:papers?|licen[sc]es?|cards?|insurance|certificates?)\b/i, both = (a: RegExp, b: RegExp, not = false): Pick<RegExp, 'test'> => ({ test: (w) => a.test(w) && b.test(w) !== not }), RUNS_HIS = both(RUNS_OUT, HIS_), RUNS_REST = both(RUNS_OUT, HIS_, true);
 export const HELPS: Help[] = [
   // a day that comes and nobody hears it
-  { hurt: RUNS_OUT, only: true, by: best(by(/\bends\b|ends in|runs? out|\block ends|expires?|renews?\b|is due|paper ends/i, 9, 'automation'), by(/papers of the town|permits?|licen/i, 6)) },
+  /* the papers of his own people are something else than the permit of a customer */
+  { hurt: RUNS_HIS, only: true, by: best(by(/^(?:licenses|cards|insurance|certificates)\b|(?:card|paper|licen[sc]e|insurance|certificate)s?\b.*(?:runs? out|ends|expires?)/i, 9)) },
+  { hurt: RUNS_REST, only: true, by: best(by(/\bends\b|ends in|runs? out|\block ends|expires?|renews?\b|is due|paper ends/i, 9, 'automation'), by(/papers of the town|permits?|licen/i, 6, 'object')) },
   { hurt: /\b(?:violations?|fines?|(?:the )?(?:city|town|state|inspector|marshal|dob|hpd|osha)\b.{0,30}\b(?:came|comes|letter|fine|sent|writes?)|inspections?)\b/i, only: true, by: best(by(/papers of the town|violation/i, 9), by(/\bends\b|runs? out|is due/i, 5, 'automation')) },
   { hurt: /\b(?:yearly|annual|monthly|six months|season\w*)\b.{0,16}\b(?:service|visit|check|cleaning|tune)/i, only: true, by: best(by(/service is due|due again|plan renews/i, 9), by(/ends|renews/i, 5, 'automation')) },
   { hurt: /\bforg[eo]t\w* (?:the |their |they |about )?(?:have an? )?(?:time|appointment|day|date|fitting|meeting)\b/i, only: true, by: best(by(/day before|tomorrow|before you come/i, 9, 'automation'), by(/didn't show/i, 6), kind('calendar', 5)) },
@@ -25,6 +28,8 @@ export const HELPS: Help[] = [
   // somebody of his doesn't come
   { hurt: /\bcall(?:s|ed|ing)? (?:out|in sick)\b|\bsick\b|\b(?:worker|workers|aides?|nurses?|guys?|drivers?|teachers?|girls?|cleaners?|waiters?|employees?|staff|crew)\b.{0,24}\b(?:don't|doesn't|didn't|never) (?:show|come|appear)(?! back)|\bshort (?:of |on )?(?:people|staff|workers)|\bshow up for (?:work|the shift)|\bwho works (?:when|where)/i, only: true, by: best(by(/didn't come|can't come|place is empty|empty this morning/i, 9), by(/places? still open|^shifts\b|who opens|on the floor/i, 8), by(/crew|^teams$/i, 5), kind('calendar', 4)) },
   { hurt: /\bno[- ]?shows?\b|\b(?:don't|doesn't|didn't|never) (?:show|come)\b(?! back)|\bcancel(?:s|ed|led)?\b|\bstand(?:s|ing)? in front of (?:a )?(?:closed|locked)|\bnobody'?s? (?:is )?home\b/i, by: best(by(/didn't (?:show|come)|no.?show/i, 8, 'automation'), by(/tomorrow|day before|gets filled/i, 6, 'automation'), kind('calendar', 3)) },
+  // what he wants to see, said as a wish
+  { hurt: /\bi (?:want|need|wish|(?:woul)?'?d like|would love)\b.{0,14}\b(?:see|know|have|get)\b.{0,60}\b(?:every|each|all (?:the|my|our)|which|who|how (?:much|many)|what)\b.{0,50}\b(?:sold|sells?|made|makes?|comes? in|came in|owes?|open|worked|did|does|numbers?|day|evening|morning|night|week|month)\b/i, only: true, sure: true, by: best(kind('report', 9), by(/numbers|every (?:evening|morning)/i, 8)) },
   // money
   { hurt: /\b(?:forg[eo]t\w*|late|never|don't|slow|weeks?)\b.{0,24}\b(?:send|sending|make|making|write) (?:out )?(?:the |a |my |our )?(?:bills?|invoices?)\b/i, only: true, by: best(by(/bill goes out/i, 9, 'automation'), kind('bill', 8)) },
   { hurt: /\b(?:rent|tuition)\b.{0,30}\b(?:late|time|pay|paid|owe)|\b(?:late|pay|paid|owe)\b.{0,30}\b(?:rent|tuition)\b/i, only: true, by: best(by(/rent is late|tuition/i, 10), kind('bill', 6)) },

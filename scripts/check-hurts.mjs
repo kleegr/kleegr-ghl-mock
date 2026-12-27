@@ -22,7 +22,7 @@ const B = [
 ];
 // said by people nobody thought of while the words were written: none of them may get something that has nothing to do with it
 const NEW = [
- ['We have three clothing stores', { people: 30, places: 3 }, { 'A lady wants a size and the other store has it': /Between/, 'Things come back and nobody writes why': /Returns/ }],
+ ['We have three clothing stores', { people: 30, places: 3 }, { 'A lady wants a size and the other store has it': /Between/, 'Things come back and nobody writes why': /Returns/ , 'I want to see every evening what each store sold': /boss|numbers/i}],
  ['Roofing company', { people: 15 }, { 'We give an estimate and we never hear from them': /no answer|bid/i, 'The guys never sign in their hours': /Hours/ }],
  ['Law firm', { people: 11 }, { 'A deadline was missed': /deadline|ends|due|runs/i, 'Clients call to ask what is happening with their case': /cases|matters|hears|phone/i }],
  ['Catering', { people: 20 }, { 'They change how many people two days before': /number|day before|last/i, 'The waiters do not come': /come|shift|crew|calendar|teams/i }],
