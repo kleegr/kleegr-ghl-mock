@@ -17,6 +17,7 @@ import { ASKS } from './asks';
 import { industryOf } from './index';
 import { P, whenFrom, whoIs, type KitChat, type KitList, type KitRule, type Line } from './kit';
 import { siteOf } from '../addresses';
+import { anyTown } from '../general';
 import { fill } from './fill';
 import { helloIn } from '../hello';
 
@@ -209,7 +210,7 @@ export function dress(d: DemoData, plan: BusinessPlan): DemoData {
   const forms: FormDef[] = k.forms.map((f, i) => ({ id: i ? `form_${i + 2}` : 'form_1', name: f.name, createdAt: iso(back(90 + i * 20, i)), thanks: f.thanks, fields: f.fields.map((x, j) => ({ id: `ff_${i + 1}_${j}`, name: x.name, type: x.type, options: x.options, must: x.must })), rows: f.rows.map(([who, ago, ...values], r) => ({ id: `fr_${i + 1}_${r}`, at: iso(back(ago, r + i)), contactId: id(who), values: Object.fromEntries(f.fields.map((_, j) => [`ff_${i + 1}_${j}`, j === 0 ? whole(who) : j === 1 ? C(who).phone : values[j - 2] ?? ''])) })) }));
   const up = d.forms.find((f) => f.id === 'form_2'); // the sign-up page stands in every trade
   if (up) forms.unshift({ ...up, rows: k.signed.map(([who, ago, picked], r) => ({ id: `fu_${r + 1}`, at: iso(back(ago, r)), contactId: id(who), values: { [up.fields[0].id]: whole(who), [up.fields[1].id]: C(who).phone, [up.fields[2].id]: picked } })) });
-  const pages: SitePage[] = d.pages.map((p, i) => (i ? p : { ...p, blocks: [{ id: 'pb_1', kind: 'top', title: k.page.title, text: k.page.text, button: k.page.button }, { id: 'pb_2', kind: 'services', title: k.page.what }, { id: 'pb_3', kind: 'reviews', title: 'What people say' }, { id: 'pb_4', kind: 'form', title: k.page.form, formId: forms.find((f) => f.name === k.page.form)?.id ?? forms[0]?.id }, { id: 'pb_5', kind: 'hours', title: "When we're open" }, { id: 'pb_6', kind: 'foot' }] }));
+  const pages: SitePage[] = d.pages.map((p, i) => (i ? p : { ...p, blocks: [{ id: 'pb_1', kind: 'top', title: k.page.title, text: anyTown(k.page.text, d.account.town), button: k.page.button }, { id: 'pb_2', kind: 'services', title: k.page.what }, { id: 'pb_3', kind: 'reviews', title: 'What people say' }, { id: 'pb_4', kind: 'form', title: k.page.form, formId: forms.find((f) => f.name === k.page.form)?.id ?? forms[0]?.id }, { id: 'pb_5', kind: 'hours', title: "When we're open" }, { id: 'pb_6', kind: 'foot' }] }));
   /** One email and one text went out in every trade, so nobody opens the numbers and reads 0. */
   const own = plan.office, town = (x: string) => x.replace(/\{town\}/g, d.account.town), went = (how: 'sms' | 'email') => k.campaigns.some((x) => x.how === how && x.status === 'sent');
   const mailed: typeof k.campaigns = !own ? [] : [...(went('email') ? [] : [{ how: 'email' as const, name: town(own.blog[0][0]), status: 'sent' as const, to: 'Everybody', day: -12, subject: town(own.blog[0][0]), words: `Hi {first},\n\n${town(own.blog[0][1])}\n\n${d.account.name}` }]), ...(went('sms') ? [] : [{ how: 'sms' as const, name: town(own.posts[0]).split(/[:.?!]/)[0], status: 'sent' as const, to: 'Everybody', day: -9, words: `Hi {first}! ${town(own.posts[0])} ${d.account.name}` }])];
@@ -226,7 +227,7 @@ export function dress(d: DemoData, plan: BusinessPlan): DemoData {
 
   // ── the AI at the desk ─────────────────────────────────────────────────
   const chatAgents = d.chatAgents.map((a, i) => (i ? a : { ...a, role: k.desk.chat, goals: k.desk.goals, rules: k.desk.chatRules, examples: k.desk.examples }));
-  const voiceAgents = d.voiceAgents.map((a, i) => (i ? a : { ...a, greeting: helloIn(me.name, plan.kit, d.account.trade), job: k.desk.job.split(trade.plan.name).join(me.name), rules: k.desk.rules }));
+  const voiceAgents = d.voiceAgents.map((a, i) => (i ? a : { ...a, greeting: helloIn(me.name, plan.kit, d.account.trade), job: k.desk.job.split(trade.plan(when).name).join(me.name), rules: k.desk.rules }));
   const sessions = [
     ...calls.filter((c) => c.ai).map((c, i) => ({ id: `ses_c${i + 1}`, agentId: 'va_1', contactId: c.contactId, channel: 'call' as const, at: c.createdAt, minutes: Math.max(1, Math.round(c.durationSec / 60)), messages: c.lines?.length ?? 0, did: c.did ?? [], callId: c.id })),
     ...conversations.filter((c) => c.channel === 'webchat').map((c, i) => ({ id: `ses_m${i + 1}`, agentId: 'ca_1', contactId: c.contactId, channel: 'webchat' as const, at: c.lastMessageAt, minutes: 6 + i, messages: c.messageIds.length, did: i ? ['Handed over to a person'] : ['Booked an appointment'], conversationId: c.id })),

@@ -116,6 +116,12 @@ import usedCars from './shelf/used-cars';
 import vacationRentals from './shelf/vacation-rentals';
 import videographer from './shelf/videographer';
 import virtualAssistants from './shelf/virtual-assistants';
+/* for whoever says no more than that: nothing in them that he didn't say */
+import anyStore from './shelf/store';
+import anyWholesale from './shelf/wholesale';
+import anyFactory from './shelf/factory';
+import anyOnline from './shelf/online';
+import anyService from './shelf/service-company';
 import waterDamage from './shelf/water-damage';
 import webDesign from './shelf/web-design';
 import windowsDoors from './shelf/windows-doors';
@@ -138,6 +144,8 @@ export const SHELF: Record<string, string> = {
   'swim-lessons': swimLessons, tailor, 'tool-rental': toolRental, towing, toys, 'translator-notary': translatorNotary,
   trees, trucking, tutoring, upholstery, 'used-cars': usedCars, videographer,
   'web-design': webDesign,
+  store: anyStore, wholesale: anyWholesale, factory: anyFactory, online: anyOnline, 'service-company': anyService,
+ 
   architect, 'building-supplies': buildingSupplies, fulfillment, 'glass-mirrors': glassMirrors, ironwork, 'medical-supplies': medicalSupplies, optical, pharmacy, platters, 'title-company': titleCompany, 'vacation-rentals': vacationRentals, 'water-damage': waterDamage,
   'drywall-insulation': drywallInsulation, excavation, 'public-adjuster': publicAdjuster, 'software-company': softwareCompany, 'virtual-assistants': virtualAssistants, 'windows-doors': windowsDoors,
 };

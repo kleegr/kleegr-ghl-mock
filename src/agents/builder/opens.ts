@@ -3,7 +3,9 @@
  * It begins anew only when he turns out to be another business, or a much bigger one, never because of one more sentence.
  */
 import { tradeOf } from '@/assistant/ready';
-import { haveTeam, nowIndustry } from '@/store/industry';
+import { generalName, NOWHERE } from '@/data/general';
+import { madeOf } from '@/data/industries/made/now';
+import { haveTeam, hisWay, nowIndustry } from '@/store/industry';
 import { openSized, sizedAs, type Told } from '@/store/sized';
 import { useStore } from '@/store/useStore';
 import type { ID, OwnList } from '@/types';
@@ -16,15 +18,17 @@ const S = useStore.getState;
 const NONE = /^\W*(?:hi|hello|hey|yes|no|ok(?:ay)?|nothing|i don'?t know|just looking|(?:i'?m )?(?:here )?(?:by|at|in|for) the (?:show|expo|booth))\b/i;
 const toldOf = (n: Notes): Told => ({ does: n.trade || n.does, trade: n.does, people: n.size.people, places: n.size.places, jobs: n.size.jobs, runs: n.today.join(', '), said: allOf(n) });
 /** What he is, in one word: when it changes, his Kleegr begins anew. '' = nobody knows yet. */
-export function whoIs(n: Notes): string { const w = n.trade || n.does; if (!w.trim() || (!n.trade && NONE.test(w))) return ''; const { key, size, how } = sizedAs({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); return [key.startsWith('own-') && /^own-\d+$/.test(key) ? n.does.toLowerCase() : key, size, how ?? ''].join('|'); }
+export function whoIs(n: Notes): string { const w = n.trade || n.does; if (!w.trim() || (!n.trade && NONE.test(w))) return ''; const { key, size, how } = sizedAs({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); /* made out of his own words: the same thing said another way is the same business ('four shoe stores', 'stores, sells shoes') */ const made = /^own-\d+$/.test(key) ? madeOf(key)?.industry.label.toLowerCase() : undefined; return [made ?? key, size, how ?? '', /* six stores and not the four that stood there before he said it */ size === 'big' ? n.size.places ?? '' : '', size === 'big' ? n.size.jobs ?? '' : ''].join('|'); }
 let open = '', at: unknown, team = 0;
 /** true: it's another Kleegr now, whatever was built stands no more. */
 export function opens(n: Notes): boolean {
-  const who = whoIs(n); if (!who) return false; const v = S().visitor, stands = visitor.get().pieces.some((p) => p.way === 'in' && p.id !== 'inbox' && (p.state === 'stands' || p.state === 'builds')), same = v === at && !!nowIndustry() && (who === open || (stands && who.split('|')[0] === open.split('|')[0])); /* it's being built already, and he only says how many they are: his pages stay */ if (!same) { openSized({ ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }); if (n.size.jobs) onlySo(n.size.jobs); open = who; team = 0; plainAgain(); } at = S().visitor; plain(`${allOf(n)} ${n.does}`);
+  const who = whoIs(n); if (!who) return false; const v = S().visitor, stands = visitor.get().pieces.some((p) => p.way === 'in' && p.id !== 'inbox' && (p.state === 'stands' || p.state === 'builds')), same = v === at && !!nowIndustry() && (who === open || (stands && who.split('|')[0] === open.split('|')[0])); /* it's being built already, and he only says how many they are: his pages stay */ if (!same) { const told = { ...toldOf(n), does: n.trade || (tradeOf(n.does)?.key ?? n.does) }; openSized({ ...told, name: n.name || generalName(sizedAs(told).key, { ...n.size, said: n.does }), town: NOWHERE }); if (n.size.jobs) onlySo(n.size.jobs); open = who; team = 0; plainAgain(); } at = S().visitor; plain(`${allOf(n)} ${n.does}`);
   // "not six people, sixteen": as many as he said work there, and nothing starts over
   const p = n.size.people; if (p && p !== team && !nowIndustry()?.deep) haveTeam(p < 2 ? 1 : p - 1, { names: n.people.flatMap((x) => (x.name ? [x.name] : [])) }); if (p) team = p;
   if (n.name && S().account.name !== n.name) S().setAccount({ name: n.name }); hisPeople(n); return !same;
 }
+hisWay.opens = (key) => !!open && at === S().visitor && nowIndustry()?.key === key;
+hisWay.again = () => { const v = visitor.get(); if (/^(?:asks|talks)$/.test(v.step) && !v.pieces.some((p) => p.state === 'stands' || p.state === 'builds')) { open = ''; opens(v.notes); } };
 /** Nobody stands there any more. */ export const shuts = (): void => { open = ''; at = undefined; team = 0; plainAgain(); };
 
 /** "Nine projects": then nine stand there, and not fourteen, with everything that hangs on them. */

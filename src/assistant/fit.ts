@@ -9,6 +9,7 @@ import { castOf, full } from '@/data/industries/made/build';
 import { madeOf, putMade, type Made } from '@/data/industries/made/now';
 import { read, whole, type Half } from '@/data/industries/made/pack';
 import type { Want } from '@/data/industries/troubles';
+import { hisWay } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { ask, Brain } from './brain';
 import { clean, story, world } from './mind';
@@ -22,7 +23,7 @@ export const stopFit = () => { running?.ctl.abort(); running = null; };
 const ready: Record<Want, (h: Half) => boolean> = { more: (h) => !!(h.quiet && h.steps && h.waits && h.one), paid: (h) => !!(h.owes && h.claim), less: (h) => !!(h.mess && h.stands && (h.rows?.length ?? 0) > 5 && h.acts?.length) };
 /** The better version takes the place of the one before. Before he did anything all of it is new; after that only what he didn't touch, and the people of a story keep what was said and paid. */
 export function grow(x: Made, half: Half, name = '') {
-  putMade({ ...whole({ ...half, ...(name ? { name } : {}) }, x.said), lines: half.lines }, x.key, x.said); const was = S(); if (was.plan.kit !== x.key) return; const plan = { ...planOf(x.industry), ...(name ? { name } : {}) };
+  putMade({ ...whole({ ...half, ...(name ? { name } : {}) }, x.said), lines: half.lines }, x.key, x.said); const was = S(); if (was.plan.kit !== x.key) return; if (hisWay.opens(x.key)) { hisWay.again(); return; } const plan = { ...planOf(x.industry), ...(name ? { name } : {}) };
   const did = was.messages.some((m) => isMade(m.id)) || was.invoices.some((v) => isMade(v.id)) || was.contacts.some((c) => isMade(c.id)) || was.opportunities.some((o) => isMade(o.id));
   if (!did) { was.fitBusiness(plan, { anew: true }); useStore.setState({ visitor: was.visitor }); return; }
   const who = new Set(Object.values(castOf(x.pack)).map(full)), ids = new Set(was.contacts.filter((c) => who.has(`${c.firstName} ${c.lastName}`)).map((c) => c.id)); was.fitBusiness(plan, {});
