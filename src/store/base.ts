@@ -9,7 +9,7 @@ let seq = 0;
 export const newId = (prefix: string) => `${prefix}_new_${Date.now()}_${++seq}`;
 export const isMade = (id: string) => /_new_|_\d{12,}/.test(id);
 export const nowIso = () => new Date().toISOString();
-export const usd = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+export const usd = (n: number) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 /** "Tuesday at 2:00 PM", "today at 9:30 AM" */
 export function spoken(t: number | string): string {
   const d = new Date(t), days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), clock = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
