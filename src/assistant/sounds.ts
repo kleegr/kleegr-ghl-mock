@@ -1,28 +1,46 @@
-/* A few sentences in his own voice, recorded once (public/him/lines.json and the sounds beside it): his hellos, a small second try, his goodbye, and what he says when the line is gone. They come at once, cost nothing, and need no internet. No recording there: then the line itself says hello. */
-export type Kind = 'hello' | 'many' | 'again' | 'bye' | 'lost' | 'back' | 'mute';
-interface One { f: string; t: string }
-let all: Partial<Record<Kind, One[]>> = {}, looked: Promise<void> | null = null, ctx: AudioContext | null = null, el: HTMLAudioElement | null = null, meter: AnalyserNode | null = null, bits = new Uint8Array(256), last = new Map<Kind, number>(), playing = false;
-const ready = new Map<string, HTMLAudioElement>();
+/* A few sentences in his own voice, lying on this very device: his hellos, a small second try, his goodbye, and a word when the line is gone. They come at once, cost nothing and need no internet. He learns them himself, once, from the real voice (learn), while nobody hears it; or they lie beside the page (public/him/lines.json). None there: then the line itself says hello. */
+export type Kind = 'hello' | 'many' | 'again' | 'bye' | 'lost' | 'mute';
+export interface One { t: string; /** the sound, as it was kept */ data?: ArrayBuffer; /** or beside the page */ f?: string; /** seconds: where he begins and ends in it */ from?: number; to?: number }
+/** What he says without a line. Chaim's own example first. One question at most, and nobody is told that he's seen. */
+export const LINES: Record<Kind, string[]> = {
+  hello: ['Hi! Hello! What do you do?', 'Hey, good to see you! What kind of business do you have?', 'Hello, hello! Tell me, what do you do all day?', 'Hi there! Got a business? Which one?'],
+  many: ['Hello, everybody! Who of you is the boss?', 'Hi! You two work together? What do you do?'],
+  again: ['I\'m the one down here. Tell me what you do, and look up.', 'Go ahead, say something. I don\'t bite.'],
+  bye: ['I\'m right here if you need me.', 'Okay, I\'ll be down here.'], lost: ['One second.', 'Hold on, one second.'], mute: ['My voice is going for a minute. Just press, I still do it all.'],
+};
+const VERSION = 'him-1';
+let all: Partial<Record<Kind, One[]>> = {}, looked: Promise<void> | null = null, ctx: AudioContext | null = null, src: AudioBufferSourceNode | null = null, meter: AnalyserNode | null = null, bits = new Uint8Array(512), last = new Map<Kind, number>(), playing = false, over: (() => void) | null = null;
+const heard = new Map<One, AudioBuffer>();
+const audio = () => { try { ctx ||= new AudioContext(); } catch { /* no sound here */ } return ctx; };
+/** Kept on this device. */
+const keep = <T,>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> => new Promise((ok) => { try { const o = indexedDB.open('kl-him', 1); o.onupgradeneeded = () => { o.result.createObjectStore('says'); }; o.onerror = () => ok(undefined); o.onsuccess = () => { try { const r = f(o.result.transaction('says', mode).objectStore('says')); r.onsuccess = () => { ok(r.result); o.result.close(); }; r.onerror = () => { ok(undefined); o.result.close(); }; } catch { ok(undefined); } }; } catch { ok(undefined); } });
+
 export const Sounds = {
-  /** Fetched once, so they lie there before anybody comes. */
-  look(): Promise<void> { return (looked ||= fetch(`${import.meta.env.BASE_URL}him/lines.json`).then(async (r) => { if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return; all = (await r.json()) as typeof all; for (const l of Object.values(all)) for (const x of l ?? []) { const a = new Audio(`${import.meta.env.BASE_URL}him/${x.f}`); a.preload = 'auto'; ready.set(x.f, a); } }).catch(() => undefined)); },
-  /** A test puts its own in. */ use(l: typeof all) { all = l; looked = Promise.resolve(); },
-  has(k: Kind) { return !!all[k]?.length; },
+  /** Looked at once, so they lie there before anybody comes. */
+  look(): Promise<void> {
+    return (looked ||= (async () => {
+      const mine = await keep<Partial<Record<Kind, One[]>>>('readonly', (s) => s.get(VERSION) as IDBRequest<Partial<Record<Kind, One[]>>>); if (mine && Object.keys(mine).length) all = mine;
+      else try { const r = await fetch(`${import.meta.env.BASE_URL}him/lines.json`); if (r.ok && (r.headers.get('content-type') || '').includes('json')) all = (await r.json()) as typeof all; } catch { /* none beside the page */ }
+      const c = audio(); if (!c) return; for (const x of Object.values(all).flat()) if (x) try { const b = x.data ?? (await (await fetch(`${import.meta.env.BASE_URL}him/${x.f}`)).arrayBuffer()); heard.set(x, await c.decodeAudioData(b.slice(0))); } catch { /* that one stays out */ }
+    })());
+  },
+  /** A test puts its own in, and says how a sound is played there. */ use(l: typeof all, by?: (t: string) => Promise<number>) { all = l; looked = Promise.resolve(); this.by = by; }, by: undefined as ((t: string) => Promise<number>) | undefined,
+  has(k: Kind) { return !!all[k]?.some((x) => this.by || heard.has(x)); }, get any() { return Object.values(all).some((l) => l?.length); },
   get playing() { return playing; },
   /** From a finger: from now on this page may make sounds. */
-  wake() { try { ctx ||= new AudioContext(); void ctx.resume(); } catch { /* no sound here */ } },
+  wake() { void audio()?.resume(); },
   /** Says one of them, never the same twice in a row. '' = there's none, or this page may not make a sound yet. Else the words, the moment they begin. */
   async say(k: Kind): Promise<string> {
-    const l = all[k]; if (!l?.length) return ''; const i = ((last.get(k) ?? Math.floor(Math.random() * l.length)) + 1) % l.length, x = l[i], a = ready.get(x.f) ?? new Audio(`${import.meta.env.BASE_URL}him/${x.f}`); this.stop();
-    try { a.currentTime = 0; await a.play(); } catch { return ''; }
-    last.set(k, i); el = a; playing = true; const over = () => { if (el === a) { playing = false; el = null; } }; a.onended = a.onpause = a.onerror = over;
-    try { if (ctx && ctx.state === 'running' && !(a as { kl?: boolean }).kl) { const s = ctx.createMediaElementSource(a), m = ctx.createAnalyser(); m.fftSize = 256; s.connect(m); m.connect(ctx.destination); (a as { kl?: boolean }).kl = true; (a as { m?: AnalyserNode }).m = m; } meter = (a as { m?: AnalyserNode }).m ?? null; } catch { meter = null; }
-    return x.t;
+    const l = (all[k] ?? []).filter((x) => this.by || heard.has(x)); if (!l.length) return ''; const i = ((last.get(k) ?? Math.floor(Math.random() * l.length)) + 1) % l.length, x = l[i]; this.stop();
+    const ends = (my: () => void) => { if (over === my) { playing = false; over = null; src = null; } };
+    if (this.by) { const ms = await this.by(x.t); if (!ms) return ''; last.set(k, i); playing = true; const my = () => undefined; over = my; setTimeout(() => ends(my), ms); return x.t; }
+    const c = audio(), b = heard.get(x); if (!c || !b) return ''; if (c.state !== 'running') await Promise.race([c.resume().catch(() => undefined), new Promise((r) => setTimeout(r, 250))]); if ((c.state as string) !== 'running') return '';
+    if (!meter) { meter = c.createAnalyser(); meter.fftSize = 512; meter.connect(c.destination); } const s = c.createBufferSource(), from = x.from ?? 0, my = () => ends(my); s.buffer = b; s.connect(meter); s.onended = my; last.set(k, i); src = s; over = my; playing = true; s.start(0, from, Math.max(0.2, (x.to ?? b.duration) - from)); return x.t;
   },
-  /** Over when it's said. */
-  async said(): Promise<void> { for (let i = 0; i < 120 && playing; i++) await new Promise((r) => setTimeout(r, 60)); },
-  stop() { const a = el; el = null; playing = false; if (a) { a.onended = a.onpause = null; a.pause(); } },
-  /** The live sound itself. */ sound(): AnalyserNode | null { return playing ? meter : null; },
+  stop() { const s = src; over = null; src = null; playing = false; if (s) try { s.onended = null; s.stop(); } catch { /* it's over already */ } },
+  /** The live sound itself. */ sound(): AnalyserNode | null { return playing && !this.by ? meter : null; },
   /** How loud it is right now, 0 to 1: his mouth. */
-  level(): number { if (!playing) return 0; if (!meter) return 0.35 + 0.25 * Math.sin(performance.now() / 70); if (bits.length !== meter.fftSize) bits = new Uint8Array(meter.fftSize); meter.getByteTimeDomainData(bits as Uint8Array<ArrayBuffer>); let m = 0; for (const b of bits) m = Math.max(m, Math.abs(b - 128)); return Math.min(1, m / 70); },
+  level(): number { if (!playing) return 0; if (!meter || this.by) return 0.35 + 0.25 * Math.sin(performance.now() / 70); if (bits.length !== meter.fftSize) bits = new Uint8Array(meter.fftSize); meter.getByteTimeDomainData(bits as Uint8Array<ArrayBuffer>); let m = 0; for (const b of bits) m = Math.max(m, Math.abs(b - 128)); return Math.min(1, m / 70); },
+  /** He learned them: they stay on this device, and count from now on. */
+  async learned(l: Partial<Record<Kind, One[]>>): Promise<void> { const c = audio(); if (!c || !Object.keys(l).length) return; for (const x of Object.values(l).flat()) if (x?.data) try { heard.set(x, await c.decodeAudioData(x.data.slice(0))); } catch { /* that one stays out */ } all = l; await keep('readwrite', (s) => s.put(l, VERSION)); },
 };

@@ -55,6 +55,9 @@ class Him {
   /** The live sound he speaks with, for lips that follow it (CHARACTER): the voice's own, or his recorded sentence. null = nothing sounds. */ sound(): AnalyserNode | null { return Sounds.sound() ?? (this.t?.line.on ? this.t.line.sound?.() ?? null : null); }
   /** Does somebody talk with him right now? */ get talks() { return !!this.t?.line.on; }
 
+  /** He learns his hellos from the real voice, once for a device, about 8 cents: only when one of us asks for it (the morning's page, or #learn behind the address). */
+  async learn(): Promise<boolean> { if (this.busy || this.t?.line.on) return false; this.busy = true; try { const { learn } = await import('./learn'); return await learn(this.log); } finally { this.busy = false; } }
+
   // ── what a finger does ──
   press(): void { Sounds.wake(); this.touched = true; const t = this.t; this.log('pressed'); if (!t) { this.wants ??= ''; return; } if (this.busy) return; if (t.line.on && t.line.paper) { void this.tryVoice(true); return; } if (t.line.on) { if (t.get().state === 'talking') t.cut(); else if (t.line.sleeps) void this.wakes(); return; } void this.hello('press'); }
   write(words: string): void {
@@ -85,10 +88,12 @@ class Him {
       const knows = t.memory.turns.some((x) => x.who === 'he'); let said = '';
       if (words) { t.memory.turns.push({ who: 'he', text: words }); this.trade(words); } else if (!knows) { said = await Sounds.say(this.many && Sounds.has('many') ? 'many' : 'hello'); if (said) this.line = said; }
       this.draw(); if (how === 'came' || how === 'touch') { /* nobody pressed: the line opens only when he may listen already, else the browser would ask somebody who only walked by */ if (!(await mayHear())) { this.line = said || HELLO; this.draw(); return; } }
-      const why = await t.opens({ said, sleeps: !!said }); this.log('line', why || 'open'); if (this.t !== t) return; if (!why) { this.up(); return; } if (why === 'gone' || why === 'busy') return; await this.noVoice(why, said, words);
+      const why = await t.opens({ said, sleeps: !!said }); this.log('line', why || 'open'); if (this.t !== t) return; if (!why) { this.up(); if (!said) this.minds(words); return; } if (why === 'gone' || why === 'busy') return; await this.noVoice(why, said, words);
     } finally { this.busy = false; this.draw(); const w = this.wants; if (w) { this.wants = null; this.write(w); } }
   }
-  private up(): void { this.opened = this.said = now(); this.why = this.note = ''; this.tries = 0; clearTimeout(this.again); if (!Sounds.playing) this.line = ''; if (this.t?.get().loud) this.note = NOTE.loud; this.draw(); }
+  private up(): void { this.opened = this.said = now(); const l = this.t?.line; if (l?.on && Sounds.playing) { l.mic(false); const t0 = now(), end = () => { if (Sounds.playing && now() - t0 < 6000) { setTimeout(end, 60); return; } setTimeout(() => { if (l.on && !this.t?.get().loud) l.mic(true); }, 120); }; end(); /* his own hello out of the loudspeaker is nobody's answer */ } this.why = this.note = ''; this.tries = 0; clearTimeout(this.again); if (!Sounds.playing) this.line = ''; if (this.t?.get().loud) this.note = NOTE.loud; this.draw(); }
+  /** The line is open and he owes a word: it doesn't come by itself in a moment, then he's told. Nobody waits in front of somebody mute. */
+  private minds(words: string): void { const l = this.t!.line, at = now(); setTimeout(() => { const t = this.t; if (!t || t.line !== l || !l.on || l.paper || t.times.you > at || t.times.he > at || t.line.level() > 0.04) return; this.log('nothing came by itself'); if (words) t.think(); l.rule(words ? `He pressed or wrote this instead of saying it. Answer it right away as if he had said it: "${words}"` : `[page] Say this right now, word for word, and nothing else: "${HELLO}"`); }, 2600 * this.pace); }
   /** It stands by and doesn't hear a finger: a new line in its place, wide awake, with his words in it. */
   private async wakes(): Promise<void> { const t = this.t; if (!t || this.busy) return; this.busy = true; try { const why = await t.renews(); if (why) await this.noVoice(why); else this.up(); } finally { this.busy = false; this.draw(); } }
 
@@ -130,11 +135,13 @@ class Him {
     if (x.he && x.you > x.he && BYE.test(this.lastHe()) && quiet > 3000 * k) { this.over('bye'); return; }
     if (!t.line.paper && at - this.opened > (t.line.max - 75) * 1000 && quiet > 1200 * k) { this.log('a new line takes over'); void this.wakes(); return; }
     if (!x.he && !x.finger) { if (quiet > 9000 * k && !this.step) void this.second(); else if (this.step && quiet > 14_000 * k) this.over('nobody'); return; }
+    // he said something while they talked, and nothing came back: was it for him, he answers now
+    if (!t.line.paper && !t.line.sleeps && x.he > x.you && x.he !== this.askedFor && quiet > 3800 * k && (this.askedFor = x.he)) { this.log('no answer came'); t.line.rule(`[page] He just said: "${this.lastHe().slice(-200)}", and you said nothing. Was it for you, then answer now, in one short sentence. Was it for somebody else, stay quiet.`); return; }
     if (quiet > 9000 * k && this.step === 0) { this.step = 1; if (!t.line.paper && !t.line.sleeps && at - x.finger > 12_000 * k) t.line.rule(NUDGE); }
     else if (quiet > 22_000 * k && this.step === 1) { this.step = 2; if (this.thinks && !t.line.sleeps && this.firsts < 3 && at - x.finger > 30_000 * k) { this.firsts++; this.log('shows something by itself'); t.shows_(); } }
     else if (quiet > 55_000 * k) this.over('quiet');
   }
-  private was = ''; private sounded = false; private lastHe() { return [...(this.t?.memory.turns ?? [])].reverse().find((y) => y.who === 'he')?.text ?? ''; }
+  private askedFor = 0; private was = ''; private sounded = false; private lastHe() { return [...(this.t?.memory.turns ?? [])].reverse().find((y) => y.who === 'he')?.text ?? ''; }
   /** The talk is over. The line closes, he stays. */
   private over(why: string): void { this.log('over', why); if (why === 'quiet' || why === 'nobody') void Sounds.say('bye'); this.overAt = now(); this.why = this.note = this.line = ''; clearTimeout(this.again); const t = this.t!; t.rest(); if (t.line.paper && this.live) t.line = this.live; this.draw(); }
   /** Whoever comes next is somebody new. */
