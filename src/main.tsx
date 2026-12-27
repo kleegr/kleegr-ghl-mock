@@ -1,13 +1,3 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './App';
-import './index.css';
-import { applyTheme } from '@/theme/tokens';
-
-applyTheme();
-
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+/** The first screen stands in index.html already, ready for his finger. The whole app comes behind it, after that one is on the glass. */
+const come = () => void import('./start').then((m) => m.start(), () => (window as { klSoon?: () => void }).klSoon?.());
+if (document.visibilityState === 'visible' && document.getElementById('kl-first')?.hidden === false) requestAnimationFrame(() => setTimeout(come, 0)); else come();

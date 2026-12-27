@@ -85,7 +85,7 @@ console.log('Running route/SPA smoke checks...\n');
 
 // --- Check 1: expected routes present in src/App.tsx -------------------------
 console.log('[1] App routes (src/App.tsx)');
-const appSrc = read('src/App.tsx');
+const appSrc = read('src/App.tsx') + read('src/pages.tsx');
 if (appSrc) {
   for (const route of EXPECTED_ROUTES) {
     // Routes are declared as path="/foo" / to="/foo", so we look for the

@@ -43,7 +43,7 @@ export function Guides() {
   const pctDone = Math.round((doneCount / TUTORIALS.length) * 100);
 
   return (
-    <div data-tour="guides.page" className="min-h-full bg-[#f4f5f7]">
+    <div data-tour="guides.page" className="min-h-full bg-surface">
       <ModuleHeader
         title="Guides"
         tabs={GUIDE_TABS}
@@ -57,26 +57,26 @@ export function Guides() {
 
       <div className="space-y-6 p-5">
         <div>
-          <h1 className="text-[29px] font-medium tracking-tight text-ink">Interactive Guides</h1>
+          <h1 className="text-2xl font-medium text-ink">Interactive Guides</h1>
           <p className="mt-1 text-sm text-ink-muted">Step-by-step walkthroughs for the everyday work your team completes in Kleegr.</p>
         </div>
         {/* ── Overview stats ── */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Card className="flex flex-col gap-0.5 px-4 py-3">
             <p className="text-xs text-ink-muted">Total tutorials</p>
-            <p className="text-2xl font-bold text-ink">{TUTORIALS.length}</p>
+            <p className="text-2xl font-semibold text-ink">{TUTORIALS.length}</p>
           </Card>
           <Card className="flex flex-col gap-0.5 px-4 py-3">
             <p className="text-xs text-ink-muted">Required for onboarding</p>
-            <p className="text-2xl font-bold text-ink">{TUTORIALS.length}</p>
+            <p className="text-2xl font-semibold text-ink">{TUTORIALS.length}</p>
           </Card>
           <Card className="flex flex-col gap-0.5 px-4 py-3">
             <p className="text-xs text-ink-muted">Est. total time</p>
-            <p className="text-2xl font-bold text-ink">{TOTAL_MIN} min</p>
+            <p className="text-2xl font-semibold text-ink">{TOTAL_MIN} min</p>
           </Card>
           <Card className="flex flex-col gap-0.5 px-4 py-3">
             <p className="text-xs text-ink-muted">Completed</p>
-            <p className={`text-2xl font-bold ${doneCount > 0 ? 'text-good' : 'text-ink-muted'}`}>
+            <p className={`text-2xl font-semibold ${doneCount > 0 ? 'text-good' : 'text-ink-muted'}`}>
               {doneCount} / {TUTORIALS.length}
             </p>
           </Card>
@@ -87,7 +87,7 @@ export function Guides() {
           {/* Tutorial cards */}
           <div>
             <p
-              className="mb-3 text-sm font-bold text-ink"
+              className="mb-3 text-sm font-semibold text-ink"
               data-tour="guides.tutorialList"
             >
               All Tutorials
@@ -135,7 +135,7 @@ export function Guides() {
                         ) : (
                           <Circle size={15} className="shrink-0 text-ink-subtle" />
                         )}
-                        <span className={`flex-1 truncate text-[13px] ${done ? 'text-ink-subtle line-through' : 'font-medium text-ink'}`}>
+                        <span className={`flex-1 truncate text-sm ${done ? 'text-ink-subtle line-through' : 'font-medium text-ink'}`}>
                           {t.title}
                         </span>
                       </button>

@@ -119,6 +119,7 @@ function collectRenderedTours(dir) {
     } else if (/\.(tsx?|jsx?)$/.test(entry)) {
       const txt = readFileSync(full, 'utf8');
       for (const m of txt.matchAll(/data-tour="([^"$]+)"/g)) found.add(m[1]);
+      for (const m of txt.matchAll(/\btour(?:="|: ')([a-z]+\.[A-Za-z.]+)["']/g)) found.add(m[1]);      // handed on to a button that puts it there
     }
   }
   return found;
@@ -129,7 +130,7 @@ console.log('Running tutorial registry checks...\n');
 const flowsSrc = read('src/tutorials/flows.ts');
 const defsSrc = read('src/modules/guides/tutorialDefs.ts');
 const registrySrc = read('src/tutorials/registry.ts');
-const appSrc = read('src/App.tsx');
+const appSrc = read('src/App.tsx') + read('src/pages.tsx');
 
 if (!flowsSrc || !defsSrc || !registrySrc || !appSrc) {
   console.error('\nAborting: one or more source files could not be read.');
@@ -138,6 +139,7 @@ if (!flowsSrc || !defsSrc || !registrySrc || !appSrc) {
 
 // App routes (quoted path="..." declarations)
 const appRoutes = new Set(allMatches(appSrc, /path="([^"]+)"/g));
+appRoutes.has = (p) => [...appRoutes].some((r) => r === p || (r.includes('/:') && new RegExp(`^${r.replace(/:[^/]+/g, '[^/]+')}$`).test(p)));      // "/settings/:section" covers "/settings/integrations"
 
 // Parse flows
 const flowBlocks = objectBlocks(arrayBody(flowsSrc, 'TUTORIAL_FLOWS'));

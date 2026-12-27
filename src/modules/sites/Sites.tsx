@@ -1,255 +1,143 @@
-/**
- * Sites — a visual replica of Kleegr's list-first sites workspace.
- * All names and performance data are fictional and remain local to the demo.
- */
-import { useState, type ReactNode } from 'react';
-import {
-  BookOpen,
-  Clock3,
-  FileText,
-  Folder,
-  FolderPlus,
-  Globe,
-  Home,
-  LayoutGrid,
-  List,
-  MessageSquare,
-  MoreVertical,
-  Plus,
-  QrCode,
-  Search,
-  Sparkles,
-  Store,
-} from 'lucide-react';
-import { ModuleHeader, type ModuleHeaderTab } from '@/components/shell/ModuleHeader';
-import { Badge, Button } from '@/components/ui/primitives';
-import { Modal } from '@/components/ui/Modal';
+/** Sites: the website, forms, the shop, the blog, webinars, the box to write in, QR codes, and what all of it brings. */
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Copy, ExternalLink, MessageCircle, Plus, Send, ShoppingCart, Sparkles, X } from 'lucide-react';
+import type { ID } from '@/types';
 import { useStore } from '@/store/useStore';
+import { isMade, nowIso } from '@/store/base';
+import { usePagePath, useTab } from '@/components/shell/useShell';
+import { useGo } from '@/components/shell/useGo';
+import { useFocus } from '@/utils/useFocus';
+import { Button } from '@/components/ui/primitives';
+import { cx } from '@/utils';
+import { guest, useLive } from '@/people';
+import { usePhonesOff } from '@/people/phones';
+import { AREA, Box, copy, day, Drawer, Field, Find, Head, INPUT, onColor, Page, Pill, say, stamp, Switch, Table, usd } from '../office/kit';
+import { post } from '../office/write';
+import { byAI } from '../ai/more/pen';
+import { Events } from '../memberships/Events';
+import { pageFrom } from './builder';
+import { Editor } from './Editor';
+import { Forms } from './Forms';
+import { slugOf } from './LivePage';
+import { traffic } from './traffic';
+import { PhotoArt } from './PhotoArt';
+import { ArticleMore, BlogSettings } from './more/BlogMore';
+import { Chats } from './more/Chats';
+import { SiteNumbers } from './more/SiteNumbers';
+import { Tracking } from './more/Tracking';
+import { WordPress } from './more/WordPress';
+import { HomeRow, Parts, useFolders } from '../marketing/more/bits';
+import { Codes } from './more/Codes';
+import { MakeNew, upload } from './more/Kept';
+import { Beside, GroupBar, inGroup } from '../payments/more/shop';
+import { canBuy } from '@/store/moneyDeep';
+import { priceSeen } from '@/store/commerce';
 
-type SiteRecord = {
-  id: string;
-  name: string;
-  updated: string;
-  units: string;
-  status: 'Published' | 'Draft';
-  visits: number;
-  conversions: number;
-};
-
-const FUNNELS: SiteRecord[] = [
-  { id: 'f1', name: 'New Patient Welcome', updated: 'Sep 5, 2026 11:14 AM', units: '3 Steps', status: 'Published', visits: 1840, conversions: 228 },
-  { id: 'f2', name: 'Growth Audit Booking', updated: 'Sep 3, 2026 10:42 AM', units: '4 Steps', status: 'Published', visits: 920, conversions: 258 },
-  { id: 'f3', name: 'Summer Service Offer', updated: 'Aug 29, 2026 3:33 PM', units: '2 Steps', status: 'Published', visits: 2310, conversions: 201 },
-  { id: 'f4', name: 'Client Onboarding', updated: 'Aug 21, 2026 12:38 PM', units: '5 Steps', status: 'Draft', visits: 410, conversions: 168 },
-  { id: 'f5', name: 'Referral Campaign', updated: 'Aug 17, 2026 1:18 PM', units: '3 Steps', status: 'Published', visits: 680, conversions: 82 },
-  { id: 'f6', name: 'Workshop Registration', updated: 'Aug 12, 2026 9:35 AM', units: '4 Steps', status: 'Published', visits: 1260, conversions: 314 },
-  { id: 'f7', name: 'Premium Consultation', updated: 'Aug 8, 2026 2:32 PM', units: '3 Steps', status: 'Published', visits: 804, conversions: 176 },
-  { id: 'f8', name: 'Local Business Starter', updated: 'Jul 28, 2026 4:08 PM', units: '6 Steps', status: 'Draft', visits: 522, conversions: 91 },
-];
-
-const WEBSITES: SiteRecord[] = [
-  { id: 'w1', name: 'Harbor Dental Group', updated: 'Sep 4, 2026 8:45 AM', units: '8 Pages', status: 'Published', visits: 4200, conversions: 310 },
-  { id: 'w2', name: 'Northstar Home Services', updated: 'Aug 30, 2026 2:11 PM', units: '6 Pages', status: 'Published', visits: 3150, conversions: 244 },
-  { id: 'w3', name: 'Momentum Wellness', updated: 'Aug 18, 2026 11:28 AM', units: '4 Pages', status: 'Draft', visits: 1100, conversions: 88 },
-  { id: 'w4', name: 'Summit Advisory', updated: 'Aug 9, 2026 9:02 AM', units: '7 Pages', status: 'Published', visits: 2860, conversions: 191 },
-];
-
-const SITE_TABS: ModuleHeaderTab[] = [
-  { id: 'funnels', label: 'Funnels' },
-  { id: 'websites', label: 'Websites' },
-  { id: 'stores', label: 'Stores' },
-  { id: 'webinars', label: 'Webinars' },
-  { id: 'analytics', label: 'Analytics' },
-  { id: 'blogs', label: 'Blogs' },
-  { id: 'wordpress', label: 'WordPress' },
-  { id: 'client-portal', label: 'Client Portal' },
-  { id: 'forms', label: 'Forms' },
-  { id: 'surveys', label: 'Surveys' },
-  { id: 'quizzes', label: 'Quizzes' },
-  { id: 'chat-widget', label: 'Chat Widget' },
-  { id: 'qr-codes', label: 'QR Codes' },
-];
-
-const SECONDARY_CONTENT: Record<string, { title: string; description: string; action: string; icon: ReactNode; rows: SiteRecord[] }> = {
-  stores: {
-    title: 'Stores', description: 'Create and manage online stores, products, and checkout experiences.', action: 'New store', icon: <Store size={17} />,
-    rows: [
-      { id: 'st1', name: 'Wellness Essentials', updated: 'Sep 4, 2026 12:18 PM', units: '18 Products', status: 'Published', visits: 1840, conversions: 126 },
-      { id: 'st2', name: 'Client Resource Shop', updated: 'Aug 19, 2026 9:32 AM', units: '9 Products', status: 'Draft', visits: 612, conversions: 41 },
-    ],
-  },
-  webinars: {
-    title: 'Webinars', description: 'Build registration experiences and manage upcoming online events.', action: 'New webinar', icon: <LayoutGrid size={17} />,
-    rows: [
-      { id: 'wb1', name: 'Growth Systems Masterclass', updated: 'Sep 1, 2026 10:00 AM', units: '3 Sessions', status: 'Published', visits: 976, conversions: 284 },
-      { id: 'wb2', name: 'Local Marketing Live', updated: 'Aug 22, 2026 1:20 PM', units: '1 Session', status: 'Draft', visits: 382, conversions: 96 },
-    ],
-  },
-  blogs: {
-    title: 'Blogs', description: 'Create helpful content and publish it across your branded sites.', action: 'New blog', icon: <BookOpen size={17} />,
-    rows: [
-      { id: 'b1', name: 'The Growth Library', updated: 'Sep 5, 2026 7:54 AM', units: '24 Posts', status: 'Published', visits: 5240, conversions: 188 },
-      { id: 'b2', name: 'Customer Success Notes', updated: 'Aug 24, 2026 4:12 PM', units: '11 Posts', status: 'Draft', visits: 1430, conversions: 52 },
-    ],
-  },
-  wordpress: {
-    title: 'WordPress', description: 'Manage connected WordPress sites from one workspace.', action: 'Connect site', icon: <Globe size={17} />,
-    rows: [{ id: 'wp1', name: 'Harbor Dental Blog', updated: 'Sep 5, 2026 9:07 AM', units: 'Connected', status: 'Published', visits: 2240, conversions: 139 }],
-  },
-  'client-portal': {
-    title: 'Client Portal', description: 'Give clients a polished home for courses, files, and account updates.', action: 'Manage portal', icon: <Globe size={17} />,
-    rows: [{ id: 'cp1', name: 'Demo Client Hub', updated: 'Sep 2, 2026 3:18 PM', units: '6 Sections', status: 'Published', visits: 1180, conversions: 426 }],
-  },
-  quizzes: {
-    title: 'Quizzes', description: 'Collect answers and qualify leads with interactive quizzes.', action: 'New quiz', icon: <FileText size={17} />,
-    rows: [
-      { id: 'q1', name: 'Growth Readiness Score', updated: 'Aug 31, 2026 1:24 PM', units: '12 Questions', status: 'Published', visits: 804, conversions: 302 },
-      { id: 'q2', name: 'Service Match Finder', updated: 'Aug 15, 2026 11:05 AM', units: '8 Questions', status: 'Draft', visits: 298, conversions: 87 },
-    ],
-  },
-  'chat-widget': {
-    title: 'Chat Widget', description: 'Create website widgets that turn visitors into conversations.', action: 'New widget', icon: <MessageSquare size={17} />,
-    rows: [
-      { id: 'cw1', name: 'Main Website Chat', updated: 'Sep 5, 2026 4:40 PM', units: '3 Channels', status: 'Published', visits: 6610, conversions: 442 },
-      { id: 'cw2', name: 'Booking Page Helper', updated: 'Aug 27, 2026 2:05 PM', units: '1 Channel', status: 'Draft', visits: 890, conversions: 75 },
-    ],
-  },
-  'qr-codes': {
-    title: 'QR Codes', description: 'Create trackable QR codes for campaigns, locations, and printed materials.', action: 'New QR code', icon: <QrCode size={17} />,
-    rows: [
-      { id: 'qr1', name: 'Front Desk Review Card', updated: 'Sep 3, 2026 12:44 PM', units: '492 Scans', status: 'Published', visits: 492, conversions: 138 },
-      { id: 'qr2', name: 'Fall Event Registration', updated: 'Aug 29, 2026 10:14 AM', units: '281 Scans', status: 'Published', visits: 281, conversions: 94 },
-    ],
-  },
-};
-
-const FORMS = [
-  { id: 'fm1', name: 'Contact Us', submissions: 142, updated: 'Sep 5, 2026 9:32 AM', status: 'Published' },
-  { id: 'fm2', name: 'Consultation Intake', submissions: 89, updated: 'Sep 3, 2026 4:14 PM', status: 'Published' },
-  { id: 'fm3', name: 'New Client Onboarding', submissions: 34, updated: 'Aug 30, 2026 10:02 AM', status: 'Published' },
-  { id: 'fm4', name: 'Referral Form', submissions: 22, updated: 'Aug 20, 2026 2:50 PM', status: 'Draft' },
-];
-
-const SURVEYS = [
-  { id: 'sv1', name: 'Customer Experience Survey', submissions: 68, updated: 'Sep 2, 2026 11:09 AM', status: 'Published' },
-  { id: 'sv2', name: 'Post-Appointment Feedback', submissions: 51, updated: 'Aug 28, 2026 1:16 PM', status: 'Published' },
-  { id: 'sv3', name: 'Service Interest Poll', submissions: 29, updated: 'Aug 15, 2026 8:44 AM', status: 'Draft' },
-];
-
-function ListToolbar({ search, onSearch }: { search: string; onSearch: (value: string) => void }) {
-  return (
-    <div className="flex h-12 items-center justify-between border-b border-line px-3">
-      <div className="flex items-center gap-2 text-ink-muted"><Home size={16} /><span className="text-xs font-medium">Home</span></div>
-      <div className="flex items-center gap-2">
-        <div className="flex h-8 overflow-hidden rounded-md border border-line bg-surface">
-          <button className="grid w-8 place-items-center border-r border-line text-ink-muted hover:bg-surface-sunken" aria-label="Recently updated"><Clock3 size={15} /></button>
-          <button className="grid w-8 place-items-center bg-brand-soft text-brand" aria-label="List view"><List size={15} /></button>
-        </div>
-        <label className="flex h-8 w-64 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-ink-muted">
-          <Search size={14} />
-          <input value={search} onChange={(event) => onSearch(event.target.value)} aria-label="Search sites" placeholder="Search" className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none placeholder:text-ink-subtle" />
-        </label>
-      </div>
-    </div>
-  );
-}
-
-function SiteTable({ rows, search, onSelect }: { rows: SiteRecord[]; search: string; onSelect: (item: SiteRecord) => void }) {
-  const visibleRows = rows.filter((item) => item.name.toLowerCase().includes(search.toLowerCase()));
-  return (
-    <div className="overflow-x-auto px-3 pb-3">
-      <table className="w-full border-collapse text-left text-xs">
-        <thead><tr className="border border-line bg-[#f9fafc] text-ink"><th className="w-[54%] px-3 py-2.5 font-semibold">Name</th><th className="w-[24%] border-l border-line px-3 py-2.5 font-semibold">Last updated</th><th className="w-[18%] border-l border-line px-3 py-2.5 font-semibold">Funnel steps</th><th className="w-12 border-l border-line" /></tr></thead>
-        <tbody>{visibleRows.map((item, index) => (
-          <tr key={item.id} className="cursor-pointer border-x border-b border-line bg-surface text-ink hover:bg-[#f8fbff]" onClick={() => onSelect(item)}>
-            <td className="px-3 py-[13px]">
-              <button type="button" onClick={(event) => { event.stopPropagation(); onSelect(item); }} className="flex w-full items-center gap-2.5 text-left font-medium">
-                {index === 0 && item.id.startsWith('f') ? <Folder size={17} className="text-ink-muted" /> : null}{item.name}{item.status === 'Draft' ? <Badge tone="neutral">Draft</Badge> : null}
-              </button>
-            </td>
-            <td className="px-3 py-[13px] text-ink-muted">{item.updated}</td><td className="px-3 py-[13px] text-ink-muted">{item.units}</td><td className="px-3 py-[13px] text-center"><MoreVertical size={16} className="mx-auto text-ink-muted" /></td>
-          </tr>
-        ))}</tbody>
-      </table>
-      {visibleRows.length === 0 ? <div className="border-x border-b border-line py-16 text-center text-sm text-ink-muted">No sites match that search.</div> : null}
-      <div className="flex items-center justify-end gap-4 px-1 py-3 text-[11px] text-ink-muted"><span>Rows per page&nbsp;&nbsp;10</span><span>1 - {visibleRows.length} of {visibleRows.length}</span><button className="rounded border border-line px-2 py-1 disabled:opacity-40" disabled>Previous</button><button className="grid h-7 w-7 place-items-center rounded border border-brand text-brand">1</button><button className="rounded border border-line px-2 py-1 disabled:opacity-40" disabled>Next</button></div>
-    </div>
-  );
-}
-
-function RecordsWorkspace({ rows, search, onSearch, onSelect }: { rows: SiteRecord[]; search: string; onSearch: (value: string) => void; onSelect: (item: SiteRecord) => void }) {
-  return <div className="rounded-xl border border-[#edf0f4] bg-surface shadow-card"><ListToolbar search={search} onSearch={onSearch} /><SiteTable rows={rows} search={search} onSelect={onSelect} /></div>;
-}
-
-function FormsWorkspace({ type, onOpen }: { type: 'forms' | 'surveys'; onOpen: (name: string) => void }) {
-  const rows = type === 'forms' ? FORMS : SURVEYS;
-  return (
-    <div className="rounded-xl border border-[#edf0f4] bg-surface p-3 shadow-card">
-      <div className="flex h-11 items-center justify-between px-1">
-        <div className="flex items-center gap-2 text-xs font-medium text-ink-muted"><Home size={15} /> Home</div>
-        <label className="flex h-8 w-64 items-center gap-2 rounded-md border border-line px-2.5 text-ink-muted"><Search size={14} /><input aria-label={`Search ${type}`} className="w-full bg-transparent text-xs outline-none" placeholder={`Search ${type}`} /></label>
-      </div>
-      <table className="w-full border-collapse text-left text-xs">
-        <thead><tr className="border border-line bg-[#f9fafc]"><th className="px-3 py-2.5">Name</th><th className="border-l border-line px-3 py-2.5">Submissions</th><th className="border-l border-line px-3 py-2.5">Last updated</th><th className="w-12 border-l border-line" /></tr></thead>
-        <tbody>{rows.map((item) => (
-          <tr key={item.id} className="cursor-pointer border-x border-b border-line hover:bg-[#f8fbff]" onClick={() => onOpen(item.name)}>
-            <td className="px-3 py-3.5">
-              <button type="button" onClick={(event) => { event.stopPropagation(); onOpen(item.name); }} className="flex w-full items-center gap-2.5 text-left font-medium"><FileText size={16} className="text-brand" />{item.name}<Badge tone={item.status === 'Published' ? 'good' : 'neutral'}>{item.status}</Badge></button>
-            </td>
-            <td className="px-3 py-3.5 text-ink-muted">{item.submissions}</td><td className="px-3 py-3.5 text-ink-muted">{item.updated}</td><td><MoreVertical size={16} className="mx-auto text-ink-muted" /></td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </div>
-  );
-}
-
-function AnalyticsWorkspace() {
-  const bars = [44, 66, 52, 78, 62, 88, 74, 93, 71, 82, 68, 89];
-  return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_310px]">
-      <div className="rounded-xl border border-line bg-surface p-5 shadow-card"><div className="flex items-start justify-between"><div><p className="font-semibold text-ink">Traffic overview</p><p className="mt-1 text-xs text-ink-muted">Visitors across funnels and websites</p></div><Badge tone="brand">Last 30 days</Badge></div><div className="mt-8 flex h-52 items-end gap-3 border-b border-line px-2">{bars.map((height, index) => <div key={index} className="flex-1 rounded-t bg-brand/75" style={{ height: `${height}%` }} />)}</div><div className="mt-3 flex justify-between text-[10px] text-ink-subtle"><span>Aug 8</span><span>Aug 15</span><span>Aug 22</span><span>Aug 29</span><span>Sep 5</span></div></div>
-      <div className="space-y-3">{[['Total visitors', '18,492', '+12.4%'], ['Conversions', '1,287', '+8.2%'], ['Conversion rate', '7.0%', '+1.1%'], ['Sales', '$42,680', '+14.8%']].map(([label, value, change]) => <div key={label} className="rounded-xl border border-line bg-surface p-4 shadow-card"><p className="text-xs text-ink-muted">{label}</p><div className="mt-1 flex items-end justify-between"><strong className="text-2xl text-ink">{value}</strong><span className="text-xs font-semibold text-good">{change}</span></div></div>)}</div>
-    </div>
-  );
-}
-
-function BuilderPreview({ item, onClose }: { item: SiteRecord | null; onClose: () => void }) {
-  if (!item) return null;
-  const rate = item.visits ? Math.round((item.conversions / item.visits) * 100) : 0;
-  return (
-    <Modal open onClose={onClose} size="lg" title={item.name}><div className="space-y-4" data-tour="sites.builderPreview"><div className="flex items-center gap-2"><Badge tone={item.status === 'Published' ? 'good' : 'neutral'}>{item.status}</Badge><span className="text-xs text-ink-muted">Updated {item.updated}</span></div><div className="grid grid-cols-3 gap-3">{[['Visits', item.visits.toLocaleString()], ['Conversions', item.conversions.toLocaleString()], ['Conversion rate', `${rate}%`]].map(([label, value]) => <div key={label} className="rounded-lg bg-surface-sunken p-4 text-center"><p className="text-xl font-bold text-ink">{value}</p><p className="mt-1 text-xs text-ink-muted">{label}</p></div>)}</div><div className="rounded-lg border border-line bg-[#f9fafc] p-4"><p className="text-sm font-semibold text-ink">Read-only builder preview</p><p className="mt-1 text-xs leading-5 text-ink-muted">This public demo keeps site editing local. In Kleegr, this opens the drag-and-drop builder and publishing controls.</p></div></div></Modal>
-  );
-}
-
+const TABS = [{ id: 'websites', label: 'Websites' }, { id: 'funnels', label: 'Funnels' }, { id: 'forms', label: 'Forms' }, { id: 'surveys', label: 'Surveys' }, { id: 'quizzes', label: 'Quizzes' }, { id: 'stores', label: 'Stores' }, { id: 'blogs', label: 'Blogs' }, { id: 'wordpress', label: 'WordPress' }, { id: 'webinars', label: 'Webinars' }, { id: 'analytics', label: 'Site Analytics' }, { id: 'external-tracking', label: 'External Tracking' }, { id: 'chat-widget', label: 'Chat Widget' }, { id: 'qr-codes', label: 'QR Codes' }];
 export function Sites() {
-  const pushToast = useStore((state) => state.pushToast);
-  const [activeTab, setActiveTab] = useState('funnels');
-  const [search, setSearch] = useState('');
-  const [selected, setSelected] = useState<SiteRecord | null>(null);
-  const config = activeTab === 'funnels'
-    ? { title: 'Funnels', description: 'Create and manage funnels to generate leads, appointments and receive payments.', action: 'New funnel', rows: FUNNELS, icon: <FolderPlus size={16} /> }
-    : activeTab === 'websites'
-      ? { title: 'Websites', description: 'Create and manage branded websites for your business.', action: 'New website', rows: WEBSITES, icon: <Globe size={16} /> }
-      : SECONDARY_CONTENT[activeTab];
-  const notify = (title: string, description: string) => pushToast({ title, description, variant: 'info' });
-
+  const [tab, setTab_] = useTab(TABS, 'websites'), [page, setPage] = useState<ID | null>(null), [form, setForm] = useState<ID | null>(null), setTab = (t: string) => { setTab_(t); setPage(null); setForm(null); };
+  usePagePath('Sites', TABS, tab, setTab);
+  useFocus(['page', 'form'], (id, kind) => { if (kind === 'page') { setTab_('websites'); setPage(id ?? null); } else { const s = useStore.getState(); setTab_(s.surveys.some((x) => x.id === id) ? 'surveys' : s.quizzes.some((x) => x.id === id) ? 'quizzes' : 'forms'); setForm(id ?? null); } });
+  if (tab === 'websites' && page) return <Editor key={page} id={page} back={() => setPage(null)} open={setPage} />;
+  if (tab === 'forms' || tab === 'surveys' || tab === 'quizzes') return <Forms key={`${tab}${form}`} kind={tab} open={form} />;
   return (
-    <div className="min-h-full bg-surface-sunken" data-tour="sites.page">
-      <ModuleHeader
-        title="Sites"
-        tabs={SITE_TABS}
-        activeTab={activeTab}
-        onTabChange={(id) => { setActiveTab(id); setSearch(''); }}
-        className="[&_[role=tab]]:px-2 [&_[role=tablist]]:gap-0 [&_[role=tablist]]:overflow-hidden"
-        data-tour="sites.tabs"
-      />
-      <div className="flex min-h-[76px] items-center justify-between gap-4 border-b border-line bg-surface px-6 py-3">
-        <div><h2 className="text-lg font-semibold text-ink">{activeTab === 'forms' ? 'Forms' : activeTab === 'surveys' ? 'Surveys' : activeTab === 'analytics' ? 'Analytics' : config?.title ?? 'Sites'}</h2><p className="mt-0.5 text-xs text-ink-muted">{activeTab === 'forms' ? 'Create forms that capture and organize customer details.' : activeTab === 'surveys' ? 'Build surveys and collect useful customer feedback.' : activeTab === 'analytics' ? 'Understand traffic, conversion, and sales performance.' : config?.description}</p></div>
-        {activeTab !== 'analytics' ? <div className="flex items-center gap-2"><Button variant="secondary" size="sm" className="w-9 px-0" aria-label="Create folder" onClick={() => notify('Folder ready', 'A new folder would be created here in the live workspace.')}><FolderPlus size={15} /></Button>{activeTab === 'funnels' || activeTab === 'websites' ? <Button variant="secondary" size="sm" className="border-[#b799e6] text-[#6941c6]" onClick={() => notify('AI builder', 'The guided AI site builder would open here.')}><Sparkles size={14} />Build with AI</Button> : null}<Button size="sm" data-tour="sites.newSite" onClick={() => notify(config?.action ?? `New ${activeTab.slice(0, -1)}`, 'The creation flow would open here in the live product.')}><Plus size={15} />{config?.action ?? `New ${activeTab.slice(0, -1)}`}</Button></div> : null}
+    <Page tour="sites.page" title={TABS.find((t) => t.id === tab)?.label ?? 'Sites'}>
+      <div>
+        {tab === 'websites' && <Websites open={setPage} />}{tab === 'funnels' && <Funnels open={(id) => { setTab_('websites'); setPage(id); }} />}{tab === 'stores' && <Store />}{tab === 'blogs' && <Blog />}{tab === 'webinars' && <Events online />}{tab === 'wordpress' && <WordPress />}{tab === 'analytics' && <SiteNumbers />}{tab === 'external-tracking' && <Tracking />}{tab === 'chat-widget' && <Chats look={<ChatBox />} />}{tab === 'qr-codes' && <Codes />}
       </div>
-      <main className="p-4" data-tour="sites.grid">{activeTab === 'forms' || activeTab === 'surveys' ? <FormsWorkspace type={activeTab} onOpen={(name) => notify(name, 'This opens the visual builder in the live workspace.')} /> : null}{activeTab === 'analytics' ? <AnalyticsWorkspace /> : null}{activeTab !== 'forms' && activeTab !== 'surveys' && activeTab !== 'analytics' && config ? <RecordsWorkspace rows={config.rows} search={search} onSearch={setSearch} onSelect={setSelected} /> : null}</main>
-      <BuilderPreview item={selected} onClose={() => setSelected(null)} />
+    </Page>
+  );
+}
+
+/** What stands open inside a page ("the store", "the blog"), in the address: a tool or a piece can lead right into it. */
+function useInside(tab: string, part: string): [boolean, (on: boolean) => void] { const [q] = useSearchParams(), go = useNavigate(); return [q.get('tab') === tab && q.get('part') === part, (on) => go(`/sites?tab=${tab}${on ? `&part=${part}` : ''}`)]; }
+const Back = ({ to, onClick }: { to: string; onClick: () => void }) => <button type="button" onClick={onClick} className="mb-3 flex items-center gap-1.5 text-13 font-semibold text-brand-link"><ArrowLeft size={14} />{to}</button>;
+
+function Websites({ open }: { open: (id: ID) => void }) {
+  const l = useStore((s) => s.pages), account = useStore((s) => s.account), products = useStore((s) => s.products), forms = useStore((s) => s.forms), { addPage, removePage, changePage } = useStore.getState(), go = useGo(), folders = useFolders('pages', 'websites'), [recent, setRecent] = useState(false), [find, setFind] = useState(''), [ask, setAsk] = useState<string | null>(null);
+  const build = () => { byAI(`A page about ${ask}`); const x = pageFrom(ask ?? '', account, products, forms), p = addPage(x); changePage(p.id, { published: true }); setAsk(null); open(p.id); say(`"${x.name}" is built`, `${x.blocks.length} parts, press on any of them to change it.`); };
+  const idea = `A page for ${products[1]?.name.toLowerCase() ?? 'our work'} with reviews and a form, in dark green`;
+  return (
+    <div><Head title="Websites" sub="Create and manage websites to showcase your products and build a trusted brand.">{folders.icon}<Button variant="secondary" data-tour="sites.ai" className="!border-[#bdb4fe] !text-[#5925dc]" onClick={() => setAsk('')}><Sparkles size={15} />Build with AI</Button><MakeNew tour="sites.newSite" label="New website" blank={() => { const p = addPage({ name: 'New page', blocks: pageFrom('', account, products, forms).blocks }); open(p.id); }} from={(x) => open(addPage({ ...x, name: `${x.name}, new` }).id)} /></Head>
+      {folders.layer}<HomeRow home={folders.home} here={folders.open?.name} recent={recent} setRecent={setRecent}><Find value={find} onChange={setFind} label="Search for websites" /></HomeRow>
+      <div data-tour="sites.grid"><Table top={find ? [] : folders.top} rows={l.filter((p) => (find || folders.here(p.id)) && p.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => (recent ? (a.updatedAt < b.updatedAt ? 1 : -1) : a.name.localeCompare(b.name)))} onRow={(p) => open(p.id)} cols={[{ head: 'Name', wide: true, cell: (p) => <span data-tour="sites.card"><span className="block text-ink-strong">{p.name}</span><span className="text-13 text-ink-gray">{account.website}{p.slug === '/' ? '' : p.slug}</span></span> }, { head: 'Last updated', cell: (p) => <span className="text-ink-muted">{stamp(p.updatedAt)}</span>, hide: 'sm' }, { head: 'Website pages', cell: (p) => <span className="text-ink-muted">1 Page{!p.published && ', draft'}</span>, hide: 'md' }]} menu={(p) => [{ label: 'Edit', run: () => open(p.id) }, { label: 'Preview', run: () => go(`/sites/${slugOf(p.slug)}`) }, { label: 'Clone', run: () => { addPage({ name: `${p.name}, copy`, blocks: p.blocks, color: p.color, dark: p.dark }); } }, ...folders.menu(p.id), upload(p), { label: 'Share', run: () => copy(`${account.website}${p.slug === '/' ? '' : p.slug}`, 'Link copied') }, { label: 'Delete', bad: true, run: () => { removePage(p.id); say('Deleted'); } }]} /></div>
+      {ask !== null && <Drawer open onClose={() => setAsk(null)} title="Build with AI" foot={<Button className="!border-[#6938ef] !bg-[#6938ef]" disabled={!ask.trim()} onClick={build}><Sparkles size={15} />Build it</Button>}><Field label="What is the page for?"><textarea autoFocus rows={4} className={AREA} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={idea} /></Field><button type="button" onClick={() => setAsk(idea)} className="mt-3 rounded-full bg-ai-soft px-3 py-1.5 text-left text-13 font-medium text-[#5925dc]">{idea}</button></Drawer>}
+    </div>
+  );
+}
+
+function Funnels({ open }: { open: (id: ID) => void }) {
+  const pages = useStore((s) => s.pages), forms = useStore((s) => s.forms), deals = useStore((s) => s.opportunities), apps = useStore((s) => s.appointments), account = useStore((s) => s.account), products = useStore((s) => s.products), { addPage, removePage, changePage } = useStore.getState(), go = useGo(), [at, setAt] = useState<ID | null>(null), [find, setFind] = useState(''), [ask, setAsk] = useState<string | null>(null), [recent, setRecent] = useState(true), folders = useFolders('funnels', 'funnels');
+  const seen = traffic(pages, forms), l = pages.filter((p) => p.blocks.some((b) => b.kind === 'form')).map((p) => { const f = forms.find((x) => x.id === p.blocks.find((b) => b.kind === 'form')?.formId) ?? forms[0], who = new Set(seen.sent(p).map((r) => r.contactId)), came = seen.came(p); return { id: p.id, p, steps: [['Saw the page', Math.max(seen.page(p.id), came)], [`Filled in "${f?.name}"`, came], ['Has an appointment or a deal', [...who].filter((c) => apps.some((a) => a.contactId === c) || deals.some((d) => d.contactId === c)).length], ['Became a customer', [...who].filter((c) => deals.some((d) => d.contactId === c && d.status === 'won')).length]] as [string, number][] }; }), x = l.find((q) => q.id === at);
+  const make = (words: string) => { const n = addPage(pageFrom(words, account, products, forms)); if (!n.blocks.some((b) => b.kind === 'form')) useStore.getState().addBlock(n.id, { kind: 'form', formId: forms[0]?.id }); changePage(n.id, { published: true }); setAsk(null); setAt(n.id); };
+  if (x) return (
+    <div data-id={x.id}><Back to="Funnels" onClick={() => setAt(null)} /><Head title={x.p.name} sub={`${account.website}${x.p.slug === '/' ? '' : x.p.slug}`}><Button variant="secondary" onClick={() => go(`/sites/${slugOf(x.p.slug)}`)}><ExternalLink size={15} />Preview</Button><Button onClick={() => open(x.id)}>Edit</Button></Head>
+      <div className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">{x.steps.map(([label, n], i) => <div key={label} className="bg-surface p-4"><p className="text-13 text-ink-gray">{i + 1}. {label}</p><p className="mt-1 text-2xl font-semibold text-ink">{n.toLocaleString('en-US')}</p><span className="mt-2 block h-2 rounded-full bg-surface-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.max(2, (n / Math.max(1, x.steps[0][1])) * 100)}%` }} /></span>{i > 0 && <p className="mt-1.5 text-xs text-ink-gray">{x.steps[i - 1][1] ? Math.round((n / x.steps[i - 1][1]) * 100) : 0}% of the step before</p>}</div>)}</div>
+    </div>
+  );
+  return (
+    <div data-tour="sites.funnels"><Head title="Funnels" sub="Create and manage funnels to generate leads, appointments and receive payments.">{folders.icon}<Button variant="secondary" className="!border-[#bdb4fe] !text-[#5925dc]" onClick={() => setAsk('')}><Sparkles size={15} />Build with AI</Button><MakeNew label="New funnel" blank={() => make('')} from={(x) => open(addPage({ ...x, name: `${x.name}, new` }).id)} /></Head>
+      {folders.layer}<HomeRow home={folders.home} here={folders.open?.name} recent={recent} setRecent={setRecent}><Find value={find} onChange={setFind} label="Search for funnels" /></HomeRow>
+      <Table top={find ? [] : folders.top} rows={l.filter((q) => (find || folders.here(q.id)) && q.p.name.toLowerCase().includes(find.trim().toLowerCase())).sort((a, b) => (recent ? (a.p.updatedAt < b.p.updatedAt ? 1 : -1) : a.p.name.localeCompare(b.p.name)))} onRow={(q) => setAt(q.id)} cols={[{ head: 'Name', wide: true, cell: (q) => <span className="text-ink-strong">{q.p.name}</span> }, { head: 'Last updated', cell: (q) => <span className="text-ink-muted">{stamp(q.p.updatedAt)}</span>, hide: 'sm' }, { head: 'Funnel steps', cell: (q) => <span className="text-ink-muted">{q.steps.length} Steps</span>, hide: 'md' }]} menu={(q) => [{ label: 'Edit', run: () => open(q.id) }, { label: 'Clone', run: () => { addPage({ name: `${q.p.name}, copy`, blocks: q.p.blocks, color: q.p.color, dark: q.p.dark }); } }, ...folders.menu(q.id), upload(q.p), { label: 'Share', run: () => copy(`${account.website}${q.p.slug === '/' ? '' : q.p.slug}`, 'Link copied') }, { label: 'Delete', bad: true, run: () => { removePage(q.id); say('Deleted'); } }]} />
+      {ask !== null && <Drawer open onClose={() => setAsk(null)} title="Build with AI" foot={<Button className="!border-[#6938ef] !bg-[#6938ef]" disabled={!ask.trim()} onClick={() => make(ask)}><Sparkles size={15} />Build it</Button>}><Field label="What is the funnel for?"><textarea autoFocus rows={4} className={AREA} value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={`A free look at ${products[1]?.name.toLowerCase() ?? 'the work'}, with a form`} /></Field></Drawer>}
+    </div>
+  );
+}
+
+function Store() {
+  const [inside, setInside] = useInside('stores', 'shop'), [find, setFind] = useState(''), off = usePhonesOff(), all = useStore((s) => s.products), account = useStore((s) => s.account), money = useStore((s) => s.commerce), seen = (n: number) => priceSeen(money, n), shop = useStore((s) => s.shop), { setShop, addInvoice, sendInvoice } = useStore.getState(), go = useGo(), [see, setSee] = useState(false), [cart, setCart] = useState<Record<ID, number>>({}), [name, setName] = useState(''), [done, setDone] = useState<ID | null>(null), groups = useStore((s) => s.collections), [group, setGroup] = useState<ID>('');
+  const goods = all.filter((p) => p.kind === 'product'), l = shop.show ? all.filter((p) => shop.show!.includes(p.id) || (p.kind === 'product' && isMade(p.id))) : goods.length > 2 ? goods : [...goods, ...all.filter((p) => p.kind !== 'product' && p.price > 0 && p.price < 500).slice(0, 6 - goods.length)], shown = l.filter((p) => !shop.hidden.includes(p.id)), picked = shown.filter((p) => cart[p.id]), sum = picked.reduce((a, p) => a + p.price * cart[p.id], 0), on = onColor(account.color);
+  const order = () => { if (!name.trim() || !picked.length) return; const c = guest(name), v = addInvoice({ contactId: c.id, name: 'Order from the shop', items: picked.map((p) => ({ productId: p.id, name: p.name, unitPrice: p.price, qty: cart[p.id] })) }); sendInvoice(v.id, { words: `Thank you for your order, ${c.firstName}! Here's the bill to pay.` }); setDone(v.id); setCart({}); };
+  if (see) return (
+    <div data-tour="shop.page"><div className="mb-4 flex items-center gap-2"><Button variant="secondary" size="sm" onClick={() => { setSee(false); setDone(null); }}><X size={14} />Close the shop</Button><span className="text-13 text-ink-gray">{account.website}/shop, the way a customer sees it</span></div>
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_320px]"><div className="overflow-hidden rounded-xl bg-white shadow-card"><div className="px-6 py-5" style={{ background: account.color, color: on }}><h3 className="text-xl font-semibold">{account.name}, shop</h3><p className="text-sm opacity-90">{shop.note}</p></div><GroupBar at={group} set={setGroup} on={shown.map((p) => p.id)} /><div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">{shown.filter((p) => inGroup(groups, group)(p.id)).map((p) => <div key={p.id} data-id={p.id} className="overflow-hidden rounded-xl border border-line"><PhotoArt words={p.name} color={account.color} height={110} /><div className="p-3.5"><p className="text-sm font-semibold text-ink">{p.name}</p><p className="mt-0.5 text-sm text-ink-muted">{usd(seen(p.price))}</p><Beside id={p.id} className="mt-1" /><button type="button" disabled={canBuy(p) <= (cart[p.id] ?? 0)} onClick={() => setCart({ ...cart, [p.id]: (cart[p.id] ?? 0) + 1 })} className="mt-3 h-10 w-full rounded-lg text-sm font-semibold disabled:opacity-40" style={{ background: account.color, color: on }}>{canBuy(p) ? 'Add to cart' : 'Sold out'}</button></div></div>)}</div></div>
+        <Box title={<span className="flex items-center gap-2"><ShoppingCart size={16} />Cart</span>}><div className="p-4">{done ? <div className="py-4 text-center"><p className="text-base font-semibold text-ink">Thank you!</p><p className="mt-1 text-sm text-ink-muted">{off ? 'The bill went out by text and stands in Invoices.' : 'The bill came to the phone on this screen.'}</p><Button size="sm" variant="secondary" className="mt-4" onClick={() => go('/payments?tab=invoices', ['invoice', done])}>See it in the bills</Button></div> : picked.length ? <><div className="space-y-2">{picked.map((p) => <p key={p.id} className="flex items-center gap-2 text-sm"><span className="flex-1 text-ink">{p.name}</span><button type="button" aria-label={`Less ${p.name}`} onClick={() => setCart({ ...cart, [p.id]: cart[p.id] - 1 })} className="h-6 w-6 rounded border border-line-strong">−</button>{cart[p.id]}<button type="button" aria-label={`More ${p.name}`} disabled={canBuy(p) <= cart[p.id]} onClick={() => setCart({ ...cart, [p.id]: cart[p.id] + 1 })} className="h-6 w-6 rounded border border-line-strong disabled:opacity-40">+</button><b className="w-16 text-right font-semibold">{usd(seen(p.price) * cart[p.id])}</b></p>)}</div><p className="mt-3 flex justify-between border-t border-line pt-3 text-base font-semibold text-ink"><span>Together</span>{usd(sum)}</p><input value={name} onChange={(e) => setName(e.target.value)} aria-label="Your first name" placeholder="Your first name" className={cx(INPUT, 'mt-4 !h-11')} /><button type="button" disabled={!name.trim()} onClick={order} className="mt-2 h-11 w-full rounded-lg text-sm font-semibold disabled:opacity-40" style={{ background: account.color, color: on }}>Order</button></> : <p className="py-8 text-center text-sm text-ink-gray">Nothing in it yet.</p>}</div></Box></div>
+    </div>
+  );
+  if (!inside) return (
+    <div data-tour="sites.stores"><Head title="Stores" sub="Your things, on your website. An order makes the customer and the bill by itself."><Button onClick={() => setInside(true)}><Plus size={16} />New store</Button></Head>
+      <div className="mb-3 flex justify-end"><Find value={find} onChange={setFind} label="Search for stores" /></div>
+      <Table rows={[{ id: 'store_1', name: `${account.name}, shop` }].filter((x) => x.name.toLowerCase().includes(find.trim().toLowerCase()))} onRow={() => setInside(true)} cols={[{ head: 'Name', wide: true, cell: (x) => <span className="text-ink-strong">{x.name}</span> }, { head: 'Last updated', cell: () => <span className="text-ink-muted">{stamp(all.reduce((m, p) => (p.updatedAt && p.updatedAt > m ? p.updatedAt : m), new Date(Date.now() - 4 * 864e5).toISOString()))}</span>, hide: 'sm' }, { head: 'Store pages', cell: () => <span className="text-ink-muted">5 Pages</span>, hide: 'md' }]} menu={() => [{ label: 'Edit', run: () => setInside(true) }, { label: 'Preview', run: () => { setInside(true); setSee(true); } }, { label: 'Share', run: () => copy(`${account.website}/shop`, 'Link copied') }]} />
+    </div>
+  );
+  return (
+    <div><Back to="Stores" onClick={() => setInside(false)} /><Head title={`${account.name}, shop`} sub={`${account.website}/shop`}><label className="flex items-center gap-2 text-sm text-ink-strong">Open<Switch label="The shop is open" on={shop.open} onChange={(open) => { setShop({ open }); say(open ? 'The shop is open' : 'The shop is closed'); }} /></label><Button variant="secondary" onClick={() => go('/payments?tab=products')}><Plus size={16} />Product</Button><Button disabled={!shop.open} data-tour="shop.open" onClick={() => setSee(true)}><ExternalLink size={15} />Look at the shop</Button></Head>
+      <Table rows={l} cols={[{ head: 'Product', wide: true, cell: (p) => <b className="font-semibold">{p.name}</b> }, { head: 'Price', right: true, cell: (p) => usd(p.price) }, { head: 'In the shop', cell: (p) => <Switch label={`${p.name} in the shop`} on={!shop.hidden.includes(p.id)} onChange={(x) => setShop({ hidden: x ? shop.hidden.filter((y) => y !== p.id) : [...shop.hidden, p.id] })} /> }]} />
+      <div className="mt-4 max-w-[460px]"><Field label="Words on top of the shop"><input className={INPUT} value={shop.note} onChange={(e) => setShop({ note: e.target.value })} /></Field></div>
+    </div>
+  );
+}
+
+function Blog() {
+  const l = useStore((s) => s.blog), a = useStore((s) => s.account), products = useStore((s) => s.products), { addTo, changeIn, dropFrom } = useStore.getState(), [open, setOpen] = useState<ID | null>(null), x = l.find((p) => p.id === open), [idea, setIdea] = useState(''), [part, setPart] = useState<'list' | 'settings'>('list'), folders = useFolders('blog', 'articles'), [find, setFind] = useState(''), [inside, setInside] = useInside('blogs', 'articles');
+  const line = String(useStore((s) => s.prefs.find((q) => q.id === 'blog.line')?.value ?? 'Short answers, written by the people who do the work.')), fresh = () => { setInside(true); setOpen(addTo('blog', { title: 'New article', body: '', published: false, at: nowIso() }).id); };
+  if (!inside && !x) return (
+    <div data-tour="sites.blogs"><Head title="Blogs" sub="What people search for, answered by you."><Button variant="secondary" onClick={() => setInside(true)}>New blog site</Button><Button onClick={fresh}><Plus size={16} />Create blog</Button></Head>
+      <div className="mb-3 flex justify-end"><Find value={find} onChange={setFind} label="Search" /></div>
+      <Table rows={[{ id: 'blog_site', name: `${a.name}, blog` }].filter((q) => q.name.toLowerCase().includes(find.trim().toLowerCase()))} onRow={() => { setFind(''); setInside(true); }} cols={[{ head: 'Blog site', wide: true, cell: (q) => <span className="text-ink-strong">{q.name}</span> }, { head: 'Status', cell: () => <Pill tone={l.some((p) => p.published) ? 'green' : 'gray'}>{l.some((p) => p.published) ? 'Published' : 'Draft'}</Pill> }, { head: 'Description', cell: () => <span className="line-clamp-1 text-ink-muted">{line}</span>, hide: 'md' }, { head: 'Last updated', cell: () => <span className="whitespace-nowrap text-ink-muted">{l.length ? stamp(l.reduce((m, p) => (p.at > m ? p.at : m), '')) : 'Not yet'}</span>, hide: 'sm' }]} menu={() => [{ label: 'Edit', run: () => setInside(true) }, { label: 'Settings', run: () => { setInside(true); setPart('settings'); } }]} />
+    </div>
+  );
+  return (
+    <div><Back to="Blogs" onClick={() => { setOpen(null); setInside(false); }} /><Head title={`${a.name}, blog`} sub={line}><Button onClick={fresh}><Plus size={16} />Create blog</Button></Head>
+      <Parts label="Blog" list={[['list', 'Articles'], ['settings', 'Settings']]} at={part} set={setPart} />{folders.layer}{part === 'settings' ? <BlogSettings /> : <>{folders.bar}<div className="mb-4"><Find value={find} onChange={setFind} label="Search articles" /></div></>}
+      <div className={part === 'settings' ? 'hidden' : 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'}>{l.filter((p) => folders.has(p.id) && p.title.toLowerCase().includes(find.trim().toLowerCase())).map((p) => <button key={p.id} type="button" data-id={p.id} onClick={() => { setOpen(p.id); setIdea(''); }} className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface text-left shadow-card hover:border-brand"><PhotoArt words={p.title} color={a.color} height={120} /><span className="block p-4"><span className="flex items-center gap-2"><Pill tone={p.published ? 'green' : 'gray'}>{p.published ? 'Published' : 'Draft'}</Pill><span className="text-xs text-ink-gray">{day(p.at)}</span></span><b className="mt-2 block text-[15px] font-semibold text-ink">{p.title}</b><span className="mt-1 line-clamp-2 block text-13 text-ink-gray">{p.body || 'Empty'}</span></span></button>)}</div>
+      {x && <Drawer open width={760} onClose={() => setOpen(null)} title="Article" foot={<><Button variant="ghost" className="!text-bad" onClick={() => { dropFrom('blog', x.id); setOpen(null); }}>Delete</Button><Button onClick={() => { changeIn('blog', x.id, { published: !x.published, at: nowIso() }); say(x.published ? 'Taken off the website' : 'It stands on the website'); }}>{x.published ? 'Take it off' : 'Publish'}</Button></>}><div className="space-y-4"><div className="flex gap-2 rounded-lg border border-[#d9d6fe] bg-ai-soft p-3"><input value={idea} onChange={(e) => setIdea(e.target.value)} aria-label="What is it about?" placeholder={`What is it about? ${products[1]?.name ?? ''}`} className={INPUT} /><Button className="!border-[#6938ef] !bg-[#6938ef]" onClick={() => { const t = idea.trim() || products[1]?.name || a.trade; changeIn('blog', x.id, { title: `What you should know about ${t.toLowerCase()}`, body: `${post(t, 'warm', a, products)}\n\nThree things to ask before you decide:\n1. What exactly is in the price?\n2. Who comes, and when?\n3. What happens if something isn't right afterwards?\n\nIf somebody can't answer these three, keep looking. Ask us, and you get the answers in writing the same day.` }); }}><Sparkles size={15} />Write</Button></div><input aria-label="Title" value={x.title} onChange={(e) => changeIn('blog', x.id, { title: e.target.value })} className="w-full text-2xl font-semibold text-ink outline-none" /><ArticleMore id={x.id} /><textarea aria-label="Text" rows={16} value={x.body} onChange={(e) => changeIn('blog', x.id, { body: e.target.value })} placeholder="Write here" className="w-full resize-none text-[15px] leading-7 text-ink-strong outline-none" /></div></Drawer>}
+    </div>
+  );
+}
+
+function ChatBox() {
+  const b = useStore((s) => s.chatBox), a = useStore((s) => s.account), set = useStore((s) => s.setChatBox), hear = useStore((s) => s.hear), msgs = useStore((s) => s.messages), convs = useStore((s) => s.conversations), go = useGo(), [open, setOpen] = useState(true), [name, setName] = useState(''), [who, setWho] = useState<ID | null>(null), [words, setWords] = useState(''), on = onColor(b.color), conv = convs.find((c) => c.contactId === who), talk = conv ? msgs.filter((m) => m.conversationId === conv.id && !m.event && !m.draft).sort((x, y) => +new Date(x.createdAt) - +new Date(y.createdAt)) : [];
+  const send = (w = words) => { if (!w.trim()) return; let id = who; if (!id) { id = guest(name || 'New visitor').id; setWho(id); useLive.getState().fold(true); } hear(id, w, { channel: 'webchat' }); setWords(''); };
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[340px_1fr]">
+      <Box title="Chat Widget"><div className="space-y-4 p-4"><label className="flex items-center justify-between text-sm text-ink-strong">On the website<Switch label="On the website" on={b.on} onChange={(x) => set({ on: x })} /></label><Field label="First words"><textarea rows={2} className={AREA} value={b.greeting} onChange={(e) => set({ greeting: e.target.value })} /></Field><Field label="Quick questions, one on a line"><textarea rows={3} className={AREA} value={b.asks.join('\n')} onChange={(e) => set({ asks: e.target.value.split('\n').slice(0, 4) })} /></Field><div className="flex items-center gap-3"><input type="color" aria-label="Color" value={b.color} onChange={(e) => set({ color: e.target.value })} className="h-9 w-12 cursor-pointer rounded border border-line-strong bg-surface p-1" /><select aria-label="Side" className={INPUT} value={b.side} onChange={(e) => set({ side: e.target.value as 'left' | 'right' })}><option value="right">On the right</option><option value="left">On the left</option></select></div><Button variant="secondary" className="w-full" onClick={() => copy(`<script src="${a.website}/chat.js"></script>`, 'Code copied')}><Copy size={14} />Copy the code</Button><p className="text-13 text-ink-gray">What people write here lands in Conversations, and the AI answers if it&apos;s on.</p>{conv && <Button className="w-full" onClick={() => go('/conversations', ['conversation', conv.id])}>See it in Conversations</Button>}</div></Box>
+      <div className="relative h-[560px] overflow-hidden rounded-xl border border-line bg-white"><div className="p-8" style={{ background: `linear-gradient(135deg, ${a.color}, ${a.color}cc)`, color: onColor(a.color) }}><p className="text-3xl font-semibold">{a.name}</p><p className="mt-2 opacity-90">{a.trade}</p></div><div className="space-y-3 p-8">{[80, 65, 72, 40].map((w) => <p key={w} className="h-3 rounded bg-surface-sunken" style={{ width: `${w}%` }} />)}</div>
+        {b.on && <div className={cx('absolute bottom-5 flex flex-col gap-3', b.side === 'right' ? 'right-5 items-end' : 'left-5 items-start')}>
+          {open && <div data-tour="chatbox" className="flex h-[400px] w-[320px] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-pop"><p className="flex items-center gap-2.5 px-4 py-3 text-sm font-semibold" style={{ background: b.color, color: on }}><span className="grid h-7 w-7 place-items-center rounded-full bg-white/25 text-[11px] font-bold">{a.logoText}</span>{a.name}</p><div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3"><p className="w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-surface-sunken px-3 py-2 text-sm text-ink">{b.greeting}</p>{!talk.length && <div className="flex flex-wrap gap-1.5 pt-1">{b.asks.filter(Boolean).map((x) => <button key={x} type="button" onClick={() => send(x)} className="rounded-full border px-3 py-1.5 text-13 font-medium" style={{ borderColor: b.color, color: b.color }}>{x}</button>)}</div>}{talk.map((m) => <p key={m.id} className={cx('w-fit max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm', m.direction === 'inbound' ? 'ml-auto rounded-br-sm' : 'rounded-bl-sm bg-surface-sunken text-ink')} style={m.direction === 'inbound' ? { background: b.color, color: on } : undefined}>{m.body}</p>)}</div><div className="border-t border-line p-2">{!who && <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Your first name" placeholder="Your first name" className={cx(INPUT, 'mb-1.5')} />}<span className="flex gap-1.5"><input value={words} onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} aria-label="Write" placeholder="Write something" className={INPUT} /><button type="button" aria-label="Send" disabled={!words.trim()} onClick={() => send()} className="grid disabled:opacity-40 h-9 w-9 shrink-0 place-items-center rounded-md" style={{ background: b.color, color: on }}><Send size={15} /></button></span></div></div>}
+          <button type="button" aria-label={open ? 'Close the chat' : 'Open the chat'} onClick={() => setOpen(!open)} className="grid h-14 w-14 place-items-center rounded-full shadow-pop" style={{ background: b.color, color: on }}>{open ? <X size={24} /> : <MessageCircle size={26} />}</button></div>}
+      </div>
     </div>
   );
 }

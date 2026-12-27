@@ -1,173 +1,41 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { BellRing, Settings, Sparkles } from 'lucide-react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { REST } from '@/data/rests';
 import { useStore } from '@/store/useStore';
-import type { Workflow } from '@/types';
-import { cx } from '@/utils';
+import type { ID } from '@/types';
+import { useFocus } from '@/utils/useFocus';
+import { useTab } from '@/utils/useTab';
+import { Builder } from './builder/Builder';
+import { GlobalSettings } from './GlobalSettings';
+import { Overview } from './Overview';
+import { usePlay } from './play';
+import { Maps } from './Maps';
 import { WorkflowsList } from './WorkflowsList';
-import { AutomationOverview } from './AutomationOverview';
-import { WorkflowBuilder } from './WorkflowBuilder';
 
-/* ── module sub-nav ─────────────────────────────────────────── */
+const PARTS = [{ id: 'workflows', label: 'Workflows' }, { id: 'overview', label: 'Overview' }, { id: 'global', label: 'Global Workflow Settings' }, { id: 'maps', label: 'Workflow Maps' }];
 
-type ModuleView = 'workflows' | 'overview';
-type ListTab = 'all' | 'review' | 'deleted';
-
-function SubNav({
-  view,
-  onView,
-  onSettings,
-}: {
-  view: ModuleView;
-  onView: (v: ModuleView) => void;
-  onSettings: () => void;
-}) {
-  return (
-    <div className="flex h-10 shrink-0 items-center gap-7 bg-banner px-5 text-white">
-      <span className="shrink-0 font-display text-[18px] font-semibold tracking-[-0.01em]">Automation</span>
-      <div className="flex h-10 flex-1 items-end gap-6">
-        <nav className="flex h-10 items-end gap-7" aria-label="Automation sections">
-          <button
-            onClick={() => onView('workflows')}
-            className={cx(
-              'relative flex h-10 items-center text-[12px] font-medium transition-colors',
-              view === 'workflows' ? 'text-white' : 'text-white/60 hover:text-white/90',
-            )}
-          >
-            Workflows
-            {view === 'workflows' && <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-banner-accent" />}
-          </button>
-
-          <button
-            onClick={() => onView('overview')}
-            className={cx(
-              'relative flex h-10 items-center gap-1.5 text-[12px] font-medium transition-colors',
-              view === 'overview' ? 'text-white' : 'text-white/60 hover:text-white/90',
-            )}
-          >
-            Overview
-            <span className="-mt-4 rounded-[3px] bg-amber-300 px-1 py-0.5 text-[8px] font-bold uppercase leading-none tracking-wide text-amber-950">Beta</span>
-            {view === 'overview' && <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-banner-accent" />}
-          </button>
-        </nav>
-
-        <span aria-hidden className="mb-2.5 h-5 w-px bg-white/20" />
-        <button
-          onClick={onSettings}
-          className="flex h-10 items-center gap-1.5 text-[12px] font-medium text-white/60 transition-colors hover:text-white"
-        >
-          <Settings size={14} />
-          Global Workflow Settings
-        </button>
-        <button
-          onClick={() => onView('overview')}
-          className="ml-auto mb-1.5 hidden h-7 items-center gap-1.5 rounded-full border border-banner-accent/35 bg-banner-accent/10 px-3 text-[10px] font-semibold text-banner-accent hover:bg-banner-accent/20 lg:flex"
-        >
-          <BellRing size={12} /> What's new · Automation updates
-        </button>
-        <Sparkles size={14} className="mb-3 ml-auto text-banner-accent/60 lg:hidden" />
-      </div>
-    </div>
-  );
-}
-
-/* ── main entry ─────────────────────────────────────────────── */
+/** The one that stood open last, and in which business. A new business draws the whole page anew, so it can't be kept inside. */
+let stood: { id: ID; of: number } | undefined;
 
 export function Automations() {
-  const pushToast = useStore((s) => s.pushToast);
-  const workflows = useStore((s) => s.workflows);
-  const navigate = useNavigate();
+  const navigate = useNavigate(), { workflowId } = useParams<{ workflowId?: string }>(), [params] = useSearchParams();
+  const workflow = useStore((s) => (workflowId ? s.workflows.find((w) => w.id === workflowId) : undefined));
+  const rests = useStore((s) => String(s.prefs.find((p) => p.id === REST)?.value ?? ''));
+  const [tab, setTab] = useTab('Automations', PARTS), [missing, setMissing] = useState(false);
+  const open = (id: ID, part?: string) => navigate(`/automations/workflow/${id}${part ? `?part=${part}` : ''}`);
 
-  /* `/automations/workflow/:workflowId` deep-links straight into the builder.
-     The open workflow is derived from the URL param (so reloads and shared
-     links work and browser back/forward behave), while a blank/untitled
-     workflow is ephemeral local state that lives at the plain `/automations`
-     URL because it has no persistent id to link to. */
-  const { workflowId } = useParams<{ workflowId?: string }>();
-  const routed = workflowId ? workflows.find((w) => w.id === workflowId) ?? null : null;
-
-  const [view, setView] = useState<ModuleView>('workflows');
-  const [listTab, setListTab] = useState<ListTab>('all');
-  const [blankWf, setBlankWf] = useState<Workflow | null>(null);
-
-  /* URL param wins when present; otherwise fall back to an in-progress blank. */
-  const openWf = workflowId ? routed : blankWf;
-  const blank = !workflowId && blankWf !== null;
-
-  /* Invalid / stale workflow id → bounce back to the list with a heads-up,
-     rather than rendering a dead builder. */
-  useEffect(() => {
-    if (workflowId && !routed) {
-      pushToast({
-        title: 'Workflow not found',
-        description: `We couldn't find that workflow, so here is the full list.`,
-        variant: 'info',
-      });
-      navigate('/automations', { replace: true });
-    }
-  }, [workflowId, routed, navigate, pushToast]);
-
-  const openWorkflow = (wf: Workflow) => {
-    setBlankWf(null);
-    navigate(`/automations/workflow/${wf.id}`);
-  };
-
-  const createBlank = () => {
-    setBlankWf({
-      id: `new-${Date.now()}`,
-      name: 'Untitled Workflow',
-      status: 'draft',
-      enrolled: 0,
-      trigger: '',
-    });
-    navigate('/automations');
-  };
-
-  const closeBuilder = () => {
-    setBlankWf(null);
-    navigate('/automations');
-  };
-
-  /* full-screen builder takes over the whole module surface */
-  if (openWf) {
-    return (
-      <div className="h-full" data-tour="automations.page">
-        <WorkflowBuilder wf={openWf} blank={blank} onBack={closeBuilder} />
-      </div>
-    );
-  }
+  useFocus(['workflow', 'run'], (id, kind) => { if (!id) return; if (kind === 'workflow') open(id); else { const r = useStore.getState().runs.find((x) => x.id === id); if (r) open(r.workflowId, 'history'); } });
+  useEffect(() => { usePlay.setState({ open: workflow?.id ?? null }); return () => usePlay.setState({ open: null }); }, [workflow?.id]);
+  // An address of one that's gone: back to the list, and it says so there. Not when another business was picked: that one has its own.
+  const business = useStore((s) => s.demoRevision);
+  useEffect(() => { setMissing(false); }, [business]);
+  useEffect(() => { if (workflow) { stood = { id: workflow.id, of: business }; setMissing(false); } else if (workflowId) { setMissing(!(stood?.id === workflowId && stood.of !== business)); navigate('/automations', { replace: true }); } }, [workflowId, workflow, navigate, business]);
 
   return (
-    <div className="flex h-full flex-col" data-tour="automations.page">
-      <SubNav
-        view={view}
-        onView={setView}
-        onSettings={() =>
-          pushToast({
-            title: 'Global Workflow Settings',
-            description: 'Settings panel is cosmetic in this demo build.',
-            variant: 'info',
-          })
-        }
-      />
-
-      <div className="flex-1 overflow-y-auto">
-        {view === 'workflows' ? (
-          <WorkflowsList
-            tab={listTab}
-            onTabChange={setListTab}
-            onOpenWorkflow={openWorkflow}
-            onCreateBlank={createBlank}
-          />
-        ) : (
-          <AutomationOverview
-            onNeedsReview={() => {
-              setView('workflows');
-              setListTab('review');
-            }}
-          />
-        )}
-      </div>
+    <div className="h-full" data-tour="automations.page">
+      {workflow ? <Builder key={workflow.id} workflow={workflow} first={params.get('part')} onBack={() => { setTab('workflows'); navigate('/automations'); }} onMaps={() => { setTab('maps'); navigate('/automations?tab=maps'); }} />
+        : tab === 'overview' ? <Overview onOpen={open} onList={() => setTab('workflows')} />
+          : tab === 'global' ? <GlobalSettings key={rests} /> : tab === 'maps' ? <Maps onOpen={open} onBack={() => setTab('workflows')} /> : <WorkflowsList onOpen={open} onMaps={() => setTab('maps')} missing={missing} />}
     </div>
   );
 }

@@ -1,0 +1,5 @@
+/** What an app for his customers can hold, and which of it a sentence asks for. */
+import { BookOpen, CalendarDays, CreditCard, FileSignature, FolderOpen, MessageCircle, Users, Wrench, type LucideIcon } from 'lucide-react';
+
+export const PARTS: [key: string, title: string, hears: RegExp, icon: LucideIcon][] = [['book', 'Appointments', /book|appoint|session|schedul|class|time/i, CalendarDays], ['pay', 'Invoices', /pay|bill|invoice|money|deposit|card/i, CreditCard], ['learn', 'Courses', /course|lesson|learn|train|progress|member/i, BookOpen], ['talk', 'Messages', /messag|chat|write|remind|text|ask/i, MessageCircle], ['files', 'Files', /files?\b|(?<!sign (?:the |their |a )?)papers?\b|document|photo|picture|upload/i, FolderOpen], ['sign', 'Contracts', /sign|contract|estimate|quote|approve/i, FileSignature], ['work', 'Work', /job|work|order|track|status|repair/i, Wrench], ['group', 'Communities', /communit|group|each other/i, Users]];
+export const hasIn = (w: string) => { const l = PARTS.filter((p) => p[2].test(w)).map((p) => p[0]); return l.length ? l : ['book', 'pay', 'talk']; };

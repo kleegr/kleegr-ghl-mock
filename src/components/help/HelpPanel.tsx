@@ -75,13 +75,13 @@ function HelpRow({
   const flow = entry.tutorialId ? getFlow(entry.tutorialId) : undefined;
   const planned = !!entry.tutorialId && !flow;
   return (
-    <li className="rounded-xl border border-line bg-surface px-3 py-2.5">
+    <li className="rounded-lg border border-line bg-surface px-3 py-2.5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-semibold text-ink">{entry.label}</p>
+        <p className="text-sm font-semibold text-ink">{entry.label}</p>
         {flow && (
           <button
             onClick={() => onStartTutorial(flow.id)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-brand-soft px-2 py-1 text-[11px] font-semibold text-brand transition-colors hover:bg-brand hover:text-brand-fg"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-brand-soft px-2 py-1 text-xs font-semibold text-brand transition-colors hover:bg-brand hover:text-brand-fg"
             title={`Show me: ${flow.title}`}
           >
             <GraduationCap size={12} /> Show me
@@ -89,14 +89,14 @@ function HelpRow({
         )}
         {planned && (
           <span
-            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-ink-subtle"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-subtle"
             title="A guided walkthrough for this is planned but not available yet."
           >
             <Clock3 size={12} /> Soon
           </span>
         )}
       </div>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-ink-muted">{entry.help}</p>
+      <p className="mt-1 text-13 leading-relaxed text-ink-muted">{entry.help}</p>
     </li>
   );
 }
@@ -115,7 +115,7 @@ function SectionGroup({
   if (count === 0) return null;
   return (
     <section className="px-4 py-3">
-      <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-subtle">
+      <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
         {icon}
         {title}
         <span className="text-ink-subtle/70">({count})</span>
@@ -194,12 +194,12 @@ export function HelpPanel({ onClose, onStartTutorial }: HelpPanelProps) {
         {/* Header */}
         <header className="flex items-start justify-between gap-3 border-b border-line bg-brand-soft/40 px-4 py-3.5">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-brand">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-brand">
               <BookOpen size={13} /> Screen help
             </p>
-            <h3 className="mt-1 truncate text-base font-bold text-ink">{title}</h3>
+            <h3 className="mt-1 truncate text-base font-semibold text-ink">{title}</h3>
             {coversLabel && (
-              <p className="mt-0.5 truncate text-[11px] text-ink-subtle">
+              <p className="mt-0.5 truncate text-xs text-ink-subtle">
                 Covers: {coversLabel}
               </p>
             )}
@@ -215,7 +215,7 @@ export function HelpPanel({ onClose, onStartTutorial }: HelpPanelProps) {
 
         {/* Highlight-on-page toggle (mirrors the topbar Help Mode toggle). */}
         <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-          <span className="flex items-center gap-1.5 text-[12px] text-ink-muted">
+          <span className="flex items-center gap-1.5 text-13 text-ink-muted">
             <Sparkles size={13} className="text-brand" />
             Highlight explainable items on the page
           </span>
@@ -262,7 +262,7 @@ export function HelpPanel({ onClose, onStartTutorial }: HelpPanelProps) {
           ) : (
             <>
               {screenEntry?.help && (
-                <p className="border-b border-line px-4 py-3 text-[13px] leading-relaxed text-ink-muted">
+                <p className="border-b border-line px-4 py-3 text-sm leading-relaxed text-ink-muted">
                   {screenEntry.help}
                 </p>
               )}
@@ -289,7 +289,7 @@ export function HelpPanel({ onClose, onStartTutorial }: HelpPanelProps) {
 
               {tutorials.length > 0 && (
                 <section className="px-4 py-3">
-                  <h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-subtle">
+                  <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink-subtle">
                     <GraduationCap size={13} />
                     Related tutorials
                     <span className="text-ink-subtle/70">({tutorials.length})</span>
@@ -298,13 +298,13 @@ export function HelpPanel({ onClose, onStartTutorial }: HelpPanelProps) {
                     {tutorials.map((flow) => (
                       <li
                         key={flow.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2.5"
+                        className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2.5"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-[13px] font-semibold text-ink">
+                          <p className="truncate text-sm font-semibold text-ink">
                             {flow.title}
                           </p>
-                          <p className="text-[11px] text-ink-subtle">
+                          <p className="text-xs text-ink-subtle">
                             ~{flow.estMinutes} min · {flow.steps.length} steps
                           </p>
                         </div>

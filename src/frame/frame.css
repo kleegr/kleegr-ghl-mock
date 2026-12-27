@@ -1,0 +1,65 @@
+/* The tall touchscreen, one calm room: one light ground, no line, no frame, no box. Kleegr's own page keeps its look, it floats in the middle like a computer screen. */
+html.kl-frame{overflow:hidden;background:#fff}
+html.kl-frame::before{content:'';position:fixed;inset:0;zoom:var(--fr-k);z-index:-1;background:#fff}
+html.kl-frame.kl-frame body{position:absolute;margin:0;left:calc((var(--fr-bx,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:var(--fr-w);height:var(--fr-wh);--vh:calc(var(--fr-wh)/100);transform:scale(calc(var(--fr-k)*var(--fr-z)));transform-origin:0 0;overflow:hidden;overflow:clip} /* clip: when the AI brings something at the edge into sight, the page itself can't slide */
+html.kl-frame.kl-frame.kl-frame{--kl-top:0px}
+html.kl-frame #root{height:100%}html.kl-frame .h-screen{height:100%!important}html.kl-frame .min-h-screen{min-height:100%!important}
+.fr-place{position:fixed;left:var(--fr-x,0px);width:1080px;zoom:var(--fr-k);z-index:2147482500;box-sizing:border-box;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--k-ink);-webkit-user-select:none;user-select:none}
+.fr-place *{box-sizing:border-box}.fr-place button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+/* a touchscreen draws no bars to scroll with */
+html.kl-frame :is(body,.fr-stage) ::-webkit-scrollbar{width:0;height:0}html.kl-frame :is(body,.fr-stage) *{scrollbar-width:none}
+/* it floats, hardly a shadow; while the AI or the show works a fine line of light runs around it */
+html.kl-frame.kl-frame body{border-radius:20px;box-shadow:0 0 0 1px var(--k-line),0 7px 24px rgb(15 23 43/.05)}
+html.kl-frame.kl-frame.fr-lit body{box-shadow:0 0 0 4px rgb(140 38 242/.3)}
+html.kl-frame #kl-turn{left:calc((var(--fr-x,0px) + var(--fr-free))*var(--fr-k));top:calc(var(--fr-page-y)*var(--fr-k));width:calc((1080px - 2*var(--fr-free))*var(--fr-k));height:calc(var(--fr-page-h)*var(--fr-k));border-radius:calc(15px*var(--fr-k));overflow:hidden}
+
+/* on top: the logo at the left, the code small at the right. Not a word */
+.fr-top{display:flex;align-items:center;gap:26px;padding:0 36px}.fr-top img{display:block;width:250px;height:auto;margin-right:auto}.fr-top svg{display:block}.fr-top p{margin:0;font-size:62px;line-height:1;transform:rotate(-3deg)}html.kl-wide .fr-top{display:none}
+
+/* the ball is the assistant's own, of its card only that is left. Empty, it stands big in the middle of the screen; when the first piece comes it goes down to his hand */
+html.kl-frame{--fr-soft:.9s cubic-bezier(.32,.72,.16,1);--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
+html.kl-frame.kl-frame.fr-empty{--fr-ball-y:var(--fr-first-y);--fr-ball-z:.78}html.kl-frame.kl-phone.fr-empty{--fr-ball-z:1.05}
+html.kl-frame #kl-row,html.kl-frame .fr-quiet{display:none!important}
+html.kl-frame.kl-below #kl-ai{display:block;top:0;bottom:auto;left:calc(var(--fr-x,0px) + 350px);right:auto;width:380px;height:380px;zoom:var(--fr-k);padding:0;border:0;border-radius:50%;box-shadow:none;background:none;overflow:visible;transform:translateY(calc(var(--fr-ball-y) - 190px)) scale(var(--fr-ball-z));transition:transform var(--fr-soft),opacity .25s;z-index:2147482550;pointer-events:none}
+html.kl-frame.kl-below #kl-ai .orb{position:static;width:380px;height:380px;margin:0;clip-path:circle(35%);pointer-events:auto}
+html.kl-frame.fr-more:not(.fr-empty) #kl-ai{opacity:0!important}html.kl-frame.fr-more:not(.fr-empty) #kl-ai .orb{pointer-events:none}
+html.kl-frame #kl-ai :is(.head,.say,.code,.foot,.wave,.hang){display:none!important}html.kl-frame.kl-below #kl-ai .low{position:absolute;left:50%;bottom:0;width:1px;height:1px;padding:0;margin:0;opacity:0;overflow:hidden;pointer-events:none}html.kl-frame.fr-signs{--fr-ball-y:calc(var(--fr-talk-y) + var(--fr-mid));--fr-ball-z:.42}
+html.kl-frame.up-fr-keys #kl-ai,html.kl-frame.up-kl-says #kl-ai{opacity:0!important;pointer-events:none}html.kl-frame.up-fr-keys .fr-low,html.kl-frame.up-kl-says .fr-low{display:none}
+/* the keys have no ground of their own: what stands below them goes, but keeps the finger's place (hidden for real, the line he writes in would lose it) */
+html.kl-frame.up-fr-keys .kl-says{opacity:0!important;pointer-events:none}
+/* while it's built the page is the empty middle itself: no ground, no shadow. At the end the whole Kleegr comes in its place */
+html.kl-frame.kl-build.kl-build :is(body,#root){background:none!important}html.kl-frame.kl-build.kl-build body{box-shadow:none;border-radius:0;overflow:visible}
+html.kl-frame:not(.kl-build) body{transition:opacity .6s ease,box-shadow .9s ease}html.kl-frame.kl-his body{transition:none}
+.fr-picks{position:absolute;left:40px;right:40px;top:calc(var(--fr-mid) - 208px);display:flex;justify-content:center;gap:34px}
+.fr-picks .cv-pick{min-width:236px;padding:0 32px;font-size:44px;line-height:46px;white-space:normal}.fr-picks:is([data-n="3"],[data-demo]){display:grid;grid-template-columns:repeat(3,1fr);gap:24px}.fr-picks:is([data-n="3"],[data-demo]) .cv-pick{padding:0 6px;font-size:38px;line-height:42px}.fr-picks[data-demo] .cv-free{grid-column:3}
+.fr-asks{position:absolute;left:40px;right:40px;bottom:calc(100% - var(--fr-mid) + 232px);margin:0;text-align:center;text-wrap:balance;font-family:var(--k-big);font-size:70px;line-height:1.12;font-weight:700;letter-spacing:-.025em;color:var(--k-ink);animation:cv-in .4s ease both}
+.fr-play{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 312px);display:flex;align-items:baseline;justify-content:center;gap:26px;margin:0;font:800 66px/1 var(--k-big);letter-spacing:-.035em;color:var(--k-ink);pointer-events:none}html.kl-frame:not(.kl-build) .fr-asks{font-size:46px!important;bottom:calc(100% - var(--fr-mid) + 222px)}.fr-play b{font-weight:800;animation:cv-up .8s var(--k-land) both}.fr-play .pen-hand{font-size:1.42em;line-height:.9}
+
+.fr-low{pointer-events:none}.fr-low button{pointer-events:auto}
+.fr-dots{position:absolute;right:40px;top:calc(var(--fr-mid) - 54px);display:grid;place-items:center;width:108px;height:108px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05);color:var(--k-text)}.fr-dots svg{width:48px;height:48px}.fr-dots:active{background:var(--k-ground2)}.fr-note{position:absolute;left:0;right:0;top:calc(var(--fr-mid) - 170px);margin:0;text-align:center;font-size:46px;line-height:56px;font-weight:600;letter-spacing:-.02em;color:var(--k-text)}.fr-note .pen-hand{font-size:76px;line-height:1}.fr-acts{position:absolute;left:110px;right:130px;top:calc(var(--fr-mid) - 64px);display:flex;justify-content:center;gap:14px}
+.fr-act{display:flex;flex-direction:column;align-items:center;gap:14px;width:220px;border:0;background:none;color:var(--k-text);font:600 36px/42px var(--k-big);letter-spacing:-.015em}.fr-act i{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#fff;color:var(--k-ink);box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
+.fr-in{animation:fr-in .5s cubic-bezier(.2,.7,.2,1) both}@keyframes fr-in{from{opacity:0}}
+@keyframes fr-up{from{opacity:0;transform:translateY(14px)}}
+
+/* his keyboard, like the one of the free demo: one big line with the pen under it, white keys, big enough for a finger on a phone too. It comes up over the foot of the piece */
+.fr-keys{top:calc(1226px + var(--fr-long,0px)*.62)!important;height:auto!important;bottom:0;z-index:2147482600;display:flex;flex-direction:column;justify-content:flex-start;padding:14px 30px 0;background:#fff;box-shadow:0 -2px 0 var(--k-line);animation:kl-in .22s ease-out}
+.fr-keys .fr-now{display:flex;align-items:center;gap:28px;padding:0 6px}.fr-keys .fr-now p{flex:1;min-width:0;margin:0;font-size:0;border-bottom:5px solid var(--k-pen)}.fr-keys .fr-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 54px/84px var(--k-big);letter-spacing:-.025em;color:var(--k-ink);min-height:84px}
+.fr-keys .fr-now button{flex:none;height:92px;padding:0 40px;border:0;border-radius:999px;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05);font:700 38px/44px var(--k-big);letter-spacing:-.02em;color:var(--k-ink)}
+.fr-keys [data-tour="keys.pad"]{height:calc(312px + var(--fr-long,0px)*.36)}.fr-keys [data-tour="keys.pad"] :is(button,span.h-14){height:calc(56px + var(--fr-long,0px)*.072);border-radius:10px;background:#fff;color:var(--k-ink);box-shadow:0 0 0 1.2px var(--k-line),0 1.5px 2px rgb(0 0 0/.06);font-size:25px}.fr-keys [data-pop]>div:last-child{zoom:1.62!important}
+.fr-keys [data-tour="keys.pad"] button:active{background:var(--k-ink);color:#fff}.fr-keys [data-tour="keys.pad"] button[aria-label="Send"],.fr-keys [data-tour="keys.pad"] button[aria-label="Enter"]{background:var(--k-ink)!important;color:#fff!important;box-shadow:none}
+/* while he signs up the bottom belongs to that alone: no business to press, nobody talks in between */
+.fr-quiet{align-items:center;justify-content:center;padding:0 40px 180px}.fr-quiet p{margin:0;text-align:center;font-size:46px;line-height:54px;font-weight:600;letter-spacing:-.025em;color:var(--k-ink)}.fr-quiet span{display:block;margin-top:10px;font-size:27px;line-height:36px;font-weight:500;letter-spacing:0;color:var(--k-soft)}
+
+/* while he's on the phone: what he can say, the same white buttons as everywhere */
+html.kl-frame .kl-says{padding:24px 48px;background:none;border:0}html.kl-frame .kl-says>p{font:600 38px/48px var(--k-big);letter-spacing:-.02em;color:var(--k-soft)}html.kl-frame .kl-says>p b{font-weight:700;color:var(--k-ink)}html.kl-frame .kl-says :is(.say,.hang){border:0;border-radius:999px;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}html.kl-frame .kl-says>div{min-height:0}html.kl-frame .kl-says .say:nth-of-type(n+3){display:none}html.kl-frame .kl-says .say{padding:14px 36px;font:700 34px/42px var(--k-big);letter-spacing:-.02em;color:var(--k-ink)}html.kl-frame .kl-says form{border:0;background:#fff;box-shadow:0 0 0 2px var(--k-line),0 3px 6px rgb(0 0 0/.05)}
+
+/* the show's own strip: its words stand at the foot (Low.tsx) */
+.fr-words{display:none}
+@media (prefers-reduced-motion:reduce){.fr-in{animation:none}}
+/* answers that just came: nobody presses what jumped under his finger (steady.ts) */
+[data-fresh]>button{pointer-events:none;opacity:.45}
+/* behind the three dots: then nothing else stands at the foot */
+html.fr-more :is(.cv-invite,.cv-ring){visibility:hidden}
+/* the keys are up: the ball is gone, so nothing points at it */
+html.up-fr-keys .cv-tap{display:none}

@@ -30,10 +30,10 @@ export function TutorialCard({ tutorial, onStart, onPreview, completed }: Tutori
     >
       <div className="flex items-start justify-between px-4 pt-4 pb-2">
         <div className="min-w-0 flex-1">
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+          <p className="mb-1 text-11 font-semibold text-ink-muted">
             {tutorial.area}
           </p>
-          <h3 className="text-sm font-bold leading-snug text-ink">{tutorial.title}</h3>
+          <h3 className="text-sm font-semibold leading-snug text-ink">{tutorial.title}</h3>
         </div>
         {completed ? (
           <Badge tone="good" className="ml-3 shrink-0 gap-1">

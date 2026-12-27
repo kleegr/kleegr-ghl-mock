@@ -1,124 +1,112 @@
-import { useState } from 'react';
-import {
-  Apple,
-  Bell,
-  Check,
-  ChevronRight,
-  Copy,
-  ExternalLink,
-  Link as LinkIcon,
-  MessageCircle,
-  Palette,
-  Play,
-  Settings2,
-  Smartphone,
-  Sparkles,
-  Users,
-} from 'lucide-react';
-import { Button, Card } from '@/components/ui/primitives';
+/** Client Portal > Branded Mobile App: his customers get an app with his name on it. The phone beside it is the app itself, with a customer's real records in it. */
+import { useState, type ReactNode } from 'react';
+import { CalendarDays, Check, CreditCard, FileSignature, Home, Phone, Wrench } from 'lucide-react';
+import { create } from 'zustand';
+import { Button } from '@/components/ui/primitives';
+import { usePagePath } from '@/components/shell/useShell';
+import { spoken } from '@/store/base';
 import { useStore } from '@/store/useStore';
+import type { ID } from '@/types';
+import { cx, fullName } from '@/utils';
+import { perVisitor } from '@/utils/perVisitor';
+import { AREA, Box, day, dayTime, Field, INPUT, onColor, Pill, say, usd } from '../office/kit';
 
-const QR_BLOCKS = [
-  0, 1, 2, 4, 6, 7, 8, 9, 12, 14, 16, 18, 19, 20, 22, 24, 25, 26,
-  28, 29, 31, 33, 35, 37, 39, 40, 42, 43, 45, 47, 48, 49, 52, 54, 56,
-  58, 60, 61, 62, 64, 66, 67, 69, 70, 72, 74, 76, 78, 80,
-];
-
-function StoreBadge({ platform, onClick }: { platform: 'ios' | 'android'; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={`Preview ${platform === 'ios' ? 'Apple App Store' : 'Google Play'} download`} className="flex h-12 min-w-[158px] items-center gap-3 rounded-lg bg-black px-4 text-left text-white shadow-sm transition-transform hover:-translate-y-0.5">
-      {platform === 'ios' ? <Apple size={25} fill="currentColor" /> : <Play size={23} fill="currentColor" />}
-      <span><span className="block text-[9px] leading-none">{platform === 'ios' ? 'Download on the' : 'GET IT ON'}</span><span className="mt-0.5 block text-[15px] font-semibold leading-none">{platform === 'ios' ? 'App Store' : 'Google Play'}</span></span>
-    </button>
-  );
-}
-
-function FauxQrCode() {
-  return (
-    <div className="grid h-28 w-28 grid-cols-9 gap-[2px] rounded-xl border-[7px] border-white bg-white p-1 shadow-md" aria-label="Demo QR code">
-      {Array.from({ length: 81 }, (_, index) => <span key={index} className={QR_BLOCKS.includes(index) ? 'bg-[#082d68]' : 'bg-white'} />)}
-    </div>
-  );
-}
-
-function PhonePreview() {
-  return (
-    <div className="relative mx-auto h-[430px] w-[214px] rounded-[34px] border-[7px] border-[#17202c] bg-white p-2 shadow-2xl">
-      <div className="absolute left-1/2 top-0 h-5 w-20 -translate-x-1/2 rounded-b-xl bg-[#17202c]" />
-      <div className="h-full overflow-hidden rounded-[23px] bg-[#f3f7fa]">
-        <div className="bg-gradient-to-br from-[#073777] to-[#05b7d4] px-4 pb-5 pt-8 text-white">
-          <div className="flex items-center justify-between"><span className="text-[11px] font-extrabold tracking-wide">kleegr</span><Bell size={13} /></div>
-          <p className="mt-5 text-[9px] text-white/70">Good afternoon</p>
-          <p className="text-sm font-semibold">Demo Workspace</p>
-        </div>
-        <div className="-mt-2 grid grid-cols-2 gap-2 px-3">
-          {[['24', 'New leads'], ['8', 'Appointments'], ['$18k', 'Pipeline'], ['4.9', 'Reputation']].map(([value, label]) => (
-            <div key={label} className="rounded-lg bg-white p-2 shadow-sm"><p className="text-sm font-bold text-[#0a3b77]">{value}</p><p className="text-[7px] text-slate-500">{label}</p></div>
-          ))}
-        </div>
-        <div className="px-3 pt-4"><p className="text-[9px] font-semibold text-slate-700">Recent activity</p>{['New appointment booked', 'Opportunity moved to Won', 'Review request delivered'].map((item, index) => <div key={item} className="mt-2 flex gap-2 rounded-lg bg-white p-2 shadow-sm"><span className={`grid h-6 w-6 place-items-center rounded-full ${index === 0 ? 'bg-cyan-100 text-cyan-700' : index === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-violet-100 text-violet-700'}`}>{index === 0 ? <Users size={11} /> : index === 1 ? <Check size={11} /> : <MessageCircle size={11} />}</span><span className="text-[7px] font-medium text-slate-600">{item}</span></div>)}</div>
-        <div className="absolute inset-x-3 bottom-3 flex justify-around rounded-xl bg-white py-2 shadow-lg">{[Smartphone, MessageCircle, Users, Settings2].map((Icon, index) => <Icon key={index} size={13} className={index === 0 ? 'text-cyan-500' : 'text-slate-400'} />)}</div>
-      </div>
-    </div>
-  );
-}
+/** What he changed. Empty: it goes by the account. */
+const useApp = perVisitor(create<{ name: string; hello: string; color: string; about: string; kind: string; begun: boolean; sentAt?: string }>(() => ({ name: '', hello: '', color: '', about: '', kind: 'Business', begun: false })));
+const SWATCHES = ['#155eef', '#0e7090', '#146c43', '#b54708', '#c01048', '#5925dc', '#1d2939'];
+const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'branding', label: 'Branding' }, { id: 'setup', label: 'App setup' }];
 
 export function MobileApp() {
-  const pushToast = useStore((state) => state.pushToast);
-  const [accent, setAccent] = useState('#14b8d4');
-
-  function copyLink(platform: string) {
-    pushToast({ title: `${platform} link copied`, description: 'This demo uses a fictional download link.', variant: 'success' });
-  }
-
+  const [tab, setTab_] = useState('overview'), app = useApp(), setTab = (t: string) => setTab_(t === 'overview' || useApp.getState().begun ? t : 'overview'); usePagePath('Branded Mobile App', TABS, tab, setTab);
+  const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), portal = useStore((s) => s.portal), write = useStore((s) => s.write);
+  const name = app.name || account.name, color = app.color || account.color, people = portal.map((p) => contacts.find((c) => c.id === p.contactId)).filter((c) => c !== undefined);
+  const tell = () => { people.forEach((c) => write(c.id, `Hi ${c.firstName}, ${account.name} has an app now. Your bills, papers and appointments are in it: ${account.website}/app`, { channel: 'sms' })); say(`${people.length} customers got the link`); };
+  const begin = () => { useApp.setState({ begun: true }); setTab_('branding'); }, submit = () => { useApp.setState({ sentAt: new Date().toISOString() }); setTab_('overview'); say('Submitted', 'We\'re building your app now.'); };
+  const at = app.sentAt ? 2 : app.begun ? 1 : 0, link = (words: string, run: () => void, tour?: string) => <button type="button" data-tour={tour} onClick={run} className="mt-0.5 block font-medium text-brand-link">{words}</button>;
+  const steps: [string, string, ReactNode?][] = [
+    ['Get started', 'Start your branded app, then tell us about it. You\'ll subscribe when you submit.', at === 0 && link('Get started', begin, 'mobile-app.start')],
+    ['Add your branding and details', 'Your logo, your colors and the words for the app stores. We build your app out of these.', at === 1 && <span className="flex gap-6">{link('Branding', () => setTab_('branding'))}{link('App setup', () => setTab_('setup'))}</span>],
+    ['We\'re building your app', 'Our team builds it and sends it to the app stores. That usually takes about a week, and there\'s nothing for you to do.', at === 2 && <span className="mt-0.5 block text-ink-gray">Submitted {dayTime(app.sentAt!)}</span>],
+    ['Store review', 'Apple and Google look at it, up to 2 weeks. We tell you when they need something from you. After that you share the link with your customers.', at === 2 && !!people.length && link(`Text the link to ${people.length} customers`, tell)],
+  ];
   return (
-    <div data-tour="mobile-app.page" className="h-full min-h-0 overflow-y-auto bg-[#f4f7fa] px-8 pb-10 pt-7">
-      <div className="mb-5 flex items-center justify-between">
-        <div><h1 className="font-display text-[28px] font-semibold tracking-[-0.02em] text-ink">Mobile App</h1><p className="mt-1 text-sm text-ink-muted">Give your team everything they need to work from anywhere.</p></div>
-        <Button variant="secondary" onClick={() => pushToast({ title: 'Preview refreshed', description: 'Mobile app preview updated.', variant: 'success' })}><Sparkles size={16} className="text-ai" /> Refresh preview</Button>
+    <div data-tour="mobile-app.page" className="min-h-full bg-surface px-6 pb-10 pt-9">
+      <h1 className="text-2xl font-semibold leading-8 text-ink">Branded Mobile App Builder</h1><p className="text-[15px] leading-6 text-ink-muted">Customize your mobile app's icon, and onboarding experience for a fully branded user journey.</p>
+      <div role="tablist" aria-label="Branded Mobile App" className="mt-7 flex gap-8 border-b border-line">{TABS.map((t) => { const off = t.id !== 'overview' && !app.begun; return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} disabled={off} title={off ? 'Press Get started first' : undefined} onClick={() => setTab(t.id)} className={cx('-mb-px h-10 border-b-2 text-sm font-semibold', tab === t.id ? 'border-brand text-brand-link' : off ? 'border-transparent text-ink-subtle' : 'border-transparent text-ink-muted hover:text-ink')}>{t.label}</button>; })}</div>
+      {tab === 'overview' && (
+        <div className="grid gap-10 pt-6 lg:grid-cols-[330px_minmax(0,1fr)]">
+          <div><h2 className="text-2xl font-medium leading-[30px] text-ink-strong">{at === 2 ? 'Your branded mobile app is on its way' : 'Your branded mobile app is a few steps from launch'}</h2><p className="mt-3.5 text-lg leading-[26px] text-ink-muted">Here's what happens next, and what we need from you along the way.</p></div>
+          <ol className="max-w-[860px]">{steps.map(([title, line, act], i) => { const on = i === at, done = i < at; return (
+            <li key={title} aria-current={on ? 'step' : undefined} className="relative flex gap-2.5 pb-6 last:pb-0">
+              {i < 3 && <span className="absolute bottom-0 left-[13px] top-8 w-px bg-line-strong" />}
+              <span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm', on ? 'bg-brand font-medium text-white' : done ? 'bg-good-soft text-good' : 'border border-line-strong text-ink-subtle')}>{done ? <Check size={15} /> : i + 1}</span>
+              <div className="min-w-0 pt-0.5 text-base leading-[22px] text-ink-muted"><h3 className={cx('mb-1 text-[15px] font-semibold', on || done ? 'text-ink' : 'text-ink-subtle')}>{title}</h3>{line}{act}</div>
+            </li>); })}</ol>
+        </div>
+      )}
+      {tab === 'branding' && <Branding name={name} color={color} people={people.length ? people.map((c) => c.id) : contacts.slice(0, 10).map((c) => c.id)} next={() => setTab_('setup')} />}
+      {tab === 'setup' && (
+        <div className="max-w-[760px] space-y-5 pt-6">
+          <Box title="Store listing"><div className="grid gap-4 p-5 sm:grid-cols-2">
+            <Field label="App name" hint="30 letters at most, it stands under the icon"><input className={INPUT} maxLength={30} value={name} onChange={(e) => useApp.setState({ name: e.target.value })} /></Field>
+            <Field label="Category"><select className={INPUT} value={app.kind} onChange={(e) => useApp.setState({ kind: e.target.value })}>{['Business', 'House & Home', 'Shopping', 'Health', 'Lifestyle'].map((k) => <option key={k}>{k}</option>)}</select></Field>
+            <div className="sm:col-span-2"><Field label="What it says in the app stores"><textarea rows={3} className={AREA} value={app.about || `The app of ${account.name}: pay a bill, see your appointments and sign your papers.`} onChange={(e) => useApp.setState({ about: e.target.value })} /></Field></div>
+            <Field label="Website"><input className={INPUT} readOnly value={account.website} /></Field><Field label="Phone for questions"><input className={INPUT} readOnly value={account.phone} /></Field>
+          </div></Box>
+          <Box title="What customers can do in it"><ul className="grid gap-px bg-line sm:grid-cols-2">{([[CreditCard, 'Pay a bill', 'By card, right in the app'], [CalendarDays, 'See and cancel a time', 'The office knows at once'], [FileSignature, 'Sign a paper', 'With a finger'], [Wrench, 'Follow the work', 'When it has a time, when it is done']] as const).map(([I, a, b]) => <li key={a} className="flex items-center gap-3 bg-surface p-4"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand-link"><I size={17} /></span><span><b className="block text-sm font-medium text-ink">{a}</b><span className="text-13 text-ink-gray">{b}</span></span></li>)}</ul></Box>
+          <div className="flex justify-end"><Button size="lg" data-tour="mobile-app.publish" disabled={!!app.sentAt} onClick={submit}>{app.sentAt ? 'Submitted' : 'Submit'}</Button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The icon, the name and the colors, with the app itself beside them. */
+function Branding({ name, color, people, next }: { name: string; color: string; people: ID[]; next: () => void }) {
+  const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), app = useApp(), [who, setWho] = useState<ID>('');
+  const owes = (id: ID) => invoices.filter((v) => v.contactId === id && v.status !== 'draft' && v.status !== 'paid').length, id = people.includes(who) ? who : [...people].sort((a, b) => owes(b) - owes(a))[0], l = people.map((x) => contacts.find((c) => c.id === x)!);
+  return (
+    <div className="grid items-start gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="space-y-5">
+        <Box title="App icon"><div className="flex flex-wrap items-center gap-6 p-5"><span className="grid h-[88px] w-[88px] place-items-center rounded-[22px] text-[28px] font-bold shadow-card" style={{ background: color, color: onColor(color) }}>{account.logoText}</span><div className="min-w-[240px] flex-1"><Field label="App name" hint="30 letters at most, it stands under the icon"><input className={INPUT} maxLength={30} value={name} onChange={(e) => useApp.setState({ name: e.target.value })} /></Field></div></div></Box>
+        <Box title="Colors"><div className="flex flex-wrap gap-3 p-5">{Array.from(new Set([account.color, ...SWATCHES])).map((c) => <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={c === color} onClick={() => useApp.setState({ color: c })} className={cx('h-10 w-10 rounded-full border-2 border-white', c === color && 'ring-2 ring-brand')} style={{ background: c }} />)}</div></Box>
+        <Box title="First screen"><div className="p-5"><Field label="First line in the app"><input className={INPUT} value={app.hello} placeholder="Good to see you" onChange={(e) => useApp.setState({ hello: e.target.value })} /></Field></div></Box>
+        <div className="flex justify-end"><Button size="lg" onClick={next}>Next</Button></div>
       </div>
-
-      <Card className="relative overflow-hidden border-[#dbe1e9] px-7 py-8">
-        <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-cyan-100/60 blur-2xl" />
-        <div className="relative flex items-center justify-between gap-8">
-          <div className="max-w-xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600"><MessageCircle size={14} /> Kleegr mobile</span>
-            <h2 className="mt-4 text-[26px] font-semibold tracking-[-0.02em] text-ink">Your business, right in your pocket</h2>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">Manage leads, appointments, opportunities, reviews, and team activity from the Kleegr app.</p>
-            <div className="mt-6 flex flex-wrap gap-3"><StoreBadge platform="ios" onClick={() => pushToast({ title: 'Apple App Store', description: 'Store downloads are disabled in this public demo.', variant: 'info' })} /><StoreBadge platform="android" onClick={() => pushToast({ title: 'Google Play', description: 'Store downloads are disabled in this public demo.', variant: 'info' })} /></div>
-          </div>
-          <FauxQrCode />
-        </div>
-        <div className="relative mt-8 flex items-center gap-3 rounded-full border border-line bg-white px-3 py-2 shadow-sm">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-orange-500 text-white"><MessageCircle size={17} /></span>
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"><div className="h-full w-3/4 rounded-full bg-gradient-to-r from-orange-400 via-fuchsia-500 to-purple-500" /></div>
-          <span className="text-xs font-semibold text-ink-muted">3 of 4 steps complete</span><Sparkles size={18} className="text-orange-500" />
-        </div>
-      </Card>
-
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[1fr_1.05fr]">
-        <div className="space-y-5">
-          <Card className="p-6">
-            <h2 className="text-lg font-semibold text-ink">Share the mobile app</h2><p className="mt-1 text-sm text-ink-muted">Send the right download link to each team member.</p>
-            <div className="mt-5 divide-y divide-line rounded-lg border border-line">
-              {[{ label: 'Apple App Store', icon: Apple }, { label: 'Google Play Store', icon: Play }].map(({ label, icon: Icon }) => (
-                <div key={label} className="flex items-center gap-3 px-4 py-4"><span className="grid h-10 w-10 place-items-center rounded-lg bg-black text-white"><Icon size={20} fill="currentColor" /></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-ink">{label}</p><p className="truncate text-xs text-ink-subtle">kleegr.example/mobile/download</p></div><Button variant="secondary" size="sm" onClick={() => copyLink(label)}><LinkIcon size={14} /> Copy link</Button></div>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-soft text-brand"><Palette size={20} /></span><div><h2 className="text-lg font-semibold text-ink">App appearance</h2><p className="text-sm text-ink-muted">Preview your Kleegr colors and welcome message.</p></div></div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2"><label className="text-xs font-semibold text-ink-muted">App name<input value="Kleegr" readOnly className="mt-1.5 h-10 w-full rounded-md border border-line bg-surface px-3 text-sm font-normal text-ink" /></label><label className="text-xs font-semibold text-ink-muted">Accent color<div className="mt-1.5 flex h-10 items-center gap-2 rounded-md border border-line px-3"><input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} className="h-6 w-7 border-0 bg-transparent" /><span className="font-mono text-xs font-normal text-ink-muted">{accent.toUpperCase()}</span></div></label></div>
-          </Card>
-        </div>
-
-        <Card className="overflow-hidden p-6">
-          <div className="flex items-start justify-between"><div><h2 className="text-lg font-semibold text-ink">Live preview</h2><p className="mt-1 text-sm text-ink-muted">A fictional preview of the Kleegr team experience.</p></div><Button variant="ghost" size="sm" onClick={() => pushToast({ title: 'Mobile preview', description: 'The interactive preview is shown directly in this demo.', variant: 'info' })}><ExternalLink size={14} /> Open preview</Button></div>
-          <div className="mt-5 grid min-h-[474px] place-items-center rounded-xl bg-gradient-to-br from-[#eef8fb] via-[#f5f2fb] to-[#f7f9fb] p-6"><PhonePreview /></div>
-          <button type="button" onClick={() => pushToast({ title: 'Mobile app settings', description: 'Settings are read-only in the public demo.', variant: 'info' })} className="mt-4 flex w-full items-center justify-between rounded-lg border border-line px-4 py-3 text-left hover:bg-surface-sunken"><span><span className="block text-sm font-semibold text-ink">Mobile app settings</span><span className="block text-xs text-ink-muted">Notifications, permissions, and team access</span></span><ChevronRight size={17} className="text-ink-subtle" /></button>
-        </Card>
+      <div>
+        <label className="mb-3 flex items-center justify-between gap-3 text-13 font-medium text-ink-strong">Preview<select aria-label="Customer" className="h-9 max-w-[180px] rounded-md border border-line-strong bg-surface px-2 text-sm" value={id ?? ''} onChange={(e) => setWho(e.target.value)}>{l.map((c) => <option key={c.id} value={c.id}>{fullName(c)}</option>)}</select></label>
+        {id && <AppPhone key={id} id={id} name={name} color={color} hello={app.hello || 'Good to see you'} />}
       </div>
+    </div>
+  );
+}
+
+/** The app on a phone. Pressing works: a paid bill is paid. */
+function AppPhone({ id, name, color, hello }: { id: ID; name: string; color: string; hello: string }) {
+  const s = useStore(), [tab, setTab] = useState<'home' | 'bills' | 'times' | 'papers'>('home'), on = onColor(color), c = s.contacts.find((x) => x.id === id);
+  if (!c) return null;
+  const bills = s.invoices.filter((v) => v.contactId === id && v.status !== 'draft').sort((a, b) => Number(a.status === 'paid') - Number(b.status === 'paid')), open = bills.filter((v) => v.status !== 'paid'), papers = s.papers.filter((p) => p.contactId === id && p.status !== 'draft');
+  const times = s.appointments.filter((x) => x.contactId === id && x.status !== 'cancelled' && +new Date(x.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)), button = 'h-9 shrink-0 rounded-lg px-3.5 text-13 font-semibold';
+  const card = (key: string, title: string, small: string, right: ReactNode) => <div key={key} data-id={key} className="flex items-center gap-2.5 rounded-xl bg-white p-3 shadow-card"><span className="min-w-0 flex-1"><b className="block truncate text-sm font-semibold text-ink">{title}</b><span className="block text-xs text-ink-gray first-letter:uppercase">{small}</span></span>{right}</div>;
+  const bill = (v: (typeof bills)[number]) => card(v.id, v.name ?? v.number, `${usd(v.total)}, ${day(v.issuedAt)}`, v.status === 'paid' ? <Pill tone="green">Paid</Pill> : <button type="button" className={button} style={{ background: color, color: on }} onClick={() => { s.payInvoice(v.id, 'card'); say('Paid in the app', `${usd(v.total)} from ${fullName(c)}`); }}>Pay</button>);
+  const time = (x: (typeof times)[number]) => card(x.id, x.title, spoken(x.startTime), <button type="button" className="text-13 font-semibold text-bad" onClick={() => { s.updateAppointment(x.id, { status: 'cancelled' }); say('Cancelled in the app', 'The office knows.'); }}>Cancel</button>);
+  const none = (words: string) => <p className="rounded-xl border border-dashed border-line-strong bg-white/60 py-8 text-center text-13 text-ink-gray">{words}</p>;
+  const NAV = [['home', Home, 'Home'], ['bills', CreditCard, 'Bills'], ['times', CalendarDays, 'Times'], ['papers', FileSignature, 'Papers']] as const;
+  return (
+    <div data-tour="mobile-app.phone" className="mx-auto flex h-[600px] w-[300px] flex-col overflow-hidden rounded-[42px] border-[9px] border-[#101828] bg-[#f2f4f7] shadow-pop">
+      <header className="shrink-0 px-5 pb-5 pt-6" style={{ background: color, color: on }}><p className="flex items-center gap-2.5 text-sm font-semibold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-white/20 text-[11px] font-bold">{s.account.logoText}</span><span className="truncate">{name}</span></p><p className="mt-4 text-13 opacity-80">{hello}</p><p className="text-xl font-semibold leading-7">{c.firstName || c.lastName}</p></header>
+      <main className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
+        {tab === 'home' && <>
+          <button type="button" onClick={() => setTab('bills')} className="w-full rounded-xl bg-white p-3.5 text-left shadow-card"><span className="block text-xs text-ink-gray">To pay</span><b className="text-2xl font-semibold text-ink">{usd(open.reduce((n, v) => n + v.total, 0))}</b></button>
+          {times[0] ? time(times[0]) : none('No appointment ahead')}
+          {open[0] && bill(open[0])}
+          <span className="flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold" style={{ background: `${color}1a`, color }}><Phone size={16} />{s.account.phone}</span>
+        </>}
+        {tab === 'bills' && (bills.length ? bills.map(bill) : none('No bills'))}
+        {tab === 'times' && (times.length ? times.map(time) : none('No appointment ahead'))}
+        {tab === 'papers' && (papers.length ? papers.map((p) => card(p.id, p.title, day(p.sentAt ?? p.createdAt), p.status === 'waiting' ? <button type="button" className={button} style={{ background: color, color: on }} onClick={() => { s.signPaper(p.id, { name: fullName(c) }); say('Signed in the app', fullName(c)); }}>Sign</button> : <Pill tone="green">Signed</Pill>)) : none('No papers'))}
+      </main>
+      <nav aria-label="In the app" className="grid shrink-0 grid-cols-4 border-t border-line bg-white pb-3 pt-1.5">{NAV.map(([k, I, label]) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)} className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-ink-gray" style={tab === k ? { color } : undefined}><I size={19} />{label}</button>)}</nav>
     </div>
   );
 }

@@ -101,7 +101,7 @@ function HelpModeBar({
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[46] flex justify-center px-4">
       <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-line bg-surface px-3 py-2 shadow-pop animate-in">
-        <span className="flex items-center gap-1.5 pl-1 text-[13px] text-ink">
+        <span className="flex items-center gap-1.5 pl-1 text-sm text-ink">
           <Sparkles size={15} className="text-brand" />
           <span className="font-semibold">Help mode</span>
           <span className="hidden text-ink-muted sm:inline">— click any “?” for an explanation</span>

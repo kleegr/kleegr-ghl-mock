@@ -1,274 +1,117 @@
 /**
- * WidgetCard.tsx — the chrome around a single dashboard widget.
- *
- * Renders the card shell, header (title + icon), and per-widget controls:
- *   • a pipeline dropdown for pipeline-scoped widgets (writes widget.pipelineId)
- *   • a date-range label for range-sensitive widgets
- *   • a "more" menu with collapse/expand, and — in edit mode — resize + remove
- *   • a drag handle (edit mode only; dnd-kit listeners are spread onto it)
- *
- * KPI tiles are self-contained (KpiBody draws its own icon + number), so they
- * get a slim title row instead of the full header. Everything here mutates
- * local dashboard state through the callbacks passed by WidgetGrid — there is
- * no global/store mutation from a widget.
+ * One card of the dashboard: the title with "(Status change)" under it, a small
+ * settings sign at the right, a line, then the field with the pipeline and the
+ * picture itself.
  */
+import { Safe } from '@/utils/Safe';
 import { useState } from 'react';
-import {
-  MoreHorizontal, ChevronDown, GripVertical, Trash2, ChevronsLeftRight,
-  Check, Calendar, Maximize2, Minimize2,
-} from 'lucide-react';
+import { Check, Copy, EllipsisVertical, GripVertical, Pencil, Settings2, Trash2 } from 'lucide-react';
 import type { Pipeline } from '@/types';
 import { cx } from '@/utils';
-import {
-  WIDGET_META, type DashWidget, type WidgetSpan,
-} from './dashboardData';
+import { SelectField } from '@/components/ui/SelectField';
+import { useStore } from '@/store/useStore';
+import { BASIS_LABEL, SPAN_LABEL, WIDGET_META, placeOfDashboard, type DashWidget, type DealBasis, type WidgetSpan } from './dashboardData';
 import type { MetricsCtx } from './metrics';
 import { WidgetBody, isKpi } from './widgets';
 import { Popover } from './Popover';
+import { Button } from '@/components/ui/primitives';
+import { Win } from '@/components/ui/Pop';
+import { anyMetric, titleOf } from './custom';
+import { Who } from './cards';
 
-/* Widget kinds whose body reacts to the dashboard date range. Used to decide
-   whether to surface the range label as a per-widget hint. */
-const RANGE_SENSITIVE = new Set<DashWidget['kind']>([
-  'kpiNewContacts', 'kpiRevenue', 'recentActivity', 'leadTrend', 'revenueByMonth',
-]);
-
-const SPAN_LABEL: Record<WidgetSpan, string> = { 1: 'Small', 2: 'Medium', 3: 'Wide' };
+/** How high the cards stand, as in Kleegr. What doesn't fit goes by the finger, inside the card. */
+const HIGH: Partial<Record<DashWidget['kind'], string>> = {
+  opportunityStatus: 'md:h-[416px]', opportunityValue: 'md:h-[416px]', conversionRate: 'md:h-[416px]', funnel: 'md:h-[632px]', stageDistribution: 'md:h-[632px]', tasksDue: 'h-[416px]', manualActions: 'md:h-[416px]', leadSourceReport: 'h-[416px]',
+  siteCount: 'md:h-[200px]', siteChart: 'h-[632px]', googleProfile: 'md:h-[308px]', metaAds: 'md:h-[308px]', googleAds: 'md:h-[308px]', salesEfficiency: 'md:h-[308px]', recentActivity: 'h-[416px]', appointments: 'h-[416px]',
+};
+/** Without a head: a title, a text, a page, a picture. */
+const ELEMENTS = new Set<DashWidget['kind']>(['title', 'text', 'embed', 'image']);
+/** Cards that follow the choice of days, without counting deals. */
+const BY_DAYS = new Set<DashWidget['kind']>(['kpiNewContacts', 'kpiRevenue', 'recentActivity']);
 
 export interface WidgetCardProps {
   widget: DashWidget;
   ctx: MetricsCtx;
   pipelines: Pipeline[];
   editing: boolean;
-  onSetPipeline: (pipelineId: string) => void;
-  onToggleCollapse: () => void;
-  onSetSpan: (span: WidgetSpan) => void;
+  onChange: (patch: Partial<DashWidget>) => void;
   onRemove: () => void;
-  /** dnd-kit drag-handle listeners/attributes — spread onto the handle. */
+  onCopy?: () => void;
   dragHandleProps?: React.HTMLAttributes<HTMLButtonElement>;
-  /** True while this card is the one being dragged. */
   dragging?: boolean;
 }
 
-export function WidgetCard({
-  widget, ctx, pipelines, editing,
-  onSetPipeline, onToggleCollapse, onSetSpan, onRemove,
-  dragHandleProps, dragging,
-}: WidgetCardProps) {
-  const meta = WIDGET_META[widget.kind];
-  const Icon = meta.icon;
-  const kpi = isKpi(widget.kind);
-  const collapsed = !!widget.collapsed;
+export function WidgetCard({ widget, ctx, pipelines, editing, onChange, onRemove, onCopy, dragHandleProps, dragging }: WidgetCardProps) {
+  const lists = useStore((x) => x.lists), prefs = useStore((x) => x.prefs), s = { lists, prefs }, usual = WIDGET_META[widget.kind], meta = { ...usual, title: titleOf(widget, s) }, drawn = widget.kind === 'metric' ? anyMetric(widget.metric, s)?.draw : undefined, bare = ELEMENTS.has(widget.kind);
+  const place = placeOfDashboard({ id: useStore((x) => x.dashboardOn) }), high = widget.high ? { height: widget.high } : undefined;
+  const basis = widget.basis ?? 'status';
+  const sub = meta.scoped ? `(${BASIS_LABEL[basis]})` : BY_DAYS.has(widget.kind) ? `(${ctx.range.label})` : null;
 
-  const controls = (
-    <div className="flex items-center gap-1">
+  const handle = editing && <button {...dragHandleProps} aria-label={`Move ${meta.title}`} title="Move" className="-ml-3 grid h-8 w-4 shrink-0 cursor-grab touch-none place-items-center text-ink-subtle hover:text-ink-gray active:cursor-grabbing"><GripVertical size={15} /></button>, dots = editing && <Dots widget={widget} title={meta.title} onChange={onChange} onCopy={onCopy} onRemove={onRemove} />;
+  if (bare) return (
+    <section aria-label={meta.title} data-widget={widget.kind} data-part={`${place}/${widget.id}`} style={high} className={cx('relative flex flex-col rounded-lg', !high && (widget.kind === 'title' ? 'h-[56px]' : 'h-[200px]'), widget.kind !== 'title' && 'overflow-hidden border border-line bg-surface', dragging && 'opacity-60', editing && 'border border-dashed !border-line-strong bg-surface')}>
+      <div className="min-h-0 flex-1 overflow-y-auto"><WidgetBody widget={widget} ctx={ctx} onChange={onChange} editing={editing} /></div>{editing && <span className="absolute right-1 top-1 flex rounded bg-surface pl-3">{handle}{dots}</span>}
+    </section>);
+  return (
+    <section
+      aria-label={meta.title}
+      data-widget={widget.kind}
+      data-id={widget.kind === 'made' ? widget.id : undefined}
+      data-part={`${place}/${widget.id}`}
+      style={high}
+      className={cx(high ? '' : drawn ? (drawn === 'number' ? 'h-[200px]' : 'h-[416px]') : HIGH[widget.kind] ?? 'h-full', 'flex flex-col rounded-lg border border-line bg-surface', dragging && 'opacity-60')}
+    >
+      <header style={{ background: 'var(--khead, transparent)' }} className={cx('rounded-t-lg flex shrink-0 items-center justify-between gap-2 border-b border-line px-4', sub && !isKpi(widget.kind) ? 'min-h-[74px]' : 'min-h-[56px]')}>
+        {handle}<div className="min-w-0 flex-1">
+          <h3 className="truncate text-base font-semibold text-ink">{meta.title}</h3>
+          {sub && <p className="text-xs text-ink">{sub}</p>}
+        </div>
+        <div className="flex shrink-0 items-center">
+          {meta.scoped && <CardSettings widget={widget} title={meta.title} onChange={onChange} />}
+          {dots}
+        </div>
+      </header>
       {meta.scoped && (
-        <PipelineSelect
-          value={widget.pipelineId ?? ctx.primaryPipelineId}
-          pipelines={pipelines}
-          allowAll={!!meta.allowAllPipelines}
-          onChange={onSetPipeline}
-        />
-      )}
-      {RANGE_SENSITIVE.has(widget.kind) && (
-        <span className="hidden items-center gap-1 rounded-md bg-surface-sunken px-1.5 py-1 text-[10px] font-medium text-ink-muted sm:inline-flex">
-          <Calendar size={11} />
-          {ctx.range.label}
-        </span>
-      )}
-      <WidgetMenu
-        collapsed={collapsed}
-        editing={editing}
-        span={widget.span}
-        resizable={!kpi}
-        onToggleCollapse={onToggleCollapse}
-        onSetSpan={onSetSpan}
-        onRemove={onRemove}
-      />
-      {editing && (
-        <button
-          {...dragHandleProps}
-          aria-label="Drag to reorder"
-          title="Drag to reorder"
-          className="grid h-7 w-7 cursor-grab touch-none place-items-center rounded-md text-ink-subtle hover:bg-surface-sunken hover:text-ink active:cursor-grabbing"
-        >
-          <GripVertical size={15} />
-        </button>
-      )}
-    </div>
-  );
-
-  return (
-    <div
-      className={cx(
-        'flex h-full min-h-[168px] flex-col overflow-hidden rounded-[6px] border border-[#d9dee7] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.025)] transition-shadow',
-        dragging && 'opacity-60',
-        editing && 'ring-1 ring-[#9ccfe2]',
-      )}
-    >
-      {kpi ? (
-        <div className="flex min-h-[42px] items-center justify-between border-b border-[#edf0f3] px-3.5">
-          <span className="text-[12px] font-semibold text-[#344054]">{meta.title}</span>
-          {controls}
-        </div>
-      ) : (
-        <div className="flex min-h-[42px] items-center justify-between gap-2 border-b border-[#edf0f3] px-3.5">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[12px] font-semibold text-[#344054]">{meta.title}</span>
-          </div>
-          {controls}
+        <div className="flex shrink-0 gap-2 px-4 pt-4">
+          <SelectField
+            label={`Pipeline of ${meta.title}`} value={widget.pipelineId ?? ctx.primaryPipelineId} className="w-[220px] max-w-full"
+            options={[...(meta.allowAllPipelines ? [{ value: 'all', label: 'All pipelines' }] : []), ...pipelines.map((p) => ({ value: p.id, label: p.name }))]}
+            onChange={(pipelineId) => onChange({ pipelineId })}
+          />
+          {widget.kind === 'salesEfficiency' && <Who widget={widget} ctx={ctx} onChange={onChange} className="w-[160px] max-w-full" />}
         </div>
       )}
-
-      {collapsed ? (
-        <button
-          onClick={onToggleCollapse}
-          className="flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-medium text-ink-subtle hover:text-ink"
-        >
-          <ChevronDown size={13} />
-          Collapsed — click to expand
-        </button>
-      ) : (
-        <div className={cx('min-w-0', kpi ? '' : 'flex-1')}>
-          <WidgetBody widget={widget} ctx={ctx} icon={<Icon size={16} />} />
-        </div>
-      )}
-    </div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto"><Safe small name="card" at={widget.id}><WidgetBody widget={widget} ctx={ctx} onChange={onChange} /></Safe></div>
+    </section>
   );
 }
 
-/* ──── Pipeline dropdown ──── */
-
-function PipelineSelect({
-  value, pipelines, allowAll, onChange,
-}: {
-  value: string;
-  pipelines: Pipeline[];
-  allowAll: boolean;
-  onChange: (id: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const options = allowAll
-    ? [{ id: 'all', name: 'All Pipelines' }, ...pipelines]
-    : pipelines;
-  const current = options.find((p) => p.id === value) ?? options[0];
-
+/** The dots while it's changed: Edit, Duplicate, Delete. */
+function Dots({ widget, title, onChange, onCopy, onRemove }: { widget: DashWidget; title: string; onChange: (patch: Partial<DashWidget>) => void; onCopy?: () => void; onRemove: () => void }) {
+  const [open, setOpen] = useState(false), [edit, setEdit] = useState<string | null>(null), row = 'flex h-9 w-full items-center gap-2.5 px-3 text-left text-sm text-ink-strong hover:bg-surface-sunken', act = (f?: () => void) => () => { setOpen(false); f?.(); }, save = () => { const n = edit?.trim(); onChange({ name: n && n !== title ? n : widget.name }); setEdit(null); };
   return (
-    <Popover open={open} setOpen={setOpen}
-      trigger={
-        <button
-          onClick={() => setOpen((v) => !v)}
-          className="flex h-6 max-w-[7.5rem] items-center gap-1 rounded-[3px] border border-[#e1e5ea] bg-white px-2 text-[10px] font-medium text-[#667085] hover:bg-[#f7f8fa]"
-        >
-          <span className="truncate">{current?.name ?? 'Pipeline'}</span>
-          <ChevronDown size={12} className="shrink-0" />
-        </button>
-      }
+    <>
+      <Popover open={open} setOpen={setOpen} width="w-44" trigger={<button type="button" onClick={() => setOpen(!open)} aria-label={`More for ${title}`} aria-expanded={open} className="grid h-8 w-7 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><EllipsisVertical size={16} /></button>}>
+        <div className="py-1"><button type="button" onClick={act(() => setEdit(title))} className={row}><Pencil size={15} />Edit</button><button type="button" onClick={act(onCopy)} className={row}><Copy size={15} />Duplicate</button><div className="my-1 h-px bg-line" /><button type="button" onClick={act(onRemove)} className={cx(row, '!text-[#d92d20]')}><Trash2 size={15} />Delete</button></div>
+      </Popover>
+      {edit !== null && <Win title="Edit widget" width={440} onClose={() => setEdit(null)} footer={<><Button variant="secondary" onClick={() => setEdit(null)}>Cancel</Button><Button onClick={save}>Save</Button></>}>
+        <label className="block text-sm font-medium text-ink-strong">Title<input autoFocus value={edit} onChange={(e) => setEdit(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); }} className="field mt-1.5 h-10 w-full" /></label>
+        <p className="mb-1.5 mt-4 text-sm font-medium text-ink-strong">Width</p><div className="flex flex-wrap gap-1.5">{SPAN_LABEL.map(([span, l]: [WidgetSpan, string]) => <button key={span} type="button" aria-pressed={span === widget.span} onClick={() => onChange({ span })} className={cx('h-9 rounded-lg border px-3 text-sm', span === widget.span ? 'border-brand bg-brand-soft font-medium text-brand-link' : 'border-line-strong text-ink-strong')}>{l}</button>)}</div>
+      </Win>}
+    </>);
+}
+
+function CardSettings({ widget, title, onChange }: { widget: DashWidget; title: string; onChange: (patch: Partial<DashWidget>) => void }) {
+  const [open, setOpen] = useState(false), pick = (patch: Partial<DashWidget>) => { onChange(patch); setOpen(false); }, now = widget.basis ?? 'status';
+  return (
+    <Popover
+      open={open} setOpen={setOpen} width="w-60"
+      trigger={<button onClick={() => setOpen(!open)} aria-label={`Settings of ${title}`} title="Settings" className="grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><Settings2 size={16} strokeWidth={1.6} /></button>}
     >
-      <div className="w-52 py-1">
-        <p className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-          Pipeline
-        </p>
-        {options.map((p) => (
-          <button
-            key={p.id}
-            onClick={() => { onChange(p.id); setOpen(false); }}
-            className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-ink hover:bg-surface-sunken"
-          >
-            <Check size={13} className={cx('shrink-0', p.id === value ? 'text-brand' : 'text-transparent')} />
-            <span className="truncate">{p.name}</span>
-          </button>
-        ))}
+      <div className="py-1">
+        <p className="px-3 pb-1.5 pt-1.5 text-13 leading-[18px] text-ink-strong">Date property on which the Opportunities should be calculated <button type="button" onClick={() => pick({ basis: undefined })} className="font-semibold text-[#2970ff]">Reset</button></p>
+        {(Object.keys(BASIS_LABEL) as DealBasis[]).map((b) => <button key={b} onClick={() => pick({ basis: b })} role="menuitemradio" aria-checked={b === now} className={cx('flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken', b === now && 'bg-brand-soft text-brand-link')}><span className="flex-1">{BASIS_LABEL[b]}</span>{b === now && <Check size={14} className="shrink-0 text-brand" />}</button>)}
       </div>
     </Popover>
-  );
-}
-
-/* ──── Per-widget "more" menu ──── */
-
-function WidgetMenu({
-  collapsed, editing, span, resizable,
-  onToggleCollapse, onSetSpan, onRemove,
-}: {
-  collapsed: boolean;
-  editing: boolean;
-  span: WidgetSpan;
-  resizable: boolean;
-  onToggleCollapse: () => void;
-  onSetSpan: (span: WidgetSpan) => void;
-  onRemove: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover open={open} setOpen={setOpen}
-      trigger={
-        <button
-          onClick={() => setOpen((v) => !v)}
-          aria-label="Widget options"
-          className="grid h-6 w-6 place-items-center rounded-[3px] text-[#98a2b3] hover:bg-[#f2f4f7] hover:text-[#475467]"
-        >
-          <MoreHorizontal size={16} />
-        </button>
-      }
-    >
-      <div className="w-48 py-1 text-xs">
-        <MenuItem
-          icon={collapsed ? <Maximize2 size={13} /> : <Minimize2 size={13} />}
-          label={collapsed ? 'Expand' : 'Collapse'}
-          onClick={() => { onToggleCollapse(); setOpen(false); }}
-        />
-        {editing && resizable && (
-          <>
-            <div className="my-1 border-t border-line" />
-            <p className="px-3 pb-1 pt-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-subtle">
-              Width
-            </p>
-            {([1, 2, 3] as WidgetSpan[]).map((s) => (
-              <button
-                key={s}
-                onClick={() => { onSetSpan(s); setOpen(false); }}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-ink hover:bg-surface-sunken"
-              >
-                <Check size={13} className={cx('shrink-0', s === span ? 'text-brand' : 'text-transparent')} />
-                <ChevronsLeftRight size={13} className="shrink-0 text-ink-subtle" />
-                {SPAN_LABEL[s]}
-              </button>
-            ))}
-          </>
-        )}
-        {editing && (
-          <>
-            <div className="my-1 border-t border-line" />
-            <MenuItem
-              icon={<Trash2 size={13} />}
-              label="Remove widget"
-              danger
-              onClick={() => { onRemove(); setOpen(false); }}
-            />
-          </>
-        )}
-      </div>
-    </Popover>
-  );
-}
-
-function MenuItem({
-  icon, label, onClick, danger,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cx(
-        'flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-surface-sunken',
-        danger ? 'text-bad' : 'text-ink',
-      )}
-    >
-      <span className="shrink-0">{icon}</span>
-      {label}
-    </button>
   );
 }

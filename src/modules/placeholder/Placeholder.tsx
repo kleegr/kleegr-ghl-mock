@@ -138,19 +138,19 @@ export function Placeholder() {
       <div className="flex-1 overflow-y-auto p-5">
         <Card className="mx-auto max-w-2xl p-8">
           <div className="flex flex-col items-center text-center">
-            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-soft text-brand">
+            <span className="grid h-14 w-14 place-items-center rounded-lg bg-brand-soft text-brand">
               <Icon size={26} aria-hidden />
             </span>
-            <h2 className="mt-4 text-lg font-bold text-ink">{def.title}</h2>
+            <h2 className="mt-4 text-lg font-semibold text-ink">{def.title}</h2>
             <p className="mt-1 max-w-md text-sm text-ink-muted">{def.subtitle}</p>
-            <span className="mt-3 inline-block rounded-full bg-surface-sunken px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-ink-subtle ring-1 ring-line">
+            <span className="mt-3 inline-block rounded-full bg-surface-sunken px-2.5 py-1 text-xs font-semibold text-ink-subtle ring-1 ring-line">
               Demo placeholder
             </span>
           </div>
 
           <ul className="mx-auto mt-6 max-w-md space-y-2.5">
             {def.points.map((p) => (
-              <li key={p} className="flex items-start gap-2.5 text-[13px] text-ink-muted">
+              <li key={p} className="flex items-start gap-2.5 text-sm text-ink-muted">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden />
                 {p}
               </li>
@@ -160,7 +160,7 @@ export function Placeholder() {
           <div className="mt-7 flex justify-center">
             <Link
               to={def.cta.to}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-brand/90"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand/90"
             >
               {def.cta.label}
               <ArrowRight size={15} aria-hidden />

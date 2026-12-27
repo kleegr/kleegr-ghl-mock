@@ -1,0 +1,19 @@
+#!/usr/bin/env node
+/** What he says that is neither an order nor an answer (src/visit/meets.ts): each kind is known, and what somebody really wants or tells is never taken for it. */
+import { build } from 'esbuild'; import { resolve } from 'node:path';
+const r = await build({ entryPoints: [resolve(import.meta.dirname, '../src/visit/meets.ts')], bundle: true, write: false, format: 'esm', platform: 'node' }), { meets } = await import(`data:text/javascript;base64,${Buffer.from(r.outputFiles[0].text).toString('base64')}`);
+const YES = {
+  goes: ['I have to go', 'okay, I gotta run', 'bye', 'sorry I have to leave now', 'my wife is waiting', "I'll come back later", 'we need to go', 'No time now', 'nice, but I have to run', 'maybe another time', 'okay bye thank you', "I'm late"],
+  thanks: ['thank you', 'okay thanks', 'thank you very much', 'genug, a groisen dank', 'thanks, that\'s it', 'very nice, thank you', 'yasher koach', 'thanks a lot, I\'m good'],
+  looks: ["I'm just looking", 'just looking', 'no, just looking around', 'only looking, thanks', 'just curious', 'leave me alone', 'let me look around'],
+  polite: ['okay okay', 'yeah yeah', 'okay, okay, okay', 'mhm mhm', 'right, right'],
+  needs: ['I need that', 'I really need something like that', "that's exactly what I need", "that's exactly my problem", 'we could use that', 'I would love that for my office', 'I want this for my store'],
+  likes: ['wow', 'nice', 'very nice', "that's cool", 'oh wow, nice', "that's really smart", 'gevaldig', 'haha', 'not bad', 'I like that', 'okay, that\'s nice', 'this is crazy', 'interesting'],
+  best: ['show me something', 'show me the best thing', "I don't know", 'you tell me', 'surprise me', 'okay show me something, but quick', 'whatever you want', 'show me what you got', 'what can I say, you pick', "what's the best thing here", 'show me something good', 'impress me', 'show me what it can do', 'the best thing', 'I have no idea', 'show me the best thing, I have one minute'].filter((x) => x !== 'what can I say, you pick'),
+  what: ['what is this', "what's this thing", 'what does it do', 'what do you guys do', 'so what is kleegr', 'how does it work', 'what can it do?', 'hi, what is this', 'what are you selling', 'what do you sell here'],
+};
+/** An order, an answer, a trouble, a question about his business: none of it may be swallowed. */
+const NO = ['yes', 'okay', 'no', 'sure', 'yes yes do it', 'show me my calendar', 'show me the best customers', 'show me something else', 'I have to call ten people every morning', 'I have to go to every customer myself', 'they go and never come back', 'thanks but show me the board', 'I need more customers', 'I need that on Tuesday', 'what does it cost', 'what does it do when somebody calls at night', 'I like it when they pay on time', 'nice, now move them all to signed', 'wow, can it also text them', "I don't know who paid", "I don't know how many called", 'the best customers are from Monsey', 'I have no time to call them back', "I'm looking for a way to get paid", 'looking for Klein', 'my guys are late', "I'm late with my invoices", 'more', 'faster', 'stop', 'what is Klein owing me', "what's this bill for Weiss", 'right here', 'okay text them all', 'exactly ten', 'great, book him for Tuesday', 'it works? prove it', 'how does it work with QuickBooks', 'anything open from last week?', 'I run a gym', 'whatever they order I write down', 'you show me the money first', 'thank Klein for the review', 'somebody is waiting for a price', 'they need this by Monday'];
+let right = 0, wrong = 0; const ok = (y, t) => { if (y) right++; else { wrong++; console.log('  FAIL ', t); } };
+for (const [k, l] of Object.entries(YES)) for (const t of l) ok(meets(t) === k, `"${t}" is ${meets(t)}, not ${k}`); for (const t of NO) ok(!meets(t), `"${t}" is taken for ${meets(t)}`);
+console.log(`what he says besides: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

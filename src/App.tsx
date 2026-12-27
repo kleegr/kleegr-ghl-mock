@@ -1,77 +1,57 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, MemoryRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/shell/AppShell';
-import { Dashboard } from '@/modules/dashboard/Dashboard';
-import { Conversations } from '@/modules/conversations/Conversations';
-import { Contacts } from '@/modules/contacts/Contacts';
-import { Opportunities } from '@/modules/opportunities/Opportunities';
-import { Calendars } from '@/modules/calendars/Calendars';
-import { Marketing } from '@/modules/marketing/Marketing';
-import { Automations } from '@/modules/automations/Automations';
-import { Sites } from '@/modules/sites/Sites';
-import { Reputation } from '@/modules/reputation/Reputation';
-import { Reporting } from '@/modules/reporting/Reporting';
-import { Payments } from '@/modules/payments/Payments';
-import { Phone } from '@/modules/phone/Phone';
-import { Integrations } from '@/modules/integrations/Integrations';
-import { Media } from '@/modules/media/Media';
-import { Settings } from '@/modules/settings/Settings';
-import { Guides } from '@/modules/guides/Guides';
-import { Productivity } from '@/modules/productivity/Productivity';
-import { AIAgents } from '@/modules/ai/AIAgents';
-import { AIStudio } from '@/modules/ai/AIStudio';
-import { AskAI } from '@/modules/ai/AskAI';
-import { Onboardings } from '@/modules/onboardings/Onboardings';
-import { UrlRedirects } from '@/modules/urls/UrlRedirects';
-import { Launchpad } from '@/modules/launchpad/Launchpad';
-import { Memberships } from '@/modules/memberships/Memberships';
-import { MobileApp } from '@/modules/mobile/MobileApp';
-import { Placeholder } from '@/modules/placeholder/Placeholder';
+import { Close, CloseDoor } from '@/modules/close/Close';
+import { Assistant } from '@/assistant/Assistant';
+import { OpenMine } from '@/modules/mine/Mine';
+import { People } from '@/people';
+import { ShowLayer } from '@/show/Show';
+import { Row } from '@/templates/Row';
+import { Frame } from '@/frame/Frame';
+import { PAGES } from '@/pages';
+import { Booth, Door } from '@/booth';
+import { Safe, SafePage } from '@/utils/Safe';
+import '@/visit/touch';
+import { useStore } from '@/store/useStore';
+
+/** Inside another page the address can't change, so the router keeps it to itself there. */
+const Router = import.meta.env.VITE_PAGE ? MemoryRouter : BrowserRouter;
+/** There a page can be opened by name: put `kleegrStart = '/contacts?tab=companies'` on the window first. */
+const start = () => {
+  const first = (window as { kleegrStart?: string }).kleegrStart;
+  return import.meta.env.VITE_PAGE && first ? { initialEntries: [first] } : {};
+};
+
+/** Another visitor, or another business: every page starts fresh, with no half written word, no open window and no filter of the one before. */
+function Anew() { const who = useStore((s) => s.visitor); return <AppShell key={who} />; }
+
+/** The page build is the one we look at: any address can be opened there with kleegrGo('/contacts'). */
+function Reach() { const go = useNavigate(); useEffect(() => { Object.assign(window, { kleegrGo: go }); }, [go]); return null; }
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <Door>
+    <Router {...start()}>
       <Routes>
-        <Route element={<AppShell />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/conversations" element={<Conversations />} />
-          <Route path="/contacts" element={<Contacts />} />
-          <Route path="/opportunities" element={<Opportunities />} />
-          <Route path="/calendars" element={<Calendars />} />
-          <Route path="/marketing/email" element={<Marketing type="email" />} />
-          <Route path="/marketing/sms" element={<Marketing type="sms" />} />
-          <Route path="/automations" element={<Automations />} />
-          <Route path="/automations/workflow/:workflowId" element={<Automations />} />
-          <Route path="/sites" element={<Sites />} />
-          <Route path="/reputation" element={<Reputation />} />
-          <Route path="/reporting" element={<Reporting />} />
-          <Route path="/payments" element={<Payments />} />
-          <Route path="/phone" element={<Phone />} />
-          {/* Tasks & Projects consolidated into Productivity. /tasks is kept as a
-              hidden compatibility redirect (the smoke test asserts the literal
-              "/tasks" is still declared here). */}
-          <Route path="/tasks" element={<Navigate to="/productivity" replace />} />
-          <Route path="/productivity" element={<Productivity />} />
-          <Route path="/tickets" element={<Productivity />} />
-          <Route path="/integrations" element={<Integrations />} />
-          <Route path="/media" element={<Media />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/settings/:section" element={<Settings />} />
-          <Route path="/guides" element={<Guides />} />
-          {/* Kleegr workspaces reproduced with fictional, demo-safe content. */}
-          <Route path="/launchpad" element={<Launchpad />} />
-          <Route path="/memberships" element={<Memberships />} />
-          <Route path="/ai-agents" element={<AIAgents />} />
-          <Route path="/ai-studio" element={<AIStudio />} />
-          <Route path="/ask-ai" element={<AskAI />} />
-          <Route path="/urls" element={<UrlRedirects />} />
-          <Route path="/onboardings" element={<Onboardings />} />
-          <Route path="/mobile-app" element={<MobileApp />} />
-          {/* Foundation routes for upcoming module workstreams (polished placeholders). */}
-          <Route path="/companies" element={<Placeholder />} />
-          <Route path="/documents" element={<Payments />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+        {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
+        <Route path="/free-demo" element={<Safe name="free demo"><Close /></Safe>} />
+        {/* The link in his text: his own version. */}
+        <Route path="/my" element={<Safe name="his own Kleegr"><OpenMine /></Safe>} />
+        <Route element={<Safe name="screen" giveUp={() => useStore.getState().resetDemo()}><Anew /></Safe>}>
+        <Route element={<SafePage />}>
+          {PAGES}
+        </Route>
         </Route>
       </Routes>
-    </BrowserRouter>
+      {import.meta.env.VITE_PAGE && <Reach />}
+      <div id="kl-people"><Safe small name="people"><People /></Safe></div>
+      <Safe small name="free demo door"><CloseDoor /></Safe>
+      <Safe small name="templates"><Row /></Safe>
+      <Safe small name="frame"><Frame /></Safe>
+      <Safe small name="assistant"><Assistant /></Safe>
+      <Safe small name="the show"><ShowLayer /></Safe>
+      <Safe small name="booth"><Booth /></Safe>
+    </Router>
+    </Door>
   );
 }

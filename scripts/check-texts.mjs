@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+/** Somebody new writes a text, in everyday words, in every trade: the rules and the AI answer, it goes on until an hour stands in the calendar or somebody has it on his desk. `K=construction,retail`: only these. SHOW=1 prints the talks. */
+import { load } from './lib/load.mjs';
+const m = await load(`export {useStore} from './src/store/useStore.ts'; export {openIndustry} from './src/store/industry.ts'; export {FIRST} from './src/people/first-words.ts'; export * as live from './src/people/live.ts'; export {people} from './src/people/think.ts';`);
+const S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let right = 0, wrong = 0; const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, String(why).slice(0, 700)); } }; m.live.start(); m.people.pace = 0;
+const wednesday = (() => { const d = new Date(); d.setHours(11, 20, 0, 0); while (d.getDay() !== 3) d.setDate(d.getDate() + 1); return +d; })(), only = process.env.K?.split(',');
+for (const [k, l] of Object.entries(m.FIRST)) {
+  if (only && !only.includes(k)) continue; m.openIndustry(k); S().moveClock(wednesday); S().updateChatAgent(S().chatAgents[0].id, { delay: 0 });
+  const names = k === 'salon-spa' ? ['Libby', 'Miriam'] : ['Libby', 'Moshe', 'Karen', 'Sruly'], ids = l.map(([, asks], i) => { const c = S().addContact({ firstName: names[i], lastName: '', email: '', phone: `(845) 555-016${i}`, source: 'Text', tags: ['new'] }); S().hear(c.id, asks, { channel: 'sms' }); return c.id; });
+  const mine = (id) => { const v = new Set(S().conversations.filter((x) => x.contactId === id).map((x) => x.id)); return S().messages.filter((x) => v.has(x.conversationId)); };
+  for (let r = 0, quiet = 0, was = 0; r < 9 && quiet < 2; r++) { await wait(470); for (const id of ids) { const d = mine(id).find((x) => x.draft); if (d) S().sendDraft(d.id); } await wait(30); const n = ids.reduce((a, id) => a + mine(id).length, 0); quiet = n === was ? quiet + 1 : 0; was = n; }
+  ids.forEach((id, i) => { const talk = mine(id).filter((x) => !x.event), us = talk.filter((x) => x.direction === 'outbound').map((x) => x.body), all = us.join(' / '), at = S().appointments.some((a) => a.contactId === id), name = `${k}: "${l[i][1]}"`; if (process.env.SHOW) console.log(`\n${name}\n${talk.map((x) => `   ${x.direction === 'inbound' ? 'He' : 'AI'}  ${x.body}`).join('\n')}`);
+    ok(`${name} is answered`, us.length > 0 && !/let me ask the office|giving this to a person/i.test(all), all); ok(`${name} goes on after the hello`, us.length > 1 || /\?/.test(us[0] ?? '') || at, all); ok(`${name} says hello once`, (all.match(/\bHi \w+[,!]/g) ?? []).length < 2, all); ok(`${name} no two dots`, !/[^.]\.\.(?!\.)|undefined|\{/.test(all), all);
+    ok(`${name} stands somewhere`, at || S().opportunities.some((o) => o.contactId === id) || S().tasks.some((t) => t.contactId === id) || /text in a few minutes/.test(all), all); const cards = S().opportunities.filter((o) => o.contactId === id); ok(`${name} one card, with a clean name`, cards.length < 2 && cards.every((o) => !/ ,/.test(o.name)), cards.map((o) => o.name).join(' | ')); });
+}
+console.log(`the first texts: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);

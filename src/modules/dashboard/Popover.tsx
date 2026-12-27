@@ -40,7 +40,7 @@ export function Popover({
       {open && (
         <div
           className={cx(
-            'absolute top-[calc(100%+6px)] z-40 overflow-hidden rounded-xl border border-line bg-surface shadow-pop animate-in',
+            'absolute top-[calc(100%+6px)] z-40 overflow-hidden rounded-lg border border-line bg-surface shadow-pop animate-in',
             align === 'right' ? 'right-0' : 'left-0',
             width,
           )}

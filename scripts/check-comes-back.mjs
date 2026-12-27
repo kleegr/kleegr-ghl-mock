@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+/**
+ * The voice comes back when somebody answers: he has a customer written to, the customer says yes, it stands in the calendar and she says
+ * so; a customer cancels, she asks one thing and his yes does it. Once with the visit that leads him, once without. SHOW=1 prints it.
+ */
+const R = Date, off = +new R(2026, 11, 30, 10, 0, 0) - R.now(); globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } };
+globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); globalThis.getComputedStyle ??= () => ({});
+const { app } = await import('./lib/app.mjs'), m = await app({ Talk: '@/assistant/talk', Brain: '@/assistant/brain', Leads: '@/visit/leads', visit: '@/visit', canvas: '@/canvas/state', hangIn: '@/assistant/calls', people: '@/people/think' }, { all: true });
+const show = !!process.env.SHOW, S = () => m.useStore.getState(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (is, ms) => { const end = performance.now() + ms; while (performance.now() < end) { if (is()) return true; await wait(20); } return !!is(); }; let right = 0, wrong = 0, path = '/', next = '';
+const ok = (name, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', name, '|', String(why).replace(/\s+/g, ' ').slice(0, 600)); } };
+globalThis.kleegrPeople.start(); m.people.pace = 0.03; m.follow(); m.canvas.show = async () => ({ ok: true }); m.canvas.whole = async () => {}; m.canvas.system = async (p) => { path = p; return true; };
+for (const c of m.commands) if (!c.bare) { const r = c.run; c.bare = true; c.run = (a, x) => r(a, { ...x, hand: { point: async () => true, click: async () => true, fill: async () => true, drag: async () => true, ring: async () => true, rest() {} } }); }
+m.Brain.think = async (_now, o) => { if (o.kind === 'office') throw new Error('away'); const x = next || 'NOTHING'; next = ''; o.onText?.(x); await wait(5); return x; }; m.Brain.ready = () => true;
+for (const led of [false, true]) {
+  const l = { on: false, max: 600, said: [], ev: null, async open(_, ev) { await wait(20); l.ev = ev; l.on = true; return ''; }, tell(t) { l.said.push(t); if (show) console.log(`   AI: ${t}`); void (async () => { const x = t.match(/"([\s\S]*)"\s*(His yes.*)?$/)?.[1].split('"').pop() || t.slice(0, 80); await wait(15); for (const w of x.match(/\S+\s*/g) ?? []) { if (!l.on) return; l.ev.spoken(w); await wait(1); } })(); }, know(t) { l.knew.push(t); }, knew: [], rule() {}, quiet() {}, hush() {}, mic() {}, level: () => 0, async close() { l.on = false; } };
+  S().resetDemo(); if (led) m.visit.tools(m.commands, 0.1); const t = new m.Talk({ store: m.useStore.getState, patch: (p) => m.useStore.setState(p), go: (p) => { path = p; }, path: () => path, root: () => document.body }, m.commands, l, { fresh: () => S().resetDemo(), log: (w, d) => { if (show && w === 'do') console.log(`      (did ${JSON.stringify(d).slice(0, 220)})`); } }); m.hangIn(t, m.useStore.getState, { ...l, on: false });
+  if (led) { const v = new m.Leads(t); v.pace = 0.1; t.lead = v; v.begin(); } await t.start(); await wait(300); await t.work.run('business.fit', { does: 'plumber' }, new AbortController().signal); await wait(600);
+  const he = async (words, brain) => { next = brain ?? ''; if (show) console.log(`HE: ${words}`); for (const w of words.match(/\S+\s*/g)) { l.ev.heard(w); await wait(4); } await wait(60); l.ev.hand(`h${performance.now()}`); await wait(250); }, name = led ? 'led' : 'free', at = (id, day, hour) => S().appointments.some((a) => a.contactId === id && a.status !== 'cancelled' && new Date(a.startTime).getDay() === day && new Date(a.startTime).getHours() === hour), of = (last) => S().contacts.find((c) => c.lastName === last), says = (re, n) => l.said.slice(n).some((x) => re.test(x));
+  let n = l.said.length, p = of('Weiss'); await he('text Shmuel Weiss if Sunday at 11 is good', 'DO: message.send {"who":"Shmuel Weiss","words":"Hi Shmuel, is Sunday at 11 good for you?"}');
+  ok(`${name}: his yes stands in the calendar by itself`, await until(() => at(p.id, 0, 11), 9000), l.said.slice(n).join(' / ')); ok(`${name}: and she says it`, await until(() => says(/Shmuel Weiss.*(Sunday at 11)/i, n), 4000), l.said.slice(n).join(' / ')); await wait(900);
+  n = l.said.length; p = of('Katz'); await he('make Moshe Katz write me that he has to cancel', 'DO: message.comes-in {"who":"Moshe Katz","words":"Nobody came today, I am still waiting!","channel":"whatsapp"}');
+  ok(`${name}: she asks one thing`, await until(() => says(/Should I write that down as urgent/, n), 9000), l.said.slice(n).join(' / ')); const k = S().tickets.length; await wait(700); await he('yes');
+  ok(`${name}: his yes does it`, await until(() => S().tickets.length > k || S().tickets.some((x) => x.contactId === p.id && /still waiting/i.test(x.title)), 6000), `${l.said.slice(n).join(' / ')}`); ok(`${name}: and the customer hears it`, await until(() => S().messages.some((x) => x.direction === 'outbound' && /very sorry/.test(x.body)), 4000), l.said.slice(n).join(' / '));
+  await t.rest?.(); await wait(200);
+}
+console.log(`she comes back: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
