@@ -1,9 +1,11 @@
 /** Ready automations to start from. No trade stands in them: names, steps of the board and services come from the account. */
-import { stepsFromWords, triggerFromWords } from '@/data/rules';
+import { STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
+import { URGENT } from '@/data/spoken';
 import type { DemoData, Step, Trigger, TriggerKind, Workflow } from '@/types';
+import { newId } from '@/store/base';
 import { useStore } from '@/store/useStore';
 
-export interface Starter { id: string; group: string; name: string; about: string; trigger: Trigger; steps: Step[] }
+export interface Starter { id: string; group: string; name: string; about: string; trigger: Trigger; steps: Step[]; /** Two that start with the same thing aren't the same here. */ byName?: boolean }
 type S = Pick<DemoData, 'users' | 'pipelines' | 'account' | 'forms' | 'lists'>;
 const start = (kind: TriggerKind, words: string, rest: Partial<Trigger> = {}): Trigger => ({ ...triggerFromWords(words), kind, label: words, only: undefined, ...rest });
 
@@ -11,7 +13,14 @@ export function starters(s: S): Starter[] {
   const board = s.pipelines[0], n = board?.stages.length ?? 0, sent = board?.stages[Math.min(2, Math.max(0, n - 3))]?.name ?? '', office = s.users.find((u) => !u.field && !u.isCurrentUser)?.name.split(' ')[0] ?? s.users[0]?.name.split(' ')[0] ?? '', field = s.users.some((u) => u.field);
   const list = s.lists.find((l) => l.fields.some((f) => f.type === 'date') && l.fields.some((f) => f.type === 'customer')), dates = list?.fields.filter((f) => f.type === 'date') ?? [], date = dates.find((f) => /end|next|expir|until|due|pick/i.test(f.name)) ?? dates[0];
   const one = (id: string, group: string, name: string, about: string, trigger: Trigger, steps: string[]): Starter => ({ id, group, name, about, trigger, steps: stepsFromWords(steps) });
+  // the ones with branches, a goal or a split: boxes, not lines of words
+  let n1 = 0; const st = (kind: Step['kind'], more: Partial<Step> = {}): Step => ({ id: `st_${kind}_${++n1}`, kind, label: STEP_LABEL[kind], ...more }), boxes = (id: string, group: string, name: string, about: string, trigger: Trigger, steps: Step[]): Starter => ({ id, group, name, about, trigger, steps, byName: true });
+  const text = (words: string) => st('sms', { text: words }), task = (words: string) => st('task', { text: words }), wait = (minutes: number) => st('wait', { minutes }), tell = (words: string) => st('notify', { text: words });
   return [
+    boxes('goal', 'Calls and messages', 'Follow up until they book', 'Three tries, and as soon as somebody books, it jumps to the thank you.', start('form.submitted', 'Somebody fills in a form'), [text('Hi {first}, thanks for writing to {business}! Pick a time that works for you, or call {phone}.'), wait(1440), text("Hi {first}, still want to set a time? Just write a day that's good for you."), wait(2880), task('Call {first}, no time set yet'), wait(4320), st('goal', { what: 'appointment.booked', miss: 'end' }), text("Hi {first}, you're in for {when}. See you then!")]),
+    boxes('ways', 'Calls and messages', 'Every message its own way', 'Who is in a hurry gets a call, who asks for a price gets a person, the rest a hello.', start('message.in', 'A customer writes'), [st('if', { label: "It's an emergency", way: 'Urgent', test: { of: 'says', value: URGENT }, yes: [tell('Urgent: {said}'), task('Call {first} right now')], no: [st('if', { elseIf: true, label: 'Asks for a price', way: 'Wants a price', test: { of: 'ai', value: 'does he want a price?' }, yes: [st('tag', { text: 'price asked' }), text('Hi {first}, thanks for asking! We look at it and you have a price today.'), task('Send {first} a price')], other: 'Everything else', no: [text('Hi {first}, thanks for writing to {business}. You hear from us today.')] })] })]),
+    boxes('ab', 'Deals', 'Two texts, which one works better', 'Half gets the first one, half the second one. The numbers stand on the boxes.', start('deal.created', 'A new deal is made'), [wait(1440), st('if', { label: '50% go this way', way: 'Text A', other: 'Text B', test: { of: 'half', value: '50', share: 0.5 }, yes: [text('Hi {first}, any questions so far? We can start as soon as you say yes.')], no: [text('Hi {first}, want us to hold a day for you this week?')] })]),
+    boxes('back', 'Customers', 'Old customers, a few a day', 'Put the tag "come back" on as many as you like. Twenty a day hear from you.', start('tag.added', 'Tag "come back" is added', { only: 'come back' }), [st('drip', { text: '20 every day', minutes: 1440 }), text("Hi {first}, it's been a while! This month we have time for you. Should we set a day?"), st('wait.reply', { minutes: 4320 }), st('untag', { text: 'come back' })]),
     one('missed', 'Calls and messages', 'Missed call, text back', 'Nobody picked up? The customer hears from you anyway.', start('call.missed', 'Somebody calls and nobody picks up'), ['Text: Sorry we missed you, this is {business}. What can we do for you?', 'Wait for an answer, 1 hour', "If they didn't answer, make a task: Call {first} back"]),
     one('form', 'Calls and messages', 'New from the website', 'An answer in the same minute, and somebody has it on the list.', start('form.submitted', 'Somebody fills in a form'), ["Text: Hi {first}, thanks for writing. We'll call you today.", `Make a task: Call {first}, new from the website`]),
     one('new', 'Calls and messages', 'Welcome a new customer', 'The first hello, and a second one if it stays quiet.', start('contact.created', 'A new customer is added'), ['Text: Hi {first}, this is {business}. Save this number, you can text us here any time.', 'Wait for an answer, 3 days', 'Text: Hi {first}, anything we can help you with?']),
@@ -36,7 +45,8 @@ export function starters(s: S): Starter[] {
   ];
 }
 /** The one that's there already for the same thing, if any. */
-export const already = (x: Starter, l: Workflow[]) => l.find((w) => w.triggers?.some((t) => t.kind === x.trigger.kind && (t.only ?? '').toLowerCase() === (x.trigger.only ?? '').toLowerCase()));
+export const already = (x: Starter, l: Workflow[]) => l.find((w) => w.name === x.name || (!x.byName && w.triggers?.some((t) => t.kind === x.trigger.kind && !t.says === !x.trigger.says && (t.only ?? '').toLowerCase() === (x.trigger.only ?? '').toLowerCase())));
 
+const own = (l: Step[]): Step[] => l.map((x) => ({ ...x, id: newId('st'), ...(x.yes ? { yes: own(x.yes) } : {}), ...(x.no ? { no: own(x.no) } : {}) }));
 /** Makes the automation out of a starter. Always a draft: he switches it on. */
-export const makeStarter = (id: string): Workflow | undefined => { const s = useStore.getState(), x = starters(s).find((y) => y.id === id); if (!x) return undefined; const names = s.workflows.map((w) => w.name), name = names.includes(x.name) ? `${x.name}, new` : x.name; return s.addWorkflow({ name, triggers: [{ ...x.trigger, id: `trg_new_${Math.round(performance.now() * 10)}` }], steps: x.steps }); };
+export const makeStarter = (id: string): Workflow | undefined => { const s = useStore.getState(), x = starters(s).find((y) => y.id === id); if (!x) return undefined; const names = s.workflows.map((w) => w.name), name = names.includes(x.name) ? `${x.name}, new` : x.name; return s.addWorkflow({ name, triggers: [{ ...x.trigger, id: `trg_new_${Math.round(performance.now() * 10)}` }], steps: own(x.steps) }); };

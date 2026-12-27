@@ -70,7 +70,7 @@ export function StepTest({ workflow, step, who, onWho }: { workflow: Workflow; s
   return (
     <div className="space-y-5 p-4">
       <div><span className={HEAD}>Select contact</span><SelectField label="Select contact" tall value={c.id} options={s.contacts.slice(0, 40).map((x) => ({ value: x.id, label: fullName(x) }))} onChange={onWho} className="w-full" /></div>
-      <div><span className={HEAD}>{talks ? `${fullName(c)} would get` : 'What happens'}</span><p className={cx('w-fit max-w-full whitespace-pre-line px-3 py-2 text-sm text-ink', talks ? 'rounded-2xl rounded-bl-sm bg-[#f2f4f7]' : 'rounded-lg border border-line')}>{talks ? s.wordsFor(c.id, text, workflow.id) : (() => { const b = boxWords(step, { users: s.users }); return [b.title, plain(b.line)].filter(Boolean).join(': '); })()}</p></div>
-      <Button onClick={run} disabled={['wait', 'wait.reply', 'if', 'stop', 'goto', 'loop'].includes(step.kind)}>Run test</Button>
+      <div><span className={HEAD}>{talks ? `${fullName(c)} would get` : 'What happens'}</span><p className={cx('w-fit max-w-full whitespace-pre-line px-3 py-2 text-sm text-ink', talks ? 'rounded-2xl rounded-bl-sm bg-[#f2f4f7]' : 'rounded-lg border border-line')}>{talks ? s.wordsFor(c.id, text, workflow.id) : ['if', 'wait', 'wait.reply'].includes(step.kind) ? s.stepSays(step, c.id, workflow.id) : (() => { const b = boxWords(step, { users: s.users }); return [b.title, plain(b.line)].filter(Boolean).join(': '); })()}</p></div>
+      {!['wait', 'wait.reply', 'if', 'stop', 'goto', 'loop', 'goal', 'drip'].includes(step.kind) && <Button onClick={run}>Run test</Button>}
     </div>);
 }
