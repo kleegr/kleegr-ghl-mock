@@ -8,6 +8,7 @@ import { S, cap, dayIn, fullOf, listOf, low, one, type One } from '../his';
 import { nowIndustry } from '@/store/industry';
 import type { Contact } from '@/types';
 import { head } from '../head';
+import { writtenAsk } from '../writes';
 import { ASKS, type Ask, type Way } from './asks';
 import { billed, flow, type Step } from './flow';
 import { anybody, boss, cents, desk, firm, him, OFFICE, out, sizeOf } from './who';
@@ -23,7 +24,8 @@ export const askOf = (): Ask | undefined => ASKS[(nowIndustry()?.key ?? '').repl
 const byPeople = (does: string): Way => { if (listOf('Between the stores')) return 'shop'; const t = S().users.filter((u) => !u.isCurrentUser).map((u) => u.title ?? '').join(' . '), field = S().users.some((u) => u.field); return /picks up|\byard\b/i.test(t) && /rent|lend/i.test(does + (nowIndustry()?.label ?? '')) ? 'rent' : /stockroom|\bfloor\b/i.test(t) ? 'shop' : /workshop|bench|machine/i.test(t) && !field ? 'make' : field ? (guess(does) === 'ride' || guess(does) === 'day' ? guess(does) : 'visit') : guess(does); };
 const ASK: Record<Way, string> = { visit: 'Hi, somebody told me about you. Can you come this week?', day: 'Hi, somebody told me about you. Are you free on Sunday?', rent: 'Hi, somebody told me about you. Is it free on Sunday?', shop: 'Hi, do you have one left? I can come tomorrow', make: 'Hi, somebody told me about you. Can I have it by {4}?', ride: 'Hi, somebody told me about you. Can you do it on {1}?', offer: 'Hi, somebody told me about you. Can we talk this week?' };
 interface Set { way: Way; text: string; what: string; price: number; when: string; by?: RegExp }
-export function asked(n: Notes): Set {
+export const asked = (n: Notes): Set => { const a = askedOf(n), his = writtenAsk(n.does); return his ? { ...a, text: his } : a; };
+function askedOf(n: Notes): Set {
   const h = head.of(n); if (h?.way && h.ask && h.what) { const p = S().products.find((x) => x.name === h.goods); return { way: h.way, text: h.ask, what: h.what, price: p?.price ?? 0, when: 'Sunday' }; }
   const a: Ask | undefined = askOf(), all = goods(), fill = (t: string) => t.replace(/\{(\d)\}/g, (_, x) => dayIn(+x));
   if (a) { const g = a.goods && S().products.find((p) => a.goods!.test(p.name)); return { way: a.way, text: fill(a.text), what: a.what ?? g?.name.replace(/, (?=[a-z]).*$/, '') ?? 'New customer', price: g?.price ?? 0, when: a.when ?? 'Sunday', by: a.by }; }

@@ -10,6 +10,7 @@
  * The visit takes the first scene he hasn't seen from the newest plan (visit.ts), so a new plan changes only what hasn't begun. A scene that doesn't stand is left out, and nobody says a word about it.
  */
 import type { Case } from './show';
+import { unwrites, writes, written, type Coming } from './writes';
 import { demoOf } from './show';
 import type { Demo, Hands, Notes, Piece, Plan, PlanScene } from '../index';
 import { useVisitor, visitor } from '../index';
@@ -38,7 +39,7 @@ export const pieceOf = (id: string): string => id.split('.')[0];
 export const seen = new Set<string>();
 /** A story that has begun keeps its people and its customer, whatever he tells meanwhile. */
 const made = new Map<string, { c: Case; d: Demo & { its: Case } }>(); let of = '';
-export const forgets = (): void => { seen.clear(); made.clear(); of = ''; newLooks(); letsGoTalk(); newWords(); letsLand(); asks.clear(); };
+export const forgets = (): void => { seen.clear(); made.clear(); of = ''; newLooks(); letsGoTalk(); newWords(); letsLand(); asks.clear(); unwrites(); };
 /** The question on the button that goes on with this piece, always the same one for him. */
 const asks = new Map<string, string>(); let turn = 0;
 export function askOf(x: Shot | undefined, n: Notes): string { if (!x) return ''; const p = pieceOf(x.id), was = asks.get(p); if (was) return was; const l = p === 'look' ? [looks(n).find((y) => `look.${y.look.id}` === x.id)?.look.ask ?? ''] : ASKS[p] ?? [], w = l[turn++ % Math.max(1, l.length)] || 'Show me more'; asks.set(p, w); return w; }
@@ -93,7 +94,12 @@ export function planOf(n: Notes): Plan {
   /* one customer, all the way: the call stands in it only for whoever told that they lose them */ const phone = told.some((s) => /^(?:missed|many|everywhere|callback)$/.test(s.id)), one = way(n, overview(n), phone);
   const day = usual(n), more = likelyOf(n).filter((s) => !told.some((x) => x.id === s.id)), may = [...(day && !told.length ? [day] : []), ...more].slice(0, 4), after = ache ? [...first, ...may.slice(0, 1).flatMap((s) => shotsOf(s, n)), ...one, ...may.slice(1, 3).flatMap((s) => shotsOf(s, n))] : [...may.slice(0, 2).flatMap((s) => shotsOf(s, n)), ...one, ...may.slice(2).flatMap((s) => shotsOf(s, n))];
   const me = own(n), scenes = [...(ache ? [me] : []), ...yes(told.flatMap((s) => shotsOf(s, n))), ...yes(mine), ...yes(costs), ...after, ...last(n, (told.length ? told : may.slice(0, 2)).map((s) => s.id))], lead = told[0] ?? may[0], d = lead && made.get(lead.id)?.d;
-  return { rev: v.rev, by: 'rules', title: d?.title ?? lead?.name ?? 'Kleegr', people: d?.people ?? [], overview: ache ? [] : [me, ...first], scenes, ready: true };
+  return { rev: v.rev, by: 'rules', title: d?.title ?? lead?.name ?? 'Kleegr', people: d?.people ?? [], overview: ache ? [] : inHis([me, ...first]), scenes: inHis(scenes), ready: true };
 }
+/** What one sees in a scene, for the one who writes its sentence: the page, and what happens in the talk on it. */
+const seesOf = (y: PlanScene): string => { const [s, act] = y.id.split('.'), long = made.get(s)?.c.acts.find((z) => z.id === act)?.say; return long ? `${y.what}. ${long}` : y.what; };
+/** Ours that nobody writes anew: his first page names what stands there, the sums are his, the end is the same for everybody. */ const OURS = /^(?:own|pays|end|all)\./;
+/** In his own words, where the deeper one found better ones (writes.ts). What stood there already stays. */ const inHis = (l: Shot[]): Shot[] => l.map((y) => { const w = seen.has(y.id) || OURS.test(y.id) ? undefined : written(y.id, seesOf(y)); return w ? { ...y, say: w } : y; });
+/** What's still to come, in its order. */ export const coming = (): Coming[] => { const p = visitor.get().plan; return p ? ([...p.overview, ...p.scenes] as Shot[]).filter((y) => !seen.has(y.id) && !OURS.test(y.id)).map((y) => ({ id: y.id, sees: seesOf(y), say: y.say })) : []; };
 /** Laid down anew whenever something new is known. */
-export function lays(): void { const n = visitor.get().notes, p = planOf(n); visitor.plan(p); const d = [...made.values()][0]?.d; if (d) visitor.demo(d); }
+export function lays(): void { const n = visitor.get().notes, p = planOf(n); visitor.plan(p); const d = [...made.values()][0]?.d; if (d) visitor.demo(d); void writes(n, coming()).then((ok) => { if (!ok || visitor.get().notes.does !== n.does) return; if (!begun('usual')) made.delete('usual'); lays(); }); }
