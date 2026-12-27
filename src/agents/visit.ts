@@ -64,7 +64,7 @@ async function plays(demo: Demo, my: number): Promise<void> {
 }
 /** His business in his own words: "I have a construction company with 40 workers" > "A construction company with 40 workers." */
 export function mine(n: Notes): string {
-  let w = n.does.replace(/\u2019/g, "'").replace(/\s+/g, ' ').trim().replace(/^(?:(?:hi|hello|hey|yes|yeah|so|well|ok(?:ay)?|um+|uh+)\b[\s,.!]*)+/i, ''); if (w.length > 78) w = w.slice(0, 78).replace(/[,.;]?\s+\S*$/, '').replace(/[,.;]?\s+(?:and|or|with|but|so|we|i|the|a|in|of|for|to)$/i, '');
+  let w = n.does.replace(/, sells .*$/i, '') /* what he sells came as an answer (assistant/notes.ts), he didn't say it in this sentence */.replace(/\u2019/g, "'").replace(/\s+/g, ' ').trim().replace(/^(?:(?:hi|hello|hey|yes|yeah|so|well|ok(?:ay)?|um+|uh+)\b[\s,.!]*)+/i, ''); if (w.length > 78) w = w.slice(0, 78).replace(/[,.;]?\s+\S*$/, '').replace(/[,.;]?\s+(?:and|or|with|but|so|we|i|the|a|in|of|for|to)$/i, '');
   w = w.replace(/^(?:i|we)(?:'m| am| are|'re)?(?: (?:have|own|run|got|do|sell|make|work|work in|in|a part of))+(?= )\s*/i, '').replace(/^(?:i|we)(?:'m| am| are|'re)\s+/i, '').replace(/^(?:i|we)\b/i, 'You').replace(/^it's\s+/i, '').replace(/\b(?:my|our)\b/gi, 'your').replace(/\b(?:we|I)\b/g, 'you').replace(/[\s.!,;]+$/, ''); return w ? `${w[0].toUpperCase()}${w.slice(1)}.` : '';
 }
 /** His point 2 of Dec 27, 9:02 AM ("He should explain everything, how Kleegr works"): one plain sentence, before anything gets built, and one of his customers opens with all of it on one page. */
