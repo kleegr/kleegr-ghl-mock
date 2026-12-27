@@ -1,6 +1,6 @@
 /* The light's own glass: above Kleegr and what stands under it, below the keys. Fingers go through. LIGHT's file */
 .l6-sky{position:fixed;inset:0;z-index:2147482560;pointer-events:none;overflow:hidden;contain:strict}.l6-sky>canvas{position:absolute;left:0;top:0;width:100%;height:100%;transition:opacity .3s}.l6-sky[data-off]>canvas{opacity:0}
-html.up-fr-keys .l6-sky,html.up-kl-says .l6-sky{opacity:0}
+html.up-fr-keys:not(.q) .l6-sky,html.up-kl-says .l6-sky{opacity:0}
 /* Kleegr comes out of the light and goes back into it: it stands at its place all the time, the points write it there first (index.ts, open and home) */
 html.l6.kl-frame.kl-frame.kl-frame body{transition:scale .5s .4s cubic-bezier(.2,1.1,.36,1),opacity .34s .42s ease-out,visibility 0s .4s}
 html.l6.kl-in.kl-frame.kl-frame.kl-frame body{transform:none;scale:.985;opacity:0;visibility:hidden;transition:scale .3s ease-in,opacity .24s ease-in,visibility 0s .26s}

@@ -44,6 +44,7 @@ export function Cell({ src, f, r, plain }: { src: Source; f: ListField; r: Rec; 
   if (f.type === 'choice') return <Pill tone={toneOf(src, f, v)}>{t}</Pill>;
   if (f.type === 'customer' && !plain) return <span className="flex min-w-0 items-center gap-2"><Avatar name={t} size="xs" /><span className="truncate text-brand">{t}</span></span>;
   if (f.type === 'date') return <span className={cx(late(f, v) && 'font-medium text-bad')}>{t}</span>;
+  if (f.type === 'money' && /\.\d\d$/.test(t)) return <span className="truncate">{t.slice(0, -3)}<span data-cents>{t.slice(-3)}</span></span>;
   return <span className="truncate">{t}</span>;
 }
 export const useOpen = (src: Source | undefined) => { const go = useGo(); return (id: string) => { if (src) go(src.own ? `${src.path}?row=${id}` : src.path, src.focus ? [src.focus, id] : undefined); }; };
