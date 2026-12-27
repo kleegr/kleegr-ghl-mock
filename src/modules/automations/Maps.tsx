@@ -16,6 +16,7 @@ import { keep, useKept } from './kept';
 import { KINDS, mapOf, onGlass, onGround, type Kind, type Node } from './map/mapOf';
 import { MapPanel, Tile } from './map/MapPanel';
 import { MiniFlow, running } from './shared';
+import { useAskAi } from '@/components/shell/askAi';
 
 /** The small sign beside its name in the list. */
 export const MapSign = () => <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden><path d="M9 9 3.500 4M9 9l5.500-5M9 9l-5.500 5M9 9l5.500 5" stroke="#b2ccff" strokeWidth="1.200" /><circle cx="9" cy="9" r="3.400" fill="#155eef" /><circle cx="3.500" cy="4" r="1.500" fill="#84adff" /><circle cx="14.500" cy="4" r="1.500" fill="#53b1fd" /><circle cx="3.500" cy="14" r="1.500" fill="#53b1fd" /><circle cx="14.500" cy="14" r="1.500" fill="#84adff" /></svg>;
@@ -67,7 +68,7 @@ export function Maps({ onBack, onOpen }: { onBack: () => void; onOpen: (id: ID, 
 
   const asked = !!(state || folder), fits = (n: Node) => n.kind !== 'flow' || ((!state || workflows.find((w) => w.id === n.id)?.status === state) && (!folder || (kept.of[n.id] ?? 'Home') === folder)), lit = new Set(map.nodes.filter((n) => n.kind === 'flow' && fits(n)).map((n) => n.id));
   const near = new Set(picked ? map.ties.filter((t) => t.from === picked || t.to === picked).flatMap((t) => [t.from, t.to]) : []), pale = (n: Node) => (picked ? n.id !== picked && !near.has(n.id) : asked && (n.kind === 'flow' ? !fits(n) : !map.ties.some((t) => (t.from === n.id && lit.has(t.to)) || (t.to === n.id && lit.has(t.from))))), show = (x: string) => !off.includes(x), node = map.nodes.find((n) => n.id === picked), found = q.trim() ? map.nodes.filter((n) => n.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 12) : [];
-  const askAi = () => { if (document.getElementById('kl-ai')) window.dispatchEvent(new Event('ask-ai')); else navigate('/ask-ai'); }, tell = (t: string) => ({ 'aria-label': t, title: t }), leave = () => (fresh ? setAsk('back') : onBack());
+  const askAi = useAskAi(), tell = (t: string) => ({ 'aria-label': t, title: t }), leave = () => (fresh ? setAsk('back') : onBack());
   const railSign = (t: string, icon: ReactNode, run: () => void, on = false, tone = '') => <button key={t} type="button" {...tell(t)} aria-pressed={on} onClick={run} className={cx('grid h-10 w-10 place-items-center rounded-lg hover:bg-line/70', on ? 'bg-line/70 text-ink' : 'text-ink-muted', tone)}>{icon}</button>;
   const tick = (label: string, on: boolean, run: () => void) => <button key={label} type="button" onClick={run} className="flex h-9 w-full items-center justify-between gap-3 rounded-md px-2.5 text-left text-sm text-ink-strong hover:bg-surface-sunken"><span className="truncate">{label}</span>{on && <Check size={15} className="shrink-0 text-brand" />}</button>;
   const grid = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="34.640" height="20"><path d="M0 10 17.320 0 34.640 10 17.320 20Z" fill="none" stroke="#e9ebef" stroke-width=".7"/></svg>')}")`;

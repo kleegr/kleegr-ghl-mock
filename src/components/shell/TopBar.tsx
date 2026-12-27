@@ -9,6 +9,7 @@ import { cx, initials, relativeTime } from '@/utils';
 import { findPlace, isInBar, type NavPage } from './nav';
 import { SearchWindow } from './SearchWindow';
 import { useGo } from './useGo';
+import { useAskAi } from './askAi';
 import { useMenu } from './useMenu';
 import { useShell } from './useShell';
 
@@ -125,10 +126,7 @@ export function TopBar() {
   }, [setSearchOpen]);
 
   // The assistant's card listens for this. Without the assistant: the Ask AI page.
-  const askAi = () => {
-    if (document.getElementById('kl-ai')) window.dispatchEvent(new Event('ask-ai'));
-    else navigate('/ask-ai');
-  };
+  const askAi = useAskAi();
 
   const card = 'animate-in absolute right-0 top-full z-50 mt-1.5 rounded-xl border border-line bg-surface shadow-pop';
   const row = 'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken';
