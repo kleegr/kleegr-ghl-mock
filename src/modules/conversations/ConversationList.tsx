@@ -28,12 +28,13 @@ const groupAs = (t: Conversation): Contact => ({ id: t.contactId, firstName: t.g
 export function useRows(): Row[] {
   const talks = useStore((s) => s.conversations);
   const contacts = useStore((s) => s.contacts);
-  const messages = useStore((s) => s.messages), closed = useStore(mailClosed);      // looked at as somebody who may not see his mail
+  const messages = useStore((s) => s.messages), closed = useStore(mailClosed), groups = useStore((s) => s.prefs.find((p) => p.id === 'whatsapp.groups')?.value !== false);      // looked at as somebody who may not see his mail
   return useMemo(() => {
     const by = new Map<ID, Message[]>();
     messages.forEach((m) => { if (closed && m.channel === 'email') return; const l = by.get(m.conversationId); if (l) l.push(m); else by.set(m.conversationId, [m]); });
     const people = new Map(contacts.map((c) => [c.id, c]));
     return talks.flatMap((talk) => {
+      if (talk.group && !groups) return []; // Settings > WhatsApp: the groups stay on the phone
       const contact = people.get(talk.contactId) ?? (talk.group ? groupAs(talk) : undefined);
       if (!contact) return [];
       const l = (by.get(talk.id) ?? []).filter((m) => !m.draft).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
@@ -43,7 +44,7 @@ export function useRows(): Row[] {
       const said = l.filter((m) => !m.event);
       return [{ talk, contact, last: l[l.length - 1], said: said[said.length - 1], out: [...said].reverse().find((m) => m.direction === 'outbound'), fresh: talk.unread ? Math.max(1, fresh) : 0 }];
     });
-  }, [talks, contacts, messages, closed]);
+  }, [talks, contacts, messages, closed, groups]);
 }
 
 export function ConversationList({ rows: all, chosen, onChoose, onNew, onFilter, onView, find, onFind, tab, onTab, className }: {

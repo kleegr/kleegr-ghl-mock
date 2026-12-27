@@ -1,4 +1,5 @@
 /** Reviews: answered, asked for, read, one, some or all of them; the listings and the clips of customers. */
+import { wall } from './wall.commands';
 import { str, Big } from '@/assistant/rows';
 import { area } from '@/assistant/areas';
 import type { Args, Command, Ctx } from '@/assistant/types';
@@ -30,6 +31,7 @@ function people(c: Ctx, w: string): Contact[] {
 
 area<Review>('review', { kind: (s, all) => kind(s, !all), keep: true, alone: true, not: /^ask$/, screen: '/reputation?tab=reviews', done: (x) => x.replied, fact: (x) => `${x.rating} star${x.rating === 1 ? '' : 's'}, ${x.replied ? `"${x.replyText ?? 'Thank you!'}"` : 'no answer yet'}` });
 export const commands: Command[] = [
+  ...wall,
   { name: 'review.answer', does: 'puts an answer under one, some or all reviews, only when he says to answer ("I want to hear it first" is a rule: automation.write). For one: write it yourself, short, warm and calm. For many: leave the words out and each gets its own', needs: { 'which?': 'who wrote it, "the bad ones", "five stars", "all" = everyone without an answer. None means the worst one without an answer', 'words?': 'the answer' }, screen: '/reputation?tab=reviews',
     async run(a, c) { const hit = those(c, a), free = hit.filter((r) => !r.replied), l = free.length ? free : hit; if (!l.length) throw new Problem('Every review has an answer.'); await each(l, (r, i) => c.store().answerReview(r.id, str(a.words) || r.suggested || thanks(r, c.store().account, i % 3))); const r = c.store().reviews.find((x) => x.id === l[0].id)!; return { did: l.length === 1 ? `answer to ${stars(r)}: "${r.replyText}"` : `${counted(l.length, R)} answered: ${names(l.map(stars))}. ${c.store().reviews.filter((x) => !x.replied).length || 'None'} without an answer`, point: { id: l[0].id, text: l[0].author } }; } },
   { name: 'review.unanswer', does: 'takes answers under reviews off again', needs: { which: 'who wrote it, or all' }, screen: '/reputation?tab=reviews', async run(a, c) { const l = those(c, a, false).filter((r) => r.replied); if (!l.length) throw new Problem('There\'s no answer under it.'); const ids = new Set(l.map((r) => r.id)); c.patch({ reviews: c.store().reviews.map((r) => (ids.has(r.id) ? { ...r, replied: false, replyText: undefined } : r)) }); return { did: `the answer is off again: ${names(l.map(stars))}` }; } },

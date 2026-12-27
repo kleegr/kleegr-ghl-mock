@@ -1,4 +1,5 @@
 /** The assistant's hands for people and what they may see. */
+import { asked } from './asked.commands';
 import { Problem, type Command, type Ctx } from '@/assistant/types';
 import { lastSaid } from '@/assistant/ask/head';
 import { alike, sameWords } from '@/parts/near';
@@ -42,6 +43,7 @@ export function areas(words: string): { ids: string[]; names: string[] } {
 }
 
 export const commands: Command[] = [
+  ...asked,
   { name: 'business.look', does: 'his own color and his name on everything his customers get: the bill, the paper to sign, the web page, the logo with his letters. "Our color is dark red", "it\'s Weiss Kitchens with a K"', needs: { 'color?': 'his color, in a word', 'name?': 'the business\'s name, spelled right', 'letters?': 'the one to three letters on his logo' },
     run(a, c) {
       const s = c.store(), color = str(a.color) ? colorOf(str(a.color)) : undefined, name = str(a.name).slice(0, 60), letters = str(a.letters).replace(/[^\p{L}\p{N}&]/gu, '').slice(0, 3).toUpperCase(); if (str(a.color) && !color) throw new Problem(`Which color is ${str(a.color)}?`); if (!color && !name && !letters) throw new Problem('What\'s your color?');

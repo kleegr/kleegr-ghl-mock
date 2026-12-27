@@ -1,4 +1,5 @@
 /** What the assistant can do with the AI pages. Each one does what the button there does, and says what stands in the store after it. */
+import { thingOf } from '@/data/thing';
 import { meant } from '@/assistant/one';
 import type { ChatAgent, Knowledge, OfficeAgent, SitePage, VoiceAgent } from '@/types';
 import { focus } from '@/assistant/hands/screen';
@@ -71,7 +72,7 @@ export const commands: Command[] = [
   { name: 'phone.answer', does: 'a customer calls and the AI picks up: the call plays line by line in writing, and what it books really stands on the calendar', needs: { 'who?': 'who calls, a name', 'about?': 'one of his services', 'words?': 'or what the caller says first, in the caller\'s words' }, screen: '/ai/voice',
     async run(a, c) {
       works(c); const v = voiceAgent(c, {}); if (!v.published) throw new Problem('The agent on the phone is off. Should I turn it on?', { name: 'agent.set', args: { which: 'phone', mode: 'auto-pilot' } });
-      const s = c.store(), hit = a.who ? look(str(a.who), s.contacts) : undefined, who = hit?.hit && hit.sure ? hit.hit : a.who ? c.make(str(a.who)) : undefined, said = str(a.words), service = servicesIn(low(a.about || said), s.products.filter((p) => p.kind === 'service'))[0], why: Why = said ? { words: said } : 'service';
+      const s = c.store(), hit = a.who ? look(str(a.who), s.contacts) : undefined, who = hit?.hit && hit.sure ? hit.hit : a.who ? c.make(str(a.who)) : undefined, said = str(a.words), own = s.products.filter((p) => p.kind === 'service'), service = servicesIn(low(a.about || said), own)[0] ?? (a.about || said ? undefined : thingOf({ products: own })), why: Why = said ? { words: said } : 'service';
       const r = new PhoneTalk(c.store, v.id, why, { who, serviceId: service?.id }).play().finish(); if (!r) throw new Problem('The caller hung up before saying anything.');
       await focus(c, 'call', r.callId, { text: r.summary }); return { did: `${r.summary} What it did: ${r.did.join(', ') || 'answered the question'}` };
     } },

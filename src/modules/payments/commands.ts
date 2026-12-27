@@ -1,4 +1,5 @@
 import { piecewise } from '@/acts/build/asked';
+import { cost } from './cost.commands';
 import { newAmount } from '@/tools/amount';
 import { meant } from '@/assistant/one';
 import type { Checkout, Contact, Coupon, Estimate, GiftCard, Invoice, Paper, Payment } from '@/types';
@@ -110,6 +111,7 @@ function payerOf(s: ReturnType<Ctx['store']>, w: string): { list: string; row: s
 }
 
 export const commands: Command[] = [
+  ...cost,
   { name: 'invoice.make', does: 'makes an invoice', needs: { who: 'name', 'what?': 'what for, his words, or a name from the price list', 'amount?': "when it's one thing", 'lines?': 'several things: "spring 280, remote 60"', 'due?': 'when to pay: "in 30 days", "Tuesday"', 'every?': 'week, month or year when it repeats by itself', 'send?': 'yes, when it should go out right away' }, screen: '/payments',
     async run(a, c) { const l = items(c, a), days = due(a.due), p = c.make(str(a.who)), v = c.store().addInvoice({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined, dueInDays: days, recurring: every(a.every) }); if (/^(y|true|sure|1)/i.test(str(a.send)) && !p.dnd) c.store().sendInvoice(v.id); await piecewise(c, () => focus(c, 'invoice', v.id, at(v.id))); return { did: `${line(c, v.id)}${c.store().invoices.find((x) => x.id === v.id)?.status !== 'draft' ? ', went out with a button to pay' : ''}`, point: 'payments.sheet' }; } },
   { name: 'invoice.change', does: 'changes the amount, the day, or puts something more on it', needs: { who: 'name', 'amount?': 'new amount, also "10% more"', 'what?': 'new words, or what comes on top', 'more?': 'yes, when it comes on top', 'off?': 'what to take off: 200, or 10%', 'due?': 'another day to pay' }, screen: '/payments',

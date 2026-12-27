@@ -1,0 +1,5 @@
+/** A key for somebody else's program (Private Integrations): what it's called, and what it may do. The same one for his finger and for an order. */
+export interface Own { id: string; name: string; about: string; may: string[]; at: string; end: string; key: string }
+export const MAY = ['View contacts', 'Edit contacts', 'View conversations', 'Send messages', 'View calendars', 'Edit calendars', 'View opportunities', 'Edit opportunities', 'View invoices', 'Edit invoices', 'View custom fields', 'View users'];
+const keyOf = (n: number) => Array.from({ length: 8 }, (_, i) => ((n * (i + 3) * 7919) % 65536).toString(16).padStart(4, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, '$1-$2-$3-$4-$5');
+export const newKey = (l: Own[], name: string, about: string, may: string[]): Own => { const key = keyOf(l.length + name.length + 11); return { id: `own_${Date.now()}`, name: name.trim(), about: about.trim(), may, at: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), end: key.slice(-4), key }; };

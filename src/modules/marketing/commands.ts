@@ -1,4 +1,5 @@
 /** What the AI can do in Marketing: posts, emails and texts to many, ads, ready words. */
+import { numbers } from './numbers.commands';
 import { left } from '@/store/mailing';
 import { seen } from './shown';
 import { lastSaid } from '@/assistant/ask/head';
@@ -59,6 +60,7 @@ const send = (type: 'email' | 'sms'): Command['run'] => async (a, c) => {
 };
 
 export const commands: Command[] = [
+  ...numbers,
   { name: 'post.write', does: 'makes a post, a Reel or a Story for Instagram, Facebook, Google, TikTok, YouTube and the rest, in front of him in the post window: the words write themselves, the picture or the film comes in, and it goes out. The first likes and comments come in while he looks. Write the words yourself, two or three warm sentences', needs: { about: 'what it\'s about, in a few words', 'words?': 'the post itself', 'kind?': 'post, reel or story', 'where?': 'instagram, facebook, linkedin, google, youtube, tiktok', 'when?': 'only when he names a day or an hour; without it it\'s out right away', 'picture?': 'what the picture or the film shows, only things, never people' }, screen: '/marketing/email?tab=social',
     async run(a, c) {
       const s = c.store(), w = `${str(a.kind)} ${str(a.about)}`, kind = /\breels?\b|\bshorts?\b/i.test(w) ? 'reel' as const : /\bstor(?:y|ies)\b/i.test(w) ? 'story' as const : 'post' as const, named = goes(str(a.where) || (kind === 'post' ? '' : 'instagram')), film = kind === 'reel' || /\b(?:video|film|clip)\b/i.test(`${w} ${str(a.picture)}`) || named.some((x) => x === 'youtube' || x === 'tiktok'), to = film ? named.filter((x) => x !== 'google' || named.length === 1) : named;

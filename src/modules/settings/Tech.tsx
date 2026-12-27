@@ -9,9 +9,10 @@ import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { AREA } from '../office/kit';
 import { BOX, Card, Choose, CopyIt, Find, Grid, Head, Line, Sheet, Sign, Switch, Tabs } from './ui';
+import { MAY, newKey, type Own } from './keys';
 import { usePref } from './usePref';
 
-const say = (title: string, description?: string) => useStore.getState().pushToast({ title, description, variant: 'success' }), today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const say = (title: string, description?: string) => useStore.getState().pushToast({ title, description, variant: 'success' });
 /** A list in one small setting, so it's kept and taken back like every other one. */
 function useSaved<T>(id: string, usual: T[]): [T[], (l: T[]) => void] { const [text, set] = usePref(id, JSON.stringify(usual)); let l = usual; try { l = JSON.parse(text) as T[]; } catch { /* the usual ones */ } return [l, (x) => set(JSON.stringify(x))]; }
 
@@ -32,12 +33,9 @@ export function Billing() {
 }
 
 /* ---------- Private Integrations ---------- */
-interface Own { id: string; name: string; about: string; may: string[]; at: string; end: string; key: string }
-const MAY = ['View contacts', 'Edit contacts', 'View conversations', 'Send messages', 'View calendars', 'Edit calendars', 'View opportunities', 'Edit opportunities', 'View invoices', 'Edit invoices', 'View custom fields', 'View users'];
-const keyOf = (n: number) => Array.from({ length: 8 }, (_, i) => ((n * (i + 3) * 7919) % 65536).toString(16).padStart(4, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, '$1-$2-$3-$4-$5');
 export function PrivateIntegrations() {
   usePagePath('Private Integrations'); const [l, set] = useSaved<Own>('private.list', []), [form, setForm] = useState<{ step: 1 | 2; name: string; about: string; may: string[] } | null>(null), [seen, setSeen] = useState<Own | null>(null), [show, setShow] = useState(false), [more, setMore] = useState(false);
-  const make = () => { if (!form) return; const x: Own = { id: `own_${Date.now()}`, name: form.name.trim(), about: form.about.trim(), may: form.may, at: today(), end: keyOf(l.length + form.name.length + 11).slice(-4), key: keyOf(l.length + form.name.length + 11) }; set([x, ...l]); setForm(null); setShow(true); setSeen(x); };
+  const make = () => { if (!form) return; const x = newKey(l, form.name, form.about, form.may); set([x, ...l]); setForm(null); setShow(true); setSeen(x); };
   const buttons = <span className="flex flex-wrap items-center justify-center gap-2.5"><Button variant="secondary" onClick={() => setMore(true)}>Learn More</Button><Button data-tour="private.new" onClick={() => setForm({ step: 1, name: '', about: '', may: [] })}>Create new integration</Button></span>;
   return (
     <Sheet>
