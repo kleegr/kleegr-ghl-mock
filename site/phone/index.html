@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- the demo travels while the page still asks whether this phone is let in: about a second less to wait --><link rel="preload" href="n/app.js" as="script"><link rel="preload" href="n/app.css" as="style"><title>Kleegr touchscreen</title>
+<title>Kleegr touchscreen</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1c1a24">
 <style>
@@ -60,26 +60,26 @@ const box = { get(k) { try { return localStorage.getItem('kl.phone.' + k); } cat
 
 let on = false, quiet = 0;
 /* ── one design at a time: only one of them may hold the microphone and the line ── */
-// Since Dec 26, 9:32 PM only the character (5; Chaim: "The character should be the main thing, nothing else"), so no buttons either; klIdeas='2' shows version 2, klIdeas='1234' in here brings all four back. Four ideas for the space under the desktop, all in one build (Chaim, Dec 25, 3:37 PM: "Let me test all four options"). A press starts that one fresh. Only on this page, never on the show's screen
-const IDEAS = [...(window.klIdeas || '5')]; for (const x of ['1', '2', '3', '4']) $('to' + x).hidden = !IDEAS.includes(x); $('to1').parentElement.hidden = IDEAS.length < 2;
+// Four ideas for the space under the desktop, all in one build (Chaim, Dec 25, 3:37 PM: "Let me test all four options"). A press starts that one fresh. Only on this page, never on the show's screen
+const IDEAS = ['1', '2', '3', '4'].filter((x) => (window.klIdeas || '1234').includes(x)); for (const x of ['1', '2', '3', '4']) $('to' + x).hidden = !IDEAS.includes(x); $('to1').parentElement.hidden = IDEAS.length < 2;
 let design = IDEAS.includes(box.get('idea')) ? box.get('idea') : IDEAS[0], frame = null;
 function show(d) {
-  design = d; box.set('idea', d); for (const x of IDEAS) $('to' + x)?.setAttribute('aria-pressed', d === x); mic(null); card();
+  design = d; box.set('idea', d); for (const x of IDEAS) $('to' + x).setAttribute('aria-pressed', d === x); mic(null); card();
   // the old one closes its line first, else nobody hears that the talk is over
   const old = frame; if (old) { old.style.visibility = 'hidden'; const gone = () => { removeEventListener('message', left); clearTimeout(late); old.remove(); }, left = (e) => { if (e.source === old.contentWindow && e.data?.k === 'left') gone(); }, late = setTimeout(gone, 2500); addEventListener('message', left); send({ k: 'bye' }); }
-  frame = document.createElement('iframe'); frame.allow = 'microphone; camera; autoplay; screen-wake-lock'; frame.title = 'Idea ' + d; frame.src = 'n/index.html?idea=' + d + '#visit'; $('pic').append(frame);
+  frame = document.createElement('iframe'); frame.allow = 'microphone; autoplay; screen-wake-lock'; frame.title = 'Idea ' + d; frame.src = 'n/index.html?idea=' + d + '#visit'; $('pic').append(frame);
 }
 const send = (m) => frame?.contentWindow?.postMessage({ kleegr: 1, ...m }, location.origin);
-for (const x of IDEAS) if ($('to' + x)) $('to' + x).onclick = () => show(x); // the same one again: it starts anew too
+for (const x of IDEAS) $('to' + x).onclick = () => show(x); // the same one again: it starts anew too
 
 /* ── is there a newer page? Whoever comes back to an old one gets the new one by itself, only never in the middle of a talk. And one sees it: the hour below, and a line on top the first time ── */
-const MADE = 'Dec 27, 12:43 AM';      // make.sh writes the hour in here and into made.json
+const MADE = 'Dec 25, 5:33 PM';      // make.sh writes the hour in here and into made.json
 const tellIt = (t, ms) => { $('tell').textContent = t; $('tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('tell').hidden = true; }, ms); };
 async function newer() {
   if (on || document.visibilityState !== 'visible') return; const r = await fetch('made.json?' + Date.now(), { cache: 'no-store' }).then((x) => ((x.headers.get('content-type') || '').includes('json') ? x.json() : null), () => null);
   if (!r?.made || r.made === MADE || on || box.get('tried') === r.made) return; box.set('tried', r.made); location.reload();
 }
-$('made').textContent = `This page: ${MADE}.`; if (small()) $('kept').firstChild.textContent = 'Words and presses are kept as text. '; if (small()) $('made').textContent = MADE; /* one line, so the demo gets the room */ document.addEventListener('visibilitychange', () => void newer()); addEventListener('pageshow', (e) => { if (e.persisted) void newer(); }); setInterval(() => void newer(), 60_000);
+$('made').textContent = `This page: ${MADE}.`; if (small()) $('kept').firstChild.textContent = 'Words and presses are kept as text. '; if (small()) $('made').textContent = MADE; // one line, so the demo gets the room document.addEventListener('visibilitychange', () => void newer()); addEventListener('pageshow', (e) => { if (e.persisted) void newer(); }); setInterval(() => void newer(), 60_000);
 
 /* ── how big it stands there ── */
 let z = 1, x = 0, y = 0, k0 = 1, sw = 0, sh = 0, from = null;
@@ -93,16 +93,16 @@ $('less').onclick = () => near(z / 1.5 < 1.3 ? 1 : z / 1.5);
 
 /* ── one card for what stands in the way, in big words ── */
 let doing = null;
-function card(head, steps, text, button, go) { const c = $('card'); c.hidden = !head; doing = go; if (!head) return; c.children[0].textContent = head; c.children[1].hidden = !steps?.length; c.children[1].replaceChildren(...(steps || []).map((s) => { const li = document.createElement('li'); li.textContent = s; return li; })); c.children[2].hidden = !text; c.children[2].textContent = text || ''; c.children[3].textContent = button; $('without').hidden = !/ask\b|Turn on|letIn/.test(String(go?.name || '')); $('without').textContent = /letIn/.test(String(go?.name || '')) ? 'Look without talking' : 'Go on by touch'; }
-$('card').children[3].onclick = () => void doing?.(); $('without').onclick = () => { card(); if (!frame) { dumb = true; show(design); } };
+function card(head, steps, text, button, go) { const c = $('card'); c.hidden = !head; doing = go; if (!head) return; c.children[0].textContent = head; c.children[1].hidden = !steps?.length; c.children[1].replaceChildren(...(steps || []).map((s) => { const li = document.createElement('li'); li.textContent = s; return li; })); c.children[2].hidden = !text; c.children[2].textContent = text || ''; c.children[3].textContent = button; $('without').hidden = !/ask\b|Turn on/.test(String(go?.name || '')); }
+$('card').children[3].onclick = () => void doing?.(); $('without').onclick = () => card();
 
 /* ── a note for us, written (or spoken into the phone's own keyboard). Said out loud works too: "note, this is too small" (inside.js) ── */
 $('note').onclick = () => { $('write').hidden = !$('write').hidden; if (!$('write').hidden) $('words').focus(); }; $('no').onclick = () => { $('write').hidden = true; };
 $('write').onsubmit = (e) => { e.preventDefault(); const t = $('words').value.trim(); if (t) send({ k: 'note', text: t }); $('words').value = ''; $('words').blur(); $('write').hidden = true; };
 
 /* ── the microphone ── */
-let none = false, dumb = false;
-function mic(v) { if (dumb) { $('ear').firstElementChild.textContent = 'No voice here yet'; $('ear').lastElementChild.hidden = true; return; } if (v) none = false; $('ear').lastElementChild.hidden = none; $('ear').firstElementChild.textContent = v ? (v.talks ? 'I hear you' : 'Listening') : none ? 'No mic, just touch' : 'Mic off'; $('ear').lastElementChild.style.setProperty('--v', v ? Math.min(1, Math.max(0, (v.level + 62) / 42)).toFixed(2) : 0); }
+let none = false;
+function mic(v) { if (v) none = false; $('ear').lastElementChild.hidden = none; $('ear').firstElementChild.textContent = v ? (v.talks ? 'I hear you' : 'Listening') : none ? 'No mic, just touch' : 'Mic off'; $('ear').lastElementChild.style.setProperty('--v', v ? Math.min(1, Math.max(0, (v.level + 62) / 42)).toFixed(2) : 0); }
 /** Asked once more, with his own finger on the button. */
 async function ask() {
   try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); card('It can hear you now.', [], 'Press the ball and talk.', 'Good', () => card()); return true; } catch (e) { await closed(e.name, e.message, true); return false; }
@@ -138,23 +138,15 @@ document.addEventListener('visibilitychange', () => { if (on && document.visibil
 
 /* ── is this phone let in? Once is enough. It only works while we let devices in, and only behind the team's sign-in ── */
 const call = (what) => fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what }) }).then((r) => ((r.headers.get('content-type') || '').includes('json') ? r.json() : { ok: false, why: 'net' }), () => ({ ok: false, why: 'net' }));
-/** What he holds in his hand, in one word. */
-const IT = small() ? 'phone' : phone ? (Math.min(screen.width, screen.height) >= 540 ? 'tablet' : 'phone') : 'computer', APP = /; wv\)/.test(navigator.userAgent) || !navigator.mediaDevices?.getUserMedia; // a page opened inside another app, in that app's own small window: it has no microphone, and what's let in there isn't let in in Chrome
-/** One line for our own record, also from a device that isn't let in: on Dec 26 he stood in front of a silent tablet, and nobody could see it (server/api/watch.js). */
-let told = ''; const tellUs = (how) => { if (told === how) return; told = how; void fetch('/api/watch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ door: how, it: IT, size: `${innerWidth}x${innerHeight}` }) }).catch(() => undefined); };
-/** One word for the button, so it's always clear: no voice, and why. Never a silent page. */
 async function letIn() {
-  if (APP) { tellUs('app'); card('Open this in Chrome to talk.', ['Press the three dots on top.', 'Press "Open in Chrome".'], 'This small window has no microphone.', 'Try again', letIn); return; }
-  // only a tablet asks to be let in, and only while the door is open (ENROLL): no other device gets in by just looking
-  let r = await call('look'); if (!r.ok && r.why === 'device' && (IT === 'tablet' || window.klLetIn)) { r = await call('device'); if (r.ok) tellUs('let in'); }
-  if (r.ok) { dumb = false; try { localStorage.setItem('kl.ours', '1'); } catch { /* only for now */ } card(); show(design); return; }
-  tellUs(r.why || 'no');
+  let r = await call('look'); if (!r.ok && r.why === 'device') r = await call('device');
+  if (r.ok) { try { localStorage.setItem('kl.ours', '1'); } catch { /* only for now */ } card(); show(design); return; }
   if (r.why === 'net') card('No connection.', [], 'Check the internet, then press the button.', 'Try again', letIn);
   else if (r.why === 'off') card('The voice is switched off right now.', [], 'Write to Claude in the chat, it turns it on.', 'Try again', letIn);
-  else card(`No voice on this ${IT} yet.`, [], `It has to be let in once. Write "let my ${IT} in" to Claude in the chat, then press the button.`, 'Try again', letIn);
+  else card('One moment, this phone isn\'t let in yet.', [], 'Write "I\'m on it" to Claude in the chat. Then press the button.', 'Try again', letIn);
 }
 if (box.get('made') !== MADE) { if (box.get('made')) tellIt('New version.', 5000); box.set('made', MADE); }
-size(); if (phone && IT === 'tablet' && innerWidth > innerHeight) tellIt('Hold it upright, then it\u2019s big.', 6000); void letIn();
+size(); void letIn();
 }
 </script>
 </body>
