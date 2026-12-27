@@ -29,8 +29,9 @@ const waiting = (): Visit[] => { try { const l = JSON.parse(localStorage.getItem
 const keep = (l: Visit[]) => { while (l.length > 80 || (l.length > 1 && JSON.stringify(l).length > 1.5e6)) l.shift(); try { if (l.length) localStorage.setItem(WAITS, JSON.stringify(l)); else localStorage.removeItem(WAITS); } catch { /* full */ } };
 let sends: Promise<void> | null = null;
 function send(leaving = false): Promise<void> { return (sends ??= (async () => { for (const v of waiting()) { if (!(await ask({ do: 'visit', visit: v }, leaving))) break; keep(waiting().filter((x) => x.id !== v.id)); } })().finally(() => { sends = null; })); }
+/** Whoever else has to do something when somebody left hangs in here (END: the email about him to our team, src/modules/after). "Don't save" and a child never come this far. */ export const gone = new Set<(v: Visit) => void>();
 let better: ReturnType<typeof setTimeout> | undefined;
-function over(v: Visit): void { keep([...waiting().filter((x) => x.id !== v.id), v]); void send(v.end === 'closed'); /* a few seconds later the server has read it whole, and knows better what he meant */ clearTimeout(better); better = setTimeout(() => void ask({ do: 'learned' }), 20_000); }
+function over(v: Visit): void { gone.forEach((f) => { try { f(v); } catch (e) { console.warn('gone', e); } }); keep([...waiting().filter((x) => x.id !== v.id), v]); void send(v.end === 'closed'); /* a few seconds later the server has read it whole, and knows better what he meant */ clearTimeout(better); better = setTimeout(() => void ask({ do: 'learned' }), 20_000); }
 
 /** For the one who stands here: by his business as soon as it's known, before that by everybody. */
 let of = ''; const trade = () => { const s = useVisitor.getState(); return s.profile?.trade || s.notes.trade; };

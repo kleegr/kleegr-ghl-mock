@@ -1,0 +1,71 @@
+/**
+ * AFTER HE'S GONE (Chaim, Dec 27, 3:29 PM: "After the show we should get an email ... His conversation should also get attached to the email to us ... after the show we can go through each individual and see how it went." 3:30 PM: "We will send it to him. It's nothing with you.").
+ * One email for each visitor who really talked, to our own team and never to him: who he is, his talk, his pictures, and the link to his own demonstration.
+ *   what he told and the talk itself comes from the LEARNER (agents/learn), his Kleegr as he left it from mine/look.ts, the pictures from the camera (src/see) over these three:
+ *     After.picture(blob, 'talk' | 'smile' | 'badge')   JPEG, longest side 1000 at most. As often as there's a better one: the newest four of him stay, and the newest two of his badge
+ *     After.badge({ name, company, words })             what stands on his badge, only what's really there
+ *     After.face(blob)                                  one square picture of him, about 200 x 200: it stands on top of his own demonstration
+ * Pictures come only after his yes, that's the camera's side. All of it stays in this page's memory until he's gone. "Don't save", or a child: thrown away in the same second, and nothing goes out.
+ * It goes to our own server (POST /api/after), and only when that one says it's on. Without internet it waits on this device, three days at most.
+ */
+import { useAlone } from '@/frame/alone';
+import { useStore } from '@/store/useStore';
+import { seal } from '../mine/keep';
+import { holds, pack, type Held } from '../mine/look';
+import { gone, type Visit } from '@/agents/learn';
+
+export type Kind = 'talk' | 'smile' | 'badge';
+export interface Badge { name?: string; company?: string; words?: string }
+interface Pic { kind: Kind; at: number; data: string }
+/** What goes to the server, once for each visitor. */
+export interface Parcel { id: string; at: number; visit: Visit; /** His demonstration, scrambled (mine/keep.ts). `code` opens it: it stands only in the link in the email. */ demo?: { id: string; data: string; code: string }; pics: { kind: Kind; data: string }[]; badge?: Badge }
+
+let pics: Pic[] = [], badge: Badge | undefined, face: string | undefined, held: Held | undefined;
+const no = () => !!(globalThis as { klNoKeep?: boolean }).klNoKeep, text = (x: unknown, n: number) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, n) : ''), MOST = 700_000;
+const read = async (b: Blob): Promise<string> => { const a = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
+/** Whose picture is it? One that comes too late, when he's gone already, belongs to nobody. */ let who = 0;
+const drop = () => { who++; pics = []; badge = undefined; face = undefined; held = undefined; };
+
+export const After = {
+  async picture(b: Blob, kind: Kind): Promise<void> { const mine = who; if (no() || !b || b.size > MOST || !/^image\/jpeg$/.test(b.type)) return; const data = await read(b); if (mine !== who || no()) return; pics.push({ kind, at: Date.now(), data }); const badges = pics.filter((p) => p.kind === 'badge').slice(-2), him = pics.filter((p) => p.kind !== 'badge').slice(-4); pics = [...him, ...badges]; },
+  badge(b: Badge): void { if (no() || !b) return; const l = { name: text(b.name, 60), company: text(b.company, 80), words: text(b.words, 240) }; if (l.name || l.company || l.words) badge = l; },
+  async face(b: Blob): Promise<void> { const mine = who; if (no() || !b || b.size > 60_000 || !/^image\/jpeg$/.test(b.type)) return; const data = `data:image/jpeg;base64,${await read(b)}`; if (mine === who && !no()) face = data; },
+  /** What lies here right now, for a look. */ now: () => ({ pics: pics.map((p) => p.kind), badge, face: !!face, his: held?.s.account.name ?? '' }),
+};
+
+// ── the shelf: what couldn't go out yet waits on this device ──
+const SHELF = 'kl-after', box = (): Promise<IDBDatabase | null> => new Promise((ok) => { try { const r = indexedDB.open(SHELF, 1); r.onupgradeneeded = () => r.result.createObjectStore('out', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch { ok(null); } });
+let db: Promise<IDBDatabase | null> | undefined; const near = new Map<string, Parcel>();
+const shelf = async <T,>(f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> => { const d = await (db ??= box()); if (!d) return undefined; return new Promise((ok) => { try { const r = f(d.transaction('out', 'readwrite').objectStore('out')); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); } catch { ok(undefined); } }); };
+const lay = async (p: Parcel) => { near.set(p.id, p); await shelf((s) => s.put(p)); }, off = async (id: string) => { near.delete(id); await shelf((s) => s.delete(id)); };
+const waiting = async (): Promise<Parcel[]> => { const l = (await shelf<Parcel[]>((s) => s.getAll())) ?? []; for (const p of l) if (!near.has(p.id)) near.set(p.id, p); return [...near.values()].sort((a, b) => a.at - b.at); };
+
+type Answer = 'ok' | 'off' | 'net';
+/** Our own tries, as on the closing page: the server marks them TRY. */ const tries = () => { try { return !!localStorage.getItem('kl.try'); } catch { return false; } };
+let door = async (o: Record<string, unknown>): Promise<Answer> => {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 45_000);
+  try { const r = await fetch('/api/after', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tries() ? { ...o, try: 1 } : o), signal: stop.signal }); if (!(r.headers.get('content-type') ?? '').includes('json')) return r.status < 500 ? 'off' : 'net'; const j = (await r.json()) as { ok?: boolean; why?: string }; return j.ok ? 'ok' : j.why === 'off' ? 'off' : 'net'; } catch { return 'net'; } finally { clearTimeout(t); }
+};
+/** For trying it without a server. */ export const doorWith = (f: typeof door) => { door = f; };
+let going: Promise<void> | null = null;
+const sends = (): Promise<void> => (going ??= (async () => { for (const p of await waiting()) { if (Date.now() - p.at > 3 * 864e5) { await off(p.id); continue; } const a = await door({ do: 'gone', ...p }); if (a === 'net') break; await off(p.id); } })().finally(() => { going = null; }));
+
+/** Did he really talk? A tap in passing, or "hello" and gone, is no email. */
+export const talked = (v: Visit): boolean => { const he = v.talk.filter((x) => x.who === 'he'); return he.length > 2 || (he.length > 0 && !!(v.does || v.trade || v.name)) || /^(?:sent|booked|called|home)$/.test(v.gave.how); };
+/** His own number and address, wherever he said or typed them: they stay out of his demonstration. */
+const his = (v: Visit): string[] => [...new Set([v.gave.phone, v.gave.email, ...v.talk.filter((x) => x.who === 'he').flatMap((x) => [...(x.text.match(/(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}\b/g) ?? []), ...(x.text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? [])])].filter((x): x is string => !!x))];
+async function left(v: Visit): Promise<void> {
+  const mine = { pics, badge, face, held }; drop(); if (!talked(v)) return; let demo: Parcel['demo'];
+  try { const l = mine.held && pack(his(v), mine.held); if (l) demo = await seal(mine.face ? { ...l, face: mine.face } : l); } catch (e) { console.warn('after', e); }
+  await lay({ id: v.id, at: Date.now(), visit: v, ...(demo ? { demo } : {}), pics: mine.pics.map(({ kind, data }) => ({ kind, data })), ...(mine.badge ? { badge: mine.badge } : {}) }); await sends();
+}
+/** Runs as long as the page is there. */
+export function start(): () => void {
+  const there = () => { const m = useAlone.getState().mode; return m !== 'empty' && m !== 'plays'; }, f = (v: Visit) => { void left(v); }; gone.add(f);
+  // his Kleegr is wiped in the same moment he counts as gone: so what stood there a second ago is held all the time. A business has to stand there, the one everybody finds isn't his
+  const look = () => { if (no()) { if (pics.length || badge || face || held) drop(); return; } const s = useStore.getState(); if (there() && s.plan.kit && s.account.name) held = holds(); }, t = setInterval(look, 1000), u = setInterval(() => void sends(), 120_000), on = () => void sends(); addEventListener('online', on);
+  // nobody talked, but somebody was photographed: that goes with him too
+  const x = useAlone.subscribe((s, o) => { const is = (m: string) => m !== 'empty' && m !== 'plays'; if (is(o.mode) && !is(s.mode)) queueMicrotask(drop); }); void sends();
+  return () => { gone.delete(f); clearInterval(t); clearInterval(u); removeEventListener('online', on); x(); };
+}
+if (typeof window !== 'undefined') Object.assign(window, { klAfter: After });

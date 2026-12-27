@@ -4,10 +4,12 @@ import { AppShell } from '@/components/shell/AppShell';
 import { Close, CloseDoor } from '@/modules/close/Close';
 import { Assistant } from '@/assistant/Assistant';
 import { OpenMine } from '@/modules/mine/Mine';
+import { atHome } from '@/modules/mine';
 import { People } from '@/people';
 import { ShowLayer } from '@/show/Show';
 import { Row } from '@/templates/Row';
 import { Frame } from '@/frame/Frame';
+import { noFrame } from '@/frame/parts';
 import { PAGES } from '@/pages';
 import { Booth, Door } from '@/booth';
 import { Safe, SafePage } from '@/utils/Safe';
@@ -22,6 +24,9 @@ const start = () => {
   return import.meta.env.VITE_PAGE && first ? { initialEntries: [first] } : {};
 };
 
+/** There all of the glass is Kleegr, on a phone too: the tall screen's three parts are for the booth. */
+if (atHome()) noFrame(true);
+
 /** Another visitor, or another business: every page starts fresh, with no half written word, no open window and no filter of the one before. */
 function Anew() { const who = useStore((s) => s.visitor); return <AppShell key={who} />; }
 
@@ -35,7 +40,7 @@ export default function App() {
       <Routes>
         {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
         <Route path="/free-demo" element={<Safe name="free demo"><Close /></Safe>} />
-        {/* The link in his text: his own version. */}
+        {/* His link: his own demonstration, as he left it. */}
         <Route path="/my" element={<Safe name="his own Kleegr"><OpenMine /></Safe>} />
         <Route element={<Safe name="screen" giveUp={() => useStore.getState().resetDemo()}><Anew /></Safe>}>
         <Route element={<SafePage />}>
@@ -45,12 +50,15 @@ export default function App() {
       </Routes>
       {import.meta.env.VITE_PAGE && <Reach />}
       <div id="kl-people"><Safe small name="people"><People /></Safe></div>
+      {/* at home, on his own phone, nobody talks and nothing plays: only his Kleegr */}
+      {!atHome() && <>
       <Safe small name="free demo door"><CloseDoor /></Safe>
       <Safe small name="templates"><Row /></Safe>
       <Safe small name="frame"><Frame /></Safe>
       <Safe small name="assistant"><Assistant /></Safe>
       <Safe small name="the show"><ShowLayer /></Safe>
       <Safe small name="booth"><Booth /></Safe>
+      </>}
     </Router>
     </Door>
   );

@@ -44,7 +44,7 @@ const isTall = () => innerWidth >= 600 && innerHeight > innerWidth * 1.3;
 export function Row() {
   const go = useNavigate(); useEffect(() => { way = go; }, [go]);
   const { pathname } = useLocation(), low = useFrame((s) => s.on), now = useStore((s) => s.plan.kit), visitor = useStore((s) => s.visitor), [tall, setTall] = useState(isTall), [two, setTwo] = useState<{ key: string; x: number }>(), [ai, setAi] = useState(false), run = useRef<HTMLDivElement>(null), touched = useRef(-1e9);
-  const list = templates(), home = useHome((s) => !!s.version), off = home || (pathname === '/free-demo' && !low) || pathname === PATH,      // at home it's his own business, not a choice of sixteen
+  const list = templates(), home = useHome((s) => !!s.look), off = home || (pathname === '/free-demo' && !low) || pathname === PATH,      // at home it's his own business, not a choice of sixteen
     on = list.find((t) => t.key === now || t.also?.some((a) => a.key === now))?.key;
   useLayoutEffect(() => {
     if (!document.getElementById('kl-row-css')) { const s = document.createElement('style'); s.id = 'kl-row-css'; s.textContent = CSS; document.head.append(s); }

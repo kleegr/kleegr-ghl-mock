@@ -10,6 +10,7 @@ import { him } from '@/assistant/him';
 import { taps } from '@/low/light/taps';
 import { wire } from '@/director/wire';
 import { parts, runs } from '@/agents/visit';
+import { start as after } from '@/modules/after';
 import { layout } from '@/frame/parts';
 import { Safe } from '@/utils/Safe';
 import { Own } from './Own';
@@ -36,6 +37,6 @@ if (typeof window !== 'undefined') Object.assign(window, { klVersions: versions 
 
 export function Versions() {
   const v = useVersion((s) => s.v), p = usePage(), Back = v.Back; useBall(null);
-  useEffect(() => { put(useVersion.getState().v); const off = [ONE ? () => undefined : taps(p.note) /* nobody tells him what he presses */, ONE ? runs() : wire()]; return () => { off.forEach((f) => f()); document.documentElement.classList.remove('v1', 'v2', 'v3'); layout(undefined); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { put(useVersion.getState().v); const off = [ONE ? () => undefined : taps(p.note) /* nobody tells him what he presses */, ONE ? runs() : wire(), after() /* the email to our team about whoever just left */]; return () => { off.forEach((f) => f()); document.documentElement.classList.remove('v1', 'v2', 'v3'); layout(undefined); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return <>{Back && <Safe name="room" small key={`b${v.id}`}><Back p={p} /></Safe>}<Safe name={`version ${v.id}`} small key={v.id}><v.Page p={p} /></Safe><Own v={v} p={p} /><Switch /></>;
 }

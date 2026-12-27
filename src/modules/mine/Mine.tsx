@@ -1,32 +1,29 @@
-/** What opens when somebody taps the link in his text: his own Kleegr. On a phone the first thing there is his name and his page. */
-import { REAL } from '@/data/real';
+/** What opens when somebody taps his link: his own demonstration, exactly as he left it at the show. His company's name on top, his picture beside it when he said yes to one, and under it all of it is his to touch. */
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Loader2, X } from 'lucide-react';
 import logo from '@/assets/kleegr-logo.svg';
-import { nowIndustry } from '@/store/industry';
+import { realNow } from '@/data/clock';
 import { useShell } from '@/components/shell/useShell';
 import { useStore } from '@/store/useStore';
-import { openVersion } from '@/store/version';
 import { Show } from '@/show/player';
 import { cx } from '@/utils';
 import { BIG, SMALL, valid } from '../close/offer';
 import { open, type Why } from './keep';
+import { put } from './look';
 import { useHome } from './index';
 
 /** The offer ends with the year, his Kleegr stays open longer: from January 1 on only the free demo stands there. */
-const offerOn = () => Date.now() < Date.parse('2027-01-01T00:00:00-05:00');
+const offerOn = () => realNow() /* the demo's own clock stands where he left it */ < Date.parse('2027-01-01T00:00:00-05:00');
 /** Word for word from close/offer.ts: big, very small under it, a little under that. */
 const Offer = ({ big, small }: { big: string; small: string }) => <><span className={cx('block font-bold leading-tight', big)}>{BIG}</span><span className={cx('mt-1 block leading-snug opacity-80', small)}>{SMALL}</span><span className={cx('mt-0.5 block leading-snug opacity-80', small)}>{valid()}</span></>;
 const SHOW = 'https://kleegr.com/show', BOOK = 'inline-flex items-center justify-center gap-2 rounded-xl bg-[#7a2ff0] font-semibold text-white active:bg-[#6420cf]';
-/** His own page when his trade has one, otherwise the first screen. */
-const first = () => (nowIndustry() && !REAL ? '/special' : '/');
 
 export function OpenMine() {
   const at = useLocation(), go = useNavigate(), [why, setWhy] = useState<Why>(), begun = useRef(false), set = useHome((s) => s.set);
   useEffect(() => {
     if (begun.current) return; begun.current = true;
-    void open(at.hash.replace(/^#/, '')).then((r) => { if (r.v && openVersion(r.v)) { set(r.v); Show.allow(false); useStore.setState({ sidebarCollapsed: true }); go(first(), { replace: true }); } else setWhy(r.why ?? 'gone'); }).catch(() => setWhy('gone'));
+    void open(at.hash.replace(/^#/, '')).then((r) => { if (r.v && put(r.v)) { set(r.v); Show.allow(false); go('/', { replace: true }); } else setWhy(r.why ?? 'gone'); }).catch(() => setWhy('gone'));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main data-tour="mine.open" className="grid h-screen place-items-center bg-[#f8f5fe] p-6 text-center text-[#1b1230]">
@@ -40,11 +37,12 @@ export function OpenMine() {
 
 /** On top, as long as he's at home: whose Kleegr it is, and the way to the free demo. "Start over" there means: his version again. */
 export function HomeBar() {
-  const version = useHome((s) => s.version), name = useStore((s) => s.account.name), visitor = useStore((s) => s.visitor), was = useRef(0);
-  useEffect(() => { if (!version) { was.current = 0; return; } if (!was.current) { was.current = visitor; return; } if (visitor !== was.current) { openVersion(version); was.current = useStore.getState().visitor; } }, [visitor, version]);
-  const shut = useHome((s) => s.shut), tiny = useShell((s) => s.tiny), on = offerOn(); if (!version) return null;
+  const look = useHome((s) => s.look), name = useStore((s) => s.account.name), visitor = useStore((s) => s.visitor), was = useRef<number>();
+  useEffect(() => { if (!look) { was.current = undefined; return; } if (was.current === undefined) { was.current = visitor; return; } if (visitor !== was.current) { put(look); was.current = useStore.getState().visitor; } }, [visitor, look]);
+  const shut = useHome((s) => s.shut), tiny = useShell((s) => s.tiny), on = offerOn(); if (!look) return null;
   return (
     <div data-tour="mine.bar" className="flex shrink-0 items-center gap-5 bg-[#7a2ff0] px-4 py-2 text-white">
+      {look.face && <img src={look.face} alt="" className="-my-0.5 -mr-2 h-9 w-9 shrink-0 rounded-full border-2 border-white/80 object-cover" />}
       <p className="min-w-0 flex-1 truncate text-sm"><b className="font-semibold">{name}</b><span className={cx(tiny && shut && 'hidden')}>, your own Kleegr{tiny || on ? '' : '. At your free demo you talk to it yourself.'}</span></p>
       {on && !tiny && <p data-tour="mine.offer" className="shrink-0 text-right"><Offer big="text-sm" small="text-[11px]" /></p>}
       {(!tiny || !on || shut) && <a href={SHOW} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-semibold text-[#6420cf]">{on && !tiny ? 'Book it' : 'Book your free demo'}<ArrowRight size={15} /></a>}
@@ -53,7 +51,7 @@ export function HomeBar() {
 }
 /** On a phone his name stands on top and the offer at the foot, where the thumb is. Closed, the button moves up beside his name. */
 export function HomeFoot() {
-  const version = useHome((s) => s.version), shut = useHome((s) => s.shut), close = useHome((s) => s.close), tiny = useShell((s) => s.tiny); if (!version || !tiny || shut || !offerOn()) return null;
+  const look = useHome((s) => s.look), shut = useHome((s) => s.shut), close = useHome((s) => s.close), tiny = useShell((s) => s.tiny); if (!look || !tiny || shut || !offerOn()) return null;
   return (
     <div data-tour="mine.foot" className="relative shrink-0 border-t border-line bg-[#f8f5fe] px-4 pb-4 pt-3 text-[#1b1230]">
       <button type="button" onClick={close} aria-label="Close" className="absolute right-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-full text-[#6a5f80]"><X size={18} /></button>
