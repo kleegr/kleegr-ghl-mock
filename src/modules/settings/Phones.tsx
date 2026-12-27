@@ -26,7 +26,7 @@ export function Phones() {
     <div className="min-h-full min-w-0 bg-surface px-[18px] pb-10">
       <div className="no-bar flex items-center gap-5 overflow-x-auto overflow-y-hidden border-b border-line pl-1">
         <h1 className="shrink-0 text-lg font-medium text-ink">Phone System</h1>
-        <div role="tablist" aria-label="Phone System" className="flex shrink-0 gap-6 xl:gap-[30px]">{TABS.map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('h-[58px] shrink-0 border-b-[3px] pt-1 text-sm font-medium', tab === id ? 'border-brand text-brand-link' : 'border-transparent text-ink-gray hover:text-ink')}>{name}</button>)}</div>
+        <div role="tablist" aria-label="Phone System" className="flex shrink-0 gap-3.5 xl:gap-[30px]">{TABS.map(([id, name]) => <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('h-[58px] shrink-0 border-b-[3px] pt-1 text-13 font-medium xl:text-sm', tab === id ? 'border-brand text-brand-link' : 'border-transparent text-ink-gray hover:text-ink')}>{name}</button>)}</div>
       </div>
       <div className="mt-[18px]">{tab === 'numbers' ? <Numbers /> : tab === 'trust' ? <Trust /> : ['messaging', 'voice', 'more'].includes(tab) ? <div className="max-w-[1100px] space-y-4">{tab === 'messaging' ? <Messaging /> : tab === 'voice' ? <Voice /> : <More />}</div> : tab === 'rich' ? <Quiet title="Not registered yet" line="Texts that come with your name and logo on top, and buttons to press. The phone companies look at the business first." /> : <Quiet title="No bundle needed" line="Numbers in the United States work without one. For a number in another country, the papers go in here." />}</div>
     </div>
