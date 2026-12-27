@@ -84,7 +84,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   const way = (on: boolean) => cx('flex h-9 w-full items-center gap-2.5 px-3 text-left text-sm font-medium', on ? 'bg-[#eff6ff] text-[#194185]' : 'text-ink-strong hover:bg-surface-sunken');
   const channelMenu = menu === 'channel' && (
     <div data-pop role="menu" className={cx('animate-pop absolute left-0 z-30 w-[220px] rounded border border-line bg-surface py-1 shadow-pop', open ? 'top-full mt-1' : 'bottom-full mb-1')}>
-      {channels.map((c) => { const M = CHANNEL[c], on = !note && c === channel; return <button key={c} type="button" role="menuitemradio" aria-checked={on} onClick={() => { setChannel(c); setNote(false); setMenu(null); setOpen(true); }} className={way(on)}><M.icon size={16} style={{ color: M.color }} /><span className="flex-1">{M.label}</span>{on && <Check size={15} className="text-[#2563eb]" />}</button>; })}
+      {channels.map((c) => { const M = CHANNEL[c], on = !note && c === channel; return <button key={c} type="button" data-tour={`conversations.way.${c}`} role="menuitemradio" aria-checked={on} onClick={() => { setChannel(c); setNote(false); setMenu(null); setOpen(true); }} className={way(on)}><M.icon size={16} style={{ color: M.color }} /><span className="flex-1">{M.label}</span>{on && <Check size={15} className="text-[#2563eb]" />}</button>; })}
       {!open && <button type="button" role="menuitemradio" aria-checked={note} onClick={() => { setNote(true); setMenu(null); setOpen(true); }} className={way(note)}><Eye size={16} className="text-ink-strong" /><span className="flex-1">Internal Comment</span></button>}
     </div>
   );
@@ -117,7 +117,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
       {!open ? (
         <div className="flex h-[42px] items-center rounded border border-line-strong bg-surface">
           <span data-pop className="relative h-full border-r border-line">
-            <button onClick={() => setMenu(menu === 'channel' ? null : 'channel')} aria-label={`Channel: ${C.label}`} title={C.label} className="flex h-full items-center gap-1.5 px-3 hover:bg-surface-sunken"><C.icon size={16} style={{ color: C.color }} /><ChevronDown size={14} className="text-ink-gray" /></button>
+            <button data-tour="conversations.channel" onClick={() => setMenu(menu === 'channel' ? null : 'channel')} aria-label={`Channel: ${C.label}`} title={C.label} className="flex h-full items-center gap-1.5 px-3 hover:bg-surface-sunken"><C.icon size={16} style={{ color: C.color }} /><ChevronDown size={14} className="text-ink-gray" /></button>
             {channelMenu}
           </span>
           <button onClick={() => setOpen(true)} className="h-full min-w-0 flex-1 truncate px-2 text-left text-sm text-ink-gray">{text || 'Type a message'}</button>
