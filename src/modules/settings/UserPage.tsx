@@ -47,7 +47,7 @@ function SeeAs({ u }: { u: User }) {
 }
 const H = ({ children }: { children: string }) => <h2 className="mb-4 text-base font-semibold text-ink">{children}</h2>;
 
-function Info({ u, onBack, onNext }: { u: User; onBack: () => void; onNext: () => void }) {
+export function Info({ u, onBack, onNext }: { u: User; onBack?: () => void; onNext?: () => void }) {
   const { updateStaff, setAccount, pushToast, calendars } = useStore(), [first, ...rest] = u.name.split(' '), [f, setF] = useState({ first, last: rest.join(' '), email: u.email, phone: phoneWords(u.phone ?? ''), title: u.title ?? '' }), [ext, setExt] = usePref(`${u.id}.ext`, ''), [cal, setCal] = usePref(`${u.id}.calendar`, ''), [sign, setSign] = usePref(`${u.id}.sign`, false), [words, setWords] = usePref(`${u.id}.signature`, `${u.name}\n${useStore.getState().account.name}`), [open, setOpen] = useState(false), [zone, setZone] = usePref(`${u.id}.zone`, 'America/New_York');
   const name = `${f.first.trim()} ${f.last.trim()}`.trim(), box = (k: keyof typeof f, label: string, need?: boolean) => <Line label={label} need={need}><input className={BOX} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Line>;
   const save = () => { updateStaff(u.id, { name, email: f.email, phone: f.phone, title: f.title }); if (u.isCurrentUser && name !== u.name) setAccount({ owner: name }); pushToast({ title: 'User updated', variant: 'success' }); };
@@ -62,7 +62,7 @@ function Info({ u, onBack, onNext }: { u: User; onBack: () => void; onNext: () =
         <div className="mt-6 max-w-md border-t border-line pt-5"><Line label="Calendar"><Choose label="Calendar" value={cal} onChange={setCal} options={[['', 'Select a calendar'], ...calendars.map((c): [string, string] => [c.id, c.name])]} /></Line></div>
         <div className="mt-6 border-t border-line pt-5"><p className="mb-3 text-base font-semibold text-ink">Signature</p><label className="flex items-center gap-2.5 text-sm text-ink-strong"><Switch on={sign} onFlip={() => setSign(!sign)} label="Enable signature" />Enable signature on all outgoing messages</label>{sign && <textarea aria-label="Signature" rows={3} value={words} onChange={(e) => setWords(e.target.value)} className="field mt-3 !h-auto max-w-md py-2" />}</div>
       </div>
-      <footer className="flex justify-end gap-2 border-t border-line px-5 py-4"><Button variant="secondary" onClick={onBack}>Cancel</Button><Button variant="secondary" disabled={!f.first.trim()} onClick={save}>Save</Button><Button disabled={!f.first.trim()} onClick={() => { save(); onNext(); }}>Next</Button></footer>
+      <footer className="flex justify-end gap-2 border-t border-line px-5 py-4">{onBack && <Button variant="secondary" onClick={onBack}>Cancel</Button>}<Button variant={onNext ? 'secondary' : undefined} disabled={!f.first.trim()} onClick={save}>Save</Button>{onNext && <Button disabled={!f.first.trim()} onClick={() => { save(); onNext(); }}>Next</Button>}</footer>
     </>
   );
 }
@@ -98,11 +98,11 @@ function CopyRights({ u, onClose }: { u: User; onClose: () => void }) {
   return <Modal open onClose={onClose} size="sm" title="Copy Permissions" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button disabled={!who} onClick={() => { const r = rightsOf(s, who!); s.setRights(u.id, { only: r.only, off: r.off }); s.pushToast({ title: `${u.name} may do what ${who!.name} may`, variant: 'success' }); onClose(); }}>Copy</Button></>}>{others.length ? <Line label="Take them from"><Choose label="Take them from" value={from} onChange={setFrom} options={others.map((x): [string, string] => [x.id, x.name])} /></Line> : <p className="text-sm text-ink-muted">There's nobody else to copy from yet.</p>}</Modal>;
 }
 
-function Calls({ u }: { u: User }) {
+export function Calls({ u, title }: { u: User; title?: string }) {
   const s = useStore(), [num, setNum] = usePref(`${u.id}.number`, s.phoneNumbers[0]?.id ?? ''), [wait, setWait] = usePref(`${u.id}.timeout`, '20'), [app, setApp] = usePref(`${u.id}.rings`, true), [cell, setCell] = usePref(`${u.id}.cell`, false), [vm, setVm] = usePref(`${u.id}.voicemail`, false), [words, setWords] = usePref(`${u.id}.vmWords`, `You've reached ${u.name}. Leave a message and I'll call you back today.`);
   return (
     <>
-      <H>Call & voicemail</H>
+      <H>{title ?? 'Call & voicemail'}</H>
       <div className="grid max-w-2xl gap-5 sm:grid-cols-2"><Line label="Calls go out from"><Choose label="Calls go out from" value={num} onChange={setNum} options={s.phoneNumbers.map((n): [string, string] => [n.id, `${n.label}, ${n.number}`])} /></Line><Line label="Rings for"><Choose label="Rings for" value={wait} onChange={setWait} options={['10', '15', '20', '30', '45', '60'].map((x): [string, string] => [x, `${x} seconds`])} /></Line></div>
       <div className="mt-4 max-w-2xl"><Flip on={app} onFlip={() => setApp(!app)} label="Rings on the computer and in the app" /><Flip on={cell} onFlip={() => setCell(!cell)} label="Rings on the cell phone too" line={phoneWords(u.phone ?? '')} /><Flip on={vm} onFlip={() => setVm(!vm)} label="A voicemail of their own" line="Otherwise the office's voicemail picks up" /></div>
       {vm && <textarea aria-label="What the voicemail says" rows={3} value={words} onChange={(e) => setWords(e.target.value)} className="field mt-3 !h-auto max-w-2xl py-2" />}
@@ -111,7 +111,7 @@ function Calls({ u }: { u: User }) {
 }
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** Friday ends by one, Saturday is off, whatever is picked for the week. */
-function HoursPart({ u }: { u: User }) {
+export function HoursPart({ u }: { u: User }) {
   const open = useStore((s) => s.account.hours);
   return <><H>User availability</H><p className="mb-3 text-sm text-ink-gray">When customers can book {u.name.split(' ')[0]}.</p><div className="max-w-2xl">{DAYS.map((d, i) => <Day key={d} u={u} i={i} name={d} usual={open[i]} />)}</div></>;
 }
@@ -128,9 +128,9 @@ function Calendars({ u }: { u: User }) {
   const calendars = useStore((s) => s.calendars), [off, setOff] = usePref(`${u.id}.notOn`, ''), [sync, setSync] = usePref(`${u.id}.sync`, true), l = off.split('|').filter(Boolean);
   return <><H>Calendar configuration</H><div className="max-w-2xl"><Flip on={sync} onFlip={() => setSync(!sync)} label="Keep their own calendar in step" line="What stands there blocks the time here" /><p className="mb-1 mt-6 text-sm font-semibold text-ink">Can be booked on</p>{calendars.map((c) => <Flip key={c.id} id={c.id} on={!l.includes(c.id)} onFlip={() => setOff((l.includes(c.id) ? l.filter((x) => x !== c.id) : [...l, c.id]).join('|'))} label={c.name} />)}</div></>;
 }
-const BELLS: [string, string, string][] = [['new', 'Somebody new', 'app email'], ['message', 'A customer writes', 'app text'], ['booked', 'An appointment is booked or moved', 'app email text'], ['missed', 'A missed call', 'app text'], ['paid', 'A payment comes in', 'app'], ['task', 'A task is given to them', 'app email'], ['ticket', 'A ticket is opened', 'app'], ['review', 'A new review', 'app']];
-function Bells({ u }: { u: User }) {
-  return <><H>Notification settings</H><div className="overflow-x-auto"><table className="w-full max-w-2xl text-left text-sm"><thead><tr className="border-b border-line">{['Lets them know when', 'In the app', 'Email', 'Text'].map((h, i) => <th key={h} scope="col" className={cx('h-10 font-semibold text-ink', i > 0 && 'w-24 text-center')}>{h}</th>)}</tr></thead><tbody>{BELLS.map(([k, name, usual]) => <Ring key={k} u={u} k={k} name={name} usual={usual} />)}</tbody></table></div></>;
+const BELLS: [string, string, string][] = [['new', 'Somebody new', 'app email'], ['message', 'A customer writes', 'app text'], ['booked', 'An appointment is booked or moved', 'app email text'], ['missed', 'A missed call', 'app text'], ['paid', 'A payment comes in', 'app'], ['task', 'A task is given to them', 'app email'], ['remind', 'A task is due', 'app email'], ['daily', 'Once a day: what is due, and what is late', 'email'], ['ticket', 'A ticket is opened', 'app'], ['review', 'A new review', 'app']];
+export function Bells({ u, mine }: { u: User; mine?: boolean }) {
+  return <><H>Notification settings</H><div className="overflow-x-auto"><table className="w-full max-w-2xl text-left text-sm"><thead><tr className="border-b border-line">{[mine ? 'Let me know when' : 'Lets them know when', 'In the app', 'Email', 'Text'].map((h, i) => <th key={h} scope="col" className={cx('h-10 font-semibold text-ink', i > 0 && 'w-24 text-center')}>{h}</th>)}</tr></thead><tbody>{BELLS.map(([k, name, usual]) => <Ring key={k} u={u} k={k} name={mine ? name.replace('given to them', 'given to me') : name} usual={usual} />)}</tbody></table></div></>;
 }
 function Ring({ u, k, name, usual }: { u: User; k: string; name: string; usual: string }) {
   const [on, setOn] = usePref(`${u.id}.bell.${k}`, usual), l = on.split(' ').filter(Boolean);
