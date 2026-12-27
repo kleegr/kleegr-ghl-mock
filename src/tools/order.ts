@@ -5,6 +5,7 @@
  */
 import { toThem } from '@/parts/these';
 import { dayOrder } from './day';
+import { exact, looseOrder } from './loose';
 import { saidOrder } from './said';
 import { usualOrder } from './usual';
 import { bare, fullName, look } from '@/assistant/people';
@@ -216,7 +217,8 @@ function after(p: string, was: Order, c: Ctx): string {
 /** Everything he ordered in these words, when all of it is understood. */
 export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
   const parts_ = said.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean); if (parts_.length && question(parts_[parts_.length - 1])) return undefined; // a question changes nothing, whatever word comes last in it
-  { const t = toThem(said); if (t) return [{ name: 'message.these', args: t.words ? { words: t.words } : {} }]; } // "Text all of them": the ones his last question was about
+  { const l = looseOrder(said, c, here.path); if (l) return l; } // the way people say it, right after something else (loose.ts)
+  { const t = toThem(said); if (t) { const l = [{ name: 'message.these', args: t.words ? { words: t.words } : {} }]; if (!t.words) exact.add(l); return l; } } // "Text all of them": the ones his last question was about
   { const d = dayOrder(said); if (d) return d; } // "Move everything tomorrow to Monday", "I'm running an hour late": his whole day (day.ts)
   stands = here.path;
   const all = said.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean), last_ = all.slice(-2), tries = [said, last_.join(' '), all[all.length - 1] ?? '']; if (/\?\s*$/.test(said) && !/^(?:can|could|would|will) (?:you|we)\b/i.test(plain(said.replace(/\?\s*$/, '')) === said ? '' : said.trim())) return undefined;
