@@ -50,6 +50,7 @@ html.kl-phone .q-open p{font-size:66px;line-height:78px}
 /* a computer, a tablet lying: the face has its own place at the left (room.ts), the logo and the code on top of it, and Kleegr all the rest */
 .q-in[data-side]{left:var(--q-x);width:var(--q-side);right:auto}.q-in[data-side] .q-ground{left:0;width:100%;top:0}.q-in[data-side] .q-win{left:0;right:0;top:0;bottom:auto;height:172px;box-sizing:border-box;padding:0 30px 0 34px;justify-content:space-between;background:#fff}.q-in[data-side] .q-win img{width:250px}.q-in[data-side] .q-win svg{width:134px;height:134px}
 .q-in[data-side] .q-saved{font-size:22px}.q-in[data-side] .q-says{left:calc(var(--q-side) + 28px);right:auto;width:calc(var(--fr-full) - var(--q-side) - 56px);box-sizing:border-box}
+html.kl-frame.kl-wide.q-side .fr-place.fr-keys{left:calc(var(--fr-bx) + max(0px,(var(--fr-full) - var(--fr-bx) - 1080px)/2));width:min(1080px,calc(var(--fr-full) - var(--fr-bx)))}
 .q-open[data-side]{justify-content:center}.q-open[data-side] p{margin-top:16px;font-size:44px;line-height:52px}
 .q-in[data-signs] .q-answers{display:none}html.q .ak-full .ak-who{display:none}
 @media (prefers-reduced-motion:reduce){.q-line p{animation:none}.q-wave{display:none}}
