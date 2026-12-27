@@ -534,6 +534,7 @@ export interface Workflow {
   steps?: Step[];
   /** Stops when the customer answers. */
   stopOnReply?: boolean;
+  /** The hours go by each customer's own clock, not by ours. */ zone?: 'contact';
   /** "Allow re-entry" switched off: everybody goes through only once. */
   once?: boolean;
   /** "Allow multiple opportunities" switched off: somebody with two deals comes in with the first one only. */

@@ -6,8 +6,10 @@ import type { Talk } from '@/assistant/talk';
 import { nav, stay } from '@/canvas/state';
 import { useNear } from '@/canvas/near';
 import { useAlone } from '@/frame/alone';
+import { useFrame } from '@/frame/parts';
 import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
+import { see } from '@/see';
 import { stage, useStage } from '@/shows/stage';
 import { light } from '@/light';
 import { act as build } from '@/acts/build';
@@ -39,9 +41,13 @@ export function wire(): () => void {
   const offs = [ear(director, { talk, him, quiet: () => !stage.on })];
   // an answer in between, or anything else that's shown while nobody plays: Kleegr comes out of the light for it
   let n = useNear.getState().n; offs.push(useNear.subscribe((s) => { if (s.n === n) return; n = s.n; if (s.e && !s.hand && useDirector.getState().state !== 'plays' && him.at.is !== 'rest') void shows('kleegr'); }), useStage.subscribe((s, o) => { if (s.on && !o.on) void shows('kleegr'); }));
+  // he signs up: that stands where Kleegr stood, the light beside it
+  offs.push(useFrame.subscribe((s, o) => { if (s.signs !== o.signs) void shows(s.signs ? 'own' : 'light'); }));
   // nobody there: act 0. Somebody comes: hello, in the same moment
   const mode = (m: string, was: string) => { const a = useDirector.getState().act; if (m === 'empty' && was !== 'empty') { director.fresh(); void shows('light'); void director.play('idle'); } else if (m === 'his' && (a === 'idle' || !a) && was !== 'asks') { director.leave(); void director.play('hello'); } };
   offs.push(useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode, o.mode); }));
+  // the camera: somebody comes close (Chaim, Dec 27, 1:06 AM: "It says hello only when they come close"). Without a camera a touch or a word
+  offs.push(see.on((e) => { if (e.is === 'came' && useDirector.getState().act === 'idle') { director.leave(); void shows('light'); void director.play('hello'); } }));
   // his business is known, and nothing plays: the tour
   offs.push(useStore.subscribe((s, o) => { if (s.plan.kit === o.plan.kit || !nowIndustry()) return; setTimeout(() => { if (!director.plays && !director.seen('tour') && useAlone.getState().mode !== 'empty') void director.play('tour'); }, 600); }));
   // for us: `act=tour&trade=plumbing&pace=0.3` behind the address plays one act alone

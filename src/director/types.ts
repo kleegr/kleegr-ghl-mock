@@ -48,5 +48,6 @@ export interface Act {
   /** Worked out new every time it begins, so it can be about his trade. */ stops: (c: Ctx) => Stop[];
   /** Round and round, until somebody comes (act 0). */ loop?: boolean;
   /** The act's own drawing, there as long as the act is: over the whole glass, under the light, fingers go through where nothing is. A map, a scene. */ Own?: ComponentType<{ /** The stop that plays. */ stop: string; /** Those that are through. */ done: string[]; /** It stands still, somebody talks. */ held: boolean; view: View }>;
+  /** Its own drawing shows what can be answered, so the page doesn't show it a second time. */ picks?: boolean;
   /** Before the first stop, and when it's over or left. */ begins?: (c: Ctx) => void; ends?: () => void;
 }

@@ -1,0 +1,44 @@
+{
+ "name": "Wig salon, alone, in a hurry",
+ "trade": "salon-spa",
+ "hello": [
+  "I do wigs, wash and set, from my house. I'm double-parked",
+  "Wigs! And double-parked! Okay, okay, the fast one! Look up!"
+ ],
+ "says": {
+  "end.yours": "That's your whole salon, in one place, and you're still double-parked!",
+  "end.yours?": "Take the code, that's the fastest! Or a demo here, or we remind you?"
+ },
+ "cuts": [
+  {
+   "at": "tour.inbox",
+   "asks": true,
+   "he": "WhatsApp, only WhatsApp",
+   "voice": "Stay on it! Same number, and it all lands right here."
+  },
+  {
+   "at": "tour.person",
+   "after": 6,
+   "he": "They never pay on time, I chase them",
+   "voice": "'Next week, I promise.' Nobody ever said which week! I'm building you something for that."
+  },
+  {
+   "at": "tour.board",
+   "asks": true,
+   "he": "Just me",
+   "voice": "So you're employee of the month. Every month! Congratulations!"
+  },
+  {
+   "at": "tour.rule",
+   "after": 5,
+   "he": "Okay, build mine",
+   "voice": ""
+  },
+  {
+   "at": "end.yours",
+   "asks": true,
+   "he": "The code",
+   "voice": "There it is! Scan it, and run to your car!"
+  }
+ ]
+}

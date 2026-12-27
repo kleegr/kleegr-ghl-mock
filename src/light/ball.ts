@@ -21,6 +21,9 @@ const LEVELS = [{ n: 9000, d: 1.5 }, { n: 6000, d: 1.25 }, { n: 4200, d: 1 }, { 
 export const WAY = 380;
 const U = ['uRes', 'uC', 'uLook', 'uR', 'uT', 'uSpin', 'uTalk', 'uHear', 'uThink', 'uLag', 'uFlyers', 'uBurst', 'uTap', 'uDot', 'uFade', 'uBox', 'uAt'] as const;
 
+/** On the page we only look at, the whole glass is made smaller: what stands where is measured in its smaller points then. */
+const as = (): number => { const h = document.documentElement, w = h.offsetWidth; return (w && real.rect(h).width / w) || 1; };
+
 class Ball {
   is: Is = 'rest'; /** 0 to 1 */ talk: () => number = () => 0; hear: () => number = () => 0; /** Where the one is, -1 to 1 to both sides. null: it looks where it likes. */ look: () => { x: number; y: number } | null = () => null; /** Not to be seen for now. */ hidden = false;
   /** For us: pictures a second, and how many points. */ fps = 60; level = 1; /** It can't be drawn here: the soft ball stands there alone. */ plain = false;
@@ -33,7 +36,7 @@ class Ball {
     this.soft = el('l6-soft'); this.c = el('l6-points', box, 'canvas') as HTMLCanvasElement; this.face = el('l6-face'); this.eyes = [el('l6-eye', this.face), el('l6-eye', this.face)]; this.eyes.forEach((e) => el('l6-pupil', e));
     this.t0 = performance.now(); this.last = 0; this.fade = 0; this.taps = useNear.getState().taps; try { this.level = Math.max(0, Math.min(LEVELS.length - 1, Number(localStorage.getItem('kl.light') ?? 1))); } catch { /* it looks for itself */ }
     this.plain = !this.start(); const lost = (e: Event) => { e.preventDefault(); this.gl = null; }, back = () => { this.plain = !this.start(); }; this.c.addEventListener('webglcontextlost', lost); this.c.addEventListener('webglcontextrestored', back);
-    const size = () => this.size(), seen = (e: PointerEvent) => { this.finger = { x: e.clientX, y: e.clientY, t: performance.now() }; }; addEventListener('resize', size); addEventListener('pointerdown', seen, true); addEventListener('pointermove', seen, true); this.size();
+    const size = () => this.size(), seen = (e: PointerEvent) => { const z = as(); this.finger = { x: e.clientX / z, y: e.clientY / z, t: performance.now() }; }; addEventListener('resize', size); addEventListener('pointerdown', seen, true); addEventListener('pointermove', seen, true); this.size();
     this.burst = 0; const step = (t: number) => { this.frame = requestAnimationFrame(step); this.draw(t); }; this.frame = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(this.frame); removeEventListener('resize', size); removeEventListener('pointerdown', seen, true); removeEventListener('pointermove', seen, true); this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gl = null; box.replaceChildren(); this.box = null; this.set = false; };
   }
@@ -58,7 +61,7 @@ class Ball {
   /** The page's light went on somewhere, moved with the page, or went out. */
   private aim(t: number): void {
     const l = document.querySelector<HTMLElement>('.sy-light'), on = !!l?.hasAttribute('data-on') && !this.hidden, cur = this.aims[this.aims.length - 1], there = cur && cur.box[2] > 0; if (!on) { if (there) this.push({ box: [0, 0, -1, -1], at: t }); this.away = false; return; }
-    const r = real.rect(l!), b: Aim['box'] = [r.left, r.top, r.width, r.height]; if (r.width < 4) return; this.away = true; if (there && Math.abs(b[0] - cur.box[0]) + Math.abs(b[1] - cur.box[1]) + Math.abs(b[2] - cur.box[2]) + Math.abs(b[3] - cur.box[3]) < 70) { cur.box = b; return; } this.push({ box: b, at: t });
+    const r = real.rect(l!), z = as(), b: Aim['box'] = [r.left / z, r.top / z, r.width / z, r.height / z]; if (r.width < 4) return; this.away = true; if (there && Math.abs(b[0] - cur.box[0]) + Math.abs(b[1] - cur.box[1]) + Math.abs(b[2] - cur.box[2]) + Math.abs(b[3] - cur.box[3]) < 70) { cur.box = b; return; } this.push({ box: b, at: t });
   }
   private push(a: Aim): void { this.aims.push(a); if (this.aims.length > 4) this.aims.shift(); }
 
