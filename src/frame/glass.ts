@@ -18,7 +18,7 @@ export function glass(): string {
   const r = real.rect(el), W = r.width / k, H = r.height / k, look = getComputedStyle(el); if (look.visibility === 'hidden' || +look.opacity < 0.5 || !W || !H) return 'it can\'t be seen';
   if (r.bottom < 0 || r.top > innerHeight * as || r.right < 0 || r.left > innerWidth * as) return 'it stands beside the screen';
   if (W < LEAST.W || H < LEAST.H || (14 * r.width) / (el.offsetWidth || r.width) / k < LEAST.letter) return 'it\'s too small to read';
-  return (el.querySelector('main')?.textContent ?? '').trim().length < 12 ? 'the page is empty' : '';
+  return (el.querySelector('main')?.textContent ?? '').trim().length < 12 && (el.querySelector('.sy-layer')?.textContent ?? '').trim().length < 12 /* a builder takes the whole page, it stands in the layer above it */ ? 'the page is empty' : '';
 }
 /** The same, given a moment: a page that loads and a piece that flies in need up to two seconds. */
 export async function shows(): Promise<string> { let why = glass(); for (let i = 0; why && i < 40; i++) { await new Promise((r) => setTimeout(r, 50)); why = glass(); } return why; }

@@ -5,12 +5,15 @@
 export const all = (s: string, on: ParentNode | null | undefined = document): HTMLElement[] => (on ? [...on.querySelectorAll<HTMLElement>(s)] : []);
 export const one = (s: string, on: ParentNode | null | undefined = document): HTMLElement | undefined => all(s, on)[0];
 const root = () => document.documentElement;
-/** From now on nobody sees the parts of this page that are still to be built. */
-export const veil = (what: string): void => { all('[data-bwin]').forEach((e) => e.removeAttribute('data-bwin')); root().setAttribute('data-bw', what); };
-/** All of it stands there. */
-export const bare = (): void => { ends.splice(0).forEach((f) => f()); root().removeAttribute('data-bw'); };
 /** What has to be put right when it's over, or cut: a number that still counts. */
 const ends: (() => void)[] = [];
+/** From now on nobody sees the parts of this page that are still to be built. */
+export const veil = (what: string): void => { n++; ends.splice(0).forEach((f) => f()); all('[data-bwin]').forEach((e) => e.removeAttribute('data-bwin')); root().setAttribute('data-bw', what); };
+/** Which one is being built right now. */
+let n = 0;
+export const nth = (): number => n;
+/** All of it stands there. `of`: only when nothing else has begun meanwhile. */
+export const bare = (of?: number): void => { if (of !== undefined && of !== n) return; ends.splice(0).forEach((f) => f()); root().removeAttribute('data-bw'); };
 export const veiled = (what: string): boolean => root().getAttribute('data-bw') === what;
 /** Whatever comes, comes on a spring: it goes a hair too far and settles. 0 to 1. */
 export function spring(soft = 0.6, quick = 12, ms = 760, n = 26): number[] { const d = quick * Math.sqrt(1 - soft * soft); return Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * (ms / 1000); return i === n ? 1 : 1 - Math.exp(-soft * quick * t) * (Math.cos(d * t) + ((soft * quick) / d) * Math.sin(d * t)); }); }
