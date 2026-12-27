@@ -12,15 +12,17 @@ import { light } from '@/people/lit';
 import { useLive } from '@/people/live';
 import { given } from '@/store/ai';
 import { spoken } from '@/store/base';
+import { Sane } from '@/store/sane';
 import { useStore } from '@/store/useStore';
+import { bigWay } from './big';
 import { anyWay, WAYS, type Way } from './ways';
 
 const S = useStore.getState;
 /** What was made so far, by its name. */
 export interface Kept { visitor: number; id: ID; way: Way; at: number; calendar: ID; visit?: ID; card?: ID; bill?: ID; review?: ID; rule?: ID; said: string[] }
 /** Without what his automations would do with it, and without the small notes at the edge: they'd stand in the way. */
-export function quietly<T>(f: () => T): T { const { emit, pushToast, ticketHears } = S(); useStore.setState({ emit: () => undefined, pushToast: () => undefined, ticketHears: () => undefined }); try { return f(); } finally { useStore.setState({ emit, pushToast, ticketHears }); } }
-const wayOf = (): Way => { const s = S(), w = WAYS[s.plan.kit ?? '']; if (w) return w; const p = s.products.find((x) => x.kind === 'service') ?? s.products[0]; return anyWay(p?.name ?? s.plan.work?.one ?? 'An appointment', p?.price ?? 0, s.plan.asks); };
+export function quietly<T>(f: () => T): T { const { emit, pushToast, ticketHears } = S(); useStore.setState({ emit: () => undefined, pushToast: () => undefined, ticketHears: () => undefined }); Sane.free = true; try { return f(); } finally { Sane.free = false; useStore.setState({ emit, pushToast, ticketHears }); } }
+const wayOf = (): Way => { const s = S(), big = s.plan.size === 'big' ? bigWay({ key: s.plan.kit ?? '', products: s.products, boards: s.pipelines.map((p) => ({ name: p.name, stages: p.stages.length })) }) : undefined, w = big ?? WAYS[s.plan.kit ?? '']; if (w) return w; const p = s.products.find((x) => x.kind === 'service') ?? s.products[0]; return anyWay(p?.name ?? s.plan.work?.one ?? 'An appointment', p?.price ?? 0, s.plan.asks); };
 
 /** The customer, new in his Kleegr. */
 export function her(c: Pick<Ctx, 'keep'>): Kept {
@@ -61,12 +63,14 @@ export const saysYes = (k: Kept) => { types(k, false); once(k, 'yes', () => { S(
 /** What the AI wrote on their page: what they have, and a note. */
 export const knows = (k: Kept) => once(k, 'about', () => { S().updateContact(k.id, { customFields: { ...k.way.about } }); S().addContactNote(k.id, k.way.note); });
 export function lands(k: Kept): ID { once(k, 'visit', () => { k.visit = S().addAppointment({ calendarId: k.calendar, contactId: k.id, title: k.way.day[1], startTime: new Date(k.at).toISOString(), endTime: new Date(k.at + k.way.day[2] * 6e4).toISOString() }).id; }); return k.visit ?? ''; }
-const stepId = (n: number): ID => { const l = S().pipelines[0]?.stages ?? [], i = n < 0 ? l.length + n : Math.min(n, l.length - 1); return l[i]?.id ?? ''; };
+/** His first board, or the one where the big ones stand. */
+export const boardOf = (k: Kept) => (k.way.board && S().pipelines.find((p) => k.way.board!.test(p.name))) || S().pipelines[0];
+const stepId = (k: Kept, n: number): ID => { const l = boardOf(k)?.stages ?? [], i = n < 0 ? l.length + n : Math.min(n, l.length - 1); return l[i]?.id ?? ''; };
 export const worth = (k: Kept) => k.way.worth ?? k.way.sum.reduce((t, [, p, q = 1]) => t + p * q, 0);
-export function carded(k: Kept): ID { once(k, 'card', () => { const p = S().pipelines[0]; if (p) k.card = S().addOpportunity({ name: k.way.card, contactId: k.id, pipelineId: p.id, stageId: stepId(k.way.steps[0]), monetaryValue: worth(k), source: 'Phone' }).id; }); return k.card ?? ''; }
+export function carded(k: Kept): ID { once(k, 'card', () => { const p = boardOf(k); if (p) k.card = S().addOpportunity({ name: k.way.card, contactId: k.id, pipelineId: p.id, stageId: stepId(k, k.way.steps[0]), monetaryValue: worth(k), source: 'Phone' }).id; }); return k.card ?? ''; }
 /** Over the board, one step after the other. The last one waits until it's paid. */
 export const moves = (k: Kept): number[] => k.way.steps.slice(1, -1);
-export const moved = (k: Kept, n: number) => { const o = S().opportunities.find((x) => x.id === k.card); if (o && o.stageId !== stepId(n)) quietly(() => S().moveOpportunity(o.id, stepId(n))); };
+export const moved = (k: Kept, n: number) => { const o = S().opportunities.find((x) => x.id === k.card); if (o && o.stageId !== stepId(k, n)) quietly(() => S().moveOpportunity(o.id, stepId(k, n))); };
 export function billed(k: Kept): ID { once(k, 'bill', () => { k.bill = S().addInvoice({ contactId: k.id, name: k.way.sum[0][0], items: k.way.sum.map(([name, unitPrice, qty = 1]) => ({ name, unitPrice, qty })) }).id; }); return k.bill ?? ''; }
 export const sends = (k: Kept) => once(k, 'sent', () => S().sendInvoice(billed(k), { channel: 'sms' }));
 export const pays = (k: Kept) => { sends(k); once(k, 'paid', () => S().payInvoice(billed(k), 'card')); if (k.card) moved(k, k.way.steps[k.way.steps.length - 1]); };

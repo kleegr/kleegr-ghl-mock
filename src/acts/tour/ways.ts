@@ -12,6 +12,7 @@ export interface Way {
   /** On the calendar: which one of his, and what. */ day: [calendar: number, what: string, minutes: number];
   /** What stands on their page by itself, and the note about it. `thing`: the way one says it. */ about: Record<string, string>; thing: string; note: string;
   card: string; worth?: number; steps: number[]; sum: Line[]; stars: string;
+  /** A big one (big.ts): on which of his boards, when it isn't the first, and what's billed is only the first part. */ board?: RegExp; part?: boolean;
 }
 const SHIFRA = { first: 'Shifra', last: 'Perl', she: true }, DOVI = { first: 'Dovi', last: 'Kohn', she: false }, LAURA = { first: 'Laura', last: 'Grant', she: true }, BRIAN = { first: 'Brian', last: 'Foster', she: false }, ZELDA = { first: 'Zelda', last: 'Kohn', she: true };
 
