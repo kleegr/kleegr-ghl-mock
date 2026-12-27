@@ -1,36 +1,105 @@
 /**
  * THE VISIT ON THE ONE PAGE (demo-system/ONE.md). Instead of director/wire.ts: nobody there, the demo may play (src/acts/plays, CREATIVE); somebody touches or talks, it's over in the same moment and Kleegr is his.
- * From then on nothing begins by itself. What gets built (step 3) and his own demonstration (step 4) run here, piece after piece, and stand still at his first word or press until he says "go on".
+ * His business is known: the big Kleegr goes away, a small clean one stays (small.ts). What gets built (step 3) and his own demonstration (step 4) run here, piece after piece, in front of him; at his first word or press
+ * they stand still, and only his "go on" goes on. Nothing else ever begins by itself.
+ *   visit.builds()   he wants his built (the voice, or [Build mine])      visit.goes()   go on      visit.holds()   stand still      useVisit   what has to be read, for the page
  */
+import type { ComponentType } from 'react';
+import { create } from 'zustand';
+import { Hand } from '@/assistant/hand';
 import { him } from '@/assistant/him';
 import type { Talk } from '@/assistant/talk';
 import { near } from '@/canvas/near';
+import { nav, stay } from '@/canvas/state';
 import { director, useDirector } from '@/director/director';
+import type { Act } from '@/director/types';
 import { useView } from '@/director/view';
 import { useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { see } from '@/see';
+import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
-import type { Act } from '@/director/types';
-import { visitor } from './index';
+import { useVisitor, visitor, type Demo, type Hands, type Notes } from './index';
+import { FIRST, small, useSmall } from './small';
 
-const talk = () => (globalThis as { klTalk?: Talk }).klTalk;
-/** Kleegr stands there, always. Only while he signs up does the form stand in its place. */
-const glass = () => { const v = useFrame.getState().signs ? 'own' : 'kleegr'; if (useView.getState().v !== v) useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v === 'own'); };
-/** What plays when nobody is there. Without it Kleegr just stands there. */
-let plays: Act | null = null; export const playsWhenEmpty = (a: Act | null): void => { plays = a; };
+const talk = () => (globalThis as { klTalk?: Talk }).klTalk, now = () => performance.now(), sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** What stands in the one line while something is built or shown. `voice`: it's heard, so only its name stands there. */
+export const useVisit = create<{ line: string; /** Which scene of his demonstration plays. */ scene: string }>()(() => ({ line: '', scene: '' }));
+/** What the other lanes hand over: the picture of his demonstration (DATA), what plays when nobody is there (CREATIVE). */
+export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { starts: [] };
 /** So long nobody touched the empty page: then the demo begins (seconds). */
 const WAITS = 12;
+/** 1 = as at the show. A test makes it faster. */ export const pace = { k: 1 };
+
+class Stopped extends Error { constructor() { super('stopped'); } }
+let ctl = new AbortController(), turn = 0, wakes: (() => void) | null = null;
+/** Over when it's over, or in the same moment when he talks. */
+const or = <T,>(p: Promise<T>, s: AbortSignal): Promise<T> => (s.aborted ? (p.catch(() => undefined), Promise.reject(new Stopped())) : new Promise<T>((ok, no) => { const f = () => no(new Stopped()); s.addEventListener('abort', f, { once: true }); p.then((x) => { s.removeEventListener('abort', f); if (s.aborted) no(new Stopped()); else ok(x); }, (e) => { s.removeEventListener('abort', f); no(e); }); }));
+const here = () => nav.path().split('?')[0];
+const hands = (signal: AbortSignal, again: boolean): Hands => ({
+  signal, again, notes: visitor.get().notes,
+  go: (page) => or((async () => { nav.go(page); for (let i = 0; i < 40 && here() !== page.split('?')[0]; i++) await sleep(16); stay.turns?.(); await sleep(140); })(), signal),
+  run: (name, args) => or((async () => { const t = talk(); if (!t) return { ok: false, did: '' }; const r = await t.work.run(name, args, signal); return { ok: r.ok, did: r.did || r.say }; })(), signal),
+  point: (at) => or(Hand.point(at), signal), wait: (ms) => or(sleep(ms * pace.k), signal),
+});
+/** Said by the voice in its own words, or read. */
+async function tells(line: string, name: string, signal: AbortSignal): Promise<void> {
+  const t = talk(), voice = him.talks && !t?.line.paper; useVisit.setState({ line: voice ? name : line }); if (voice) await or(him.tells(line, { act: 'build' }), signal); else await or(sleep((900 + line.split(/\s+/).length * 300) * pace.k), signal);
+}
+/** One thing after the other. `f` runs again from its beginning when it was cut in the middle. */
+async function through(my: number, name: string, say: string, f: (h: Hands) => Promise<string>): Promise<string | null> {
+  for (let again = false; ; again = true) {
+    ctl = new AbortController(); const s = ctl.signal, told = tells(say, name, s); told.catch(() => undefined);
+    try { const did = await or(f(hands(s, again)), s); await told; await or(sleep(700 * pace.k), s); return did; } catch (e) {
+      if (my !== turn) return null; if (!(e instanceof Stopped) && !s.aborted) { console.warn('visit', name, e); return ''; }
+      useVisit.setState({ line: '' }); visitor.held(true); await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false);
+    }
+  }
+}
+async function plays(demo: Demo, my: number): Promise<void> {
+  visitor.step('demo'); for (const x of demo.scenes) { useVisit.setState({ scene: x.id }); if ((await through(my, demo.title, x.say, (h) => x.do(h))) === null) return; } if (my !== turn) return;
+}
+export const visit = {
+  /** Step 3, and step 4 behind it. */
+  async builds(): Promise<void> {
+    if (visitor.get().step === 'builds' || visitor.get().step === 'demo') { visit.goes(); return; } const my = ++turn; visitor.step('builds');
+    for (;;) {
+      const p = visitor.get().pieces.find((x) => x.state === 'waits'); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') small.add(p.page); const did = await through(my, p.name, p.say, (h) => p.do(h)); if (did === null) return; if (p.way === 'out') small.out(p.page); visitor.state(p.id, did ? 'stands' : 'failed', did);
+    }
+    const d = visitor.get().demo; if (d && parts.Screens) await plays(d, my); if (my !== turn) return; visitor.step('his'); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 9000);
+  },
+  /** He talks, or he presses: it stands still. */
+  holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && !t?.line.paper) { t?.line.hush(true); setTimeout(() => t?.line.hush(false), 350); } } },
+  goes(): void { const f = wakes; wakes = null; f?.(); },
+  /** Somebody new, or he wants none of it. */
+  ends(): void { turn++; ctl.abort(); visit.goes(); useVisit.setState({ line: '', scene: '' }); },
+};
+
+/** Kleegr stands there, always. Only while he signs up, or in his own demonstration, something else stands in its place. */
+const glass = () => { const v = useFrame.getState().signs || (visitor.get().step === 'demo' && parts.Screens) ? 'own' : 'kleegr'; if (useView.getState().v !== v) useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v === 'own'); };
+/** His business is known: only what he needs stays. */
+function known(n: Notes): void {
+  if (!n.trade) return; if (nowIndustry()?.key !== n.trade) openIndustry(n.trade, n.name ? { name: n.name } : {}); const s = visitor.get().step; if (s === 'plays' || s === 'asks') visitor.step('talks'); if (!useSmall.getState().lines) small.only([...FIRST, '/opportunities']);
+}
 
 export function runs(): () => void {
-  glass(); if (plays) director.add(plays); director.follows = false; director.use({
+  glass(); if (parts.plays) director.add(parts.plays); director.follows = false; director.use({
     go: async () => undefined, point: async () => true, press: async () => true, type: async () => true, run: async () => ({ ok: false, did: '' }), say: async () => undefined, still: () => undefined, voice: () => false, trade: () => '', store: () => useStore.getState(), become: async () => undefined, view: async () => undefined, speed: () => undefined,
   });
-  let t: ReturnType<typeof setTimeout> | undefined; const begins = () => { clearTimeout(t); if (plays) t = setTimeout(() => { if (useAlone.getState().mode === 'empty' && useDirector.getState().state === 'off') void director.play(plays!.id); }, WAITS * 1000); }, ends = () => { clearTimeout(t); director.leave(); };
-  const mode = (m: string) => { if (m === 'empty') { visitor.fresh(); director.fresh(); near.rest(); begins(); } else { ends(); if (visitor.get().step === 'plays') visitor.step('asks'); } };
-  const offs = [useFrame.subscribe((s, o) => { if (s.signs !== o.signs) glass(); }), useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode); }), see.on((e) => { if (e.is === 'came') ends(); }), him.on((a) => { if (a.is !== 'rest' && useDirector.getState().act) ends(); })];
+  let t: ReturnType<typeof setTimeout> | undefined; const act = parts.plays?.id, begins = () => { clearTimeout(t); if (act) t = setTimeout(() => { if (useAlone.getState().mode === 'empty' && useDirector.getState().state === 'off') void director.play(act); }, WAITS * 1000); }, ends = () => { clearTimeout(t); director.leave(); };
+  const mode = (m: string) => { if (m === 'empty') { visit.ends(); visitor.fresh(); small.gone(); director.fresh(); near.rest(); begins(); } else { ends(); if (visitor.get().step === 'plays') visitor.step('asks'); } };
+  let heard = talk()?.times.he ?? 0, kit = useStore.getState().plan.kit; const listens = setInterval(() => { const x = talk()?.times.he ?? 0; if (x > heard) { heard = x; visit.holds(); } }, 120);
+  const down = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell],[role=dialog],.q-demo')) visit.holds(); }; document.addEventListener('pointerdown', down, true);
+  const offs = [
+    useFrame.subscribe((s, o) => { if (s.signs !== o.signs) glass(); }), useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode); }), see.on((e) => { if (e.is === 'came') ends(); }), him.on((a) => { if (a.is !== 'rest' && useDirector.getState().act) ends(); }),
+    useVisitor.subscribe((s, o) => { if (s.step !== o.step) glass(); if (s.rev !== o.rev) known(s.notes); }),
+    // his Kleegr became his own by another way (the voice's own command): the notes say it too
+    useStore.subscribe((s) => { if (s.plan.kit === kit) return; kit = s.plan.kit; const x = nowIndustry(); if (x && visitor.get().notes.trade !== x.key && useAlone.getState().mode !== 'empty') setTimeout(() => visitor.note({ trade: x.key, does: visitor.get().notes.does || x.label }), 0); }),
+    ...parts.starts.map((f) => f()),
+  ];
   // a thing on the page is marked only while the AI does something there, never because of his own finger
-  near.may = () => { const x = talk()?.times; return !!x && (x.busy || performance.now() - x.did < 3500); };
+  near.may = () => { const x = talk()?.times; return visitor.get().step === 'builds' || (!!x && (x.busy || now() - x.did < 3500)); };
   if (useAlone.getState().mode === 'empty') mode('empty');
-  return () => { offs.forEach((f) => f()); ends(); near.may = () => true; document.documentElement.classList?.remove('kl-in'); };
+  return () => { offs.forEach((f) => f()); clearInterval(listens); document.removeEventListener('pointerdown', down, true); visit.ends(); ends(); near.may = () => true; document.documentElement.classList?.remove('kl-in'); };
 }
+if (typeof window !== 'undefined') Object.assign(window, { klVisit1: visit, klPace1: pace });

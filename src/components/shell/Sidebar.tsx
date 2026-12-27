@@ -1,3 +1,4 @@
+import { BackToMine } from './SmallMenu';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
@@ -165,6 +166,7 @@ export function Sidebar() {
               </button>
             </div>
             <div className="shrink-0 px-2.5">
+              <BackToMine />
               <button onClick={() => setSearchOpen(true)} data-tour="topbar.search" className="flex h-8 w-full items-center gap-2 rounded-lg border border-line bg-surface-sunken px-2.5 text-[13px] font-semibold text-ink-gray hover:bg-surface">
                 <Search size={16} strokeWidth={1.6} /><span className="flex-1 text-left">Search</span><kbd className="font-sans text-xs font-normal text-ink-muted">Ctrl K</kbd>
               </button>
