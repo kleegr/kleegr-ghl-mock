@@ -88,7 +88,10 @@ const seen = new Map<string, Chore | null>();
 export function readChore(about: string, event: Event | undefined, s: State): Chore | undefined {
   const key = `${event ?? ''}|${s.demoRevision}|${about}`, had = seen.get(key); if (had !== undefined) return had ?? undefined; const r = readIt(about, event, s); if (seen.size > 200) seen.clear(); seen.set(key, r ?? null); return r;
 }
+/** Something has to be done with them. "Today's appointments, who owes" alone is only something he wants to hear. */
+const DOES = /\b(texts?|e-?mails?|writes?|message|sends?|remind(er)?s?|whats ?app|asks?|wish(es)?|thank|follow(s|ing)? up|calls?|tag|untag|task|to ?dos?|invite|offer|note|confirm|congratulate|apologi[sz]e|put|make|create|add|answer|reply|move|give|let (them|him|her)|tell (them|him|her|everybody|the|[A-Z]\w+))\b/;
 function readIt(about: string, event: Event | undefined, s: State): Chore | undefined {
+  if (/^\s*(it )?(tells?|briefs?|shows?) (you|me)\b/i.test(about) && event) return undefined;
   if (/\b(post|campaign|newsletter)\b/i.test(about)) return undefined; const a = team(s);
   if (event) {
     const said = about.match(/^\s*(when|whenever|after|if|once|as soon as|each time|every time)\b/i) ? about : `When ${{ deal: 'there is a new deal', done: 'an appointment is done', customer: 'there is a new customer', form: 'somebody fills in the form' }[event as 'deal'] ?? EVENTS.find((x) => x.key === event)!.starts.toLowerCase()}, ${about}`;
@@ -100,6 +103,7 @@ function readIt(about: string, event: Event | undefined, s: State): Chore | unde
   if (g.key === 'reviews') return /\b(answer|reply|respond|write back|thank)/i.test(rest) && !/without|no answer|not answered/i.test(rest) ? { group: g, does: [{ do: 'ai' }], list: false } : LIST.test(rest) ? { group: g, does: [], list: true } : undefined;
   if (g.key === 'tagged' && !tagIn(rest, s)) return undefined;
   if (LIST.test(rest) || ['low', 'staff', 'double'].includes(g.key)) return { group: g, does: [], list: true };
+  if (!DOES.test(rest)) return undefined;
   /* "text customers who have an appointment tomorrow and ask if it's still good": what stands before the people and after the "and" */
   const p = rest.match(PEOPLE), cut = p ? `${rest.slice(0, p.index)} him ${after(rest.slice(p.index! + p[0].length))}` : rest.replace(g.says, (m) => (/^(open|old|unanswered|new|missed)/i.test(m) ? 'him' : `him ${/birthday/i.test(m) ? m : ''}`)), said = cut.replace(/\s+/g, ' ').replace(/\b(on|about|with|for|to) him him\b/gi, 'him').trim();
   let l = flat(readParts('', said, a, { id: 'office', kind: g.kind, label: '' }).nodes); if (!l || /^follow/i.test(rest)) l = [{ do: 'text', words: g.words ?? goodText(g.kind), auto: true }]; return { group: g, does: l, list: false };
