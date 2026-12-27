@@ -19,7 +19,7 @@ const ABOUT: [RegExp, /** a card's name, or the words themselves */ string, /** 
   [/\b(?:info(?:rmation)?|data|customers?|everything|stuff|it|this)\b.{0,20}\b(?:safe|secure|private|hacked|steal|stolen)\b|\bwho (?:else )?(?:can )?sees? my (?:customers|information|data|stuff)\b/i, 'kleegr.security'],
   [/\b(?:workers?|drivers?|guys|people|secretar\w+|employees|girls|staff|men|crew|office)\b.{0,16}\bsees?\b.{0,24}\b(?:money|bills?|numbers|everything|prices|what i make)\b.*\?/i, 'money.who-sees'],
   [/\b(?:internet|computer|power|system|wi-?fi|server|kleegr|it)\b.{0,14}\b(?:is|goes|went|gets?) (?:down|out|off)\b|\bno internet\b|\bwithout internet\b/i, 'kleegr.goes-down'],
-  [/\btry (?:it|this|kleegr) (?:first|out|before|at home|for)\b|\b(?:free )?trial\b|\btest it (?:first|before)\b|\$ ?250\b|\btwo hundred (?:and )?fifty\b|\b(?:discount|special|deal) (?:for|today|now|at) (?:the )?(?:show|expo)?\b|\bshow (?:price|special|offer)\b/i, 'kleegr.offer'],
+  [/\$ ?250\b|\btwo hundred (?:and )?fifty\b|\b(?:discount|special|deal) (?:for|today|now|at) (?:the )?(?:show|expo)?\b|\bshow (?:price|special|offer)\b/i, 'kleegr.offer'],
   [/\bhow many (?:people|users|workers|logins)\b.{0,16}\b(?:can|may|could|use|have|get)\b|\bpay (?:for|per) (?:each|every|person|user|worker|head)\b/i, 'kleegr.people'],
   [/\b(?:can|does|will|could) (?:it|kleegr|the ai|this)\b.{0,12}\b(?:answer|pick up|take)\b.{0,16}\b(?:phone|calls?)\b/i, 'ai.phone-agent'],
   [/\b(?:can|does|will|could) (?:it|kleegr|the ai|this)\b.{0,12}\b(?:answer|reply|write back|write)\b.{0,20}\bwhats ?app\b/i, 'whatsapp.ai'],
