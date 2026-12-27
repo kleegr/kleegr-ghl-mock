@@ -52,7 +52,7 @@ const doc = typeof document === 'undefined' ? null : document;
 const as = (): number => { const h = doc!.documentElement, w = h.offsetWidth; return (w && real.rect(h).width / w) || 1; };
 const rect = (e: Element | Range) => { const z = zoom, r = e instanceof Element ? real.rect(e) : e.getClientRects()[0] ?? { left: 0, top: 0, width: 0, height: 0 }; return { left: r.left / z, top: r.top / z, width: r.width / z, height: r.height / z }; };
 let zoom = 1, body: Body | null = null, spot: Spot = { x: 540, y: 700, r: 200 }, talk: () => number = () => 0, hear: () => number = () => 0, who: () => { x: number; y: number } | null = () => null, finger: { x: number; y: number; t: number } | null = null, now: Is = 'rest', stood = false, turn = 0, mine: Place | null = null, source: { e: Element; t: number } | null = null, box: HTMLElement | null = null;
-const shell = () => doc?.querySelector<HTMLElement>('[data-shell]') ?? null, inIt = () => !!doc?.documentElement.classList.contains('l6-in-it'), sure = (p: Promise<unknown>) => p.then(() => undefined);
+const shell = () => doc?.querySelector<HTMLElement>('[data-shell]') ?? null, inIt = () => !!doc?.documentElement.classList.contains('kl-in'), sure = (p: Promise<unknown>) => p.then(() => undefined);
 const known = (s: string) => ALSO[s] ?? s;
 
 /** The page's fine line (canvas/Light.tsx) is where it has to be: the points fly there, stay with it when the page moves, and come home when it goes out. */
