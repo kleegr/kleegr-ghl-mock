@@ -128,6 +128,6 @@ export function Page({ p }: { p: P }) {
       {!nobody && !typing && (!!p.heard || step !== 'asks') && <div className="q-saved" style={wide ? { top: f.under, left: f.left } : { top: f.under }}><Saves /></div>}
       {!typing && <Lights works={works} />}
       {wide && <span className="q-win"><img src={logo} alt="Kleegr" /><Code words={LINK} size={176} color="#0f172b" /></span>}
-    </div><Glow p={p} sent={sent.n} works={works} foot={f} H={H} />{!stays && <Opening H={H} x={x} top={phone ? 150 : 172} phone={phone} wide={wide} gone={!opens} hello={greets} hears={p.up} />}{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}</Stage>
+    </div>{!stays && <Opening H={H} x={x} top={phone ? 150 : 172} phone={phone} wide={wide} gone={!opens} hello={greets} hears={p.up} />}{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}{/* over what's shown to him too: it goes around the whole glass */}<Glow p={p} sent={sent.n} works={works} foot={f} H={H} /></Stage>
   </>;
 }
