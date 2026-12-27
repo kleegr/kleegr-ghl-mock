@@ -8,5 +8,5 @@ module.exports = async (q, r) => { r.setHeader('Cache-Control', 'no-store'); if 
   if (b.do === 'open') { const pic = 'viv_store.jpg', s = Math.min(600, Math.max(30, +b.seconds || 180));
     const [st, j] = await call(API, { model: 'vivix-a1-stream', output: { aspect_ratio: '9:16', resolution: '720p' }, max_duration_seconds: s, auto_close: { disconnected_timeout_seconds: 15, interaction_idle_timeout_seconds: 90 },
       avatars: [{ avatar_id: 'mendy', persona: String(b.persona || '').slice(0, 6000), visual: { default_source_image_id: 'one', source_images: [{ source_image_id: 'one', url: PIC + pic, media_type: 'image/jpeg', description: 'A young friendly robot storekeeper with a white porcelain face, round black glasses, a full brown beard, curly side locks, a black cap, a white rolled-up shirt, a black vest, black trousers and white robot hands, standing in his small store in front of softly blurred shelves.' }] } }],
-      pipeline_config: { tts_config: { tts_voice_id: String(b.voice || 'loongjohn').slice(0, 60) } } }); return r.status(st).json(j); }
+      pipeline_config: { ...(b.a2a ? { a2a_config: { enable_a2a: true } } : {}), tts_config: { tts_voice_id: String(b.voice || 'loongjohn').slice(0, 60) } } }); return r.status(st).json(j); }
   return r.status(400).json({ why: 'do' }); };
