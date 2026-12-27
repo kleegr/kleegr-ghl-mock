@@ -14,6 +14,8 @@
 .w5-note{left:44px;right:44px;top:22px;margin:0;text-align:center;text-wrap:balance;font-weight:650;font-size:38px;line-height:1.15;letter-spacing:-.022em;color:var(--k-ink);animation:w5-note .35s var(--k-land) both}html.kl-phone .w5-note{font-size:58px}@keyframes w5-note{from{opacity:0;transform:translateY(14px)}}
 /* without a voice his words are read: a bubble over his place */
 .w5-note[data-says]{left:36px;right:auto;max-width:calc(1080px - 72px);padding:.5em .8em;border-radius:34px;background:#fff;box-shadow:0 0 0 2.5px #e3d6fa,0 18px 40px -18px rgb(88 48 200/.4);text-align:left}
+
+.w5-note p{margin:0}.w5-note small{display:block;font-size:.72em;font-weight:600;color:#5d5478}.w5-note p+small{margin-top:.3em}.w5-note:not([data-says]) small{font-size:1em;color:inherit}
 /* a computer: the prompts in one line under Kleegr, he stands in the corner at the right, over it */
 .w5-in[data-wide]{left:calc((1080px - var(--fr-full))/2);right:calc((1080px - var(--fr-full))/2)}.w5-in[data-wide] .w5-asks{left:24px;right:500px;top:38px;width:auto;flex-direction:row;justify-content:flex-start}.w5-in[data-wide] .w5-note{left:24px;right:500px;top:auto;bottom:calc(100% + 14px);font-size:26px;text-align:left}
 @media (prefers-reduced-motion:reduce){.w5 *{animation:none!important}}
