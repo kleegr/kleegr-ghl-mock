@@ -218,10 +218,10 @@ class Him {
 
   // ── somebody comes, somebody goes ──
   /** The camera's part comes a moment later than the page, or never. */
-  private sees(left: number): void { const s = there().klSee; if (!s) { if (left && this.t) setTimeout(() => this.sees(left - 1), 500); return; } s.on((e) => { if (e.is === 'came') this.came(!!e.many); else if (e.is === 'stays') this.stays(); else if (e.is === 'left') this.goneAt = now(); else if (e.say && PHOTO.test(e.is)) void this.photo(e.is, e.say); }); }
+  private sees(left: number): void { const s = there().klSee; if (!s) { if (left && this.t) setTimeout(() => this.sees(left - 1), 500); return; } s.on((e) => { if (e.is === 'came') { if (!one) this.came(!!e.many); /* on the one page versions/quiet/hello.ts says when: only for somebody who really stands there */ } else if (e.is === 'stays') this.stays(); else if (e.is === 'left') this.goneAt = now(); else if (e.say && PHOTO.test(e.is)) void this.photo(e.is, e.say); }); }
   /** The picture he takes (SEE.md): what he says with it. When the voice ordered it, it knows the question and the phone already and says that itself. */
   private async photo(is: string, say: string): Promise<void> { const t = this.t; if (!t) return; if (t.line.on && /^(?:asks|phone)$/.test(is) && (t.times.busy || now() - t.times.did < 2500)) return; await this.says(say); }
-  came(many = false): void { this.goneAt = 0; this.many = many; if ((one && this.helloAt > 0) || !this.t || this.busy || this.t.line.on || now() - this.helloAt < 12_000 * this.pace) return; void this.hello('came'); }
+  came(many = false): void { this.goneAt = 0; this.many = many; if (!this.t || this.busy || this.t.line.on || (!one && now() - this.helloAt < 12_000 * this.pace)) return; void this.hello('came'); }
   private stays(): void { if (one) return; if (!this.t?.line.on) { if (now() - this.helloAt > 20_000 * this.pace) void this.hello('came'); } else if (!this.t.times.he) void this.second(); }
   /** He said hello and nobody answered: one more small try, and that's it. */
   private async second(): Promise<void> { if (this.step > 0) return; this.step = 1; const w = await Sounds.say('again'); if (w && this.t) { this.line = w; this.t.memory.turns.push({ who: 'you', text: w }); this.t.line.know(`[page] You said this out loud as well: "${w}"`); this.draw(); } }
