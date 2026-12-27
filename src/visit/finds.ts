@@ -31,7 +31,7 @@ function fits(mine: string[], name: string): number {
   const l = bag(name); if (!l.length) return 0; let n = 0; for (const w of mine) n += l.includes(w) ? 1 : kin(w).some((k) => l.includes(k)) ? 0.7 : 0; return n ? n - Math.min(0.3, l.filter((x) => !COMMON.has(x)).length * 0.04) : 0;
 }
 /** "Here are your claims, all five of them." A list that isn't called by one plain word for many ("Power off", "Came back") goes by its name. */
-const ODD = /^(?:came|asked|waits|brought|left|lent|tried|who|what|where|how|before|until|not|from|at|coming|on|wants|insurance|money|all|this|names)\b/i, MANY = /^(?:[a-z]+ing |[a-z]+al |monthly |time)?[a-z]+(?:s|ren)\b/i;
+const ODD = /^(?:needs|came|asked|waits|brought|left|lent|tried|who|what|where|how|before|until|not|from|at|coming|on|wants|insurance|money|all|this|names)\b/i, MANY = /^(?:[a-z]+ing |[a-z]+al |monthly |time|big |open |special |all )?[a-z]+(?:s|ren)\b/i;
 export const listLine = (many: string, n: number): string => (ODD.test(many) || !MANY.test(many) || many.split(' ').length > 4 ? `This is your list "${many}", with ${num(n)} in it.` : n === 1 ? `Here is your list of ${low(many)}, with one on it.` : `Here are your ${low(many)}, all ${num(n)} of them.`);
 /** What somebody is, and not what he takes care of. */
 const IS = /(?:er|or|ist|ant|ian|ic|man|lady|super|secretary|nurse|coach|agent|boss|driver|helper)$/i;
