@@ -24,6 +24,8 @@ import { answers, leaves, opens, sounds, type Mood } from './moods';
 import { stepsOut } from './role';
 import { deskNow, kitNear, deskRole, follow, fresh, helloNow, hisAnswer, hourIn, moveCard, turn, type Notes } from './desk';
 import { agreed, coming, movesIn } from './next';
+import { backTo } from '@/channels/says';
+import { readDay, readTime } from '@/assistant/time';
 
 export type By = /** the visitor himself, with his voice or his finger */ 'you' | /** our AI on the phone */ 'ai' | /** one of the office people */ 'office';
 export interface Line { who: 'caller' | 'us'; text: string }
@@ -106,7 +108,7 @@ export async function callOut(contactId: ID, o: { by?: By; about?: string; lines
   const ours = o.lines?.length ? o.lines : outLines(c, o.about); void playOut(id, ours); return id;
 }
 async function playOut(id: string, ours: string[]) {
-  for (const l of ours) { if (!(await say(id, 'us', l))) return; const t = await theirs(id, l); if (now()?.way === 'out') patch({ got: /^sends the new/.test(t.about) ? t.about : now()?.got ?? t.about }); else note(t.about); await wait(350); if (!(await say(id, 'caller', t.text))) return; if (t.time) await book(id, t.time); if (t.bye) break; }
+  let asked = ''; for (const [i, l0] of ours.entries()) { const l = i && asked ? `${backTo(asked, S().account)} Anything else we can do for you?` : l0; if (!(await say(id, 'us', l))) return; const t = await theirs(id, l); asked = /\?\s*$/.test(t.text) ? t.text : ''; if (now()?.way === 'out') patch({ got: /^sends the new/.test(t.about) ? t.about : now()?.got ?? t.about }); else note(t.about); await wait(350); if (!(await say(id, 'caller', t.text))) return; if (t.time) await book(id, t.time); if (!i && /^took /i.test(t.about)) books(id, `${l} ${t.about.slice(5)}`); if (t.bye) break; }
   if (on(id)) { if (await say(id, 'us', 'Thank you. Have a good day!')) await say(id, 'caller', 'You too, bye.'); if (on(id)) finish('done'); }
 }
 /** What our side says when nobody wrote it down. */
@@ -208,6 +210,11 @@ async function nobody(id: string, why?: string) {
 const note = (about: string) => { if (about && now()) patch({ about: now()!.about ? now()!.about : about }); };
 const did = (what: string) => { const c = now(); if (c && !c.did.includes(what)) patch({ did: [...c.did, what] }); };
 /** A time that was agreed on really goes on the calendar. */
+/** "Is tomorrow at 9 good for you?" "Tomorrow at 9 works for me.": he took the hour we asked for, so it stands there, whatever else is on that day. */
+function books(id: string, words: string) {
+  const c = now(); if (!c || c.id !== id || c.booked) return; const d = readDay(words), m = readTime(words), s = S(), cal = (s.voiceAgents[0]?.calendarId && s.calendars.find((x) => x.id === s.voiceAgents[0].calendarId)) || s.calendars[0]; if (!d || m === undefined || !cal || withUs(contact(c.contactId)?.tags ?? [])) return; const at = new Date(d); at.setHours(0, m, 0, 0); if (+at < Date.now()) return;
+  if (!s.appointments.some((a) => a.contactId === c.contactId && a.status !== 'cancelled' && +new Date(a.startTime) === +at)) s.addAppointment({ calendarId: cal.id, contactId: c.contactId, title: cal.name, startTime: at.toISOString(), endTime: new Date(+at + 45 * 60_000).toISOString() }); patch({ booked: +at }); did(`Booked ${spoken(+at)}`);
+}
 async function book(id: string, words: string) {
   const c = now(); if (!c || c.id !== id || c.booked) return; const s = S(), cal = (s.voiceAgents[0]?.calendarId && s.calendars.find((x) => x.id === s.voiceAgents[0].calendarId)) || s.calendars[0], w = words.toLowerCase(), t = s.freeTimes(cal?.id, 80, 45, 8).find((x) => w.includes(spoken(x).toLowerCase())); if (!t || !cal) return;
   s.addAppointment({ calendarId: cal.id, contactId: c.contactId, title: cal.name, startTime: new Date(t).toISOString(), endTime: new Date(t + 45 * 60_000).toISOString() }); patch({ booked: t }); did(`Booked ${spoken(t)}`);
@@ -229,11 +236,13 @@ function wroteAfter(c: LiveCall, p: Contact): string {
   return n.answered ? `${hi}, we have it: ${low(n.title)}. You hear from us today. ${us}` : `${hi}, we got cut off. It was about: ${low(n.title)}. Answer here, and we go on. ${us}`;
 }
 
+/** One full stop, and "tomorrow" small in the middle. */
+const tidy = (t: string): string => t.replace(/([.?!]")\.(?=\s|$)/g, '$1').replace(/(?<=[a-z:,] )(Tomorrow|Today|Tonight)\b/g, (x) => x.toLowerCase());
 /** The call is over, and stands where it belongs. */
 function finish(why: string) {
   let c = now(); if (!c || c.state === 'over') return; quiet(); if (c.voice) callVoice.now?.close(); callVoice.now?.hush?.(); click(); if (c.now && c.by === 'you' && c.state === 'talks') { patch({ lines: [...c.lines, c.now], now: undefined }); c = now()!; } /* he hangs up into "Sunday at one": that counts too */ const s = S(), p = contact(c.contactId), seconds = c.since ? Math.max(6, Math.round((performance.now() - c.since) / 1000), Math.round(c.lines.reduce((t, l) => t + l.text.length, 0) / 13)) : 0, name = p && !noName(p) ? `${p.firstName} ${p.lastName}`.trim() : 'Somebody new', lines = c.now ? [...c.lines, c.now] : c.lines; let callId: ID | undefined;
   const n = c.desk, known = `${n?.ask ? `${n.ask.words}. ${n.ask.under ? `${/[.!?]$/.test(n.ask.under) ? n.ask.under : `${n.ask.under}.`} ` : ''}It waits for your yes.` : c.booked && n?.title ? `${name} takes ${spoken(c.booked)}: ${low(n.title)}.` : n?.title ? `${name} called about: ${low(n.title)}.` : ''}`;
-  const summary = known || (c.way === 'out' && p && c.state === 'talks' ? `Called ${name}${c.about ? (c.about.startsWith('"') ? `: ${c.about.replace(/^"(\w)/, (_x, y: string) => `"${y.toUpperCase()}`)}` : ` about ${c.about}`) : ''}.${c.booked ? ` ${p.firstName || name} takes ${spoken(c.booked)}.` : c.got && !/^(is fine|said goodbye|ended)$/.test(c.got) ? ` ${p.firstName || name} ${c.got.replace(/\.$/, '')}.` : ''}` : why === 'nobody' ? `${name} called and nobody picked up.` : `${name} ${c.booked ? `takes ${spoken(c.booked)}.` : c.about ? `${/^(asked|took|said|wants|is|can|will|gave|sends|did|paid|confirmed|accepted|comes|waits|nothing|mornings)/.test(c.about) ? c.about : `called about: ${gist(c.about)}`}.` : lines.length > 1 ? 'talked with us.' : 'hung up.'}${c.why && c.booked ? ` It was about: ${gist(c.why)}.` : ''}`);
+  const summary = tidy(known || (c.way === 'out' && p && c.state === 'talks' ? `Called ${name}${c.about ? (c.about.startsWith('"') ? `: ${c.about.replace(/^"(\w)/, (_x, y: string) => `"${y.toUpperCase()}`)}` : ` about ${c.about}`) : ''}.${c.booked ? ` ${p.firstName || name} takes ${spoken(c.booked)}.` : c.got && !/^(is fine|said goodbye|ended)$|,.*,/.test(c.got) ? ` ${p.firstName || name} ${c.got.replace(/\.$/, '')}.` : ''}` : why === 'nobody' ? `${name} called and nobody picked up.` : `${name} ${c.booked ? `takes ${spoken(c.booked)}.` : c.about ? `${/^(asked|took|said|wants|is|can|will|gave|sends|did|paid|confirmed|accepted|comes|waits|nothing|mornings)/.test(c.about) ? c.about : `called about: ${gist(c.about)}`}.` : lines.length > 1 ? 'talked with us.' : 'hung up.'}${c.why && c.booked ? ` It was about: ${gist(c.why)}.` : ''}`));
   const after = p && c.state === 'talks' && why !== 'nobody' && (why !== 'out' || c.booked) && (c.by !== 'ai' || s.voiceAgents[0]?.textAfter !== false) ? wroteAfter(c, p) : '';
   if (p) { if (why === 'nobody') { const m = lines.filter((l) => l.who === 'caller').map((l) => l.text).join(' '); const k = s.missCall(c.contactId, m || undefined); callId = k.id; if (m || c.wa) s.updateCall(k.id, { ...(m ? { durationSec: 0, lines, summary, did: ['Left a message'] } : {}), wa: c.wa }); } else if (c.state === 'talks') { const k: Call = s.addCall({ contactId: c.contactId, direction: c.way === 'out' ? 'outbound' : 'inbound', ai: c.by === 'ai', answeredBy: c.by === 'ai' ? s.voiceAgents[0]?.id : 'u_me', durationSec: seconds, lines: s.phoneRules?.record === false ? undefined : lines, summary, did: [...c.did, ...(after ? ['Text went out'] : [])], wa: c.wa, ...(n?.ask ? { ask: n.ask } : {}) }); callId = k.id; if (after) s.write(c.contactId, after, { channel: c.wa ? 'whatsapp' : 'sms', auto: c.by === 'ai' ? 'AI on the phone' : 'After the call' }); if (n?.title && why !== 'out' && !n.ask && !n.told && !c.booked && !n.back && c.by === 'ai' && !s.tasks.some((x) => x.contactId === c.contactId && x.status === 'open' && Date.now() - +new Date(x.createdAt ?? 0) < 6e5)) s.addTask({ title: `${n.title}: answer ${noName(p) ? p.phone : name}`, contactId: c.contactId, dueDate: new Date().toISOString() } as Parameters<typeof s.addTask>[0]); } }
   // what he said on the phone he does: the price has his yes, the bill is paid, and everything that hangs on it goes its way
