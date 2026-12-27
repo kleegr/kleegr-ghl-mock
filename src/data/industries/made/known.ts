@@ -135,6 +135,7 @@ const MAKE: Line[] = [
   [w('signs?|banners?|letters|decals?|wraps?'), 'Sign over a store 2400; Banner, 8 feet 140; Letters on a window 280; Van with a logo 890; Yard signs, 25 190; Light behind the sign 640'],
   [w('invitations?|business cards?|flyers?|brochures?|posters?|print(?:ing|s)?'), 'Business cards, 500 65; Flyers, 5,000 280; Invitations, 300 with envelopes 640; Poster, on a board 45; Booklet, 100 copies 390; Rush, ready today 95'],
   [w('dress(?:es)?|gowns?|clothes|suits?|costumes?|alterations?'), 'Hem 25; Gown, made to measure 1450; Dress for a sister 480; Taken in at the sides 45; Six dresses, one family 1900; New zipper 30'],
+  [w('(?:plastic|paper|poly|garbage|shopping|carrier) bags?'), 'Bags, 1,000 with a logo 180; Bags, 10,000 1250; Small ones for a bakery, a case 58; Paper bags with handles, 500 140; Samples, five sizes 20; New drawing for the print 95'],
   [w('covers?|tablecloths?|bags?|pouches?|cushions?|slip ?covers?'), 'One cover with a name 65; Set of two, velvet 140; Twenty covers for a hall 780; Bag to match 48; New lining 35; Covers for six chairs 260'],
   [w('soaps?|candles?|lotions?'), 'Soap, a box of six 32; Candles with a label, 50 280; Gift set 48; Order for a store, a month 420; Scent made for you 95; Party favors, 100 340'],
   [w('sukkahs?|sheds?|decks?|pergolas?|gazebos?'), 'Panels, 10 by 12 1250; Deck, 16 by 20 7800; Roof mats 180; Put up and taken down 340; Bigger by four feet 420; Pergola 4600'],

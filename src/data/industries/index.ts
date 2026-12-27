@@ -39,7 +39,7 @@ export const INDUSTRIES: Industry[] = [staffing, construction, homeServices, ele
 INDUSTRIES.forEach((x) => x.hears && learn(x.key, x.hears));
 const byKey = new Map(INDUSTRIES.map((x) => [x.key, x]));
 /** `size`: the big one of that trade, when there is one. Nothing said: as big as the one that's open right now. */
-export const industryOf = (key?: string, size: Size | '' = sizes.now(key), places: number | undefined = sizes.places(key)): Industry | undefined => { const x = key ? byKey.get(key) ?? madeOf(key)?.industry : undefined; return x && size ? deepOf(x, size, places) : x; };
+export const industryOf = (key?: string, size: Size | '' = sizes.now(key), places: number | undefined = sizes.places(key), how: Industry['how'] = sizes.how(key)): Industry | undefined => { const x = key ? byKey.get(key) ?? madeOf(key)?.industry : undefined; return x && size ? deepOf(x, size, places, how) : x; };
 
 const labelOf = (key: string) => byKey.get(key)?.label ?? key;
 /** "I have a place that sends out workers": the one he is, for sure (hears.ts). Garage doors are no car shop: then nothing comes back. */
@@ -49,7 +49,7 @@ export function findIndustry(said: string): Industry | undefined {
 /** It isn't sure what he is: the one it could be, and the question that settles it. */
 export const askIndustry = (said: string) => (findIndustry(said) ? undefined : hears(said, labelOf).ask);
 /** The plan that makes the whole account. `kit` tells seed.ts whose own things go over it. */
-export const planOf = (x: Industry, now = Date.now()): KitPlan & { kit: string } => { const t = whenFrom(now), plan = x.plan(t), office = x.office ?? OFFICE_WORDS[x.key]; return { ...plan, rules: withOff(x, plan.rules), products: [...plan.products, ...(office?.shop.add ?? []).map(([name, price]) => ({ name, price }))], office, kit: x.key, size: x.size, ...(x.places ? { told: { places: x.places } } : {}), people: everybody(x.kit(t), x.size === 'big') }; };
+export const planOf = (x: Industry, now = Date.now()): KitPlan & { kit: string } => { const t = whenFrom(now), plan = x.plan(t), office = x.office ?? OFFICE_WORDS[x.key]; return { ...plan, rules: withOff(x, plan.rules), products: [...plan.products, ...(office?.shop.add ?? []).map(([name, price]) => ({ name, price }))], office, kit: x.key, size: x.size, ...(x.places || x.how ? { told: { places: x.places, how: x.how } } : {}), people: everybody(x.kit(t), x.size === 'big') }; };
 export const lookOf = (x: Industry) => ({ names: { ...x.names, 'Your business': x.special.name }, uses: x.uses, menu: x.away.map((path) => ({ path, hidden: true })), pinned: x.top.map((p) => (p === 'special' ? '/special' : p)) });
 /** How the assistant (src/assistant/ready.ts) takes a trade off the shelf. The plan is made fresh each time, so its Mondays are the coming ones. */
 export const trades = INDUSTRIES.map((x) => ({ id: x.key, name: x.label, first: true, offers: x.offers.map((o) => o.say), get plan() { return planOf(x); } }));
