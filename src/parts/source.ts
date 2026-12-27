@@ -101,7 +101,7 @@ export function show(s: S, f: ListField, v: Value): string {
     case 'yesno': return v === true || v === 'true' || /^y/i.test(String(v)) ? 'Yes' : 'No';
     // hours times a rate is money too
     case 'sum': return show(s, { ...f, type: s.lists.some((l) => l.fields.some((x) => x.id === f.id) && l.fields.some((x) => x.type === 'money' && f.sum?.includes(`[${x.name}]`))) ? 'money' : 'number' }, v);
-    case 'number': return Number.isFinite(Number(v)) ? Number(v).toLocaleString('en-US') : String(v);
+    case 'number': return /\b(?:year|since|built|born|model|from)\b/i.test(f.name) && /^(?:1[89]|2[01])\d\d$/.test(String(v)) /* a year, not two thousand of something */ ? String(v) : Number.isFinite(Number(v)) ? Number(v).toLocaleString('en-US') : String(v);
     default: return String(v);
   }
 }

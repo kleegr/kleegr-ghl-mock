@@ -15,6 +15,7 @@ export const known = (): void => all(`${LITTLE_ONES},${START},${STEP}`, one(GROU
 /** This one was just put in, and the page has drawn it: it comes, with its line and what hangs on it. */
 export function justCame(id: string): void {
   const g = one(GROUND), e = one(`[data-id="${id}"]`, g); if (!g || !e || e.hasAttribute('data-bwin')) return; const y = topOf(e), left = parseFloat(e.parentElement?.style.left || '0') + 120;
-  g.querySelectorAll<SVGPathElement>('path[data-to]').forEach((l) => { const ends = l.dataset.to === String(y) && Math.abs((l.getPointAtLength?.(1e6).x ?? left) - left) < 4; if (ends) draws(l, 0, 240); }); boxComes(e, 210);
+  g.querySelectorAll<SVGPathElement>('path[data-to]').forEach((l) => { const ends = l.dataset.to === String(y) && Math.abs((l.getPointAtLength?.(1e6).x ?? left) - left) < 4; if (ends) draws(l, 0, 240); });
+  /* lines aren't kept by the page, a new one may stand in an old one's place: whatever comes down to a box that's there is there */ const low = Math.max(y, ...all(`${STEP}[data-bwin],${START}[data-bwin]`, g).map(topOf)); g.querySelectorAll<SVGPathElement>('path[data-to]').forEach((l) => { if (Number(l.getAttribute('data-to')) <= low + 1) there(l); else l.removeAttribute('data-bwin'); }); boxComes(e, 210);
   all(LITTLE_ONES, g).forEach((x) => { if (!x.hasAttribute('data-bwin')) { there(x); grow(x, 420, { from: 0.4, ms: 420 }); } });
 }

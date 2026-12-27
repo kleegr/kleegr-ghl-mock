@@ -4,11 +4,12 @@
  * after the other on its real page, at full size, while the guide explains it (assistant/along.ts, up.ts). At the end all of it once more. scripts/check-build.mjs plays it in all trades.
  */
 import { along, talkOf, talkOfEnd, talkOfPlan } from '@/assistant/along';
+import { makesSize } from '@/assistant/fitsize';
 import { planFor, type Part } from '@/assistant/plan';
 import type { Act, Ctx, Stop } from '@/director/types';
 import { nowIndustry } from '@/store/industry';
 import { Own, usePlanView } from './Plan';
-import { bare, veiled } from './raise';
+import { bare, nth, veiled } from './raise';
 import { upOf, type Up } from './up';
 
 interface Keep { parts?: Part[]; /** So many pieces of a part stand there already. */ there?: Record<string, number> }
@@ -18,23 +19,23 @@ const partsOf = (c: Ctx): Part[] => (keep(c).parts ??= planFor(c.knows).filter((
 
 /** One part on its page. */
 function stopOf(p: Part, n: number): Stop {
-  let how: Up | undefined;
+  let how: Up | undefined, mine = 0;
   return {
     id: p.id, name: p.kind === 'automation' ? `"${p.name}"` : `Your ${p.name.charAt(0).toLowerCase()}${p.name.slice(1)}`, light: p.kind === 'calendar' ? 'calendar' : p.kind === 'bill' ? 'coin' : 'gear',
-    page: (c) => { how = upOf(p)!; c.signal.addEventListener('abort', bare, { once: true }); return how.opens(c); },
+    page: (c) => { how = upOf(p)!; const to = how.opens(c), its = (mine = nth()); c.signal.addEventListener('abort', () => bare(its), { once: true }); return to; },
     do: async (c) => {
-      const h = how ?? upOf(p)!, k = (keep(c).there ??= {}), there = c.again ? k[p.id] ?? 0 : 0; let last: Promise<void> | undefined;
+      const its = mine, h = how ?? upOf(p)!, k = (keep(c).there ??= {}), there = c.again ? k[p.id] ?? 0 : 0; let last: Promise<void> | undefined;
       try {
         const first = h.begins(c); first.catch(() => undefined); for (let i = 0; i < there; i++) await h.brings(c, i);
         const close = () => { last ??= h.ends(c); last.catch(() => undefined); };
         await along(c, talkOf(p, n), async (i) => { k[p.id] = i + 1; await h.brings(c, i); if (i === p.words.length - 1) close(); }, there); close(); await last; await first;
-      } finally { bare(); }
+      } finally { bare(its); h.settles?.(); }
     },
   };
 }
 export const act: Act = {
   id: 'build', title: 'Built for them', Own,
-  begins: (c) => { const parts = partsOf(c); usePlanView.setState({ parts, shown: 0, name: c.knows.name || up(c.knows.does ?? '') || nowIndustry()?.label || '', said: [...new Set((c.knows.hurts ?? '').split(' / ').map((w) => up(w.trim())).filter(Boolean))].slice(0, 2) }); },
+  begins: (c) => { if (!keep(c).parts) makesSize(c.knows); /* fourteen projects: the big one, before the first part */ const parts = partsOf(c); usePlanView.setState({ parts, shown: 0, name: c.knows.name || up(c.knows.does ?? '') || nowIndustry()?.label || '', said: [...new Set((c.knows.hurts ?? '').split(' / ').map((w) => up(w.trim())).filter(Boolean))].slice(0, 2) }); },
   ends: () => { bare(); usePlanView.setState({ parts: [], shown: 0 }); },
   stops: (c): Stop[] => { const parts = partsOf(c); return [
     { id: 'plan', name: 'The plan', view: 'own', light: 'gear', do: async (x) => { const show = (i: number) => usePlanView.setState({ shown: i + 1 }); if (!x.again) usePlanView.setState({ shown: 0 }); try { await along(x, talkOfPlan(parts, x.knows), show, x.again ? usePlanView.getState().shown : 0); } finally { show(parts.length - 1); } } },
