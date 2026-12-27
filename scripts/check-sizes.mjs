@@ -1,0 +1,21 @@
+// Every trade there is, big: it opens, every part it talks about stands there, one to five things don't go together, nothing broken on the pages. PART=0..3 of four, ONLY=bakery. The sums of the written ones: check-deep.mjs.
+import { app } from './lib/app.mjs';
+import { ok, end } from './lib/load.mjs';
+const RealDate = Date, off = +new RealDate(process.env.DAY ?? '2026-12-30T16:00:00Z') - RealDate.now();
+globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + off); } static now() { return RealDate.now() + off; } };
+const { useStore, words, openSized, partsNow, whatClashes, hisNumbers, nowIndustry, INDUSTRIES, SHELF } = await app({ openSized: '@/store/sized', partsNow: '@/store/sized', whatClashes: '@/store/industry', hisNumbers: '@/store/industry', nowIndustry: '@/store/industry', INDUSTRIES: '@/data/industries', SHELF: '@/data/industries/made/shelf' });
+const S = useStore.getState, part = process.env.PART, all = [...INDUSTRIES.map((x) => x.key), ...Object.keys(SHELF).map((k) => `own-${k}`)].filter((k, i) => (!process.env.ONLY || process.env.ONLY.split(',').some((o) => k === o || k === `own-${o}`)) && (!part || i % 4 === Number(part)));
+const kinds = new Map();
+for (const key of all) for (const places of [undefined, 3]) {
+  let r; try { r = openSized({ does: key, people: 45, places, runs: 'spreadsheets and whatsapp' }); } catch (e) { ok(`${key}, ${places}: opens`, false, `${e.message} ${e.stack.split('\n')[1]}`); continue; }
+  const s = S(), x = nowIndustry(), deep = x.deep, n = partsNow().length; if (!places) kinds.set(deep.parts.map((p) => p.id).slice(0, 3).join(' '), [...(kinds.get(deep.parts.map((p) => p.id).slice(0, 3).join(' ')) ?? []), key]);
+  ok(`${key}, ${places}: big`, r.size === 'big'); ok(`${key}, ${places}: all its parts stand there`, n === deep.parts.length, deep.parts.filter((p) => !partsNow().some((q) => q.id === p.id)).map((p) => p.name).join(', '));
+  const names = deep.parts.map((p) => p.name); ok(`${key}, ${places}: no part twice`, new Set(names).size === names.length, names.join()); for (const m of deep.boss) { const l = s.lists.find((q) => q.many === m.list); ok(`${key}, ${places}: boss, ${m.name}`, !!l && (!m.field || l.fields.some((f) => f.name === m.field)) && (!m.by || l.fields.some((f) => f.name === m.by))); }
+  let c = [], num = []; try { c = whatClashes(); num = hisNumbers(); } catch (e) { ok(`${key}, ${places}: numbers`, false, e.message); } ok(`${key}, ${places}: one to five don't go together`, c.length > 0 && c.length < 6, `${c.length}`); ok(`${key}, ${places}: four numbers or more`, num.length > 3 && num.every((q) => !/NaN|undefined|Infinity/.test(`${q.value}${q.under}`)), num.map((q) => `${q.value} ${q.under}`).join('; '));
+  for (const f of c) ok(`${key}, ${places}: said well`, !/undefined|NaN|null|\bInvalid/.test(f.facts), f.facts);
+  const bad = JSON.stringify({ ...s, plan: 0 }).match(/.{40}\b(?:undefined|NaN|null null|Infinity|\[object)\b.{20}/g)?.filter((q) => !/"[a-zA-Z]+":null/.test(q)) ?? []; ok(`${key}, ${places}: no broken words`, !bad.length, bad.slice(0, 2).join(' | '));
+  const sat = s.appointments.filter((a) => new Date(a.startTime).getDay() === 6); ok(`${key}, ${places}: nothing on Saturday`, !sat.length, sat.map((a) => a.title).join()); const no = new Set(s.contacts.map((q) => q.id)); ok(`${key}, ${places}: every card has its person`, s.opportunities.every((o) => no.has(o.contactId)));
+  const twice = s.contacts.map((q) => `${q.firstName} ${q.lastName}`).filter((q, i, l) => l.indexOf(q) !== i); ok(`${key}, ${places}: nobody twice`, !twice.length, twice.join()); for (const o of s.opportunities) if (o.monetaryValue < 0) ok(`${key}: ${o.name}`, false, o.monetaryValue);
+  if (!places) for (const p of ['/', '/special', '/opportunities', '/calendars', ...partsNow().filter((q) => q.kind === 'object').slice(0, 2).map((q) => q.page)]) { let w = ''; try { w = words(p); } catch (e) { w = `BROKEN ${e.message}`; } ok(`${key}: ${p} draws`, w.length > 200 && !/BROKEN|undefined|NaN|\[object|Something went wrong/.test(w), (w.match(/.{0,60}(?:BROKEN|undefined|NaN|\[object|Something went wrong).{0,120}/) ?? [w.slice(0, 120)])[0]); }
+}
+if (process.env.SHOW) for (const [k, l] of kinds) console.log(k, l.length, l.join(' ')); end('Every trade, big');
