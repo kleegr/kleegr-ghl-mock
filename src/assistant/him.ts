@@ -42,6 +42,7 @@ import { Hands } from './ask/head';
 import { forgets, noted, open as openOnes, saysNothing } from './notes';
 import { pageFor } from './soon';
 import { written } from './written';
+import { warm } from './warm';
 import { answersIt } from './asked';
 import { counts } from '@/visit/counts';
 import { nav } from '@/canvas/state';
@@ -104,7 +105,7 @@ class Him {
   /** The page is there. Whoever pressed him before that gets his answer now. */
   use(t: Talk): void {
     if (this.t) this.end(); this.t = t; this.live = t.line; t.chats = true; t.showIsOn = () => { const s = useDirector.getState(); return !!s.act && (s.state === 'plays' || s.state === 'asks'); }; if (t.lead) (t.lead as { chats?: boolean }).chats = true; t.left = () => undefined; t.prompt = needs; if (one) t.nexts = () => { this.log('somebody new'); forget(); forgets(); this.openWas = this.line = this.note = this.why = ''; this.touched = false; this.helloAt = this.overAt = -1e9; this.asks_ = this.step = 0; this.used.clear(); this.goneAt = 0; this.many = false; }; /* the page knows when nobody is there any more (frame/alone.ts); until then nothing of what he told or did is forgotten */ t.first = one ? undefined : (w) => builtFirst(w, director.knows); t.dropped = (why) => void this.lost(why); t.subscribe(() => this.draw()); void Sounds.look();
-    this.clock = setInterval(() => this.tick(), 200); addEventListener('online', this.back); addEventListener('pointerdown', this.finger, true); if (one) this.off = useVisitor.subscribe((s, was) => { if (s.rev !== was.rev) this.leads(); }); this.sees(40); this.shows(40); this.draw(); if (this.wants !== null) { const w = this.wants; this.wants = null; void this.hello('press', w); }
+    this.clock = setInterval(() => this.tick(), 200); addEventListener('online', this.back); addEventListener('pointerdown', this.finger, true); if (one) this.off = useVisitor.subscribe((s, was) => { if (s.rev !== was.rev) this.leads(); if (s.step !== was.step) this.draw(); }); this.sees(40); this.shows(40); this.draw(); if (one) warm(t, () => this.t === t && !t.line.on && !this.busy); if (this.wants !== null) { const w = this.wants; this.wants = null; void this.hello('press', w); }
   }
   private off: () => void = () => undefined;
   end(): void { this.off(); clearInterval(this.clock); clearTimeout(this.again); removeEventListener('online', this.back); removeEventListener('pointerdown', this.finger, true); this.t = null; }
@@ -227,9 +228,11 @@ class Him {
   /** Without a voice and without the thinking part it still leads the talk, with the same few questions: what he does, how many they are, what bothers him, then whether it should build. '' = that was something else. */
   private async answers(w: string, tell: (s: string) => void): Promise<boolean> {
     const t = this.t!, was = t.asked_(), known = () => visitor.get().notes, /* each question once, whatever came back */ said_ = (q: string) => t.memory.turns.some((x) => x.who === 'you' && x.text.includes(q)), next = () => { const l = openOnes(known()).filter((x) => QS[x] && !said_(QS[x])), q = this.asks_ < 3 && l.length ? (this.asks_++, QS[l[0]]) : 'Should I build it for you?'; return said_(q) ? '' : q; };
-    if (/\b(?:what am i (?:seeing|looking at)|what(?:'s| is) (?:this|that|it)(?: here)?\W*(?:$|and\b|what\b|how\b)|what do i see|what (?:do|would|can) (?:i|we) (?:need|use|do with) (?:this|that|it))/i.test(w)) { tell(`${standsHere()} ${nowHere()}`.trim()); return true; }
+    if (/\b(?:what am i (?:seeing|looking at)|what(?:'s| is) (?:this|that|it)(?: here)?\W*(?:$|and\b|what\b|how\b)|what do i see|what(?:'|\u2019)?s (?:this|that|it) (?:good )?for\b|what is (?:this|that|it) (?:good )?for\b|what (?:do|would|can) (?:i|we) (?:need|use|do with) (?:this|that|it))/i.test(w)) { tell(`${standsHere()} ${nowHere()}`.trim()); return true; }
+    if (/^\W*(?:skip|next|pass)(?: (?:it|this|that|one|this one|the question))*\W*$/i.test(w)) { tell(`Okay. ${next()}`.trim()); return true; }
     if (/^\W*(?:ok(?:ay)?|wow|nice|good|great|thanks?|thank you|beautiful|perfect)\b(?:[,. ]+(?:that|this|it|you|very|so|really|was|is|much|nice|good|great|thanks?|thank|a|lot|job|work))*\W*$/i.test(w)) { tell('Anytime.'); return true; }
     if (/^\W*(?:no|nope|nah|not now|no thanks?|no thank you|never ?mind)\W*$/i.test(w)) { tell('Okay. It\u2019s all yours, touch anything.'); return true; } if (/^\W*(?:yes|yeah|yep|sure)\W*$/i.test(w) && !/\?\W*$/.test(was)) { tell('Okay.'); return true; }
+    if (/\btoo (?:much|many|busy|full|complicated|big)\b|\b(?:simpler|less stuff|confus\w+|only what i need|just the basics)\b/i.test(w) && !/\b(?:cost|money|price|pay)\b/i.test(w) && /^(?:plays|asks|talks)$/.test(visitor.get().step)) { tell('Should I build it small for you, only what you need?'); return true; }
     if (/^\W*(?:please )?(?:hang up|end the call)\W*$/i.test(w)) { const r = await t.work.run('phone.hang-up', {}, new AbortController().signal); tell(plain_(r.did || r.say)); return true; }
     if (/\b(?:are you|is this|is it) (?:a )?(?:real|human|a person|a robot|an? ai|fake|made up)\b/i.test(w)) { tell('I\u2019m an AI, and the customers in here are made up. Your own Kleegr works the same way.'); return true; }
     if (/^\W*what (?:can|do) (?:you|it|kleegr) do\W*$|^\W*what else can (?:you|it|kleegr) do\W*$/i.test(w)) { tell('Whatever you would do in here yourself: call, write, book, send bills, build a rule. Tell me, or just touch.'); return true; }
@@ -272,7 +275,7 @@ class Him {
     if (this.goneAt && quiet > 2500 * k && at - this.goneAt > 8000 * k) { this.over('left'); return; } if (x.he && x.you > x.he && BYE.test(this.lastHe()) && quiet > 3000 * k) { this.over('bye'); return; }
     if (l.paper) { if (quiet > 120_000 * k) this.over('quiet'); return; } if (at - this.opened > (l.max - 75) * 1000 && at - spoke > 1200 * k) { this.log('a new line takes over'); void this.wakes(); return; }
     if (!l.sleeps && x.he > x.you && x.he !== this.askedFor && quiet > 3800 * k && (this.askedFor = x.he)) { this.log('no answer came'); l.rule(`[page] He just said: "${this.lastHe().slice(-200)}", and you said nothing. Was it for you, then answer now, in one short sentence. Was it for somebody else, stay quiet.`); return; }
-    if (quiet > 180_000 * k || at - spoke > 360_000 * k) this.over('quiet');
+    if (quiet > 100_000 * k || at - spoke > 240_000 * k) this.over('quiet');
   }
   /** Which line knows already that it's loud. */ private noisyAt = -1;
   private askedFor = 0; private was = ''; private sounded = false; private lastHe() { return [...(this.t?.memory.turns ?? [])].reverse().find((y) => y.who === 'he')?.text ?? ''; }
@@ -335,8 +338,13 @@ class Him {
   private draw(): void {
     const t = this.t; if (!t) return; const v = t.get(), up = t.line.on; if (up && t.times.he > this.heardAt) { this.heardAt = t.times.he; if (!t.line.paper) this.hears(); }
     const is: Is = Sounds.playing ? 'greets' : this.busy && !up ? 'opens' : !up ? 'rest' : v.state === 'thinking' ? 'thinks' : t.line.paper ? 'mute' : v.state === 'talking' ? 'talks' : v.state === 'hearing' ? 'hears' : 'listens';
-    const a: At = { is, line: (up && v.line) || this.line, heard: up ? v.heard : '', note: this.note || v.note, why: this.why, aims: aims(is, (up && v.line) || this.line, v.hand || !!useStage.getState().point), asks: this.asks(v.line) }, was = this.at; if (a.is === was.is && a.line === was.line && a.heard === was.heard && a.note === was.note && a.why === was.why && a.aims === was.aims && a.asks.length === was.asks.length && a.asks.every((x, i) => x.text === was.asks[i].text)) return;
+    const a: At = { is, line: (up && v.line) || this.line, heard: up ? v.heard : '', note: this.note || v.note, why: this.why, aims: aims(is, (up && v.line) || this.line, v.hand || !!useStage.getState().point), asks: this.asks(v.line) }, was = this.at; if (one) this.open_(a); if (a.is === was.is && a.line === was.line && a.heard === was.heard && a.note === was.note && a.why === was.why && a.aims === was.aims && a.asks.length === was.asks.length && a.asks.every((x, i) => x.text === was.asks[i].text)) return;
     const new_ = a.asks.map((x) => x.text).join() !== was.asks.map((x) => x.text).join(); this.at = a; if (new_) there().klAsks?.set(a.asks); this.subs.forEach((f) => f(a));
+  }
+  /** The question that's open right now, for the page (BUILD, Dec 27): as long as one is, nothing else asks for his finger, only [Skip]. While it still talks, thinks or hears him in the first minutes, what was open stays, so the list doesn't flash up between two questions. */
+  private open_(a: At): void {
+    const t = this.t!, s = visitor.get(); if (s.step !== 'talks' || !t.line.on) { visitor.asks(''); return; } if (a.asks.length) { visitor.asks(''); return; } const l = (a.line || t.asked_()).trim(), offered = t.memory.turns.some((x) => x.who === 'you' && /\bbuild it (?:small )?for you\b/i.test(x.text));
+    if (/^(?:thinks|talks|hears)$/.test(a.is)) { if (!offered && !s.asks) visitor.asks(l || HELLO); return; } visitor.asks(/\?["\u201d]?\s*$/.test(l) && (t.line.paper || t.times.you >= t.times.he) ? l.split(/(?<=[.!?])\s+/).pop()! : '');
   }
   /** Three or four small prompts: answers to what he just asked, else what somebody in this business may want next. Never one that was pressed already. */
   private asks(line: string): Ask[] {
