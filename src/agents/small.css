@@ -21,3 +21,7 @@ html.kl-small [data-tour="payments.invoiceList"] td:first-child{width:40%!import
 html.kl-small [data-tour="calendars.changePage"]{display:none!important}
 /* the numbers: only the days */
 html.kl-small [data-few] :is([aria-label="Refresh"],[aria-label="Note"],[aria-label="Send this dashboard"],[aria-label="More"],[data-tour="dashboard.summary"],[data-tour="dashboard.change"]){display:none!important}
+
+/* workflows: the name, whether it's on, how often it ran. Folders, lists, filters and the search are for whoever has forty of them */
+html.kl-small div:has(>[data-tour="automations.list"])>:is([role=tablist],p,div:has([data-tour="automations.week"])),html.kl-small div:has(>[data-tour="automations.list"]) :is([data-tour="automations.mapsButton"],[data-tour="automations.mapsButton"]+div>button:first-child){display:none!important}
+html.kl-small [data-tour="automations.list"]{margin-top:22px}html.kl-small [data-tour="automations.list"] table{font-size:15px;min-width:0!important}html.kl-small [data-tour="automations.list"] :is(th,td,col):is(:first-child,:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(8)){display:none!important}html.kl-small [data-tour="automations.list"] :is(th,td):nth-child(2){padding-left:20px}html.kl-small [data-tour="automations.row"] td:nth-child(2) button{font-size:15px;font-weight:500}

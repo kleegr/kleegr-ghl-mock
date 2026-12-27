@@ -65,7 +65,8 @@ export function weekEvents(flows: Workflow[], single: boolean): Event[] {
 }
 
 /** How somebody answers, by what it was about. */
-export function answerTo(kind: TriggerKind | undefined, n: number): string {
+export function answerTo(kind: TriggerKind | undefined, n: number, about = ''): string {
+  if (/\b(?:insurance paper|paper|document|certificate|licen[sc]e)\b/i.test(about) && /\b(?:ended|ends|missing|send|new one)\b/i.test(about)) return ['I just called my agent, here is the new one', 'Oh, I\'ll send it over today'][n % 2]; if (/\b(?:come back|return)\b/i.test(about) && kind === 'deal.stage') return 'OK, thank you for letting me know';
   const say: Partial<Record<TriggerKind, string[]>> = {
     'call.missed': ['Hi, thank you for writing. Can somebody call me after 3?', 'Yes, I need a time this week'], 'appointment.before': ['C', 'I\'ll be there'], 'appointment.noshow': ['Sorry! Can I come on Tuesday?'], 'deal.stage': ['Yes, looks good. When can you start?', 'I asked at home, we want it'], 'invoice.overdue': ['Oh sorry, I\'ll pay it today'], 'form.submitted': ['Thank you! After 4 is best'], 'appointment.done': ['Very happy, thank you!'],
   };
