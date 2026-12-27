@@ -52,8 +52,9 @@ export class Director {
   private end(): void { const a = this.acts.get(get().act as ActId); this.ctl.abort(); this.tools?.still(); this.wakes?.(); this.wakes = null; this.answers = null; this.skips = false; set({ act: '', title: '', stop: '', name: '', i: 0, of: 0, done: [], state: 'off', ask: null, line: '' }); this.stays(null); try { a?.ends?.(); } catch (e) { console.warn('act ends', e); } }
 
   // ── an act ──
+  /** When the act that plays now began. */ began = -1e9;
   async play(id: ActId, o: { from?: string; pace?: number } = {}): Promise<'over' | 'left' | 'none'> {
-    const act = this.acts.get(id), t = this.tools; if (!act || !t) return 'none'; if (get().state !== 'off') this.end(); const my = ++this.turn, mine = () => my === this.turn; this.pace = o.pace ?? (globalThis as { kleegrPace?: number }).kleegrPace ?? 1; t.speed(this.pace); this.skips = false; this.ctl = new AbortController();
+    const act = this.acts.get(id), t = this.tools; if (!act || !t) return 'none'; if (get().state !== 'off') this.end(); const my = ++this.turn, mine = () => my === this.turn; this.began = performance.now(); this.pace = o.pace ?? (globalThis as { kleegrPace?: number }).kleegrPace ?? 1; t.speed(this.pace); this.skips = false; this.ctl = new AbortController();
     const first = this.ctx(act, this.ctl.signal, false); let stops: Stop[] = []; try { act.begins?.(first); stops = act.stops(first); } catch (e) { console.warn('act', id, e); } const done: string[] = []; let at = o.from ? Math.max(0, stops.findIndex((s) => s.id === o.from)) : 0, cut = '', heard = true, back = false, jumps = 0, tries = 0; set({ act: id, title: act.title, of: stops.length, done, state: 'plays', ask: null, line: '', stop: '', name: '', i: 0 }); t.log?.('act', id);
     while (mine() && stops.length) {
       if (at >= stops.length || at < 0) { if (!act.loop) break; at = 0; done.length = 0; await new Promise((r) => setTimeout(r, 0)); }

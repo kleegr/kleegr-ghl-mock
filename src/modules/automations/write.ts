@@ -5,7 +5,7 @@
  */
 import { framed } from '@/frame/parts';
 import { minutesIn, STEP_LABEL, TRIGGERS } from '@/data/rules';
-import { startOf, testOf } from '@/data/spoken';
+import { long, startOf, testOf } from '@/data/spoken';
 import { nowIndustry } from '@/store/industry';
 import type { Cond, ID, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import { useStore } from '@/store/useStore';
@@ -16,7 +16,7 @@ import { lookAt, stands, usePlay } from './play';
 import { hearSteps, stageNamed, staffNamed } from './understand';
 import { inWords, plain } from './words';
 import { echo, limits } from './limits';
-import { condsOf, lateOf, personOf, startFrom, waitStep } from './outline';
+import { condsOf, lateOf, personOf, startFrom, until, waitStep } from './outline';
 
 const str = (v: unknown, n = 400) => String(v ?? '').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/\s+/g, ' ').trim().slice(0, n), cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s), low = (s: string) => (/^[A-Z][a-z' ]/.test(s) && !/^I\b/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 const id = (() => { let n = 0; return () => `st_w${Date.now().toString(36)}_${n++}`; })(), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -36,7 +36,8 @@ function phoneOf(said: string): ID | undefined {
 const ROLES = /^(?:secretary|manager|dispatcher|bookkeeper|foreman|super|estimator|office manager|project manager|warehouse manager)$/i;
 /** Two days, or a moment: "until the end of the month", "until he paid", "2 days before the job". */
 function waits(o: Record<string, unknown>, w: string): Step {
-  const plain_ = !/\b(?:until|till|before|after|end of|the \w+(?:th|st|nd|rd)|morning|evening|noon)\b/i.test(w), m = Number(w) || minutesIn(w), answer = !!o.answer || /answer|repl/i.test(w); if (!answer && !plain_) { const s = waitStep(`wait ${w}`), none = s.kind === 'wait' && s.minutes === 1440 && !s.test && !s.window && !s.until && !s.before && !s.after && !m; if (none) throw new Problem(`"${w}" is nothing one can wait for. A wait is a time ("2 days", "until Monday 9 AM", "until the 10th") or until something happened ("until it's paid", "until he signed"). When it's what starts it, it belongs into "when".`); return { ...s, id: id(), ...(s.test && !/\b(?:at most|max|up to|not longer)\b/i.test(w) ? { minutes: 43_200 } : {}) }; }
+  const plain_ = !/\b(?:until|till|before|after|end of|the \w+(?:th|st|nd|rd)|morning|evening|noon|tonight|over ?night|tomorrow)\b/i.test(w), m = Number(w) || long(w) || minutesIn(w), goes = /^(?:(?:until|till)\s+|over ?night$)/i.test(w) ? until(w.replace(/^(?:until|till)\s+/i, '')) : undefined, answer = (!!o.answer && !(goes && o.nobody)) || /answer|repl/i.test(w); if (!answer && !plain_) { const s = waitStep(`wait ${w}`), none = s.kind === 'wait' && s.minutes === 1440 && !s.test && !s.window && !s.until && !s.before && !s.after && !m; if (none) throw new Problem(`"${w}" is nothing one can wait for. A wait is a time ("2 days", "until Monday 9 AM", "until the 10th") or until something happened ("until it's paid", "until he signed"). When it's what starts it, it belongs into "when".`); return { ...s, id: id(), ...(s.test && !/\b(?:at most|max|up to|not longer)\b/i.test(w) ? { minutes: 43_200 } : {}) }; }
+  if (answer && goes) { const day = goes.window?.filter(Boolean).length === 1 ? goes.window.findIndex(Boolean) : -1; return { id: id(), kind: 'wait.reply', label: `Wait for an answer, ${goes.label!.replace(/^Wait /, '')}`, minutes: goes.until ? Math.max(1, Math.round((+new Date(goes.until) - Date.now()) / 6e4)) : day >= 0 ? ((day - new Date().getDay() + 7) % 7 || 7) * 1440 : 840 }; }
   return { id: id(), kind: answer ? 'wait.reply' : 'wait', label: STEP_LABEL[answer ? 'wait.reply' : 'wait'], minutes: Math.max(1, Math.round(Math.min(m || 1440, 1_100_000))), ...(o.before ? { before: true } : {}) };
 }
 function box(o: Record<string, unknown>): Step[] {
@@ -70,13 +71,14 @@ const each = (l: Step[], f: (x: Step) => Step): Step[] => l.map((x) => { const y
 const inTime = (l: Step[], t: Trigger): Step[] => { const m = t.minutes ?? 0; if (t.kind !== 'appointment.before' || !m) return l; const w = l.filter((x) => x.kind.startsWith('wait')), sum = w.reduce((n, x) => n + (x.minutes ?? 0), 0); return sum < m ? l : l.map((x) => (x.kind.startsWith('wait') ? { ...x, minutes: Math.max(30, Math.min(x.minutes ?? 60, Math.round(m / (w.length * 5 + 1) / 30) * 30)) } : x)); };
 /** He wrote the wait himself, and the question brings one too: one is enough. */
 const once = (l: Step[]): Step[] => l.filter((x, i) => !(x.kind.startsWith('wait') && l[i - 1]?.kind.startsWith('wait') && l[i + 1]?.kind === 'if' && x.minutes === l[i - 1].minutes));
-const boxes = (v: unknown): Step[] => once(list(v).slice(0, 14).flatMap((x) => (typeof x === 'string' ? hearSteps([x], []) : x && typeof x === 'object' ? box(x as Record<string, unknown>) : [])));
+/** "Wait until morning" with an answer nobody asks about later is a time, and no answer. */ const HEARS = /answer|repl|respond|heard?\b|says?\b|said|writes?\b|wrote|yes\b|\bno\b/i;
+const boxes = (v: unknown): Step[] => once(list(v).slice(0, 14).map((x, i, l) => (x && typeof x === 'object' && 'wait' in x && !l.slice(i + 1).some((y) => y && typeof y === 'object' && HEARS.test(String((y as { if?: unknown }).if ?? ''))) ? { ...x, nobody: true } : x)).flatMap((x) => (typeof x === 'string' ? hearSteps([x], []) : x && typeof x === 'object' ? box(x as Record<string, unknown>) : [])));
 
 const KINDS = new Set<string>(TRIGGERS.map((t) => t.kind)), LATE = /^(?:appointment\.before|invoice\.overdue|deal\.still|list\.date|birthday)$/;
 /** What starts it. A thing nobody can see from here (rain, a check that bounced) starts with a tag that somebody puts on. */
 function start(a: Args): { t: Trigger; blind: boolean } {
   const when = cap(str(a.when, 120).replace(/^(?:when(?:ever)?|if|as soon as|once)\s+/i, '').replace(/\.+$/, '')), s = str(a.start, 40), own = KINDS.has(s) ? (s as TriggerKind) : startOf(when)?.kind, phone = /\bcalls?\b|\bphone\b|\brings?\b/i.test(when) && !/\b(?:nobody|no one|missed|not) \b/i.test(when);
-  const kind: TriggerKind = own && !(own === 'call.missed' && phone && !KINDS.has(s)) ? own : phone ? 'ivr' : 'tag.added', m = Number(a.minutes) || minutesIn(when), only = str(a.only, 60) || (kind === 'tag.added' ? when : ''), stage = kind === 'deal.stage' && only ? stageNamed(only) : undefined;
+  const kind: TriggerKind = own && !(own === 'call.missed' && phone && !KINDS.has(s)) ? own : phone ? 'ivr' : 'tag.added', byThe = kind === 'invoice.overdue' ? when.match(/\bby the (?:(\d{1,2})(?:st|nd|rd|th)|(third|fifth|seventh|tenth|fifteenth))\b/i) : null /* rent and tuition are due on the first */, m = Number(a.minutes) || (byThe ? (Number(byThe[1] ?? { third: 3, fifth: 5, seventh: 7, tenth: 10, fifteenth: 15 }[byThe[2].toLowerCase()]) - 1) * 1440 : 0) || minutesIn(when), only = str(a.only, 60) || (kind === 'tag.added' ? when : ''), stage = kind === 'deal.stage' && only ? stageNamed(only) : undefined;
   // "on Tuesday", "over 10,000": not only in its name, it really starts only then
   const from = startFrom(when, []), tick = kind === 'clock' && from.trigger?.kind === 'clock' ? from.trigger : undefined, only1 = kind === 'clock' && !tick ? [] : from.conds.filter((c) => c.of !== 'ai' && !(c.of === 'amount' && LATE.test(kind)));
   return { t: { id: id(), kind, ...(only1.length ? { filters: only1 } : {}), label: when || 'Something happens', ...(LATE.test(kind) ? { minutes: m ?? 1440 } : {}), ...(tick ? { only: tick.only, minutes: tick.minutes } : {}), ...(kind === 'deal.stage' ? (stage ? { only: stage } : {}) : only && !tick ? { only } : {}) }, blind: kind === 'tag.added' && !/\btag/i.test(when) };
@@ -101,7 +103,7 @@ export const write: Command = {
     'only?': 'the tag, the step on the board or the list it starts with', 'minutes?': 'so long before or so late, in minutes', 'change?': 'yes: this is the rule that stands there, once more, whole, with what he wants different', 'on?': 'yes, only when he said to switch it on',
   },
   async run(a: Args, c: Ctx) {
-    const built = boxes(a.steps), lim = limits(cap(str(a.when, 160).replace(/^(?:when(?:ever)?|if|as soon as|once)\s+/i, '').replace(/\.+$/, '')), built); echo(str(a.when, 160), built, useStore.getState().users.find((u) => u.isCurrentUser)?.id);
+    const built = boxes(a.steps), lim = limits(cap(str(a.when, 160).replace(/^(?:when(?:ever)?|if|as soon as|once)\s+/i, '').replace(/\.+$/, '')), built, KINDS.has(str(a.start, 40)) ? str(a.start, 40) : startOf(str(a.when, 160))?.kind); echo(str(a.when, 160), built, useStore.getState().users.find((u) => u.isCurrentUser)?.id);
     const { t, blind } = start({ ...a, when: lim.when }), out_ = PAYS.test(`${str(a.name)}. ${str(a.when)}`), steps0 = inTime(each(built, (x) => (out_ && x.kind === 'invoice' ? { id: x.id, kind: 'task', label: STEP_LABEL.task, text: 'Everything is there, pay {first}' } : x)), t), steps = lim.ifs.reduceRight<Step[]>((l, x) => [{ id: id(), kind: 'if', ...x, yes: l, no: [] }], steps0); if (!steps.some((x) => !x.kind.startsWith('wait'))) throw new Problem('What should happen then?'); const was = old(a), st = useStore.getState, on = a.on === undefined ? undefined : /^(?:y|on|true)/i.test(str(a.on)), name = cap(str(a.name, 60)) || t.label;
     const says = (w: Workflow) => `"${w.name}", ${w.status === 'published' ? "it's on" : 'a draft, not switched on yet'}: ${plain(inWords(w, st()))}${blind ? `. Kleegr can't see that by itself: it starts when somebody puts the tag "${t.only}" on, or another program tells it` : ''}`;
     if (was) {
