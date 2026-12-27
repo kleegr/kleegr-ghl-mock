@@ -12,6 +12,7 @@ import { Code } from '@/frame/Code';
 import { Pen } from '@/frame/pen';
 import { byPress } from '@/frame/steady';
 import { light } from '@/light';
+import { useAround } from '@/light/around';
 import { useDraft } from '@/low/shared';
 import { CREDIT, LINK, TABLET, UNTIL } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
@@ -27,6 +28,7 @@ import { place, STRIP } from '@/frame/parts';
 import { useLives } from '@/acts/plays/lives';
 import { asksOf, ofCalls } from '@/acts/plays/own';
 import { restOf, stillOf, useLikes } from './says';
+import { Glow, Lights } from './Glow';
 import { Opening } from './Opening';
 import { Saves } from '@/agents/learn/Saves';
 import { callIn, hangUp, sayable, talk, useCall } from '@/people/call';
@@ -68,12 +70,6 @@ function Beams({ p }: { p: P }) {
   const box = useRef<HTMLSpanElement>(null); useEffect(() => { let f = 0, s = 0; const step = (t: number) => { f = requestAnimationFrame(step); const v = Math.max(p.hears(), p.is === 'talks' ? p.loud() : 0); s += (v - s) * 0.3; const l = box.current?.children; if (l) for (let i = 0; i < l.length; i++) (l[i] as HTMLElement).style.transform = `scaleY(${(0.2 + s * (0.5 + 0.4 * Math.sin(t / 110 + i * 1.7))).toFixed(3)})`; }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f); }, [p.is]); // eslint-disable-line react-hooks/exhaustive-deps
   return <span className="q-beams" ref={box} aria-hidden><i /><i /><i /><i /><i /></span>;
 }
-/** WHEN HE SPEAKS THE WHOLE GLASS ANSWERS (Chaim, Dec 27, 1:44 PM: people stop and film it): light runs along its edges as loud as he is, and when he's through, or sent what he wrote, one wave goes from his words up over Kleegr, and out of it comes what he asked for. Only opacity and transform move: it's quick on the big glass too. */
-function Glow({ p, sent }: { p: P; /** Goes up with everything he wrote. */ sent: number }) {
-  const box = useRef<HTMLDivElement>(null), [wave, go] = useState(0), was = useRef(p.voice); useEffect(() => { if (sent) go((x) => x + 1); }, [sent]); useEffect(() => { if (p.voice === 'thinks' && was.current !== 'thinks') go((x) => x + 1); was.current = p.voice; }, [p.voice]);
-  useEffect(() => { let f = 0, s = 0; const step = (t: number) => { f = requestAnimationFrame(step); const v = p.voice === 'hears' || p.voice === 'listens' ? 0.3 + 0.7 * Math.min(1, p.hears() * 1.5) : p.voice === 'thinks' ? 0.55 + 0.2 * Math.sin(t / 260) : p.is === 'talks' ? 0.22 + 0.4 * p.loud() : 0; s += (v - s) * (v > s ? 0.25 : 0.07); const e = box.current; if (e) { e.style.setProperty('--e', s.toFixed(3)); e.style.visibility = s < 0.01 ? 'hidden' : ''; } }; f = requestAnimationFrame(step); return () => cancelAnimationFrame(f); }, [p.voice, p.is]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <>{wave > 0 && <i key={wave} className="q-wave" aria-hidden />}<div ref={box} className="q-glow" aria-hidden><i /><i /><i /><i /></div></>;
-}
 function Write({ p, wrote, says, room }: { p: P; wrote(w: string): void; /** What he can write right now. */ says: string; /** So much place there is for it: a longer one gets smaller letters, never a cut one. */ room: number }) {
   const [w, set] = useDraft(), send = () => { const x = w.trim(); if (!x) return; set(''); wrote(x); p.write(x); };
   return <form className="q-write" onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder={says} style={{ '--q-says': `min(1em, ${Math.round(room / (says.length * 0.52))}px)` } as React.CSSProperties} aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
@@ -98,11 +94,13 @@ export function Page({ p }: { p: P }) {
   const asked = useVisitor((s) => s.asks), [over, setOver] = useState(''), ask = p.ask && fresh && p.ask.q !== over && (!text || text === said) && last ? p.ask : undefined /* answered, or another sentence stands there: its buttons are gone */, open = step === 'talks' && !p.ask && (!!asked || /\?["\u201d]?\s*$/.test(said));
   /** His company stands there: one button, the free demo (Chaim, Dec 27, 3:29 PM: "he should just say, Okay, let's schedule a meeting"). Everything else he says or writes. */ const meets = step === 'his' && !demo && !ask && !heard && !phoning && !still && !p.signs, next = visit.next({ step, whole, pieces, demo: its }, seen), go = still || heard || phoning ? '' : meets ? MEET : lives || !last ? '' : held ? (demo && scene === 'yours' ? 'To my Kleegr' : 'Go on') : open ? 'Skip' : next && !said ? next.name : '';
   const like = useLike(nobody || step === 'asks' || step === 'talks'), Screens = parts.Screens, n = !wide && phoning && !p.signs && !typing ? 3 : 0, high = listHigh(phone, n);
+  /** Kleegr does something for him right now: the light around the glass is on. */ const works = !nobody && !p.signs && !held && (step === 'builds' || step === 'demo');
   const has = !!((ask && ask.answers.length) || go || phoning), high_ = f.lineHigh - (has && !wide ? f.go + 12 : 0);
   /* it shows him something: what was said before that is over */ useEffect(() => { if (step === 'builds' || step === 'demo') { old.current = p.line; } else if (step === 'plays' || step === 'asks') old.current = ''; }, [step]); useEffect(() => { if (p.line !== old.current) old.current = ''; }, [p.line]); // eslint-disable-line react-hooks/exhaustive-deps
   /* he saw his team once: the button for it is gone, saying it still works */ useEffect(() => { if (step === 'demo') sees(true); else if (step === 'plays' || step === 'asks') sees(false); }, [step]);
   /* nobody there: the big words, and Kleegr under them. At the first touch or word Kleegr takes the whole place, softly */ const opens = nobody && !p.signs && !still && !p.heard, stays = useLater(!opens, 420), was = useRef(opens);
   useLayoutEffect(() => { calm.is(opens); if (opening.on !== opens) { opening.on = opens; place(); dispatchEvent(new Event('resize')); } if (was.current !== opens) document.body.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: opens ? 700 : 460, easing: 'ease-out' }); was.current = opens; }, [opens]);
+  /* the light that goes around the page needs white around it */ const around = useAround((s) => s.n); useLayoutEffect(() => { place(); dispatchEvent(new Event('resize')); }, [around]);
   // his own keyboard comes up: the bar stands on it, Kleegr whole above (room.ts)
   useEffect(() => watchKeys(() => moved((y) => y + 1)), []);
   // Kleegr makes room for the list, and takes it back
@@ -126,7 +124,8 @@ export function Page({ p }: { p: P }) {
         {ask && ask.answers.length > 0 && <span className="q-answers">{ask.answers.map((a, i) => <button key={a} type="button" data-yes={i || ask.answers.length > 2 ? undefined : ''} data-tour="who.answer" {...byPress(() => { setOver(ask.q); p.answer(a); })}>{a}</button>)}</span>}</div>
       {phoning && !p.signs && !typing && <Says top={f.foot - high + 22} high={high - 40} wide={wide} phone={phone} name={isGeneral(name) ? 'your company' : name} />}
       {!nobody && !typing && (!!p.heard || step !== 'asks') && <div className="q-saved" style={wide ? { top: f.under, left: f.left } : { top: f.under }}><Saves /></div>}
+      {!typing && <Lights works={works} />}
       {wide && <span className="q-win"><img src={logo} alt="Kleegr" /><Code words={LINK} size={176} color="#0f172b" /></span>}
-    </div><Glow p={p} sent={sent.n} />{!stays && <Opening H={H} x={x} top={phone ? 150 : 172} phone={phone} wide={wide} gone={!opens} />}{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}</Stage>
+    </div><Glow p={p} sent={sent.n} works={works} foot={f} H={H} />{!stays && <Opening H={H} x={x} top={phone ? 150 : 172} phone={phone} wide={wide} gone={!opens} />}{demo && Screens && !p.signs && <div className="q-demo" style={{ top: p.room.kleegr.y, height: p.room.kleegr.h, left: p.room.kleegr.x, width: p.room.kleegr.w }}><Screens demo={demo} scene={scene} room={{ w: p.room.kleegr.w, h: p.room.kleegr.h, wide, phone }} /></div>}</Stage>
   </>;
 }

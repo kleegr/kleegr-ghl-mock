@@ -1,0 +1,22 @@
+/* The light around the screen (Glow.tsx). Numbers: CURIOUS, Dec 27. Units: 1080 is the whole width. Only opacity and transform move */
+.q-glow{position:absolute;top:0;bottom:0;left:calc(var(--fr-x,0px)*-1);width:var(--fr-full,1080px);opacity:0;pointer-events:none;overflow:hidden}:is(.q-glow,.l-page,.l-face)[data-off]{visibility:hidden}.q-glow[data-off] *{animation:none!important}
+.q-glow>i{position:absolute;display:block;animation:l-breath 1.8s ease-in-out infinite alternate}@keyframes l-breath{from{opacity:.49}to{opacity:1}}
+.q-glow>i:nth-child(1){top:0;bottom:0;left:0;width:160px;background:linear-gradient(90deg,rgb(109 61 245/.82),rgb(109 61 245/.574) 15px,rgb(109 61 245/.389) 30px,rgb(109 61 245/.266) 47px,rgb(109 61 245/.137) 75px,rgb(109 61 245/.072) 100px,rgb(109 61 245/.034) 130px,rgb(109 61 245/0) 160px)}
+.q-glow>i:nth-child(2){top:0;bottom:0;right:0;width:160px;background:linear-gradient(270deg,rgb(47 143 245/.82),rgb(47 143 245/.574) 15px,rgb(47 143 245/.389) 30px,rgb(47 143 245/.266) 47px,rgb(47 143 245/.137) 75px,rgb(47 143 245/.072) 100px,rgb(47 143 245/.034) 130px,rgb(47 143 245/0) 160px)}
+.q-glow>i:nth-child(3){left:0;right:0;bottom:0;height:160px;background:linear-gradient(0deg,rgb(176 61 245/.82),rgb(176 61 245/.574) 15px,rgb(176 61 245/.389) 30px,rgb(176 61 245/.266) 47px,rgb(176 61 245/.137) 75px,rgb(176 61 245/.072) 100px,rgb(176 61 245/.034) 130px,rgb(176 61 245/0) 160px)}
+/* thin on top, so it never reaches the logo or the code */
+.q-glow>i:nth-child(4){left:0;right:0;top:0;height:56px;background:linear-gradient(180deg,rgb(47 208 232/.82),rgb(47 208 232/.574) 5px,rgb(47 208 232/.389) 10px,rgb(47 208 232/.266) 16px,rgb(47 208 232/.137) 26px,rgb(47 208 232/.072) 35px,rgb(47 208 232/.034) 46px,rgb(47 208 232/0) 56px)}
+/* 2, only around the page and the face: the edge of the glass stays white, Kleegr stands a little smaller in it (room.ts) */
+:is(.l-page,.l-face){position:absolute;opacity:0;background:linear-gradient(135deg,rgb(109 61 245),rgb(47 143 245) 52%,rgb(176 61 245));pointer-events:none}.l-page{border-radius:48px;filter:blur(24px)}.l-face{border-radius:50%;filter:blur(24px)}
+/* 3, waves: the edge gets wider and thinner like a curtain */
+.q-glow[data-light="3"]>i,.q-glow[data-light="5"]>i{animation-name:l-breath2}@keyframes l-breath2{from{opacity:.38}to{opacity:.68}}
+.q-glow>b{position:absolute;display:block;width:var(--w);height:var(--h);top:var(--y);background:radial-gradient(50% 50% at 50% 50%,rgb(var(--c)/.62),rgb(var(--c)/.34) 42%,rgb(var(--c)/.09) 76%,transparent);animation:l-sway var(--t) ease-in-out var(--d) infinite alternate}@keyframes l-sway{from{transform:translateY(-150px) scaleX(.72)}to{transform:translateY(150px) scaleX(1.12)}}
+/* 4, little sparks: they rise slowly along both sides */
+.q-glow>u{position:absolute;display:block;width:var(--s);height:var(--s);top:var(--y);border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgb(var(--c)) 40%,rgb(var(--c)/.8) 48%,rgb(var(--c)/.24) 58%,transparent);animation:l-rise var(--t) linear var(--d) infinite}@keyframes l-rise{0%{transform:translate(0,120px);opacity:0}22%{opacity:.95}70%{opacity:.8}100%{transform:translate(var(--x),-190px);opacity:0}}
+/* 5, a bright line down both sides and along the bottom. It ends under the logo */
+.q-glow>s{position:absolute;display:block;inset:0;animation:l-breath3 1.8s ease-in-out infinite alternate}@keyframes l-breath3{from{opacity:.55}to{opacity:1}}
+.q-glow>s::before{content:'';position:absolute;inset:0;border-radius:0 0 34px 34px;padding:0 11px 11px;background:linear-gradient(180deg,transparent 200px,#6d3df5 460px,#2f8ff5 64%,#b03df5);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@media (prefers-reduced-motion:reduce){.q-glow *{animation:none!important}}
+/* only to choose */
+.l-pick{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;align-items:center;gap:6px;height:52px;font-size:26px;font-weight:600;color:#8b85a3;pointer-events:none}.l-pick span{margin-right:8px}.l-pick button{position:relative;width:64px;height:48px;border:0;border-radius:24px;background:none;color:inherit;pointer-events:auto}.l-pick button[aria-pressed=true]{background:#6d3df5;color:#fff}
+html.kl-phone .l-pick{height:92px;font-size:42px}html.kl-phone .l-pick button{width:122px;height:84px;border-radius:42px}
