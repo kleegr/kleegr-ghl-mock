@@ -58,6 +58,8 @@ export interface AutomationSlice {
   /** What a customer could write so that this one starts. */
   sampleFor: (w: Workflow) => string;
   /** Sends one customer through an automation now, also when it's off. real: with its waits and quiet times, like when it happens by itself. slow: nothing happens yet, each `stepRun` does one step, waits are real and end when the clock gets there. */
+  /** What somebody writes or says so that this one starts, '' = it doesn't start with words. */
+  wouldSay: (workflowId: ID, contactId: ID) => string;
   tryWorkflow: (workflowId: ID, contactId: ID, o?: { real?: boolean; slow?: boolean; ref?: Run['ref']; vars?: Run['vars']; from?: string }) => Run | undefined;
   /** Would this one start for him by itself, as far as its filters go? Undefined when it would, otherwise what's in the way. */
   keptOut: (workflowId: ID, contactId: ID) => string | undefined;
@@ -448,6 +450,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
       { const s = get(), l = s.messages.filter((x) => x.conversationId === m.conversationId && x.direction === 'outbound' && !x.event && !x.draft), q = l[l.length - 1]; if (q && (q.ref?.kind === 'crowd' || q.auto === 'Who can?') && Date.now() - +new Date(q.createdAt) < 9e5) return; if (forks) { if (m.body.includes('?')) get().agentTurn(contactId, m); return; } /* he answered what a rule asked him, and that rule knows what to do with a yes and with a no. A question back that the rule says nothing to gets its answer all the same: agentTurn only speaks when nobody did meanwhile */ } // he answers "who can come?": the office picks, no agent and no other automation jumps in
       get().emit('message.in', { contactId, only: m.channel, ref: { kind: 'conversation', id: m.conversationId }, vars: { said: m.body } }); get().agentTurn(contactId, m);
     },
+    wouldSay: (id, contactId) => { const w = get().workflows.find((x) => x.id === id); return (w?.triggers?.[0]?.kind === 'message.in' && about(w, contactId).vars?.said) || ''; },
     tryWorkflow: (id, contactId, o) => { const w = get().workflows.find((x) => x.id === id); return w ? start(w, { contactId, from: o?.from ?? (o?.real ? 'Added by hand' : 'Test'), ...(o?.ref ? { ref: o.ref, vars: o.vars } : { ...about(w, contactId), ...(o?.vars ? { vars: { ...about(w, contactId).vars, ...o.vars } } : {}) }) }, !o?.real, o?.slow) : undefined; },
     keptOut: (id, contactId) => {
       const s = get(), w = s.workflows.find((x) => x.id === id), l = w?.triggers ?? []; if (!w || !l.length) return undefined; if (beenIn(w, contactId)) return 'Went through already, and re-entry is off';
