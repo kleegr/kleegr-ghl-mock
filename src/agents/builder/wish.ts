@@ -4,7 +4,7 @@
  */
 import { visitor } from '../index';
 import type { Choice } from './decide';
-import { fitsWord, stems } from './decide';
+import { fitsWord, stems, troubles } from './decide';
 
 const ASKS = /\?\s*$|^\W*(?:(?:ok(?:ay)?|so|and|but|well)[\s,]+)*(?:can|could|does|do|did|how|what|when|where|why|who|is|are|should|show|open|send|call|write|text|move|book)\b/i;
 const NO = /^\W*(?:(?:no|nah|nope|ok(?:ay)?|so|and|but|well|also|please|then)[\s,.]+)*(?:(?:i|we) (?:really |also )?(?:don['\u2019]?t|do not|won['\u2019]?t|never) (?:really )?(?:need|want|use|have|like)\b|without\b|take (?:out|away|off)\b|remove\b|leave out\b|skip\b|forget (?:about )?\b|not (?:the|this|that)\b|no\b)/i;
@@ -26,5 +26,10 @@ export function wish(words: string, asked = false): string {
   if (v.step === 'his' && shown.length && !asked) { if (BARE_YES.test(w)) return good([shown[0]]); if (BARE_NO.test(w)) { visitor.answers(shown[0].id, false); return out('OK, without that.'); } }
   if (NO.test(w)) { const stands = here.filter((c) => c.kind !== 'inbox'), c = which(w, [...ideas, ...stands], 0); if (!c) return ''; const built = v.pieces.some((p) => p.id === c.id && p.state !== 'waits'); visitor.answers(c.id, false); /* "no payments" means every kind of them */ if (stems(w).filter((x) => !FILLS.has(x)).length < 2) all.filter((x) => x.id !== c.id && x.kind !== 'inbox' && fitsWord(x, w) && !v.pieces.some((p) => p.id === x.id && p.state !== 'waits')).forEach((x) => visitor.answers(x.id, false)); return out(built ? 'OK, I\'m taking it out.' : 'OK, without that.'); }
   if (YES.test(w)) { const c = which(w, ideas, SAID_YES.test(w) ? 1 : 0) ?? which(w, all.filter((x) => !here.some((y) => y.id === x.id)), 0); if (c) return good([c]); } return '';
+}
+/** He told what bothers him, and that's no order: nothing "came through or not", it's heard, and it goes into his Kleegr. Says which piece is for it, so that he hears that he was understood. '' = it's something else. */
+export function bothers(words: string): string {
+  const v = visitor.get(), w = words.trim().replace(/[.!]+$/, ''); if (!w || !/^(?:asks|talks)$/.test(v.step) || !v.notes.does) return ''; const low = w.toLowerCase(), about = (t?: string) => { const x = t?.toLowerCase().replace(/[.!]+$/, ''); return !!x && x.length > 8 && (low.includes(x) || x.includes(low)); };
+  if (!troubles(v.notes).some(about)) return ''; const c = choices().here.find((x) => about(x.because)); return c ? `I got that. ${c.kind === 'inbox' ? 'It all comes into one inbox, so nothing gets lost.' : `"${c.idea.name}" is for that, and it goes in.`}` : 'I got that. I keep it in mind when I build yours.';
 }
 if (typeof window !== 'undefined') Object.assign(window, { klWish: wish });
