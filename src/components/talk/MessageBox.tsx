@@ -103,11 +103,11 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   const small = 'grid h-7 w-7 place-items-center rounded text-ink-strong hover:bg-surface-behind';
   const flip = (x: Tool) => () => { setMenu(null); setTool(tool === x ? null : x); };
   /** In the order they stand in: always there, or only with room (`far`). */
-  const tools: { icon: LucideIcon; name: string; hint?: string; press: () => void; on?: boolean; far?: boolean; pale?: boolean }[] = [
+  const tools: { icon: LucideIcon; name: string; hint?: string; press: () => void; on?: boolean; far?: boolean; pale?: boolean; /** Nothing there it could do something with. */ none?: boolean }[] = [
     { icon: Smile, name: 'Emojis', press: flip('smile'), on: tool === 'smile' },
     ...(note ? [] : [{ icon: Paperclip, name: 'Attach files', press: () => { setMenu(null); setShelf(true); }, far: true }, { icon: FileText, name: 'Insert snippet', press: flip('ready'), on: tool === 'ready', far: true }, { icon: Zap, name: 'Insert trigger link', hint: links ? undefined : 'No trigger links available', pale: !links, press: () => { if (links) flip('link')(); }, on: tool === 'link', far: true }, { icon: Tag, name: 'Insert custom value', press: flip('value'), on: tool === 'value', far: true }, { icon: DollarSign, name: 'Request Payment', press: () => { setMenu(null); setPay(true); }, far: true },
       ...(email ? [{ icon: Image, name: 'Insert image', press: () => { setMenu(null); setShelf(true); } }] : []), ...(channel === 'whatsapp' ? [{ icon: Mic, name: 'Voice note', press: () => setRec(rec === null ? 0 : null), on: rec !== null }] : [])]),
-    { icon: Delete, name: 'Clear Composer', press: wipe },
+    { icon: Delete, name: 'Clear Composer', press: wipe, none: !text.trim() && !files.length },
   ];
   const chip = 'inline-flex h-[22px] min-w-0 max-w-full items-center gap-1 rounded border border-line bg-surface px-1.5 text-[13.5px] font-medium text-ink';
   const copyTo = (words: string, v: string, set: (x: string) => void) => <label className="flex h-8 items-center gap-2 border-t border-line px-2.5 text-13 text-ink-muted">{words}<input autoFocus value={v} onChange={(e) => set(e.target.value)} placeholder="name@example.com" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none" /></label>;
@@ -164,7 +164,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
             <div className={cx('relative flex h-10 items-center rounded-b pl-2', !note && 'bg-[#f9fafb]')}>
               {tool && <span data-pop className="absolute left-2 top-0"><ToolBox key={tool} tool={tool} contact={contact} put={put} /></span>}
               <span className="flex min-w-0 flex-1 items-center gap-1">
-                {tools.map((x) => <span key={x.name} data-pop className={cx('group/hint relative', x.far && ROOM)}><button type="button" onClick={x.press} aria-label={x.name} aria-pressed={x.on} className={cx(small, x.on && 'bg-[#dbe7ff] text-brand', x.pale && 'text-ink-subtle')}><x.icon size={16} strokeWidth={1.8} /></button>{!x.on && <Hint up>{x.hint ?? x.name}</Hint>}</span>)}
+                {tools.map((x) => <span key={x.name} data-pop className={cx('group/hint relative', x.far && ROOM)}><button type="button" disabled={x.none} onClick={x.press} aria-label={x.name} aria-pressed={x.on} className={cx(small, x.on && 'bg-[#dbe7ff] text-brand', (x.pale || x.none) && 'text-ink-subtle')}><x.icon size={16} strokeWidth={1.8} /></button>{!x.on && <Hint up>{x.hint ?? x.name}</Hint>}</span>)}
                 {!note && <span data-pop className={cx('relative', DOTS)}><button type="button" onClick={() => { setTool(null); setMenu(menu === 'more' ? null : 'more'); }} aria-label="More tools" aria-expanded={menu === 'more'} className={small}><EllipsisVertical size={17} /></button>{menu === 'more' && <OldMenu className="bottom-full left-0 mb-1 w-[200px]">{tools.filter((x) => x.far).map((x) => <OldRow key={x.name} icon={x.icon} off={x.pale} onClick={() => { setMenu(null); x.press(); }}>{x.name}</OldRow>)}</OldMenu>}</span>}
               </span>
               {email && <button type="button" onClick={() => { wipe(); setSubject(''); setOpen(false); }} aria-label="Throw the email away" className={cx(small, 'mr-2')}><Trash2 size={16} strokeWidth={1.8} /></button>}
