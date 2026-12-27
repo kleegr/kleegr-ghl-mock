@@ -26,6 +26,7 @@ import { commands as pages } from './rest/pages';
 import { commands as people } from './rest/people';
 import { commands as selling } from './rest/selling';
 import { commands as time } from './rest/time';
+import './company';
 import { commands as setup } from './setup';
 import { thing, things } from './things';
 import { put } from './things/put';

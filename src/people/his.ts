@@ -10,6 +10,7 @@ import type { Channel, ID, Message } from '@/types';
 import { ownThing } from '@/store/ai';
 import { spoken } from '@/store/base';
 import { useStore } from '@/store/useStore';
+import { everywhere } from '@/utils/perVisitor';
 import { withUs } from '@/data/answers';
 import { noName } from '@/utils';
 import { asksFor, deskNow, hisAnswer, kitNear, moveCard, nobody, officeName, turn, type Notes } from './desk';
@@ -41,7 +42,7 @@ interface HisState {
   /** Goes up with every answer: the screen looks again. */
   n: number;
 }
-export const useHis = create<HisState>(() => ({ id: null, channel: 'sms', voice: false, at: 0, fresh: false, answers: false, did: [], done: false, more: false, n: 0 }));
+export const useHis = everywhere(create<HisState>(() => ({ id: null, channel: 'sms', voice: false, at: 0, fresh: false, answers: false, did: [], done: false, more: false, n: 0 })));
 const S = () => useStore.getState(), H = () => useHis.getState();
 let timer: ReturnType<typeof setTimeout> | undefined;
 

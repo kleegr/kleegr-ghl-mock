@@ -2,6 +2,7 @@
  * The second half of what every owner asks (askAny.ts has the first): "Who's coming in tomorrow morning?", "Who didn't pay yet?", "Did anybody cancel?", "What do people say about me?", "What was my
  * best month?", "How busy am I next week?", "What time do we open tomorrow?". One true sentence out of what stands in his Kleegr now. `node scripts/check-any-asks.mjs`.
  */
+import { isGeneral } from '@/data/general';
 import { dueOf } from '@/store/money';
 import type { StoreState } from '@/store/useStore';
 import type { ID } from '@/types';
@@ -16,6 +17,7 @@ const clock = (m: number) => hour(T() + m * 6e4), REPORT = '/reporting', people 
 const part = (w: string): [number, number, string] | undefined => (/\bmorning\b|\bbefore lunch\b/i.test(w) ? [0, 12, 'morning'] : /\bafter lunch\b/i.test(w) ? [12.5, 24, 'after lunch'] : /\bafternoon\b/i.test(w) ? [12, 24, 'afternoon'] : /\btonight\b|\bevening\b|\btomorrow night\b/i.test(w) ? [17, 24, 'evening'] : undefined);
 
 export const MORE: Ask[] = [
+  ['mycompany', /\b(?:what(?:'s| is)|do you know|say) (?:the name of )?(?:my|our) (?:company|business|store|shop|office|firm)(?:'?s)?(?: name| called| again)*\W*$|\bwhat (?:am i|are we|is it) called\b|\bwho am i\W*$/i, (s) => (isGeneral(s.account.name) ? { say: 'You didn\'t tell me yet. What is it called?', path: '/settings/business' } : { say: `${s.account.name}.`, path: '/settings/business' })],
   ['coming', /\bwho(?:'s| is| do i have| do we have)? (?:coming|comes)\b(?! back| from)|\bwho (?:do|will) (?:i|we) (?:see|have) (?:today|tomorrow|on|this|in the|after)\b|\b(?:is|are) (?:any(?:body|one)|some(?:body|one)) coming\b|\bwhat (?:do|did) (?:i|we) have\b.*\b(?:after lunch|before lunch|morning|afternoon|evening|tonight)\b|\bwho comes\b/i, (s, w, d) => {
     const from = d?.from ?? T(), to = d?.to ?? from + DAY, p = part(w); if (to - from > DAY + 1) return undefined; const l = stops(s, from, to).filter((x) => last(s, x.contact) && (!p || (new Date(x.t).getHours() + new Date(x.t).getMinutes() / 60 >= p[0] && new Date(x.t).getHours() < p[1])) && (days(from) !== 0 || x.t >= Date.now())), day = when(d, 'today'), at = !p ? day : p[2] === 'after lunch' ? `${p[2]}${days(from) === 0 ? '' : ` ${day}`}` : p[2] === 'evening' && days(from) === 0 ? 'tonight' : days(from) === 0 ? `this ${p[2]}` : `${day} ${p[2]}`;
     if (!l.length) return { say: !s.account.hours[new Date(from).getDay()] ? `Nobody, you're closed ${day}.` : `${/^\W*(?:(?:so|and|ok|okay|now)\W+)*what\b/i.test(w) ? 'Nothing' : 'Nobody'} ${days(from) === 0 && !p ? 'else ' : ''}${at}.`, path: '/calendars' }; const n = l.map((x) => `${last(s, x.contact)} at ${hour(x.t)}`); return { say: l.length === 1 ? `Only ${last(s, l[0].contact)}, at ${hour(l[0].t)}.` : l.length < 4 ? `${N(l.length)}. ${and(n)}.` : `${N(l.length)} ${days(from) === 0 && !p ? 'more ' : ''}${at}. ${last(s, l[0].contact)} is first, at ${hour(l[0].t)}.`, path: pageOf(l), ...(l.length === 1 ? { who: l[0].contact } : {}) }; }],

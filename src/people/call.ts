@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import type { Call, Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
+import { everywhere } from '@/utils/perVisitor';
 import { spoken } from '@/store/base';
 import { hiTo, noName } from '@/utils';
 import { act as really, openThings, talkWith, useLive, wouldSay } from './live';
@@ -38,7 +39,7 @@ export interface LiveCall {
 interface CallState { call: LiveCall | null; /** The one before, whole. */ last: (LiveCall & { summary: string; callId?: ID }) | null; open: boolean; setOpen: (open: boolean) => void }
 /** A call that's only shown, with words that were written before (low/one/rings.ts): nobody is really talking, so nobody waits for its end, and the screen isn't his because of it. */
 export const onlyShown = (c?: { id: string } | null): boolean => !!c?.id.startsWith('day_');
-export const useCall = create<CallState>((set) => ({ call: null, last: null, open: false, setOpen: (open) => set({ open }) }));
+export const useCall = everywhere(create<CallState>((set) => ({ call: null, last: null, open: false, setOpen: (open) => set({ open }) })));
 
 /** Another visitor, or another business: whoever was on the line isn't any more. */
 useStore.subscribe((s, was) => { if (s.visitor !== was.visitor) { quiet(); useCall.setState({ call: null, last: null, open: false }); } });

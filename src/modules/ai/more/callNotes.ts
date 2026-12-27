@@ -1,4 +1,5 @@
 /** A call, written up: what it was about, what comes next, what can go wrong, a score with tips, how it ended, and what of it belongs on the customer's card. Everything is read out of the words of that call. */
+import { short } from '@/data/hello';
 import type { Call, Contact, ID } from '@/types';
 import type { CallNote } from '@/data/more/ai';
 import { dayKey, nextOpen } from '@/data/hours';
@@ -31,7 +32,7 @@ export function readCall(s: S, call: Call): WriteUp {
   if (angry) next.push(`Call ${who} yourself today, before anything else`); else if (back) next.push(`Call ${who} back${/about (.+?)\.?$/i.test(summary) ? ` about ${summary.match(/about (.+?)\.?$/i)![1]}` : ' today'}`); if (open && question) next.push(`Find out: ${cap(what)}`); if (priced && !told) next.push(`Send ${who} the price in writing${onDay ? `, before ${onDay.split(/,? at /)[0].replace(/^on /, '')}` : ' today'}`); if (day && (booked || moved)) next.push(`See ${first} ${onDay}`); if (!next.length) next.push('Nothing to do, the question is answered');
   const concerns: string[] = []; if (angry) concerns.push(`Isn't happy: "${angry.replace(/^(hi|hello),?\s*/i, '')}"`); if ((all.match(/how much|price|cost|expensive/gi) ?? []).length > 1) concerns.push('Asked about the price more than once'); if (moved) concerns.push('Couldn\'t come the first time. A text the day before helps'); if (open) concerns.push('Didn\'t get an answer to the question'); if (priced && !told && !booked) concerns.push('Hung up without a price, and may ask somebody else too');
   if (!concerns.length) concerns.push(booked ? 'None. Took the first time that was offered' : 'None');
-  const hello = ours[0] ?? '', firm = s.account.name.split(' ')[0], named = hello.includes(firm), by = (part: string) => [-1, 0, 0, 1][int(`${call.id}${part}`, 0, 3)], last = ours[ours.length - 1] ?? '', asked = ours.slice(1).some((t) => /\?/.test(t) && !/anything else|which is better|better for you/i.test(t)), marks: Mark[] = L.length < 3 ? [] : [
+  const hello = ours[0] ?? '', named = hello.includes(short(s.account.name)), by = (part: string) => [-1, 0, 0, 1][int(`${call.id}${part}`, 0, 3)], last = ours[ours.length - 1] ?? '', asked = ours.slice(1).some((t) => /\?/.test(t) && !/anything else|which is better|better for you/i.test(t)), marks: Mark[] = L.length < 3 ? [] : [
     { part: 'Greeting', n: named ? (/help/i.test(hello) ? 10 : 9) : 7, ...(named ? {} : { tip: `Say "${s.account.name}" first, so they know they called the right place.` }) },
     { part: 'Understanding the need', n: asked ? 9 + Math.max(0, by('need')) : booked ? 7 : 8, ...(asked || !booked ? {} : { tip: 'Ask one question before offering a time: "What exactly is it about?"' }) },
     { part: 'Clear answers', n: open ? 5 : priced && !told ? 7 : 9 + by('clear'), ...(open ? { tip: `Teach it the answer to "${cap(what)}", and next time it knows.` } : priced && !told ? { tip: 'Give a price to start from, or say when the price comes.' } : {}) },

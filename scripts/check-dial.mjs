@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Every number he dials rings (src/people/dial.ts, src/modules/phone/Dialer.tsx). First exactly his presses of Dec 27, 8:49 AM: 8, beside a key, delete, 4 5 7 0 9 9 0, Call. Then 9 0 9, Call, and Call again and again.
+ * Every number he dials rings (src/people/dial.ts, src/modules/phone/Dialer.tsx). First exactly his presses of Dec 27, 8:49 AM: a key, beside a key, delete, seven digits (made-up ones here), Call. Then three more, Call, and Call again and again.
  * After that every other kind: one digit, a customer's own number, a name, nothing at all, 911, hanging up while it rings, the page that changes under the pad. TRADE=... SHOW=1 prints the talks
  */
 import { page } from './lib/page.mjs'; let right = 0, wrong = 0; const ok = (w, yes, more = '') => { if (yes) right++; else { wrong++; console.log(`  WRONG ${w}: ${String(more).slice(0, 300)}`); } };
@@ -11,20 +11,20 @@ for (const trade of (process.env.TRADE ?? 'home-services,mortgage,construction')
   await p.do(() => p.openIndustry(trade)); p.people.pace = 0.3; await p.go('/payments'); await p.wait(60); const T = `${trade}: `, n0 = S().calls.length;
   // his own try
   await p.do(() => p.useCanvas.setState({ on: true, whole: false, mine: true })); /* as it stands on the show's page before anything was built */
-  await open(); ok(`${T}the pad opens`, !!pad()); await key('8'); await p.press('Delete'); await keys('4570990'); ok(`${T}what he dialed stands there`, field() === '4570990', field()); await Call();
-  ok(`${T}4570990 rings`, now()?.state === 'rings' && now().way === 'out', now()?.state); ok(`${T}the pad makes room for the call`, !S().dialerOpen); const c = now()?.contactId, card = () => S().contacts.find((x) => x.id === c); ok(`${T}while it rings only the number is known`, card()?.firstName === '4570990' && p.has('4570990'), card() && nameOf(card())); const at = p.at();
+  await open(); ok(`${T}the pad opens`, !!pad()); await key('8'); await p.press('Delete'); await keys('5550143'); ok(`${T}what he dialed stands there`, field() === '5550143', field()); await Call();
+  ok(`${T}5550143 rings`, now()?.state === 'rings' && now().way === 'out', now()?.state); ok(`${T}the pad makes room for the call`, !S().dialerOpen); const c = now()?.contactId, card = () => S().contacts.find((x) => x.id === c); ok(`${T}while it rings only the number is known`, card()?.firstName === '5550143' && p.has('5550143'), card() && nameOf(card())); const at = p.at();
   p.people.pace = 0.02;
   ok(`${T}somebody picks up`, await until(() => now()?.state === 'talks')); await until(() => now()?.lines.length); ok(`${T}and says who it is`, /^Hello, this is [A-Z]\w+ [A-Z][\w']+\.$/.test(now()?.lines[0]?.text ?? ''), now()?.lines[0]?.text); await p.wait(60); ok(`${T}from then on the card has the name`, card()?.lastName && now().lines[0].text.includes(nameOf(card())), nameOf(card()));
   const words = []; for (let i = 0; i < 6 && now()?.state === 'talks'; i++) { await until(() => p.sayable().length || now()?.state !== 'talks'); const l = p.sayable(); if (!l.length) break; const n = now()?.lines.length; words.push(l[0]); await p.do(() => p.talk(l[0])); await until(() => now()?.state !== 'talks' || (now().lines.length > n + 1 && !now().now)); }
-  ok(`${T}one can talk with them`, words.length > 1 && now()?.lines.length >= 5, words.join(' / ')); ok(`${T}no odd word in it`, !/undefined|null|4570990|\(\d|, \.|\?\./.test((now()?.lines ?? []).map((x) => x.text).join(' ')), now()?.lines.map((x) => x.text).join(' / ')); ok(`${T}the page stayed where it was`, p.at() === at, `${at} > ${p.at()}`); if (process.env.SHOW) console.log(`${trade}\n   ${(now()?.lines ?? []).map((x) => `${x.who === 'us' ? 'HE' : 'THEY'}: ${x.text}`).join('\n   ')}`);
+  ok(`${T}one can talk with them`, words.length > 1 && now()?.lines.length >= 5, words.join(' / ')); ok(`${T}no odd word in it`, !/undefined|null|5550143|\(\d|, \.|\?\./.test((now()?.lines ?? []).map((x) => x.text).join(' ')), now()?.lines.map((x) => x.text).join(' / ')); ok(`${T}the page stayed where it was`, p.at() === at, `${at} > ${p.at()}`); if (process.env.SHOW) console.log(`${trade}\n   ${(now()?.lines ?? []).map((x) => `${x.who === 'us' ? 'HE' : 'THEY'}: ${x.text}`).join('\n   ')}`);
   if (now()?.state === 'talks') await p.do(() => p.hangUp()); await p.wait(30); const k = S().calls.find((x) => x.contactId === c); ok(`${T}the call is written down`, k?.direction === 'outbound' && k.lines?.length > 3 && /^Called /.test(k.summary ?? ''), k?.summary); if (process.env.SHOW) console.log(`   = ${k?.summary}`);
   await p.go('/conversations'); await p.wait(40); ok(`${T}and stands in the inbox`, p.has(nameOf(card())), nameOf(card())); await p.do(() => p.useStore.getState().setFocus?.('conversation', c)); await p.wait(60); ok(`${T}with "Outgoing call" in the talk`, p.has('Outgoing call'), p.words().slice(-300)); await clear();
   // his second one, and Call pressed over and over
   p.people.pace = 0.3; /* it rings about a second: long enough to see it ring */
-  await open(); await keys('4570990909'); await Call(); ok(`${T}4570990909 rings`, now()?.state === 'rings' && p.has('(457) 099-0909')); await clear();
+  await open(); await keys('5550143909'); await Call(); ok(`${T}5550143909 rings`, now()?.state === 'rings' && p.has('(555) 014-3909')); await clear();
   { const l = S().calls[0]; ok(`${T}hung up while it rang: it's written down too`, l.direction === 'outbound' && l.durationSec === 0 && /before anybody/.test(l.summary), l.summary); }
   // the same number again is the same person
-  await open(); await keys('4570990'); ok(`${T}the pad knows them now`, p.has(nameOf(card()))); await Call(); ok(`${T}the same number is the same person`, now()?.contactId === c); await clear();
+  await open(); await keys('5550143'); ok(`${T}the pad knows them now`, p.has(nameOf(card()))); await Call(); ok(`${T}the same number is the same person`, now()?.contactId === c); await clear();
   for (const x of ['5', '77', '*67', '845', '8455', '0118455550100', '123456789012345678']) { await open(); await keys(x); await Call(); ok(`${T}${x} rings`, /^(rings|talks)$/.test(now()?.state) && !!S().contacts.find((y) => y.id === now().contactId), JSON.stringify(now()?.state)); await clear(); }
   // nothing dialed: the last number comes back, the next press calls it
   await open(); await Call(); ok(`${T}Call with nothing dialed brings the last number`, !now() && !!field() && p.has('The last number you called'), field()); await Call(); ok(`${T}and the next press calls it`, now()?.state === 'rings'); await clear();
