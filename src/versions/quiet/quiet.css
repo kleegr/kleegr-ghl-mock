@@ -1,0 +1,23 @@
+/* The one page (Page.tsx). Units: 1080 is the whole width of the glass. White, calm, one colour */
+html.q.kl-frame #kl-ai,html.q .sy-foot,html.q .fr-first{display:none!important}
+html.q.kl-frame.kl-frame body{transition:opacity .2s}
+html.q .sy-light{--sy-line:2.5px;background:rgb(109 61 245/.05);box-shadow:0 0 0 var(--sy-line) rgb(109 61 245/.7),0 10px 30px -10px rgb(76 29 149/.35)}
+.q-in{position:absolute;inset:0;color:#1d1a33;letter-spacing:-.018em}.q-in button{font:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.q-bar{position:absolute;left:28px;right:28px;top:var(--q-bar);height:var(--q-high);display:flex;gap:18px;pointer-events:auto}
+/* talk: the light lives in its round place at the left */
+.q-talk{position:relative;flex:none;display:flex;align-items:center;gap:18px;height:100%;padding:0 38px 0 calc(var(--q-high) + 6px);border:0;border-radius:999px;background:#6d3df5;color:#fff;font-size:var(--q-font)!important;font-weight:700!important;white-space:nowrap;transition:background .2s}
+.q-talk:active{background:#5a2be0}.q-ball{position:absolute;left:calc(var(--q-high)*.07);top:calc(var(--q-high)*.07);width:calc(var(--q-high)*.86);height:calc(var(--q-high)*.86);border-radius:50%;background:#fff}
+.q-talk[data-up]{background:#0d8a68;padding-right:22px}.q-talk[data-soon]{background:#8a68f0}
+.q-beams{display:flex;align-items:center;gap:7px;height:44px}.q-beams i{width:7px;height:100%;border-radius:4px;background:#fff;transform:scaleY(.2)}
+.q-stop{display:grid;place-items:center;width:calc(var(--q-high)*.6);height:calc(var(--q-high)*.6);border-radius:50%;background:rgb(255 255 255/.2)}.q-stop svg{width:40%;height:40%;fill:#fff;stroke:#fff}
+/* write */
+.q-write{flex:1;min-width:0;display:flex;align-items:center;height:100%;padding:0 calc(var(--q-high)*.12) 0 40px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2.5px #d9d3ea;transition:box-shadow .15s}.q-write:focus-within{box-shadow:inset 0 0 0 4px #6d3df5}
+.q-write input{flex:1;min-width:0;height:100%;border:0;outline:0;padding:0;background:none;font:inherit;font-size:calc(var(--q-font)*.92);font-weight:500;letter-spacing:inherit;color:inherit;-webkit-user-select:text;user-select:text}.q-write input::placeholder{color:#7b748f;opacity:1}
+.q-write button{flex:none;display:grid;place-items:center;width:calc(var(--q-high)*.76);height:calc(var(--q-high)*.76);border:0;border-radius:50%;background:#e9e5f4;color:#7b748f}.q-write button[data-on]{background:#6d3df5;color:#fff}.q-write button svg{width:44%;height:44%;stroke-width:2.6}
+/* the one line */
+.q-line{position:absolute;left:28px;right:28px;top:var(--q-line);height:var(--q-line-h);display:flex;align-items:center;justify-content:center;gap:28px}.q-line p{margin:0;text-align:center;font-weight:650;line-height:1.14;text-wrap:balance;animation:q-in .25s ease-out both}@keyframes q-in{from{opacity:0}}
+.q-answers{display:flex;flex:none;gap:14px;pointer-events:auto}.q-answers button{height:calc(var(--q-line-h)*.96);padding:0 34px;border:0;border-radius:999px;background:#fff;color:#5b2fe0;box-shadow:inset 0 0 0 3px #b9a6f7;font-size:calc(var(--q-font)*.92);font-weight:700;white-space:nowrap}.q-answers button:active{background:#f1ecff}
+/* a glass that's wider than high: one slim row under Kleegr */
+.q-in[data-wide]{left:var(--q-x);width:var(--fr-full);inset:auto auto 0 var(--q-x);height:150px;display:flex;align-items:center;gap:40px;padding:0 24px;background:#fff;box-shadow:0 -2px 0 #ece8f6}.q-in[data-wide]>*{position:static}.q-in[data-wide] .q-bar{flex:0 1 1400px;height:var(--q-high)}.q-in[data-wide] .q-line{flex:1 1 0;min-width:0;height:auto;justify-content:flex-start}.q-in[data-wide] .q-line p{font-size:40px;text-align:left}.q-in[data-wide] .q-answers button{height:84px}
+.q-in[data-nobody] .q-line,.q-in[data-signs] .q-line{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.q-line p{animation:none}}
