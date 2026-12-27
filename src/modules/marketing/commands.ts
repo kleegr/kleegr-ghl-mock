@@ -1,4 +1,5 @@
 /** What the AI can do in Marketing: posts, emails and texts to many, ads, ready words. */
+import { left } from '@/store/mailing';
 import { num } from '@/assistant/num';
 import type { Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
@@ -29,7 +30,7 @@ export function group(c: Ctx, words: string): string {
   const w = words.toLowerCase().replace(/\b(please|to|only|all|the|our|my|customers?|people|everybody|everyone|every|who|that|came|come|live|lives|is|are|in|from|with|tagged|tag)\b/g, ' ').replace(/[^\p{L}\p{N}' -]/gu, ' ').replace(/\s+/g, ' ').trim(), l = c.store().contacts, same = (x?: string) => !!x && (x.toLowerCase() === w || `${x.toLowerCase()}s` === w); if (!w) return 'Everybody';
   const town = l.find((x) => same(x.town))?.town, tag = l.flatMap((x) => x.tags).find(same), src = l.map((x) => x.source).find(same); return town ? `Town: ${town}` : tag ? `Tag: ${tag}` : src ? `From: ${src}` : Big(words.trim());
 }
-{ const plain = useStore.getState().audience; useStore.setState({ audience: (words) => { const w = words.trim(); if (!w || /^(everybody|everyone|all|all customers)$/i.test(w) || /^(tag|from|town):/i.test(w)) return plain(w); const s = useStore.getState(); try { return crowd(s, w).filter((x) => !x.dnd); } catch { return []; } } }); }
+{ const plain = useStore.getState().audience; useStore.setState({ audience: (words, type) => { const w = words.trim(); if (!w || /^(everybody|everyone|all|all customers)$/i.test(w) || /^(tag|from|town|list|only):/i.test(w) || /\s\+\s/.test(w)) return plain(w, type); const s = useStore.getState(); try { return crowd(s, w).filter((x) => (type ? !left(x, type) : !x.dnd)); } catch { return []; } } }); }
 const send = (type: 'email' | 'sms'): Command['run'] => async (a, c) => {
   const s = c.store(), to = group(c, str(a.to || a.who)), n = s.audience(to).length; if (!n) throw new Problem('Nobody fits that. To everybody?', { name: type === 'email' ? 'email.many' : 'text.many', args: { ...a, to: 'everybody' } });
   const m = mail(str(a.about || a.words), s.account, s.products), body = str(a.words) || (type === 'email' ? m.body : `Hi {first}, ${str(a.about).replace(/[.]+$/, '')}. Just answer this. ${s.account.name}`), x = s.addCampaign({ type, name: str(a.about) || m.subject.replace(/\{first\},?\s*/, ''), audience: to, content: { subject: type === 'email' ? str(a.subject) || m.subject : undefined, body: /\{first\}/.test(body) ? body : `Hi {first},${type === 'email' ? '\n\n' : ' '}${body}` } });

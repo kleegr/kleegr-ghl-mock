@@ -531,6 +531,12 @@ export interface Campaign {
   batch?: number;
   /** Put away: not in the list any more, still there. */
   away?: boolean;
+  /** Built out of parts (data/bits.ts); `content.body` holds the same as plain words. */
+  rows?: import('@/data/bits').Row[]; look?: import('@/data/bits').MailLook;
+  /** An A/B test, and going out in portions (store/mailing.ts). */
+  test?: import('@/store/mailing').MailTest; pace?: import('@/store/mailing').Pace;
+  /** What became of it for everybody it went to. `paused`: the rest waits. `again`: this one was sent once more to who didn't open it. `of`: it is that second one. */
+  hits?: import('@/store/mailing').Hit[]; paused?: boolean; again?: ID; of?: ID; /** Answers go here. */ reply?: string;
 }
 
 export interface Task {
@@ -695,11 +701,13 @@ export interface Product {
   photo?: string;
   /** Small, medium, large: each with its own price and length. */
   sizes?: { id: ID; name: string; price: number; minutes?: number }[];
+  /** A subscription: how often it's paid. Nothing said: every month. */
+  every?: 'weekly' | 'monthly' | 'yearly';
   /** No tax goes on it. */
   noTax?: boolean;
 }
 /** Money that came in. A bill can have several. */
-export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
+export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** What the office wrote next to it: the number of the check, who brought it. */ note?: string; /** Nobody pressed Pay: the card on file was charged. */ onFile?: boolean; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
 export interface InvoiceLineItem {
   productId: ID;
   name: string;
@@ -709,7 +717,15 @@ export interface InvoiceLineItem {
   about?: string;
   /** Pictures of it: from Media Storage (their id) or put in here. */
   photos?: string[];
+  /** The tax of the bill isn't counted on this line. */
+  noTax?: boolean;
+  /** Which of its prices: small, large. */
+  sizeId?: ID;
 }
+/** One price paid in parts, each on its own day: percent of it, or dollars. The last one takes what's over. */
+export interface PayPlan { by: 'percent' | 'fixed'; parts: { id: ID; name?: string; share: number; dueAt: string }[] }
+/** How a repeating bill goes on: every second week, so many times, until a day, the card by itself. */
+export interface Repeat { /** Every so many weeks, months, years. */ every?: number; /** The first one goes out then, once somebody pressed Start (`set`). */ from?: string; set?: boolean; until?: string; times?: number; /** Which one of them this is, 1 for the first. */ no?: number; /** So many days before it's due. */ ahead?: number; /** The card on file is charged by itself. */ card?: boolean; /** It came to its end, nobody cancelled it. */ over?: boolean; /** On hold until somebody presses Resume. */ pausedAt?: string }
 /** What goes on top when it isn't paid so many days after the due date. */
 export interface LateFee { amount: number; percent: boolean; days: number }
 export interface Invoice {
@@ -731,6 +747,9 @@ export interface Invoice {
   part?: { of: ID; no: number; all: number; label?: string };
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
+  repeat?: Repeat;
+  /** Paid in parts, inside this one bill. Then `dueAt` is always the day of the next open part. */
+  plan?: PayPlan;
   /** It doesn't count any more (void). Its number stays. */
   voidAt?: string;
   /** A repeating one that doesn't go on. */
@@ -826,6 +845,7 @@ export interface Estimate {
   files?: string[];
   /** The invoice goes out by itself after a yes. */
   thenBill?: boolean;
+  plan?: PayPlan;
   invoiceId?: ID;
   jobId?: ID;
   requestId?: ID;

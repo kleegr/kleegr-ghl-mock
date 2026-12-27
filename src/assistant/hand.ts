@@ -54,11 +54,16 @@ export function find(t: Target, within: ParentNode = root()): HTMLElement | null
   const text = norm(typeof t === 'string' ? t.replace(/^[\w-]+\./, '') : t.text), near = typeof t === 'object' && t.near ? norm(t.near) : ''; if (!text) return null; const top = [...document.querySelectorAll<HTMLElement>('[role=dialog]')].filter(shown).pop(); /* a window is open: he means the one in it */
   let best: HTMLElement | null = null, score = 0;
   for (const e of all('button,a,[role],label,input,select,textarea,td,th,li,h1,h2,h3,h4,p,span,div')) {
-    const w = words(e) || norm(e.getAttribute('aria-label') || (e as HTMLInputElement).placeholder || ''); if (!w || w.length > text.length + 90 || !w.includes(text)) continue;
+    const own = norm(e.getAttribute('aria-label') || ''), w = own === text && e.matches(PRESS) ? own /* "Raised by" stands over it, and on it who was picked */ : words(e) || own || norm((e as HTMLInputElement).placeholder || ''); if (!w || w.length > text.length + 90 || !w.includes(text)) continue;
     let s = text.length / w.length; if (w === text) s += 1; if (e.matches(PRESS)) s += 0.7; if (top?.contains(e)) s += 0.5; if (near) { let p: HTMLElement | null = e, ok = false; for (let i = 0; i < 6 && p; i++, p = p.parentElement) if (words(p).includes(near)) { ok = true; s += (6 - i) * 0.1; break; } if (!ok) s -= 1; }
     if (s > score) { score = s; best = e; }
   }
   return best;
+}
+/** What he presses for it: the button "Missed 1", and not the number "Missed" that stands above it. */
+export function findPress(t: Target): HTMLElement | null {
+  const e = find(t); if (!e || t instanceof HTMLElement || e.closest(PRESS) || e.matches('[data-tour],[data-id]')) return e; const w = norm(typeof t === 'string' ? t : t.text ?? ''); if (!w) return e;
+  const l = [...document.querySelectorAll<HTMLElement>(PRESS)].filter((x) => shown(x) && !x.closest('#kl-ai,#kl-hand,#kl-tab') && [words(x), norm(x.getAttribute('aria-label') || '')].some((y) => y === w || y.startsWith(`${w} `) || (y.startsWith(w) && /^\d/.test(y.slice(w.length))))).sort((a, b) => words(a).length - words(b).length); return l[0] ?? e;
 }
 async function until(t: Target, ms = 900): Promise<HTMLElement | null> { const end = performance.now() + ms; let e = find(t); if (!e && typeof t === 'object' && 'id' in t) want(t.id); while (!e && performance.now() < end) { await wait(40); e = find(t); } return e; }
 async function reach(t: Target, does: Does = 'look'): Promise<HTMLElement | null> {

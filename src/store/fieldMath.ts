@@ -1,4 +1,5 @@
 /** Counting for field services: drive times on the drawn map, what a job's status is, who's free when. Suggestions only, a person decides. */
+import { dueOf, takings } from './money';
 import type { Appointment, Contact, DemoData, ID, Job, JobStatus, ServiceArea, Spot, User, Visit } from '@/types';
 import { addDays, at, dayKey, MIN, startOfDay } from '@/data/hours';
 import { TOWNS } from '@/data/people';
@@ -49,7 +50,7 @@ export function jobStatus(d: Pick<D, 'visits' | 'invoices'>, j: Job): JobStatus 
   if (v.some((x) => x.status === 'onway' || x.status === 'checkedin')) return 'progress'; if (j.siteOf && v.every(over)) return 'closed'; if (v.every(over)) return v.some((x) => x.status === 'completed') ? (billed(d, j) ? 'closed' : 'ready') : 'action';
   return v.some((x) => x.status === 'completed') ? 'progress' : 'scheduled';
 }
-export const money = (d: Pick<D, 'invoices'>, j: Job) => { const l = d.invoices.filter((v) => j.invoiceIds.includes(v.id)), invoiced = l.reduce((t, v) => t + v.total, 0), paid = l.filter((v) => v.status === 'paid').reduce((t, v) => t + v.total, 0); return { invoiced, paid, out: invoiced - paid, left: Math.max(0, jobTotal(j) - invoiced) }; };
+export const money = (d: Pick<D, 'invoices'>, j: Job) => { const l = d.invoices.filter((v) => j.invoiceIds.includes(v.id)), invoiced = l.reduce((t, v) => t + (v.voidAt ? 0 : v.total), 0), paid = takings(l).reduce((t, v) => t + v.total, 0); return { invoiced, paid, out: l.reduce((t, v) => t + (v.voidAt ? 0 : dueOf(v)), 0), left: Math.max(0, jobTotal(j) - invoiced) }; };
 
 export interface Stop { visit: Visit; job?: Job; contact?: Contact; driveBefore: number; kmBefore: number; leave: number; start: number; end: number }
 export const live = (v: Visit) => v.status !== 'cancelled' && v.status !== 'invalid';

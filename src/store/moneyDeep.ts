@@ -5,7 +5,8 @@ import { DAY, HOUR, startOfDay, weekday } from '@/data/hours';
 import { valueOfCustom, type CustomValue } from '@/data/settings';
 import { newId, nowIso, replace, usd, knownAs, type Get, type Set } from './base';
 import { orderFrom, pickupWords, SHIP, thingsIn, withoutCoupon } from './commerce';
-import { dueOf, plainName, repeating } from './money';
+import { plainName, repeating } from './money';
+import { nowDue, partsOf } from './payplan';
 
 /* ── words with places in them ── */
 /** {first}, {amount} and so on, and his own custom values by their name: {Booking link}. */
@@ -15,7 +16,7 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-US', { weekd
 type Named = Pick<Contact, 'firstName' | 'lastName'> | undefined;
 const first = (c: Named) => c?.firstName || c?.lastName || 'there';
 /** What can stand in the words of a bill or an estimate. */
-export const billVars = (c: Named, v: Invoice | Estimate, a: Pick<Account, 'name'>): Record<string, string> => ({ first: first(c), name: `${c?.firstName ?? ''} ${c?.lastName ?? ''}`.trim() || 'there', amount: usd('dueAt' in v ? dueOf(v) : v.total), number: v.number, for: low(v.name), business: a.name, day: dayOf('dueAt' in v ? v.dueAt : v.validUntil) });
+export const billVars = (c: Named, v: Invoice | Estimate, a: Pick<Account, 'name'>): Record<string, string> => ({ first: first(c), name: `${c?.firstName ?? ''} ${c?.lastName ?? ''}`.trim() || 'there', amount: usd('dueAt' in v ? nowDue(v) : v.total), number: v.number, for: low(v.name), business: a.name, day: dayOf('dueAt' in v ? v.dueAt : v.validUntil) });
 
 /* ── how many are left ── */
 /** So many can still be bought. Nobody counts them, or he sells on without any: as many as they want. */
@@ -48,8 +49,9 @@ const wrote = (get: Get, id: ID, t: number) => get().messages.some((m) => m.ref?
 interface Ahead { at: number; words: string; by: 'reminder' | 'rule' | 'fee' | 'card' | 'bill'; id?: ID }
 /** Everything that goes out by itself about this bill from now on: the reminders, the automation for late ones, the late fee, the card once more. */
 export function aheadOf(s: ReturnType<Get>, v: Invoice): Ahead[] {
-  if (v.status === 'paid') return []; const now = Date.now(), out: Ahead[] = [], quiet = v.quiet || s.contacts.find((c) => c.id === v.contactId)?.dnd;
+  if (v.status === 'paid' || v.voidAt) return []; const now = Date.now(), out: Ahead[] = [], quiet = v.quiet || s.contacts.find((c) => c.id === v.contactId)?.dnd;
   if (!quiet) { for (const r of s.billReminders) if (r.on) out.push({ at: remindOn(v, r), words: `Reminder, ${sideWords(r).toLowerCase()}`, by: 'reminder', id: r.id }); for (const w of s.workflows) if (w.status === 'published') for (const t of w.triggers ?? []) if (t.kind === 'invoice.overdue') out.push({ at: +new Date(v.dueAt) + (t.minutes ?? 0) * 60_000, words: `By your automation: ${low(w.name)}`, by: 'rule', id: w.id }); }
+  if (v.plan && v.status !== 'draft') for (const x of partsOf(v)) if (x.state === 'later') out.push({ at: +new Date(x.dueAt), words: `${x.name}, ${usd(x.open)}, is due`, by: 'bill' });
   if (v.late && !v.lateFee) out.push({ at: weekday(+new Date(v.dueAt) + v.late.days * DAY), words: `Late fee of ${v.late.percent ? `${v.late.amount}%` : usd(v.late.amount)}`, by: 'fee' });
   if (v.fail && !v.fail.over) triesOf(s.commerce.repeats, v).filter((x) => !x.done).forEach((x, i) => out.push({ at: x.at, words: x.last ? 'The last try with the card' : `The card is tried again${i ? ' once more' : ''}`, by: 'card' }));
   return out.filter((x) => x.at > now).sort((a, b) => a.at - b.at);
@@ -108,7 +110,7 @@ export const deepSlice = (set: Set, get: Get): DeepSlice => {
     remindBill: (id, reminderId) => { const v = bill(id), l = get().billReminders, r = l.find((x) => x.id === reminderId) ?? l[0]; if (!v || !r || !open(v) || person(v.contactId)?.dnd) return; get().sendInvoice(id, { words: tidy(fillIn(r.words, billVars(person(v.contactId), v, get().account), get())), channel: r.by === 'chat' ? undefined : r.by, auto: 'Invoice reminders' }); },
     cardFails: (id) => {
       const was = bill(id); if (!was?.recurring) return undefined; const v0 = newest(was), how = get().commerce.repeats; if (failing(v0)) return v0;
-      const v = v0.status === 'paid' ? get().addInvoice({ contactId: v0.contactId, name: v0.name, items: withoutCoupon(v0), recurring: v0.recurring, note: v0.note, dueInDays: how.dueDays ?? 0, tax: v0.taxed ?? null }) : v0, now = nowIso(), next = how.tries.length ? weekday(Date.now() + Math.max(1, how.tries[0].days) * DAY) : 0;
+      const v = v0.status === 'paid' ? get().addInvoice({ contactId: v0.contactId, name: v0.name, items: withoutCoupon(v0), recurring: v0.recurring, repeat: { ...v0.repeat, no: (v0.repeat?.no ?? 1) + 1 }, note: v0.note, dueInDays: how.dueDays ?? 0, tax: v0.taxed ?? null }) : v0, now = nowIso(), next = how.tries.length ? weekday(Date.now() + Math.max(1, how.tries[0].days) * DAY) : 0;
       put(v.id, { status: 'sent', sentAt: v.sentAt ?? now, stoppedAt: undefined, fields: v0.fields, fail: { at: now, tries: [], ...(how.bill ? { bill: v.id } : {}) } }); get().happened(v.contactId, 'invoice', `The card didn't go through, ${usd(v.total)}, ${v.number}`, { kind: 'invoice', id: v.id });
       if (!person(v.contactId)?.dnd) get().write(v.contactId, `Hi ${first(person(v.contactId))}, your card didn't go through for ${low(plainName(v))}, ${usd(v.total)}.${how.bill ? ' Here\'s the bill, you can pay it with another card.' : ''}${next ? ` We try it again on ${new Date(next).toLocaleDateString('en-US', { weekday: 'long' })}.` : ''}`, { channel: how.by === 'chat' ? undefined : how.by, auto: 'Subscriptions', ref: { kind: 'invoice', id: v.id } });
       get().tell({ type: 'payment', title: 'A card didn\'t go through', body: `${who(v.contactId)}, ${plainName(v)}, ${usd(v.total)}.`, link: '/payments?tab=subscriptions' }); return bill(v.id);

@@ -4,6 +4,7 @@ import { hourWords } from '@/data/settings';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { cameIn, dueOf, taxOf, type NewInvoice, type SendBy } from './money';
 import { deepSlice, hisWords, orderVars, type DeepSlice } from './moneyDeep';
+import { taxBase } from './payplan';
 
 type Item = NewInvoice['items'][number];
 /** How it gets to the customer: picked up ('pickup', or 'pickup:<place>' where there are several), or one of the shipping prices by its id. */
@@ -87,9 +88,9 @@ export const readyWords = (name: string, v: Invoice, c: CommerceSettings, a: Pic
 /** The line for bringing it: no coupon counts on it. */
 export const SHIP = /^Shipping, /;
 /** What a purchase comes to before it's made, counted the same way as the bill that comes out of it. */
-export function quote(s: { commerce: CommerceSettings; coupons: Coupon[]; giftCards: GiftCard[]; invoices: Invoice[] }, items: Item[], o: Pick<NewOrder, 'code' | 'gift' | 'way' | 'state'> & { contactId?: ID }) {
+export function quote(s: { commerce: CommerceSettings; coupons: Coupon[]; giftCards: GiftCard[]; invoices: Invoice[]; products?: Product[] }, items: Item[], o: Pick<NewOrder, 'code' | 'gift' | 'way' | 'state'> & { contactId?: ID }) {
   const c = s.commerce, sum = cents(items.reduce((t, l) => t + (l.qty ?? 1) * l.unitPrice, 0)), rate = c.shipping.rates.find((r) => r.id === o.way), ship = rate ? shipPrice(rate, shipBase(c, sum)) : 0, k = o.code ? readCode(s, o.code, items, o.contactId) : undefined, off = k && 'off' in k ? k.off : 0;
-  const tax = taxOf(cents(sum + ship - off), taxNow(c, o.state)), total = cents(sum + ship - off + tax), g = o.gift ? readCode(s, o.gift, items) : undefined, gift = g && 'left' in g ? Math.min(g.left, total) : 0; return { sum, ship, off, tax, total, gift, due: cents(total - gift) };
+  const tax = taxOf(taxBase([...items.map((l) => ({ qty: l.qty ?? 1, unitPrice: l.unitPrice, noTax: l.noTax ?? s.products?.find((p) => (l.productId ? p.id === l.productId : p.name === l.name))?.noTax })), ...(ship ? [{ qty: 1, unitPrice: ship }] : []), ...(off ? [{ qty: 1, unitPrice: -off }] : [])]), taxNow(c, o.state)), total = cents(sum + ship - off + tax), g = o.gift ? readCode(s, o.gift, items) : undefined, gift = g && 'left' in g ? Math.min(g.left, total) : 0; return { sum, ship, off, tax, total, gift, due: cents(total - gift) };
 }
 
 /* ── orders ── */
@@ -106,7 +107,7 @@ const orderName = (l: Item[]) => (l.length > 1 ? `${l[0].name} and ${l.length - 
 export const COUPON = /^Coupon /;
 /** The lines without what a coupon took off. */
 export const withoutCoupon = (v: Pick<Invoice, 'coupon' | 'lineItems'>) => (v.coupon ? v.lineItems.filter((l) => !(l.unitPrice < 0 && COUPON.test(l.name))) : v.lineItems);
-export const usesOf = (c: Pick<Coupon, 'id'>, l: Invoice[]) => l.filter((v) => v.coupon === c.id);
+export const usesOf = (c: Pick<Coupon, 'id'>, l: Invoice[]) => l.filter((v) => v.coupon === c.id && !v.voidAt);
 export type CouponState = 'active' | 'scheduled' | 'expired' | 'off';
 export const couponState = (c: Coupon, l: Invoice[], now = Date.now()): CouponState => (!c.on ? 'off' : (c.ends && +new Date(c.ends) < now) || (c.limit && usesOf(c, l).length >= c.limit) ? 'expired' : +new Date(c.starts) > now ? 'scheduled' : 'active');
 export const offWords = (c: Pick<Coupon, 'kind' | 'off'>) => (c.kind === 'percent' ? `${c.off}%` : usd(c.off));

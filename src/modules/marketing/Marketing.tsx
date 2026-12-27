@@ -14,6 +14,8 @@ import { AREA, Box, copy, dayTime, Dots, Drawer, Field, Find, Head, INPUT, Numbe
 import { PhotoArt } from '../sites/PhotoArt';
 import { Emails } from './Emails';
 import { Logo, Social } from './Social';
+import { closeRoom, MailRoom, useRoom } from './more/MailRoom';
+import { TemplateRoom } from './more/TemplateRoom';
 import { Brands } from './more/BrandMore';
 import { madeOn, Strip, Under, useFolders } from './more/bits';
 import { LinkNumbers } from './more/LinkNumbers';
@@ -23,6 +25,8 @@ export function Marketing({ type }: { type: 'email' | 'sms' }) {
   const [tab, setTab] = useTab(TABS, type === 'sms' ? 'texts' : 'emails'), [focus, setFocus] = useState<ID | null>(null), posts = useStore((s) => s.posts), campaigns = useStore((s) => s.campaigns);
   usePagePath('Marketing', TABS, tab, setTab);
   useFocus('campaign', (id) => { const p = posts.find((x) => x.id === id), c = campaigns.find((x) => x.id === id); setTab(p ? 'social' : c?.type === 'sms' ? 'texts' : 'emails'); setFocus(id ?? null); });
+  const room = useRoom((s) => s.id), inRoom = tab === 'emails' && room && campaigns.some((c) => c.id === room && c.status !== 'sent');
+  if (inRoom) return <MailRoom key={room} id={room} back={closeRoom} sent={(id) => { closeRoom(); setFocus(id); }} />; if (tab === 'emails' && room?.startsWith('mk')) return <TemplateRoom key={room} id={room} />;
   return (
     <Page gray={tab === 'snippets' || tab === 'trigger-links'} title={TABS.find((t) => t.id === tab)?.label ?? 'Marketing'}>
       <div>

@@ -1,8 +1,15 @@
 /** What the light on the desktop is on right now: the part of the real page he should look at. Light.tsx draws it. */
 import { create } from 'zustand';
+import { SYS } from '@/frame/parts';
 
 interface State { /** Nothing = no light. */ e: Element | null; /** Every time it's asked to look, also at the same one. */ n: number; /** His own finger was just there: it needs no light, he knows where he pressed. */ hand: boolean; at: number; /** The whole of it (a list of new ones), not the card or line around it. */ all?: boolean }
 export const useNear = create<State>()(() => ({ e: null, n: 0, hand: false, at: -1e9 }));
+/** What the light goes around: not a word alone, its card, its row, its field. */
+export const WHOLE = '[data-id],[data-part],tr,li,article,[role=row],[role=dialog],[data-tour]';
+export function around(e: Element): Element {
+  const main = e.closest('main'), big = (x: Element) => { const r = x.getBoundingClientRect(); return r.width >= 120 && r.height >= 26; }; let x: Element | null = e.closest('[data-id]'); if (x && x !== main && big(x)) { const r = x.getBoundingClientRect(); if (r.width * r.height < SYS.W * SYS.H * 0.25) return x; } /* the whole card or line, with its name on it */ x = e.closest(WHOLE); while (x && x !== main && !big(x)) x = x.parentElement?.closest(WHOLE) ?? null;
+  if (x && x !== main) return x; x = e; while (x.parentElement && x.parentElement !== main && !big(x)) x = x.parentElement; return x;
+}
 /** The list it stands in brings it into sight. */
 export function reveal(e: Element): void {
   for (let p = e.parentElement; p && !p.matches('[data-shell]'); p = p.parentElement) {

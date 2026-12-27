@@ -6,18 +6,12 @@
 import { useEffect, useRef } from 'react';
 import { pace } from '@/frame/pace';
 import { SYS } from '@/frame/parts';
-import { near, reveal, useNear } from './near';
+import { around, near, reveal, useNear, WHOLE } from './near';
 import { bare, nav } from './state';
 
 const shell = () => document.querySelector<HTMLElement>('[data-shell]');
 /** So long nothing else takes it away; the way there; so long it stays. */
 const HOLD = 2600, WAY = 520, STAYS = 5200, /** The line stands so far around it. */ GAP = 5;
-/** What the light goes around: not a word alone, its card, its row, its field. */
-const WHOLE = '[data-id],[data-part],tr,li,article,[role=row],[role=dialog],[data-tour]';
-export function around(e: Element): Element {
-  const main = e.closest('main'), big = (x: Element) => { const r = x.getBoundingClientRect(); return r.width >= 120 && r.height >= 26; }; let x: Element | null = e.closest('[data-id]'); if (x && x !== main && big(x)) { const r = x.getBoundingClientRect(); if (r.width * r.height < SYS.W * SYS.H * 0.25) return x; } /* the whole card or line, with its name on it */ x = e.closest(WHOLE); while (x && x !== main && !big(x)) x = x.parentElement?.closest(WHOLE) ?? null;
-  if (x && x !== main) return x; x = e; while (x.parentElement && x.parentElement !== main && !big(x)) x = x.parentElement; return x;
-}
 interface Box { x: number; y: number; w: number; h: number }
 /** What can be seen of it: a list cuts off what lies below its edge. In the page's own points. */
 function seen(e: Element): Box | null {
