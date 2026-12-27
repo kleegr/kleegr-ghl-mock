@@ -91,7 +91,7 @@ const ROWS = {
   ],
 };
 const VOLATILE = /^(focus|recent|view|boardView|sidebar|nav|toast|undo|say|open|clock|now|seen|look$|cardLook|ringing|did$|lastTick|menu|stir|notif|activity|log)/i;
-const shot = () => { const s = S(), o = {}; for (const k of Object.keys(s)) if (typeof s[k] !== 'function' && !VOLATILE.test(k)) o[k] = JSON.stringify(s[k]); for (const [k, x] of m.small) o[`~${k}`] = JSON.stringify(x.getState()); return o; }, diff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]);
+const shot = () => { const s = S(), o = {}; for (const k of Object.keys(s)) if (typeof s[k] !== 'function' && !VOLATILE.test(k)) o[k] = JSON.stringify(k === 'prefs' ? s[k].filter((x) => !/automation\.versions/.test(x.key ?? x.id ?? '')) /* what a rule was before stays in its history, as in the real one */ : s[k]); for (const [k, x] of m.small) o[`~${k}`] = JSON.stringify(x.getState()); return o; }, diff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]);
 const open = async () => { S().resetDemo(); m.openIndustry('plumber'); await wait(5); m.openIndustry(process.env.TRADE ?? 'contractor'); await wait(20); m.work.forget(); m.work.past.length = 0; };
 const run = async (name, args) => { let r = await m.run(name, args); if (!r.ok && r.yes) { const y = r.yes; r = await m.run(y.name, y.args); } return r; };
 /** SEEN=1: after the order the real page stands there, and what changed is on it (its row or its card), so the close-up has something to go to. */

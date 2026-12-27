@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { BatteryFull, Signal } from 'lucide-react';
 import type { Demo } from '../index';
-import { demoOf, play, show, useFree, useShow, type Case, type Who } from './show';
+import { demoOf, play, show, useShow, useThrough, type Case, type Who } from './show';
 import { Boss } from './screens/Boss';
 import { Customer } from './screens/Customer';
 import { Office } from './screens/Office';
@@ -26,7 +26,7 @@ function Device({ who: his, room, phone }: { who: Who; room: { w: number; h: num
   return <div className={`tm-dev tm-${who.screen}`} style={{ width: d.w, height: d.h, zoom: z }} data-tour={`team.${who.id}`}>{who.screen === 'phone' ? <div className="tm-bar"><span>{t}</span><i /><span><Signal aria-hidden /><BatteryFull aria-hidden /></span></div> : <div className="tm-win"><i /><i /><i /><span>Kleegr, {who.name}</span></div>}<div className="tm-in"><O who={who} /></div></div>;
 }
 export function Screens({ demo, scene, room }: { demo: Demo; /** The one that's on, by its id. */ scene?: string; /** The room it has, in units. */ room: { w: number; h: number; wide?: boolean; phone?: boolean } }) {
-  const its = (demo as Demo & { its?: Case }).its, s = useShow(), free = useFree(); useEffect(() => { if (its) play.begin(its); }, [its]);
+  const its = (demo as Demo & { its?: Case }).its, s = useShow(), free = useThrough(); useEffect(() => { if (its) play.begin(its); }, [its]);
   useEffect(() => { const a = its?.acts.find((x) => x.id === scene); if (a && !useShow.getState().done.includes(a.id)) show.look(a.who); }, [scene, its]);
   const c = s.now; if (!c) return null; const wide = room.w > room.h * 1.25, at = c.people.find((p) => p.id === s.at) ?? c.people[0], i = c.people.indexOf(at), go = s.way && ([c.people.findIndex((p) => p.id === s.way![0]), c.people.findIndex((p) => p.id === s.way![1])] as const), n = c.people.length, side = 470, top = room.phone ? 260 : 150, box = wide ? { w: room.w - side - 120, h: room.h - 70 } : { w: room.w, h: room.h - top - (room.phone ? 110 : 74) };
   return <div className="tm" data-wide={wide || undefined} data-phone={room.phone || undefined} style={{ width: room.w, height: room.h, '--n': n } as React.CSSProperties} data-tour="team">

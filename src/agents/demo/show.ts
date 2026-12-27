@@ -4,7 +4,7 @@
  * Everything moves by a press: his own finger on the real button, or the visit presses it for him (`play.go`). Both are the same press, so he can take over in the middle and nothing happens twice.
  */
 import { create } from 'zustand';
-import type { Demo, Hands, Person, Scene } from '../index';
+import { useVisitor, type Demo, type Hands, type Person, type Scene } from '../index';
 import type { ID } from '@/types';
 
 export type Kind = 'customer' | 'boss' | 'office' | 'site' | 'store' | 'van' | 'bills';
@@ -35,7 +35,9 @@ export const of = (kind: Kind) => get().now?.people.find((p) => p.kind === kind)
 export const next = (): Act | undefined => { const s = get(); return s.stopped ? undefined : s.now?.acts.find((a) => !s.done.includes(a.id)); };
 
 /** The case is through (or he said no): now everything on every screen is his to try. */
-export const useFree = () => useShow((s) => !!s.now && (s.stopped || s.done.length >= s.now.acts.length));
+export const useThrough = () => useShow((s) => !!s.now && (s.stopped || s.done.length >= s.now.acts.length));
+/** Also when he stopped it himself and looks around: then there's more on every screen than only the case. */
+export const useFree = () => { const held = useVisitor((s) => s.held), through = useThrough(); return held || through; };
 /** What the customer is about to write, when it's his turn to write. */
 export const toType = (): { scene: string; text: string } | undefined => { const c = get().now, a = next(); if (!c || !a || people(c).get(a.who) !== 'customer') return undefined; const text = a.types ?? (a === c.acts[0] ? c.first : ''); return text ? { scene: a.id, text } : undefined; };
 const people = (c: Case) => new Map(c.people.map((p) => [p.id, p.kind]));
