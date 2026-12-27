@@ -19,6 +19,8 @@
 /* a computer: he leans in the corner at the right, over Kleegr; the strip under it is his counter, the sign and the prompts lie on it in one line */
 .w5-in[data-wide]{left:calc((1080px - var(--fr-full))/2);right:calc((1080px - var(--fr-full))/2)}.w5-in[data-wide] .w5-wall{left:0;right:0;background:none;overflow:visible;clip-path:inset(-12px 0 0 0)}
 .w5-wall i{position:absolute;left:0;right:740px;top:-9px;bottom:0;background:linear-gradient(#faf4f0,#fdf7f2 26px,#fdf8f2 36px,#e7dcd2 40px,#e4d8cf 56px,#e4d8ce 67px,#d4c6b9 71px,#a59688 73px,#ab9b8c 77px,#c9bbb0 85px,#d3c7bb 94px,#c7bcb0 136px,#beb3aa 169px)}
+/* he stands there whole: a floor under the wall, no counter */
+.w5-in[data-stands] .w5-wall i{left:0;right:0;top:auto;bottom:0;height:150px;background:linear-gradient(#b9d6ea,#e6eef4 3px,#f3ede7 40%,#e4dace)}.w5-in[data-stands][data-wide] .w5-wall i{top:0;height:auto}
 .w5-in[data-wide] .w5-sign{transform:none}.w5-in[data-wide] .w5-talk:active{transform:translateY(4px)}.w5-in[data-wide] .w5-write{width:420px}.w5-in[data-wide] .w5-row{left:300px;right:600px;flex-wrap:nowrap;justify-content:flex-start}.w5-in[data-wide]:has(.w5-write) .w5-row{left:464px}.w5-in[data-wide] .w5-ask{white-space:nowrap}
 .w5-in[data-wide] .w5-note{left:auto;right:560px;max-width:760px;transform:none;bottom:calc(100% + 60px);font-size:27px;text-align:left}
 @media (prefers-reduced-motion:reduce){.w5 *{animation:none!important}}

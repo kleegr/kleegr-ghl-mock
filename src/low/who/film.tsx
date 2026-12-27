@@ -3,6 +3,7 @@
  * its background, in his place, on every glass:
  *   import { film } from '@/low/who/film';
  *   film.show({ stream, key: '#00ff00' });                   // a live picture (WebRTC) made out of the storekeeper's, green behind him: the green is taken out here
+ *   film.show({ stream, key: '#00ff00', cut: 'feet' });      // the whole man, standing: no counter then
  *   film.show({ src: url });                                 // a file that's already see-through (webm with alpha), or a plain one with `key`
  *   film.show(null);                                         // his place is empty again
  * The next picture takes over only once it runs, so he's never gone for a moment. Its sound plays only with `sound: true`: normally the voice is our own line's (assistant/line.ts).
@@ -17,10 +18,10 @@ export interface Film {
   /** The colour behind him, taken out. Without it: the picture is see-through by itself, or has no background that disturbs. */ key?: string;
   /** How much of that colour goes: 0.1 only the pure one, 0.4 a lot. */ near?: number;
   /** The part of the picture that he stands in, 0 to 1 each. */ part?: { x: number; y: number; w: number; h: number };
-  /** Made out of his own picture (1152 x 1728 or the same shape): say nothing, it lies exactly on it, with its own piece of the counter. Another man: 'waist' = cut off there, he stands behind the counter. */ cut?: 'feet' | 'waist';
+  /** Made out of his own picture (1152 x 1728 or the same shape): say nothing, it lies exactly on it, with its own piece of the counter. 'feet' = the whole man, he stands on the floor and the counter goes away (the picture ends at his hat and at his shoes, `part` helps). 'waist' = cut off there, he stands behind the counter. */ cut?: 'feet' | 'waist';
 }
 const use = create<{ now: Film | null }>()(() => ({ now: null }));
-export const film = { show(f: Film | null): void { use.setState({ now: f }); enters(f ? OnFilm : null); }, get now() { return use.getState().now; } };
+export const film = { show(f: Film | null): void { use.setState({ now: f }); enters(f ? OnFilm : null, { stands: f?.cut === 'feet' }); }, get now() { return use.getState().now; } };
 if (typeof window !== 'undefined') Object.assign(window, { klFilm: film });
 
 const V = 'attribute vec2 p; varying vec2 u; uniform vec4 part; void main(){ vec2 q=p*.5+.5; u=vec2(part.x+q.x*part.z, part.y+(1.-q.y)*part.w); gl_Position=vec4(p,0.,1.); }';
@@ -51,7 +52,7 @@ function One({ f, r, ready }: { f: Film; r: Room; ready: () => void }) {
     return () => { off?.(); e.pause(); e.srcObject = null; e.removeAttribute('src'); };
   }, [f]); // eslint-disable-line react-hooks/exhaustive-deps
   // a film out of his own picture (the same frame, 2:3) lies exactly where the picture lies; any other stands behind the counter's upper edge, as high as the picture's head
-  const p = r.pic, own = f.cut !== 'feet' && !!is && Math.abs(is.w / is.h - PIC.W / PIC.H) < 0.02, high = (PIC.BACK - PIC.HEAD) * p.k * (f.cut === 'waist' ? 1.04 : 1), k = is ? high / is.h : 0, box = own ? { left: p.x, top: p.y, width: PIC.W * p.k, height: PIC.H * p.k } : { left: p.x + PIC.MID * p.k - (is ? is.w * k : 0) / 2, top: p.y + PIC.BACK * p.k + 6 - (is ? is.h * k : 0), width: is ? is.w * k : 0, height: is ? is.h * k : 0 }, seen = is ? undefined : ('hidden' as const);
+  const p = r.pic, g = r.floor, whole = f.cut === 'feet', own = !whole && !!is && Math.abs(is.w / is.h - PIC.W / PIC.H) < 0.02, high = whole ? g.tall : (PIC.BACK - PIC.HEAD) * p.k * (f.cut === 'waist' ? 1.04 : 1), k = is ? high / is.h : 0, w = is ? is.w * k : 0, h = is ? is.h * k : 0, box = own ? { left: p.x, top: p.y, width: PIC.W * p.k, height: PIC.H * p.k } : { left: (whole ? g.x : p.x + PIC.MID * p.k) - w / 2, top: (whole ? g.y : p.y + PIC.BACK * p.k + 6) - h, width: w, height: h }, seen = is ? undefined : ('hidden' as const);
   return <><video ref={v} playsInline autoPlay muted={!f.sound} loop={f.loop} disablePictureInPicture style={f.key ? { width: 1, height: 1, opacity: 0, position: 'absolute' } : { ...box, visibility: seen, objectFit: 'cover', position: 'absolute' }} />{f.key && <canvas ref={c} style={{ ...box, visibility: seen, position: 'absolute' }} />}<button type="button" data-tour="who.him" aria-label="Talk to me" onClick={() => { if (!talks()) begin(); }} style={{ ...box, position: 'absolute', pointerEvents: 'auto', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} /></>;
 }
 /** The one that runs, and the next one behind it until it has its first picture. */
