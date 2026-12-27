@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
-import { LAUNCHPAD, findPlace, type NavGroup, type NavPage } from './nav';
+import { LAUNCHPAD, findPlace, isInBar, type NavGroup, type NavPage } from './nav';
 import { hisOwn, useCanvas } from '@/canvas/state';
 import { useShell } from './useShell';
 import { useGo } from './useGo';
@@ -53,7 +53,7 @@ function Hint({ children }: { children: string }) {
  * folded 64. A press on a group slides a second column over the page.
  */
 export function Sidebar() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const page = useShell((s) => s.page);
   const { narrow, tiny, menuOver, column, setColumn, setMenuOver, stir } = useShell();
   const collapsed = useStore((s) => s.sidebarCollapsed);
@@ -68,11 +68,12 @@ export function Sidebar() {
   const folded = !his && !editing && !peek && shut;
   useEffect(() => { if (!stir) return; const own = useShell.getState().column, t = setTimeout(() => useShell.setState((x) => ({ stir: 0, column: x.column === own ? null : x.column })), FOLD + GO + SEE); return () => clearTimeout(t); }, [stir]);      // what opened since then stays open
   const lines = useStir(groups, (g) => g.id, stir, peek ? FOLD : 80), tops = useStir(pinned, (p) => p.path, stir, peek ? FOLD : 80);
-  const place = findPlace(pathname, page?.active ?? null, [...groups, settings]), spot = place && (place.child ?? place.page ?? place.group);
+  const place = findPlace(pathname, page?.active ?? null, [...groups, settings], null, isInBar(search)), spot = place && (place.child ?? place.page ?? place.group);
   useEffect(() => { if (spot?.path) useShell.getState().see(spot.path, spot.label); }, [spot?.path]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = () => { setColumn(null); if (narrow) setMenuOver(!menuOver); else toggleSidebar(); };
   const press = (group: NavGroup) => {
     if (group.path) go(group.path);
+    else if (group.bar) go(group.pages[0].path);
     else setColumn(column === group.id ? null : group.id);
   };
 
@@ -227,11 +228,11 @@ function Icon({ item, on, onPress, className }: { item: { label: string; icon?: 
 function GroupRow({ group, on, open, onPress }: { group: NavGroup; on: boolean; open: boolean; onPress: () => void }) {
   const GroupIcon = group.icon;
   return (
-    <button onClick={onPress} data-part={`menu/${group.id}`} data-tour={group.tour} aria-expanded={group.path ? undefined : open} aria-current={on && !open ? 'page' : undefined} className={cx(ROW, on && ROW_ON)}>
+    <button onClick={onPress} data-part={`menu/${group.id}`} data-tour={group.tour} aria-expanded={group.path || group.bar ? undefined : open} aria-current={on && !open ? 'page' : undefined} className={cx(ROW, on && ROW_ON)}>
       <GroupIcon size={16} strokeWidth={1.6} className="shrink-0" />
       <span className="truncate">{group.label}</span>
       {group.tag && <span className={BETA}>{group.tag}</span>}
-      {(open || on) && !group.path && <ChevronRight size={14} className="ml-auto shrink-0 text-ink-gray" />}
+      {(open || on) && !group.path && !group.bar && <ChevronRight size={14} className="ml-auto shrink-0 text-ink-gray" />}
     </button>
   );
 }
