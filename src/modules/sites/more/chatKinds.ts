@@ -1,0 +1,4 @@
+import { Facebook, Globe, Instagram, MessageCircle, MessageSquare, Mic, Zap } from 'lucide-react';
+import type { ChatKind } from '@/data/office';
+
+export const CHATS: Record<ChatKind, [string, string, typeof Globe, string]> = { all: ['All-in-one chat', 'One button, every way to write: here, text, WhatsApp, a call.', Globe, '#155eef'], text: ['SMS / Email chat', 'He leaves a number, and the talk goes on by text.', MessageSquare, '#0e9384'], live: ['Live chat', 'Written back and forth right on the page.', Zap, '#6938ef'], whatsapp: ['WhatsApp chat', 'Opens WhatsApp with your number and the first words.', MessageCircle, '#1fa855'], facebook: ['Facebook chat', 'Opens Messenger.', Facebook, '#1877f2'], instagram: ['Instagram chat', 'Opens the messages of Instagram.', Instagram, '#d62976'], voice: ['Voice AI', 'He presses and talks, the AI answers out loud.', Mic, '#0f172a'] };
