@@ -5,6 +5,7 @@
  */
 import { toThem } from '@/parts/these';
 import { dayOrder } from './day';
+import { saidOrder } from './said';
 import { usualOrder } from './usual';
 import { bare, fullName, look } from '@/assistant/people';
 import { readDay } from '@/assistant/time';
@@ -68,11 +69,13 @@ const PLACE: [RegExp, string][] = [[/\bin progress|working\b/i, 'In Progress'], 
 /** Somewhere else: another step, day, person, column. */
 export function go(sel: string, to: string, c: Ctx, here: Here): Order | undefined {
   const n = noun(sel, c, here), s = c.store(); let w = to.replace(/^(?:the )?(?:step|stage|column|status|list) (?:called |named )?/i, '').trim(), withh = '', about = ''; if (!w) return undefined;
+  // "to the next stage", "back a step": one further on the board, or one back
+  if (/^(?:the |a |one )?(?:next|following)(?: (?:step|stage|column|one))?$|^(?:one|a) (?:step|stage) (?:further|forward|ahead|on)$/i.test(w)) w = 'next'; else if (/^(?:the )?(?:previous|step before|stage before|one before)(?: (?:step|stage|column|one))?$|^(?:one|a) (?:step|stage) back$/i.test(w)) w = 'back'; if (w === 'next' || w === 'back') { const k = thing('card')!; return fits(k, sel, c) ? { name: 'deal.move', args: { who: who(k, sel, c), step: w } } : undefined; }
   // "Sunday with Pedro", "tomorrow at 2 for the attic": the day, who goes and what for are three things
   if (readDay(w) || HOURISH.test(w)) { const a = w.match(/^(.+?)\s+for\s+(?!\w+ (?:hours?|minutes?|days?|weeks?)\b)(.+)$/i); if (a && (readDay(a[1]) || HOURISH.test(a[1]))) { w = a[1]; about = a[2]; } const b = w.match(/^(.+?)\s+with\s+(\w+)$/i); if (b && person(b[2], c)) { w = b[1]; withh = person(b[2], c)!.name; } }
   const u = person(w, c), day = DAYISH.test(w) || HOURISH.test(w) || readDay(w) !== undefined;
   // the cards on the board, also when he says no noun at all: only a board has steps
-  const card = thing('card')!, step = !u && !/\s(?:to|into)\s/i.test(w) && stepMeant(stepsNow(c), w), stepSure = step && (!day || step.name.toLowerCase() === w.toLowerCase());
+  const card = thing('card')!, step = !u && (!/\s(?:to|into)\s/i.test(w) || stepsNow(c).some((x) => x.name.toLowerCase() === w.toLowerCase())) && stepMeant(stepsNow(c), w), stepSure = step && (!day || step.name.toLowerCase() === w.toLowerCase());
   for (const t of [n?.t, n?.said ? undefined : card].filter((x): x is Thing => !!x)) {
     if (!fits(t, sel, c)) continue; const which = who(t, sel, c);
     if (t.key === 'card') { if (u && /\b(leads?|customers?|clients?|people|borrowers?|contacts?)\b/i.test(sel) && c.store().users.some((x) => new RegExp(`\\b${x.name.split(' ')[0]}(?:'s)?\\b`, 'i').test(sel))) return { name: 'contact.owner', args: { who: sel, to: u.name } }; if (u) return { name: 'deal.change', args: { who: which, with: u.name } }; if (stepSure) return { name: 'deal.move', args: { who: which, step: w } }; continue; }
@@ -154,7 +157,7 @@ function base(w: string, c: Ctx, here: Here): Order | undefined {
   if ((m = w.match(/^(?:move|put|shift|bring|drag|push|send|take|throw|get|switch|slide|transfer|stick|set|pull|reschedule|change|place|drop|turn)\s+(?:me\s+|us\s+)?(.+)$/i))) {
     const rest = m[1].replace(/\s+(?:over|back|down|up|all|straight|right)\s+(?=(?:to|into|in|under|onto)\b)/i, ' '); { /* a step with an "in" in its own name: "all the cards to Put in and paid" isn't "the cards to Put, in and paid" */ const own = stepsNow(c).map((x) => x.name.toLowerCase()).find((x) => /\s/.test(x) && rest.toLowerCase().endsWith(` ${x}`)), cut = own ? rest.slice(0, -own.length).trim().replace(/\s+the$/i, '') : '', sel = cut.replace(/\s+(?:to|into|in|under|onto|on)$/i, ''); if (own && sel && sel !== cut) { const o = go(sel, rest.slice(-own.length), c, here); if (o) return o; } }
     for (const [sel, to] of cuts(rest, /\s+(?:to|into|in|under|onto|on|for)\s+/)) { const o = !/^(send|get|take|change|set|turn)/i.test(w) || /\s(?:to|into|under|onto|on)\s/i.test(rest) ? go(sel, to, c, here) : undefined; if (o) return o; }
-    if ((m = rest.match(/^(.+?)\s+(?:one (?:step|stage) )?(further|forward|ahead|back|next|(?:one|a) (?:step|stage) (?:further|forward|back|ahead))$/i)) && fits(thing('card')!, m[1], c)) return { name: 'deal.move', args: { who: who(thing('card')!, m[1], c), step: /back/i.test(m[2]) ? 'back' : 'next' } };
+    if ((m = rest.match(/^(.+?)\s+(?:one (?:step|stage) )?(further|forward|ahead|back|next|(?:one|a) (?:step|stage) (?:further|forward|back|ahead|on)|back (?:one|a) (?:step|stage))$/i)) && fits(thing('card')!, m[1], c)) return { name: 'deal.move', args: { who: who(thing('card')!, m[1], c), step: /back/i.test(m[2]) ? 'back' : 'next' } };
   }
   // to somebody
   if ((m = w.match(/^(?:give|assign|hand(?: over)?|pass)\s+(.+)$/i))) { for (const [sel, to] of cuts(m[1], /\s+(?:over )?to\s+/)) if (person(to, c)) { const o = go(sel, to, c, here); if (o) return o; } const x = m[1].match(/^(\w+)\s+(.+)$/); if (x && person(x[1], c)) { const o = go(x[2], x[1], c, here); if (o) return o; } }
@@ -220,8 +223,8 @@ export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
   for (const x of [...new Set(tries)]) {
     if (x.split(/(?<=[.!?])\s+/).some(question)) continue;
     const before = said.slice(0, Math.max(0, said.lastIndexOf(x))); if (before.trim() && before.split(/(?<=[.!?])\s+/).some((y) => ORDERS.test(plain(y)))) continue;      // he ordered something before it too: not only half of it
-    const w = plain(x); if (!w || w.split(' ').length > 26) continue; const u = usualOrder(w, c); if (u) return u; // "send Klein a bill for $400" (usual.ts)
-    const two = (cut: RegExp): Order[] | undefined | null => { const parts = w.split(cut).map(plain).filter(Boolean); if (parts.length < 2 || parts.length > 4) return undefined; const out: Order[] = []; let done = 0; for (const p of parts) { const q = out.length ? after(p, out[out.length - 1], c) : p, y = usualOrder(q, c) ?? one(q, c, here); if (!y) break; out.push(...(Array.isArray(y) ? y : [y])); done++; } return done === parts.length ? out : parts.slice(1).every((p) => LEAD.test(p) && !/^\w+ (?:them|it|those|these|him|her)\b/i.test(p)) ? null : undefined; };
+    const w = plain(x); if (!w || w.split(' ').length > 26) continue; const u = saidOrder(w, c) ?? usualOrder(w, c); if (u) return u; // "send Klein a bill for $400" (usual.ts)
+    const two = (cut: RegExp): Order[] | undefined | null => { const parts = w.split(cut).map(plain).filter(Boolean); if (parts.length < 2 || parts.length > 4) return undefined; const out: Order[] = []; let done = 0; for (const p of parts) { const q = out.length ? after(p, out[out.length - 1], c) : p, y = saidOrder(q, c) ?? usualOrder(q, c) ?? one(q, c, here); if (!y) break; out.push(...(Array.isArray(y) ? y : [y])); done++; } return done === parts.length ? out : parts.slice(1).every((p) => LEAD.test(p) && !/^\w+ (?:them|it|those|these|him|her)\b/i.test(p)) ? null : undefined; };
     const both = two(PART) ; if (both) return both; if (both === null) continue;      // two orders, and one of them wasn't clear: then not only the other one
     const more_ = two(COMMA); if (more_) return more_;
     const o = one(w, c, here) ?? turned(w, c, here); if (o) return [o];
