@@ -19,7 +19,7 @@ import { orderOf, type Order } from '@/tools/order';
 import { forgetThem } from '@/tools/which';
 import { Sane } from '@/store/sane';
 import { whereIs } from './where';
-import { justNow, unseen as missed } from './which';
+import { fewer, justNow, unseen as missed } from './which';
 import { at, places, read } from '@/tools/nth';
 
 /* Carries out one command: opens its place, runs it, and keeps what it changed so it can be taken back. "Done" is only ever what stands in the data afterwards. */
@@ -117,14 +117,14 @@ export class Work {
     for (const k of ['which', 'who'] as const) { const l = String(args[k] ?? '').split(/\s*;\s*/).filter(Boolean), one = l.filter((x) => !/^(all|everybody|everyone|everything|every one|all of (them|it))$/i.test(x)); if (!c.looks && one.length && one.length < l.length) return bad(`All of them, or only ${one.join(' and ')}?`); }      // "the truck; all": nobody means both
     const miss = Object.keys(c.needs || {}).filter((k) => !k.endsWith('?') && (args[k] === undefined || args[k] === '')); if (miss.length > 1) return bad('');
     this.busy = true; if (!c.looks) { this.step?.(); signs.hand = true; } const no = (Sane.into = [] as NonNullable<typeof Sane.into>), before = picture(this.host.store()), path = this.host.path(), step: Step = (this.now = { before, stop: false, had: false }), visitor = this.host.store().visitor, gone = () => this.host.store().visitor !== visitor; // somebody else stands here now, or another business is open: nothing of this one belongs there
-    missed.length = 0; let ended: ((point?: Target) => void) | undefined, point: Target | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
+    missed.length = 0; fewer.length = 0; let ended: ((point?: Target) => void) | undefined, point: Target | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
     try {
       const ctx = this.ctx(signal, step), many = c.looks && !counts(c, args, ctx) ? undefined : meantBy(c, args, ctx);      // one, these, all: tools/many.ts
       ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
       const to = (stage.can && AT[name]) || (typeof c.screen === 'function' ? c.screen(args) : c.screen); if (to) await this.open(to); if (step.stop) throw new Stopped();
       // one sees his hand at the button it's done with (shows/taps.ts), and then it happens
       if (!c.looks && stage.can && !stage.on && !(many && many.rows.length > 1)) { const e = tapOf(name, args); if (e) await Promise.race([Hand.tap(e).catch(() => false), wait(900)]); if (step.stop) throw new Stopped(); }
-      const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); if (missed.length) d.did = `${d.did.replace(/\.$/, '')}. I don't see ${missed.map((x) => `"${x}"`).join(' or ')}`; const list = changes(before, this.host.store());
+      const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); if (missed.length) d.did = `${d.did.replace(/\.$/, '')}. I don't see ${missed.map((x) => `"${x}"`).join(' or ')}, so nothing happened there`; if (fewer.length) d.did = `${d.did.replace(/\.$/, '')}. ${fewer.join('. ')}`; const list = changes(before, this.host.store());
       if (vague && !seen) { const n = Math.max(0, ...list.map((x) => ('whole' in x || /^(messages|conversations|notifications|runs|calls|activities|toasts)$/.test(x.key) ? 0 : x.was.length + x.gone.length + (x.was.length || x.gone.length ? 0 : x.added.length)))); if (n > Math.max(1, near)) throw new Problem(vague === 'one' ? `Which one? That would be ${n} of them.` : `That's ${n}. All of them?`, vague === 'some' ? all : undefined); }
       for (const x of list) if (!('whole' in x) && x.added.length && (x.key === 'contacts' || x.key === 'users') && !MAKES.test(name) && !name.startsWith('record.')) for (const p of (this.host.store()[x.key] as { id: string; firstName?: string; lastName?: string; name?: string }[]).filter((y) => x.added.includes(y.id))) if (nobody(p)) throw new Problem(x.key === 'users' ? `Who of your people? There's ${this.host.store().users.filter((u) => !x.added.includes(u.id)).slice(0, 5).map((u) => u.name.split(' ')[0]).join(', ')}.` : 'Who do you mean? Say the name.');      // nobody is called "Half"
       if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it

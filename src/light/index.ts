@@ -7,6 +7,7 @@
  */
 import { near, useNear } from '@/canvas/near';
 import { real } from '@/frame/eyes';
+import { one } from '@/one';
 import type { Is, Spot } from './ball';
 import { Light as Body, type At, type Mood, type Place } from './light';
 import './light.css';
@@ -59,7 +60,7 @@ const known = (s: string) => ALSO[s] ?? s;
 function watch(): () => void {
   let on = false, last = [0, 0, 0, 0], frame = 0, n = 0, taps = useNear.getState().taps; const off = useNear.subscribe((s) => { if (s.taps !== taps) { taps = s.taps; body?.tap(); } });
   const step = () => {
-    frame = requestAnimationFrame(step); if (!(n++ % 20)) zoom = as(); const l = doc!.querySelector<HTMLElement>('.sy-light'), lit = !!l?.hasAttribute('data-on') && !inIt(); if (!body) return; if (!lit) { if (on) { on = false; void body.point(null); } return; }
+    frame = requestAnimationFrame(step); if (!(n++ % 20)) zoom = as(); const l = doc!.querySelector<HTMLElement>('.sy-light'), lit = !!l?.hasAttribute('data-on') && !inIt(); if (!body) return; if (one || !lit) { /* on the one page it stays in its place, and only the fine line shows the spot */ if (on) { on = false; void body.point(null); } return; }
     const r = rect(l!), b = [r.left, r.top, r.width, r.height], far = b.reduce((a, v, i) => a + Math.abs(v - last[i]), 0); if (r.width < 4) return; const s = { x: b[0], y: b[1], w: b[2], h: b[3], r: Math.max(6, (parseFloat(l!.style.borderRadius) || 10) / 1) }; if (on && far < 70) { if (far > .3) body.follow(s); last = b; return; } on = true; last = b; const f = source && performance.now() - source.t < 2500 && source.e.isConnected ? source.e : null; source = null; void body.point(s, f);
   };
   frame = requestAnimationFrame(step); return () => { cancelAnimationFrame(frame); off(); };

@@ -1,7 +1,7 @@
 /** One, some or all: "the three late ones", "everybody from Monsey", "all but Weiss", "the ones over ten thousand", "the last two", "them". */
 import { bare, fullName, look } from '@/assistant/people';
-import { at, places } from './nth';
-import { forgetThem as forgetTheirs, justNow, remember as told, some, unseen } from '@/assistant/which';
+import { at, parts as pieces, places, spot } from './nth';
+import { fewer, forgetThem as forgetTheirs, justNow, remember as told, some, unseen } from '@/assistant/which';
 import { of as theirs } from '@/assistant/kinds';
 import { num } from '@/assistant/num';
 import { Problem, type Ctx } from '@/assistant/types';
@@ -87,6 +87,9 @@ export function choose(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
   }
 }
 function mine(t: Thing, words: string, c: Ctx, all?: Row[]): Chosen {
+  // "the first two and Klein", "the last one and the first two"
+  const ofAll = [...(all ?? t.rows(c)), ...(t.more?.(c) ?? [])], l0 = ofAll.some((r) => bald(t.title(r, c)) === bald(words)) ? undefined : pieces(words, nouns(t, c), (x) => ofAll.some((r) => plainRow(t, r, c).includes(` ${flat(x).replace(/[-,.]+/g, ' ').replace(/\s+/g, ' ').trim()} `)));
+  if (l0) { const no: [string, Problem | undefined][] = [], hit = l0.flatMap((x): Row[] => { const y = spot(x, nouns(t, c)); try { if (!y) return choose(t, x, c, all).rows; const from = y.of ? choose(t, y.of, c, all).rows : all ?? t.rows(c), l = [...new Set(at(from, y.at, justNow(), t.key === 'card'))]; if (!l.length) no.push([x, undefined]); else if (l.length < y.n) { const z = `There ${from.length === 1 ? 'is' : 'are'} only ${from.length} ${called(t, from.length, c)}${y.of ? ` ${y.of}` : ''} there`; if (!fewer.includes(z)) fewer.push(z); } return l; } catch (e) { if (!(e instanceof Problem) || /Which one/.test(e.say)) throw e; no.push([x, e]); return []; } }); if (!hit.length) throw no.find((x) => x[1])?.[1] ?? new None(`There are no ${called(t, 2, c)} here.`); no.forEach(([x]) => { if (!unseen.includes(x)) unseen.push(x); }); return { rows: [...new Map(hit.map((r) => [r.id, r])).values()], all: false }; }
   // "Goldberger; Hillcrest; Parkway Dental"
   const parts = words.split(/\s*;\s*/).filter((x) => x.trim()); if (parts.length > 1) { const bad: [string, Problem][] = [], l = parts.flatMap((x) => { try { return choose(t, x, c, all).rows; } catch (e) { if (!(e instanceof Problem) || /Which one/.test(e.say)) throw e; bad.push([x, e]); return []; } }); if (!l.length) throw bad[0][1]; bad.forEach(([x]) => { if (!unseen.includes(x)) unseen.push(x); }); return { rows: [...new Map(l.map((r) => [r.id, r])).values()], all: false }; }
   const said = flat(words).replace(/^[ ,.-]+|[ ,.-]+$/g, ''), here = all ?? t.rows(c), then_ = t.when && t.more ? days(said) : undefined, beside = !all && (WIDE.test(said) || (then_ && ((then_.to <= Date.now() && !ahead(then_, said)) || /\b(last|past|since)\b/.test(said.match(then_.words)?.[0] ?? '')))) ? (t.more?.(c) ?? []) : []; all = beside.length ? [...here, ...beside.filter((r) => !here.some((x) => x.id === r.id))] : here; const pool = all; let w = ` ${said} `;
