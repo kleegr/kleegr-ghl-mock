@@ -1,0 +1,8 @@
+/* How the light is drawn (ball.ts). LIGHT's file */
+/* over the whole glass: above Kleegr and what stands under it, below the keys. Fingers go through */
+.l6-sky{position:fixed;inset:0;z-index:2147482560;pointer-events:none;overflow:hidden;contain:strict}.l6-sky>*{position:absolute;left:0;top:0}.l6-points{width:100%;height:100%}
+html.up-fr-keys .l6-sky,html.up-kl-says .l6-sky{opacity:0}
+/* 100 is its half width: ball.ts makes it as big as it is */
+.l6-soft{width:0;height:0;will-change:transform}.l6-soft::before{content:'';position:absolute;left:-190px;top:-190px;width:380px;height:380px;border-radius:50%;background:radial-gradient(closest-side,rgb(104 58 240/.72),rgb(106 76 245/.56) 34%,rgb(96 120 250/.3) 49%,rgb(140 110 255/.13) 62%,transparent)}
+.l6-soft::after{content:'';position:absolute;left:-90px;top:112px;width:180px;height:26px;border-radius:50%;background:radial-gradient(closest-side,rgb(70 40 170/.26),transparent)}
+.l6-face{width:0;height:0;will-change:transform}.l6-eye{position:absolute;left:-45px;top:-31px;width:33px;height:44px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgb(50 20 130/.35);transition:transform .07s;overflow:hidden}.l6-eye+.l6-eye{left:12px}.l6-pupil{position:absolute;left:7px;top:10px;width:19px;height:24px;border-radius:50%;background:#26215c}.l6-pupil::after{content:'';position:absolute;left:3.500px;top:4px;width:6.500px;height:7.500px;border-radius:50%;background:#fff}
