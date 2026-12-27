@@ -19,7 +19,7 @@ const fresh = (w: Wishes) => { const asked = w.who?.trim().split(/\s+/) ?? [], h
 const thing = () => { const l = S().products.filter((p) => p.price > 0 && p.price < 5000 && p.name.length < 34); return l[0] ?? { name: 'First visit', price: 120 }; };
 const newest = <T extends { id: string }>(l: T[], was: Set<string>) => l.find((x) => !was.has(x.id));
 /** What's there now, so that afterwards the new one is found. */
-const since = (key: 'contacts' | 'invoices' | 'appointments' | 'campaigns' | 'workflows' | 'opportunities' | 'tasks' | 'papers' | 'products' | 'lists' | 'forms' | 'estimates' | 'pipelines' | 'posts' | 'coupons' | 'users') => { const was = new Set((S()[key] as unknown as { id: string }[]).map((x) => x.id)); return () => { const x = newest(S()[key] as unknown as { id: string }[], was); if (!x) return undefined; const y = x as { id: string; number?: string; name?: string; many?: string; title?: string; firstName?: string; lastName?: string }; return { id: x.id, text: y.number ?? y.name ?? y.many ?? y.title ?? (y.firstName ? full(y as { firstName: string; lastName: string }) : '') }; }; };
+const since = (key: 'contacts' | 'invoices' | 'appointments' | 'campaigns' | 'workflows' | 'opportunities' | 'tasks' | 'papers' | 'products' | 'lists' | 'forms' | 'estimates' | 'pipelines' | 'posts' | 'coupons' | 'users' | 'calendars') => { const was = new Set((S()[key] as unknown as { id: string }[]).map((x) => x.id)); return () => { const x = newest(S()[key] as unknown as { id: string }[], was); if (!x) return undefined; const y = x as { id: string; number?: string; name?: string; many?: string; title?: string; text?: string; firstName?: string; lastName?: string }; return { id: x.id, text: y.number ?? y.name ?? y.many ?? y.title ?? (y.firstName ? full(y as { firstName: string; lastName: string }) : y.text?.slice(0, 22) ?? '') }; }; };
 const first = (name: string) => name.split(' ')[0], last = (name: string) => name.split(' ').slice(1).join(' ');
 
 export const SHOWS: Show[] = [
@@ -49,7 +49,7 @@ export const SHOWS: Show[] = [
     steps: () => { const made = since('workflows'); return [
       { go: '/automations', say: 'Everything here happens by itself.' }, { press: 'automations.addButton', say: 'Create workflow.' }, { press: 'Start from Scratch' }, { press: 'automations.addTrigger', say: 'First: what starts it?' }, { press: 'Call details', say: 'Somebody calls, and nobody picks up.' }, { press: 'Save', maybe: true }, { press: 'automations.add', say: 'Then: what should happen?' }, { press: 'Send SMS', say: 'It texts them back.' }, { press: 'Save', maybe: true }, { press: 'Publish', say: 'Switch it on.' }, { result: made, say: 'From now on no call gets lost.' }]; },
     did: () => 'an automation stands there: a missed call gets a text back by itself' },
-  { key: 'deal', title: 'Put a job on the board', order: 'deal.add', asks: /\b(?:add|new|make|create|put|open)\b.*\b(?:opportunit|deal|job|order|case|loan|board|pipeline|policy|project|matter|trip|party)/i,
+  { key: 'deal', title: 'Put a job on the board', order: 'deal.add', asks: /\b(?:add|new|make|create|put|open)\b.*\b(?:opportunit|deal|job|order|case|loan|policy|project|matter|trip|party)/i,
     steps: (w) => { const c = one(w, 2), made = since('opportunities'), t = thing(); return [
       { go: '/opportunities', say: 'Every job, from the first call to paid.' }, { press: 'opportunities.add', say: 'A new one goes in here.' }, { type: full(c), into: 'Primary contact name', say: `It's for ${c.firstName}.` }, { type: `${c.lastName}, ${t.name}`, into: 'Enter opportunity name', say: 'What it\'s about.' }, { type: String(t.price), into: 'Enter value', say: 'What it\'s worth.' }, { press: 'Create' }, { result: made, say: 'And it stands on your board.' }]; },
     did: (w) => `a new job for ${full(one(w, 2))} stands on the board` },
@@ -69,6 +69,62 @@ export const SHOWS: Show[] = [
     steps: (w) => { const made = since('lists'), n = w.what || 'Keys'; return [
       { go: '/settings/objects', say: 'Anything you keep track of can have its place.' }, { press: 'settings.addConfig', say: 'Add custom object.' }, { type: n, into: 'Name, for many', say: `Let's say ${n.toLowerCase()}.` }, { type: `${n.replace(/s$/, '')} number`, into: 'Name of field 1', say: 'What you want to write down.' }, { look: 'Kind of field 2', say: 'And whose it is.' }, { press: 'Create object', say: 'Done.' }, { result: made, say: 'It\'s in your menu, like it was always there.' }]; },
     did: (w) => `a list called ${w.what || 'Keys'} stands in the menu` },
+  { key: 'pipeline', title: 'Make your own steps', order: 'board.make', asks: /\b(?:pipelines?|(?:own|new|my) (?:steps|stages|board)|change the (?:steps|stages))\b/i,
+    steps: (w) => { const made = since('pipelines'), n = w.what || 'Big jobs'; return [
+      { go: '/opportunities?tab=pipelines', say: 'Your board has the steps you want.' }, { press: 'opportunities.createPipelineBtn', say: 'Create pipeline.' }, { type: n, into: 'Pipeline name', say: 'It gets a name.' }, { look: 'Stage 1', say: 'And these are the steps, one under the other.' }, { type: 'First talk', into: 'Stage 1', say: 'You call them what you want.' }, { press: 'Create', say: 'That\'s it.' }, { result: made, say: 'Now it\'s a board of its own.' }]; },
+    did: (w) => `a board called ${w.what || 'Big jobs'} with its own steps stands there` },
+  { key: 'field', title: 'Add a field of your own', order: 'customfield.make', asks: /\b(?:custom fields?|own fields?|add a field|extra (?:field|info|question)|keep track of)\b/i,
+    steps: (w) => { const n = w.what || 'Gate code'; return [
+      { go: '/settings/fields', say: 'What do you want to know about a customer?' }, { press: 'settings.addConfig', say: 'Create field.' }, { type: n, into: 'Field name', say: `Let's say, the ${n.toLowerCase()}.` }, { look: 'Field type', say: 'Words, a number, a date, a list to pick from.' }, { press: { text: 'Create field' }, say: 'Create field.' }, { result: { text: n }, say: 'Now it stands on every customer.' }]; },
+    did: (w) => `the field ${w.what || 'Gate code'} stands on every customer` },
+  { key: 'link', title: 'Get paid with a link', order: 'link.make', asks: /\b(?:payment link|pay(?:ing)? (?:online|by (?:card|text|link))|take (?:credit )?cards?|get paid|collect (?:money|payment))\b/i,
+    steps: () => [
+      { go: '/payments?tab=links', say: 'One link, and they pay by card.' }, { press: 'payments.createLink', say: 'Create New Payment Link.' }, { look: 'What can they buy', say: 'You pick what it\'s for.' }, { press: 'payments.makeLink', say: 'Create.' }, { look: 'payments.linkRow', say: 'Send it in a text, or put it on your website.' }],
+    did: () => 'a link to pay by card stands there' },
+  { key: 'estimate', title: 'Send a price', order: 'estimate.make', asks: /\b(?:estimates?|quotes?|proposals?|(?:send|give|make)\b.*\bprice)\b/i,
+    steps: (w) => { const c = one(w, 1), t = thing(), made = since('estimates'); return [
+      { go: '/payments?tab=estimates', say: 'Every price you gave, and who said yes.' }, { press: 'payments.createEstimate', say: 'New Estimate.' }, { type: full(c), into: 'payments.customer', say: `For ${c.firstName}.` }, { press: { text: full(c) }, maybe: true }, { type: t.name, into: 'Item 1', say: 'What you\'ll do.' }, { type: String(w.amount?.replace(/[^\d.]/g, '') || t.price), into: 'Price 1', say: 'And the price.' }, { press: 'payments.invoiceSubmit', say: 'Send.' }, { press: 'payments.sendNow', maybe: true }, { result: made, say: 'They say yes on the phone, and it\'s a bill.' }]; },
+    did: (w) => `a price went to ${full(one(w, 1))}` },
+  { key: 'product', title: 'Put in a price', order: 'price.change', asks: /\b(?:products?|price list|items?|services? (?:and|with) prices?)\b/i,
+    steps: (w) => { const made = since('products'), n = w.what || 'Emergency visit'; return [
+      { go: '/payments?tab=products', say: 'Your price list.' }, { press: 'payments.createProduct', say: 'Create Product.' }, { type: n, into: 'Name *', say: 'What it\'s called.' }, { type: w.amount?.replace(/[^\d.]/g, '') || '250', into: 'Price *', say: 'What it costs.' }, { look: 'Billed', say: 'Once, or every month.' }, { press: 'payments.saveProduct', say: 'Save.' }, { result: made, say: 'Now it\'s one press on every bill.' }]; },
+    did: (w) => `${w.what || 'Emergency visit'} stands on the price list` },
+  { key: 'user', title: 'Add somebody of your team', order: 'staff.new', asks: /\b(?:workers?|employees?|staff|users?|team ?mates?|my (?:guys?|people|team|wife|partner|secretary))\b/i,
+    steps: (w) => { const made = since('users'), n = w.who || 'Shlomo Green'; return [
+      { go: '/settings/staff', say: 'Everybody who works with you.' }, { press: 'settings.addConfig', say: 'Add user.' }, { type: first(n), into: 'First name', say: 'The name.' }, { type: last(n) || 'Green', into: 'Last name' }, { type: `${first(n).toLowerCase()}@yourbusiness.com`, into: 'Email', say: 'The email they sign in with.' }, { look: 'User role', say: 'And what they\'re allowed to see.' }, { press: 'Next' }, { press: { text: 'Save' }, maybe: true }, { press: { text: 'Add user' }, maybe: true }, { result: made, say: 'Everybody has their own sign-in.' }]; },
+    did: (w) => `${w.who || 'Shlomo Green'} works in it now, with a sign-in of their own` },
+  { key: 'task', title: 'Give somebody a task', order: 'task.add', asks: /\b(?:tasks?|to.?dos?|remind me|remember)\b/i,
+    steps: (w) => { const c = one(w), made = since('tasks'); return [
+      { go: '/productivity?tab=tasks', say: 'What has to be done, and by whom.' }, { press: 'tasks.addButton', say: 'Add task.' }, { type: w.what || `Call ${full(c)}`, into: 'tasks.title', say: 'You write what it is.' }, { look: 'Assignee', say: 'Who does it.' }, { look: 'Dates', say: 'And until when.' }, { press: 'productivity.create-task-submit', say: 'Save.' }, { result: made, say: 'It reminds them by itself.' }]; },
+    did: () => 'a task stands on the list' },
+  { key: 'form', title: 'Make a form', order: 'form.make', asks: /\b(?:forms?|questionnaire|sign ?up sheet|intake)\b/i,
+    steps: () => [
+      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { press: 'Pick one', say: 'One more question is one press.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
+    did: () => 'a form stands there, ready for the website' },
+  { key: 'website', title: 'Make a website', order: 'page.make', asks: /\b(?:web ?sites?|web ?pages?|landing pages?|funnels?)\b/i,
+    steps: () => [
+      { go: '/sites?tab=websites', say: 'Your website is in here too.' }, { press: 'sites.newSite', say: 'New website.' }, { look: 'Top', say: 'It comes with everything on it.' }, { look: 'Reviews', say: 'Your reviews go on with one press.' }, { press: 'Let them book a time', say: 'And they can book right there.' }, { look: 'Publish', say: 'One more press, and it\'s online.' }],
+    did: () => 'a website of his own stands there, not online yet' },
+  { key: 'teach', only: true, title: 'Teach the AI', order: 'knowledge.make', asks: /\b(?:teach|train|knowledge|(?:ai|it|he|she|agent)\b.*\b(?:know|learn|answer|say)s?)\b/i,
+    steps: () => [
+      { go: '/ai/knowledge', say: 'Everything the AI knows about you.' }, { press: 'knowledge.create.ai', say: 'It can write it down by itself.' }, { look: 'Your services', say: 'From your prices, your hours, your website.' }, { type: 'We come the same day. A visit is free when we do the job.', into: 'What should your agents know', say: 'Or you tell it something, in your own words.' }, { look: 'Create', say: 'From then on it answers that way.' }],
+    did: () => 'he saw where the AI learns what to say' },
+  { key: 'post', title: 'Post it everywhere', order: 'post.write', asks: /\b(?:posts?|facebook|instagram|social|linked ?in|tik ?tok)\b/i,
+    steps: (w) => { const made = since('posts'); return [
+      { go: '/marketing/email?tab=social', say: 'All your pages, from one place.' }, { press: 'social.new', say: 'New Post.' }, { look: 'Facebook', say: 'You pick where it goes.' }, { type: w.words || 'We have two openings this week. Call us, or just write here.', into: 'social.text', say: 'You write it once.' }, { look: 'Day', say: 'Now, or on a day you pick.' }, { press: 'social.save', say: 'Plan it.' }, { result: made, say: 'It goes out by itself.' }]; },
+    did: () => 'a post is planned for Facebook and Instagram' },
+  { key: 'coupon', title: 'Make a coupon', order: 'coupon.make', asks: /\b(?:coupons?|discounts?|promo)\b/i,
+    steps: () => { const made = since('coupons'); return [
+      { go: '/payments?tab=coupons', say: 'Coupons for bills and for the store.' }, { press: 'payments.createCoupon', say: 'Create Coupon.' }, { type: 'Winter', into: 'Coupon name', say: 'A name for you.' }, { type: 'WINTER10', into: 'Coupon code', say: 'And the code they type.' }, { type: '10', into: 'Percent off', say: 'Ten percent.' }, { press: { text: 'Create' }, say: 'Create.' }, { result: made, say: 'And it counts who used it.' }]; },
+    did: () => 'the coupon WINTER10 stands there' },
+  { key: 'import', only: true, title: 'Bring your customers over', order: 'contact.bring', asks: /\b(?:import|excel|spread ?sheet|csv|bring\b.*\b(?:over|in)|(?:from|my) (?:old|other) (?:system|program)|move\b.*\b(?:list|customers|data))\b/i,
+    steps: () => [
+      { go: '/contacts', say: 'Your list can be here today.' }, { press: 'Import', say: 'Import.' }, { look: 'Start CSV import', say: 'From Excel, or from your old program.' }, { look: 'Tell us which one', say: 'Or our team does it for you.' }],
+    did: () => 'he saw how his list comes over' },
+  { key: 'calendar', title: 'Let them book by themselves', order: 'calendar.add', asks: /\b(?:round robin|booking (?:page|link)|book (?:online|by themselves|themselves)|new calendar|calendar for|my (?:hours|availability)|(?:customers|clients|people|they|patients) (?:to |can )?book)\b/i,
+    steps: () => { const made = since('calendars'); return [
+      { go: '/calendars?tab=settings', say: 'A calendar for each thing people book.' }, { press: 'New calendar', say: 'New calendar.' }, { press: 'Round robin', say: 'Your team in turn, or always the same one.' }, { type: 'Free estimate', into: 'Calendar name', say: 'What they see when they book.' }, { look: 'Minimum notice', say: 'Nobody books in the next ten minutes.' }, { press: 'Create', say: 'Create.' }, { result: made, say: 'It has its own link. Send it, or put it online.' }]; },
+    did: () => 'a calendar for free estimates stands there, with its own link' },
 ];
 /** Which one answers his words: the one with the most of them. "How do I email all my customers" is the email, not the text. */
 export function fits(words: string): Show | undefined {

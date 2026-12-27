@@ -41,7 +41,7 @@ export interface Options { trade?: (does: string) => string | undefined; fresh: 
 /** What couldn't be done, for somebody who gets asked nothing: the first true sentence of it, without the question behind it. */
 const plainNo = (say: string): string => { const s = say.split(/(?<=[.!?])\s+/).map((y) => y.trim()).find((y) => y && !/\?$/.test(y) && !/[{}"]|\b(?:command|field|record|args?)\b/i.test(y)) ?? ''; return s && s.split(' ').length < 14 ? s : "That one I can't do here. Say it another way."; };
 /** Commands that take something away from him. */
-const TAKES = /^(?!canvas|turn|take)[a-z]+\.(?:delete|lost|cancel|take|remove|void|refund|stop|take-down|move-day|merge|drop)$/;
+const TAKES = /^(?!canvas|turn|take)[a-z]+\.(?:delete|lost|cancel|take|remove|void|refund|stop|take-down|move-day|merge|drop)$|^screen\.do$/;
 const TALE = /^\W*(?:(?:and|so|but|nu|oy|listen)[, ]+)*(?:i|we|he|she|they|my \w+) (?:just |once |always |even |really )*(?:lost|had|paid|sold|told|gave|sent|took|broke|quit|made|left|forgot|missed|lose|losing|used to|didn'?t|never)\b(?!.*\b(?:put it|mark it|so (?:move|text|call|send|make|cancel|put))\b)/i;
 const WHY: Record<string, string> = { mic: 'The microphone is closed. Allow it, then press again.', off: "The voice isn't on right now. Everything here works by hand.", device: 'No voice on this device yet. Everything here works by hand.', day: "That's all the talking for today. Everything here works by hand.", money: "The voice isn't on right now. Everything here works by hand.", voice: "The voice didn't come. Press once more.", net: 'The line is slow. Press once more.' };
 /** Nobody talks and nobody presses: after this the line closes, and after the second one the next person can come. */

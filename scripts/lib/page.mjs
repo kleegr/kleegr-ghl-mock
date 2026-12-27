@@ -7,10 +7,10 @@
  *   p.find('payments.signPad')      one marked with data-tour; also [data-id="x"], a tag, or the words of a button
  */
 import { build } from 'esbuild';
-import { mkdtempSync, existsSync, readdirSync } from 'node:fs';
+import { mkdtempSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // NEW=1 node scripts/... : with the new Tasks and Help desk (src/data/which.ts), whichever way the switch stands
@@ -75,7 +75,7 @@ module.exports = { ${Object.keys(more).map((k) => `${k.split(' as ').pop()}: x_$
       b.onLoad({ filter: /src[\\/].*\.tsx?$/ }, async (a) => ({ contents: (await readFile(a.path, 'utf8')).replace(/import\.meta\.glob\([^)]*\)/g, '({})').replace(/import\.meta\.env\.VITE_PAGE/g, 'true').replace(/import\.meta\.env\.BASE_URL/g, '"./"').replace(/import\.meta\.env/g, '({})'), loader: a.path.endsWith('x') ? 'tsx' : 'ts' }));
     } }],
   });
-  const m0 = await import(pathToFileURL(out).href), m = m0.default ?? m0, { act } = m, wait = (ms) => new Promise((r) => setTimeout(r, ms)); globalThis.kleegrStart = start; const mistakes = [], loud = console.error; console.error = (...a) => { const t = a.map(String).join(' '); if (!/act\(|test-utils/.test(t) && !(/validateDOMNesting/.test(t) && /<nav> html/.test(t))) mistakes.push(t.slice(0, 300)); };
+  const m0 = await import(pathToFileURL(out).href), away = rmSync(dirname(out), { recursive: true, force: true }), m = m0.default ?? m0, { act } = m, wait = (ms) => new Promise((r) => setTimeout(r, ms)); void away; globalThis.kleegrStart = start; const mistakes = [], loud = console.error; console.error = (...a) => { const t = a.map(String).join(' '); if (!/act\(|test-utils/.test(t) && !(/validateDOMNesting/.test(t) && /<nav> html/.test(t))) mistakes.push(t.slice(0, 300)); };
   await act(async () => { m.createRoot(box).render(m.React.createElement(m.App)); }); await act(async () => { await wait(20); });
   const all = (q) => document.querySelectorAll(q), flat = (s) => s.replace(/\s+/g, ' ').trim(), words = (e) => { const out = [], go = (n) => { if (n.nodeType === 3) out.push(n.nodeValue); else if (!/^(style|script|datalist)$/.test(n.localName ?? '')) { const block = /^(div|p|li|td|th|button|h\d|label|dt|dd|option|span|section|article|svg|text|a|textarea)$/i.test(n.localName ?? ''); if (block) out.push(' '); n.childNodes.forEach(go); if (block) out.push(' '); } }; go(e); return flat(out.join('')); };
   const name = (e) => flat(e.getAttribute('aria-label') ?? words(e));
