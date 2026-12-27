@@ -109,13 +109,14 @@ export function dress(d: DemoData, plan: BusinessPlan): DemoData {
 
   // ── money ──────────────────────────────────────────────────────────────
   const product = (name: string) => d.products.find((x) => name === x.name)?.id ?? d.products.find((x) => name.toLowerCase().includes(x.name.toLowerCase().split(',')[0]))?.id ?? '';
-  const items = (l: Line[]): InvoiceLineItem[] => l.map(([name, qty, unitPrice]) => ({ productId: product(name), name, qty, unitPrice })), sum = (l: InvoiceLineItem[]) => cents(l.reduce((t, x) => t + x.qty * x.unitPrice, 0));
+  /** Nobody sends a bill for one case: a wholesaler sells them by the ten, a factory by the hundred. */ const many = (name: string, qty: number, price: number, i: number) => (qty > 4 || price > 1000 || /half|sample|broken open/i.test(name) ? qty : /, (?:a case\b|case of\b|\d+ pounds\b)/i.test(name) ? [24, 12, 40, 18, 30, 10, 60, 16, 20][i % 9] : /, a hundred\b/i.test(name) ? [6, 12, 4, 10, 8][i % 5] : qty);
+  const items = (l: Line[], i = 0): InvoiceLineItem[] => l.map(([name, n, unitPrice]) => [name, many(name, n, unitPrice, i + name.length), unitPrice] as const).map(([name, qty, unitPrice]) => ({ productId: product(name), name, qty, unitPrice })), sum = (l: InvoiceLineItem[]) => cents(l.reduce((t, x) => t + x.qty * x.unitPrice, 0));
   const invoices: Invoice[] = k.bills.map(([who, lines, status, ago, more], i) => {
-    const l = items(lines), total = sum(l), issued = back(ago, i);
+    const l = items(lines, i), total = sum(l), issued = back(ago, i);
     return { id: `inv_${i + 1}`, number: `INV-${1001 + i}`, name: more?.name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), dueAt: iso(status === 'overdue' ? beforeRest(Math.min(issued + 14 * DAY, now - DAY)) : overRest(issued + 14 * DAY)), lineItems: l, subtotal: total, tax: 0, total, ...(status === 'draft' ? {} : { sentAt: iso(Math.min(now, issued + 5 * MIN)) }), ...(status === 'paid' ? { paidAt: iso(Math.min(now, Math.max(issued + 5 * MIN, Math.min(now - HOUR / 2, weekday(issued + (1 + (i % 7)) * DAY))))), paidBy: (['card', 'bank', 'check'] as const)[i % 3] } : {}), ...(more?.monthly ? { recurring: 'monthly' } : {}) } as Invoice;
   });
   const estimates: Estimate[] = k.prices.map(([who, lines, status, ago, name], i) => {
-    const l = items(lines), issued = back(ago, i + 5), yes = status === 'accepted' || status === 'invoiced';
+    const l = items(lines, i), issued = back(ago, i + 5), yes = status === 'accepted' || status === 'invoiced';
     return { id: `est_${i + 1}`, number: `EST-${i + 1}`, name: name ?? l[0].name, contactId: id(who), status, issuedAt: iso(issued), validUntil: iso(overRest(issued + 30 * DAY)), lineItems: l, subtotal: sum(l), tax: 0, total: sum(l), sentAt: status === 'draft' ? undefined : iso(Math.min(now, issued + 5 * MIN)), acceptedAt: yes ? iso(Math.min(now - HOUR / 2, weekday(issued + 2 * DAY))) : undefined } as Estimate;
   });
   const papers: Paper[] = k.papers.map((x, i) => {
