@@ -6,7 +6,8 @@ import { ask } from '@/assistant/hands/more';
 import { focus } from '@/assistant/hands/screen';
 import { lastSaid } from '@/assistant/ask/head';
 import { num } from '@/assistant/num';
-import { fullName } from '@/assistant/people';
+import { fullName, look } from '@/assistant/people';
+import { nowIndustry } from '@/store/industry';
 import { readDay } from '@/assistant/time';
 import { Problem, type Args, type Command, type Ctx, type Target } from '@/assistant/types';
 import { weekday } from '@/data/hours';
@@ -42,6 +43,12 @@ const estimate = (c: Ctx, id: string) => c.store().estimates.find((x) => x.id ==
 export const offer = (c: Ctx, id: string) => { const e = estimate(c, id); return `${e.number}, ${named(c, e.contactId)}, ${what(e.lineItems)}, ${dollars(e.total)}, ${e.status === 'draft' ? 'a draft' : e.status === 'sent' ? 'sent, no answer yet' : e.status === 'invoiced' ? 'accepted, the invoice is made' : e.status}`; };
 export const paperLine = (c: Ctx, id: string) => { const d = c.store().papers.find((x) => x.id === id)!; return `"${d.title}" for ${named(c, d.contactId)}, ${d.signedAt ? `signed ${day(d.signedAt)}` : d.status === 'waiting' ? 'sent, waiting for the signature' : d.status === 'archived' ? 'in the archive' : 'a draft'}`; };
 
+/** Only a sum, and no word what for: it's what this customer has open with him, when that costs about as much, or what he sells for about that price. */
+function likely(c: Ctx, who: string, amount: number): string | undefined {
+  const s = c.store(), near = (p: number) => p > 0 && amount >= p * 0.6 && amount <= p * 1.6, off = (p: number) => Math.abs(p - amount), p = who ? look(who, s.contacts).hit : undefined, d = p && s.opportunities.filter((o) => o.contactId === p.id && o.status === 'open' && near(o.monetaryValue)).sort((x, y) => off(x.monetaryValue) - off(y.monetaryValue))[0], of = d?.name.includes(',') ? d.name.split(',').slice(1).join(',').trim() : undefined;
+  const what_ = nowIndustry()?.names?.Opportunities?.toLowerCase().match(/^(order|event|case|matter|project|repair)s$/)?.[1];
+  return (of && !/n't\b|\bunpaid\b|\bno\b|\bnot\b/i.test(of) /* what's wrong with it is nothing one sells */ ? of.replace(/,? (?:from )?\d+$/, '') : '') || s.products.filter((x) => near(x.price) && !/gift|deposit|tip\b|an? hour|a month/i.test(x.name)).sort((x, y) => off(x.price) - off(y.price))[0]?.name || (what_ ? `the ${what_}` : undefined); // "The order" in a store, "The event" with a caterer
+}
 /** "spring 280, remote 60" or what + amount. A name from the price list brings its price; sums are made in the store, never by the AI. */
 export function items(c: Ctx, a: Args): NewInvoice['items'] {
   // "Lavender soap, 6" is one thing on his list: its comma cuts nothing
@@ -57,7 +64,7 @@ export function items(c: Ctx, a: Args): NewInvoice['items'] {
   let list = cuts(str(a.lines || a.items), new RegExp(COMMA, 'i')); if (!list.length && said && amount === undefined && !named(said)) { const parts = cuts(said, new RegExp(`${COMMA}|\\s+and\\s+`, 'i')), counts = (x: string) => /\d\s*$/.test(tidy(x)) || HOURS.test(x) || !!known(x.replace(/^(\d+|two|three|four|five|six)\s*(?:x|times)?\s+/i, '')); list = priced.test(said) ? parts.reduce<string[]>((l, x) => (l.length && !counts(x) ? [...l.slice(0, -1), `${l[l.length - 1]} and ${x}`] : [...l, x]), []) /* "two tickets and seats at 640" is one line */ : parts.length > 1 && parts.some(counts) ? parts : []; }
   const words = /^(.*?)[\s:]+((?:(?:a|an|half|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|\w+ty|hundred|thousand|million|and)[\s-]*)+)$/i;
   if (list.length > 1 || (list.length && (!said || amount === undefined))) for (const x of list) { const l = tidy(x), one = l.replace(/^\d+\s*(?:x|times)?\s+/i, ''); if (known(one)?.name.toLowerCase() === one.toLowerCase()) { add(l); continue; } if (hours(l)) continue; const m = l.match(/^(.*?)[\s:]*\$?\s*(\d[\d,.]*\s*(?:k|thousand|hundred|million)?)\s*$/i), k = l.match(words); if (m && m[1]) add(m[1], num(m[2])); else if (k && num(k[2]) !== undefined) add(k[1], num(k[2])); else add(l); }
-  else if (amount !== undefined || !hours(said)) add(said || 'the work', amount);
+  else if (amount !== undefined || !hours(said)) add((/^the work$/i.test(said) ? '' : said) || (amount !== undefined && likely(c, str(a.who), amount)) || said || 'the work', amount);
   return out;
 }
 const dayless = (v: string) => { const n = num(v.match(/(\d+|\w+)\s*day/i)?.[1]); return n ?? (/week/i.test(v) ? (num(v) ?? 1) * 7 : /month/i.test(v) ? (num(v) ?? 1) * 30 : /today|now|right away/i.test(v) ? 0 : undefined); };
