@@ -7,7 +7,7 @@ import { best, card } from '@/know';
 import { breath } from '../builder/breath';
 import { knownHurt, short, twoOf, WRONG } from '../builder/helps';
 import type { Fact, Hurt, Learned, Manner, Need, Not, Notes, Profile } from '../index';
-import { areaOf, AREAS, canOf, canOfCard, CANS, type Can, type Kind, type Size } from './can';
+import { areaOf, AREAS, canOf, canOfCard, CANS, OKS, type Can, type Kind, type Size } from './can';
 import { head, headOf, HEADS } from './heads';
 import { heard, heardIn, meantBy, sameWords } from './heard';
 import { nearest } from './tell';
@@ -31,8 +31,8 @@ export function told(n: Notes, k: Kind = '', /** So many of his sentences were a
   /* `from`: which sentence of his it's out of. Out of another one, he said it twice; the notes and the sentence itself are once */ const says = he(n), add = (words: string, p: number, from = says.findIndex((t) => sameWords(words, t)), its = '') => { const w = cut(plain(words)); if (!w) return; const id = its || about(w, k), was = l.find((x) => (id ? x.id === id : !x.id && same(x.words, w))); at++; if (!was) l.push({ id, words: w, p: p + (LOUD.test(w) ? 3 : 0), at, from }); else if (!same(was.words, w) && from >= 0 && was.from >= 0 && from !== was.from) { was.p += 4; if (LOUD.test(w)) was.p += 2; } };
   for (const h of n.hurts) twoOf(h).forEach((x) => add(x, 6));
   he(n).slice(0, since).forEach((t) => HEADS.forEach((h) => { if (h.is.test(short(t)) && !CANS.some((c) => c.wow && c.for?.includes(k) && c.ends.includes(h.id))) old.add(h.id); }));
-  for (const [which, t] of says.entries()) { const its = heardIn(t); /* the small model heard this one: it knows better than any pattern */ its?.forEach((h) => add(h.words, 5, which, h.id)); for (const s of t.split(/(?<=[.!?])\s+/)) {
-    const w = s.replace(/[.!]+$/, '').trim(); if (w.split(/\s+/).length < 2) continue;
+  for (const [which, t] of says.entries()) { const its = heardIn(t); /* the small model heard this one: it knows better than any pattern */ its?.forEach((h) => add(h.words, 5, which, h.id)); for (const s of t.split(PARTS_)) {
+    const w = s.replace(/[.!,]+$/, '').trim(); if (w.split(/\s+/).length < 2) continue;
     if (ASKS.test(s)) { /* the same thing again, in other words */ const once = [...asked.values()].find((a) => { const x = big(a.words); return [...big(w)].some((y) => x.has(y)); }); if (once) { once.times++; continue; } const c = wants(w); if (c) { const was = asked.get(c.id); if (!was) asked.set(c.id, { can: c, words: cut(w), times: 1 }); else if (!same(was.words, w)) was.times++; } continue; }
     if (its || NOT_NEEDED.test(w)) continue; const parts = w.split(/\s+/).length > 15 || /,/.test(w) ? [...new Set([...breath(w), ...twoOf(w)])] : twoOf(w);
     const bad = parts.filter((x) => !n.hurts.some((h) => same(h, x)) && x !== n.does && isHurt(x)), known = bad.filter((x) => meantBy(x)); /* what's only half of a thought says nothing beside the half that does */ for (const x of known.length ? known : bad) add(x, 5, which);
@@ -47,9 +47,12 @@ export function told(n: Notes, k: Kind = '', /** So many of his sentences were a
 export const isHurt = (x: string): boolean => { const h = heard(x); if (h !== undefined) return !!h; const id = headOf(x); return id ? !HEADS.find((h) => h.id === id)!.soft || WRONG.test(short(x)) : knownHurt(x) || !!nearest(x); };
 /** "People don't show up" are his workers when he sends people, and his patients when he's a dentist. */
 const about = (w: string, k: Kind): string => { const id = meantBy(w); if (/^(?:crew|noshow)$/.test(id) && !heard(w) && !/\b(?:workers?|crews?|subs?|aides?|nurses?|drivers?|guys|cleaners?|guards?|teachers?|technicians?|customers?|patients?|clients?|appointments?|shifts?|call(?:s|ed|ing)? (?:out|in sick))\b/i.test(w)) return /^(?:hours|events|visits|fixes|deals|office|food|school|files)$/.test(k) ? 'noshow' : 'crew'; return id; };
+/** His sentences, and a question in the middle of one is its own: "invitations and signs, can people see a sample and say ok on the phone". */
+const PARTS_ = /(?<=[.!?])\s+|(?:(?<=,)|(?<=, (?:and|so|but)))\s+(?=(?:can|could|does|do|is there) (?:people|customers?|clients?|everybody|somebody|they|he|she|it|i|we|you|parents|my|the|a|any)\b)/i;
 const NOT_NEEDED = /\b(?:i|we) (?:really |also )?(?:don'?t|do not|won'?t|never) (?:really )?(?:need|want|use|have|like|do)\b/i;
 /** What he asks about ("can it remind my customers?"): the card that knows it, and the line it belongs to. */
 export function wants(words: string): Can | undefined {
+  if (OKS.test(words)) return CANS.find((c) => c.id === 'contract');
   const b = best(words), c = b && b.s >= 1.3 ? canOfCard(b.c.id) : undefined, h = headOf(words); if (c && !c.wow) return undefined; /* about Kleegr itself: the talker answers that */ if (c && (!h || c.ends.includes(h))) return c; return (h ? CANS.filter((x) => x.wow && x.ends[0] === h).sort((x, y) => y.wow - x.wow)[0] : undefined) ?? c;
 }
 

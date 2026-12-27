@@ -15,6 +15,9 @@ export interface Can {
 const WF = '/automations?tab=workflows', INV = '/payments?tab=invoices', EST = '/payments?tab=estimates', OBJ = '/settings/objects', OPP = '/opportunities', FORM = '/sites?tab=forms', FS = '/field-services/schedule';
 const can = (id: string, name: string, does: string, ends: string, page: string, has: Has, wow: Can['wow'], area: string, cards: string, more: Partial<Can> & { who?: string } = {}): Can => { const { who, ...o } = more; return { id, name, does, ends: ends.split(' ').filter(Boolean), page, has, wow, area, cards: cards.split(' '), ...(who ? { for: who.split(' ') as Kind[] } : {}), ...o }; };
 
+/** "Can people see a sample and say ok on the phone?": he looks at it there and signs (PLAYED, round 6). His own yes to what his people spend is boss.yes. */
+export const OKS = /\b(?:people|customers?|clients?|they|he|she|couples?|brides?|parents|buyers?)\b.{0,60}\b(?:approves?|sign(?:s|ed)? off|says? (?:yes|ok(?:ay)?)|ok(?:ay)? it)\b|\b(?:proof|sample|mock ?up|drawing|design|layout|sketch)s?\b.{0,50}\b(?:approv\w*|sign(?:s|ed)?|yes|ok(?:ay)?)\b|\b(?:approv\w*|sign(?:s|ed)?(?: off)?|yes|ok(?:ay)?)(?: to| on)?(?: the| a| their| his| her| my)? (?:proof|sample|mock ?up|drawing|design|layout|sketch)/i;
+
 export const CANS: Can[] = [
   // ── they write and call ──
   can('inbox', 'Everything in one inbox', 'Calls, texts, WhatsApp and email land in one place, and you answer all of it from there.', 'everywhere system', '/conversations', 'yes', 2, 'inbox', 'inbox.all inbox.channels inbox.team inbox.unread inbox.views inbox.find inbox.archive inbox.which-number inbox.email-write inbox.files inbox.send-link inbox.later inbox.group-text inbox.manual inbox.social text.two-way text.pictures text.not-arriving text.stop text.simple-phone text.office-number mail.*'),
@@ -104,7 +107,7 @@ export const CANS: Can[] = [
   can('renews', 'Ninety days before it ends', 'Everything that runs out has its day, and you and the customer hear it before.', 'runsout lost', WF, 'yes', 2, 'rules', 'office.insurance auto.date auto.own-list', { who: 'files office rents visits sends school wholesale care', also: /\b(?:every|each) year\b|\byearly\b|\bannual\w*|\brenew\w*/i }),
   can('certificates', 'The certificate by five o\'clock', 'He needs a paper today, it becomes a request with a name and a clock on it.', 'runsout papers', '/tickets?app=on', 'plan', 2, 'tickets', 'office.certificates', { who: 'files', only: /\binsur\w*|\bcertificates?\b/i }),
   can('intake', 'The new one fills it in himself', 'A new customer fills in one page on his phone, and everything stands where it belongs.', 'papers twice first', FORM, 'yes', 2, 'forms', 'form.make form.*', { who: 'files hours school sends office events giving care' }),
-  can('contract', 'Signed and paid in one go', 'He signs with his finger, pays on the same page, and your people hear that they can start.', 'sign owed twice', '/documents', 'yes', 3, 'papers', 'paper.contract paper.sign paper.* auto.signed', { who: 'office events files deals school rents hours builds visits care' }),
+  can('contract', 'Signed and paid in one go', 'He signs with his finger, pays on the same page, and your people hear that they can start.', 'sign owed twice', '/documents', 'yes', 3, 'papers', 'paper.contract paper.sign paper.* auto.signed', { who: 'office events files deals school rents hours builds visits care', also: OKS }),
   can('portal', 'He looks it up himself', 'Your customer signs in and sees his bills, papers and files, and doesn\'t call for a copy.', 'asks papers', '/memberships?tab=portal', 'plan', 2, 'portal', 'portal.*', { who: 'files builds buildings office school', from: 'small' }),
 
   // ── times ──
