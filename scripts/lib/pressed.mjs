@@ -5,6 +5,7 @@
  * It knows nothing of sizes and looks. Whether something is nice or covered up has to be seen on a real screen.
  */
 import { build } from 'esbuild';
+globalThis.kleegrNoTalk = true;      // the pages alone: the talk has its own checks (check-him, check-talks)
 import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
