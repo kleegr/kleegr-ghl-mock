@@ -325,6 +325,8 @@ export interface Appointment {
   startTime: string;
   endTime: string;
   status: 'unconfirmed' | 'confirmed' | 'showed' | 'no_show' | 'cancelled';
+  /** His own word for that status (Calendar Settings > Preferences). */
+  label?: ID;
   location?: string;
   notes?: string;
   /** Who takes it. */

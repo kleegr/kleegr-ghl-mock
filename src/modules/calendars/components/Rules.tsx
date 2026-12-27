@@ -7,11 +7,23 @@ import { SelectField } from '@/components/ui/SelectField';
 import { Switch } from '@/components/contact/ContactDetails';
 import { dayYear } from '@/components/talk/channels';
 import { cx } from '@/utils';
-import { useRules, type Rules } from '../more';
+import { useRules, type OwnStatus, type Rules } from '../more';
 import { STATUS, field } from '../time';
 
 const DOT = { unconfirmed: '#dc6803', confirmed: '#155eef', showed: '#17b26a', no_show: '#f79009', cancelled: '#f04438' };
 const opts = (...l: string[]) => l.map((x) => ({ value: x, label: x }));
+
+/** Words of his own, each under one of the fixed kinds: "Waiting in front" is still an active one. */
+function OwnStatuses({ list, onChange }: { list: OwnStatus[]; onChange: (l: OwnStatus[]) => void }) {
+  const [name, setName] = useState(''), [of, setOf] = useState<OwnStatus['of']>('confirmed'), [open, setOpen] = useState(false), good = !!name.trim() && ![...STATUS.map((x) => x.label), ...list.map((x) => x.name)].some((x) => x.toLowerCase() === name.trim().toLowerCase());
+  return (
+    <div className="space-y-3" data-tour="calendars.statuses">
+      {list.length > 0 && <div className="divide-y divide-line rounded-lg border border-line">{list.map((x) => <p key={x.id} data-id={x.id} className="flex h-11 items-center gap-3 px-3.5 text-sm text-ink"><i className="h-2.5 w-2.5 rounded-full" style={{ background: DOT[x.of] }} /><span className="min-w-0 flex-1 truncate">{x.name}</span><span className="text-xs text-ink-gray">{STATUS.find((y) => y.value === x.of)?.group}</span><button type="button" aria-label={`Delete ${x.name}`} onClick={() => onChange(list.filter((y) => y.id !== x.id))} className="text-ink-gray hover:text-bad"><Trash2 size={15} /></button></p>)}</div>}
+      {open ? <div className="space-y-3 rounded-lg border border-line p-3.5"><label className="block text-sm font-medium text-ink-strong">Name<input aria-label="Name of the status" value={name} placeholder="In the waiting room" onChange={(e) => setName(e.target.value)} className="mt-1.5 h-11 w-full rounded-lg border border-line-strong px-3 text-sm font-normal text-ink outline-none focus:border-[#84adff]" /></label><label className="block text-sm font-medium text-ink-strong">Belongs to<SelectField tall label="Belongs to" className="mt-1.5 w-full" value={of} options={STATUS.map((x) => ({ value: x.value as string, label: x.group }))} onChange={(x) => setOf(x as OwnStatus['of'])} /></label><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button data-tour="calendars.statuses.save" disabled={!good} onClick={() => { onChange([...list, { id: `st_${Date.now().toString(36)}`, name: name.trim(), of }]); setName(''); setOpen(false); }}>Save</Button></div></div>
+        : <Button variant="secondary" data-tour="calendars.statuses.new" onClick={() => setOpen(true)}><Plus size={16} />New status</Button>}
+    </div>
+  );
+}
 
 export function Preferences() {
   const v = useRules(), [part, setPart] = useState<'account' | 'status'>('account');
@@ -33,6 +45,7 @@ export function Preferences() {
         </> : <>
           {head('Appointment status', 'What an appointment can stand as, and the color it has')}
           {row('Statuses', <div className="divide-y divide-line rounded-lg border border-line">{STATUS.map((x) => <p key={x.value} className="flex h-11 items-center gap-3 px-3.5 text-sm text-ink"><i className="h-2.5 w-2.5 rounded-full" style={{ background: DOT[x.value] }} />{x.label}{x.value === 'confirmed' && <span className="ml-auto rounded-full bg-brand-soft px-2 text-xs leading-6 text-brand-link">New ones start here</span>}</p>)}</div>)}
+          {row('Your own', <OwnStatuses list={v.statuses} onChange={(statuses) => set({ statuses })} />)}
         </>}
       </div>
     </div>
