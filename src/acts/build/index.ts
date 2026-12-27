@@ -7,14 +7,11 @@ import { along, talkOf, talkOfEnd, talkOfPlan } from '@/assistant/along';
 import { planFor, type Part } from '@/assistant/plan';
 import type { Act, Ctx, Stop } from '@/director/types';
 import { nowIndustry } from '@/store/industry';
-import { useStore } from '@/store/useStore';
 import { Own, usePlanView } from './Plan';
 import { bare, veiled } from './raise';
 import { upOf, type Up } from './up';
 
 interface Keep { parts?: Part[]; /** So many pieces of a part stand there already. */ there?: Record<string, number> }
-/** The menu was folded before it began. */
-let folded = false;
 const keep = (c: Ctx) => c.keep as Keep, up = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The parts that can build themselves on their page. */
 const partsOf = (c: Ctx): Part[] => (keep(c).parts ??= planFor(c.knows).filter((p) => upOf(p)));
@@ -37,8 +34,8 @@ function stopOf(p: Part, n: number): Stop {
 }
 export const act: Act = {
   id: 'build', title: 'Built for them', Own,
-  begins: (c) => { const parts = partsOf(c); folded = useStore.getState().sidebarCollapsed; usePlanView.setState({ parts, shown: 0, name: c.knows.name || up(c.knows.does ?? '') || nowIndustry()?.label || '', said: [...new Set((c.knows.hurts ?? '').split(' / ').map((w) => up(w.trim())).filter(Boolean))].slice(0, 2) }); },
-  ends: () => { bare(); usePlanView.setState({ parts: [], shown: 0 }); if (!folded && useStore.getState().sidebarCollapsed) useStore.getState().toggleSidebar(); },
+  begins: (c) => { const parts = partsOf(c); usePlanView.setState({ parts, shown: 0, name: c.knows.name || up(c.knows.does ?? '') || nowIndustry()?.label || '', said: [...new Set((c.knows.hurts ?? '').split(' / ').map((w) => up(w.trim())).filter(Boolean))].slice(0, 2) }); },
+  ends: () => { bare(); usePlanView.setState({ parts: [], shown: 0 }); },
   stops: (c): Stop[] => { const parts = partsOf(c); return [
     { id: 'plan', name: 'The plan', view: 'own', light: 'gear', do: async (x) => { const show = (i: number) => usePlanView.setState({ shown: i + 1 }); if (!x.again) usePlanView.setState({ shown: 0 }); try { await along(x, talkOfPlan(parts, x.knows), show, x.again ? usePlanView.getState().shown : 0); } finally { show(parts.length - 1); } } },
     ...parts.map((p, i) => stopOf(p, i)),

@@ -30,7 +30,7 @@ const ANSWER = 7000, LONGEST = 45_000, LEAST = 900;
 const set = useDirector.setState, get = useDirector.getState;
 
 export class Director {
-  /** What he told so far. */ knows: Record<string, string> = {}; private keep: Record<string, Record<string, unknown>> = {}; private acts = new Map<ActId, Act>(); private tools: Tools | null = null; private turn = 0; private ctl = new AbortController(); private pace = 1; private wakes: (() => void) | null = null; private answers: ((w: string) => void) | null = null; private skips = false; private over = new Set<ActId>(); private subs = new Set<(n: Now) => void>();
+  /** What he told so far. */ knows: Record<string, string> = {}; private keep: Record<string, Record<string, unknown>> = {}; private acts = new Map<ActId, Act>(); private tools: Tools | null = null; private turn = 0; private lineAt = 0; private missed = false; private ctl = new AbortController(); private pace = 1; private wakes: (() => void) | null = null; private answers: ((w: string) => void) | null = null; private skips = false; private over = new Set<ActId>(); private subs = new Set<(n: Now) => void>();
   /** Goes on by itself to the next act. */ follows = true;
   use(t: Tools): void { this.tools = t; }
   add(...l: Act[]): void { for (const a of l) this.acts.set(a.id, a); }
@@ -40,7 +40,7 @@ export class Director {
   get plays(): boolean { return get().state !== 'off'; }
 
   // ── somebody talks, somebody has his answer ──
-  hold(why = ''): void { const s = get().state; if (s !== 'plays' && s !== 'asks') return; this.tools?.log?.('held', why); set({ state: 'held', line: '' }); this.ctl.abort(); this.tools?.still(); }
+  hold(why = ''): void { const s = get().state, l = get().line; if (s !== 'plays' && s !== 'asks') return; /* less than half of the sentence was said */ this.missed = s === 'plays' && !!l && performance.now() - this.lineAt < l.split(/\s+/).length * 165 * this.pace; this.tools?.log?.('held', why); set({ state: 'held', line: '' }); this.ctl.abort(); this.tools?.still(); }
   goes(): void { if (get().state !== 'held') return; set({ state: 'plays' }); const f = this.wakes; this.wakes = null; f?.(); }
   skip(): void { const s = get().state; if (s === 'off') return; this.skips = true; if (s === 'held') this.goes(); else { this.ctl.abort(); this.tools?.still(); } }
   leave(): void { if (get().state === 'off') return; this.turn++; this.end(); }
@@ -53,25 +53,25 @@ export class Director {
   // ── an act ──
   async play(id: ActId, o: { from?: string; pace?: number } = {}): Promise<'over' | 'left' | 'none'> {
     const act = this.acts.get(id), t = this.tools; if (!act || !t) return 'none'; if (get().state !== 'off') this.end(); const my = ++this.turn, mine = () => my === this.turn; this.pace = o.pace ?? (globalThis as { kleegrPace?: number }).kleegrPace ?? 1; t.speed(this.pace); this.skips = false; this.ctl = new AbortController();
-    const first = this.ctx(act, this.ctl.signal, false); let stops: Stop[] = []; try { act.begins?.(first); stops = act.stops(first); } catch (e) { console.warn('act', id, e); } const done: string[] = []; let at = o.from ? Math.max(0, stops.findIndex((s) => s.id === o.from)) : 0, cut = '', back = false, jumps = 0; set({ act: id, title: act.title, of: stops.length, done, state: 'plays', ask: null, line: '', stop: '', name: '', i: 0 }); t.log?.('act', id);
+    const first = this.ctx(act, this.ctl.signal, false); let stops: Stop[] = []; try { act.begins?.(first); stops = act.stops(first); } catch (e) { console.warn('act', id, e); } const done: string[] = []; let at = o.from ? Math.max(0, stops.findIndex((s) => s.id === o.from)) : 0, cut = '', heard = true, back = false, jumps = 0; set({ act: id, title: act.title, of: stops.length, done, state: 'plays', ask: null, line: '', stop: '', name: '', i: 0 }); t.log?.('act', id);
     while (mine() && stops.length) {
       if (at >= stops.length || at < 0) { if (!act.loop) break; at = 0; done.length = 0; await new Promise((r) => setTimeout(r, 0)); }
-      const s = stops[at]; this.ctl = new AbortController(); const c = this.ctx(act, this.ctl.signal, cut === s.id); let through = false; if (safe(() => s.skip?.(c)) && ++jumps < 200) { at++; continue; } jumps = 0; cut = '';
+      const s = stops[at]; this.ctl = new AbortController(); const c = this.ctx(act, this.ctl.signal, cut === s.id); let through = false; if (safe(() => s.skip?.(c)) && ++jumps < 200) { at++; continue; } jumps = 0; cut = ''; const does = heard; heard = true;
       set({ stop: s.id, name: s.name, i: at + 1, done: [...done], state: 'plays', ask: null });
-      const cap = setTimeout(() => { t.log?.('took too long', s.id); this.skips = true; this.ctl.abort(); t.still(); }, LONGEST * Math.max(1, this.pace)); try { await this.stop(act, s, c, back, () => { through = true; }); } catch (e) { if (!(e instanceof Held)) console.warn('stop', id, s.id, e); } finally { clearTimeout(cap); }
+      const cap = setTimeout(() => { t.log?.('took too long', s.id); this.skips = true; this.ctl.abort(); t.still(); }, LONGEST * Math.max(1, this.pace)); try { await this.stop(act, s, c, back, does, () => { through = true; }); } catch (e) { if (!(e instanceof Held)) console.warn('stop', id, s.id, e); } finally { clearTimeout(cap); }
       if (!mine()) return 'left'; const held = get().state === 'held'; back = false;
-      if (held) { await new Promise<void>((r) => { this.wakes = r; }); if (!mine()) return 'left'; back = !this.skips; if (!through && !this.skips) { cut = s.id; continue; } }
+      if (held) { await new Promise<void>((r) => { this.wakes = r; }); if (!mine()) return 'left'; back = !this.skips; if (!this.skips && (!through || this.missed)) { cut = s.id; heard = !through; /* it happened already, only the thought wasn't heard: that one once more */ continue; } }
       this.skips = false; done.push(s.id); const to = safe(() => s.next?.(this.ctx(act, new AbortController().signal, false))); if (to === '') break; const j = to ? stops.findIndex((x) => x.id === to) : -1; at = j >= 0 ? j : at + 1;
     }
     if (!mine()) return 'left'; this.over.add(id); this.end(); const then = THEN[id]; if (then && this.follows && this.acts.has(then) && (then !== 'tour' || t.trade())) void this.play(then, { pace: o.pace }); return 'over';
   }
-  private async stop(act: Act, s: Stop, c: Ctx, back: boolean, ok: () => void): Promise<void> {
+  private async stop(act: Act, s: Stop, c: Ctx, back: boolean, does: boolean, ok: () => void): Promise<void> {
     const t = this.tools!, t0 = performance.now(), page = val(s.page, c), view = s.view ?? (page ? 'kleegr' : get().view); if (view !== get().view) set({ view }); await this.or(t.view(view), c.signal); /* an answer in between may have brought another one */
     const shape = val(s.light, c); if (shape) void t.become(shape).catch(() => undefined); if (page) await c.go(page); const line = val(s.say, c) ?? '', said = line ? this.says(line, c.signal, { act: act.id, back: back ? s.name : undefined }) : Promise.resolve(); said.catch(() => undefined);
-    const spot = val(s.spot, c); if (spot) await c.point(spot); if (s.do) await s.do(c); ok(); await said; const left = (s.least ?? LEAST) * this.pace - (performance.now() - t0); if (left > 0) await c.wait(left / Math.max(0.001, this.pace));
+    const spot = val(s.spot, c); if (spot) await c.point(spot); if (s.do && does) await s.do(c); ok(); await said; const left = (s.least ?? LEAST) * this.pace - (performance.now() - t0); if (left > 0) await c.wait(left / Math.max(0.001, this.pace));
     const a = val(s.ask, c); if (!a || this.knows[a.key]) return; set({ state: 'asks', ask: a }); const answered = new Promise<void>((r) => { this.answers = () => r(); }); try { await this.says(a.q, c.signal, { act: act.id }); await this.or(Promise.race([answered, new Promise<void>((r) => setTimeout(r, ANSWER * this.pace))]), c.signal); } finally { this.answers = null; set({ ask: null }); }
   }
-  private async says(line: string, signal: AbortSignal, o: { act: ActId; back?: string }): Promise<void> { if (signal.aborted) throw new Held(); set({ line }); await this.or(this.tools!.say(line, o), signal); if (get().line === line) set({ line: '' }); }
+  private async says(line: string, signal: AbortSignal, o: { act: ActId; back?: string }): Promise<void> { if (signal.aborted) throw new Held(); set({ line }); this.lineAt = performance.now(); await this.or(this.tools!.say(line, o), signal); if (get().line === line) set({ line: '' }); }
   /** Over when it's over, or in the same moment when somebody talks. */
   private or<T>(p: Promise<T>, signal: AbortSignal): Promise<T> { if (signal.aborted) { p.catch(() => undefined); return Promise.reject(new Held()); } return new Promise<T>((ok, no) => { const f = () => no(new Held()); signal.addEventListener('abort', f, { once: true }); p.then((x) => { signal.removeEventListener('abort', f); if (signal.aborted) no(new Held()); else ok(x); }, (e) => { signal.removeEventListener('abort', f); no(e); }); }); }
   private ctx(act: Act, signal: AbortSignal, again: boolean): Ctx {
