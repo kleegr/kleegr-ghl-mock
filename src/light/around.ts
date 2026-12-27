@@ -9,7 +9,7 @@ import { booth } from '@/booth/flag';
 import { nav } from '@/canvas/state';
 import { light } from './index';
 
-export const CHOOSES = true, USUAL = 1, LIGHTS = ['Soft, like breathing', 'Only around the page', 'Waves', 'Little sparks', 'A bright line'];
+export const CHOOSES = false, USUAL = 1, LIGHTS = ['Soft, like breathing', 'Only around the page', 'Waves', 'Little sparks', 'A bright line'];
 const KEY = 'kl.light', read = (): number => { try { const n = Number(localStorage.getItem(KEY)); return CHOOSES && n >= 1 && n <= LIGHTS.length ? n : USUAL; } catch { return USUAL; } };
 export const useAround = create<{ n: number; /** The building plays again only to look at the light. */ again: boolean }>()(() => ({ n: typeof localStorage === 'undefined' ? USUAL : read(), again: false }));
 /** Only where we try things: his test page, /next/, and a look at a build. */
