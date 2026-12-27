@@ -60,7 +60,7 @@ export const visitor = {
   /** BUILDER: four at most. What he answered already doesn't come back. */
   ideas(l: Idea[]): void { const { yes, no } = get().notes; set({ ideas: l.filter((x) => !yes.includes(x.id) && !no.includes(x.id)).slice(0, 4) }); },
   /** He tapped or said it. */
-  answers(id: string, yes: boolean): void { visitor.note(yes ? { yes: [id] } : { no: [id] }); set((s) => ({ ideas: s.ideas.filter((x) => x.id !== id), pieces: yes ? s.pieces : s.pieces.map((x) => (x.id === id && x.state === 'waits' ? { ...x, state: 'no' as const } : x)) })); },
+  answers(id: string, yes: boolean): void { /* he thought it over: the old answer doesn't count any more */ const other = yes ? 'no' : 'yes'; if (get().notes[other].includes(id)) set((s) => ({ notes: { ...s.notes, [other]: s.notes[other].filter((x) => x !== id) } })); visitor.note(yes ? { yes: [id] } : { no: [id] }); set((s) => ({ ideas: s.ideas.filter((x) => x.id !== id), pieces: yes ? s.pieces : s.pieces.map((x) => (x.id === id && x.state === 'waits' ? { ...x, state: 'no' as const } : x)) })); },
   /** DATA. */ demo(d: Demo): void { if (get().step !== 'demo') set({ demo: d }); },
   /** BUILD. */ step(to: Step): void { if (get().step !== to) set({ step: to, held: false }); }, state(id: string, state: State, did = ''): void { set((s) => ({ pieces: s.pieces.map((x) => (x.id === id ? { ...x, state, did } : x)) })); }, held(on: boolean): void { if (get().held !== on) set({ held: on }); },
   /** Somebody new. */ fresh(): void { set(empty()); },

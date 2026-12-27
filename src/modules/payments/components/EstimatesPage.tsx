@@ -29,7 +29,7 @@ export function EstimatesPage({ onOpen, onNew, onEdit, onSend, onPhone, onInvoic
         <Button variant="secondary" size="lg" onClick={onSettings}><Settings size={17} />Settings</Button>
         {kept && <Button variant="secondary" size="lg" onClick={() => setPick(true)} data-tour="payments.estimateTemplate"><LibraryBig size={17} />From a template</Button>}<Button size="lg" onClick={() => onNew()} data-tour="payments.createEstimate"><Plus size={17} />New Estimate</Button>
       </PageTop>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-small="two">
         {CARDS.map((c) => { const l = estimates.filter((e) => e.status === c); return <SumCard key={c} label={`${l.length} in ${c}`} value={cash(l.reduce((t, e) => t + e.total, 0))} on={view.only === c} onPress={() => put({ only: view.only === c ? '' : c })} />; })}
       </div>
       <div role="tablist" aria-label="Which estimates" className="no-bar flex max-w-[640px] justify-between gap-6 overflow-x-auto overflow-y-hidden border-b border-line px-4">
