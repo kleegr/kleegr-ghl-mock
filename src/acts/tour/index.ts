@@ -9,7 +9,7 @@ import { along } from '@/assistant/along';
 import type { Act, Ctx, Stop } from '@/director/types';
 import { asksNext, type Question } from '@/assistant/size';
 import { useStore } from '@/store/useStore';
-import { allIn, answers, billed, carded, comes, hangsUp, her, knows, lands, letGo, lit, moved, moves, pays, picksUp, reminder, reminds, rings, saysYes, sends, talkOf, thanks, total, types, worth, type Kept, type Sign } from './her';
+import { allIn, answers, billed, boardOf, carded, comes, hangsUp, her, knows, lands, letGo, lit, moved, moves, pays, picksUp, reminder, reminds, rings, saysYes, sends, talkOf, thanks, total, types, worth, type Kept, type Sign } from './her';
 import { clears, flies, FLIGHT, useSigns } from './signs';
 import { Way } from './Way';
 
@@ -61,7 +61,7 @@ export const act: Act = {
     { id: 'day', name: 'The calendar', page: (c) => { lit({ hours: [her(c).at] }); return '/calendars'; }, light: 'calendar', say: (c) => `${Up(who(her(c)).she)} picked the hour alone. No phone tennis.`, least: 2600,
       do: async (c) => { const k = her(c); if (!k.visit) { lit({ hours: [k.at] }); await c.wait(300); await brings(c, 'day', 'calendars.offered', () => { const id = lands(k); lit({ visit: id }); }); } else lit({ visit: k.visit }); await c.wait(120); await c.point({ id: k.visit! }); await c.wait(700); } },
 
-    { id: 'board', name: 'The board', page: (c) => { const k = her(c); if (k.card) lit({ card: k.card }); return '/opportunities'; }, light: 'paper', say: (c) => `Every job is a card. ${Up(who(her(c)).hers)} card says ${usd(worth(her(c)))}.`,
+    { id: 'board', name: 'The board', page: (c) => { const k = her(c), b = boardOf(k); if (b) S().setBoard({ pipeline: b.id, words: '', table: false }); if (k.card) lit({ card: k.card }); return '/opportunities'; }, light: 'paper', say: (c) => `Every job is a card. ${Up(who(her(c)).hers)} card says ${usd(worth(her(c)))}.`,
       do: async (c) => {
         const k = her(c); if (!k.card) await brings(c, 'card', 'opportunities.stageColumn', () => { lit({ card: carded(k) }); }); else lit({ card: k.card }); await c.wait(160); await c.point({ id: k.card! });
         for (const n of moves(k)) { await c.wait(650); moved(k, n); await c.wait(120); await c.point({ id: k.card! }); } await c.wait(300);
