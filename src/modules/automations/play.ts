@@ -26,9 +26,11 @@ interface Play {
   /** The automation that's open in the builder. */
   open: ID | null;
   /** The box to look at: the ground moves there. */
-  eye: { id: ID; n: number } | null;
+  eye: { id: ID; n: number; /** Always into the middle, so big. */ mid?: number } | null;
   /** Show all of it at once, from the top. */
-  whole: { id: ID; n: number } | null;
+  whole: { id: ID; n: number; /** As small as this it may get. */ least?: number } | null;
+  /** A light runs down all the lines, from what starts it to the end: it works. */
+  flow: { id: ID; n: number } | null;
   /** Boxes are being put in one after the other. */
   building: boolean;
   /** What wasn't understood in a sentence, for this automation. */
@@ -39,13 +41,16 @@ interface Play {
   /** The days a wait lasts, going by in front of him: the third of four. */
   days: { box: ID; n: number; of: number; one: string } | null;
 }
-export const usePlay = create<Play>(() => ({ open: null, eye: null, whole: null, building: false, remarks: null, trial: null, near: null, days: null }));
+export const usePlay = create<Play>(() => ({ open: null, eye: null, whole: null, flow: null, building: false, remarks: null, trial: null, near: null, days: null }));
 const store = () => useStore.getState(), set = usePlay.setState;
 export const rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 let looks = 0;
-export const lookAt = (id: ID) => set({ eye: { id, n: ++looks } });
+export const lookAt = (id: ID, mid?: number) => set({ eye: { id, n: ++looks, mid } });
 /** It stands: one sees all of it, or its top when it's too long to read. */
-export const seeAll = (id: ID) => set({ whole: { id, n: ++looks }, eye: null });
+export const seeAll = (id: ID, least?: number) => set({ whole: { id, n: ++looks, least }, eye: null });
+/** So long the light runs over one point of a line, in ms: whoever lets the boxes light up with it counts with this. */
+export const FLOW = 1.5;
+export const flowDown = (id: ID) => set({ flow: { id, n: ++looks } });
 /** The small messages in the corner would cover what's being shown. */
 export const hush = () => { if (store().toasts.length) useStore.setState({ toasts: [] }); };
 
