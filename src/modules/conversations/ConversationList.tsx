@@ -125,13 +125,13 @@ export function ConversationList({ rows: all, chosen, onChoose, onNew, onFilter,
               <div key={talk.id} data-tour="conversations.threadItem" data-id={talk.id} className={cx('relative h-[90px] border px-3', on ? 'rounded border-[#528bff] bg-surface' : 'border-transparent border-b-line hover:bg-white/70')}>
                 <button onClick={() => onChoose(talk.id)} aria-current={on ? 'true' : undefined} aria-label={`Talk with ${name}`} className="absolute inset-0" />{came && <span key={last!.id} aria-hidden className="kl-lit absolute inset-0 rounded" />}
                 <div className="pointer-events-none relative flex items-center gap-2.5 pt-[18px]">
-                  <input type="checkbox" aria-label={`Choose ${name}`} checked={ticked.includes(talk.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, talk.id] : ticked.filter((x) => x !== talk.id))} className="tick pointer-events-auto" />
+                  <input type="checkbox" aria-label={`Choose ${name}`} checked={ticked.includes(talk.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, talk.id] : ticked.filter((x) => x !== talk.id))} className={cx('tick pointer-events-auto', !ticked.length && 'md:hidden xl:block')} />
                   <Face name={name} channel={talk.channel} size={24} />
                   <span className="ml-1 min-w-0 flex-1 truncate text-sm font-bold text-ink-muted">{name}</span>
                   <span className="shrink-0 text-xs text-ink-muted md:hidden xl:inline">{day(talk.lastMessageAt)}</span>
                   {fresh > 0 && <span className="grid h-5 min-w-[18px] shrink-0 place-items-center rounded bg-brand px-1 text-xs font-medium text-white">{fresh}</span>}
                 </div>
-                <div className="pointer-events-none relative mt-1.5 flex items-center gap-2 pl-[26px]">
+                <div className="pointer-events-none relative mt-1.5 flex items-center gap-2 pl-[26px] md:pl-0 xl:pl-[26px]">
                   <span data-said className={cx('min-w-0 flex-1 truncate text-sm text-ink-gray', tidy && 'blur-[5px]')}>{writes ? <span className="inline-flex items-center gap-2 font-medium text-brand-link"><Dots />writing</span> : <>{last?.direction === 'outbound' && !last.event ? 'You: ' : ''}{last?.voice ? 'Voice note' : last?.body}</>}</span>
                   <span className="hidden shrink-0 text-xs text-ink-muted md:inline xl:hidden">{day(talk.lastMessageAt)}</span>
                   <LeftPill id={talk.id} />
