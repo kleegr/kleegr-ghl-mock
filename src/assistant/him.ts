@@ -14,6 +14,7 @@ import { director, useDirector } from '@/director/director';
 import { cueOf } from './along';
 import { facts, ORDERS } from './plan';
 import { learnsSize } from './size';
+import { wishOf } from './wish';
 import { makesSize } from './fitsize';
 /** He has no time: the short way. */ const HURRY = /\b(?:quick(?:ly)?|fast|short|one minute|a minute|two minutes|a second|in a hurry|in a rush|double[- ]?parked|no time|to the point|the point)\b/i;
 import { steers } from './steers';
@@ -141,14 +142,18 @@ class Him {
   /** May this device use the thinking part? */ private get thinks() { return !!Server.count?.ok; }
   /** Not even the thinking part is there: what's plain still happens, and the rest gets an honest word. */
   private async local(w: string): Promise<void> {
-    const t = this.t; if (!t) return; if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); const tell = (s: string) => { this.paper.tell(s); this.draw(); };
+    const t = this.t; if (!t) return; if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); let first = true; const tell = (s: string) => { if (first) (t as unknown as { lastYou: number }).lastYou = 0; /* an answer begins new, never behind what the show was just telling */ first = false; this.paper.tell(s); this.draw(); };
     const plays = async (name: string, args: Record<string, unknown>) => { const r = await t.work.run(name, args, new AbortController().signal); if (player.left) { t.next_ = { at: now(), asks: ['Go on', ...more(2)] }; tell('I stopped. Should I go on?'); return; } t.next_ = { at: now(), asks: more() }; tell(r.ok ? 'That was it. Pick another one, or ask me.' : 'I couldn\u2019t show that one to the end. Pick another one, or ask me.'); };
     // a finger or a word of his stopped it: "go on" goes on from there
     if (player.left && /^\W*(?:yes|yeah|yep|sure|ok(?:ay)?|please|go on|go ahead|continue|keep going|carry on)\b/i.test(w)) { await plays('show.go-on', {}); return; } if (player.left && /^\W*(?:no|nope|not now|stop|enough)\b/i.test(w)) { player.forget(); t.next_ = { at: now(), asks: more() }; tell('OK. Pick another one, or ask me.'); return; }
-    if (this.trade(w)) { tell('Look up, that\u2019s your business now. What do you want to see?'); return; } const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
+    if (this.trade(w)) { /* the show goes on with it by itself: nothing to ask him now */ tell(useDirector.getState().act ? 'Okay! I\u2019m making it yours.' : 'Look up, that\u2019s your business now. What do you want to see?'); return; }
+    // something that should run by itself: it's built, no lesson about it
+    const wish = wishOf(w); if (wish) { const r = await t.work.run('automation.make', { when: wish.when, steps: wish.steps }, new AbortController().signal); if (r.ok) { const n = r.did.match(/"([^"]+)"/)?.[1]; t.next_ = { at: now(), asks: ['Try it', ...more(2)] }; tell(`There it is${n ? `: "${n}"` : ''}. It isn\u2019t switched on yet.${wish.rest ? ` The other part, "${wish.rest}", needs my voice.` : ''}`); return; } }
+    if (/^\W*try it\b/i.test(w)) { const r = await t.work.run('automation.try', {}, new AbortController().signal); if (r.ok) { t.next_ = { at: now(), asks: more() }; tell('That\u2019s what happens, step by step. Nobody pressed anything.'); return; } }
+    const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
     const need = needs(w); if (need) { tell((await t.lead?.brings?.(need, w, '').catch(() => '')) || 'Look up.'); return; }
     // "how do I send a broadcast": he shows it on the page by himself, without the thinking part (BUILD, for the page on the web)
-    const how = /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? pick(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}: look up, I do it once.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
+    const how = /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? pick(w) : undefined, show = async (s: NonNullable<typeof how>) => { tell(`${s.title}. Look up.`); await plays('show.how', { what: s.key }); }; if (how) { await show(how); return; }
     const l = t.work.order(w); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); tell(r.did || r.say); if (!r.ok) return; } return; }
     const any = pick(w, true); if (any && !/\b(?:cost|price of (?:this|kleegr)|you charge)\b/i.test(w)) { await show(any); return; } /* "What about reviews?" */
     tell('That one needs my voice. Press one of these, and I\u2019ll show you.');
@@ -190,7 +195,7 @@ class Him {
   selfSaid(): string { return this.t?.spokeAll ?? ''; }
   /** A thought of the show (director/wire.ts), in its own words. Over when the last word was heard, or in the same moment when somebody talks. `back`: it answered him in between, and goes back to there. */
   async tells(thought: string, o: { back?: string; act?: string } = {}): Promise<void> {
-    const t = this.t, w = thought.trim(), t00 = now(); if (!t || !w) return; const mute = () => !t.line.on || !!t.line.paper || !!t.line.sleeps; if (mute()) { /* to read, sentence after sentence */ for (const x of cueOf(w) || w.length > 120 ? w.split(/(?<=[.!?]"?)\s+/) : [o.back ? `Back to ${o.back.toLowerCase()}. ${w}` : w]) { t.spokeAll += ` ${x}`; await this.says(x); if (t.times.he > t00 || (t.line.on && !t.line.paper)) return; } return; }
+    const t = this.t, w = thought.trim(), t00 = now(); if (!t || !w) return; const mute = () => !t.line.on || !!t.line.paper || !!t.line.sleeps; if (mute()) { /* to read, sentence after sentence */ const acts = useDirector.getState().line.trim() === w; for (const x of cueOf(w) || w.length > 120 ? w.split(/(?<=[.!?]"?)\s+/) : [o.back ? `Back to ${o.back.toLowerCase()}. ${w}` : w]) { if (acts && useDirector.getState().line.trim() !== w) return; /* the act stopped, or it's another one: no old word under the new ones */ t.spokeAll += ` ${x}`; await this.says(x); if (t.times.he > t00 || (t.line.on && !t.line.paper)) return; } return; }
     const t0 = now(), over = () => mute() || t.times.he > t0, ends = async () => { if (t.times.he > t0) await pause(1200 * this.pace); /* somebody talks: the director stands still in a moment, and until then this isn't through, else the next stop would begin under his words */ }; for (let calm = 0; calm < 4 && now() - t0 < 6000 * this.pace;) { await pause(60); if (over()) return ends(); calm = t.line.level() > 0.04 ? 0 : calm + 1; } /* never into its own sentence: what it's saying is said first */
     if (now() - this.opened > (t.line.max - 60) * 1000 && !this.busy) { this.log('a new line takes over'); await this.wakes(); if (over()) return ends(); }
     const long = cueOf(w), from = t.spokeAll.length, n = long?.words ?? w.split(/\s+/).length, t1 = now(), said = () => t.spokeAll.slice(from).match(/[A-Za-z0-9']+/g)?.length ?? 0, how = /\?\s*$/.test(w) ? 'Ask this now, in your own few words, and then wait' : 'Say this now, in your own words, one or two short sentences, with no question behind it';

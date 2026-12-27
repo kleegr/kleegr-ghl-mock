@@ -3,6 +3,7 @@ import { ear } from './ears';
 import { Hand, Speed } from '@/assistant/hand';
 import { him } from '@/assistant/him';
 import type { Talk } from '@/assistant/talk';
+import { learnsSize } from '@/assistant/size';
 import { nav, stay } from '@/canvas/state';
 import { useNear } from '@/canvas/near';
 import { useAlone } from '@/frame/alone';
@@ -37,8 +38,9 @@ export function wire(): () => void {
     point: (t) => Hand.point(t), press: (t) => Hand.click(t), type: (t, w) => Hand.fill(t, w),
     async run(name, args, signal) { const t = talk(); if (!t) return { ok: false, did: '' }; const r = await t.work.run(name, args, signal); return { ok: r.ok, did: r.did || r.say }; },
     async say(line, o) { if (o.act === 'idle') { await reads(line, pace); return; } const h = him as typeof him & Tells; if (h.tells) { await h.tells(line, o); return; } if (him.talks && !talk()?.line.paper) await him.says(line); else await reads(line, pace); },
-    still() { Hand.halt(); talk()?.line.hush(true); setTimeout(() => talk()?.line.hush(false), 350); }, voice: () => him.talks && !talk()?.line.paper, trade: () => nowIndustry()?.key ?? '', store: () => useStore.getState(), become: (s) => light.become(s), view: shows, speed(p) { pace = p; Speed.k = 1 / Math.max(0.05, p); }, log: (w, d) => him.log(`director: ${w}`, d),
+    still() { Hand.halt(); talk()?.line.hush(true); setTimeout(() => talk()?.line.hush(false), 350); }, voice: () => him.talks && !talk()?.line.paper, trade: () => nowIndustry()?.key ?? '', store: () => useStore.getState(), become: (s) => light.become(s), view: shows, near: () => performance.now() - moved < 5000 || !!see.eyes?.(), told(w) { for (const [a, b] of Object.entries(learnsSize(w))) director.knows[a] ??= b; }, speed(p) { pace = p; Speed.k = 1 / Math.max(0.05, p); }, log: (w, d) => him.log(`director: ${w}`, d),
   });
+  let moved = -1e9; const moves = () => { moved = performance.now(); }; if (typeof window !== 'undefined') for (const n of ['pointermove', 'pointerdown', 'touchmove']) addEventListener(n, moves, { passive: true, capture: true });
   const offs = [ear(director, { talk, him, quiet: () => !stage.on })];
   // an answer in between, or anything else that's shown while nobody plays: Kleegr comes out of the light for it
   let n = useNear.getState().n; offs.push(useNear.subscribe((s) => { if (s.n === n) return; n = s.n; if (s.e && !s.hand && useDirector.getState().state !== 'plays' && him.at.is !== 'rest') void shows('kleegr'); }), useStage.subscribe((s, o) => { if (s.on && !o.on) void shows('kleegr'); }));

@@ -18,7 +18,7 @@ import { Alone, useAlone } from './alone';
 import { Still } from './Still';
 
 /** Always there: whose screen this is at the left, the code at the right, and "win big" beside it (his words, Dec 25, 1:52 PM: "I like the QR code to the logo on top. That's it"). */
-const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" /><p><Pen x="win big" /></p><Code words={LINK} size={118} color="#0f172b" /></Place>;
+const Top = () => <Place part="top" className="fr-top"><img src={logo} alt="Kleegr" title="From the start" role="button" data-tour="frame.start" onClick={() => { if (useAlone.getState().mode !== 'off') Alone.next(); }} /><p><Pen x="win big" /></p><Code words={LINK} size={118} color="#0f172b" /></Place>;
 
 /** He signs up: over the whole middle. Below it Kleegr stays exactly as he left it. */
 function Signs() {
