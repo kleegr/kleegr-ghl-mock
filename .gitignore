@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-page
+dist-look
 dist-ssr
 *.local
 .DS_Store

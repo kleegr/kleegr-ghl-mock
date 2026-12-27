@@ -1,4 +1,5 @@
 /** What the office and marketing pages do to the store. One way to add, change and take away for all their lists, and the few things that are more than that. */
+import { reviewIn } from './asking';
 import type { ID, Message, Task, Ticket } from '@/types';
 import type { OfficeData } from '@/data/office';
 import { dayEnd, isOpen, startOfDay, workday } from '@/data/hours';
@@ -94,14 +95,11 @@ export const officeSlice = (set: Set, get: Get): OfficeSlice => {
     reviewAi: { mode: 'suggest', low: true, words: 'Short and warm. Use the first name. Never promise money back.' },
     setReviewAi: (patch) => set((s) => ({ reviewAi: { ...s.reviewAi, ...patch } })),
     reviewCame: (id) => {
-      const s = get(), r = s.reviews.find((x) => x.id === id); if (!r || r.replied || s.reviewAi.mode === 'off') return; const words = thanks(r, s.account);
-      // a bad one always waits for a person, unless he said otherwise
-      if (s.reviewAi.mode === 'auto' && (r.rating > 3 || !s.reviewAi.low)) { get().answerReview(id, words); return; }
-      set((z) => ({ reviews: z.reviews.map((x) => (x.id === id ? { ...x, suggested: words } : x)) }));
+      reviewIn(get, set, id);
     },
     setShop: (patch) => set((s) => ({ shop: { ...s.shop, ...patch } })),
     setChatBox: (patch) => set((s) => ({ chatBox: { ...s.chatBox, ...patch } })),
-    answerSurvey: (kind, id, values) => { const s = get(), f = s[kind].find((x) => x.id === id); if (!f) return; const q = f.fields.find((x) => /name/i.test(x.name)), name = q ? (values[q.id] ?? '').trim().toLowerCase() : '', c = name ? s.contacts.find((x) => `${x.firstName} ${x.lastName}`.trim().toLowerCase() === name) : undefined; on(kind, (l) => l.map((x) => (x.id === id ? { ...x, rows: [{ id: newId('sr'), at: nowIso(), contactId: c?.id, values }, ...x.rows] } : x))); s.tell({ type: 'new_lead', title: kind === 'quizzes' ? 'Somebody did the quiz' : 'A survey came in', body: f.name, link: `/sites?tab=${kind}` }); },
+    answerSurvey: (kind, id, values) => { const s = get(), f = s[kind].find((x) => x.id === id); if (!f) return; const q = f.fields.find((x) => /name/i.test(x.name)), full = q ? (values[q.id] ?? '').trim() : '', name = full.toLowerCase(), mail = f.fields.find((x) => x.look === 'email' || /mail/i.test(x.name)), tel = f.fields.find((x) => x.look === 'phone' || /phone/i.test(x.name)), email = mail ? (values[mail.id] ?? '').trim() : '', phone = tel ? (values[tel.id] ?? '').trim() : ''; let c = name ? s.contacts.find((x) => `${x.firstName} ${x.lastName}`.trim().toLowerCase() === name) : undefined; if (!c && full && (email || phone)) { const [first, ...rest] = full.split(/\s+/); c = get().addContact({ firstName: rest.length ? first : '', lastName: rest.length ? rest.join(' ') : first, email, phone, source: 'Website', tags: ['new'] }); } if (c && f.tags?.length) f.tags.forEach((x) => get().addTagToContacts([c!.id], x)); on(kind, (l) => l.map((x) => (x.id === id ? { ...x, rows: [{ id: newId('sr'), at: nowIso(), contactId: c?.id, values }, ...x.rows] } : x))); s.tell({ type: 'new_lead', title: kind === 'quizzes' ? 'Somebody did the quiz' : 'A survey came in', body: f.name, link: `/sites?tab=${kind}` }); },
 
     joinEvent: (id, contactId) => { const e = get().events.find((x) => x.id === id); if (!e || e.guests.length >= e.places || e.guests.some((g) => g.contactId === contactId)) return false; on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: [{ contactId, at: nowIso() }, ...x.guests] } : x))); return true; },
     checkIn: (id, contactId, here = true) => on('events', (l) => l.map((x) => (x.id === id ? { ...x, guests: x.guests.map((g: { contactId: ID }) => (g.contactId === contactId ? { ...g, here } : g)) } : x))),
