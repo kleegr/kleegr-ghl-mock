@@ -10,9 +10,10 @@
  *
  * looks, waves: he stands there whole, begins and ends in the same pose. Alternating, never the same one twice. comes: he walks up to the glass; `man` is he at the beginning, `ends` at the end. goes: the
  * way back. near: he's near and only listens, for as long as no live picture is there.
- * How to make a clip: green (#00ff00) behind him, mp4 (H.264), at most 720 x 1280, 25 pictures a second: a slow Android plays that on its own chip, a see-through webm it has to count by itself.
+ * How to make a clip: any film of him in front of a calm background, then demo-system/character/clip.py: it takes the background out and writes an mp4 with him at the left and his outline at the right
+ * (`matte: 'right'`), and says `man` and `ends`. A slow Android plays that on its own chip; a see-through webm it has to count by itself. A live picture: green (#00ff00) behind him, `key`.
  */
-import { type Cut, cutOut } from './cut';
+import { type Cut, cutOut, wideOf } from './cut';
 import whole from './keeper/whole.webp';
 import type { Room } from './body';
 
@@ -59,11 +60,11 @@ class Cast {
   private brings(take: Take, kind: Layer['kind'], waits = false): void {
     if (!this.box) return; this.next?.stop(); const el = document.createElement('div'); el.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;will-change:transform,opacity'; const l: Layer = { take, kind, el, w: 0, h: 0, ready: false, shown: false, stop: () => { el.remove(); } }; this.next = l; const q = take.part ?? { x: 0, y: 0, w: 1, h: 1 };
     const first = () => { if (l.ready) return; l.ready = true; if (this.next === l && !waits) this.shows(l); };
-    if (take.still) { const i = new Image(); i.alt = ''; i.draggable = false; i.onload = () => { l.w = i.naturalWidth; l.h = i.naturalHeight; i.style.cssText = `display:block;max-width:none;width:${l.w}px;height:${l.h}px`; first(); }; i.src = take.still; el.append(i); this.box.append(el); return; }
+    if (take.still) { const i = document.createElement('img'); i.alt = ''; i.draggable = false; i.onload = () => { l.w = i.naturalWidth; l.h = i.naturalHeight; i.style.cssText = `display:block;max-width:none;width:${l.w}px;height:${l.h}px`; first(); }; i.src = take.still; el.append(i); this.box.append(el); return; }
     const v = document.createElement('video'); l.v = v; v.muted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; v.loop = !!take.loop && kind !== 'comes' && kind !== 'goes'; if (take.stream) v.srcObject = take.stream; else if (take.src) v.src = take.src;
-    let c: HTMLCanvasElement | null = null, off: () => void = () => undefined; const size = () => { if (!v.videoWidth) return; l.w = Math.round(v.videoWidth * q.w); l.h = Math.round(v.videoHeight * q.h); const css = `display:block;max-width:none;width:${l.w}px;height:${l.h}px`; if (c) c.style.cssText = css; else v.style.cssText = css; };
+    let c: HTMLCanvasElement | null = null, off: () => void = () => undefined; const size = () => { if (!v.videoWidth) return; l.w = Math.round(v.videoWidth * wideOf(take) * q.w); l.h = Math.round(v.videoHeight * q.h); const css = `display:block;max-width:none;width:${l.w}px;height:${l.h}px`; if (c) c.style.cssText = css; else v.style.cssText = css; };
     v.addEventListener('loadedmetadata', size); v.addEventListener('resize', () => { size(); if (this.on === l) this.moves(this.headOf(l), 1); });
-    if (take.key) { c = document.createElement('canvas'); el.append(c); v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0'; el.append(v); off = cutOut(v, c, take, () => { size(); first(); }); } else { el.append(v); v.addEventListener('playing', () => { size(); first(); }); }
+    if (take.key || take.matte) { c = document.createElement('canvas'); el.append(c); v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0'; el.append(v); off = cutOut(v, c, take, () => { size(); first(); }); } else { el.append(v); v.addEventListener('playing', () => { size(); first(); }); }
     // the next one gets ready while this one still plays
     v.addEventListener('timeupdate', () => { if (this.on === l && !v.loop && v.duration - v.currentTime < 1 && !this.next && !take.stream) this.readies(l); }); v.addEventListener('ended', () => { if (this.on === l) this.over(l); }); v.addEventListener('error', () => { if (this.next === l) { this.next = null; l.stop(); this.fails(kind, take); } });
     l.stop = () => { off(); v.pause(); v.srcObject = null; v.removeAttribute('src'); el.remove(); }; this.box.append(el); if (!waits) void v.play().catch(() => undefined);
@@ -72,7 +73,7 @@ class Cast {
   private fails(k: Layer['kind'], t: Take): void { if (k === 'live') { this.lives = null; } else this.clips = { ...this.clips, [k]: (this.clips[k] ?? []).filter((x) => x !== t) }; this.goes_(); }
   private planned: { near: boolean } | null = null;
   private readies(l: Layer): void { this.planned = { near: this.near }; const c = this.clips, one = (k: keyof Clips) => (this.last[k] = pick(c[k] ?? [], this.last[k])); if (this.near || l.kind === 'comes' || l.kind === 'goes') return; const w = !this.waved && !!c.waves?.length, t = (w ? one('waves') : one('looks')) ?? one('waves'); if (!t || t.still) return; this.waved = w; this.brings(t, w ? 'waves' : 'looks', true); }
-  private over(l: Layer): void { const n = this.next; if (n && this.planned?.near === this.near && n.v && !n.shown && !n.take.stream) { this.next = n; const go = () => { if (this.next === n) this.shows(n); }; n.ready = false; void n.v.play().then(() => setTimeout(go, n.take.key ? 60 : 20)).catch(() => go()); return; } if (l.kind === 'comes') this.wasNear = true; this.goes_(); }
+  private over(l: Layer): void { const n = this.next; if (n && this.planned?.near === this.near && n.v && !n.shown && !n.take.stream) { this.next = n; const go = () => { if (this.next === n) this.shows(n); }; n.ready = false; void n.v.play().then(() => setTimeout(go, n.take.key || n.take.matte ? 60 : 20)).catch(() => go()); return; } if (l.kind === 'comes') this.wasNear = true; this.goes_(); }
   private shows(l: Layer): void {
     if (!l.w || !l.h) { setTimeout(() => { if (this.next === l) this.shows(l); }, 40); return; } const was = this.on; this.on = l; this.next = null; l.ready = l.shown = true; const to = this.headOf(l), was_ = this.head, near = l.kind === 'near' || l.kind === 'live'; if (near) this.wasNear = true; if (!was_) this.head = to;
     this.moves(l.take.ends ? this.headOf(l, 1) : to, l.take.ends && l.v ? Math.max(200, l.v.duration * 1000 - 120) : !was_ ? 1 : Math.abs(Math.log(to.h / was_.h)) > 0.12 ? 620 : 260); this.draws();
