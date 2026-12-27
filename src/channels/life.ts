@@ -9,21 +9,24 @@ import { isMade } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import { swoosh } from '@/people/sound';
 import { answerTo } from '@/people/status';
+import { personOf } from '@/people/who';
 import { useLive } from '@/people/live';
 import { useCall } from '@/people/call';
 import { people } from '@/people/think';
+import { calm } from '@/modules/studio/make';
+import { topic } from './art';
 
 const S = useStore.getState, done = new Set<ID>(); let jobs: ReturnType<typeof setTimeout>[] = [], last = 0;
 const isOut = (p: SocialPost) => p.status === 'planned' && !p.waits && +new Date(p.at) <= Date.now() + 300;
 /** Who writes: somebody he knows, who isn't in the comments already and nobody is talking with right now. */
-function writer(p: SocialPost): Contact | undefined { const s = S(), l = s.contacts.filter((c) => c.firstName && c.lastName && !c.dnd && c.id !== useLive.getState().mine), from = Math.floor(roll(p.id) * s.contacts.length), names = new Set([0, 1, 2, 3, 4].map((i) => s.contacts[(from + i * 7) % s.contacts.length]?.id)), at = Math.floor(roll(`${p.id}dm`) * l.length); return l.map((_, i) => l[(at + i) % l.length]).find((c) => !names.has(c.id) && !s.conversations.some((v) => v.contactId === c.id && Date.now() - +new Date(v.lastMessageAt) < 3e5)); }
+function writer(p: SocialPost): Contact | undefined { const s = S(), l = s.contacts.filter((c) => c.firstName && c.lastName && !c.dnd && c.id !== useLive.getState().mine), from = Math.floor(roll(p.id) * s.contacts.length), names = new Set([0, 1, 2, 3, 4].map((i) => s.contacts[(from + i * 7) % s.contacts.length]?.id)), at = Math.floor(roll(`${p.id}dm`) * l.length); const row = l.map((_, i) => l[(at + i) % l.length]), talks = (c: Contact) => s.conversations.find((v) => v.contactId === c.id), quiet = row.filter((c) => !names.has(c.id) && !(+new Date(talks(c)?.lastMessageAt ?? 0) > Date.now() - 3e5)); return quiet.find((c) => talks(c) && !talks(c)!.unread) /* somebody he wrote with before: no first hello from an automation, the AI has the answer ready */ ?? quiet[0]; }
 /** What he writes: he says where he saw it, then his question. */
-export const saw = (p: SocialPost, c: Contact): string => `Hi! I just saw your ${p.kind === 'reel' ? 'Reel' : p.kind === 'story' ? 'story' : 'post'}. ${answerTo({ words: p.text } as Parameters<typeof answerTo>[0], c)}`;
+export const saw = (p: SocialPost, c: Contact): string => { const s = S(), t = topic(p, s), hi = `Hi! I just saw your ${p.kind === 'reel' ? 'Reel' : p.kind === 'story' ? 'story' : 'post'}`; return t ? `${hi} about ${t}. ${calm(s) ? ['Can you tell me more?', 'How does it work with you?'][Math.floor(roll(`${p.id}q`) * 2)] : ['What does it cost?', 'How much is it?', 'I need that too. What does it cost?'][Math.floor(roll(`${p.id}q`) * 3)]}` : `${hi}. ${/\b(?:sunday|motzei|open(?:ings?)?|closed|off|sale|special)\b|%/i.test(p.text) ? answerTo({ words: p.text } as Parameters<typeof answerTo>[0], c) : personOf(c).asks.replace(/^(?:hi|hello|hey)[,!.]? +/i, '').replace(/^./, (x) => x.toUpperCase())}`; };
 export const where = (p: SocialPost): Channel | undefined => (['instagram', 'facebook'] as const).find((x) => p.to.includes(x) && !p.failed?.includes(x));
 
 function goes(p: SocialPost) {
   done.add(p.id); const on = where(p); if (!on || Date.now() - last < 4e4) return; last = Date.now();
-  jobs.push(setTimeout(() => { const s = S(), now = s.posts.find((x) => x.id === p.id), c = now && writer(now); if (!now || !c || useCall.getState().call) return; s.hear(c.id, saw(now, c), { channel: on }); swoosh(); }, 14_000 * people.pace));
+  jobs.push(setTimeout(() => { const s = S(), now = s.posts.find((x) => x.id === p.id), c = now && writer(now); if (!now || !c || useCall.getState().call) return; const m = s.hear(c.id, saw(now, c), { channel: on }); swoosh(); if (!s.toasts.some((x) => x.wrote)) s.pushToast({ title: '', variant: 'info', wrote: { who: c.id, on: on as 'instagram' | 'facebook', words: m.body } }); }, 14_000 * people.pace));
 }
 export function startPosts(): () => void {
   S().posts.forEach((p) => isOut(p) && done.add(p.id)); let rev = S().demoRevision, visitor = S().visitor;

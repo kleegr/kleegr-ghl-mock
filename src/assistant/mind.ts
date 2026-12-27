@@ -3,6 +3,7 @@ import { knows, lists } from './knows';
 import { names } from '@/shows/names';
 import { fullName } from './people';
 import type { Command, Store } from './types';
+import { writtenOut } from '@/modules/automations/writeOut';
 
 /* What the working brain gets to see, and how its answer is read. It answers in lines, so the hand starts on the first one while the rest is still coming. What it and the voice are told lies on the server, not in here. */
 export interface Turn { who: 'he' | 'you' | 'screen'; text: string }
@@ -18,6 +19,7 @@ export function tell(s: Store): string {
   const wait = s.conversations.filter((c) => c.unread).slice(0, 6); out.push('Waiting for an answer: ' + (wait.map((c) => { const m = s.messages.filter((x) => x.conversationId === c.id).pop(); return `${who(c.contactId)} on ${c.channel}: "${(m?.body || '').slice(0, 80)}"`; }).join('; ') || 'nobody'));
   const inv = s.invoices.slice(0, 10); if (inv.length) out.push('Invoices: ' + inv.map((i) => `${i.number} ${who(i.contactId)} $${i.total} ${i.status}`).join('; '));
   const r = s.workflows.slice(0, 8); if (r.length) out.push('Rules that run by themselves: ' + r.map((x) => `${x.name} (${x.status === 'published' ? 'on' : 'off'})`).join(', '));
+  const on = [...s.workflows].filter((x) => x.steps?.length && +new Date(x.lastUpdatedAt ?? 0) > now - 18e5).sort((a, b) => +new Date(b.lastUpdatedAt!) - +new Date(a.lastUpdatedAt!))[0]; if (on) out.push(`The rule he's talking about (what he says next may change it: automation.step with his words for one small thing, or automation.make again with this name and the whole line with the difference in it): "${on.name}", ${writtenOut(on)}`);
   const t = s.tasks.filter((x) => x.status === 'open').slice(0, 6); if (t.length) out.push('To do: ' + t.map((x) => x.title).join('; '));
   out.push('Customers: ' + s.contacts.slice(0, 40).map(fullName).join(', ')); out.push('Team: ' + s.users.map((u) => u.name).join(', '));
   return out.join('\n');
@@ -47,7 +49,7 @@ export function listing(all: Command[]): string {
     ...(c.some(late) ? ['More, asked for less often:', ...c.filter(late).map(line)] : [])].join('\n');
 }
 
-export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string; /** what Kleegr really can about this (src/know) */ cards?: string; /** who "him" and "it" are, by id */ means?: (string | undefined)[] }
+export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string; /** what kind of sentence it is, and what was built last (kind.ts) */ kind?: string; /** what Kleegr really can about this (src/know) */ cards?: string; /** who "him" and "it" are, by id */ means?: (string | undefined)[] }
 /** All that stands about whoever and whatever his last words name: the answer is there, and nobody has to look first. */
 const named = (last: string, o: Now) => { const k = knows(last, o.store, o.means); return k ? `WHAT HIS WORDS NAME, all that stands about it:\n${k}\n` : ''; };
 /** He asks how, or wants something set up: the buttons of the pages it's about, so the steps of show.steps and screen.do can be written at once (shows/names.ts). */
@@ -66,7 +68,7 @@ UNDER WAY: ${o.under.join(' | ') || 'nothing'}
 THE TALK
 ${talk || '(nothing yet)'}
 
-${o.cards ? `WHAT IS TRUE ABOUT KLEEGR, the parts nearest to his words:\n${o.cards}\n\n` : ''}${o.steer ? o.steer + '\n' + named(last, o) + buttons(last) + '\n' : buttons(last)}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
+${o.cards ? `WHAT IS TRUE ABOUT KLEEGR, the parts nearest to his words:\n${o.cards}\n\n` : ''}${o.steer ? o.steer + '\n' + named(last, o) + buttons(last) + '\n' : buttons(last)}${o.why ? o.why + '\n' : ''}${o.kind ? o.kind + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
 }
 
 type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK' | /** what he may want next: the small prompts */ 'NEXT';

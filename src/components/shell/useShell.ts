@@ -23,6 +23,8 @@ interface ShellState {
   setColumn: (column: string | null) => void;
   /** The page is too narrow for the whole menu: it folds to the small strip by itself. */
   narrow: boolean;
+  /** The menu has its place, but a page's own side panels don't all: as wide as Kleegr is on the show's glass. */
+  slim: boolean;
   /** Narrower still (a phone): no strip, the menu comes out by the button on top. */
   tiny: boolean;
   setWidth: (width: number) => void;
@@ -53,11 +55,12 @@ export const useShell = create<ShellState>((set) => ({
   column: null,
   setColumn: (column) => set({ column }),
   narrow: false,
+  slim: false,
   tiny: false,
   setWidth: (width) => set((s) => {
     const narrow = width < 1100;
-    const tiny = width < 768;
-    return narrow === s.narrow && tiny === s.tiny ? s : { narrow, tiny, menuOver: false, column: null };
+    const tiny = width < 768, slim = width < 1240;
+    return narrow === s.narrow && tiny === s.tiny ? (slim === s.slim ? s : { slim }) : { narrow, tiny, slim, menuOver: false, column: null };
   }),
   menuOver: false,
   setMenuOver: (menuOver) => set({ menuOver }),

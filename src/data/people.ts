@@ -6,6 +6,16 @@ export const PEOPLE: [string, string][] = [
   ['Toby', 'Feldman'], ['Robert', 'Hayes'], ['Yanky', 'Zimmerman'], ['Hindy', 'Lowy'], ['Sam', 'Delgado'], ['Naftuli', 'Einhorn'], ['Blimy', 'Kaplan'], ['George', 'Pappas'], ['Simcha', 'Gluck'], ['Dina', 'Horowitz'],
   ['Eli', 'Mandel'], ['Patricia', 'Doyle'], ['Benzion', 'Tauber'], ['Raizy', 'Engel'], ['Frank', 'Castello'], ['Wolf', 'Silber'], ['Perl', 'Jacobs'], ['Steven', 'Walsh'], ['Zalmen', 'Fischer'], ['Bracha', 'Seidel'], ['Teresa', 'Lopez'], ['Isaac', 'Blum'],
 ];
+/** And the ones only a big business has besides them: its accounts, owners, companies it works with. */
+export const MORE_PEOPLE: [string, string][] = [
+  ['Chaskel', 'Lieber'], ['Yumi', 'Stauber'], ['Nathan', 'Fogelman'], ['Shimmy', 'Ostrov'], ['Berl', 'Kahane'], ['Mutty', 'Halpert'], ['Yonah', 'Markus'], ['Volvi', 'Tessler'], ['Aron', 'Lipsky'], ['Henoch', 'Wachter'],
+  ['Itzik', 'Reiner'], ['Bentzi', 'Ungar'], ['Leibish', 'Karp'], ['Meilech', 'Zinger'], ['Fishel', 'Drexler'], ['Getzy', 'Frisch'], ['Hillel', 'Baum'], ['Oscar', 'Vargas'], ['Miguel', 'Santos'], ['Andrew', 'Kellerman'],
+  ['Brian', 'Hollis'], ['Peter', 'Olsen'], ['Victor', 'Moreno'], ['Dennis', 'Quinn'], ['Raymond', 'Cruz'], ['Gary', 'Hudson'], ['Paul', 'Becker'], ['Alan', 'Whitman'], ['Stuart', 'Webb'], ['Philip', 'Grant'],
+  ['Ralph', 'Marino'], ['Vincent', 'Romano'], ['Marcus', 'Reed'], ['Derek', 'Shaw'], ['Helen', 'Park'], ['Monica', 'Silva'], ['Janet', 'Cole'], ['Susan', 'Pryor'], ['Brenda', 'Wells'], ['Carol', 'Dunn'],
+  ['Rosa', 'Mendez'], ['Elena', 'Petrov'], ['Olga', 'Kozak'], ['Judy', 'Barnes'], ['Shaindel', 'Wasser'], ['Frady', 'Binder'], ['Chumi', 'Lobel'], ['Yides', 'Korn'], ['Brany', 'Holtz'], ['Mirel', 'Ringel'],
+  ['Suri', 'Pilchik'], ['Etty', 'Basch'], ['Ruchel', 'Gellis'], ['Devory', 'Haber'], ['Sheva', 'Krauthamer'], ['Tzipora', 'Lax'], ['Nechy', 'Mehl'], ['Golda', 'Sperber'], ['Yitty', 'Wagner'], ['Dassy', 'Traub'],
+];
+export const ALL_PEOPLE = [...PEOPLE, ...MORE_PEOPLE];
 export const COMPANIES: [string, string][] = [
   ['Hillcrest Realty', 'Real estate'], ['Lakeside Catering', 'Food and events'], ['Green Valley Nursery', 'Garden and home'], ['Ridgeview Apartments', 'Property management'], ['Stonebrook Builders', 'Construction'],
   ['Parkway Dental', 'Health'], ['Union Road Bakery', 'Food and events'], ['Eastgate Insurance', 'Insurance'], ['Clover Lane Preschool', 'Education'], ['Summit Paper Goods', 'Wholesale'],

@@ -102,7 +102,7 @@ export const SHOWS: Show[] = [
     did: () => 'a task stands on the list' },
   { key: 'form', title: 'Make a form', order: 'form.make', asks: /\b(?:forms?|questionnaire|sign ?up sheet|intake)\b/i,
     steps: () => [
-      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { press: 'Radio', say: 'One more question is one press.' }, { press: 'Options', say: 'Options.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
+      { go: '/sites?tab=forms', say: 'Your forms, for the website or in a text.' }, { press: 'form.new', say: 'Create form.' }, { look: 'Your name', say: 'Name and phone stand there already.' }, { press: 'Radio', say: 'One more question is one press.' }, { press: 'Settings', say: 'Settings.' }, { look: 'After it\'s sent', say: 'And what they read afterwards.' }, { press: 'Integrate', say: 'Integrate.' }, { look: 'Put it on the website', say: 'On your website, and every answer lands here.' }],
     did: () => 'a form stands there, ready for the website' },
   { key: 'website', title: 'Make a website', order: 'page.make', asks: /\b(?:web ?sites?|web ?pages?|landing pages?|funnels?)\b/i,
     steps: () => [
@@ -112,10 +112,18 @@ export const SHOWS: Show[] = [
     steps: () => [
       { go: '/ai/knowledge', say: 'Everything the AI knows about you.' }, { press: 'knowledge.create.ai', say: 'It can write it down by itself.' }, { look: 'Your services', say: 'From your prices, your hours, your website.' }, { type: 'We come the same day. A visit is free when we do the job.', into: 'What should your agents know', say: 'Or you tell it something, in your own words.' }, { look: 'Create', say: 'From then on it answers that way.' }],
     did: () => 'he saw where the AI learns what to say' },
+  { key: 'reel', title: 'Make a Reel', order: 'post.write', asks: /\b(?:(?:make|post|do|have|put|upload)\b.*\b)?(?:reels?|short videos?|videos? (?:on|for|to) (?:instagram|facebook|tik ?tok|youtube))\b/i,
+    steps: (w) => { const made = since('posts'); return [
+      { go: '/marketing/email?tab=social', say: 'All your pages, from one place.' }, { press: 'social.new', say: 'New Post.' }, { press: 'Instagram', say: 'For Instagram.' }, { press: 'Google listing' }, { press: { text: 'Reel' }, say: 'And it\'s a Reel.' }, { press: 'Add a video', say: 'Now the video.' }, { press: top('build.picture'), say: 'From your phone, or one of these.' }, { type: w.words || `${thing().name}, start to finish.`, into: 'social.text', say: 'One line under it.' }, { look: 'social.preview', say: 'That\'s how they see it.' }, { press: 'social.now', say: 'Post now.' }, { result: made, say: 'It\'s out. Look, the first likes.' }]; },
+    did: () => 'a Reel went out on Instagram and Facebook' },
   { key: 'post', title: 'Post it everywhere', order: 'post.write', asks: /\b(?:posts?|facebook|instagram|social|linked ?in|tik ?tok)\b/i,
     steps: (w) => { const made = since('posts'); return [
-      { go: '/marketing/email?tab=social', say: 'All your pages, from one place.' }, { press: 'social.new', say: 'New Post.' }, { look: 'Facebook', say: 'You pick where it goes.' }, { type: w.words || 'We have two openings this week. Call us, or just write here.', into: 'social.text', say: 'You write it once.' }, { look: 'Day', say: 'Now, or on a day you pick.' }, { press: 'social.save', say: 'Plan it.' }, { result: made, say: 'It goes out by itself.' }]; },
-    did: () => 'a post is planned for Facebook and Instagram' },
+      { go: '/marketing/email?tab=social', say: 'All your pages, from one place.' }, { press: 'social.new', say: 'New Post.' }, { press: 'Instagram', say: 'You pick where it goes.' }, { type: w.words || 'We have two openings this week. Call us, or just write here.', into: 'social.text', say: 'You write it once.' }, { press: 'Add a picture', say: 'A picture with it.' }, { press: top('build.picture'), say: 'This one.' }, { look: 'Day', say: 'Now, or on a day you pick.' }, { press: 'social.now', say: 'Post now.' }, { result: made, say: 'It\'s out everywhere, and the likes come in.' }]; },
+    did: () => 'a post went out on Facebook, Instagram and Google' },
+  { key: 'comment', title: 'Answer a comment', asks: /\bcomments?\b/i,
+    steps: () => [
+      { go: '/marketing/email?tab=social', say: 'What people write under your posts.' }, { press: { text: 'Comments' }, say: 'All of it in one list.' }, { press: top('comment.answer'), say: 'Answer.' }, { type: 'Thank you! Call us, and we find you a time.', into: 'comment.words', say: 'You write it right here.' }, { press: 'comment.send', say: 'And it stands under the post.' }],
+    did: () => 'a comment under a post has an answer' },
   { key: 'coupon', title: 'Make a coupon', order: 'coupon.make', asks: /\b(?:coupons?|discounts?|promo)\b/i,
     steps: () => { const made = since('coupons'); return [
       { go: '/payments?tab=coupons', say: 'Coupons for bills and for the store.' }, { press: 'payments.createCoupon', say: 'Create Coupon.' }, { type: 'Winter', into: 'Coupon name', say: 'A name for you.' }, { type: 'WINTER10', into: 'Coupon code', say: 'And the code they type.' }, { type: '10', into: 'Percent off', say: 'Ten percent.' }, { press: { text: 'Create' }, say: 'Create.' }, { result: made, say: 'And it counts who used it.' }]; },
@@ -126,7 +134,7 @@ export const SHOWS: Show[] = [
     did: () => 'he saw how his list comes over' },
   { key: 'calendar', title: 'Let them book by themselves', order: 'calendar.add', asks: /\b(?:round robin|booking (?:page|link)|book (?:online|by themselves|themselves)|new calendar|calendar for|my (?:hours|availability)|(?:customers|clients|people|they|patients) (?:to |can )?book)\b/i,
     steps: () => { const made = since('calendars'); return [
-      { go: '/calendars?tab=settings', say: 'A calendar for each thing people book.' }, { press: 'New calendar', say: 'New calendar.' }, { press: 'Round robin', say: 'Your team in turn, or always the same one.' }, { type: 'Free estimate', into: 'Calendar name', say: 'What they see when they book.' }, { look: 'Minimum notice', say: 'Nobody books in the next ten minutes.' }, { press: 'Create', say: 'Create.' }, { result: made, say: 'It has its own link. Send it, or put it online.' }]; },
+      { go: '/calendars?tab=settings', say: 'A calendar for each thing people book.' }, { press: 'New calendar', say: 'New calendar.' }, { press: 'Round robin', say: 'Your team in turn, or always the same one.' }, { type: 'Free estimate', into: 'Calendar name', say: 'What they see when they book.' }, { press: 'Booking rules', say: 'Booking rules.' }, { look: 'Minimum notice', say: 'Nobody books in the next ten minutes.' }, { press: 'Create', say: 'Create.' }, { result: made, say: 'It has its own link. Send it, or put it online.' }]; },
     did: () => 'a calendar for free estimates stands there, with its own link' },
   { key: 'phone-ai', only: true, title: 'The AI on the phone', asks: /\b(?:answer|pick(?:s|ing)? up)\b.*\b(?:phones?|calls?)\b|\b(?:ai|agent|robot)\b.*\b(?:phones?|calls?|voice)\b|\b(?:phone|voice) (?:ai|agent|robot|bot)\b/i,
     steps: () => [
@@ -136,6 +144,14 @@ export const SHOWS: Show[] = [
     steps: () => [
       { go: '/ai/conversation', say: 'It answers your texts, day and night.' }, { press: 'Create Agent', say: 'Create Agent.' }, { look: 'ai.channel.sms', say: 'Texts, WhatsApp, Instagram, Facebook, your website.' }, { look: 'Knowledge base it answers from', say: 'It answers from what you told it, nothing else.' }, { look: 'Who gets what it can\'t answer', say: 'What it doesn\'t know goes to one of you.' }, { look: 'Suggestive', say: 'It only suggests, and you press send.' }, { press: 'Auto-pilot', say: 'Or it answers alone.' }],
     did: () => 'he saw how an agent for the texts is made' },
+  { key: 'mail', title: 'Write an email', order: 'message.send', asks: /\b(?:write|send|answer|reply)\b.*\be-?mails?\b(?!.*\b(?:every|all|campaign|everybody|list|many)\b)/i,
+    steps: (w) => { const l = talker(w), words = w.words || `Hi ${l.firstName}, here's what we talked about.`; return [
+      { go: '/conversations', say: 'Emails stand here too.' }, { press: { text: `Talk with ${full(l)}` }, say: `This is ${l.firstName}.` }, { press: 'conversations.channel', say: 'Text, WhatsApp or email.' }, { press: 'conversations.way.email', say: 'Email.' }, { type: 'What we talked about', into: 'Enter subject', say: 'The first line.' }, { type: words, into: 'conversations.words', say: 'And the email.' }, { press: 'conversations.sendButton', say: 'Send.' }, { result: { text: 'What we talked about' }, say: 'It stands with everything else you wrote.' }]; },
+    did: (w) => `an email went to ${full(talker(w))}` },
+  { key: 'call', only: true, title: 'Call a customer', order: 'phone.call', asks: /\b(?:call|phone|ring|dial)\b.*\b(?:customers?|clients?|somebody|someone|him|her|them|people|from here)\b|\b(?:make|do) (?:a |phone )?calls?\b|\bdialer\b/i,
+    steps: (w) => { const c = talker(w); return [
+      { go: '/conversations', say: 'You call from right here.' }, { press: 'topbar.dialer', say: 'The phone.' }, { type: full(c), into: 'Name or number', say: 'A name, or a number.' }, { press: 'phone.callButton', say: 'And it rings.' }, { look: () => find('phone.hangUp') ?? undefined, say: `It rings at ${c.firstName}. You just talk.` }]; },
+    did: (w) => `it rings at ${full(talker(w))}` },
   { key: 'missed', only: true, title: 'A call you missed', asks: /\bmiss(?:ed|ing)?\b.*\b(?:calls?|phone)\b|\b(?:calls?|phone)\b.*\bmiss|\bvoice ?mail\b/i,
     steps: () => [
       { go: '/phone', say: 'Every call, in and out.' }, { press: 'Missed', say: 'Here nobody picked up.' }, { look: top('phone.callRow'), say: 'It can text them back by itself.', maybe: true }, { press: 'Answered by AI', say: 'And these the AI took for you.' }, { look: top('phone.callRow'), say: 'What was said stands right there.' }],

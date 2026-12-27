@@ -11,9 +11,10 @@ export interface Bit {
   /** Which form, survey, calendar, clock or product. */ of?: ID;
   size?: number; bold?: boolean; italic?: boolean; under?: boolean; font?: string; color?: string; bg?: string; align?: Side; /** Above and below, in points. */ pad?: number; round?: number; /** Percent of the column. */ wide?: number; high?: number; tall?: number; space?: number;
   block?: import('@/types').PageBlock;
+  /** How it comes in. */ anim?: 'fade' | 'up' | 'side' | 'grow';
   hide?: 'phone' | 'computer'; items?: { q: string; a: string }[]; on?: string[];
 }
-export interface Row { id: ID; cols: Bit[][]; /** Shares of the columns, 1 and 1 when nothing stands here. */ share?: number[]; bg?: string; pad?: number; hide?: 'phone' | 'computer'; /** Stays side by side on a phone too. */ side?: boolean; name?: string; /** From edge to edge: a ready section. */ full?: boolean }
+export interface Row { id: ID; cols: Bit[][]; /** Shares of the columns, 1 and 1 when nothing stands here. */ share?: number[]; bg?: string; pad?: number; hide?: 'phone' | 'computer'; /** Stays side by side on a phone too. */ side?: boolean; name?: string; anim?: Bit['anim']; /** From edge to edge: a ready section. */ full?: boolean }
 /** What holds for the whole email. */
 export interface MailLook { bg: string; paper: string; font: string; /** The letters of the headlines, when they are others. */ heads?: string; width: number; round: number; link: string }
 

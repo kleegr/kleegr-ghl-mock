@@ -10,13 +10,15 @@
 import { near } from '@/canvas/near';
 import type { Part } from '@/assistant/plan';
 import { LITTLE } from '@/assistant/plan';
+import { rightsOf } from '@/data/settings';
 import type { Ctx } from '@/director/types';
+import type { User } from '@/types';
 import { layOut } from '@/modules/automations/layout';
 import { flowDown, FLOW, hush, lookAt, seeAll, usePlay } from '@/modules/automations/play';
 import { boxComes, GROUND, LITTLE_ONES, START, STEP, topOf } from '@/modules/automations/comes';
 import { linesOf } from '@/modules/automations/words';
 import { useStore } from '@/store/useStore';
-import { all, bare, counts, draws, empty, glow, grow, one, rise, slide, there, unfold, veil, writes } from './raise';
+import { all, bare, nth, counts, draws, empty, glow, grow, one, rise, slide, there, unfold, veil, writes } from './raise';
 import './build.css';
 
 export interface Up { opens(c: Ctx): string; begins(c: Ctx): Promise<void>; brings(c: Ctx, i: number): Promise<void>; ends(c: Ctx): Promise<void>; /** It works from now on, also when somebody cut in before it was switched on. */ settles?(): void }
@@ -31,8 +33,9 @@ function board(p: Part): Up {
   /** So far to the side that this column stands whole at the right. */
   const upTo = (e: HTMLElement): number => { const b = list(); if (!b) return 0; const r = e.getBoundingClientRect(), q = b.getBoundingClientRect(), k = q.width / (b.offsetWidth || q.width || 1) || 1; return Math.max(b.scrollLeft, b.scrollLeft + (r.right - q.right) / k + 74); };
   const comes = (e: HTMLElement | undefined, c: Ctx) => { if (!e || e.hasAttribute('data-bwin')) return; const to = upTo(e), b = list(); if (b && to > b.scrollLeft) slide(b, to, 620, c.signal); const h = e.querySelector<HTMLElement>('header'); there(e); if (h) { unfold(h); glow(h, 180); writes(h.querySelector<HTMLElement>('p span') ?? undefined, 200); empty(h.querySelectorAll<HTMLElement>('p')[1]); } };
+  let its = 0;
   return {
-    opens() { const w = S().pipelines.find((x) => x.id === p.from); if (w && !w.paint) S().updatePipeline(w.id, { paint: 'tint' }); S().setBoard({ pipeline: p.from, words: '', table: false }); veil('board'); return '/opportunities'; },
+    opens() { const w = S().pipelines.find((x) => x.id === p.from); if (w && !w.paint) S().updatePipeline(w.id, { paint: 'tint' }); S().setBoard({ pipeline: p.from, words: '', table: false }); veil('board'); its = nth(); return '/opportunities'; },
     async begins(c) { calm(); const b = list(); if (b) b.scrollLeft = 0; writes(one('[data-tour="opportunities.pipelineSelector"] button span'), 900, 700); await c.wait(300); },
     async brings(c, i) { calm(); const id = named(p.words[i]), l = cols(); comes(l.find((e) => e.dataset.id === id) ?? l[i], c); },
     async ends(c) {
@@ -40,7 +43,7 @@ function board(p: Part): Up {
       // the way back: every column gets what's in it
       const l = cols(), b = list(), back = b && b.scrollLeft > 8; if (back) slide(b, 0, 1500 + l.length * 90, c.signal); let at = 0;
       for (const e of back ? [...l].reverse() : l) { const cards = all(CARD, e); cards.forEach((x, i) => { there(x); rise(x, at + Math.min(i, 6) * 85); }); counts(e.querySelectorAll<HTMLElement>('header p')[1], Math.min(1100, 380 + cards.length * 90), at); at += cards.length ? 240 : 90; }
-      await c.wait(at + 1300); bare();
+      await c.wait(at + 1300); bare(its);
     },
   };
 }
@@ -58,12 +61,13 @@ function automation(p: Part): Up {
   const named = (): number[] => { const x = w(), plan = way(); if (!x || !plan) return []; return linesOf(x, S()).flatMap((t, i) => (LITTLE.test(t) ? [] : [plan.boxes.find((b) => b.id === x.steps![i].id)?.y ?? 0])).slice(0, p.words.length); };
   const eye = (y: number, big: number) => { const b = way()?.boxes.filter((x) => x.kind !== 'add-trigger').sort((m, n) => Math.abs(m.y - y) - Math.abs(n.y - y))[0]; if (b) lookAt(b.id, big); };
   const start = () => { const g = one(GROUND), t = one(START, g); if (!t || t.hasAttribute('data-bwin')) return; eye(0, 1.35); between(0, 1, 0); };
+  let its = 0;
   return {
-    opens() { const x = w(); usePlay.setState({ eye: null, whole: null, flow: null }); if (x?.status === 'published') S().switchWorkflow(x.id, false); hush(); veil('auto'); return `/automations/workflow/${p.from}`; },
+    opens() { const x = w(); usePlay.setState({ eye: null, whole: null, flow: null }); if (x?.status === 'published') S().switchWorkflow(x.id, false); hush(); veil('auto'); its = nth(); return `/automations/workflow/${p.from}`; },
     async begins(c) { calm(); seeAll(p.from!, 0.4); writes(one(`[data-tour="automations.builder"] header button[data-id="${p.from}"] span`), 900, 700); await c.wait(3000); start(); await c.wait(900); },
     async brings(c, i) { calm(); start(); const ys = named(), y = ys[i]; if (y === undefined) return; const last = i >= ys.length - 1, g = one(GROUND), from = Math.max(1, ...all(`${STEP}[data-bwin]`, g).map((e) => topOf(e) + 1)); eye(y, 1.35); between(from, y + 1, 240); if (!last) return; /* what hangs behind the last name comes with it: ends() */ },
     async ends(c) {
-      calm(); await c.wait(700); seeAll(p.from!, 0.4); await c.wait(500); const ms = between(1, Infinity, 210); await c.wait(ms + 500); bare(); hush();
+      calm(); await c.wait(700); seeAll(p.from!, 0.4); await c.wait(500); const ms = between(1, Infinity, 210); await c.wait(ms + 500); bare(its); hush();
       if (w()?.status !== 'published') { await c.press('automations.publishToggle'); if (w()?.status !== 'published') S().switchWorkflow(p.from!, true); hush(); } await c.wait(500); calm(); runs(p.from!); await c.wait(Math.min(5200, (way()?.bottom ?? 800) * FLOW + 700));
     },
     settles() { if (w()?.status !== 'published') S().switchWorkflow(p.from!, true); },
@@ -79,11 +83,12 @@ function into(e: HTMLElement | undefined, c: Ctx, air = 74): void { if (!e) retu
 const news = (l: HTMLElement[]) => l.filter((e) => !e.hasAttribute('data-bwin'));
 function sheet(x: Sheet): Up {
   const come = (l: HTMLElement[], gap: number): number => { const n = news(l); n.forEach((e, i) => { there(e); if (i > 26) return; /* nobody sees those down there come */ (x.how ?? ((y, at) => { rise(y, at); }))(e, i * gap, i); }); return Math.min(27, n.length) * gap; };
+  let its = 0;
   return {
-    opens() { const page = x.page(); veil(x.veil); return page; },
+    opens() { const page = x.page(); veil(x.veil); its = nth(); return page; },
     async begins(c) { calm(); await x.first?.(c); },
     async brings(c, i) { calm(); const l = x.of(i); into(l[0], c); come(l, 70); },
-    async ends(c) { calm(); await c.wait(500); const ms = come(x.all(), x.gap ?? 60); await c.wait(ms + 900); bare(); await x.last?.(c); },
+    async ends(c) { calm(); await c.wait(500); const ms = come(x.all(), x.gap ?? 60); await c.wait(ms + 900); bare(its); await x.last?.(c); },
     settles: x.settles,
   };
 }
@@ -101,8 +106,8 @@ function days(p: Part): Up {
 }
 /** The questions of a form, one under the other, on its real page where one builds it. */
 function asks(p: Part): Up {
-  const bits = () => all('[data-tour="form.canvas"] [data-bit]'), form = () => S().forms.find((x) => x.id === p.from);
-  return sheet({ veil: 'asks', page: () => { S().setFocus('form', p.from!); return '/sites?tab=forms'; }, of: (i) => { const id = form()?.fields.find((f) => f.name === p.words[i])?.id; return bits().filter((e) => e.dataset.id === id); }, how(e, at) { grow(e, at, { y: 0, from: 0.86 }); glow(e, at + 80); writes(e.querySelector<HTMLElement>('label span, span, p, h3') ?? undefined, at + 120); }, all: () => [...bits(), ...all('[data-tour="form.canvas"] [data-tour="form.send"]')], gap: 150 });
+  const bits = () => all('[data-tour="form.canvas"] [data-bit]'), form = () => S().forms.find((x) => x.id === p.from) ?? S().surveys.find((x) => x.id === p.from) ?? S().quizzes.find((x) => x.id === p.from);
+  return sheet({ veil: 'asks', page: () => { S().setFocus('form', p.from!); return `/sites?tab=${S().surveys.some((x) => x.id === p.from) ? 'surveys' : S().quizzes.some((x) => x.id === p.from) ? 'quizzes' : 'forms'}`; }, of: (i) => { const id = form()?.fields.find((f) => f.name === p.words[i])?.id; return bits().filter((e) => e.dataset.id === id); }, how(e, at) { grow(e, at, { y: 0, from: 0.86 }); glow(e, at + 80); writes(e.querySelector<HTMLElement>('label span, span, p, h3') ?? undefined, at + 120); }, all: () => [...bits(), ...all('[data-tour="form.canvas"] [data-tour="form.send"]')], gap: 150 });
 }
 /** Whoever answers the phone: what it says first, its rules, and what it may do while it talks. */
 function phone(): Up {
@@ -120,6 +125,24 @@ function bills(): Up {
   return sheet({ veil: 'bills', page: () => '/payments?tab=invoices', of: (i) => (i === 0 ? is('sent', 'draft') : i === 1 ? is('paid').slice(0, 6) : i === 2 ? is('overdue') : is('paid')), how: (e, at) => rise(e, at, 14), all: () => all(ROW), gap: 40 });
 }
 
-const HOW: Partial<Record<Part['kind'], (p: Part) => Up>> = { pipeline: board, automation, object: rows, calendar: days, form: asks, agent: phone, bill: bills };
+/** Who sees what: his people come in by what they are, then one of them opens, and one sees what stays shut for him. */
+function people(p: Part): Up {
+  const ROW = '[data-tour="settings.staff"] tbody tr', of = (yes: (u: User) => boolean) => { const l = S().users; return all(ROW).filter((e) => { const u = l.find((x) => x.id === e.dataset.id); return !!u && yes(u); }); };
+  const own = (u: User) => !!u.field || u.sees === 'own', boss = (u: User) => !!u.isCurrentUser || u.role === 'admin', plain = [boss, (u: User) => !boss(u) && !own(u) && u.sees !== 'no-money', (u: User) => !boss(u) && own(u), (u: User) => !boss(u) && u.sees === 'no-money'];
+  const deep = !p.from, one = () => S().users.find((u) => u.id === p.from && !boss(u)) ?? [...S().users].filter((u) => !boss(u)).sort((a, b) => rightsOf(S(), b).off.length - rightsOf(S(), a).off.length)[0];
+  return sheet({ veil: 'people', page: () => '/settings/staff', of: (i) => of(deep ? (u) => (u.title ?? '').split(',')[0] === p.words[i] : plain[i] ?? (() => false)), how(e, at) { rise(e, at, 16); glow(e, at + 80, '124 58 237', 800); }, all: () => all(ROW), gap: 70,
+    async last(c) { const u = one(); if (!u) return; await c.go(`/settings/staff/${u.id}?tab=rights`); calm(); const s = S(), shut = rightsOf(s, u).off, l = all('[data-tour="settings.toggles"] div[data-id]').slice(0, 14); l.forEach((e, i) => { rise(e, i * 70, 14); if (shut.includes(e.dataset.id!)) glow(e, 900 + i * 70, '124 58 237', 1000); }); await c.wait(Math.min(2600, 1100 + l.length * 70)); } });
+}
+/** The page for the boss: every card counts up to its number. A big business that has its own page gets that one, everybody else a report out of what he has. */
+const REPORT = 'Your numbers', CUT = ['money', 'bills', 'sources', 'people', 'deals', 'calls'];
+export function numbersPage(p: Part): string { const s = S(); if (p.page === '/') { s.openDashboard(p.from!); return '/'; } const r = s.reports.find((x) => x.id === p.from) ?? s.reports.find((x) => x.name === REPORT) ?? s.addTo('reports', { name: REPORT, parts: CUT, createdAt: new Date().toISOString() }); s.setFocus('report', r.id); return '/reporting'; }
+function numbers(p: Part): Up {
+  const board = p.page === '/', cards = () => (board ? all('[data-tour="dashboard.page"] section[data-widget]') : all('[data-tour="reporting.tabs"] [data-id]').filter((e) => /^part_/.test(e.dataset.id ?? '')));
+  /** The big number on a card, not the days under its bars. */ const big = (e: HTMLElement) => [...e.querySelectorAll<HTMLElement>('p')].find((x) => /text-\[(?:28|30|32)px\]/.test(x.className));
+  return sheet({ veil: 'numbers', page: () => numbersPage(p),
+    of: (i) => cards().filter((e) => (board ? e.getAttribute('aria-label') === p.words[i] : e.dataset.id === `part_${(S().reports.find((x) => x.id === p.from)?.parts ?? CUT)[i]}`)), how(e, at) { grow(e, at, { y: 0, from: 0.9 }); glow(e, at + 80); counts(big(e), 1100, at + 120); }, async first() { cards().forEach((e) => empty(big(e))); }, all: cards, gap: 160 });
+}
+
+const HOW: Partial<Record<Part['kind'], (p: Part) => Up>> = { sees: people, report: numbers, pipeline: board, automation, object: rows, calendar: days, form: asks, agent: phone, bill: bills };
 /** How this part builds itself. */
 export const upOf = (p: Part): Up | undefined => HOW[p.kind]?.(p);

@@ -41,7 +41,7 @@ export function start(): void {
   applyTheme();
   boot(); // before anything on the page listens
   // The page build is the one we try things on: the store can be reached from outside there.
-  if (import.meta.env.VITE_PAGE) Object.assign(window, { kleegrStore: useStore, kleegrTrade: openIndustry });
+  if (import.meta.env.VITE_PAGE) { Object.assign(window, { kleegrStore: useStore, kleegrTrade: openIndustry }); void import('@/store/sized').then((m) => Object.assign(window, { kleegrSized: m.openSized })); }
   const box = document.getElementById('root')!, draw = () => { if ((window as { klFirst?: First }).klFirst && framed()) canvas.on(); /* else a whole Kleegr would be drawn that nobody sees */ guard(box, () => { const root = ReactDOM.createRoot(box); root.render(<React.StrictMode><App /></React.StrictMode>); return () => root.unmount(); }); first(); };
   // the page build loads its looks behind the first screen: without them nothing can be measured
   const looks = document.querySelector<HTMLLinkElement>('link[data-late]'); if (looks && looks.media !== 'all') looks.addEventListener('load', () => setTimeout(draw, 0), { once: true }); else draw();

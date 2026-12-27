@@ -38,7 +38,7 @@ export function IntegrationsPage() {
           <div className="space-y-5">
             <div className="flex items-center gap-3"><Sign name={open} /><div><p className="text-sm font-medium text-ink">Connected to {account.name}</p><p className="text-sm text-ink-muted">{account.email}</p></div></div>
             {open === main && cards.length > 0 && <p className="text-sm text-ink-muted">{cards.length} card payments, {cash(cards.reduce((t, p) => t + p.amount, 0))} in all.</p>}
-            <Toggle label="Use this one for new card payments" on={open === main} onChange={(x) => { const other = on.find((n) => n !== open); if (x) put(on, open); else if (other) put(on, other); }}>{on.length < 2 ? 'It\'s the only one that\'s connected.' : 'One of them is the default.'}</Toggle>
+            <Toggle label="Use this one for new card payments" on={open === main} onChange={(x) => { const other = on.find((n) => n !== open); if (x) put(on, open); else if (other) put(on, other); else useStore.getState().pushToast({ title: 'It\'s the only one', description: 'Connect another one first, then you can choose.', variant: 'default' }); }}>{on.length < 2 ? 'It\'s the only one that\'s connected.' : 'One of them is the default.'}</Toggle>
           </div>
         </Modal>
       ) : (

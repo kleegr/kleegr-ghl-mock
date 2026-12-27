@@ -9,6 +9,11 @@ type S = Pick<DemoData, 'users' | 'workflows' | 'products' | 'calendars' | 'cont
 export interface Ask { in: 'what' | 'text'; label: string; from?: (s: S) => string[]; choices?: [value: string, label: string][]; hint?: string; /** Words with pills to press. */ words?: boolean }
 export interface MoreStep { kind: MoreStepKind; label: string; about: string; asks?: Ask[]; person?: string; usual?: Partial<Omit<Step, 'kind'>>; says?: RegExp }
 export const MORE: MoreStep[] = [
+  { kind: 'ivr.say', label: 'Say it on the phone', about: 'The caller hears it, in your voice or read aloud', asks: [{ in: 'text', label: 'What the caller hears', words: true }], usual: { text: 'Thank you for calling {business}.' } },
+  { kind: 'ivr.ask', label: 'Let the caller press a number', about: 'Press 1 for this, press 2 for that', asks: [{ in: 'text', label: 'What the caller hears', words: true }], usual: { text: 'Press 1 for a new job, press 2 for everything else.' } },
+  { kind: 'ivr.ring', label: 'Ring a phone', about: 'The caller is put through', person: 'Whose phone rings', asks: [{ in: 'what', label: 'Or a phone that is not on the team', hint: 'My cell' }] },
+  { kind: 'ivr.mail', label: 'Take a voicemail', about: 'The caller leaves a message, you read it as text', asks: [{ in: 'text', label: 'What the caller hears first', words: true }], usual: { text: 'Please leave a message after the tone.' } },
+  { kind: 'ivr.end', label: 'Hang up', about: 'The call is over' },
   { kind: 'contact.find', label: 'Find the customer', about: 'By phone or email, and it goes on with that one', asks: [{ in: 'what', label: 'By what', choices: [['phone', 'Phone number'], ['email', 'Email'], ['name', 'Name'], ['new', 'Make a new one when there is none']] }], usual: { what: 'phone' } },
   { kind: 'field', label: 'Fill in a field', about: "Something on the customer's card", asks: [{ in: 'what', label: 'Which field', from: (s) => [...new Set(s.contacts.flatMap((c) => Object.keys(c.customFields)))].filter((k) => !/^(type|leadScore)$/.test(k)).slice(0, 8), hint: 'Birthday' }, { in: 'text', label: 'What goes in', hint: 'Yes' }], says: /^(?:fill in|update|change|set|write) (?:his |her |their |the )?(?:field |card |custom field )/i },
   { kind: 'unassign', label: 'Nobody has the customer', about: 'Takes the person off, so anybody can take it', says: /^(?:take|remove) (?:him|her|them|it|the customer) (?:off|away) (?:from )?(?!the (?:list|board))[A-Z]/ },
@@ -105,6 +110,7 @@ export const ACTIONS: [group: string, picks: Act[]][] = [
   ['Membership', [p('Grant offer', 'course'), p('Revoke offer', 'course.off'), p('Issue certificate', 'certificate'), p('Issue badge', 'certificate', { with: { what: 'badge' } })]],
   ['Client Portal', [p('Add to access role', 'portal'), p('Remove from access role', 'portal', { with: { what: 'off' } })]],
   ['Communities', [p('Grant group access', 'group'), p('Revoke group access', 'group.off'), p('Smart push notification', 'push'), p('Grant community group leaderboard points', 'points')]],
+  ['IVR', [p('Say or play', 'ivr.say'), p('Gather input on call', 'ivr.ask'), p('Connect to call', 'ivr.ring'), p('Record voicemail', 'ivr.mail'), p('End call', 'ivr.end')]],
   ['Company', [p('Create and associate company', 'company'), p('Update associated company', 'company', { with: { what: 'change' } }), p('Clear associated company fields', 'company', { with: { what: 'clear' } })]],
 ];
 /** The name the real one has for this box. */
@@ -126,5 +132,5 @@ export function moreInWords(words: string): Partial<Step> & { kind: MoreStepKind
 /** The second line on its box: which one, how many, what it says. */
 export function moreLine(x: Pick<Step, 'kind' | 'what' | 'text'>): string {
   const m = by.get(x.kind); if (!m) return x.text ?? ''; const asks = m.asks ?? [], what = x.what && (asks.find((a) => a.in === 'what')?.choices?.find(([v]) => v === x.what)?.[1] ?? x.what), l = [what, asks.some((a) => a.in === 'text') ? x.text : undefined].filter(Boolean) as string[];
-  if (x.kind === 'loop') return `${x.text || 2} times`; if (x.kind === 'goto') return x.what ? `To "${x.what}"` : 'To the beginning'; if (x.kind === 'field' || x.kind === 'value') return x.what ? `${x.what}: ${x.text || '...'}` : 'Choose which one'; return l.length ? l.join(': ') : asks.length ? 'Choose' : m.about;
+  if (x.kind === 'loop') return `${x.text || 2} times`; if (x.kind === 'ivr.ring') return x.what || 'The phone rings'; if (x.kind === 'goto') return x.what && x.what !== 'beginning' ? `To "${x.what}"` : 'To the beginning'; if (x.kind === 'field' || x.kind === 'value') return x.what ? `${x.what}: ${x.text || '...'}` : 'Choose which one'; return l.length ? l.join(': ') : asks.length ? 'Choose' : m.about;
 }

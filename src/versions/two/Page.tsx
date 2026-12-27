@@ -8,6 +8,8 @@ import { createPortal } from 'react-dom';
 import { ArrowUp, Mic } from 'lucide-react';
 import { usePlanView } from '@/acts/build/Plan';
 import { useNear } from '@/canvas/near';
+import { useDirector } from '@/director/director';
+import { real } from '@/frame/eyes';
 import { place, SYS } from '@/frame/parts';
 import { byPress } from '@/frame/steady';
 import { light } from '@/light';
@@ -39,11 +41,12 @@ function Beams({ p }: { p: P }) {
 /** While it builds: which part, out of how many. Small dots, no words. */
 function Steps({ stop, done }: { stop: string; done: string[] }) { const parts = usePlanView((s) => s.parts); return parts.length < 2 ? null : <span className="v2-steps" aria-hidden>{parts.map((x) => <i key={x.id} data-is={x.id === stop ? 'now' : done.includes(x.id) ? 'done' : undefined} />)}</span>; }
 
-export function Page({ p }: { p: P }) {
-  const sky = useRef<HTMLDivElement>(null), r = roomOf(p), now = useRef({ p, r }); now.current = { p, r }; const { now: ask, hold } = useTurns(p.questions, 4600), chips = chipsOf(p.knows), alone = p.view === 'light';
+export function Page({ p: given }: { p: P }) {
+  const p = given.view === 'own' && !given.act && !given.signs ? { ...given, view: 'light' as const } : given; /* an act that drew something of its own is over: only the light is left */
+  const sky = useRef<HTMLDivElement>(null), r = roomOf(p), now = useRef({ p, r }); now.current = { p, r }; const { now: ask, hold } = useTurns(p.questions, 4600), named = useDirector((x) => (x.act === 'build' && x.state === 'plays' ? x.name : '')), chips = chipsOf(p.knows), alone = p.view === 'light';
   useEffect(() => {
     const h = root(), off = light.mount(sky.current!); h.classList.add('l6'); light.eyes(p.eyes); light.ears(p.loud, p.hears); light.hide(false); const trade = useStore.subscribe((s, o) => { if (s.plan.kit !== o.plan.kit) light.home(); });
-    const close = camera(() => { const { r: q, p: x } = now.current; return q.bar.y - (x.line || x.ask ? 190 : 34); });
+    const close = camera(() => { const q = now.current.r, e = document.querySelector('.v2-says'), k = parseFloat(h.style.getPropertyValue('--fr-k')) || 1; return (e ? real.rect(e).top / k : q.bar.y) - 26; });
     // it stands beside what it does there; nothing to show: at its place
     let f = 0, was = ''; const step = () => {
       f = requestAnimationFrame(step); const { p: x, r: q } = now.current; if (x.act === 'idle') { was = ''; return; } const s = h.style, k = parseFloat(s.getPropertyValue('--fr-k')) || 1, x0 = parseFloat(s.getPropertyValue('--fr-x')) || 0, m = x.view === 'kleegr' && !SYS.wide && !useNear.getState().hand ? marked() : null; let to = { x: (x0 + q.ball.x) * k, y: q.ball.y * k, r: q.ball.r * k };
@@ -61,15 +64,15 @@ export function Page({ p }: { p: P }) {
   const { ball, bar, f } = r, words = p.voice === 'listens' || p.voice === 'hears' ? 'I\u2019m listening' : p.soon ? 'One second' : 'Talk to me', cramped = p.view !== 'light';
   return <>
     {createPortal(<div ref={sky} className="l6-sky" aria-hidden />, root())}<Space className="v2-none" stays>{null}</Space>
+    {alone && !p.nobody && !p.signs && chips.length > 0 && <Stage className="v2" style={{ zIndex: 2147482565 }}><div className="v2-in" data-is={p.is} style={{ '--f': r.f, '--by': `${r.bar.y}px`, '--cy': `${r.ball.y}px`, '--r': `${r.ball.r}px` } as React.CSSProperties}>{chips.map((c, i) => <span key={c.key} className="v2-chip" data-at={i}>{c.word}</span>)}</div></Stage>}
     <Stage className="v2">
       <div id="kl-light" className="v2-in" data-is={p.is} data-view={p.view} data-nobody={p.nobody || undefined} data-wide={p.room.wide || undefined} data-phone={p.room.phone || undefined} style={{ '--f': f, '--bx': `${bar.x}px`, '--by': `${bar.y}px`, '--bw': `${bar.w}px`, '--bh': `${bar.h}px`, '--cx': `${ball.x}px`, '--cy': `${ball.y}px`, '--r': `${ball.r}px` } as React.CSSProperties}>
-        {alone && !p.nobody && !p.signs && chips.map((c, i) => <span key={c.key} className="v2-chip" data-at={i}>{c.word}</span>)}
         <button type="button" className="l6-ball v2-ball" data-tour="who.him" aria-label="Talk to me" onClick={p.begin} />
         {(p.line || p.ask) && !(p.ask?.drawn) && <div className="v2-says" key={p.line || p.ask?.q}>{p.line && <p role="status">{p.line}</p>}{p.ask && p.ask.answers.length > 0 && <div className="l6-answers v2-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</div>}</div>}
         {p.ask?.drawn && p.line && <div className="v2-says" key={p.line}><p role="status">{p.line}</p></div>}
         {ask && !p.ask && !p.line && !cramped && <button type="button" className="v2-ask v2-ask-big" data-tour="who.ask" onPointerDownCapture={hold} {...byPress(() => p.press(ask))}><span key={ask.text}>{ask.text}</span></button>}
         <div className="v2-bar" data-hears={p.is === 'listens' || undefined}>
-          {p.mute ? <Write p={p} /> : cramped && ask && !p.ask && !p.up ? <button type="button" className="v2-ask" data-tour="who.ask" onPointerDownCapture={hold} {...byPress(() => p.press(ask))}><span key={ask.text}>{ask.text}</span></button> : <button type="button" className="v2-talk" data-tour="who.talk" aria-pressed={p.up} onClick={p.begin}>{p.up ? <Beams p={p} /> : <Mic aria-hidden />}<span>{words}</span></button>}
+          {p.mute ? <Write p={p} /> : cramped && named ? <p className="v2-now" key={named}>{named}</p> : cramped && ask && !p.ask && !p.up ? <button type="button" className="v2-ask" data-tour="who.ask" onPointerDownCapture={hold} {...byPress(() => p.press(ask))}><span key={ask.text}>{ask.text}</span></button> : <button type="button" className="v2-talk" data-tour="who.talk" aria-pressed={p.up} onClick={p.begin}>{p.up ? <Beams p={p} /> : <Mic aria-hidden />}<span>{words}</span></button>}
           {p.act === 'build' && cramped && !p.mute && <Steps stop={p.stop} done={p.done} />}
         </div>
       </div>

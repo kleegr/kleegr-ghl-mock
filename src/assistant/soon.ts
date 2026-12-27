@@ -9,7 +9,7 @@ import type { Show } from '@/shows/play';
 /** He asks how something is done, or wants it shown: then it's played for him. */
 const HOW = /\b(?:how (?:do|does|can|could|would|should|will) (?:i|we|you|one|it|they|my)|how to|show (?:me|us) how|demonstrate|explain)\b/i;
 /** He asks whether Kleegr can, or has it: then the page it's about stands there while the voice answers. "Can you text Klein" is an order and no question. */
-const HAS = /^(?:(?:so|and|but|ok(?:ay)?|now|yeah|also|what if|tell me),? )*(?:(?:can|could|does|do|will|would|is|are) (?:it|i|we|they|my|the|a|people|customers|somebody|someone|there)\b|(?:do|have) you (?:have|got|do)\b|you (?:have|got)\b.*\?|what about\b)/i;
+const HAS = /^(?:(?:so|and|but|ok(?:ay)?|now|yeah|also|what if|tell me),? )*(?:(?:can|could|does|do|will|would|is|are) (?:it|this|kleegr|kleeger|clear|the (?:system|program|software)|i|we|they|my|the|a|people|customers|somebody|someone|there)\b|(?:do|have) you (?:have|got|do)\b|you (?:have|got)\b.*\?|what about\b)/i;
 /** The last thing he said, by itself. */
 export const lastOf = (all: string) => all.trim().split(/(?<=[.!?])\s+/).filter((x) => /\w/.test(x)).pop()?.trim() ?? '';
 /** One of his customers in it: then the thinking part takes that one, and no example. */
@@ -18,6 +18,6 @@ const names = (w: string) => { const t = ` ${w.toLowerCase().replace(/[^a-z' ]/g
 export function howOf(all: string): Show | undefined { const w = lastOf(all), n = w.split(/\s+/).length; return n > 2 && n < 15 && HOW.test(w) && !names(w) ? pick(w, true) : undefined; }
 /** The page his question is about, when it's sure: "Can it answer my phone at night?" */
 export function pageFor(all: string): string | undefined {
-  const w = lastOf(all), n = w.split(/\s+/).length; if (n < 3 || n > 22 || !(HOW.test(w) || HAS.test(w)) || /\b(?:cost|price of (?:this|it|kleegr)|you charge|how much|real person|somebody real)\b/i.test(w)) return undefined;
+  const w = lastOf(all), n = w.split(/\s+/).length; if (n < 3 || n > 22 || !(HOW.test(w) || HAS.test(w)) || /\b(?:cost|price of (?:this|it|kleegr)|you charge|how much|real person|somebody real)\b/i.test(w) || /\bwhich (?:store|shop|office|branch|location|building|one)\b|\b(?:my|the|each|every|all|both|other|one|four|three|two) (?:stores?|shops?|locations?|branches)\b/i.test(w)) return undefined; /* his own shops are no online store */
   const s = pick(w, true); return s?.steps({}).flatMap((x) => ('go' in x ? [x.go] : []))[0];
 }

@@ -30,7 +30,7 @@ export function LivePage() {
   const [q] = useSearchParams(), code = q.get('from'); useEffect(() => { const s = useStore.getState(), p = code ? s.partners.find((x) => x.code === code && !x.off) : undefined; if (p) { s.changeIn('partners', p.id, { clicks: p.clicks + 1 }); useFrom.setState({ id: p.id, at: Date.now() }); } }, [code]);
   const { slug = 'home' } = useParams(), navigate = useNavigate(), go = useGo(), tiny = useShell((s) => s.tiny);
   const chats = useStore((s) => s.chats), chatBox = useStore((s) => s.chatBox), pages = useStore((s) => s.pages), account = useStore((s) => s.account), page = pages.find((p) => slugOf(p.slug) === slug) ?? pages.find((p) => p.id === slug);
-  const [phone, setPhone] = useState(false), [came, setCame_] = useState<ID | null>(null), setCame = (id: ID) => { setCame_(id); over(id); }, small = phone || tiny;
+  const [phone, setPhone] = useState(false), [came, setCame_] = useState<ID | null>(null), setCame = (id: ID) => { setCame_(id); over(id); }, [opened, setOpened] = useState<string[]>([]), small = phone || tiny;
   const now = useRef<ID | null>(null), box = useRef<HTMLDivElement>(null), pop = usePopup(page, box), leads = useLeads(), pid = page?.id; useEffect(() => { now.current = pid ?? null; if (pid) useStore.setState((s) => ({ pages: s.pages.map((p) => (p.id === pid ? { ...p, seen: (p.seen ?? 0) + 1 } : p)) })); }, [pid]);
   const own = useStore((s) => (page ? undefined : publicOf(slug, s)?.name)), other = own ? publicOf(slug, useStore.getState()) : undefined;
   usePagePath(page?.name ?? own ?? 'Website', [], 'websites'); useFreshPage(); // on top it says Sites, Websites
@@ -50,9 +50,15 @@ export function LivePage() {
   return (
     <Frame path={page.slug === '/' ? '' : page.slug} edit={() => go('/sites?tab=websites', ['page', page.id])} phone={phone} setPhone={setPhone} came={came} chat={chat && <ChatWindow key={chat.id} w={chat} count onCame={setCame} />} hold={box}
       over={pop.open && <PopupBox page={page} close={pop.close} c={pageCtx(page, { color: page.color, small, onSent: (id) => { sent(id); }, onButton: (w) => { pop.close(); press(w); }, onLink: (to, w) => { pop.close(); lead(to, w); } })} />}>
-      <div className={cx('mx-auto', small && !tiny ? 'my-5 max-w-[390px] overflow-hidden rounded-[28px] border-[6px] border-ink shadow-pop' : 'min-h-full')}><SiteView key={page.id} page={page} small={small} onSent={sent} onButton={press} onLink={lead} /></div>
+      <div className={cx('mx-auto', small && !tiny ? 'my-5 max-w-[390px] overflow-hidden rounded-[28px] border-[6px] border-ink shadow-pop' : 'min-h-full')}>{page.lock && !opened.includes(page.lock) ? <Asks word={page.lock} color={page.color} name={account.name} ok={() => setOpened([...opened, page.lock!])} /> : <SiteView key={page.id} page={page} small={small} onSent={sent} onButton={press} onLink={lead} />}</div>
     </Frame>
   );
+}
+
+/** A page with a password: nothing of it is seen before. */
+function Asks({ word, color, name, ok }: { word: string; color: string; name: string; ok: () => void }) {
+  const [v, setV] = useState(''), [bad, setBad] = useState(false);
+  return <form onSubmit={(e) => { e.preventDefault(); if (v.trim() === word) ok(); else setBad(true); }} className="mx-auto grid max-w-[360px] gap-3 px-6 py-24 text-center"><Lock size={26} className="mx-auto text-ink-gray" /><p className="text-lg font-semibold text-ink">{name}</p><p className="text-sm text-ink-muted">This page opens with a password.</p><input aria-label="Password" type="text" autoComplete="off" value={v} onChange={(e) => { setV(e.target.value); setBad(false); }} className="h-11 rounded-md border border-line-strong px-3 text-center text-ink outline-none focus:border-brand" />{bad && <p className="text-13 text-bad">That's not it.</p>}<button type="submit" className="h-11 rounded-md font-semibold text-white" style={{ background: color }}>Open</button></form>;
 }
 
 /** The window of his customer: the address on top, computer or phone, and what the office has of it. */

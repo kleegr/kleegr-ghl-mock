@@ -12,7 +12,7 @@ import { byPress } from '@/frame/steady';
 import { CREDIT, LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 
-const WHAT: Record<Part['kind'], string> = { pipeline: 'where each one stands', object: 'a page only you have', automation: 'runs by itself', calendar: 'who goes where, and when', form: 'on the phone, no paper', agent: 'when nobody picks up', bill: 'nobody has to chase', sees: 'everybody his own work', report: 'one page for the boss' };
+const WHAT: Record<Part['kind'], string> = { pipeline: 'you see which one is stuck', object: 'a page only you have', automation: 'runs by itself', calendar: 'who goes where, and when', form: 'on the phone, no paper', agent: 'when nobody picks up', bill: 'nobody has to chase', sees: 'everybody his own work', report: 'one page for the boss' };
 /** What was built stays known until the end, also when that act is over. */
 export const useBuilt = create<{ parts: Part[] }>()(() => ({ parts: [] }));
 usePlanView.subscribe((s) => { if (s.parts.length) useBuilt.setState({ parts: s.parts }); });
@@ -20,7 +20,8 @@ interface Row { id: string; name: string; what: string }
 function Rows({ rows, shown, done }: { rows: Row[]; shown: number; done: boolean }) {
   return <ol className="v2-rows" data-done={done || undefined}>{rows.map((r, i) => <li key={r.id} data-on={i < shown || undefined} style={{ '--n': i } as React.CSSProperties}><i>{done ? <Check /> : i + 1}</i><span><b>{r.name}</b><em>{r.what}</em></span></li>)}</ol>;
 }
-const rowsOf = (l: Part[]): Row[] => l.map((p) => ({ id: p.id, name: calledOf(p), what: WHAT[p.kind] }));
+/** Under each one why it's there: his own words, when he said it. */
+const rowsOf = (l: Part[]): Row[] => l.map((p) => ({ id: p.id, name: calledOf(p), what: p.because && p.because.length < 44 ? `You said \u201c${p.because}\u201d` : WHAT[p.kind] }));
 
 export function Plan({ stop, view }: { stop: string; view: string }) {
   const { parts, shown, name } = usePlanView(); if (view !== 'own' || !parts.length) return null;

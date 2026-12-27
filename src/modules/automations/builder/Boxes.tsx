@@ -38,7 +38,7 @@ export const StepBox = memo(function StepBox({ box, step, users, on, glow, deeds
 });
 
 export function TriggerBox({ box, trigger, on, came, glow, stats, onPick, onCopy, onRemove, onStats }: { box: Box; trigger: Trigger; on: boolean; came: number; glow: Glow; stats?: boolean; onPick: () => void; onCopy: () => void; onRemove: () => void; onStats: () => void }) {
-  const kind = triggerKind(trigger), narrow = !!(trigger.only || trigger.says || trigger.closed || trigger.who), more = trigger.filters?.length ? condsLine(trigger.filters, trigger.any) : '', line = [narrow || trigger.minutes ? upper(trigger.label) || triggerLine(trigger) : '', more].filter(Boolean).join('. ') || 'No filters applied';
+  const kind = triggerKind(trigger), narrow = !!(trigger.only || trigger.says || trigger.closed || trigger.who), more = trigger.filters?.length ? condsLine(trigger.filters, trigger.any) : '', line = [narrow || trigger.minutes || (trigger.kind === 'clock' && trigger.label !== kind?.label) ? upper(trigger.label) || triggerLine(trigger) : '', more].filter(Boolean).join('. ') || 'No filters applied';
   return (
     <div className="absolute transition-[left,top] duration-200 [&:has([role=menu])]:z-30" style={{ left: box.x, top: box.y, width: W, height: TRIGGER_H }}>
       <div role="button" tabIndex={0} data-id={trigger.id} data-tour="automations.triggerNode" aria-label={`Starts when: ${trigger.label}`} aria-pressed={on} onClick={onPick} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick(); } }}

@@ -1,4 +1,4 @@
-/** What it understood out of what he said, in as few words as it takes: "Construction", "40 people", "14 projects". While only the line is there they stand under it; with Kleegr there each new one comes for a moment and goes down into his line. */
+/** What it understood out of what he said, in as few words as it takes: "Construction", "40 people", "14 projects". While only the line is there they stand over its head; with Kleegr there each new one comes for a moment and goes down into his line. */
 import { useEffect, useRef, useState } from 'react';
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1), many = (v: string, one: string, all: string) => (/^\d[\d,]*$/.test(v) ? `${v} ${v === '1' ? one : all}` : v), short = (t: string, n: number) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '')}\u2026`);

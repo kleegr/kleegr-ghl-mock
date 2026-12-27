@@ -36,7 +36,9 @@ const people = (c: Ctx, words: unknown): Contact[] => {
 export const more: Command[] = [
   { name: 'automation.switch', does: 'switches rules on or off: one, some or all of them', needs: { 'name?': 'which: a name, several with ; between, "all", "the ones that are off", "everything about reviews", "all but the birthday". None means the one that\'s open', on: 'yes or no' }, all: true,
     async run(a, c) {
-      const on = yes(a.on), s = c.store(), q = str(a.name), all = those(q, s.workflows.filter((w) => (w.status === 'published') !== on)), l = all.length ? all : ask(c, q), one = l.length === 1; await list(c);
+      const on = yes(a.on), s = c.store(), q = str(a.name), all = those(q, s.workflows.filter((w) => (w.status === 'published') !== on)), l = all.length ? all : ask(c, q), one = l.length === 1;
+      // The rule that was built or opened last: he sees its own switch go over, not a list where it may stand on the second page.
+      if (one && usePlay.getState().near === l[0].id && !useCanvas.getState().on) { await c.go(`/automations/workflow/${l[0].id}`); s.setFocus('workflow', l[0].id); } else await list(c);
       const empty = on ? l.filter((w) => !w.triggers?.length || !w.steps?.length) : [], go = l.filter((w) => !empty.includes(w) && (w.status === 'published') !== on), before = l.filter((w) => !empty.includes(w) && !go.includes(w));
       if (one && empty.length) throw new Problem(empty[0].triggers?.length ? `"${empty[0].name}" has no step in it yet. What should happen?` : `"${empty[0].name}" doesn't know yet when it starts. When should it?`);
       const going = c.store().runs.filter((r) => go.some((w) => w.id === r.workflowId) && !r.endedAt).length; await eachOf(go, c, (w) => c.store().switchWorkflow(w.id, on));

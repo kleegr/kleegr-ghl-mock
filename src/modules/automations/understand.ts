@@ -6,11 +6,13 @@ import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
 import type { Hours, ID, Pipeline, Step, Trigger, Workflow } from '@/types';
 import { ANY_HOUR } from './hours';
+import { adjust } from './change';
+import { readOutline } from './outline';
 import { triggerLine } from './words';
 
 /** Something to tell him. `hire` = a name nobody on the team has yet. */
 export interface Remark { text: string; hire?: string }
-export interface Plan { name: string; trigger?: Trigger; steps: Step[]; hours?: Hours; remarks: Remark[]; /** Something comes after "if he doesn't answer", so his answer doesn't end it. */ goesOn?: boolean }
+export interface Plan { name: string; trigger?: Trigger; steps: Step[]; hours?: Hours; remarks: Remark[]; /** Something comes after "if he doesn't answer", so his answer doesn't end it. */ goesOn?: boolean; /** It was written down exactly, step by step (outline.ts): its name is good the way it is. */ whole?: boolean }
 
 const store = () => useStore.getState();
 const list = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] ?? '');
@@ -19,6 +21,10 @@ const NOBODY = /^(me|us|my|the|him|her|them|everybody|everyone|somebody|someone|
 export const nameIn = (words: string) => { const m = words.match(/\b(?:tell|notify|let|remind|alert)\s+([A-Za-z'’-]{3,})/i); return m && !NOBODY.test(m[1]) ? m[1][0].toUpperCase() + m[1].slice(1) : undefined; };
 const staff = (name: string) => store().users.find((u) => u.name.toLowerCase().split(' ').some((n) => n === name.toLowerCase()));
 const stageOf = (name: string, l: Pipeline[]) => { const q = name.toLowerCase(), all = l.flatMap((p) => p.stages); return all.find((x) => x.name.toLowerCase() === q) ?? all.find((x) => x.name.toLowerCase().includes(q) || q.includes(x.name.toLowerCase())); };
+
+/** For a rule that comes in finished boxes (write.ts): somebody of the team by name or by his work, and a step of his own board. */
+export const staffNamed = (name: string): ID | undefined => (staff(name) ?? staff(name.split(' ')[0]) ?? store().users.find((u) => u.title?.toLowerCase().includes(name.toLowerCase().replace(/s$/, ''))))?.id;
+export const stageNamed = (name: string): string | undefined => (name ? stageOf(name, store().pipelines)?.name : undefined);
 
 /** Nothing in the list of steps fits these words, so nothing is guessed. */
 const strange = (words: string) => stepFromWords(words).kind === 'sms' && !/\b(text|sms|say|write|answer|ask|tell|send|remind|message|thank|let (him|her|them))\b/i.test(words);
@@ -75,7 +81,12 @@ export const around = (): Around => { const s = store(); return { team: s.users.
 /** A rule the way he says it, in one breath. */
 export const hearRule = (sentence: string): Plan => planOf(readRule(sentence, around()));
 /** What starts it and what happens, already apart: "text them: Sorry we missed you; wait 1 hour; if they didn't answer, tell Rivky". */
-export const hearParts = (when: string, steps: string): Plan => planOf(readParts(when && !/^(when|if|every|each|once|as soon|after|before|on|the|\d)/i.test(when) ? `When ${when}` : when, oneLine(steps), around()));
+/** `hire`: a name he says who isn't on the team comes onto it. `only`: for whom it's meant at all. */
+export function hearParts(when: string, steps: string, o: { hire?: boolean; only?: string } = {}): Plan {
+  const p = readOutline(when, steps, { ...o, loose: (w, t) => hearSteps(w, [], t) }); if (!p) return heardParts(when, steps);
+  const t = p.trigger ?? { id: 'none', kind: 'contact.created' as const, label: '' }; if (!p.trigger) p.remarks.push({ text: `I didn't understand what starts it: "${when}". Pick it in the first box.` }); return { ...p, name: p.name || ruleName(t, p.steps), whole: true };
+}
+const heardParts = (when: string, steps: string): Plan => planOf(readParts(when && !/^(when|if|every|each|once|as soon|after|before|on|the|\d)/i.test(when) ? `When ${when}` : when, oneLine(steps), around()));
 /** Lines with ; between and words after a colon, as one sentence with the words in quotes. */
 function oneLine(steps: string): string {
   const l = steps.split(/\s*[;\n]\s*/).filter(Boolean), one = l.length > 1 || /^[^:"]{0,24}:/.test(steps) ? l.map((x) => x.replace(/^((?:then |and )?(?:if [^,:]+,\s*|otherwise,?\s*)?)(?:a )?task\b/i, '$1make a task').replace(/^((?:then |and )?(?:if [^,:]+,\s*|otherwise,?\s*)?)(?:an? )?invoice:?\s+(?!him|her|them)(?:for )?/i, '$1send him an invoice for ').replace(/^((?:then |and )?(?:if [^,:]+,\s*)?(?:text|message|write|e-?mail|whats ?app|tell|answer|send|say|ask|remind)\b[^:"]{0,40}):\s*(?!")(.+)$/i, '$1: "$2"').replace(/^((?:then |and )?(?:if [^,:]+,\s*|otherwise,?\s*)?make a task\b[^:"]{0,40}):\s*(?!")(.+)$/i, '$1: "$2"')).join('; ') : steps; return one;
@@ -132,7 +143,7 @@ export function findPlace(w: Workflow, words = ''): Where | undefined {
 export interface Changed { did: string; at?: ID; remarks: Remark[] }
 /** Changes an automation the way he says it: "make it five days", "not when it's family", "take out the email", "then tell Rivky". */
 export function changeByWords(id: ID, sentence: string): Changed {
-  const s = store(), w = s.workflows.find((x) => x.id === id)!, words = sentence.trim().replace(/[.!]+$/, '').replace(/^(please|and|then|also|ok|now|can you|could you|i want)\b[\s,]*/i, ''), low = words.toLowerCase(), remarks: Remark[] = [];
+  const quick = adjust(id, sentence); if (quick) return quick; const s = store(), w = s.workflows.find((x) => x.id === id)!, words = sentence.trim().replace(/[.!]+$/, '').replace(/^(please|and|then|also|ok|now|can you|could you|i want)\b[\s,]*/i, ''), low = words.toLowerCase(), remarks: Remark[] = [];
   const hours = hoursFrom(low); if (hours && !/\b(text|send|tell|write)\b/.test(low)) { s.updateWorkflow(id, { hours }); return { did: 'changed the hours when it may go out', remarks }; }
   const called = words.match(/^(?:call it|name it|rename (?:it )?to)\s+(.+)$/i); if (called) { const name = called[1].replace(/^["“]|["”]$/g, ''); s.updateWorkflow(id, { name }); return { did: `it's called "${name}" now`, remarks }; }
   const out = low.match(/^(?:take (?:out|away|off)|remove|delete|without|drop|no)\s+(.+?)(?:\s+(?:out|away))?$/) ?? low.match(/^take\s+(.+?)\s+(?:out|away)$/);
