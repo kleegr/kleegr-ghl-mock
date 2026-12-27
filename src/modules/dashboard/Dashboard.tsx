@@ -24,11 +24,14 @@ import { themeStyle } from './themes';
 import { Summary } from './Summary';
 import { More, Switcher } from './Boards';
 import { useDays } from './days';
+import { useSmall } from '@/agents/small';
 import { DaysPick, comparedWith, type Compare } from './DaysPick';
 
 const BASE = 'inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-line-strong bg-surface text-sm font-semibold text-ink-muted hover:bg-surface-sunken disabled:opacity-50';
 const BTN = `${BASE} px-3.5`;
 const SQUARE = `${BASE} w-9`;
+/** What stands on the small, clean one (agents/small.ts). */
+const CLEAN: WidgetKind[] = ['stageDistribution', 'opportunityValue', 'tasksDue'];
 const ROW = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink-strong hover:bg-surface-sunken disabled:text-ink-subtle';
 
 const tell = (d: DashboardConfig, w: DashWidget) => tellPart({ id: partId(placeOfDashboard(d), w.id), name: titleOf(w), kind: 'card', where: d.id === 'dash_default' ? 'on the dashboard' : `on the dashboard "${d.name}"`, screen: '/' });
@@ -59,6 +62,8 @@ export function Dashboard() {
   const all = useMemo<DashWidget[]>(() => [...made.filter((m) => m.place === place).map((m): DashWidget => ({ id: m.id, kind: 'made', span: m.span ?? 12, name: m.name })), ...active.widgets], [active, made, place]);
   const widgets = useMemo(() => { all.forEach((w) => tell(active, w)); return arrange(place, all, parts, (w) => w.id, (w, name) => ({ ...w, name })); }, [active, all, parts, place]);
 
+  // the small, clean Kleegr: the four that count, two in a row, and the days
+  const few = useSmall((x) => !!x.lines && !x.whole), shown = few ? CLEAN.flatMap((k) => widgets.find((w) => w.kind === k) ?? []).map((w): DashWidget => ({ ...w, span: w.kind === 'tasksDue' ? 24 : 12 })) : widgets;
   const edit = () => setEditing(true);
   const add = (w: { kind: WidgetKind } & Partial<DashWidget>) => {
     const meta = WIDGET_META[w.kind], gone = w.kind === 'metric' || meta.category === undefined ? undefined : all.find((x) => x.kind === w.kind && !widgets.some((y) => y.id === x.id));      // one that was taken off comes back as it was
@@ -76,7 +81,7 @@ export function Dashboard() {
     <div data-tour="dashboard.page" className="font-page h-full overflow-y-auto bg-surface" onScroll={(e) => setDown(e.currentTarget.scrollTop > 4)}>
       <div className="pb-6 pl-5 pr-4">
         <div data-tour="dashboard.onboardingChecklist" className={cx('sticky top-0 z-10 -ml-5 -mr-4 flex flex-wrap items-center justify-between gap-2.5 border-b bg-surface py-3 pl-5 pr-4', down ? 'border-line' : 'border-transparent')}>
-          <div className="flex h-9 items-stretch rounded-lg border border-line-strong bg-surface">
+          <div className={few ? 'hidden' : 'flex h-9 items-stretch rounded-lg border border-line-strong bg-surface'}>
             <Switcher dashboards={dashboards} activeId={active.id} disabled={editing} onSelect={setActiveId} />
             <span className="w-px bg-line-strong" />
             <button
@@ -85,12 +90,13 @@ export function Dashboard() {
             ><Plus size={18} />New</button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          {few && <h1 className="text-[22px] font-semibold tracking-[-.02em] text-ink">Dashboard</h1>}
+          <div className="flex flex-wrap items-center gap-2.5" data-few={few || undefined}>
                 <button className={SQUARE} onClick={refresh} aria-label="Refresh" title="Refresh"><RefreshCw size={17} className={cx(refreshing && 'animate-spin')} /></button>
                 <button className={SQUARE} onClick={() => setOpen('note')} aria-label="Note" title="Note"><StickyNote size={17} />{notes[active.id] && <span className="sr-only">has a note</span>}</button>
                 <DaysPick value={days} compare={compare} onChange={(d, c) => { setDays(d); setCompare(c); }} className={BTN} />
                 <button className={BTN} onClick={() => setOpen('summary')} data-tour="dashboard.summary">Dashboard summary<Stars size={17} /></button>
-                <button className={BTN} onClick={edit}><SquarePen size={16} />Edit dashboard</button>
+                <button className={BTN} onClick={edit} data-tour="dashboard.change"><SquarePen size={16} />Edit dashboard</button>
                 <button className={SQUARE} onClick={() => setOpen('send')} aria-label="Send this dashboard" title="Send"><Send size={16} /></button>
                 <More
                   board={active} square={SQUARE}
@@ -102,7 +108,7 @@ export function Dashboard() {
           </div>
         </div>
 
-        <div className="mb-3 flex h-7 items-center gap-3">
+        <div className={few ? 'hidden' : 'mb-3 flex h-7 items-center gap-3'}>
           <QuickBar filters={active.filters ?? []} chosen={chosen} data={everything} onPick={(k, v) => setChosen({ ...chosen, [k]: v || undefined })} />
         </div>
 
@@ -116,7 +122,7 @@ export function Dashboard() {
             </div>
           </div>
         ) : (
-          <div style={themeStyle(active.theme)}><WidgetGrid widgets={widgets} ctx={ctx} pipelines={everything.pipelines} editing={false} touched={touched} onReorder={() => undefined} onChange={patch} onRemove={remove} /></div>
+          <div style={themeStyle(active.theme)}><WidgetGrid widgets={shown.length ? shown : widgets} ctx={ctx} pipelines={everything.pipelines} editing={false} touched={touched} onReorder={() => undefined} onChange={patch} onRemove={remove} /></div>
         )}
       </div>
 

@@ -31,7 +31,7 @@ export interface Hands {
 export interface Piece {
   id: string; /** Four words at most: "Your project board". */ name: string; /** 'in': it's added. 'out': it leaves his menu, he doesn't need it. */ way: 'in' | 'out';
   /** What he hears and reads while it's built, one or two short sentences, what it is and why he wants it: "I'm adding you a board for your nine projects. One look, and you know where each one stands." */ say: string;
-  /** Where one sees it: '/opportunities'. */ page: string; /** Builds it on the real page, piece after piece, 3 to 8 seconds. Comes back with what stands there now, true, one short sentence; '' = it didn't work. */ do(h: Hands): Promise<string>;
+  /** Where one sees it: '/opportunities'. */ page: string; /** The lines it puts into his menu, or takes out of it. Nothing said: its page. */ menu?: string[]; /** Builds it on the real page, piece after piece, 3 to 8 seconds. Comes back with what stands there now, true, one short sentence; '' = it didn't work. */ do(h: Hands): Promise<string>;
   /** Written by the page. */ state: State; did: string;
 }
 /** One line of "We can also do this". He taps yes or no, or says it. */
