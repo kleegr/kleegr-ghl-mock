@@ -31,6 +31,6 @@ export async function piecewise(c: { signal: AbortSignal }, open: () => Promise<
   if (still() || c.signal.aborted) { await open(); return; } veil('piece'); const its = nth(), stop = () => bare(its), wait = (ms: number) => new Promise<void>((ok) => { const t = setTimeout(ok, ms); c.signal.addEventListener('abort', () => { clearTimeout(t); ok(); }, { once: true }); }); c.signal.addEventListener('abort', stop, { once: true });
   try {
     await open(); for (let i = 0; i < 12 && !all('[data-piece]').length && !c.signal.aborted; i++) await wait(90); await wait(240); const by = new Map<string, HTMLElement[]>(); for (const e of all('[data-piece]')) { const k = e.dataset.piece!; by.set(k, [...(by.get(k) ?? []), e]); }
-    const l = [...by.values()], gap = Math.max(110, Math.min(380, 3000 / Math.max(1, l.length))); l[0]?.[0]?.scrollIntoView?.({ block: 'nearest' }); for (const [i, same] of l.entries()) { if (c.signal.aborted || nth() !== its) return; for (const e of same) { there(e); rise(e, 0, 22); if (i < 10) glow(e, 40, '124 58 237', 900); } await wait(gap); }
+    const l = [...by.values()], gap = Math.max(100, Math.min(300, 2200 / Math.max(1, l.length))); l[0]?.[0]?.scrollIntoView?.({ block: 'nearest' }); for (const [i, same] of l.entries()) { if (c.signal.aborted || nth() !== its) return; for (const e of same) { there(e); rise(e, 0, 22); if (i < 10) glow(e, 40, '124 58 237', 900); } await wait(gap); }
   } finally { c.signal.removeEventListener('abort', stop); bare(its); }
 }
