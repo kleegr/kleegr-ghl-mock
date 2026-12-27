@@ -4,6 +4,7 @@
  */
 import { h, ids, money, P, type Industry, type Kit, type KitPlan, type KitRule, type When } from '../kit';
 import { INSIDE, LIMIT, NEW, PAPER_OUT, TRADES, model, who, whole, type Project } from './construction.model';
+import { COUNT } from './grow';
 import { add, line, luck, working } from './make';
 
 const usd = money;
@@ -180,7 +181,7 @@ export const bigConstruction = (x: Industry): Industry => ({
   names: { ...x.names, Opportunities: 'Jobs' },
   special: { ...x.special, name: 'Projects', below: x.special.below, uses: { ...x.special.uses, sites: 'Projects' } },
   deep: {
-    why: (t) => `${t.jobs ? `${t.jobs} jobs` : 'That many jobs'}${t.people ? ` and ${t.people} people` : ''}: too much for one head. So every project gets its own page, and only what needs your yes comes to you.`,
+    why: (t) => `${t.jobs && t.jobs < 41 ? `${COUNT[t.jobs]?.replace(/^./, (c) => c.toUpperCase()) ?? t.jobs} projects` : 'That many projects'}${t.people ? ` and ${t.people} people` : ''}: too much for one head. So every project gets its own page, and only what needs your yes comes to you.`,
     left: 'Coupons, online store, memberships: you don\'t need them, so they\'re not in your way.',
     parts: [
       { id: 'projects', kind: 'object', name: 'Projects', say: 'Every project on one page: the price, the changes, what\'s paid, what it cost you, and what you keep.', hears: /where|stand|cost|profit|lose|losing|money|spreadsheet|excel|behind/i }, { id: 'stages', kind: 'pipeline', name: 'Where each project stands', say: 'All your projects on one board, from the permit to the keys. One look.', hears: /where|stand|status|update|behind|late/i },

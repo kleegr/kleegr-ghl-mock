@@ -30,9 +30,15 @@ export function withTalks(d: DemoData, wants?: Wants): DemoData {
   };
   const dates = d.appointments.filter((a) => { const t = +new Date(a.startTime); return a.contactId && person.has(a.contactId) && t < now + 4 * DAY && t > now - 29 * DAY && a.status !== 'cancelled' && (!wants || role(person.get(a.contactId)!) === Object.keys(wants)[0]); }).sort((a, b) => +new Date(b.startTime) - +new Date(a.startTime));
 
+  /** Nobody reads the same line twice: what they asked for once or twice, after that what stands on the calendar. */
+  const wished = new Map<string, number>(), told = (c: Contact, thing: string, title: string | undefined, day: string) => {
+    const n = wished.get(thing) ?? 0; wished.set(thing, n + 1); const what = /^to (know|pick)\b/.test(thing) ? `wanted ${thing}` : `asked for ${thing}`;
+    if (n && title && /^(ask|call|order|cabinets|delivery|picks for|buying)\b|inspection/i.test(title)) return `${full(c)} asked when it is. ${day}, and it stands on the calendar.`;
+    return !title || n < 1 ? `${full(c)} ${what}. Booked for ${day}.` : n % 2 ? `${title}: booked with ${full(c)} for ${day}.` : `${full(c)} has a time, ${day}. ${title}.`;
+  };
   const booked = (a: Appointment, c: Contact, n: number): Talk => {
     const t = +new Date(a.startTime), [thing, asks] = need(c, n, a.title), other = minuteOf(t) >= 660 ? t - 90 * MIN : t + 2 * HOUR, [x, y] = t < other ? [t, other] : [other, t];
-    return { lines: [asks, `I can help with that. Is ${dayOf(t)} at ${hourOf(x)} or at ${hourOf(y)} better for you?`, n % 2 ? `${hourOf(t)} is good.` : `${dayOf(t)} at ${hourOf(t)}, perfect.`, `You're down for ${dayOf(t)} at ${hourOf(t)}${!wants && c.street ? `, ${c.street}` : ''}. The time comes by text in a minute. Anything else?`, NO[n % 4]], summary: `${full(c)} asked for ${thing}. Booked for ${dayOf(t)} at ${hourOf(t)}.`, did: ['Booked an appointment', 'Sent a text with the time'] };
+    return { lines: [asks, `I can help with that. Is ${dayOf(t)} at ${hourOf(x)} or at ${hourOf(y)} better for you?`, n % 2 ? `${hourOf(t)} is good.` : `${dayOf(t)} at ${hourOf(t)}, perfect.`, `You're down for ${dayOf(t)} at ${hourOf(t)}${!wants && c.street ? `, ${c.street}` : ''}. The time comes by text in a minute. Anything else?`, NO[n % 4]], summary: told(c, thing, a.title, `${dayOf(t)} at ${hourOf(t)}`), did: ['Booked an appointment', 'Sent a text with the time'] };
   };
   const asked = (c: Contact, n: number): Talk => { const k = d.knowledge[n % Math.max(1, d.knowledge.length)]; return { lines: [k ? k.q : 'When are you open?', `${k ? k.a : 'Sunday to Thursday from 9 to 6.'} Can I do anything else for you?`, NO[(n + 1) % 4]], summary: `${full(c)} asked: "${k?.q ?? 'When are you open?'}" It knew the answer.`, did: ['Answered a question'] }; };
   const message = (c: Contact, n: number): Talk => { const w = n % 2 ? owner : second, about = ['the last bill', 'next week', 'something we talked about', 'a second address'][n % 4]; return { lines: [`Can I talk to ${w}?`, `${w} is with a customer right now. What can I pass on?`, `Just a call back, it's about ${about}.`, `I'm passing it on now, with your number. You get a call back today.`, 'Thanks.'], summary: `${full(c)} wants ${w} to call back about ${about}.`, did: ['Took a message', `Made a task for ${w}`] }; };
