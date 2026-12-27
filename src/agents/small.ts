@@ -8,7 +8,9 @@ import { create } from 'zustand';
 import { place } from '@/frame/parts';
 import { useStore } from '@/store/useStore';
 
-export const useSmall = create<{ /** His own small menu. null: nobody told his business yet. */ lines: string[] | null; /** He looks at all of Kleegr for a moment. */ whole: boolean; /** Just came in. */ fresh: string }>()(() => ({ lines: null, whole: false, fresh: '' }));
+export const useSmall = create<{ /** His own small menu. null: nobody told his business yet. */ lines: string[] | null; /** He looks at all of Kleegr for a moment. */ whole: boolean; /** Just came in. */ fresh: string; /** Boards and automations that aren't built for him (yet): the lists don't show them (BUILDER). */ hides: string[] }>()(() => ({ lines: null, whole: false, fresh: '', hides: [] }));
+const NONE: string[] = [];
+/** What the lists of his small Kleegr leave out. */ export const useHides = (): string[] => useSmall((s) => (s.lines && !s.whole ? s.hides : NONE));
 const set = useSmall.setState, get = useSmall.getState, bare = (p: string) => p.split(/[?#]/)[0].replace(/\/$/, '') || '/', again = () => { if (typeof document !== 'undefined') document.documentElement?.classList?.toggle('kl-small', isSmall()); place(); if (typeof dispatchEvent === 'function') dispatchEvent(new Event('resize')); };
 export const isSmall = (): boolean => !!get().lines && !get().whole;
 /** What everybody needs, before anything is built for him. */
@@ -17,8 +19,10 @@ export const small = {
   only(paths: string[]): void { set({ lines: [...new Set(paths)], whole: false, fresh: '' }); again(); },
   add(path: string): void { const l = get().lines; if (!l || l.some((x) => bare(x) === bare(path))) return; set({ lines: [...l, path], fresh: path }); setTimeout(() => { if (get().fresh === path) set({ fresh: '' }); }, 2600); },
   out(path: string): void { const l = get().lines; if (l) set({ lines: l.filter((x) => bare(x) !== bare(path)) }); },
+  hides(ids: string[]): void { set({ hides: ids }); },
+  shows(id?: string): void { if (id && get().hides.includes(id)) set({ hides: get().hides.filter((x) => x !== id) }); },
   whole(on: boolean): void { if (!get().lines || get().whole === on) return; set({ whole: on }); again(); },
-  gone(): void { if (!get().lines && !get().whole) return; set({ lines: null, whole: false, fresh: '' }); again(); },
+  gone(): void { if (!get().lines && !get().whole) return; set({ lines: null, whole: false, fresh: '', hides: [] }); again(); },
 };
 /** His business is known (visit.ts): another way of opening his Kleegr doesn't bring the big menu back. */ export const stays = { is: () => false };
 useStore.subscribe((s, o) => { if (s.visitor !== o.visitor && !stays.is()) small.gone(); });

@@ -6,6 +6,7 @@
  */
 import type { Act, Ctx, Stop } from '@/director/types';
 import { useWa } from '@/modules/whatsapp/app/state';
+import { SYS } from '@/frame/parts';
 import { useCall } from '@/people/call';
 import { useStore } from '@/store/useStore';
 import { near as mark, useNear } from '@/canvas/near';
@@ -52,7 +53,7 @@ const board: Moment = { id: 'board', line: 'Every job on one board', page: '/opp
   async goes(c) { const k = guest(c), cols = () => all(`${MAIN} [data-tour="opportunities.stageColumn"]`), card = carded(k); await stands(c, () => id(card)); await close(c, cols().slice(0, 2), { high: 0.5 }); const e = id(card); if (e) glow(e); await c.wait(1500);
     for (const n of moves(k)) { moved(k, n); await c.wait(90); const f = id(card), l = cols(), at = l.findIndex((x) => f && x.contains(f)); if (f) { near(f); rise(f, 0, 18); glow(f); if (at > 1) glide.to([l[at - 1], l[at]], { high: 0.5 }); } await c.wait(2100); } } };
 const team: Moment = { id: 'team', line: 'Everybody knows where to go', page: '/field-services/schedule', whole: 1500, up: () => all(`${MAIN} [data-tour="field.visit"]`).length > 0,
-  async goes(c) { const l = all(`${MAIN} [data-tour="field.visit"]`), mine = l.map((e) => ({ e, v: S().visits.find((v) => v.id === e.dataset.id) })).filter((x) => x.v?.status === 'pending'), top = one(`${MAIN} [data-tour="field.visit"]`)?.closest('[data-tour="field.board"]') ?? l[0]?.parentElement?.parentElement?.parentElement; await close(c, [top ?? l[0]], { most: 1.8, high: 0.6, wide: 0.72 });
+  async goes(c) { const l = all(`${MAIN} [data-tour="field.visit"]`), mine = l.map((e) => ({ e, v: S().visits.find((v) => v.id === e.dataset.id) })).filter((x) => x.v?.status === 'pending'), top = one(`${MAIN} [data-tour="field.visit"]`)?.closest('[data-tour="field.board"]') ?? l[0]?.parentElement?.parentElement?.parentElement; await close(c, [top ?? l[0]], { most: 1.8, high: SYS.wide ? 0.42 : 0.6, wide: 0.72 });
     for (const x of mine.slice(0, 2)) { quietly(() => S().setVisitStatus(x.v!.id, 'onway')); await c.wait(90); const e = id(x.v!.id); if (e) glow(e); await c.wait(1300); } } };
 
 // ── by itself ──
