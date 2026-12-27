@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
 import { SmallFoot, SmallMenu } from './SmallMenu';
+import { Turn } from '@/agents/home/Turn';
 import { atHome } from '@/modules/mine';
 import { isSmall, useSmall } from '@/agents/small';
 import { TopBar } from './TopBar';
@@ -69,6 +70,7 @@ export function AppShell() {
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
     <Home.Provider value={sys ? layer : null}><div data-stage>{/* the glass it stands on: canvas/camera.ts brings a part of it closer */}<div ref={frame} data-shell data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
+      <Safe small name="his own"><Turn /></Safe>
       {!full && <Safe name="menu">{small ? !foot && <SmallMenu /> : his ? <HisMenu /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />

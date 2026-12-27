@@ -24,6 +24,7 @@ import { themeStyle } from './themes';
 import { Summary } from './Summary';
 import { More, Switcher } from './Boards';
 import { useDays } from './days';
+import { Home } from '@/agents/home/Home';
 import { useSmall } from '@/agents/small';
 import { DaysPick, comparedWith, type Compare } from './DaysPick';
 
@@ -39,7 +40,13 @@ initialDashboards().forEach((d) => d.widgets.forEach((w) => tell(d, w)));
 
 type Window = 'summary' | 'note' | 'send' | null;
 
+/** His small Kleegr has a first page of its own, another one for every business (agents/home). The usual one is there in all of Kleegr, when he had a card put on it, and for the boss's numbers: that's a piece of its own, and gone from it his own stands there again. */
 export function Dashboard() {
+  const few = useSmall((x) => !!x.lines && !x.whole), on = useStore((s) => s.dashboardOn), l = useStore((s) => s.dashboards), made = useStore((s) => s.made), open = useStore((s) => s.openDashboard), d = l.find((x) => x.id === on) ?? l[0], boss = d.id === 'dash_boss', own = useSmall((x) => x.own), his = few && own && !!d.isDefault && !made.some((m) => m.place === placeOfDashboard(d)) && !d.widgets.some((w) => w.metric?.startsWith('own:'));
+  useEffect(() => { if (!boss || !few) return; return () => { const s = useStore.getState(), usual = s.dashboards.find((x) => x.isDefault); if (s.dashboardOn === 'dash_boss' && usual) open(usual.id); }; }, [boss, few, open]);
+  usePagePath('Dashboard'); return his ? <Home /> : <Board />;
+}
+function Board() {
   const everything = useDashboardData();
   const pushToast = useStore((s) => s.pushToast);
   const { dashboards, dashboardOn: activeId, openDashboard: setActiveId, changeDashboard, addDashboard: put, removeDashboard, parts, made, takeOut, putBack, orderParts, changeMade } = useStore();
@@ -51,7 +58,6 @@ export function Dashboard() {
   const [notes, setNotes] = useState<Record<string, string>>({});
 
   const active = dashboards.find((d) => d.id === activeId) ?? dashboards[0];
-  usePagePath('Dashboard');
 
   // the quick filters that stand on this dashboard: they count for every card on it
   const data = useMemo(() => quick(everything, Object.fromEntries((active.filters ?? []).map((k) => [k, chosen[k]]))), [everything, active.filters, chosen]);

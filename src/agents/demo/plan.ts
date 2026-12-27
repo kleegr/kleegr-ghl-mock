@@ -9,6 +9,7 @@
  *   he tells one more         it comes next. What he saw already never comes twice, and a story that's more than half told gets its end first
  * The visit takes the first scene he hasn't seen from the newest plan (visit.ts), so a new plan changes only what hasn't begun. A scene that doesn't stand is left out, and nobody says a word about it.
  */
+import { TURN } from '../home/moment';
 import type { Case } from './show';
 import { demoOf } from './show';
 import type { Demo, Hands, Notes, Piece, Plan, PlanScene } from '../index';
@@ -72,7 +73,7 @@ function own(n: Notes): Shot {
   const line = owed.map((v) => v.lineItems?.[0]?.name ?? '').find((w) => w && w.length < 22), next = at?.title && at.title.length < 24 ? at.title : '';
   /* what stands there by its own name, and only when there's too little of it, how many */ const facts = [next ? `next comes \u201c${next}\u201d` : '', top ? `\u201c${top}\u201d is on top` : '', line ? `\u201c${line}\u201d isn\u2019t paid yet` : ''].filter((f) => f && f.length < 40); if (facts.length < 2 && c) facts.push(`next comes ${c.firstName || c.lastName}`); if (facts.length < 2) facts.push(open > 1 ? `${num(open)} ${x.many} open` : `your ${x.many}, your people, your money`);
   const says = facts.flatMap((f) => (him ? [`${him}, yours is ready. ${cap(f)}.`, `Look, ${him}, here\u2019s yours. ${cap(f)}.`, `${him}, I\u2019m done with yours. ${cap(f)}.`, `Ready, ${him}: ${f}.`] : firm ? [`${firm} is ready. ${cap(f)}.`, `Here it is, ${firm}. ${cap(f)}.`, `${firm}: ${f}.`] : [`Yours is ready. ${cap(f)}.`, `Look, here\u2019s yours: ${f}.`, `I\u2019m done with yours. ${cap(f)}.`, `Ready. This one is you: ${f}.`])).filter((w) => w.length <= 54);
-  return { id: 'own.page', page: '/', what: 'his own company stands there, with his name and his numbers', say: vary('own.page', says[0] ?? 'Yours is ready. Look.', undefined, says.slice(1)), why: 'his own', need: '', secs: 4, asked: true, async do(h) { calm(); if (!h.again) small.only(['/']); await h.go('/'); await numbers(h); await h.wait(1600); return 'His own company stands there.'; } };
+  return { id: 'own.page', page: '/', what: 'his own company stands there, with his name and his numbers', say: vary('own.page', says[0] ?? 'Yours is ready. Look.', undefined, says.slice(1)), why: 'his own', need: '', secs: 4, asked: true, async do(h) { calm(); if (!h.again) { small.only(['/']); await h.go('/'); /* from Kleegr to his own: his color, his mark, his name (home/Turn.tsx) */ await h.wait(TURN); } else await h.go('/'); await numbers(h); await h.wait(1600); return 'His own company stands there.'; } };
 }
 /** One customer of his, from the first word to the money: which three steps, and in which order, is his trade's. */
 const WAY: Record<string, string> = { builds: 'board paid in', visits: 'day in paid', fixes: 'person rule in', stores: 'whole in rule', wholesale: 'in board paid', factory: 'board in paid', online: 'in paid whole', food: 'day paid in', buildings: 'in rule whole', hours: 'day in person', files: 'in board rule', sends: 'day board in', school: 'person paid in', giving: 'person in whole', events: 'day paid in', rides: 'in day paid', rents: 'day in paid', deals: 'in person day', care: 'day in rule', office: 'board in paid' };
