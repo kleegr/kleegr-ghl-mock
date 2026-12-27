@@ -39,7 +39,7 @@ export function System({ s }: { /** The one he looks at. */ s?: Stands }) {
 }
 /** The way a person goes to a page: the hand to its line in the menu, a press, and it opens. */
 stay.walks = async (path) => {
-  const s = shell(); if (!s || typeof s.animate !== 'function') return; const at = findPlace(bare(path), new URLSearchParams(path.split('?')[1]).get('tab')), rows = [...s.querySelectorAll<HTMLElement>('aside button')].filter(big);
+  const s = shell(); if (!s || typeof s.animate !== 'function') return; const at = findPlace(bare(path), new URLSearchParams(path.split('?')[1]).get('tab')), rows = [...s.querySelectorAll<HTMLElement>('aside button, [data-app-bar] button')].filter(big);
   const row = [at?.page?.label, at?.group.label].flatMap((l) => (l ? rows.find((b) => (b.innerText ?? '').trim().split('\n')[0] === l) ?? [] : []))[0]; if (row) await Promise.race([Hand.tap(row), new Promise((r) => setTimeout(r, 900))]);
 };
 stay.turns = () => { const m = shell()?.querySelector<HTMLElement>('main'); if (!m || typeof m.animate !== 'function' || !document.documentElement.classList.contains('kl-sys')) return; m.animate([{ opacity: 0.1, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: pace.ms(420), easing: 'cubic-bezier(.2,.7,.2,1)' }); };

@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
+import { Bar, useBar } from './Bar';
 import { HomeBar, HomeFoot } from '@/modules/mine/Mine';
 import { useStore } from '@/store/useStore';
 import { useShell } from './useShell';
@@ -40,7 +41,7 @@ export function AppShell() {
   const full = useShell((s) => s.full), own = useShell((s) => s.own && !s.tiny);
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
   const { pathname } = useLocation(), go = useNavigate(); nav.go = go; nav.path = () => pathname; // also when the empty middle is gone and all of Kleegr stands there
-  const changing = useShell((s) => s.changing);
+  const changing = useShell((s) => s.changing), inApp = useBar(), bar = !full && !own ? inApp : null;
   const canvas = useCanvas((s) => s.on), sys = useSystem(), waits = useCanvas((s) => s.on && !s.whole) && !sys, [layer, setLayer] = useState<HTMLDivElement | null>(null), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname);
 
   // How wide is the page really? The assistant's card can stand beside it, so the
@@ -68,7 +69,8 @@ export function AppShell() {
         {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
         <Safe small name="after a voice note"><AfterBar /></Safe>
-        <main className={cx('min-h-0 flex-1 overflow-y-auto rounded-tl-xl border-l border-t border-line bg-surface', !his && !full && 'ml-1')}>{/* the white sheet starts four points after the menu */}
+        {bar && <Safe small name="productivity"><Bar group={bar.group} page={bar.page} /></Safe>}
+        <main className={cx('min-h-0 flex-1 overflow-y-auto border-l border-t border-line bg-surface', !bar && 'rounded-tl-xl', !his && !full && 'ml-1')}>{/* the white sheet starts four points after the menu */}
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Quiet path={pathname} />
           {!waits && (sys ? layer && <Outlet /> : ownPage ?? <Outlet />)}

@@ -34,7 +34,7 @@ export function SearchWindow() {
   const hits = useMemo<Hit[]>(() => {
     const person = (c: (typeof contacts)[number]): Hit => ({ key: c.id, kind: 'Contact', label: fullName(c), sub: c.email || c.phone, path: '/contacts', focus: ['contact', c.id] });
     const deal = (o: (typeof opportunities)[number]): Hit => ({ key: o.id, kind: 'Opportunity', label: o.name, sub: pipelines.find((p) => p.id === o.pipelineId)?.name ?? '', path: '/opportunities', focus: ['opportunity', o.id] });
-    const pages = visibleGroups().flatMap((g) => (g.path ? [{ label: g.label, path: g.path }] : visiblePages(g)).map((p): Hit => ({ key: `${g.id}${p.path}`, kind: 'Page', label: p.label, sub: g.label, path: p.path })));
+    const pages = visibleGroups().flatMap((g) => (g.path ? [{ label: g.label, path: g.path }] : visiblePages(g).filter((p) => !p.alias)).map((p): Hit => ({ key: `${g.id}${p.path}`, kind: 'Page', label: p.label, sub: g.label, path: p.path })));
     if (part === 'products') return pages.filter((h) => `${h.label} ${h.sub}`.toLowerCase().includes(q)).slice(0, 60);
     if (part === 'explore') return [['Launchpad', 'Your setup guide', '/launchpad'], ['Ask AI', 'Ask about your customers, jobs and money', '/ask-ai'], ['Workflow Maps', 'Everything that runs by itself, on one map', '/automations?tab=maps'], ['Managed Agents', 'Office jobs that get done by themselves', '/ai/managed'], ['Integrations', 'What else is connected', '/settings/integrations']].filter((x) => x.join(' ').toLowerCase().includes(q)).map(([label, sub, path]): Hit => ({ key: path, kind: 'Page', label, sub, path }));
     if (!q) {

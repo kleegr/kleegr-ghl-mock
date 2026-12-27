@@ -5,7 +5,7 @@ import { REAL } from '@/data/real';
 import type { Notification } from '@/types';
 import { useStore } from '@/store/useStore';
 import { cx, initials, relativeTime } from '@/utils';
-import { findPlace, type NavPage } from './nav';
+import { findPlace, isInBar, type NavPage } from './nav';
 import { SearchWindow } from './SearchWindow';
 import { useGo } from './useGo';
 import { useMenu } from './useMenu';
@@ -61,12 +61,12 @@ function Step({ label, last, items }: { label: string; last?: boolean; items: { 
 
 /** CRM > Contacts > Smart Lists. It says where you are and is the way to the places beside it. */
 function Path() {
-  const { pathname, search } = useLocation(), part = new URLSearchParams(search).get('part');
+  const { pathname, search } = useLocation(), part = new URLSearchParams(search).get('part'), app = isInBar(search);
   const page = useShell((s) => s.page), tiny = useShell((s) => s.tiny);
   const { groups, settings } = useMenu();
   const go = useGo();
   const all = [...groups, settings];
-  const place = findPlace(pathname, page?.active ?? null, all, part) ?? findPlace(pathname, page?.active ?? null, undefined, part);
+  const place = findPlace(pathname, page?.active ?? null, all, part, app) ?? findPlace(pathname, page?.active ?? null, undefined, part, app);
   const group = place && all.find((g) => g.id === place.group.id);
   const mine = place?.page && (group?.pages.find((p) => p.path === place.page?.path) ?? place.page);
   const child = place?.child && (mine?.children?.find((c) => c.path === place.child?.path) ?? place.child);
