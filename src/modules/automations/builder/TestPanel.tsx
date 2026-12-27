@@ -16,13 +16,16 @@ import { answerTo } from '../weekPlan';
 
 /** Who fits best for a try: somebody with an open bill for the one about bills, somebody who's on the calendar for a reminder. */
 function useFitting(w: Workflow): { c: Contact; why: string }[] {
-  const contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), appointments = useStore((s) => s.appointments), opportunities = useStore((s) => s.opportunities), estimates = useStore((s) => s.estimates), jobs = useStore((s) => s.jobs), kind = w.triggers?.[0]?.kind ?? '';
-  return useMemo(() => contacts.filter((c) => !c.dnd).map((c) => {
-    const bill = kind.startsWith('invoice') && invoices.find((v) => v.contactId === c.id && (v.status === 'overdue' || v.status === 'sent')), come = kind.startsWith('appointment') && appointments.find((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), deal = kind.startsWith('deal') && opportunities.find((o) => o.contactId === c.id && o.status === 'open'), job = kind === 'job.status' && jobs.find((j) => j.contactId === c.id), price = kind.startsWith('estimate') && estimates.find((x) => x.contactId === c.id && x.total > 0);
+  const contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), appointments = useStore((s) => s.appointments), opportunities = useStore((s) => s.opportunities), estimates = useStore((s) => s.estimates), jobs = useStore((s) => s.jobs), pipelines = useStore((s) => s.pipelines), lists = useStore((s) => s.lists), start = w.triggers?.[0], kind = start?.kind ?? '', only = start?.only ?? '';
+  return useMemo(() => { /* a rule about one step of a board, or one date of a list, is tried with somebody who stands right there: a sub with his bill, not the customer of a kitchen */
+    const steps = new Set(only && kind === 'deal.stage' ? pipelines.flatMap((p) => p.stages.filter((x) => x.name === only).map((x) => x.id)) : []), field = kind === 'list.date' && only ? lists.flatMap((l) => l.fields.filter((f) => f.type === 'date' && f.name === only).map(() => l))[0] : undefined, who = field?.fields.find((f) => f.type === 'customer')?.id, inList = new Set(who ? field!.rows.map((r) => String(r.values[who] ?? '')) : []), right = (c: Contact) => (steps.size > 0 && opportunities.some((o) => o.contactId === c.id && steps.has(o.stageId))) || inList.has(c.id);
+    return contacts.filter((c) => !c.dnd).map((c) => {
+    const bill = kind.startsWith('invoice') && invoices.find((v) => v.contactId === c.id && (v.status === 'overdue' || v.status === 'sent')), come = kind.startsWith('appointment') && appointments.find((a) => a.contactId === c.id && a.status === 'confirmed' && +new Date(a.startTime) > Date.now()), deal = kind.startsWith('deal') && (opportunities.find((o) => o.contactId === c.id && steps.has(o.stageId)) ?? opportunities.find((o) => o.contactId === c.id && o.status === 'open')), job = kind === 'job.status' && jobs.find((j) => j.contactId === c.id), price = kind.startsWith('estimate') && estimates.find((x) => x.contactId === c.id && x.total > 0);
     return { c, why: bill ? `Owes $${bill.total.toLocaleString('en-US')}` : come ? `Comes ${spoken(come.startTime)}` : deal ? deal.name.split(', ').slice(1).join(', ') : job ? job.title : price ? `Estimate over $${price.total.toLocaleString('en-US')}` : '' };
-  }).sort((a, b) => Number(!!b.why) - Number(!!a.why)), [contacts, invoices, appointments, opportunities, estimates, jobs, kind]);
+    }).sort((a, b) => Number(right(b.c)) - Number(right(a.c)) || Number(!!b.why) - Number(!!a.why)); }, [contacts, invoices, appointments, opportunities, estimates, jobs, kind, only, pipelines, lists]);
 }
 
+/** What this rule writes to people. */ const wentOutWords = (w: Workflow): string => allSteps(w.steps).map((x) => `${x.label ?? ''} ${x.text ?? ''}`).join(' ');
 /** What he could write so that it starts, and when it goes two ways after that: one for each. */
 function first(w: Workflow): string[] {
   const usual = useStore.getState().sampleFor(w), fork = allSteps(w.steps).find((x) => x.kind === 'if' && x.test?.of === 'says')?.test?.value ?? '';
@@ -50,7 +53,7 @@ function chances(w: Workflow, run: Run | undefined, c: Contact): { label: string
   const bill = next?.of === 'paid' && (s.invoices.find((v) => v.id === run?.ref?.id && v.status !== 'paid') ?? s.invoices.find((v) => v.contactId === c.id && (v.status === 'sent' || v.status === 'overdue'))); if (bill) return [{ label: `${name} pays $${bill.total.toLocaleString('en-US')}`, run: () => void does(() => { s.payInvoice(bill.id); }) }];
   // what the wait or the next branches look at: one press makes it so
   const l = ahead ? chainOf(ahead).flatMap((x) => [x.test, ...(x.tests ?? [])]).filter((x): x is Cond => !!x && !x.not).flatMap((t) => { const f = happen(t, c); return f ? [{ label: f[0], run: () => void does(f[1]) }] : []; }) : [], goal = run?.left.find((x) => x.kind === 'goal'), g = goal && happen(GOAL[goal.what ?? ''] ? { of: GOAL[goal.what!]!, value: goal.only } : { of: 'half' }, c), all = [...l, ...(g ? [{ label: g[0], run: () => void does(g[1]) }] : [])];
-  return [...(run?.waitsForReply || (next && ['answered', 'says'].includes(next.of)) ? [say(answerTo(w.triggers?.[0]?.kind, 0))] : []), ...all.filter((x, i) => all.findIndex((y) => y.label === x.label) === i)].slice(0, 4);
+  return [...(run?.waitsForReply || (next && ['answered', 'says'].includes(next.of)) ? [say(answerTo(w.triggers?.[0]?.kind, 0, wentOutWords(w)))] : []), ...all.filter((x, i) => all.findIndex((y) => y.label === x.label) === i)].slice(0, 4);
 }
 
 export function TestPanel({ workflow, onClose }: { workflow: Workflow; onClose: () => void }) {
