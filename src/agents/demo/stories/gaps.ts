@@ -44,6 +44,14 @@ export const GAPS: Story[] = [
       { who: 'site', say: x.alone ? 'You drive once. And the door is open.' : `${x.m('drive')} once. And the door is open.`, card: { tag: 'Today, 2:30 PM', title: x.now.short, line: x.now.where || x.now.full, press: 'I\u2019m there', did: 'You\u2019re there' }, did: 'Nobody drove for nothing.' },
     ]) },
 
+  { id: 'parts', name: 'The part isn\u2019t on the truck', need: 'visit.bring', hears: /(?:driv\w+|drove|come|go|went|send\w*|run\w*).{0,24}\b(?:twice|two times|a second time)\b|\bparts?\b.{0,24}(?:not (?:there|here|on)|missing|isn'?t (?:there|here|on)|don'?t have|wrong)|(?:wrong|missing) parts?\b|second (?:trip|visit)|forg[eo]t.{0,24}\b(?:tools?|parts?|material)/i,
+    acts: (x) => told(x, 'One drive, not two', x.now, [
+      { who: 'customer', say: `${x.now.first} sends a picture of it with the question.`, types: 'Here is a picture, so you know which one it is', did: 'The picture is with the job.' },
+      { who: 'office', say: x.few ? 'You see which part it needs, before anybody drives.' : `${x.o('see')} which part it needs, before you drive.`, card: { tag: x.now.short, title: 'Which part does it need?', rows: [['From the picture', 'The 24 volt one'], ['On the shelf', '3']], good: 1, press: 'Put it on the truck list', did: 'On the list' }, did: 'It\u2019s on the list.' },
+      { who: 'site', say: `The evening before, ${x.M.name === 'You' ? 'you load' : `${x.M.name} loads`} it.`, card: { tag: 'Tomorrow, 8 AM', title: x.now.short, rows: [['Bring', 'The part, 24 volt'], ['And', 'The big wrench']], press: 'It\u2019s on the truck', did: 'Loaded' }, did: 'It\u2019s on the truck.' },
+      { who: 'boss', say: 'One drive, not two. And you see it.', card: { tag: 'This week', title: '38 visits, 38 drives', rows: [['Went twice', '0']], good: 0, press: 'Good', did: 'You saw it' }, did: 'Nobody drove twice.' },
+    ]) },
+
   { id: 'service', name: 'The yearly visit nobody books', need: 'visit.again', hears: /(?:yearly|annual|seasonal|every (?:year|six months)).{0,24}|(?:come|go|call) back (?:in|after|every|for) |maintenance (?:contract|plan)s?|tune ?ups?/i,
     before: () => [rule('A year later it asks by itself.', { name: 'A year later', when: 'a year after the job', steps: ['text: Hi {first}, it\u2019s a year since we were there. Should we come and look at it?', 'wait for an answer, up to 5 days', 'if he didn\'t answer: make a task: Call {first}'] })],
     acts: (x) => told(x, 'A year later', x.his, [

@@ -10,6 +10,14 @@ import { allSaid, change, contact, dayIn, firmOf, fullOf, hears, listOf, low, nu
 interface Wish { ask: string; what: string; price: number; costs: number }
 /** What somebody asks for in the middle, by what's being built. */
 const WISHES: [RegExp, Wish][] = [
+  [/bath/, { ask: 'Can we still do a glass door for the shower?', what: 'Glass door for the shower', price: 1450, costs: 900 }],
+  [/roof/, { ask: 'Can you do the gutters too, when you\u2019re up there?', what: 'New gutters in the front', price: 1850, costs: 1100 }],
+  [/paint/, { ask: 'Can you paint the hallway too?', what: 'Hallway, two coats', price: 950, costs: 480 }],
+  [/floor|tile/, { ask: 'Can you do the stairs too?', what: 'The stairs, 14 steps', price: 1680, costs: 1050 }],
+  [/basement/, { ask: 'Can we still get a closet under the stairs?', what: 'Closet under the stairs', price: 1950, costs: 1200 }],
+  [/electric/, { ask: 'Can you put in four more lights in the kitchen?', what: 'Four more lights in the kitchen', price: 680, costs: 390 }],
+  [/plumb|heat|boiler|hvac|air ?con/, { ask: 'Can you put in a sink in the laundry too?', what: 'Sink in the laundry room', price: 1250, costs: 760 }],
+  [/window|glass/, { ask: 'Can you do the small one in the hall too?', what: 'One more window, in the hall', price: 890, costs: 560 }],
   [/kitchen/, { ask: 'Can we still get a second sink in the kitchen?', what: 'Second sink in the kitchen', price: 3850, costs: 2600 }],
   [/\bhouses?\b|\bhomes?\b|extension/, { ask: 'Can we make the kitchen window bigger?', what: 'Bigger kitchen window', price: 4200, costs: 3100 }],
   [/stores?\b|shop/, { ask: 'Can we still get one more door in the back?', what: 'One more door in the back', price: 5400, costs: 3900 }],
@@ -23,7 +31,7 @@ const KINDS: [RegExp, RegExp][] = [[/kitchen/, /kitchen/i], [/\bhouses?\b|\bhome
 export function extra(n: Notes): Case {
   const said = allSaid(n), l = listOf('Projects'), want = KINDS.find(([w]) => w.test(said))?.[1], runs = l?.rows.filter((r) => /On time|Behind/.test(cell(l, r, 'Stands at')) && contact(cell(l, r, 'Customer'))) ?? [];
   const row = l && ((want && runs.find((r) => want.test(`${cell(l, r, 'Job')} ${cell(l, r, 'What it is')}`))) || runs.find((r) => /Stores/.test(cell(l, r, 'What it is'))) || runs[0]), who = row ? contact(cell(l!, row, 'Customer')) : S().contacts.find((c) => !c.dnd && !!c.phone && !!c.firstName);
-  const job = row ? cell(l!, row, 'Job') : `${who?.lastName ?? 'His'} job`, w = WISHES.find(([k]) => k.test(`${job} ${row ? cell(l!, row, 'What it is') : said}`.toLowerCase()))![1], runsIt = row ? cell(l!, row, 'On the site') : '';
+  const job = row ? cell(l!, row, 'Job') : `${who?.lastName ?? 'His'} ${/bath/i.test(said) ? 'bathroom' : /kitchen/i.test(said) ? 'kitchen' : /roof/i.test(said) ? 'roof' : /basement/i.test(said) ? 'basement' : 'job'}`, w = WISHES.find(([k]) => k.test(`${job} ${row ? cell(l!, row, 'What it is') : said}`.toLowerCase()))![1], runsIt = row ? cell(l!, row, 'On the site') : '';
   const office = one(n, /secretar|office|phone|recept|assistant|girl|lady/i, /office|secretar|phone/i, 'the office'), site = one(n, /foreman|super|site|worker|crew|project manager/i, /runs the site|site|crew/i, 'on the site', (u) => !runsIt || u.name.startsWith(runsIt)), c = who?.firstName ?? 'Your customer', p = usd(w.price);
   /* a man alone, or a few: there's no office, Kleegr writes it down by itself. Alone he's on the job himself too */ const many = n.size.people ?? 40, alone = many <= 2, few = many <= 6 && !n.people.some((x) => /secretar|office|phone|recept|assistant/i.test(x.role)), out = alone ? 'boss' : 'site', me = alone ? 'You' : site.name;
   const all: Who[] = [
