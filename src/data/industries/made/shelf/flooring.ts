@@ -108,5 +108,5 @@ FIRM: Clothing store | A new floor without closing
 NEWS: When you're away | Hi {first}, going away for a week? That's the week to sand a floor. You come home and it's dry. Two weeks are still open.
 NEWS: One year later | Hi {first}, your floor is a year old. One more coat now is $480, and you don't need sanding for ten years.
 CAREFUL: Kleegr doesn't see the floor and doesn't know what's under a carpet. It keeps the color, the day, and who was told not to walk on it yet.
-HEARS: flooring, wood floors, wood flooring, hardwood, hardwood floors, floor sanding, sand floors, floor refinishing, refinish floors, install floors, put in floors, new floors, vinyl floors, vinyl flooring, laminate, laminate floors, parquet, flooring company, flooring store | floors, floor, floor guy
+HEARS: flooring, epoxy, epoxy floors, epoxy flooring, wood floors, wood flooring, hardwood, hardwood floors, floor sanding, sand floors, floor refinishing, refinish floors, install floors, put in floors, new floors, vinyl floors, vinyl flooring, laminate, laminate floors, parquet, flooring company, flooring store | floors, floor, floor guy
 `;

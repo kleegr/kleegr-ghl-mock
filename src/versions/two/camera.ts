@@ -37,9 +37,11 @@ function builds(t: number, stop: string): { all: Box | null; now: Box | null; n:
   let n = last ? (t - last.t > 900 ? last.n + 1 : last.n) : 1; document.querySelectorAll('[data-bwin]').forEach((e) => { if (!known.has(e)) { known.add(e); built.push({ e, t, n }); } }); built = built.filter((b) => b.e.isConnected); if (!built.length) return null; n = built[built.length - 1].n;
   return { all: union(built.filter((b) => t - b.t > 160).map((b) => of(b.e))), now: union(built.filter((b) => b.n === n && t - b.t > 160).map((b) => of(b.e))), n };
 }
+/** An open window is often marked over the whole page, with the window itself in it: that one is meant. */
+function pane(d: Element): Element { const D = of(d), l = [...d.children].map((e) => ({ e, r: of(e) })).filter((x) => x.r.w > 60 && x.r.h > 40 && x.r.w * x.r.h < D.w * D.h * 0.9).sort((a, b) => b.r.w * b.r.h - a.r.w * a.r.h); return l[0]?.e ?? d; }
 /** What belongs together around the marked thing: the open window it's in, its card, its row. */
 function piece(e: Element, W: number, H: number): Element {
-  const d = e.closest('[role=dialog]'); if (d && d.closest('[data-shell]')) return d; const c = around(e), r = of(c); return r.w < W * z * 0.84 && r.h < H * z * 0.45 ? c : e;
+  const d = e.closest('[role=dialog]'); if (d && d.closest('[data-shell]')) return pane(d); const c = around(e), r = of(c); return r.w < W * z * 0.84 && r.h < H * z * 0.45 ? c : e;
 }
 function look(): void {
   const h = root().classList, t = performance.now(); if (SYS.wide || foot0.on || h.contains('kl-in') || h.contains('kl-real')) { if (!gone) gone = t; veil('off'); focus = null; if (t - gone > 420) { home(); cam = ''; began = 0; } return; } /* it goes where it stands, and is back at its place before one sees it again */ gone = 0;
@@ -48,7 +50,7 @@ function look(): void {
   const act = d.state === 'plays' && !!d.act, /* he asked for something: the page he wanted to see is never covered, it only steps back a little around what's pointed at */ shows = act || stage.on, mark = !s.hand && s.e?.isConnected && document.querySelector('.sy-light[data-on]') ? s.e : null; if (!shows) began = 0; else if (!began) began = t;
   if (d.state === 'asks') { veil('plain'); focus = null; off = 0; return; } // the question is the one thing now
   if (mark && s.n !== seen) { seen = s.n; focus = piece(mark, W, H); } else if (focus && (!focus.isConnected || of(focus).w < 4)) focus = null;
-  if (shows && !(focus && focus.closest('[role=dialog]'))) { const w = [...document.querySelectorAll('[data-shell] [role=dialog]')].filter((e) => of(e).w > 60).pop(); if (w) focus = w; }
+  if (shows && !focus?.closest('[role=dialog]')) { const w = [...document.querySelectorAll('[data-shell] [role=dialog]')].filter((e) => of(e).w > 60).pop(); if (w) focus = pane(w); }
   if (shows) rest = undefined;
   if (!shows && !mark) { // his turn. What the show left behind steps back a little, so what the light says is the one thing; a page he asked for stands there as it is
     const on = document.querySelector('[data-shell] main')?.firstElementChild ?? null; if (!off) { off = t; if (rest === undefined) rest = on; } if (t - off > BACK) { veil(rest && rest === on ? 'soft' : 'off'); focus = null; if (t - at > STAYS) { home(); cam = ''; } } return;
@@ -58,12 +60,12 @@ function look(): void {
   const b = focus ? of(focus) : up?.all && up.now ? (up.all.w < B.w * 0.62 && up.all.h < B.h * 0.4 ? up.all : up.now) : null, clear = focus ? b : up?.all ?? null;
   if (!b) { // nothing on it is meant yet: the page stands behind the veil, without its menu, and the words on top say what it is
     const how = SKETCH[root().getAttribute('data-bw') ?? ''], sk = shows && how ? union([...document.querySelectorAll(`[data-shell] :is(${how})`)].map(of)) : null, c = sk ? glass(part(sk), 10 * k) : null;
-    veil(!act ? 'off' : c && c.y < foot && c.y + c.h > top ? c : 'plain'); if (t - began > WHOLE && cam !== 'main' && t - at > STAYS) { cam = 'main'; if (M) go(near, M.x + M.w / 2, top); } return;
+    veil(!act ? 'off' : c && c.y < foot && c.y + c.h > top ? c : 'soft'); if (t - began > WHOLE && cam !== 'main' && t - at > STAYS) { cam = 'main'; if (M) go(near, M.x + M.w / 2, top); } return;
   }
   // a high column or a long list: its upper end is what one reads
-  const f = part(b), menu = M && f.x + f.w / 2 < M.x, win = !!focus?.matches('[role=dialog]'), high = win ? f.h * H : Math.min(f.h * H, see * 0.42), Z = menu ? 1 : Math.max(win ? 1 : near, Math.min(SYS.phone ? CLOSE_PHONE : CLOSE, 0.9 / f.w, (see * (win ? 0.94 : 0.72)) / high)), g = glass(f), key = focus ? `f${seen} ${Math.round(f.w * 50)} ${Math.round(f.h * 50)}` : `b${was}${up?.n}`;
-  const inSight = g.x > -10 && g.x + Math.min(g.w, innerWidth) < innerWidth + 10 && g.y > top - 10 && g.y + Math.min(g.h, see * 0.42) < foot + 10;
-  if ((key !== cam || !inSight /* its list still slid */) && t - at > (!cam ? 0 : inSight ? STAYS : 750)) { const well = cam && cam !== 'main' && inSight && Z < z * 1.15 && Z > z * 0.87; cam = key; if (!well) go(Z, f.x + f.w / 2, f.h * H * Z > see * 0.86 ? top + 26 * k - f.y * H * Z : top + see * 0.48 - (f.y + f.h / 2) * H * Z); }
+  const f = part(b), menu = M && f.x + f.w / 2 < M.x, win = !!focus && !!focus.closest('[role=dialog]'), /* a window as high as the page: it goes along with what's marked in it */ tall = win && f.h > 0.62, m = tall ? of(mark && focus!.contains(mark) ? mark : focus!) : null, mp = m && m.h < B.h * 0.5 ? part(m) : null, high = tall ? 1 : win ? f.h * H : Math.min(f.h * H, see * 0.42), Z = menu ? 1 : Math.max(win ? 1 : near, Math.min(SYS.phone ? CLOSE_PHONE : CLOSE, 0.9 / f.w, (see * (win ? 0.94 : 0.72)) / high)), g = glass(f), key = focus ? `f${seen} ${Math.round(f.w * 50)} ${Math.round(f.h * 50)}` : `b${was}${up?.n}`;
+  const e = mp ? glass(mp) : g, inSight = g.x > -10 && g.x + Math.min(g.w, innerWidth) < innerWidth + 10 && (tall && !mp ? true : e.y > top - 10 && e.y + Math.min(e.h, see * 0.42) < foot + 10);
+  if ((key !== cam || !inSight /* its list still slid */) && t - at > (!cam ? 0 : inSight ? STAYS : 750)) { const well = cam && cam !== 'main' && inSight && Z < z * 1.15 && Z > z * 0.87; cam = key; if (!well) go(Z, f.x + f.w / 2, mp ? Math.min(top + 26 * k - f.y * H * Z, top + see * 0.42 - (mp.y + mp.h / 2) * H * Z) : f.h * H * Z > see * 0.86 ? top + 26 * k - f.y * H * Z : top + see * 0.48 - (f.y + f.h / 2) * H * Z); }
   const c = clear ? glass(part(clear), 14 * k) : null; veil(c && c.y < foot && c.y + c.h > top ? c : act ? 'plain' : 'off', !act);
 }
 /** `f`: what Page.tsx knows, asked every time. */
