@@ -1,5 +1,6 @@
 /** What the AI can do in Marketing: posts, emails and texts to many, ads, ready words. */
 import { left } from '@/store/mailing';
+import { seen } from './shown';
 import { lastSaid } from '@/assistant/ask/head';
 import { kindOf } from '@/assistant/kind';
 import { num } from '@/assistant/num';
@@ -62,7 +63,7 @@ export const commands: Command[] = [
     async run(a, c) {
       const s = c.store(), w = `${str(a.kind)} ${str(a.about)}`, kind = /\breels?\b|\bshorts?\b/i.test(w) ? 'reel' as const : /\bstor(?:y|ies)\b/i.test(w) ? 'story' as const : 'post' as const, named = goes(str(a.where) || (kind === 'post' ? '' : 'instagram')), film = kind === 'reel' || /\b(?:video|film|clip)\b/i.test(`${w} ${str(a.picture)}`) || named.some((x) => x === 'youtube' || x === 'tiktok'), to = film ? named.filter((x) => x !== 'google' || named.length === 1) : named;
       const off = to.filter((x) => !joined(s, x)); off.forEach((x) => s.setConnection(`social.${x}`, true)); // he names a page that isn't connected yet: it's connected first, and he hears it
-      const now = !str(a.when) || /now|right away/i.test(str(a.when)), t = now ? Date.now() : +c.when(str(a.when), { minutes: 1, anyway: true }).start, subject = about(str(a.about)) || mainThing(s), text = str(a.words) || told(subject, s.account.phone) || post(subject, 'warm', s.account, s.products), shows = str(a.picture) || subject, x = { to, kind, picture: film ? filmOf(shows) : shows, video: film || undefined };
+      const now = !str(a.when) || /now|right away/i.test(str(a.when)), t = now ? Date.now() : +c.when(str(a.when), { minutes: 1, anyway: true }).start, subject = about(str(a.about)) || mainThing(s), text = str(a.words) || seen(/\b(?:photo|picture|video|image)s? (?:of|from)\b/i.test(str(a.about)) ? str(a.about) : subject, s) || told(subject, s.account.phone) || post(subject, 'warm', s.account, s.products), shows = str(a.picture) || subject, x = { to, kind, picture: film ? filmOf(shows) : shows, video: film || undefined };
       // in front of him, in the open window: words, picture, and the button
       const had = new Set(s.posts.map((p) => p.id)), made = () => c.store().posts.find((p) => !had.has(p.id)); let p: SocialPost | undefined;
       usePost.setState({ at: { to, kind, at: new Date(now ? at(workday(1), 660) : t).toISOString() }, feed: null });
