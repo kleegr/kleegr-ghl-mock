@@ -6,7 +6,8 @@ import { framed } from '@/frame/parts';
 import { offerOf, pageOf, pointed } from './about';
 import { howOf, pageFor } from './soon';
 import { kindLine, kindOf, thinks, SWITCH } from './kind';
-import { learnsSize } from './size';
+import { madeHere, nobodysYet } from '@/store/mine';
+import { count, learnsSize } from './size';
 import { num } from './num';
 import { canAsk, Hands } from './ask/head';
 import { changes, picture } from './back';
@@ -76,6 +77,7 @@ const NOTYET = /\b(no,? wait|wait|hold on|never ?mind|forget it|actually|instead
 const YES = /^(ok(ay)?|yes|yeah|yep|sure|alright|go( ahead| for it)?|please|show me|let'?s (see|go)|do (it|that))\b/i;
 /** Are these nearly the visitor's own words? */
 const same = (a = '', b = '') => { const w = (t: string) => t.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter((x) => x.length > 2), x = w(a), y = new Set(w(b)); return x.length > 3 && x.filter((t) => y.has(t)).length / x.length > 0.7; };
+const PEOPLE = /\b(?:people|guys|men|workers|employees|girls|drivers|nurses|agents|of us|team of|staff|just me|alone|brothers?|partners?)\b/i;
 /** What stays there after it was made, so that his next sentence can change it. */ const MAKES_ = /^(?:automation\.(?:write|make|step|set)|part\.(?:make|change)|report\.make|staff\.may|team\.sees|phone\.\w+|transfer\.add|lead\.to|agent\.\w+|ai\.\w+|form\.\w+|page\.\w+|calendar\.(?:make|hours|limits)|paper\.\w+)$/;
 const FREE = new Set(['shows.need', 'business.fit', 'screen.open', 'screen.point', 'screen.size']);
 /** Sounds as if it had been done, and as if it's about to be. */
@@ -177,7 +179,7 @@ export class Talk {
   /** Straight from his press: opens the line. After a pause it goes on where it was. */
   async start(after = '', trade = '', back = false): Promise<void> {
     if (this.view.call) return; if (this.opening || (this.line.on && this.view.state !== 'rest')) return; this.opening = true; const my = ++this.run, again = this.view.paused && this.memory.turns.length > 1; this.stopTimer('left');
-    if (!again) this.memory = blank(); this.over.clear(); this.set({ state: 'thinking', line: again ? this.view.line : '', heard: '', note: '', paused: false, doing: again ? this.view.doing : '' });
+    if (!again) { this.memory = blank(); nobodysYet(); } this.over.clear(); this.set({ state: 'thinking', line: again ? this.view.line : '', heard: '', note: '', paused: false, doing: again ? this.view.doing : '' });
     if (trade) { this.memory = blank(); this.over.clear(); this.memory.turns.push({ who: 'he', text: `${trade} (pressed on the screen)` }); const f = await this.work.run('business.fit', { does: trade }, new AbortController().signal); if (f.ok) { this.memory.does = Biz.does; this.memory.turns.push({ who: 'screen', text: `done: ${f.did}` }); } this.set({ heard: trade }); }
     if (this.view.away && !(await this.net.now())) { this.opening = false; if (my === this.run) this.lost(again || !!trade); return; } // nothing there yet: no waiting, and what he pressed is done
     this.after('slow', 4000, () => { if (this.opening) this.set({ note: 'One moment, the internet is slow here.' }); });
@@ -333,7 +335,8 @@ export class Talk {
         if (me.cut) { this.undone(x.text); continue; }
         const real = this.work.real(x.name); if (real) x.name = real;
         if (deep && !scene_ && round < 2 && /^(?:shows\.need|calendar\.block)$/.test(x.name) && (x.name === 'shows.need' || kind!.phone)) { scene_ = true; line.length = 0; this.o.log?.('a wish is no ready scene', x.text); again = `"${x.text}" is NOT what he wants: he said something that has to happen by itself, or has to hold, from now on. ${kindLine(words, this.fresh_())}\nBUILD THAT NOW.`; break; }
-        if (/^(?:team\.set|business\.size)$/.test(x.name) && x.args.people && this.chats) { const s = learnsSize(said_()), n = (v: unknown) => String(v ?? '').replace(/\D/g, ''), other = [s.jobs, s.places].some((v) => v && (n(v) === n(x.args.people) || String(v).toLowerCase().includes(String(x.args.people).toLowerCase()))); if (other && !/\b(?:people|guys|men|workers|employees|girls|drivers|nurses|agents|of us|team of|staff)\b/i.test(said_())) { this.o.log?.('that is no team', x.text); if (x.name === 'team.set') continue; delete x.args.people; if (s.jobs) x.args.jobs = s.jobs; if (s.places) x.args.places = s.places; } }
+        if (x.name === 'act.knows' && x.args.team && this.chats && !PEOPLE.test(String(x.args.team))) { const s = learnsSize(String(x.args.team)); if (s.jobs || s.places) { delete x.args.team; if (s.jobs) x.args.jobs = s.jobs; if (s.places) x.args.places = s.places; } }
+        if (/^(?:team\.set|business\.size)$/.test(x.name) && x.args.people && this.chats) { const s = learnsSize(said_()), other = [s.jobs, s.places].some((v) => v && (count(v) === count(String(x.args.people)) || String(v).toLowerCase().includes(String(x.args.people).toLowerCase()))); if (other && !PEOPLE.test(said_())) { this.o.log?.('that is no team', x.text); if (x.name === 'team.set') continue; delete x.args.people; if (s.jobs) x.args.jobs = s.jobs; if (s.places) x.args.places = s.places; } }
         // a worker who writes that he can't come: his place opens, eight get asked, all of it in one go and not two
         const off = nowView() === 'shifts' ? 'shift.off' : nowView() === 'phases' ? 'house.off' : ''; if (off && x.name === 'message.comes-in' && /\b(can'?t|can ?not|won'?t|unable to) (come|make|be there)|\bnot coming\b|\bi'?m sick\b|\bmy back\b/i.test(String(x.args.words ?? '')) && (off === 'shift.off' || !x.args.who || this.sub(String(x.args.who)))) { x.name = off; x.args = { who: x.args.who, words: x.args.words }; }
         if (x.name === off && me.jobs.some((j) => j.name === off)) continue;
@@ -357,7 +360,7 @@ export class Talk {
         if (r.ok) {
           if (x.name === 'business.fit') { if (/before stays/.test(r.did)) this.memory.notes = []; this.memory.biz = Biz.name || this.memory.biz; this.memory.does = Biz.does; }
           this.memory.turns.push({ who: 'screen', text: `done: ${r.did}${r.unseen ? `. But he can't see it, ${r.unseen}: SHOW it now` : ''}` }); if (r.unseen) this.o.log?.('unseen', `${x.name}: ${r.unseen}`); if (!r.looks && x.name !== 'business.fit') { this.lastDone = performance.now(); this.set({ doing: r.did }); }
-          if (x.name === 'shows.need' && this.chats) this.built = { name: x.name, did: `${String(x.args.words ?? '').slice(0, 160)} => ${r.did}`, n: this.spokeN() }; if (!r.looks && MAKES_.test(x.name)) this.built = { name: x.name, did: x.name === 'automation.write' ? JSON.stringify({ ...x.args, change: undefined }) : r.did, n: this.spokeN() }; if (x.name === 'act.knows') { if (id) this.line.know(`Noted, the show knows it now. Nothing to read out.`); continue; } if (x.name === 'know.card' && id) { this.line.know(`What Kleegr really does there, for you to answer him out of, in your own words, never read out: ${r.did.slice(0, 700)}`, id); continue; }
+          if (x.name === 'shows.need' && this.chats) this.built = { name: x.name, did: `${String(x.args.words ?? '').slice(0, 160)} => ${r.did}`, n: this.spokeN() }; if (!r.looks && MAKES_.test(x.name)) { madeHere(r.at); this.built = { name: x.name, did: x.name === 'automation.write' ? JSON.stringify({ ...x.args, change: undefined }) : r.did, n: this.spokeN() }; } if (x.name === 'act.knows') { if (id) this.line.know(`Noted, the show knows it now. Nothing to read out.`); continue; } if (x.name === 'know.card' && id) { this.line.know(`What Kleegr really does there, for you to answer him out of, in your own words, never read out: ${r.did.slice(0, 700)}`, id); continue; }
           if (r.yes) { const y = r.yes; Hands.offer = { at: Date.now(), about: TELLS, yes: async () => { const z = await this.work.run(y.name, y.args, new AbortController().signal); return z.ok ? z.did : `It did NOT happen. ${z.say}`; } }; } else if (!r.looks) Hands.offer = null;
           if (FREE.has(x.name) && !(this.chats && x.name === 'shows.need')) shown.push(r.did); else { did.push(r.did); if (r.looks) looked.push({ did: r.did, name: x.name, who: String(x.args.who ?? '') }); } continue;
         }

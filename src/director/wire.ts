@@ -44,6 +44,8 @@ export function wire(): () => void {
   let n = useNear.getState().n; offs.push(useNear.subscribe((s) => { if (s.n === n) return; n = s.n; if (s.e && !s.hand && useDirector.getState().state !== 'plays' && him.at.is !== 'rest') void shows('kleegr'); }), useStage.subscribe((s, o) => { if (s.on && !o.on) void shows('kleegr'); }));
   // he signs up: that stands where Kleegr stood, the light beside it
   offs.push(useFrame.subscribe((s, o) => { if (s.signs !== o.signs) void shows(s.signs ? 'own' : 'light'); }));
+  // the act is over and what it drew itself is gone with it: Kleegr stands there, never an empty glass
+  offs.push(useDirector.subscribe((s, o) => { if (s.act === o.act || s.act) return; const t = setTimeout(() => { if (!useDirector.getState().act && useView.getState().v === 'own' && !useFrame.getState().signs) void shows('kleegr'); }, 400); offs.push(() => clearTimeout(t)); }));
   // nobody there: act 0. Somebody comes: hello, in the same moment
   const mode = (m: string, was: string) => { const a = useDirector.getState().act; if (m === 'empty' && was !== 'empty') { director.fresh(); void shows('light'); void director.play('idle'); } else if (m === 'his' && (a === 'idle' || !a) && was !== 'asks') { director.leave(); void director.play('hello'); } };
   offs.push(useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode, o.mode); }));

@@ -1,6 +1,6 @@
 /** How the pieces of a paper look: on the page while he writes, on the record, and in front of the customer, where the fields can be filled in. */
 import type { ReactNode } from 'react';
-import { CalendarDays, Check, CreditCard, ImageIcon, PenLine, Play, TextCursorInput, Type } from 'lucide-react';
+import { CalendarDays, Check, CreditCard, FileText, ImageIcon, PenLine, Play, TextCursorInput, Type } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import type { Account, ID, InvoiceLineItem, PaperPiece } from '@/types';
 import { cx } from '@/utils';
@@ -23,6 +23,7 @@ export function Piece({ p, account, values, small, given, signed }: { p: PaperPi
   if (p.kind === 'image') {
     if (p.photo === 'logo') return <div className={cx('flex w-fit items-center gap-3.5', side)}><Mark account={account} size={small ? 40 : 50} /><span><b className="block text-base font-semibold text-ink">{account.name}</b><span className="text-sm text-ink-muted">{account.phone}</span></span></div>;
     const f = files.find((x) => x.id === p.photo);
+    if (p.photo?.startsWith('pdf:')) return <object data={p.photo.slice(4)} type="application/pdf" aria-label={p.text} className="block w-full rounded-lg border border-line" style={{ height: small ? 260 : 760 }}><span className="flex items-center gap-3 p-4 text-sm font-medium text-ink"><FileText size={22} className="text-bad" />{p.text}</span></object>;
     return <div className={cx('overflow-hidden rounded-lg', side)} style={{ maxWidth: small ? undefined : 460 }}>{f ? <FileLook f={f} height={small ? 130 : 230} /> : <div className="grid place-items-center gap-1 border-2 border-dashed border-line-strong bg-surface-sunken text-sm text-ink-gray" style={{ height: small ? 110 : 170 }}><ImageIcon size={26} strokeWidth={1.5} /></div>}</div>;
   }
   if (p.kind === 'video') return <div className={cx('relative overflow-hidden rounded-lg', side)} style={{ maxWidth: small ? undefined : 460 }}><PhotoArt words={p.text || 'house'} color={account.color} height={small ? 130 : 230} /><span className="absolute inset-0 grid place-items-center"><span className="grid h-14 w-14 place-items-center rounded-full bg-white/95 text-ink shadow-pop"><Play size={24} className="ml-1 fill-current" /></span></span></div>;

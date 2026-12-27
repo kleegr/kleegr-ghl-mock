@@ -10,6 +10,7 @@ import { tradeFrom } from '@/assistant/ready';
 import { little } from '@/data/industries/deep/small';
 import { industryOf } from '@/data/industries';
 import { haveTeam, nowIndustry, openIndustry } from './industry';
+import { comesAlong } from './mine';
 import { useStore } from './useStore';
 
 export interface Told { /** His trade, by key or in his words. Nothing: the one that's open. */ does?: string; /** How he said what he does, when the trade is open already: "we manufacture closets" makes it a factory. */ trade?: string; name?: string; people?: number; /** Stores, offices, buildings. */ places?: number; /** Projects, orders or loans at once. */ jobs?: number; /** What those are in his trade: "children". */ what?: string; /** What he runs it on today. */ runs?: string; /** Who has to see what, or who says yes. */ sees?: string; /** Whatever else he said, what gets lost first of all. */ said?: string; /** Somebody else counted already (assistant/size.ts knows what's many in which trade). */ size?: Size }
@@ -79,7 +80,8 @@ export function sizedAs(t: Told): { size: Size; key: string; how?: Industry['how
   const { key, how } = keyOf(t, nowIndustry()), size = t.size ?? sizeOf(ownPlaces(t, how)); return { key, how, size: size !== 'small' && goesDeep(t, key, how) ? 'big' : size };
 }
 /** His Kleegr as big as he is. Nothing of the business before stays, only the name he gave. A small one that's open already only loses what he wouldn't open, so nothing jumps while he looks. */
-export function openSized(told: Told): Sized | undefined {
+export const openSized = (told: Told): Sized | undefined => comesAlong(() => newSized(told));
+function newSized(told: Told): Sized | undefined {
   const s = S(), now = nowIndustry(), { size, key, how } = sizedAs(told), t = ownPlaces(told, how), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, stays = size === 'small' && !t.does && !!now && !now.deep && now.key === key, x = stays ? now : openIndustry(key, given, size, size === 'big' ? t.places : undefined, size === 'big' ? how : undefined);
   if (!x) { if (!now) return undefined; useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); /* made out of his own words a minute ago: it stands there, and only what he said about it is new */ return { size, why: 'Every job gets a name on it and stands on one board, so nobody has to ask where it is.', left: 'Everything else is there the day you need it, and until then it\'s not in your way.', parts: partsNow([t.said, t.runs, t.sees].filter(Boolean).join('. ')), label: now.label }; }
   if (x.deep) { bossPage(); useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); }
