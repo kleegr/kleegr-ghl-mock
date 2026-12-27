@@ -12,5 +12,5 @@
 /* he can't talk or hear: it says so */
 .w5-note{left:44px;right:44px;top:22px;margin:0;text-align:center;text-wrap:balance;font-weight:650;font-size:38px;line-height:1.15;letter-spacing:-.022em;color:var(--k-ink);animation:w5-note .35s var(--k-land) both}html.kl-phone .w5-note{font-size:58px}@keyframes w5-note{from{opacity:0;transform:translateY(14px)}}
 /* a computer: the prompts in one line under Kleegr, he stands in the corner at the right, over it */
-.w5-in[data-wide] .w5-asks{left:24px;right:500px;top:38px;width:auto;flex-direction:row;justify-content:flex-start}.w5-in[data-wide] .w5-note{left:24px;right:500px;top:auto;bottom:calc(100% + 14px);font-size:26px;text-align:left}
+.w5-in[data-wide]{left:calc((1080px - var(--fr-full))/2);right:calc((1080px - var(--fr-full))/2)}.w5-in[data-wide] .w5-asks{left:24px;right:500px;top:38px;width:auto;flex-direction:row;justify-content:flex-start}.w5-in[data-wide] .w5-note{left:24px;right:500px;top:auto;bottom:calc(100% + 14px);font-size:26px;text-align:left}
 @media (prefers-reduced-motion:reduce){.w5 *{animation:none!important}}
