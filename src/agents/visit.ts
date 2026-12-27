@@ -23,7 +23,6 @@ import { useView } from '@/director/view';
 import { Alone, useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { leave } from '@/modules/memberships/meet';
-import { see } from '@/see';
 import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { useVisitor, visitor, type Demo, type Hands, type Notes } from './index';

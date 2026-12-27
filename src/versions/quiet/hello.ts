@@ -16,7 +16,7 @@ import { see } from '@/see';
 
 export const STANDS = 2, WAITS = 8, GONE = 45;
 const KEY = 'kl.hello', now = () => performance.now(), talk = () => (window as unknown as { klTalk?: Talk }).klTalk;
-export const useHello = create<{ /** It just said hello, and waits for him. */ on: boolean; many: boolean; /** The switch for our own people. */ may: boolean }>()(() => ({ on: false, many: false, may: (() => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } })() }));
+export const useHello = create<{ /** It just said hello, and waits for him. */ on: boolean; /** The switch for our own people. */ may: boolean }>()(() => ({ on: false, may: (() => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } })() }));
 export const mayGreet = (may: boolean): void => { try { if (may) localStorage.removeItem(KEY); else localStorage.setItem(KEY, '0'); } catch { /* until the page is closed */ } useHello.setState({ may }); if (!may) quiet(); };
 const get = useHello.getState, set = useHello.setState;
 let at = 0, spoke = 0, finger = -1e9, wants = false, many = false, left = 0;
@@ -24,7 +24,7 @@ let at = 0, spoke = 0, finger = -1e9, wants = false, many = false, left = 0;
 function quiet(): void { if (!get().on) return; set({ on: false }); him.log('hello: nobody answered'); Alone.next(); }
 /** Somebody stands there and looks over, long enough. */
 const stands = (): boolean => { const t = now(); return see.watch.all.some((p) => !p.old && p.stood && t - p.stood >= STANDS * 1000 && p.front > 0.55 && t - p.seen < 900); };
-function greets(): void { wants = false; if (!get().may || !booth() || get().on || useAlone.getState().mode !== 'empty') return; at = spoke = now(); set({ on: true, many }); Alone.here(); light.look('you', WAITS + 2); him.log('hello: somebody stands there', many ? 'many' : 'one'); him.came(many); }
+function greets(): void { wants = false; if (!get().may || !booth() || get().on || useAlone.getState().mode !== 'empty') return; at = spoke = now(); set({ on: true }); Alone.here(); light.look('you', WAITS + 2); him.log('hello: somebody stands there', many ? 'many' : 'one'); him.came(many); }
 function tick(): void {
   if (wants) { if (!see.here) wants = false; else if (stands()) greets(); }
   const x = talk()?.times, t = now(); if (get().on) { if (/^(?:greets|opens|talks)$/.test(him.at.is)) spoke = t; /* he answered, wrote or touched: it's his visit now */ if ((x && Math.max(x.he, x.finger) > at) || finger > at || him.at.heard || him.at.is === 'hears') { set({ on: false }); return; } if (t - spoke > WAITS * 1000) quiet(); return; }

@@ -10,6 +10,7 @@ import { cx } from '@/utils';
 import { android, asApp, canPut, heard, here, onHome, putThere } from './device';
 import { byFinger, setBooth, setMouse, useBooth } from './flag';
 import { goFull } from './full';
+import { see } from '@/see';
 import { count, fill, takeNew, useKept } from './saved';
 import { chime, keptSays, mayTalk, net, netSays, picture, repeat, thisBrowser, type Net, type Result } from './tries';
 
@@ -64,13 +65,20 @@ export function Check({ home, into }: { /** the address of the demo itself */ ho
   };
   const take = async (d: { id: string; label: string }) => { await Ear.set({ ...(Ear.mic ?? { wake: false }), id: d.id, label: d.label, hand: isHand(d.label), voice: undefined }); setUsing(Ear.using?.label ?? d.label); Ear.close(); void listen(); };
   const play = async () => { setSound(null); setPlays('plays'); try { await chime(); setPlays('asks'); } catch { setPlays(''); setSound({ good: false, say: here('This browser can\'t play a sound. Is a loudspeaker picked in Windows? Press the loudspeaker at the bottom right.', 'It can\'t play a sound. Switch the screen off and on.') }); } };
+  /** The browser asks once, here, so that nobody has to press anything in front of a visitor. Without a camera all of it works too: then the first touch says hello. */
+  const [cam, setCam] = useState<Mark>(null), [sees, setSees] = useState(false);
+  const watches = async () => {
+    setCam(null); setSees(true); const on = await see.start(); if (!on) { setSees(false); const l = await navigator.mediaDevices?.enumerateDevices().catch(() => []) ?? [], p = await navigator.permissions?.query({ name: 'camera' as PermissionName }).catch(() => null);
+      setCam(!l.some((d) => d.kind === 'videoinput') ? { good: true, say: 'There\'s no camera. It works without one: the first touch says hello.' } : p?.state === 'denied' ? { good: false, say: here('The camera is not allowed. Press the sign at the left of the address, switch Camera on, and try again.', 'The camera is not allowed. On the home screen, hold the Kleegr picture (or Chrome), App info, Permissions, Camera, Allow. Then try again.') } : { good: false, say: 'The camera didn\'t open. Pull it out, put it in again, and press Again.' }); return; }
+    for (let i = 0; i < 40 && !see.watch.all.some((p) => p.looks > 3 && p.m < 3); i++) await new Promise((r) => setTimeout(r, 200)); setSees(false); setCam(see.watch.all.some((p) => p.m < 3) ? { good: true, say: 'It sees that somebody stands here.' } : { good: false, say: 'The camera is on, but it sees nobody. Stand two big steps in front of it, look at it, and press Again. Is something over the lens?' });
+  };
   const start = async () => {
     // opened by the file on the show computer: this window closes, and the file opens the real full screen, without anything of the browser. A window that can't close goes on right here
     if (new URLSearchParams(location.search).has('screen')) { setBooth(true); Ear.off(); window.close(); await new Promise((r) => setTimeout(r, 1200)); }
     const full = goFull(); home(); setBooth(true); await full; Ear.off(); into();
   };
 
-  const all = [touch, sound, mic, line && netSays(line), pic, keptSays(kept), thisBrowser(), may, ...(droid ? [home2 ? { good: true, say: '' } : null] : [])], left = all.filter((x) => !x?.good).length;
+  const all = [touch, sound, mic, cam, line && netSays(line), pic, keptSays(kept), thisBrowser(), may, ...(droid ? [home2 ? { good: true, say: '' } : null] : [])], left = all.filter((x) => !x?.good).length;
   if (touching) return <Touch over={(r) => { setTouch(r); setTouching(false); }} />;
   return (
     <div className="ck">
@@ -83,6 +91,7 @@ export function Check({ home, into }: { /** the address of the demo itself */ ho
           {step === 'hears' && <span className="ck-bar"><i ref={bar} /></span>}
           {!step && mics.length > 1 && <span className="ck-mics">{mics.map((d) => <button key={d.id} type="button" className="ck-b" aria-pressed={d.label === using} onClick={() => void take(d)}>{d.label}</button>)}</span>}
         </Row>
+        <Row name="Camera" now={cam} runs={sees} say={sees ? 'If the browser asks, press Allow. Then stand two steps in front of it.' : cam ? undefined : 'It says hello when somebody comes close.'}><B off={sees} on={() => void watches()}>{cam ? 'Again' : 'Try it'}</B></Row>
         <Row name="Internet" now={line && netSays(line)} runs={looks} say={looks ? 'Looking...' : undefined}>{line?.is === 'door' && <B main on={() => { location.href = '/check?net=1'; }}>Sign in</B>}<B off={looks} on={() => void ask()}>Again</B></Row>
         <Row name="Picture" now={pic}><B on={() => setPic(picture())}>Again</B></Row>
         <Row name="Saved for no internet" now={keptSays(kept)}>{kept.newer && <B on={takeNew}>Take the newer one</B>}{(kept.stuck || (kept.all > 0 && kept.have < kept.all)) && <B on={fill}>Again</B>}</Row>

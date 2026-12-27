@@ -14,9 +14,9 @@ import './booth.css';
 
 /** /check stands alone: nothing of the demo runs behind it until "Start the show". */
 const CHECK = /^\/check\/?$/;
-let check = typeof window !== 'undefined' && CHECK.test((import.meta.env.VITE_PAGE ? (window as { kleegrStart?: string }).kleegrStart : typeof location === 'undefined' ? '' : location.pathname) ?? '');
+let check = typeof window !== 'undefined' && CHECK.test((import.meta.env.VITE_PAGE ? ((window as { kleegrStart?: string }).kleegrStart ?? (/[?&]check\b/.test(location.search) ? '/check' : '')) /* the page build: ?check behind its address */ : typeof location === 'undefined' ? '' : location.pathname) ?? '');
 const ears = new Set<() => void>(), hear = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
-const home = () => { if (import.meta.env.VITE_PAGE) (window as { kleegrStart?: string }).kleegrStart = '/'; else history.replaceState(null, '', '/'); };
+const home = () => { if (import.meta.env.VITE_PAGE) { (window as { kleegrStart?: string }).kleegrStart = '/'; if (/[?&]check\b/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); /* opened again, it goes right to the demo */ } else history.replaceState(null, '', '/'); };
 const into = () => { check = false; ears.forEach((f) => f()); };
 
 export function Door({ children }: { children: ReactNode }) { const at = useSyncExternalStore(hear, () => check, () => check); return at ? <Check home={home} into={into} /> : <>{children}</>; }
