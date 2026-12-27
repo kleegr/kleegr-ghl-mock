@@ -56,7 +56,7 @@ export function Page({ p: said }: { p: P }) {
   useEffect(() => { guide.is(p.is); }, [p.is]);
   // the ring stands where the page is that's open: it rolls there
   const cx = along ? w.from + (at < 0 ? 0 : (at + 1)) * w.step : w.ring.x; useLayoutEffect(() => { guide.place({ x: (x + cx) * k, y: w.ring.y * k, r: w.ring.r * k }); document.documentElement.style.setProperty('--v3-words', `${w.words.y}px`); document.documentElement.style.setProperty('--v3-ways', `${ways}px`); document.documentElement.style.setProperty('--v3-under', `${p.view === 'kleegr' ? w.ground : whereOf({ room: p.room, view: 'kleegr', nobody: false }).ground}px`); });
-  const go = (s: Place) => { ears.his(); page(s.path); p.press({ text: s.word, says: s.says }); }, name = p.knows.name || 'Home', /* a name of two words needs both lines */ team = p.knows.team && !/\s/.test(name) ? wordsOf('team', p.knows.team) : '';
+  const go = (s: Place) => { ears.his(); page(s.path); p.press({ text: s.word, says: s.says }); }, name = p.knows.name || 'Home', /* a name of two words needs both lines */ team = p.knows.team && !/\s/.test(name) ? ((w) => (w.length > 10 ? '' : w))(wordsOf('team', p.knows.team)) /* only as long as its place */ : '';
   const words = once(p.line ?? '');
   return <>
     {createPortal(<div ref={box} className="v3-line" aria-hidden />, document.documentElement)}
