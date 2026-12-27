@@ -17,8 +17,6 @@ const FIRST: Ask[] = [{ text: 'What can you do?', says: 'What can you do for me?
 const use = create<{ list: Ask[] }>()(() => ({ list: FIRST }));
 export const asks = { set: (list: Ask[] | null) => use.setState({ list: list?.length ? list.slice(0, 4) : FIRST }), get: () => use.getState().list };
 if (typeof window !== 'undefined') Object.assign(window, { klAsks: asks });
-// The drawn man (him/) is only for our own tests: Chaim turned him down, he wants one who looks real (Dec 26, 9:57 PM). Not in any build that goes out.
-if (import.meta.env.VITE_DRAWN && typeof location !== 'undefined' && /[?&]look=(man|light)\b/.test(location.search)) void Promise.all([import('./him/Him'), import('./body')]).then(([h, b]) => b.enters(h.Him));
 
 export function Low() {
   const { H, last, phone, wide } = useSpace(), Body = useBody(), v = useVoice(), list = use((s) => s.list), k = parseFloat(document.documentElement.style.getPropertyValue('--fr-k')) || 1, up = !!v && v.state !== 'rest', r = roomOf({ H, last, phone, wide, k, asks: list.length + 1 });
