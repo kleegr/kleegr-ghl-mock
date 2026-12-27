@@ -28,7 +28,7 @@ export function Low() {
   const { H, last, phone, wide } = useSpace(), Body = useBody(), at = useHim(), list = use((s) => s.list), k = parseFloat(document.documentElement.style.getPropertyValue('--fr-k')) || 1, r = roomOf({ H, last, phone, wide, k, asks: list.length + 1 });
   useBall(null);
   // the line for the page: why he can't talk or hear. It goes by itself, except when somebody can do something about it
-  const [note, setNote] = useState(''); useEffect(() => { setNote(at.note); if (!at.note || at.why === 'mic' || at.why === 'loud') return; const t = setTimeout(() => setNote(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
+  const [note, setNote] = useState(''); useEffect(() => { setNote(at.note); if (!at.note || /^(?:mic|loud|device)$/.test(at.why)) return; const t = setTimeout(() => setNote(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
   // his words are read only when nobody can hear them (no subtitles beside a voice: Chaim, Dec 24, 9:09 PM)
   const quiet = at.is === 'mute' || (!!at.why && at.is !== 'talks'), says = quiet && at.line !== note ? at.line : '', up = at.is === 'listens' || at.is === 'hears' || at.is === 'talks', soon = at.is === 'opens' || at.is === 'thinks' || at.is === 'greets';
   const px = (n: number) => `${Math.round(n)}px`;
@@ -37,7 +37,7 @@ export function Low() {
       <div id="kl-him" className="w5-in" data-is={at.is} data-wide={wide || undefined} style={{ '--w5-h': px(r.ask.h), '--w5-w': px(r.ask.w), '--w5-gap': px(r.ask.gap), '--w5-font': px(r.ask.font), '--w5-home': px(r.home), '--w5-floor': px(r.floor), '--w5-top': px(r.asks.y), '--w5-left': px(r.asks.x - 30) } as React.CSSProperties}>
         {!wide && Body && <i className="w5-floor" aria-hidden />}
         <div className="w5-him" style={wide ? { right: 20, top: r.top, width: r.w, height: r.h } : { left: 0, top: 0, width: r.w, height: r.h }}>{Body && <Body w={r.w} h={r.h} home={r.home} floor={r.floor} tall={r.tall} asks={r.asks} k={r.k} phone={phone} wide={wide} />}</div>
-        {(says || note) && <p className="w5-note" role="status" data-says={says ? '' : undefined} key={says || note}>{says || note}</p>}
+        {(says || note) && <div className="w5-note" role="status" data-says={says ? '' : undefined}>{says && <p key={says}>{says}</p>}{note && <small key={note}>{note}</small>}</div>}
         <div className="w5-asks">
           <button type="button" className="w5-ask w5-talk" data-tour="who.talk" data-up={up || undefined} data-soon={soon || undefined} aria-pressed={up} onClick={begin}>{at.is === 'talks' ? <i className="w5-bars" aria-hidden><b /><b /><b /></i> : <Mic aria-hidden />}<span>{up ? 'I\u2019m listening' : soon ? 'One second' : 'Talk to me'}</span></button>
           {list.map((x) => <button key={x.text} type="button" className="w5-ask" data-tour="who.ask" {...byPress(() => (x.does ? x.does() : say(x.says ?? x.text)))}>{x.text}</button>)}
