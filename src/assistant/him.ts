@@ -102,6 +102,7 @@ const NUDGE = '[page] It has been quiet for a while, and he still stands there. 
 /** He wants his own now. */ const GO = /^\W*(?:(?:ok(?:ay)?|yes|yeah|sure|so|now|please|good|nice|great|and)[, .!]+)*(?:(?:can you|could you|let'?s|i want you to|you can|go ahead and) )?(?:please )?(?:build|make|create|set up|show me) (?:it|mine|ours|one|that|this|my own|me one|me mine|us one|my (?:system|kleegr))(?: (?:for (?:me|us)|now|please|up|then))*\W*$/i;
 /** What stands there when he told something and there's nothing to answer or ask. */ const GOES = 'That goes into yours.';
 /** It asks like a regular person and says why, never like a form (Chaim, Dec 27, 1:34 PM: "May I first know what you do for a living?... It should explain to you why I'm asking"). One at a time, two at most before something stands there. */
+let after_ = 0; const AFTER_ = ['Got it. You see exactly that, in a minute.', 'Good that you say it. That one comes right after.', 'That one I show you next. First, all of it.'];
 const FIRST_ = 'Hi, how are you! Gladly. So I tell you the right thing, let me first understand what kind of business you have. What do you do?', MANY = 'And how many people are you? Three need a small one, forty need another one.', YOU = 'And what do you do? Then I show you yours.';
 /** Nobody names a headache when he's asked for one. He puts a guess right, or he says yes to it (show-demo, his people's talks): how it goes in a business like his. */
 const GUESS: [RegExp, string, string][] = [
@@ -130,7 +131,7 @@ const needs = (w: string): string => bestOf().find((b) => (SAYS[b.key] ?? `Show 
 const bag = (w: string): string[] => w.toLowerCase().match(/[a-z]{3,}/g) ?? [], alike = (a: string, b: string) => { const x = bag(a), y = bag(b), n = x.filter((w) => y.includes(w)).length; return a.toLowerCase() === b.toLowerCase() || (n > 0 && n >= Math.min(x.length, y.length) && n > 1) || (n > 0 && x.length === 1 && y.length === 1); };
 const COST: Ask = { text: 'What does it cost?' };
 
-/** What runs his visit (agents/visit.ts), if it's there: it takes him.ts in its hand, so not the other way round. */ const visit = () => (globalThis as { klVisit1?: { builds(): Promise<void>; goes(): void; team(who: string): Promise<boolean> } }).klVisit1;
+/** What runs his visit (agents/visit.ts), if it's there: it takes him.ts in its hand, so not the other way round. */ const visit = () => (globalThis as { klVisit1?: { goesBy?(): boolean; builds(): Promise<void>; goes(): void; team(who: string): Promise<boolean> } }).klVisit1;
 
 class Him {
   at: At = { is: 'rest', line: '', heard: '', note: '', why: '', aims: '', asks: FIRST }; /** 1 = as at the booth. A test makes it faster. */ pace = 1; /** What the page does when somebody wants the free demo. */ demo: () => void = () => undefined; log: (what: string, data?: unknown) => void = () => undefined;
@@ -356,7 +357,7 @@ class Him {
   /** The trouble behind that guess, the sense of it and no sentence. */
   private guessed(): string { const v = visitor.get(), w = `${v.notes.does} ${v.notes.trade} ${v.profile?.kind ?? ''}`; return v.profile?.ask?.yes || GUESS.find(([r]) => r.test(w))![2]; }
   /** He named his headache: that's what begins the building, in the same second. */
-  private fixes(tell: (s: string) => void): boolean { const s = visitor.get(); if (!s.notes.does || !s.notes.hurts.length || !visit() || !/^(?:plays|asks|talks)$/.test(s.step)) return false; tell('That one first. Watch.'); setTimeout(() => { if (/^(?:plays|asks|talks)$/.test(visitor.get().step)) void visit()?.builds(); }, 900 * this.pace); return true; }
+  private fixes(tell: (s: string) => void): boolean { const s = visitor.get(); if (!s.notes.does || !s.notes.hurts.length || !visit() || !/^(?:plays|asks|talks)$/.test(s.step)) return false; /* all of Kleegr goes by: he sees the whole of it first, and his own right after (Chaim, 3:24 PM) */ if (visit()?.goesBy?.()) { tell(AFTER_[after_++ % AFTER_.length]); return true; } tell('That one first. Watch.'); setTimeout(() => { if (/^(?:plays|asks|talks)$/.test(visitor.get().step)) void visit()?.builds(); }, 900 * this.pace); return true; }
   /** Without a voice and without the thinking part it still leads the talk, with the same few questions: what he does, how many they are, what bothers him, then whether it should build. '' = that was something else. */
   private async answers(w: string, tell: (s: string) => void): Promise<boolean> {
     const t = this.t!, was = t.asked_(), known = () => visitor.get().notes, next = () => this.nextAsk(), mine_ = this.asked_ && (was.includes(this.asked_.q) || this.stays_(was)) ? this.asked_ : null, tells = STATES.test(w) && !/\?\s*$/.test(w), order = !tells && (ORDERS.test(w) || ASKS_BACK.test(w) || /^\W*(?:(?:so|and|well|ok(?:ay)?|now|yeah)[, ]+)*(?:i|we)(?:'d| would)? (?:want|need|like) (?:(?:you|it|kleegr|that|to|when|if|a|an|the|every)\b)/i.test(w) || about_(w) || !!stranger(w) || EVENT.test(w) || VERB.test(w) || !!wishOf(w) || !!t.work.order(w)), offered_ = () => t.memory.turns.some((x) => x.who === 'you' && /\bbuild it (?:(?:small )?for you|now)\b/i.test(x.text));

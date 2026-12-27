@@ -26,18 +26,23 @@ const s = (say: string | string[], ...l: In[]): Set_ => ({ say: Array.isArray(sa
 
 /** A truck and a taxi are both on the road, but nothing they get written is the same. */
 export const like = (n: Notes): Exclude<Kind, ''> | 'trucks' | 'any' => { const k = kindOf(n) || 'any'; return k === 'rides' && !/\b(?:car service|ambulettes?|taxi|bus(?:es)?|airport|limo\w*|rides?|vans?|passengers?)\b/i.test(n.does) ? 'trucks' : k; };
+/** Whoever moves people's things has no roof and no leak: a piano, a third floor, another day. */ export const MOVES = /\bmov(?:ing|ers?)\b/i;
+const HAUL: Set_[] = [
+  s(['A piano, a third floor, another day. One list.', 'What they forgot to tell you stands here in time.'], ['w', '2', 'We have a piano, too. Is that OK?'], ['w', ' in truck 2', 'We\u2019re at the door. Which floor?'], ['e', '3', 'Can we make it the 14th, not the 12th?', { of: 'Another day' }]),
+  s(['The truck, the customer, the new day.', 'Who\u2019s driving and who\u2019s asking, side by side.'], ['t', '1', 'Do you bring the boxes?'], ['w', ' in truck 1', 'All in. Driving now', { pic: 'load.jpg' }], ['e', '4', 'What does it cost to Monroe?', { of: 'A price' }]),
+];
 const BY: Record<Exclude<Kind, ''> | 'trucks' | 'any', Set_[]> = {
   builds: [
     s(['Site, office and city, all in one place.', 'The foreman, the owner, the city. One list.'], ['w', ' foreman', 'Second floor is framed. Can they come for the wires?', { pic: 'house.jpg' }], ['e', '2', 'We want the window on the other wall. What does it cost?', { of: 'A change' }], ['e', 'City office', 'Your inspection is set for Tuesday at 10', { of: 'Inspection' }]),
     s(['The lumber, the owner, the site. Nothing gets lost.', 'What was said on the site stands here, too.'], ['w', ' foreman', 'We\u2019re short 40 sheets for tomorrow', { pic: 'load.jpg' }], ['t', '3', 'Can I come by the house at 5?'], ['e', 'Hudson Lumber', 'The beams come Monday, not today', { of: 'Your order' }]),
   ],
   visits: [
-    s(['A photo from the roof, right next to the customer.', 'He took the picture, and you have it already.'], ['w', ' ladder', 'It\u2019s worse than they said. Look', { pic: 'house.jpg' }], ['t', '2', 'Do I have to be home?'], ['e', '4', 'Please send the price for both sides', { of: 'The price' }]),
-    s(['Who\u2019s done, who\u2019s asking, who wants another day.', 'Your people and your customers, in one list.'], ['w', ' van', 'Done here. Going to the next one'], ['t', '3', 'Can we make it Thursday?'], ['w', '1', 'It looks great. My neighbor wants it, too']),
+    s(['A photo from the roof, right next to the customer.', 'He took the picture, and you have it already.'], ['w', ' on the road', 'It\u2019s worse than they said. Look', { pic: 'house.jpg' }], ['t', '2', 'Do I have to be home?'], ['e', '4', 'Please send the price for both sides', { of: 'The price' }]),
+    s(['Who\u2019s done, who\u2019s asking, who wants another day.', 'Your people and your customers, in one list.'], ['w', ' in the van', 'Done here. Going to the next one'], ['t', '3', 'Can we make it Thursday?'], ['w', '1', 'It looks great. My neighbor wants it, too']),
   ],
   fixes: [
-    s(['The picture of the leak is here before you are.', 'You see what\u2019s broken before anybody drives.'], ['w', '2', 'It drips from here', { pic: 'boiler.jpg' }], ['w', ' van', 'I need the 3/4 valve for this one'], ['e', '4', 'Do you do the yearly check, too?', { of: 'A question' }]),
-    s(['The van, the customer, the parts store.', 'The part, the picture, the question. One list.'], ['t', '3', 'It\u2019s cold again since this morning'], ['w', ' van', 'Fixed. It was the pump', { pic: 'basement.jpg' }], ['e', 'Parts store', 'Your part is here, pick it up any time', { of: 'Part is in' }]),
+    s(['The picture of the leak is here before you are.', 'You see what\u2019s broken before anybody drives.'], ['w', '2', 'It drips from here', { pic: 'boiler.jpg' }], ['w', ' in the van', 'I need the 3/4 valve for this one'], ['e', '4', 'Do you do the yearly check, too?', { of: 'A question' }]),
+    s(['The van, the customer, the parts store.', 'The part, the picture, the question. One list.'], ['t', '3', 'It\u2019s cold again since this morning'], ['w', ' in the van', 'Fixed. It was the pump', { pic: 'basement.jpg' }], ['e', 'Parts store', 'Your part is here, pick it up any time', { of: 'Part is in' }]),
   ],
   stores: [
     s(['Your stores write, your customers write. One place.', 'Two stores and a customer, and you miss none.'], ['w', ' at the store', 'Size 9 in black is gone. Do we have more?', { pic: 'shoes.jpg' }], ['t', '2', 'Did my order come in?'], ['e', '4', 'I bought two, and one has a scratch', { of: 'My order' }]),
@@ -124,7 +129,7 @@ let his: { of: string; set: Set_; ids: ID[] } | null = null;
 /** Somebody new. */ export const letsLand = (): void => { his = null; };
 const keyOf = (x: Set_) => `lands.${x.say[0]}`;
 /** Which three: the ones that stood on the glass least today. */
-function setOf(n: Notes): NonNullable<typeof his> { const k = like(n); if (his?.of !== k) { const l = BY[k]; his = { of: k, ids: [], set: [...l].sort((a, b) => least(keyOf(a)) - least(keyOf(b)))[0] }; } return his; }
+function setOf(n: Notes): NonNullable<typeof his> { const m = MOVES.test(n.does), k = m ? 'moves' : like(n); if (his?.of !== k) { const l = m ? HAUL : BY[k as 'any']; his = { of: k, ids: [], set: [...l].sort((a, b) => least(keyOf(a)) - least(keyOf(b)))[0] }; } return his; }
 /** One of them comes in, from somebody who's in his Kleegr or is now. */
 function comes(n: Notes, x: In, i: number): ID {
   const y = yOf(n), [by, w, says, o] = x, full = /^\d$/.test(w) ? y.who[Number(w) % y.who.length] : w.startsWith(' ') ? `${y.men[i % Math.max(1, y.men.length)] ?? 'Luis'}${w}` : w, [first, ...rest] = full.split(' '), last = rest.join(' ');

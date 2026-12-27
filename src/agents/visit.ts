@@ -130,11 +130,12 @@ async function sets(): Promise<void> {
   for (const p of waits()) { if (p.way === 'out' && p.id !== 'less') continue; if (p.id === 'less') { visitor.state(p.id, 'stands', 'Only what you need is in your menu.'); continue; } if (/^(?:pipeline|object|automation|form):/.test(p.id)) small.shows(p.id.split(':')[1]); else if (!/^(?:inbox|agent|bill|calendar|form|sees|report)$/.test(p.id)) { const did = await p.do(quiet).catch(() => ''); visitor.state(p.id, did ? 'stands' : 'failed', did); if (!did) continue; } (p.menu ?? [p.page]).forEach(small.add); visitor.state(p.id, 'stands', `${p.name} is in.`); }
 }
 // ── all of Kleegr goes by, while he talks ──
-const tour = { on: false, /** It went by, or it was cut off for his own. */ over: false, my: 0, ctl: new AbortController(), page: '', goes: false, at: 0, part: 0, /** He wants his own now. */ want: false, skip: false };
-const speaks = () => /^(?:hears|thinks)$/.test(him.at.is), LEAST = 4, MOST_ = 11, LONG = 82_000;
+const tour = { on: false, /** It went by, or it was cut off for his own. */ over: false, my: 0, ctl: new AbortController(), page: '', goes: false, at: 0, part: 0, /** He wants his own now. */ want: false, skip: false, /** So many parts stood there to their end. */ parts: 0 };
+/** A question to him is open: all of Kleegr stands still until he answers, or until he only wants to look. */ let asked_ = '', askedAt = -9999; const ANSWERS = 15_000, asksHim = (): boolean => { const l = him.at.line, q = visitor.get().asks || (/\?["\u201d]?\s*$/.test(l) ? l : ''); if (q !== asked_) { asked_ = q; askedAt = now(); } return !!q && (talk()?.times.he ?? 0) < askedAt + 300 && now() - askedAt < ANSWERS * pace.k; };
+const speaks = () => /^(?:hears|thinks)$/.test(him.at.is), LEAST = (): number => (aches() ? 6 : 8) /* who told what bothers him waits for that one */, MOST_ = 11, LONG = 82_000;
 /** It moves on its own page, and while he speaks it stands still. */
 const beside = (signal: AbortSignal): Hands => {
-  const h = hands(signal, false); return { ...h, go: async (page) => { tour.goes = true; try { await h.go(page); tour.page = here(); } finally { tour.goes = false; } }, wait: async (ms) => { await h.wait(ms); for (let i = 0; i < 80 && speaks(); i++) await h.wait(150 / pace.k); } };
+  const h = hands(signal, false); return { ...h, go: async (page) => { tour.goes = true; try { await h.go(page); tour.page = here(); } finally { tour.goes = false; } }, wait: async (ms) => { await h.wait(ms); for (let i = 0; i < 120 && (speaks() || asksHim()); i++) await h.wait(150 / pace.k); } };
 };
 /** Somebody else opened a page, or his finger did: he looks at that now. */
 /** He's on the phone with his own company: everything else stands still, and the pages behind the call belong to the call (people/Follow.tsx). */ let rang = -9999; const phones = (): boolean => { const c = useCall.getState().call, y = !!c && c.guest && c.state !== 'over'; if (y) rang = now(); return y; };
@@ -146,7 +147,7 @@ async function rests(my: number, moved: boolean): Promise<void> {
     if (my !== tour.my || tour.want) return; if (phones()) { moved = true; await sleep(200); continue; } const t = talk(), x = t?.times, paper = !t || !!t.line.paper || !t.line.on, he = x?.he ?? 0, did = his.ordered(part);
     /* a window that nobody opened himself is gone. What his order opened is his */ if (moved && dialog() && finger < part && !did && he < part && !his.busy()) await closes();
     if (loves && (he > loves + 1500 || finger > loves + 1500)) loved(0);
-    if (!loves && !speaks() && !his.asked()) {
+    if (!loves && !speaks() && !his.asked() && !asksHim()) {
       if (moved && tour.skip) { tour.skip = false; if (dialog()) await closes(); return; } /* "go on" */
       const last = now() - (moved ? Math.max(he, x?.you ?? 0, his.last(), finger, rang + 4000 /* what came of his call stands there: he looks at it */) : 0), long = (did ? HIS : 5000) + (paper ? takes(him.at.line) : 0);
       if (!moved ? !dialog() && (!his.busy() || now() - from_ > 12_000 * pace.k) : !his.busy() && !types() && !/^talks$/.test(him.at.is) && !(dialog() && finger > part) && last > long * pace.k) { if (dialog()) await closes(); return; }
@@ -154,17 +155,17 @@ async function rests(my: number, moved: boolean): Promise<void> {
     await sleep(120);
   }
 }
-/** His own is ready: enough is known of him (PROFILE's `enough`) and the others are through with him, or it went by long enough. */
-const ready = (): boolean => { const v = visitor.get(), t = (now() - tour.at) / pace.k, deep = v.profile?.by === 'deep' && v.profile.rev === v.rev; return tour.want || t > LONG || (shown.size >= LEAST && !!v.profile?.enough && (deep || t > 34_000)); };
+/** His own is ready: all of Kleegr went by, eight parts of it, calmly, so that he knows what it is as a whole; and enough is known of him (PROFILE's `enough`), or it went by long enough. "Show me mine": at once. */
+const ready = (): boolean => { const v = visitor.get(), t = (now() - tour.at) / pace.k, deep = v.profile?.by === 'deep' && v.profile.rev === v.rev; return tour.want || (tour.parts >= LEAST() && (t > LONG || (!!v.profile?.enough && (deep || t > 34_000)))); };
 async function tours(): Promise<void> {
-  const my = ++tour.my; Object.assign(tour, { on: true, over: false, want: false, skip: false, at: now(), page: '' }); newWhole(); small.only([]); let last: Part | undefined; await sleep(120); /* his trade's things are laid out */ if (my !== tour.my) return;
+  const my = ++tour.my; Object.assign(tour, { on: true, over: false, want: false, skip: false, parts: 0, at: now(), page: '' }); newWhole(); small.only([]); let last: Part | undefined; await sleep(120); /* his trade's things are laid out */ if (my !== tour.my) return;
   for (;;) {
     const moved = !!last && away(); if (moved) { useVisit.setState({ line: '' }); light.by(null); } await rests(my, moved); if (my !== tour.my) return; if (moved) { tour.part = now(); tour.page = here(); }
     if (moved) for (const y of wholeOf(visitor.get().notes)) if (y.page.split('?')[0] === here() && here() !== '/') shown.add(y.id); /* that he saw already */
     if (ready()) { for (let i = 0; i < 100 && !tour.want && (speaks() || types()); i++) await sleep(120); if (my !== tour.my) return; /* he ordered something in that moment */ if (!tour.want && away()) { last ??= wholeOf(visitor.get().notes)[0]; continue; } break; }
     const x = shown.size < MOST_ ? wholeOf(visitor.get().notes).find((y) => !shown.has(y.id)) : undefined; if (!x) break; if (!shown.size) wasFirst(x.id);
     tour.ctl = new AbortController(); const s = tour.ctl.signal; tour.part = now(); tour.page = ''; useVisit.setState({ line: x.say, tour: x.id }); says_(x.say); let did = '', cut = false; try { did = await or(reads(beside(s), x, 6000), s); } catch (e) { cut = e instanceof Stopped || s.aborted; if (!cut) console.warn('visit', x.id, e); } if (my !== tour.my) return;
-    if (did) stoodThere(x.key ?? x.id); if (!cut || tour.skip || now() - tour.part > 3500 * pace.k) shown.add(x.id); tour.skip = false; last = x;
+    if (did) { stoodThere(x.key ?? x.id); tour.parts++; } if (!cut || tour.skip || now() - tour.part > 3500 * pace.k) shown.add(x.id); tour.skip = false; last = x;
   }
   tour.on = false; tour.over = true; useVisit.setState({ tour: '', line: '' }); if (visitor.get().step === 'talks') void visit.builds();
 }
@@ -218,6 +219,7 @@ export const visit = {
   /** His own demonstration as it would come for this sentence, and one scene of it alone, to look at it (scripts only). */ plays_(does: string, size: Notes['size'] = {}, more: string[] = []): string[] { alone = true; on = true; turn++; leaves(); visitor.fresh(); forgets(); anew(); visitor.note({ does, size }); [does, ...more].forEach((w) => visitor.said('he', w)); opens(visitor.get().notes); lays(); const p = visitor.get().plan!; return ([...p.overview, ...p.scenes] as Shot[]).map((x) => `${x.id} ${x.as ?? x.page}`); },
   async shot(i: number): Promise<string> { const p = visitor.get().plan!, x = ([...p.overview, ...p.scenes] as Shot[])[i]; if (!x) return 'none'; x.sets?.(); visitor.step(x.who ? 'demo' : 'builds'); useVisit.setState({ line: x.say, scene: x.id.split('.').pop() ?? '' }); return `${x.id}: ${await x.do(hands(new AbortController().signal, false))}`; },
   /** One part of all of Kleegr alone, to look at it (scripts only). */ async part(id: string): Promise<string> { leaves(); const x = wholeOf(visitor.get().notes).concat(partOf(id, visitor.get().notes) ?? []).find((y) => y.id === `all.${id}`); if (!x) return 'none'; useVisit.setState({ line: x.say }); return x.do(hands(new AbortController().signal, false)); },
+  /** All of Kleegr goes by right now. */ goesBy: (): boolean => tour.on && !tour.want,
   /** It begins, or it goes on. `only`: these pieces, he said yes to one more thing. */
   async builds(only?: string[]): Promise<void> {
     if (on) { visit.goes(); return; } leaves(); on = true; clearTimeout(soon); soon = undefined; began = performance.now(); const my = ++turn; told = aches(); if (!only) { lays(); if (!comes()) only = waits().map((x) => x.id); }
@@ -270,7 +272,7 @@ export function runs(): () => void {
   });
   let t: ReturnType<typeof setTimeout> | undefined; const act = parts.plays?.id, begins = () => { clearTimeout(t); if (act) t = setTimeout(() => { if (useAlone.getState().mode === 'empty' && useDirector.getState().state === 'off') void director.play(act); }, WAITS * 1000); }, ends = () => { clearTimeout(t); director.leave(); };
   const mode = (m: string) => { if (m === 'empty') { visit.ends(); visitor.fresh(); small.gone(); director.fresh(); near.rest(); begins(); } else { ends(); if (!from) from = now(); if (visitor.get().step === 'plays') visitor.step('asks'); } };
-  let heard = talk()?.times.he ?? 0, did = talk()?.times.did ?? 0, page = here(), kit = useStore.getState().plan.kit; const listens = setInterval(() => { const x = talk()?.times.he ?? 0; if (x > heard) { heard = x; if (x > began + GRACE) visit.holds(); } if (phones()) { if (!visitor.get().held) visit.holds(); } else if (now() - rang > 4000 && goesOn()) visit.goes(); if (tour.on && !tour.ctl.signal.aborted && now() - tour.part > 200 && away()) tour.ctl.abort(); begins_(); more_(); five_();
+  let heard = talk()?.times.he ?? 0, did = talk()?.times.did ?? 0, page = here(), kit = useStore.getState().plan.kit; const listens = setInterval(() => { const x = talk()?.times.he ?? 0; if (x > heard) { heard = x; if (x > began + GRACE) visit.holds(); } if (phones()) { if (!visitor.get().held) visit.holds(); } else if (now() - rang > 4000 && goesOn()) visit.goes(); if (tour.on && !tour.ctl.signal.aborted && now() - tour.part > 200 && away()) tour.ctl.abort(); asksHim(); begins_(); more_(); five_();
     /* he asked for something of his Kleegr in the middle of his demonstration: it's shown, and not only said */ const v = visitor.get(), d = talk()?.times.did ?? 0; if (v.step !== 'demo' || !v.held) { did = d; page = here(); if (useVisit.getState().aside && !(v.step === 'demo' && v.held)) { useVisit.setState({ aside: false }); glass(); } } else if (!useVisit.getState().aside && (d > did || here() !== page)) { useVisit.setState({ aside: true }); glass(); } }, 120);
   const down = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell],[role=dialog],.q-demo')) { finger = now(); taps++; visit.holds(); } }; document.addEventListener('pointerdown', down, true);
   const offs = [
