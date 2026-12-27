@@ -24,6 +24,7 @@ export function dial(n: string): string {
   const s = S(), words = n.trim(); if (!words) return 'Dial a number, or pick somebody from Contacts.';
   if (/^(911|112)$/.test(digits(words))) return 'This phone can\'t call 911. Use your own phone.';
   let c = byNumber(s.contacts, words) ?? (isDialed(words) ? undefined : likely(s.contacts, words)[0]); if (!c && !isDialed(words)) return 'Nobody by that name. Dial the number.';
+  /* half a number: what's missing stands right over the keys */ if (!c && !/[*#]/.test(words)) { const d = digits(words).length; if (d < 7) return `${d === 1 ? 'That\'s one digit' : `That's ${d} digits`}. ${10 - d} more, and it rings.`; }
   if (!c) { const phone = phoneWords(words), [firstName, ...rest] = newName().split(' '); c = s.addContact({ firstName: phone, lastName: '', phone, email: '', source: 'Phone call', tags: ['new'] }); strangers.set(c.id, { firstName, lastName: rest.join(' ') }); }
   void callOut(c.id); return '';
 }
