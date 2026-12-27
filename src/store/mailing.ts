@@ -99,7 +99,7 @@ export function* mailingDue(get: Get, set: Put, from: number, to: number): Gener
   }
 }
 function happens(get: Get, set: Put, id: ID, t: number, l: Hit[]): void {
-  const c = get().campaigns.find((x) => x.id === id); if (!c) return; const mail = c.type === 'email', now = l.filter((h) => h.at === t && !h.out); if (now.length) carry(get, set, c, now);
+  const c = get().campaigns.find((x) => x.id === id); if (!c) return; const on = new Set((c.hits ?? []).map((h) => h.id)); l = l.filter((h) => on.has(h.id)); const mail = c.type === 'email', now = l.filter((h) => h.at === t && !h.out); if (now.length) carry(get, set, c, now);
   const read = new Set(l.filter((h) => (mail ? h.open : h.read) === t).map((h) => h.id));
   if (read.size && (!mail || pref(get(), 'mail.opens', true))) { const talks = new Map(get().conversations.map((v) => [v.id, v.contactId])); set((s) => ({ messages: s.messages.map((m) => (m.ref?.id === id && m.status !== 'read' && m.status !== 'failed' && read.has(talks.get(m.conversationId) ?? '') ? { ...m, status: 'read' as const } : m)) })); }
   for (const h of l) {
@@ -113,9 +113,11 @@ function happens(get: Get, set: Put, id: ID, t: number, l: Hit[]): void {
 export const versionOf = (c: Campaign, v = 0) => (v && c.test?.more[v - 1] ? { subject: c.test.more[v - 1].subject || c.content.subject, preview: c.test.more[v - 1].preview ?? c.content.preview, body: c.test.more[v - 1].body || c.content.body } : c.content);
 /** It goes out to these. */
 export function carry(get: Get, set: Put, c: Campaign, l: Hit[]): void {
-  const s = get(), a = s.account, by = new Map(s.contacts.map((p) => [p.id, p])), failed = new Set<ID>();
-  for (const h of l) { const p = by.get(h.id); if (!p || (h.at > +new Date(c.sentAt ?? 0) + 5e3 && silent(p, c.type))) continue; const w = versionOf(c, h.v), m = get().write(p.id, merged(w.body ?? '', p, a), { channel: c.type === 'email' ? 'email' : 'sms', subject: w.subject ? merged(w.subject, p, a) : undefined, auto: c.name, ref: { kind: 'campaign', id: c.id } }); if (h.no && m) failed.add(m.id); }
+  const s = get(), a = s.account, by = new Map(s.contacts.map((p) => [p.id, p])), failed = new Set<ID>(), off = new Set<ID>();
+  for (const h of l) { const p = by.get(h.id); if (!p || (h.at > +new Date(c.sentAt ?? 0) + 5e3 && silent(p, c.type))) { off.add(h.id); continue; } const w = versionOf(c, h.v), m = get().write(p.id, merged(w.body ?? '', p, a), { channel: c.type === 'email' ? 'email' : 'sms', subject: w.subject ? merged(w.subject, p, a) : undefined, auto: c.name, ref: { kind: 'campaign', id: c.id } }); if (h.no && m) failed.add(m.id); }
   if (failed.size) set((x) => ({ messages: x.messages.map((m) => (failed.has(m.id) ? { ...m, status: 'failed' as const } : m)) }));
+  // whoever took himself off before his turn came gets nothing, so he doesn't count either
+  if (off.size) set((x) => ({ campaigns: x.campaigns.map((y) => (y.id === c.id && y.hits ? { ...y, hits: y.hits.filter((h) => !off.has(h.id)), audienceSize: Math.max(0, y.audienceSize - off.size) } : y)) }));
 }
 /** Somebody opens it, presses in it or takes himself off right now, on the letter that's open on the screen. */
 export function touch(get: Get, set: Put, id: ID, who: ID, what: 'open' | 'click' | 'off', on?: string): void {

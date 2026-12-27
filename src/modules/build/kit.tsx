@@ -28,7 +28,9 @@ export function made(kind: BitKind, s: StoreState, mail?: boolean): Bit {
   }
 }
 
-export const mailLook = (s: StoreState): MailLook => { const v = (id: string, u: string) => String(s.prefs.find((p) => p.id === id)?.value ?? u); return { bg: '#f2f4f7', paper: '#ffffff', font: v('mail.font', 'Arial'), width: 600, round: 10, link: s.account.color }; };
+/** The brand that holds now, for its letters: what he never touched stays as it is. */
+export const lettersOf = (s: Pick<StoreState, 'brands'>): { text?: string; heads?: string } => { const b = s.brands.find((x) => x.main) ?? s.brands[0]; return { text: b && b.text !== 'Inter' ? b.text : undefined, heads: b && b.heads !== b.text ? b.heads : undefined }; };
+export const mailLook = (s: StoreState): MailLook => { const v = (id: string, u: string) => String(s.prefs.find((p) => p.id === id)?.value ?? u), l = lettersOf(s); return { bg: '#f2f4f7', paper: '#ffffff', font: v('mail.font', l.text ?? 'Arial'), ...(l.heads ? { heads: l.heads } : {}), width: 600, round: 10, link: s.account.color }; };
 /** Plain words made into parts: the logo, the words, a button, the line under it. */
 export function rowsFrom(body: string, s: StoreState, o: { head?: string; picture?: string; button?: string; to?: string } = {}): Row[] {
   const size = Number(s.prefs.find((p) => p.id === 'mail.size')?.value ?? 15), text = body.trim(), cut = text.search(/\n\n(?=(thank|warm|best|kind|see you|your )\b|[^\n]{2,40}$)/i), up = cut > 0 ? text.slice(0, cut) : text, down = cut > 0 ? text.slice(cut).trim() : '';
