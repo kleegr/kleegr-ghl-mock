@@ -11,6 +11,7 @@ import { useFrame } from '@/frame/parts';
 import { done, typed, useClose } from '@/modules/close/state';
 import { deeds } from '@/tools/features';
 import { nameOf, refsOf } from './topics';
+import { again, forgets, hears } from './back';
 import type { Seen, Visit } from './types';
 
 interface Turn { who: 'he' | 'you' | 'screen'; text: string }
@@ -42,21 +43,21 @@ function made(r: Rec, end: Visit['end']): Visit {
   const names: Record<string, string> = { ...r.names }; for (const x of talked) for (const f of x.refs ?? []) names[f.split('#')[0]] = nameOf(f);
   return {
     v: 1, id: r.id, at: r.at, secs: Math.max(0, Math.round((r.last - r.from) / 1000)), end, step: r.step, screen: `${innerWidth}x${innerHeight}`, does: n.does, trade: n.trade, kind: kindOf(n.trade), called: r.called || (industryOf(n.trade)?.label ?? ''), names, name: n.name, size: n.size, people: n.people, today: n.today, hurts: n.hurts, steps: n.steps ?? [], waits: n.waits ?? [], keeps: n.keeps ?? [], tried: n.tried ?? [], runs: n.runs ?? '', asked: n.asked ?? [], aches: r.aches, saw: [...r.saw], yes: n.yes, no: n.no,
-    talk: talked.slice(-160), pages: [...r.pages].map(([page, p]) => ({ page, ...p, secs: Math.round(p.secs) })).filter((p) => p.secs || p.presses), presses: r.presses, code: r.code, gave: r.gave, built: r.built, demo: r.demo ? { title: r.demo.title, of: r.demo.of, seen: r.demo.seen.size, stopped: r.demo.stopped } : null, last: r.page,
+    talk: talked.slice(-160), pages: [...r.pages].map(([page, p]) => ({ page, ...p, secs: Math.round(p.secs) })).filter((p) => p.secs || p.presses), presses: r.presses, code: r.code, gave: r.gave, built: r.built, ...(again() ? { again: 1 as const } : {}), demo: r.demo ? { title: r.demo.title, of: r.demo.of, seen: r.demo.seen.size, stopped: r.demo.stopped } : null, last: r.page,
   };
 }
 /** Did anybody really stand there? A single tap in passing is no visit. */ const real = (r: Rec) => [...r.turns.keys()].some((t) => t.who === 'he') || r.presses > 4 || !!r.gave.how;
 const forget = () => { try { localStorage.removeItem(NOW); } catch { /* nothing there */ } };
 export function ends(end: Visit['end']): void { const r = rec; rec = null; noKeep(false); forget(); if (r && !r.off && real(r)) over(made(r, end)); }
 /** He doesn't want it kept: all of it goes, now, and nothing comes after it. */
-export function nothing(): void { const r = begin(); Object.assign(r, { off: true, code: false, gave: { how: '' }, notes: { does: '', trade: '', name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], said: [] }, built: [], aches: [], demo: null }); r.saw.clear(); r.turns.clear(); r.pages.clear(); forget(); noKeep(true); }
+export function nothing(): void { const r = begin(); Object.assign(r, { off: true, code: false, gave: { how: '' }, notes: { does: '', trade: '', name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], said: [] }, built: [], aches: [], demo: null }); r.saw.clear(); r.turns.clear(); r.pages.clear(); forget(); forgets(); noKeep(true); }
 export const keeps = (): boolean => !rec?.off;
 
 let tick = 0;
 function looks(there: () => boolean): void {
   const t = talk(), at = now(); if (!there()) return;
   for (const x of t?.memory.turns ?? []) { if (x.who === 'he' && x.text.trim()) begin(); if (!rec || rec.off) continue; const was = rec.turns.get(x); if (!was) rec.turns.set(x, { t: at, seen: at, text: x.text }); else if (was.text !== x.text) { was.text = x.text; was.seen = at; } if (x.who === 'he' && (!was || was.seen === at)) { rec.last = at; if (wantsNothing(x.text)) { nothing(); return; } } }
-  const r = rec; if (!r || r.off) return; const p = here(), v = useVisitor.getState();
+  const r = rec; if (!r || r.off) return; hears([...r.turns].filter(([x]) => x.who === 'he').map(([, x]) => x.text)); const p = here(), v = useVisitor.getState();
   if (useFrame.getState().signs) r.code = true;
   const c = useClose.getState(); if (done(c.step)) { const phone = c.step === 'home' ? c.home : c.step === 'sent' && c.by === 'text' ? c.to : c.phone, email = c.step === 'sent' && c.by === 'email' ? c.to : c.email; r.gave = { how: c.step === 'booked' || c.step === 'called' ? c.step : 'sent', ...(c.name ? { name: c.name } : {}), ...(phone ? { phone } : {}), ...(email ? { email } : {}) }; } else if (!r.gave.how && typed()) r.gave = { how: 'typed' };
   if (p !== r.page) { r.page = p; const by = at - (t?.times.did ?? -9e9) < 2500 || t?.times.busy || /^(?:builds|demo)$/.test(v.step) ? 'it' : 'he'; if (!r.pages.has(p)) r.pages.set(p, { secs: 0, presses: 0, by }); }

@@ -2,6 +2,7 @@
  * THE LEARNER (demo: four agents behind one visit). It runs the whole day beside the other three:
  *   somebody leaves > what he wanted goes to our own server (record.ts) > the table comes back (table.ts) > the next one with a business like his has it from his first sentence on (`learned` on the visitor; `learnedLine` for the one who talks)
  * Nothing of it can stop a talk: no server, no store, a mistake in here: everything goes on as it was this morning.
+ *   Back.find()       somebody of today comes back: his business stands there again (back.ts)
  *   Learn.nothing()   he doesn't want it kept     Learn.now()   what's learned for the one who stands here
  */
 import { create } from 'zustand';
@@ -9,10 +10,12 @@ import { useAlone } from '@/frame/alone';
 import { useVisit } from '../visit';
 import { useVisitor, visitor, type Learned } from '../index';
 import { ends, keeps, nothing, scene, starts, stopped, wantsNothing } from './record';
+import { leaves, start as backs } from './back';
 import { again, has, learnedLine, learnedOf, put } from './table';
 import type { Visit } from './types';
 export type { Visit } from './types';
 export { learnedLine } from './table';
+export { Back } from './back';
 
 /** For the small line on the screen (SHOW): false as soon as he said that nothing of him is kept. */
 export const useKeeps = create<{ keeps: boolean }>()(() => ({ keeps: true }));
@@ -42,7 +45,7 @@ export const Learn = {
 export function start(): () => void {
   again(); gives(); void ask({ do: 'learned' }).then(() => send()); let was = there();
   const offs = [
-    starts(there, over), useAlone.subscribe(() => { const is = there(); if (was && !is) { ends('away'); useKeeps.setState({ keeps: true }); } was = is; }),
+    starts(there, over), backs(there), useAlone.subscribe(() => { const is = there(); if (was && !is) { ends('away'); leaves(); useKeeps.setState({ keeps: true }); } was = is; }),
     useVisitor.subscribe((s, o) => { if (trade() !== of || (!s.learned && o.learned && has())) gives(); if (o.step === 'demo' && s.held && !o.held) stopped(); }), useVisit.subscribe((s, o) => { if (s.scene !== o.scene) scene(s.scene); }), useVisitor.subscribe(() => { if (keeps() !== useKeeps.getState().keeps) useKeeps.setState({ keeps: keeps() }); }),
   ];
   const t = setInterval(() => { if (waiting().length) void send(); else if (!there()) void ask({ do: 'learned' }); }, 120_000), on = () => void send(); addEventListener('online', on);
