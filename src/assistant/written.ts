@@ -39,6 +39,7 @@ const L: [RegExp, Say][] = [
   [r('^reminder to (\\d+): (.+)$'), (m) => `${m[1]} got a reminder: ${m[2]}.`],
   [r('^(.+), (\\$[\\d,.]+), ([^,.$]+)$'), (m) => `${m[1]}, ${m[2]}, stands at \u201c${m[3]}\u201d now.`],
   [r('^to do for ([^:]+): (.+?), (today|tomorrow|[^,]+)$'), (m) => `It\u2019s on ${m[1] === me_() ? 'your' : of(m[1])} list for ${m[3]}: ${m[2]}.`],
+  [r('^#?\\d+, [^:]+: (.+), new, (.+?) has it$'), (m) => `${m[2] === me_() ? 'It\u2019s on your list' : `${m[2]} takes care of it`}: ${m[1]}.`],
   [r('^done: (.+)$'), (m) => `Checked off: ${m[1]}.`],
   [r('^taken back\\. It all stands'), () => 'Taken back. It\u2019s the way it was before.'],
   [r('^(.+, .+) (?:is|are) gone$'), (m) => `Deleted: ${m[1]}.`],

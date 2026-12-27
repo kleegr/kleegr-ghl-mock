@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import type { Call, Contact, Conversation, ID, Message, User } from '@/types';
 import { useStore } from '@/store/useStore';
 import { fullName } from '@/utils';
+import { isPhoto } from '@/channels/isPhoto';
 
 export interface Row { c: Conversation; who?: Contact; name: string; last?: Message; at: string; unread: number }
 type Talks = { conversations: Conversation[]; messages: Message[]; contacts: Contact[]; calls: Call[] };
@@ -36,5 +37,5 @@ export const writer = (m: Message, users: User[]) => (m.direction !== 'outbound'
 export function lineOf(m: Message, calls?: Call[]): string {
   if (m.deleted) return m.direction === 'outbound' ? 'You deleted this message' : 'This message was deleted';
   if (m.channel === 'call') { const c = calls?.find((x) => x.id === m.callId); return c?.direction === 'missed' ? 'Missed voice call' : 'Voice call'; }
-  return m.body || m.attachments?.[0] || '';
+  return m.body || (isPhoto(m.attachments?.[0]) ? 'Photo' : m.attachments?.[0]) || '';
 }

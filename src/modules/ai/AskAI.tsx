@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AudioLines, Check, ChevronDown, Clock3, Hand, Home, LayoutGrid, MessageCirclePlus, MoreHorizontal, PanelLeft, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Stars } from '@/components/shell/TopBar';
 import { usePagePath } from '@/components/shell/useShell';
+import { cardTalks } from '@/components/shell/askAi';
 import { useStore } from '@/store/useStore';
 import { startOfDay, DAY } from '@/data/hours';
 import { REAL } from '@/data/real';
@@ -39,6 +40,7 @@ type View = 'chats' | 'templates' | 'scheduled' | 'skills' | 'connectors';
 
 export function AskAI() {
   const s = useStore(), [view, setView] = useState<View>('chats'), [list, setList] = useState(true), [find, setFind] = useState<string | null>(null); usePagePath('Ask AI');
+  useEffect(() => { const f = () => setView('chats'); window.addEventListener('ask-anew', f); return () => window.removeEventListener('ask-anew', f); }, []); /* "Ask AI" pressed again, up in the bar */
   // on a glass one reads from three feet the answer gets the room, not the list of the old chats
   useEffect(() => { if (s.askOpen && framed()) setList(false); }, [s.askOpen]);
   const talks = useMemo(() => talksOf(s), [s.askTalks, s.demoRevision]), open = talks.find((t) => t.id === s.askOpen), ask = (q: string, add?: Added) => { askNow(q, open?.id, add); setView('chats'); }, fresh = () => { s.setAskOpen(''); setView('chats'); };
@@ -74,7 +76,7 @@ export function AskAI() {
 function Field({ onAsk, className, short }: { onAsk: (q: string, add?: Added) => void; className?: string; short?: boolean }) {
   const mode = useStore((s) => s.askMode), setMode = useStore((s) => s.setAskMode), contacts = useStore((s) => s.contacts), deals = useStore((s) => s.opportunities), bills = useStore((s) => s.invoices), names = useMemo(() => [...new Set([...contacts.map((c) => `${c.firstName} ${c.lastName}`.trim()), ...deals.filter((o) => o.status === 'open').map((o) => o.name), ...bills.map((v) => v.number)])].filter(Boolean), [contacts, deals, bills]), now = MODES.find((m) => m.id === mode)!, [talks, setTalks] = useState(false), [add, setAdd] = useState<Added>({}), [why, setWhy] = useState('');
   // the talking assistant puts itself on the window a moment after the page
-  useEffect(() => { const look = () => setTalks(!!document.getElementById('kl-ai')); look(); const t = window.setTimeout(look, 900); return () => window.clearTimeout(t); }, []);
+  useEffect(() => { const look = () => setTalks(cardTalks()); look(); const t = window.setTimeout(look, 900); return () => window.clearTimeout(t); }, []);
   return (
     <div className={className}>
       <TalkField label="Ask AI" className={short ? undefined : '!rounded-[24px] [&_textarea]:!text-base'} rows={short ? 1 : 2} onSend={(q) => { onAsk(q, add); setAdd({}); }} ready={!!(add.who || add.page)} above={<AddedChips add={add} onChange={setAdd} />} tail={(words, set) => <MicButton words={words} onWords={set} onWhy={setWhy} />} tour="ask.field" mentions={names} placeholder={short ? 'Ask anything...' : 'Ask anything, or type @ to bring in a contact, deal or invoice'} idle={talks && <button type="button" onClick={() => window.dispatchEvent(new Event('ask-ai'))} aria-label="Talk out loud" title="Talk out loud" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-link"><AudioLines size={18} /></button>}>

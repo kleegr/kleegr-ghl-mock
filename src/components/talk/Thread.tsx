@@ -21,6 +21,8 @@ import type { Sheet } from '@/people/live';
 import { PaperAsk, PaperPicture } from '@/people/Paper';
 import { Face, clock, day, dayYear } from './channels';
 import { PostShot } from '@/channels/film';
+import { Photo } from '@/channels/Photo';
+import { isPhoto } from '@/channels/isPhoto';
 
 type Item = { id: ID; at: string } & ({ kind: 'message'; m: Message } | { kind: 'note'; n: Note });
 
@@ -116,7 +118,7 @@ function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: M
           {status && <p className="mb-1.5 flex max-w-[320px] items-center gap-2 overflow-hidden rounded border-l-4 border-[#1faf55] bg-white/70 pl-2 text-13 text-ink-muted"><span className="min-w-0 flex-1 py-1"><span className="block text-xs font-medium text-[#1a8f47]">Your Status</span><span className="block truncate">{status.words}</span></span><span className="h-10 w-10 shrink-0" style={{ background: status.color }} /></p>}
           {quoted && <button type="button" onClick={jump} className="mb-1.5 block max-w-[320px] truncate rounded border-l-4 border-[#1faf55] bg-white/70 px-2 py-1 text-left text-13 text-ink-muted"><span className="block text-xs font-medium text-[#1a8f47]">{quoted.direction === 'outbound' ? 'You' : quoted.from ?? contact.firstName}</span>{quoted.body || 'Voice note'}</button>}
           {m.voice ? <VoiceNote seconds={m.voice} words={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
-          {m.paper ? <span className="mt-1.5 block"><PaperPicture p={m.paper} /></span> : m.attachments?.map((a) => <p key={a} className="mt-1.5 flex items-center gap-1.5 rounded bg-white/70 px-2 py-1 text-13"><Paperclip size={13} />{a}</p>)}
+          {m.paper ? <span className="mt-1.5 block"><PaperPicture p={m.paper} /></span> : m.attachments?.map((a) => isPhoto(a) ? <Photo key={a} name={a} width={236} height={160} className="mt-1.5" /> : <p key={a} className="mt-1.5 flex items-center gap-1.5 rounded bg-white/70 px-2 py-1 text-13"><Paperclip size={13} />{a}</p>)}
         </div>
         {m.paper && !ours && <PaperAsk m={m} className="mt-1.5 w-[340px] max-w-full" />}
         <Foot m={m} ours={ours} writer={writer} />
