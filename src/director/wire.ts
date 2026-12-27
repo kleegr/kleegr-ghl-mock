@@ -11,7 +11,7 @@ import { nowIndustry, openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { see } from '@/see';
 import { stage, useStage } from '@/shows/stage';
-import { light } from '@/light';
+import { guide } from '@/versions/guide';
 import { act as build } from '@/acts/build';
 import { act as end } from '@/acts/end';
 import { act as hello } from '@/acts/hello';
@@ -30,13 +30,14 @@ type Tells = { tells?: (thought: string, o: { back?: string; act: ActId }) => Pr
 let pace = 1;
 
 export function wire(): () => void {
+  document.documentElement.classList?.toggle('kl-in', useView.getState().v !== 'kleegr');
   director.add(idle, hello, tour, build, works, end);
   director.use({
     async go(page) { if (nav.path() === page) return; nav.go(page); for (let i = 0; i < 40 && nav.path().split('?')[0] !== page.split('?')[0]; i++) await wait(16); stay.turns?.(); await wait(140); },
     point: (t) => Hand.point(t), press: (t) => Hand.click(t), type: (t, w) => Hand.fill(t, w),
     async run(name, args, signal) { const t = talk(); if (!t) return { ok: false, did: '' }; const r = await t.work.run(name, args, signal); return { ok: r.ok, did: r.did || r.say }; },
     async say(line, o) { if (o.act === 'idle') { await reads(line, pace); return; } const h = him as typeof him & Tells; if (h.tells) { await h.tells(line, o); return; } if (him.talks && !talk()?.line.paper) await him.says(line); else await reads(line, pace); },
-    still() { Hand.halt(); talk()?.line.hush(true); setTimeout(() => talk()?.line.hush(false), 350); }, voice: () => him.talks && !talk()?.line.paper, trade: () => nowIndustry()?.key ?? '', store: () => useStore.getState(), become: (s) => light.become(s), view: shows, speed(p) { pace = p; Speed.k = 1 / Math.max(0.05, p); }, log: (w, d) => him.log(`director: ${w}`, d),
+    still() { Hand.halt(); talk()?.line.hush(true); setTimeout(() => talk()?.line.hush(false), 350); }, voice: () => him.talks && !talk()?.line.paper, trade: () => nowIndustry()?.key ?? '', store: () => useStore.getState(), become: (s) => guide.now.become(s), view: shows, speed(p) { pace = p; Speed.k = 1 / Math.max(0.05, p); }, log: (w, d) => him.log(`director: ${w}`, d),
   });
   const offs = [ear(director, { talk, him, quiet: () => !stage.on })];
   // an answer in between, or anything else that's shown while nobody plays: Kleegr comes out of the light for it
@@ -53,6 +54,6 @@ export function wire(): () => void {
   // for us: `act=tour&trade=plumbing&pace=0.3` behind the address plays one act alone
   const q = (k: string) => new RegExp(`[?#&]${k}=([\\w.-]+)`).exec(`${location.search}${location.hash}`)?.[1], alone = q('act') as ActId | undefined;
   if (alone) { director.follows = q('on') === '1'; const t = setTimeout(() => { const k = q('trade'); if (k) openIndustry(k); (globalThis as { kleegrAlone?: { here(): void } }).kleegrAlone?.here(); director.leave(); void director.play(alone, { pace: Number(q('pace')) || undefined, from: q('stop') }); }, 1500); offs.push(() => clearTimeout(t)); } else if (useAlone.getState().mode === 'empty') mode('empty', ''); else if (useAlone.getState().mode === 'his') mode('his', '');
-  return () => { offs.forEach((f) => f()); director.leave(); };
+  return () => { offs.forEach((f) => f()); director.leave(); document.documentElement.classList?.remove('kl-in'); };
 }
 export { useView, now };
