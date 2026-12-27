@@ -20,7 +20,7 @@ export * from './more/people';
 
 export interface Doc { id: ID; kind: 'doc' | 'sop'; title: string; body: string; steps?: string[]; by: ID; updatedAt: string; status?: 'draft' | 'review' | 'approved' | 'archived' }
 export interface Goal { id: ID; name: string; dueAt: string; projectIds: ID[]; target: number; now: number; unit: string }
-export type Place = 'facebook' | 'instagram' | 'linkedin' | 'google' | 'youtube' | 'pinterest' | 'threads' | 'tiktok';
+export type Place = 'facebook' | 'instagram' | 'linkedin' | 'google' | 'youtube' | 'pinterest' | 'threads' | 'tiktok' | 'bluesky' | 'community';
 /** What somebody wrote under a post, and what he answered. */
 export interface PostTalk { id: ID; who: string; words: string; at: string; answer?: string; hidden?: boolean }
 export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number; /** The first line under it, by himself. */ first?: string; /** Comes again by itself. */ again?: 'day' | 'week' | 'month'; /** Somebody has to say yes before it goes out. */ waits?: boolean; /** Out of the queue that never runs empty. */ queue?: boolean; /** What people wrote under it, once he answered or hid something. */ talk?: PostTalk[]; /** Other words for one place. */ own?: Partial<Record<Place, string>>; /** More pictures than the first. */ pics?: string[]; video?: boolean; kind?: 'post' | 'story' | 'reel'; /** Who has to say yes, and what was said to him; what he wrote when he said no. */ by?: ID; note?: string; denied?: string; /** All that belong to one repeating post. */ series?: ID; /** Where it couldn't go out. */ failed?: Place[]; /** The button on the Google listing. */ button?: string }

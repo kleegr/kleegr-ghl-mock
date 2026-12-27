@@ -1,6 +1,6 @@
 /** Social Planner: one post, written once, for every place. Calendar by month or week, the list, comments, what it brought, the pages. */
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Facebook, Instagram, Linkedin, Music2, Plus, Repeat, Youtube } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Facebook, Instagram, Linkedin, Music2, Plus, Repeat, UsersRound, Youtube } from 'lucide-react';
 import { create } from 'zustand';
 import type { ID } from '@/types';
 import type { Place, SocialPost } from '@/data/office';
@@ -19,7 +19,7 @@ import { followers, isOut, numbersAt, numbersOf, plan, reached, sum } from './so
 
 export { isOut };
 export const PLACES: Record<Place, { label: string; color: string; I?: React.ElementType; letter?: string }> = {
-  facebook: { label: 'Facebook', color: '#1877f2', I: Facebook }, instagram: { label: 'Instagram', color: '#d62976', I: Instagram }, linkedin: { label: 'LinkedIn', color: '#0a66c2', I: Linkedin }, google: { label: 'Google listing', color: '#ea4335', letter: 'G' }, youtube: { label: 'YouTube', color: '#ff0000', I: Youtube }, tiktok: { label: 'TikTok', color: '#111111', I: Music2 }, pinterest: { label: 'Pinterest', color: '#e60023', letter: 'P' }, threads: { label: 'Threads', color: '#111111', letter: '@' },
+  facebook: { label: 'Facebook', color: '#1877f2', I: Facebook }, instagram: { label: 'Instagram', color: '#d62976', I: Instagram }, linkedin: { label: 'LinkedIn', color: '#0a66c2', I: Linkedin }, google: { label: 'Google listing', color: '#ea4335', letter: 'G' }, youtube: { label: 'YouTube', color: '#ff0000', I: Youtube }, tiktok: { label: 'TikTok', color: '#111111', I: Music2 }, pinterest: { label: 'Pinterest', color: '#e60023', letter: 'P' }, threads: { label: 'Threads', color: '#111111', letter: '@' }, bluesky: { label: 'Bluesky', color: '#1185fe', letter: 'B' }, community: { label: 'Our community', color: '#5925dc', I: UsersRound },
 };
 export function Logo({ p, size = 20 }: { p: Place; size?: number }) { const x = PLACES[p]; return <span title={x.label} aria-label={x.label} className="grid shrink-0 place-items-center rounded-[5px] font-bold text-white" style={{ width: size, height: size, background: x.color, fontSize: size * 0.6 }}>{x.I ? <x.I size={size * 0.62} /> : x.letter}</span>; }
 /** Likes come in over the first day. */

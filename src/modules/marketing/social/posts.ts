@@ -8,7 +8,7 @@ import { roll } from '@/data/rand';
 import { at, overRest } from '@/data/hours';
 import { talkOf } from '../more/postTalk';
 
-export const LIMIT: Record<Place, number> = { facebook: 63206, instagram: 2200, linkedin: 3000, google: 1500, youtube: 5000, tiktok: 2200, pinterest: 500, threads: 500 };
+export const LIMIT: Record<Place, number> = { facebook: 63206, instagram: 2200, linkedin: 3000, google: 1500, youtube: 5000, tiktok: 2200, pinterest: 500, threads: 500, bluesky: 300, community: 10000 };
 export const wordsAt = (p: Partial<SocialPost>, x: Place) => p.own?.[x] ?? p.text ?? '';
 /** What doesn't go, and where. Without the first one it can't go out. */
 export function troubles(p: Partial<SocialPost>, s: StoreState): { place: Place; words: string; stop: boolean }[] {
@@ -22,7 +22,7 @@ export function troubles(p: Partial<SocialPost>, s: StoreState): { place: Place;
 }
 export const isOut = (p: SocialPost) => p.status === 'planned' && !p.waits && +new Date(p.at) <= Date.now();
 export const reached = (p: SocialPost) => p.to.filter((x) => !p.failed?.includes(x));
-export const followers = (p: Place) => Math.round(180 + roll(`soc${p}`) * 2600);
+export const followers = (p: Place) => (p === 'community' ? useStore.getState().groups[0]?.members.length ?? 0 : Math.round(180 + roll(`soc${p}`) * 2600));
 export interface Numbers { seen: number; likes: number; comments: number; shares: number; clicks: number }
 const ZERO: Numbers = { seen: 0, likes: 0, comments: 0, shares: 0, clicks: 0 };
 /** One post in one place, so far. A new one starts at nothing and grows, fast at first. */

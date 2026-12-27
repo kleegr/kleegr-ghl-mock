@@ -117,11 +117,14 @@ export const invoiceWords = (c: Named, v: Invoice) => (v.status === 'draft' ? `H
 export const estimateWords = (c: Named, e: Estimate) => `Hi ${c?.firstName || 'there'}, here's the price for ${low(e.name)}: ${usd(e.total)}. Look it over and say yes right on your phone.`;
 export const paperWords = (c: Named, d: Paper) => `Hi ${c?.firstName || 'there'}, here's the paper: ${d.title}. You can read and sign it right on your phone.`;
 
-/** The receipt, word for word as it goes out. Commerce Settings shows it with these. */
-export function receiptWords(r: CommerceSettings['receipts'], a: Pick<Account, 'name' | 'email'>, c: Pick<Contact, 'firstName' | 'lastName'>, v: Invoice, p: Payment): { subject: string; body: string } {
+/** The words without the marks of the writing bar, for where only letters go. */
+export const bare = (t: string) => t.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/(^|[^\w])_([^_\n]+)_(?!\w)/g, '$1$2').replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, '$1: $2').replace(/^- /gm, '• ');
+/** The receipt, word for word as it goes out. Commerce Settings shows it with these. `rich` still has the marks. */
+export function receiptWords(r: CommerceSettings['receipts'], a: Pick<Account, 'name' | 'email'>, c: Pick<Contact, 'firstName' | 'lastName'>, v: Invoice, p: Payment): { subject: string; body: string; rich: string } {
   const is: Record<string, string> = { first: c.firstName || c.lastName, name: `${c.firstName} ${c.lastName}`.trim(), amount: usd(p.amount), number: p.receipt ?? '', business: r.fromName || a.name, for: v.name ?? 'your invoice', invoice: v.number }, fill = (w: string) => w.replace(/\{(\w+)\}/g, (all, k: string) => is[k] ?? all);
   const open = dueOf(v), rows = [...v.lineItems.map((l) => `${l.qty > 1 ? `${l.qty} x ` : ''}${l.name}: ${usd(cents(l.qty * l.unitPrice))}`), ...(v.tax ? [`Tax: ${usd(v.tax)}`] : []), ...(v.lateFee ? [`Late fee: ${usd(v.lateFee)}`] : []), ...(v.tip ? [`Tip: ${usd(v.tip)}`] : []), ...(v.cardFee ? [`Processing charge: ${usd(v.cardFee)}`] : []), `Total: ${usd(v.total)}`, `Paid now: ${usd(p.amount)}`, ...(open ? [`Still open: ${usd(open)}`] : [])];
-  return { subject: fill(r.subject), body: `${r.title} ${is.number}\n\n${fill(r.words)}\n\n${rows.join('\n')}\n\n${is.business}\n${r.fromEmail || a.email}` };
+  const all = (w: string) => `${r.title} ${is.number}\n\n${w}\n\n${rows.join('\n')}\n\n${is.business}\n${r.fromEmail || a.email}`, words = fill(r.words);
+  return { subject: fill(r.subject), body: all(bare(words)), rich: all(words) };
 }
 
 export const moneySlice = (set: Set, get: Get): MoneySlice => {
