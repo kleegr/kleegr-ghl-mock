@@ -8,6 +8,7 @@ import { startOfDay, DAY } from '@/data/hours';
 import { REAL } from '@/data/real';
 import type { AskTalk } from '@/types';
 import { cx } from '@/utils';
+import { framed } from '@/frame/parts';
 import { starters } from './ask';
 import { TRADE_ASKS } from './askTrade';
 import { nowIndustry } from '@/store/industry';
@@ -38,6 +39,8 @@ type View = 'chats' | 'templates' | 'scheduled' | 'skills' | 'connectors';
 
 export function AskAI() {
   const s = useStore(), [view, setView] = useState<View>('chats'), [list, setList] = useState(true), [find, setFind] = useState<string | null>(null); usePagePath('Ask AI');
+  // on a glass one reads from three feet the answer gets the room, not the list of the old chats
+  useEffect(() => { if (s.askOpen && framed()) setList(false); }, [s.askOpen]);
   const talks = useMemo(() => talksOf(s), [s.askTalks, s.demoRevision]), open = talks.find((t) => t.id === s.askOpen), ask = (q: string, add?: Added) => { askNow(q, open?.id, add); setView('chats'); }, fresh = () => { s.setAskOpen(''); setView('chats'); };
   const groups = useMemo(() => { const today = startOfDay(Date.now()), l = talks.filter((t) => !find || `${t.title} ${t.turns.map((x) => x.text).join(' ')}`.toLowerCase().includes(find.toLowerCase())), when = (t: AskTalk) => +new Date(t.at); return [['Today', l.filter((t) => when(t) >= today)], ['Previous 7 days', l.filter((t) => when(t) < today && when(t) >= today - 7 * DAY)], ['Previous 30 days', l.filter((t) => when(t) < today - 7 * DAY)]] as [string, AskTalk[]][]; }, [talks, find]);
   const strip: [View, string, typeof Home][] = [['chats', 'Chats', Home], ['templates', 'Templates', LayoutGrid], ['scheduled', 'Scheduled', Clock3], ...MORE];

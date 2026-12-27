@@ -62,7 +62,7 @@ export const SHOWS: Show[] = [
     did: () => 'one card moved to the next step' },
   { key: 'reply', title: 'Answer a customer', order: 'message.send', asks: /\b(?:text|write|message|whatsapp|answer|reply|talk to|send)\b/i,
     steps: (w) => { const c = talker(w), words = w.words || `Hi ${c.firstName}, we'll be there at 2.`; return [
-      { go: '/conversations', say: 'Texts, WhatsApp and emails, all in one place.' }, { press: { text: `Talk with ${full(c)}` }, say: `Here's everything with ${c.firstName}.` }, { press: 'Type a message', maybe: true }, { type: words, into: 'conversations.composer', say: 'You write it here.' }, { press: 'conversations.sendButton', say: 'And it\'s on their phone.' }, { result: { text: words.slice(0, 40) }, say: 'The answer comes in right below.' }]; },
+      { go: '/conversations', say: 'Texts, WhatsApp and emails, all in one place.' }, { press: { text: `Talk with ${full(c)}` }, say: `Here's everything with ${c.firstName}.` }, { press: 'Type a message', maybe: true }, { type: words, into: 'conversations.words', say: 'You write it here.' }, { press: 'conversations.sendButton', say: 'And it\'s on their phone.' }, { result: { text: words.slice(0, 40) }, say: 'The answer comes in right below.' }]; },
     did: (w) => `a text went to ${full(talker(w))}` },
   { key: 'review', title: 'Ask for a review', order: 'review.ask', asks: /\b(?:reviews?|stars|google rating|feedback)\b/i,
     steps: (w) => { const c = one(w); return [

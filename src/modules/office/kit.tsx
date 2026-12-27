@@ -14,7 +14,7 @@ export function Sheet({ children, gray, tour, className }: { children: ReactNode
 }
 
 /** A page. Parts of its own stand in a white row on top, with a blue line, as in Emails and Reviews. Without parts there is no row: the path in the top bar says where one is, and what the page can do stands at the right, above it. */
-export function Page({ title, tabs, active, onTab, right, children, tour, plain, gray, big }: { gray?: boolean; /** The name of the page as large as in Reviews and Requests. */ big?: boolean; title: string; tabs?: { id: string; label: string; count?: number }[]; active?: string; onTab?: (id: string) => void; right?: ReactNode; children: ReactNode; tour?: string; plain?: boolean }) {
+export function Page({ title, tabs, active, onTab, right, children, tour, plain, gray, big, fill }: { /** What's in it reaches down to the bottom. */ fill?: boolean; gray?: boolean; /** The name of the page as large as in Reviews and Requests. */ big?: boolean; title: string; tabs?: { id: string; label: string; count?: number }[]; active?: string; onTab?: (id: string) => void; right?: ReactNode; children: ReactNode; tour?: string; plain?: boolean }) {
   return (
     <div data-tour={tour} className={cx('flex min-h-full flex-col', tabs || gray ? 'bg-surface-sunken' : 'bg-surface')}>
       {tabs ? (
@@ -24,7 +24,7 @@ export function Page({ title, tabs, active, onTab, right, children, tour, plain,
           {right && <div className="flex flex-wrap items-center gap-2 py-2.5">{right}</div>}
         </div>
       ) : right ? <div className="flex flex-wrap items-center gap-2 px-4 pt-5 sm:px-5"><h1 className={cx('mr-auto font-semibold text-ink', big ? 'text-2xl' : 'text-xl')}>{title}</h1>{right}</div> : big ? <h1 className="px-4 pt-5 text-2xl font-semibold text-ink sm:px-5">{title}</h1> : <h1 className="sr-only">{title}</h1>}
-      <div className={cx('min-h-0 flex-1', plain ? '' : 'p-4 sm:p-5')}>{children}</div>
+      <div className={cx('min-h-0 flex-1', plain ? '' : 'p-4 sm:p-5', fill && 'flex flex-col [&>*]:flex-1')}>{children}</div>
     </div>
   );
 }
