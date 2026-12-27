@@ -1,4 +1,4 @@
-/** What else is connected. Connect turns into Manage; nothing here opens another site. */
+/** What else is connected. Connect opens both sides, his Kleegr and the other program, and something of his goes over (Both.tsx); nothing here opens another site. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Bot, CalendarCheck, CalendarDays, Calculator, Camera, ClipboardCheck, ClipboardList, CreditCard, EllipsisVertical, FileSpreadsheet, FileText, KanbanSquare, Link2, ListChecks, Mail, MailPlus, MessageCircle, MessagesSquare, Music2, NotebookPen, Palette, Scale, Search, ShoppingBag, ShoppingCart, SlidersHorizontal, SquareCheckBig, Star, Table2, ThumbsUp, Users, Video, Webhook, Wrench, type LucideIcon } from 'lucide-react';
@@ -13,6 +13,8 @@ import { usePref } from './usePref';
 import { AskedCard } from '@/modules/linked/cards';
 import type { AskedIn } from '@/modules/linked/asked';
 import { nobodyKnows, programOf, PROGRAMS } from '@/data/industries/programs';
+import { Both, useBoth } from './Both';
+import { books_on, SCENES } from './bothSides';
 
 interface App { id: string; name: string; line: string; sign: LucideIcon; color: string; /** Where its things stand in here. */ to: string; does: string; /** The names in the list of programs this card is for, when they're others than its own. */ is?: string[]; /** An AI app he already has: he asks there, the answer comes from here. */ ai?: AskedIn }
 /** Its own sentence out of the list. `keeps`: Kleegr has the same itself, and here he looks for his: what's true when he keeps it. */
@@ -59,7 +61,9 @@ export const APPS: App[] = [
 export function Apps() {
   usePagePath('Integrations'); const s = useStore(), [ask] = useSearchParams(), want = ask.get('q') ?? '', [q, setQ] = useState(want), [open, setOpen] = useState<App | null>(null), w = q.trim().toLowerCase(), on = (id: string) => s.connections.some((c) => c.id === id && c.on), list = APPS.filter((a) => !w || `${a.name} ${(a.is ?? []).join(' ')} ${a.line}`.toLowerCase().includes(w)), /** He looks for one that isn't on the page: what's true about it. */ known = w && !list.length ? programOf(q) : undefined;
   useEffect(() => setQ(want), [want]);
-  const connect = (a: App) => { s.setConnection(a.id, true); s.pushToast({ title: `${a.name} is connected`, variant: 'success' }); };
+  const connect = (a: App) => { s.setConnection(a.id, true); books_on(a.id, true); if (SCENES[a.id] || a.ai) setOpen(a); else s.pushToast({ title: `${a.name} is connected`, variant: 'success' }); }, shown = useBoth((b) => b.app);
+  // an order plays one: its window comes up by itself
+  useEffect(() => { const a = shown && APPS.find((x) => x.id === shown); if (a) setOpen((o) => o ?? a); }, [shown]);
   return (
     <Sheet>
       <h1 className="sr-only" data-tour="integrations.page">Integrations</h1>
@@ -81,9 +85,10 @@ const Mark = ({ on, children }: { on: boolean; children: ReactNode }) => (on ? <
 function Manage({ a, onClose }: { a: App; onClose: () => void }) {
   const s = useStore(), go = useGo(), [does, setDoes] = usePref(`app.${a.id}`, true), [tell, setTell] = usePref(`app.${a.id}.tell`, true);
   return (
-    <Modal open onClose={onClose} size="sm" title={a.name} footer={<><Button variant="secondary" className="mr-auto !text-bad" onClick={() => { s.setConnection(a.id, false); s.pushToast({ title: `${a.name} is off`, variant: 'info' }); onClose(); }}>Disconnect</Button><Button variant="secondary" onClick={() => { onClose(); go(a.to); }}>See it in here</Button><Button onClick={onClose}>Done</Button></>}>
-      <Note>{a.ai ? 'It reads what you may see yourself. It can\'t send, delete or move money.' : `Connected as ${s.account.name}.`}</Note>
+    <Modal open onClose={onClose} size={SCENES[a.id] ? 'lg' : 'sm'} title={a.name} footer={<><Button variant="secondary" className="mr-auto !text-bad" onClick={() => { s.setConnection(a.id, false); books_on(a.id, false); s.pushToast({ title: `${a.name} is off`, variant: 'info' }); onClose(); }}>Disconnect</Button><Button variant="secondary" onClick={() => { onClose(); go(a.to); }}>See it in here</Button><Button onClick={onClose}>Done</Button></>}>
+      <Note>{a.ai ? 'It reads what you may see yourself. It can\'t send, delete or move money.' : programOf(a.is?.[0] ?? a.name)?.state === 'team' ? 'Our team switches this one on with you. This is how it runs then.' : `Connected as ${s.account.name}.`}</Note>
       {a.ai && <div className="mt-3 overflow-hidden rounded-xl border border-line"><AskedCard app={a.ai} /></div>}
+      <Both app={a.id} name={a.name} color={a.color} I={a.sign} />
       <div className="mt-2"><Flip on={does} onFlip={() => setDoes(!does)} label={a.does} /><Flip on={tell} onFlip={() => setTell(!tell)} label="Tell me when it stops working" /></div>
     </Modal>
   );

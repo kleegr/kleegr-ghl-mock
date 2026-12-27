@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+/** Integrations: Connect opens both sides, and each thing one can press really changes his Kleegr and stands over there. Every card, every press, by finger; then the order `connect.try`. In several trades: node scripts/check-both.mjs [trade ...] */
+import { end, ok } from './lib/load.mjs'; import { page } from './lib/page.mjs';
+const p = await page('/settings/integrations', { APPS: '@/modules/settings/Apps', SCENES: '@/modules/settings/bothSides', others: '@/modules/settings/bothSides' }), S = p.useStore.getState, T = process.argv.slice(2).length ? process.argv.slice(2) : ['home-services', 'retail', 'law-firm'];
+const all = () => document.querySelector('[data-tour="integrations.both"]'), lists = () => [...all().querySelectorAll('section')].map((e) => p.words(e)), settle = async () => { for (let i = 0; i < 80; i++) { await p.wait(60); if (![...document.querySelectorAll('[data-tour="integrations.try"]')].some((e) => 'disabled' in e.attrs)) return; } }, count = () => { const s = S(); return JSON.stringify([s.contacts.length, s.invoices.map((v) => v.status), s.appointments.length, s.messages.length, s.reviewRequests.length, s.tasks.length, s.opportunities.length, s.appointments.map((a) => a.location)]); };
+for (const k of T) {
+  await p.do(() => p.openIndustry(k)); await p.go('/settings/integrations');
+  for (const a of p.APPS.filter((x) => p.SCENES[x.id])) {
+    const on = S().connections.some((c) => c.id === a.id && c.on); await p.press(`${on ? 'Manage' : 'Connect'} ${a.name}`); ok(`${k}, ${a.name}: both sides stand there`, !!all() && lists().length === 2, p.words().slice(-200)); if (!all()) continue; ok(`${k}, ${a.name}: it's on`, S().connections.some((c) => c.id === a.id && c.on));
+    for (const t of p.SCENES[a.id].tries) { const was = count(), sides = lists().join('|'); await p.press(t.say); await settle(); const did = p.words(all().querySelector('[role="status"]')); ok(`${k}, ${a.name}, "${t.say}": it changes in here`, count() !== was, did); ok(`${k}, ${a.name}, "${t.say}": one sees it`, lists().join('|') !== sides, lists().join(' | ').slice(0, 300)); ok(`${k}, ${a.name}, "${t.say}": says what stands where`, did.length > 12 && !/undefined|NaN|null|  /.test(did + lists().join()), did + lists().join().slice(0, 200)); if (process.env.SHOW) console.log(`  ${a.name} | ${t.say} > ${did}`); }
+    await p.press('Done');
+  }
+  for (const [w, what, want] of [['quick books', 'a bill goes out', /QuickBooks/], ['Google Calendar', '', /both now/], ['Slack', 'somebody pays', /room/], ['Shopify', 'somebody buys', /order/i], ['Outlook', 'I block an hour', /taken here/]]) { await p.go('/launchpad'); const r = await p.run('connect.try', { program: w, what }); ok(`${k}: connect.try ${w}`, r.ok && want.test(r.did) && globalThis.at.startsWith('/settings/integrations') && !!all(), JSON.stringify(r).slice(0, 300)); }
+  const no = await p.run('connect.try', { program: 'Zelle' }); ok(`${k}: Zelle stays a no`, !no.ok && /Zelle/.test(no.say), JSON.stringify(no)); await p.go('/payments?tab=books'); ok(`${k}: the books page knows it`, /Connected to/.test(p.words()), p.words().slice(0, 200));
+}
+ok('no mistakes', !p.mistakes.length, p.mistakes[0]); end('both sides');

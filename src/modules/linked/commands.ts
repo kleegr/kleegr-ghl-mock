@@ -8,6 +8,9 @@ import type { Mailbox } from '@/store/settings';
 import { dueOf } from '@/store/money';
 import { askedFor, questions } from './asked';
 import { KIND, addressOf, boxFor } from './cards';
+import { APPS } from '@/modules/settings/Apps';
+import { play, useBoth } from '@/modules/settings/Both';
+import { books_on, SCENES } from '@/modules/settings/bothSides';
 
 const str = (v: unknown) => String(v ?? '').trim();
 const ALL = /every ?(body|one)|\ball\b|whole|the (team|office)/i, ONLY = /only me|just me|nobody|no ?one|myself|\bprivate\b/i;
@@ -35,4 +38,12 @@ export const commands: Command[] = [
     } },
   { name: 'app.ask', does: 'Kleegr inside the AI app he already has, Claude or ChatGPT ("can I ask it from ChatGPT?"): he asks there about his own customers, and it can put somebody into the calendar. It can\'t send, delete or move money there', needs: { 'app?': 'Claude or ChatGPT', 'ask?': 'what he\'d ask there, in his words: who didn\'t answer, who owes me, what\'s tomorrow, put Klein in' }, screen: '/settings/integrations', looks: true,
     run(a, c) { const l = questions(c.store()), q = askedFor(str(a.ask), l) ?? l[0]; if (!q) throw new Problem('There\'s nobody in here yet to ask about.'); const app = /gpt|open ?ai/i.test(str(a.app)) ? 'ChatGPT' : 'Claude'; return { did: `one sees ${app} with his question in it, "${q.ask}", and the answer with his own customers comes. The next question stands below it, to press` }; } },
+  { name: 'connect.try', does: 'SHOWS what goes between Kleegr and a program he uses, on both sides at once, with a bill, a booking, an order or a customer of his own: "does it work with QuickBooks?", "show me", "what happens in my calendar then?". QuickBooks, Xero, Wave, Google Calendar, Outlook, Gmail, Zoom, Calendly, Facebook, Instagram, TikTok, Slack, Google Sheets, Shopify, WooCommerce, forms and more. After it he can press the next thing himself', needs: { program: 'its name, the way he said it', 'what?': 'what should happen, in his words: "send a bill", "somebody pays", "somebody books", "a mail comes in"' }, screen: '/settings/integrations',
+    async run(a, c) {
+      const w = str(a.program), x = programOf(w), low = (x?.name ?? w).toLowerCase(), app = APPS.find((p) => p.name.toLowerCase() === low || p.is?.some((n) => n.toLowerCase() === low)) ?? APPS.find((p) => w && p.name.toLowerCase().includes(w.toLowerCase()));
+      if (!app || !SCENES[app.id]) throw new Problem(x ? `${x.name}: ${x.line}` : w ? `${w} isn't in the list. If that program lets others in, our team can build it.` : 'Which program is it?');
+      const s = c.store(), had = s.connections.some((y) => y.id === app.id && y.on); if (!had) s.setConnection(app.id, true); books_on(app.id, true); useBoth.setState({ app: app.id, did: '', fresh: [], held: [], way: null, busy: false });
+      const said = str(a.what).toLowerCase(), l = SCENES[app.id].tries, hit = said ? [...l].map((t) => ({ t, n: said.split(/[^a-z]+/).filter((y) => y.length > 2 && `${t.id} ${t.say}`.toLowerCase().includes(y.replace(/s$/, ''))).length })).sort((p, q) => q.n - p.n)[0] : undefined, did = await play(app.id, hit?.n ? hit.t.id : undefined), team = programOf(app.is?.[0] ?? app.name)?.state === 'team';
+      return { did: `one sees both sides, Kleegr and ${app.name}. ${did}${team ? ' Our team switches it on with him' : ''}`, point: { id: app.id } };
+    } },
 ];
