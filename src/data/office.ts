@@ -37,7 +37,7 @@ export interface PortalLogin { id: ID; contactId: ID; invitedAt: string; lastAt?
 export interface SavedReport { id: ID; name: string; parts: string[]; createdAt: string }
 export interface QrCode { id: ID; name: string; to: string; scans: number; /** How it looks. */ look?: { color?: string; back?: string; logo?: boolean; frame?: 'none' | 'line' | 'box'; words?: string }; /** Every scan since it's here, the newest first. */ hits?: { at: string; by?: ID }[]; /** The words a text or an email starts with. */ says?: string }
 export interface BlogPost { id: ID; title: string; body: string; published: boolean; at: string; authorId?: ID; kindId?: ID; /** What stands under it in Google. */ line?: string; /** Built out of parts. */ rows?: import('./bits').Row[]; cover?: string; tags?: string[]; seen?: number; /** The day it goes online by itself. */ plan?: string }
-export interface Ad { id: ID; name: string; place: 'google' | 'facebook'; budget: number; on: boolean; spent: number; seen: number; clicks: number; leads: number; words: string }
+export interface Ad { id: ID; name: string; place: 'google' | 'facebook'; budget: number; on: boolean; spent: number; seen: number; clicks: number; leads: number; words: string; head?: string; pic?: string; button?: string; goal?: 'leads' | 'visits' | 'messages'; /** Where a press leads: a form, a page, the booking. */ to?: string; /** Miles around the town, and who sees it. */ near?: number; ages?: [number, number]; from?: string; until?: string; /** Google and Facebook look at it first. */ review?: boolean; at?: string; /** Who came by it, the newest first. */ who?: { contactId: ID; at: string }[] }
 export interface Clip { id: ID; contactId: ID; at: string; status: 'sent' | 'came'; seconds?: number; words?: string; onSite?: boolean }
 /** The same name, address and number everywhere, or not. */
 export interface Listing { id: ID; place: string; /** Only when another one stands there. */ phone: string; right: boolean; what?: string }
@@ -47,7 +47,7 @@ export interface Redirect { id: ID; from: string; to: string; used: number; at?:
 export interface Domain { id: ID; name: string; for: string; ok: boolean }
 /** Given to whoever finished. */
 export interface Certificate { id: ID; name: string; courseId: ID; words: string; given: { contactId: ID; at: string }[] }
-export interface Timer { id: ID; name: string; ends: string; color: string }
+export interface Timer { id: ID; name: string; ends: string; color: string; /** It runs from the moment each one opens it, so many minutes. */ minutes?: number; ink?: string; /** Which parts stand on it. */ units?: ('days' | 'hours' | 'minutes' | 'seconds')[]; round?: number; /** What stands there when it's over. None: zeros. */ after?: string; /** Words over it. */ top?: string }
 
 
 export interface OfficeData extends OfficeMore, MoneyMore, BookMore, AiMore, PeopleMore {
