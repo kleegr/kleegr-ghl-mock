@@ -6,11 +6,11 @@
 import { deep } from '@/assistant/server';
 import type { Hurt, Learned, Need, Notes, Profile } from '../index';
 import { AREAS, canOf, type Kind } from './can';
-import { head } from './heads';
+import { head, headOf } from './heads';
 import { kindInfo, KINDS, kindOf, sizeOf } from './kinds';
 import { askedAlready, fits, needOf, noes } from './read';
 
-interface Answer { kind?: string; many?: string; line?: string; hurts?: { id?: string; text?: string; words?: string }[]; likely?: (string | { id?: string; text?: string })[]; sees?: { id?: string; name?: string; why?: string; ends?: string }[]; not?: { id?: string; why?: string }[]; ask?: { q?: string; why?: string; what?: string } | null; is?: Record<string, unknown> }
+interface Answer { kind?: string; many?: string; line?: string; hurts?: { id?: string; text?: string; words?: string }[]; likely?: (string | { id?: string; text?: string })[]; sees?: { id?: string; name?: string; why?: string; ends?: string }[]; not?: { id?: string; why?: string }[]; ask?: { q?: string; why?: string; what?: string; yes?: string } | null; is?: Record<string, unknown> }
 const str = (x: unknown, n = 260): string => (typeof x === 'string' ? x.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/\s+/g, ' ').trim().slice(0, n) : ''), list = <T,>(x: T[] | undefined): T[] => (Array.isArray(x) ? x : []);
 const BAD = /\b(?:synergy|leverage|optimi[sz]e\w*|streamline\w*|solutions?|seamless\w*|robust|empower\w*|CRM|API|High ?Level|GoHigh\w*|GHL|LeadConnector|module|pipeline|workflow|undefined|null|guarantee\w*|free|discount)\b|[{}<>]|https?:|www\.|\$/i;
 const all = (n: Notes): string => [n.does, n.name, ...n.hurts, ...n.today, ...(n.steps ?? []), ...(n.waits ?? []), ...(n.keeps ?? []), ...(n.tried ?? []), ...n.said.filter((x) => x.who === 'he').map((x) => x.text), JSON.stringify(n.size)].join(' . ').toLowerCase().replace(/[\u2018\u2019]/g, "'");
@@ -39,7 +39,7 @@ export function read(a: Answer | undefined, base: Profile, n: Notes): Profile | 
   if (sees.length < 3 && sees.length < base.sees.length) return undefined; const most = size === 'alone' ? 4 : 6; for (const s of base.sees) if (sees.length < Math.min(most, 5) && !sees.some((x) => x.id === s.id) && fits(canOf(s.id)!, k, size, n, no)) sees.push(s);
   /* the headache he told stands first, whatever it thought */ const worst = hurts[0], at = worst ? sees.findIndex((s) => s.ends === worst.id || canOf(s.id)!.ends.includes(worst.id)) : 0; if (at > 0) sees.unshift(...sees.splice(at, 1));
   const not = [...base.not.filter((x) => x.said)]; for (const x of list(a.not).slice(0, 5)) { const r = AREAS.find((y) => y.id === str(x.id)), w = str(x.why, 120); if (r && !not.some((y) => y.id === r.id) && !sees.some((s) => canOf(s.id)!.area === r.id)) not.push({ id: r.id, name: r.name, why: sound(w, n, 16) ? w : 'It has nothing to do with your day.', said: false, pages: r.pages }); } if (not.length < 2) for (const x of base.not) if (!not.some((y) => y.id === x.id) && !sees.some((s) => canOf(s.id)!.area === x.id)) not.push(x);
-  const q = str(a.ask?.q, 160), why = str(a.ask?.why, 90), ask = a.ask === null && n.does ? null : q && /\?$/.test(q) && sound(q, n, 26) && !askedAlready(q, n) ? { what: str(a.ask?.what, 24) || 'day', q, why: sound(why, n, 14) ? why : 'so I show you yours' } : base.ask;
+  const q = str(a.ask?.q, 160), why = str(a.ask?.why, 90), ask = a.ask === null && n.does ? null : q && /\?$/.test(q) && sound(q, n, 26) && !askedAlready(q, n) ? { what: str(a.ask?.what, 24) || 'day', q, why: sound(why, n, 14) ? why : 'so I show you yours', ...(/\bright\?$/i.test(q) && headOf(str(a.ask?.yes, 80)) ? { yes: str(a.ask?.yes, 80) } : {}) } : base.ask;
   const is = { ...base.is }; for (const key of Object.keys(is) as (keyof typeof is)[]) { const v = Number(a.is?.[key]); if (Number.isFinite(v)) is[key] = Math.max(0, Math.min(3, Math.round(v))); }
   const line = str(a.line, 200), many = str(a.many, 40); return { ...base, by: 'deep', kind: many && !BAD.test(many) && !/\d/.test(many) && words(many).length < 5 ? many.toLowerCase() : k ? kindInfo(k).many : base.kind, line: sound(line, n, 32) && line ? line : base.line, hurts: mine.slice(0, 7), sees, not: not.slice(0, 6), ask, is };
 }

@@ -11,6 +11,7 @@ import { helps } from '../builder/helps';
 import { canOf } from './can';
 import { deeper } from './deep';
 import { head } from './heads';
+import { deaf, listens, sameWords } from './heard';
 import { kindOf } from './kinds';
 import { askedAlready, noes, picture } from './read';
 
@@ -32,8 +33,11 @@ export function start(): () => void {
   const first = (n: Notes): Profile => { const v = visitor.get(), p = picture(n, v.rev, v.learned, since); return onHis(mind ? onTop(p, mind, n) : p, n); };
   const write = (n: Notes) => { try { visitor.profile(first(n)); } catch (e) { console.warn('profile', e); } };
   async function thinks(n: Notes, signal: AbortSignal): Promise<void> { const v = visitor.get(), base = picture(n, v.rev, v.learned, since), p = await deeper(n, base, v.learned, signal); if (!p || signal.aborted) return; mind = p; visitor.profile(onHis({ ...p, rev: visitor.get().rev }, n)); }
+  /** The small model names the headache in whatever words, about a second later: it goes into the notes, so that the builder begins on it, too; and what only sounded like one goes out of the picture. */
+  function hears(n: Notes): void { void listens(n).then((l) => { if (!l || !was || !was.said.length) return; const fresh = l.filter((h) => !was!.hurts.some((x) => sameWords(x, h.words))).map((h) => h.words); if (fresh.length) visitor.note({ hurts: fresh }); else write(was); }); }
   const off = useVisitor.subscribe((s) => {
-    if (s.notes === was) return; const before = was; was = s.notes; if (!s.rev && !s.notes.said.length) { stop.abort(); clearTimeout(t); mind = null; seen = who = ''; since = 0; return; }
+    if (s.notes === was) return; const before = was; was = s.notes; if (!s.rev && !s.notes.said.length) { stop.abort(); clearTimeout(t); mind = null; seen = who = ''; since = 0; deaf(); return; }
+    if (before?.said !== s.notes.said) hears(s.notes);
     const n = s.notes, now = what(n); if (now === seen) { /* only the question it asked is new: it isn't asked twice */ if (before && s.profile?.ask && askedAlready(s.profile.ask.q, n)) setTimeout(() => { if (was === n) write(n); }, 0); return; } seen = now;
     const k = `${n.trade}|${kindOf(n)}`; if (k !== who) { /* he turns out to be somebody else */ if (who && who.split('|')[1] && who.split('|')[1] !== k.split('|')[1]) { mind = null; since = Math.max(0, n.said.filter((x) => x.who === 'he').length - 1); } who = k; }
     stop.abort(); clearTimeout(t); setTimeout(() => { if (was === n) write(n); }, 0); if (!n.does && n.said.filter((x) => x.who === 'he').length < 2) return; const mine = (stop = new AbortController()); t = setTimeout(() => void thinks(n, mine.signal), QUIET);

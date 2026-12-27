@@ -40,7 +40,7 @@ const NEW = [
  ['Garage doors', { people: 5 }, { 'Customers call and I am on a ladder': /phone/i, 'I do not know who paid already': /paid|bill/i }],
  ['Security company, guards', { people: 70 }, { 'A guard did not come and the client saw it first': /come|open|empty/i, 'The guard cards run out': /card/i, 'I sit two days on the payroll': /hours/i }],
  ['Jewelry store', { people: 7 }, { 'He bought a ring and never came back': /no answer/i }],
- ['We fix computers for offices', { people: 9 }, { 'Everybody writes me on WhatsApp and I lose it': /Inbox/i, 'We work for hours and forget to bill it': /Hours|bill/i }],
+ ['We fix computers for offices', { people: 9 }, { 'Everybody writes me on WhatsApp and I lose it': /Inbox/i, 'We work for hours and forget to bill it': /Hours|bill|paid/i }],
 ];
 const run = (h) => ({ signal: new AbortController().signal, again: false, notes: h, go: async () => {}, run: async (a, x) => { const r = await m.run(a, x); return { ok: r.ok, did: r.did || r.say }; }, point: async () => true, wait: async () => {} });
 let answered = 0, said = 0; for (const [i, [does, size, hurts]] of [...B, ...NEW].entries()) { S().resetDemo(); m.shuts(); const n = { trade: '', name: '', people: [], today: [], yes: [], no: [], hurts: [], does, size, said: Object.keys(hurts).map((text) => ({ who: 'he', text })) }; m.opens(n); const d = m.decide(n), says = m.saysOf(d.in, n); if (process.env.SHOW) console.log(`\n## ${does} -> ${m.nowIndustry()?.key} | ${d.in.map((c) => c.name).join(' · ')}`);

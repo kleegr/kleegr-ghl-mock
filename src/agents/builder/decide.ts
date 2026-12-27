@@ -15,7 +15,8 @@ import type { ID, OwnList } from '@/types';
 import type { Notes } from '../index';
 import { canOf } from '../profile/can';
 import { head } from '../profile/heads';
-import { cornerOf, noes, notFor, picture } from '../profile/read';
+import { heard, heardIn, likeOf, sameWords } from '../profile/heard';
+import { cornerOf, isHurt, noes, notFor, picture } from '../profile/read';
 import { lessOf, menuOf } from './less';
 import { hoursOf, runsOut } from './make';
 import { and, called, doesOf, end, ideaOf, low, readOf, RULES, sentence, spell, up, shortOf } from './words';
@@ -77,11 +78,11 @@ function ownOf(n: Notes, usual = small(n)): Choice[] {
 const ASKS = /\?\s*$|^\W*(?:(?:ok|so|and|but|well|yes|no)[\s,]+)*(?:can|could|does|do|how|what|when|where|why|who|is|are|show|open|build|make|give|tell|let|go|put|add|take|no)\b/i;
 /** "I don't need the calendar": he leaves something out. */ export const LEAVES = /\b(?:i|we) (?:really |also )?(?:don['\u2019]?t|do not|won['\u2019]?t|never) (?:really )?(?:need|want|use|have|like)\b/i;
 export function troubles(n: Notes): string[] {
-  const out = [...n.hurts], put = (w: string) => { if (!out.some((o) => { const l = stems(o), s = stems(w); return l.filter((y) => s.includes(y)).length >= Math.min(2, l.length, s.length); })) out.push(w); };
-  for (const t of his(n)) for (const x of t.split(/(?<=[.!?])\s+/)) {
+  const out = n.hurts.filter((h, i, l) => !l.slice(0, i).some((x) => sameWords(x, h))), put = (w: string) => { if (!out.some((o) => { const l = stems(o), s = stems(w); return l.filter((y) => s.includes(y)).length >= Math.min(2, l.length, s.length); })) out.push(w); };
+  for (const t of his(n)) { const its = heardIn(t); /* the small model heard this one already */ if (its) { its.forEach((h) => { if (!out.some((o) => sameWords(o, h.words))) out.push(h.words); }); continue; } for (const x of t.split(/(?<=[.!?])\s+/)) {
     const w = x.trim().replace(/[.!]+$/, ''), words = w.split(/\s+/).length; if (words < 4 || ASKS.test(x) || LEAVES.test(w)) continue;
-    /* one plain sentence, or everything in one breath */ if (words < 16 && w !== n.does && !n.does.includes(w) && !/,/.test(w) && knownHurt(w)) put(w); else if (w.length < 700) breath(w).filter((y) => !LEAVES.test(y) && y !== n.does).forEach(put);
-  } return out.slice(0, 6);
+    /* one plain sentence, or everything in one breath */ if (words < 16 && w !== n.does && !n.does.includes(w) && !/,/.test(w) && (knownHurt(w) || isHurt(w))) put(w); else if (w.length < 700) breath(w).filter((y) => !LEAVES.test(y) && y !== n.does).forEach(put);
+  } } return out.slice(0, 6);
 }
 const corner = (c: Choice): string => cornerOf(c.kind, c.idea.name);
 /** No to "Payments": then no "Bills they pay by phone" either. `all`: where the name behind an answer by finger stands. */
@@ -92,7 +93,7 @@ export function decide(n0: Notes): Decision {
   /* a wholesaler gets no calendar to book in, unless he speaks of one */ const every = everyOf(n), skips = notFor(n).filter((x) => /^(?:calendar|courses|store|field)$/.test(x)), foreign = (c: Choice) => skips.includes(corner(c)) && !n.yes.some((w) => meant(c, w)) && !n.hurts.some((h) => answers(h, c) >= 3);
   const has = every.filter((c) => !n.no.some((w) => meant(c, w)) && !foreign(c)), own = has.filter((c) => ids_.has(c.id));
   // his own sentences first: each one gets the piece that answers it best, and each piece answers only one of them
-  const taken = new Map<Choice, string>(), more = extras(n, has); for (const h of n.hurts) { const best = [...has, ...more].filter((c) => !taken.has(c)).map((c) => ({ c, p: more.includes(c) ? (helps(h, c) > 6 ? helps(h, c) : 0) : answers(h, c) })).sort((a, b) => b.p - a.p)[0]; if (best && best.p >= 3) { taken.set(best.c, h); if (more.includes(best.c)) has.push(best.c); } }
+  const taken = new Map<Choice, string>(), more = extras(n, has); for (const h of n.hurts) { /* in words no pattern knows: the plain sentence of the same headache finds the piece */ const by = (w: string) => [...has, ...more].filter((c) => !taken.has(c)).map((c) => ({ c, p: more.includes(c) ? (helps(w, c) > 6 ? helps(w, c) : 0) : answers(w, c) })).sort((a, b) => b.p - a.p)[0], direct = by(h), like = heard(h) || !direct || direct.p < 3 ? likeOf(h) : '', plainer = like ? by(like) : undefined, best = plainer && plainer.p >= 3 && (!direct || plainer.p > direct.p) ? plainer : direct; if (best && best.p >= 3) { taken.set(best.c, h); if (more.includes(best.c)) has.push(best.c); } }
   // something runs out and nobody hears it, and his Kleegr has no place for that: it gets one
   let made = 0; for (const h of n.hurts.filter((x) => ![...taken.values()].includes(x))) { const w = short(h), fresh = runsOut(w) ?? hoursOf(w); if (fresh && !n.no.some((x) => meant(fresh, x)) && !has.some((c) => c.id === fresh.id)) { has.push(fresh); taken.set(fresh, h); if (++made > 1) break; } }
   const back = has.find((c) => own.includes(c) && (c.kind === 'object' || c.kind === 'pipeline')), room = alone ? 3 : deep ? 6 : (n.size.people ?? 9) < 4 ? 4 : 5, first = has.filter((c) => c.kind === 'inbox'), last = deep ? has.filter((c) => c.kind === 'report') : [], wants = has.filter((c) => n.yes.some((w) => meant(c, w)));
