@@ -1,6 +1,7 @@
 /** What's outside Kleegr and hangs on it: his own mail, the accountant's program, the AI app he already has. */
 import { Problem, type Command } from '@/assistant/types';
-import { BOOKS } from '@/modules/payments/lib/billing';
+import { programOf } from '@/data/industries/programs';
+import { BOOKS, GOES } from '@/modules/payments/lib/billing';
 import { person } from '@/modules/settings/commands';
 import { and } from '@/store/calendars';
 import type { Mailbox } from '@/store/settings';
@@ -25,12 +26,12 @@ export const commands: Command[] = [
       const l = ALL.test(w) && !/only|not|except|but/i.test(w) ? undefined : ONLY.test(w) ? [] : w.replace(/^only\s+/i, '').split(/\s*(?:;|,|&|\band\b)\s*/i).filter((x) => x && !/^(me|i|myself)$/i.test(x)).map((x) => person(c, x)), who: Mailbox['who'] = l ? l.map((u) => u.id) : 'all'; s.updateMailbox(m.id, { who });
       return { did: `${KIND[m.kind].name}: ${seen({ ...m, who }, (l ?? []).map((u) => u.name))}`, point: { id: m.id } };
     } },
-  { name: 'books.on', does: 'his accountant\'s program ("does it go to my accountant?", "I have QuickBooks"): every bill he sends and every payment goes over by itself', needs: { 'to?': 'QuickBooks, Xero or Wave', 'off?': 'yes, to stop it' }, screen: '/payments?tab=books',
+  { name: 'books.on', does: 'his accountant\'s program ("does it go to my accountant?", "I have QuickBooks"): every bill he sends goes over by itself, to QuickBooks also what gets paid on it here. Not the other way', needs: { 'to?': 'QuickBooks, Xero or Wave, the way he said it (QuickBooks on his own computer is another one, not ready)', 'off?': 'yes, to stop it' }, screen: '/payments?tab=books',
     run(a, c) {
-      const s = c.store(), now = s.account.billing?.books, said = BOOKS.find((b) => str(a.to).toLowerCase().replace(/\s/g, '').includes(b.toLowerCase())); if (/^(y|true|off|stop)/i.test(str(a.off))) { if (!now) return { did: 'nothing goes over, it wasn\'t on' }; s.setAccount({ billing: { ...s.account.billing, books: undefined } }); return { did: `nothing goes to ${now.to} any more. What's there stays there` }; }
-      if (str(a.to) && !said && !/account|book/i.test(str(a.to))) throw new Problem(`${str(a.to)} isn't one of the three it goes to by itself: ${and(BOOKS)}. The team here can say what works with another one.`);
+      const s = c.store(), now = s.account.billing?.books, other = str(a.to) ? programOf(str(a.to)) : undefined; if (other && !/^(?:QuickBooks Online|Xero|Wave)$/.test(other.name)) throw new Problem(`${other.name}: ${other.line}`); const said = BOOKS.find((b) => str(a.to).toLowerCase().replace(/\s/g, '').includes(b.toLowerCase())); if (/^(y|true|off|stop)/i.test(str(a.off))) { if (!now) return { did: 'nothing goes over, it wasn\'t on' }; s.setAccount({ billing: { ...s.account.billing, books: undefined } }); return { did: `nothing goes to ${now.to} any more. What's there stays there` }; }
+      if (str(a.to) && !said && !/account|book/i.test(str(a.to))) throw new Problem(`${str(a.to)} isn't one of the three it goes to by itself: ${and(BOOKS)}. If another one lets others in, our team can build it.`);
       const to = said ?? now?.to ?? BOOKS[0], l = s.invoices.filter((v) => v.status !== 'draft'); s.setAccount({ billing: { ...s.account.billing, books: { to, since: now?.to === to ? now.since : new Date().toISOString() } } });
-      return { did: `every bill and every payment goes to ${to} by itself, ${l.length} bills are there now${l.filter((v) => !dueOf(v)).length ? `, ${l.filter((v) => !dueOf(v)).length} of them paid` : ''}` };
+      return { did: `${to} is connected: ${GOES[to]}. ${l.length} bills are there now${l.filter((v) => !dueOf(v)).length ? `, ${l.filter((v) => !dueOf(v)).length} of them paid` : ''}` };
     } },
   { name: 'app.ask', does: 'Kleegr inside the AI app he already has, Claude or ChatGPT ("can I ask it from ChatGPT?"): he asks there about his own customers, and it can put somebody into the calendar. It can\'t send, delete or move money there', needs: { 'app?': 'Claude or ChatGPT', 'ask?': 'what he\'d ask there, in his words: who didn\'t answer, who owes me, what\'s tomorrow, put Klein in' }, screen: '/settings/integrations', looks: true,
     run(a, c) { const l = questions(c.store()), q = askedFor(str(a.ask), l) ?? l[0]; if (!q) throw new Problem('There\'s nobody in here yet to ask about.'); const app = /gpt|open ?ai/i.test(str(a.app)) ? 'ChatGPT' : 'Claude'; return { did: `one sees ${app} with his question in it, "${q.ask}", and the answer with his own customers comes. The next question stands below it, to press` }; } },

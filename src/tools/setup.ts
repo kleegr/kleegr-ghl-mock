@@ -9,7 +9,7 @@ import { Problem, type Args, type Command, type Ctx } from '@/assistant/types';
 import { names } from '@/assistant/which';
 import type { Made } from '@/canvas/built';
 import { AROUND, TOWNS } from '@/data/people';
-import { programOf } from '@/data/industries/programs';
+import { nobodyKnows, programOf, type Program } from '@/data/industries/programs';
 import { wantsOf } from '@/data/industries/dress';
 import { newWants } from '@/people/first-words';
 import { testLabel } from '@/data/spoken';
@@ -17,7 +17,7 @@ import { stateIn, inPlace } from '@/data/conds';
 import { lastSaid } from '@/assistant/ask/head';
 import { areas, person, team } from '@/modules/settings/commands';
 import { APPS } from '@/modules/settings/Apps';
-import { BOOKS } from '@/modules/payments/lib/billing';
+import { BOOKS, connectedOf, GOES, PROCESSORS } from '@/modules/payments/lib/billing';
 import { haveTeam, newPeople } from '@/store/industry';
 import { givenOut, noted, whoseTurn } from '@/store/leads';
 import type { ID, Step, Trigger, User } from '@/types';
@@ -69,7 +69,7 @@ const said = (to: User[]) => (to.length > 1 ? `in turn to ${names(to.map(first),
 /* ── where leads come from ── */
 /** `app`: a ready connection of the real one (settings/Apps.tsx). `own`: Kleegr's own, nothing has to be connected. Neither: our team sets it up with him. */
 export const WHERE: { name: string; hears: RegExp; app?: string; own?: boolean }[] = [
-  { name: 'Facebook', hears: /face ?book|\bfb\b|meta/i, app: 'facebook' }, { name: 'Instagram', hears: /instagram|insta/i, app: 'instagram' }, { name: 'Google', hears: /google|ad ?words|\bads?\b|lsa/i, app: 'leads' }, { name: 'LinkedIn', hears: /linked ?in/i, app: 'linkedin' }, { name: 'Website', hears: /web ?site|web page|landing|\bform\b|online|my site/i, own: true }, { name: 'WhatsApp', hears: /whats ?app/i, app: 'whatsapp' },
+  { name: 'Facebook', hears: /face ?book|\bfb\b|meta/i, app: 'facebook' }, { name: 'Instagram', hears: /instagram|insta/i, app: 'instagram' }, { name: 'Google', hears: /google(?! ?sheet)|ad ?words|\bads?\b|lsa/i, app: 'leads' }, { name: 'LinkedIn', hears: /linked ?in/i, app: 'linkedin' }, { name: 'Website', hears: /web ?site|web page|landing|\bform\b|online|my site/i, own: true }, { name: 'WhatsApp', hears: /whats ?app/i, app: 'whatsapp' },
   { name: 'Phone call', hears: /phone|calls?\b|call in/i, own: true }, { name: 'Referral', hears: /referr|word of mouth|mouth|recommend|friends?|realtor|neighbou?r/i, own: true }, { name: 'Walk-in', hears: /walk|street|store/i, own: true }, { name: 'Google Sheet', hears: /sheet|excel|list i (buy|bought)/i, app: 'sheets' },
 ];
 /** "Me and two guys" is two, "me, my brother and a secretary" too. He himself never counts. */
@@ -127,23 +127,31 @@ export const commands: Command[] = [
         for (let i = 0; i < 12 && !givenOut(c.store()).some(([x]) => x === p.id) && c.store().workflows.some((x) => x.name === RULE && x.status === 'published'); i++) { await wait(120); c.store().tick(); } await wait(400);
         const s = c.store(), got = s.users.find((u) => u.id === givenOut(s).find(([x]) => x === p.id)?.[1]), talk = s.conversations.find((v) => v.contactId === p.id), wrote = talk && s.messages.some((m) => m.conversationId === talk.id && m.direction === 'outbound'); if (!wrote) s.write(p.id, `Hi ${p.firstName}, this is ${got && !got.isCurrentUser ? `${first(got)} from ${s.account.name}` : s.account.name}. You asked ${known && /Phone|Walk|Refer/.test(name) ? 'us' : `on ${name}`} about ${want[0].toLowerCase()}${want.slice(1)}. Is now a good time to call you?`, { auto: RULE });
         made.push(...(app ? [{ say: `${name} is connected`, path: '/settings/integrations', ids: [app.id] }] : known?.own ? [] : [{ say: `Leads from ${name} land here`, path: '/contacts', ids: [p.id] }]), { say: `${fullName(p)} came in from ${name}`, path: '/opportunities', ids: [deal.id] }, ...(got ? [{ say: `${first(got)} has it, it was ${first(got)}'s turn`.replace(/, it was .*$/, c.store().workflows.find((x) => x.name === RULE)?.steps?.some((x) => x.userIds && x.userIds.length > 1) ? ', next in turn' : ''), path: '/opportunities', ids: [deal.id] }] : []), { say: `The first text to ${p.firstName} is out`, path: '/conversations', ids: [p.id] });
-        said.push(`${app ? `${name} ${had ? 'was' : 'is'} connected` : known?.own ? `${name}: that's in Kleegr itself, nothing to connect` : `${name}: no ready button for it, our team hooks it up with him; then one from there lands just like this`}. ${fullName(p)} came in from ${name}, asks about ${want[0].toLowerCase()}${want.slice(1)}${got ? `, goes to ${got.name}` : ''}, and the first text is out`);
+        said.push(`${app ? `${name} ${had ? 'was' : 'is'} connected` : known?.own ? `${name}: that's in Kleegr itself, nothing to connect` : `${name}: ${programOf(w)?.line ?? 'if they send their leads out, our team hooks it up with him, then one from there lands just like this.'}`.replace(/\.$/, '')}. ${fullName(p)} came in from ${name}, asks about ${want[0].toLowerCase()}${want.slice(1)}${got ? `, goes to ${got.name}` : ''}, and the first text is out`);
       }
       return { did: said.join('. '), made };
     } },
-  { name: 'program.connect', does: 'the program he works with already, does it go together ("we use Encompass", "I have QuickBooks", "can it talk to my system?"). Only true words: ready means one press, otherwise our team sets it up with him. Never promise a day or a price', needs: { name: 'the program\'s name, several with ; between' }, screen: '/settings/integrations',
+  { name: 'program.connect', does: 'the program he works with already, does it go together ("we use Encompass", "I have QuickBooks", "can it talk to my system?"). Only true words, they stand in the list: ready, through a connecting service, our team can build it, only if the maker agrees, or no. Never promise a day or a price', needs: { name: 'the program\'s name the way he said it, several with ; between', 'keep?': '"yes" when he wants to keep his, though Kleegr has the same itself' }, screen: '/settings/integrations',
     async run(a: Args, c: Ctx) {
-      const l = str(a.name).split(/;|,|\band\b/i).map((x) => x.replace(/^(my|the|our|a)\s+/i, '').trim()).filter(Boolean); if (!l.length) throw new Problem('Which program is it?'); const made: Made[] = [], said: string[] = [];
+      const l = str(a.name).split(/;|,|\band\b/i).map((x) => x.replace(/^(my|the|our|a)\s+/i, '').trim()).filter(Boolean); if (!l.length) throw new Problem('Which program is it?'); const made: Made[] = [], said: string[] = [], keeps = yes(a.keep);
       for (const w of l) {
-        const known = programOf(w), low = (known?.name ?? w).toLowerCase().replace(/\s/g, ''), app = APPS.find((x) => x.name.toLowerCase().replace(/\s/g, '') === low) ?? APPS.find((x) => low.length > 3 && (x.name.toLowerCase().replace(/\s/g, '').includes(low) || low.includes(x.name.toLowerCase().replace(/\s/g, '')))), book = BOOKS.find((b) => low.includes(b.toLowerCase().replace(/\s/g, '')));
-        if (app || book) {
-          const s = c.store(); if (app) s.setConnection(app.id, true); if (book) s.setAccount({ billing: { ...s.account.billing, books: { to: book, since: s.account.billing?.books?.to === book ? s.account.billing.books.since : new Date().toISOString() } } }); const n = s.invoices.filter((v) => v.status !== 'draft').length;
-          made.push({ say: `${book ?? app!.name} is connected`, path: app ? '/settings/integrations' : '/payments?tab=books', ids: app ? [app.id] : undefined }, ...(book ? [{ say: `${n} bills go over by themselves`, path: '/payments?tab=books' }] : [])); said.push(`${book ?? app!.name} is connected, that's a ready one: ${book ? 'every bill and every payment goes over by itself' : app!.line}`); continue;
+        const x: Program = programOf(w) ?? nobodyKnows(Big(w)), name = x.name, line = keeps && x.keep ? x.keep : x.line, card = PROCESSORS.includes(name), app = APPS.find((p) => p.name === name || p.is?.includes(name)), book = /^(?:QuickBooks Online|Xero|Wave)$/.test(name) ? BOOKS.find((b) => name.startsWith(b)) : undefined;
+        // nobody here knows it: the page shows that it isn't in the list, and says the same true sentence
+        if (x.state === 'unknown' && (!x.has || keeps)) { const path = `/settings/integrations?q=${encodeURIComponent(name)}`; await c.go(path); said.push(`${name}: ${line}`); made.push({ say: `${name}: nobody here knows that one yet`.slice(0, 44), path }); continue; }
+        // Kleegr does that itself: he may not need his any more, and there it stands
+        if (x.has && !keeps) { await c.go(x.at); said.push(`${name}: he doesn't need it for that. ${line}`); made.push({ say: `${x.has}: that's in Kleegr already`, path: x.at }); continue; }
+        if (x.state === 'no') { await c.go(x.at); said.push(`${name}: ${line}`); made.push({ say: `${name}: ${/file/.test(line) ? 'the list comes in as a file' : 'here is what works instead'}`, path: x.at }); continue; }
+        // a list out of Excel comes in as a file, nothing to switch on
+        if (x.state === 'team' && !x.has && x.at !== '/settings/integrations') { await c.go(x.at); said.push(`${name}: ${line}`); made.push({ say: `${name}: the list comes in here`, path: x.at }); continue; }
+        if (x.state === 'ready') {
+          const s = c.store(); if (app) s.setConnection(app.id, true); if (book) s.setAccount({ billing: { ...s.account.billing, books: { to: book, since: s.account.billing?.books?.to === book ? s.account.billing.books.since : new Date().toISOString() } } }); if (card) s.setAccount({ billing: { ...s.account.billing, connected: [...new Set([...connectedOf(s.account), name])] } }); const n = s.invoices.filter((v) => v.status !== 'draft').length;
+          made.push({ say: app || book ? `${name} is connected` : `${name}: that's a ready one`, path: book || card ? x.at : app ? '/settings/integrations' : x.at, ids: app ? [app.id] : undefined }, ...(book ? [{ say: `${n} bills go over by themselves`, path: '/payments?tab=books' }] : [])); if (!app || card) await c.go(x.at);
+          said.push(app || book ? `${name} is connected, that's a ready one: ${book ? GOES[book] : line.replace(/^Yes[.,] */, '')}` : `${name}, that's a ready one: ${line}`); continue;
         }
-        const name = known?.name ?? Big(w), over = goesOver(c), was = c.store().tasks.find((x) => x.status === 'open' && x.title === `Connect ${name}`), t = was ?? c.store().addTask({ title: `Connect ${name}`, description: `What goes over: ${over.join(', ')}. The Kleegr team sets it up with us.`, dueDate: new Date(Date.now() + 864e5).toISOString() } as Parameters<ReturnType<Ctx['store']>['addTask']>[0]); await c.go('/tasks'); await focus(c, 'task', t.id, { id: t.id }); made.push({ say: `${name} is on the list to connect`, path: '/tasks', ids: [t.id] });
-        said.push(known?.ready ? `${name}: that's a ready one. ${known.line} It stands on his task list, our team switches it on with him` : known && !/^It can/.test(known.line) ? `${name}: ${known.line} It stands on his task list now, not connected yet. No day and no price` : `${name}: no ready button for it. It can be connected, our team sets that up with him; what would go over: ${and(over)}. It stands on his task list now, not connected yet. No day and no price`);
+        const over = goesOver(c), on = x.state === 'team', title = on ? `Switch ${name} on, with the Kleegr team` : `Question for the Kleegr team: ${name}`, was = c.store().tasks.find((y) => y.status === 'open' && y.title === title), t = was ?? c.store().addTask({ title, description: `What should go over: ${over.join(', ')}.${on ? '' : ' Not connected.'}`, dueDate: new Date(Date.now() + 864e5).toISOString() } as Parameters<ReturnType<Ctx['store']>['addTask']>[0]); await c.go('/tasks'); await focus(c, 'task', t.id, { id: t.id });
+        made.push({ say: on ? `${name}: our team switches it on` : `${name}: a question for our team`, path: '/tasks', ids: [t.id] }); said.push(on ? `${name}: ${line} It stands on his task list, not switched on yet. No day and no price` : `${name}: ${line} It stands on his task list as a question for our team, not connected. No day and no price`);
       }
-      return { did: said.join('. '), made, point: made.length ? undefined : { text: Big(l[0]) } };
+      return { did: said.join('. ').replace(/([.!?])\. /g, '$1 '), made, point: made.length ? undefined : { text: Big(l[0]) } };
     } },
 ];
 /** What there is to send over, in his trade's words: the customer, the step, the papers. */

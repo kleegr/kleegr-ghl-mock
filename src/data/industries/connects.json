@@ -1,0 +1,1593 @@
+{
+ "about": "What Kleegr works with, and what it has itself. Lane FACTS, Dec 27, 2026. First name that fits counts, from top to bottom. everyday: an ordinary word too, a program only when he uses it or asks if it works with it. Try hears as (?:^|\\W)(?:hears)(?=\\W|$), small and big letters the same.",
+ "unknown": "If that program lets others in, our team can build it. And you can start without it.",
+ "states": {
+  "ready": "ready",
+  "team": "ready, our team switches it on",
+  "bridge": "through a connecting service",
+  "build": "our team can build it",
+  "ask": "only if the maker agrees",
+  "no": "no",
+  "unknown": "nobody knows yet"
+ },
+ "programs": [
+  {
+   "name": "QuickBooks Desktop",
+   "hears": "quick ?books? (?:desktop|enterprise|pro|premier)|quick ?books?.{0,24}(?:desktop|on my computer|on the computer|in the office|not online|not the online)|desktop quick ?books?",
+   "state": "build",
+   "say": "Not ready made. The online one is. For the one on your computer our team can build a way, and you hear the price first.",
+   "goes": "Bills over, customers in, over a small program of the maker that runs on his own computer."
+  },
+  {
+   "name": "QuickBooks Online",
+   "hears": "quick ?books?(?: online)?|q\\.?b\\.?o\\.?|intuit",
+   "state": "ready",
+   "say": "Yes. Your bills go over by themselves, and so does what gets paid on them here.",
+   "goes": "Kleegr to QuickBooks, by itself: every bill once it is sent, later changes, and what is paid on it here. QuickBooks to Kleegr, by itself: the customers. Old QuickBooks bills once, if ticked at the start."
+  },
+  {
+   "name": "Xero",
+   "hears": "xero",
+   "state": "ready",
+   "say": "Yes. Your bills go over to Xero by themselves, and your customers come in from there.",
+   "goes": "Kleegr to Xero, by itself: bills, tax, paid or partly paid. Xero to Kleegr: customers."
+  },
+  {
+   "name": "Wave",
+   "hears": "wave(?: accounting| apps)?",
+   "state": "ready",
+   "say": "Yes, your bills go over by themselves. Only that one got paid, you mark in Wave yourself.",
+   "goes": "Kleegr to Wave, by itself: new bills and changes to them. Nothing else.",
+   "everyday": true
+  },
+  {
+   "name": "Stripe",
+   "hears": "stripe",
+   "state": "ready",
+   "say": "Yes. People pay your bills by card, and the money goes to your own Stripe account.",
+   "goes": "Cards on bills, order pages, bookings, store, courses, phone app. Bank payments on bills.",
+   "everyday": true
+  },
+  {
+   "name": "PayPal",
+   "hears": "pay ?pal",
+   "state": "ready",
+   "say": "Yes, on your bills and order pages. At a booking it doesn’t work.",
+   "goes": "Bills, order pages, store, courses."
+  },
+  {
+   "name": "Authorize.net",
+   "hears": "authorize(?:\\.| dot )?net",
+   "state": "ready",
+   "say": "Yes. People pay your bills by card through your own Authorize.net.",
+   "goes": "Cards nearly everywhere, saved cards too."
+  },
+  {
+   "name": "NMI",
+   "hears": "n\\.?m\\.?i\\.?",
+   "state": "ready",
+   "say": "Yes. People pay your bills by card or from the bank, through your own NMI.",
+   "goes": "Cards nearly everywhere, bank payments on bills."
+  },
+  {
+   "name": "Sola (Cardknox)",
+   "hears": "sola|card ?knox|fidelity payments?",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Every payment can be told to Kleegr the moment it goes through, and it stands on that customer.",
+   "everyday": true
+  },
+  {
+   "name": "Banquest",
+   "hears": "ban ?quest",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Payments."
+  },
+  {
+   "name": "FreshBooks",
+   "hears": "fresh ?books?",
+   "state": "build",
+   "has": "Bills",
+   "say": "Bills and getting paid are in Kleegr already. Your bookkeeping stays in QuickBooks, and the bills go over.",
+   "keep": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Customers, bills, payments, estimates."
+  },
+  {
+   "name": "Zoho Books",
+   "hears": "zoho books?",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Customers, bills, payments, items."
+  },
+  {
+   "name": "Sage 50",
+   "hears": "sage(?: ?50| ?100| intacct)?|peach ?tree",
+   "state": "build",
+   "say": "Not ready made. Sage runs on your computer, our team can build a way, and you hear the price first.",
+   "goes": "Bills over, customers in.",
+   "everyday": true
+  },
+  {
+   "name": "NetSuite",
+   "hears": "net ?suite",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Any record, both ways."
+  },
+  {
+   "name": "BILL",
+   "hears": "bill ?(?:dot|\\.) ?com",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Money going out and coming in."
+  },
+  {
+   "name": "Gusto",
+   "hears": "gusto",
+   "state": "ask",
+   "say": "Only if Gusto takes us in as a partner, they open for nobody else. Your payroll stays there either way.",
+   "goes": "Set by Gusto for each partner."
+  },
+  {
+   "name": "ADP",
+   "hears": "a\\.?d\\.?p\\.?",
+   "state": "ask",
+   "say": "Only if ADP opens it for you, and they charge for that. Your payroll stays there either way.",
+   "goes": "Workers, hours, pay data."
+  },
+  {
+   "name": "Paychex",
+   "hears": "pay ?chex",
+   "state": "ask",
+   "say": "Only if Paychex agrees. Your payroll stays there either way, and our team asks them for you.",
+   "goes": "Workers and pay data."
+  },
+  {
+   "name": "Zelle",
+   "hears": "zelle",
+   "state": "no",
+   "say": "No, Zelle doesn’t tell any program. You mark the bill as paid with one press, and the reminders stop.",
+   "goes": "Nothing goes over by itself."
+  },
+  {
+   "name": "Google Calendar",
+   "hears": "google calendar|g ?cal(?:endar)?",
+   "state": "ready",
+   "say": "Yes. A booking here shows up there, and what’s busy there is taken here.",
+   "goes": "By itself: bookings go to Google, busy times there close the hour here. Both ways if switched on."
+  },
+  {
+   "name": "Outlook calendar",
+   "hears": "outlook calendar|(?:microsoft|office) ?365 calendar|exchange calendar",
+   "state": "ready",
+   "say": "Yes. A booking here shows up in Outlook, and what’s busy there is taken here.",
+   "goes": "By itself, both ways, the same as Google."
+  },
+  {
+   "name": "iPhone calendar",
+   "hears": "i ?phone(?:’s|'s)? calendar|apple calendar|i ?cloud(?: calendar)?|i ?cal",
+   "state": "ready",
+   "say": "Yes. Your bookings stand on your iPhone, and what’s busy there is taken here.",
+   "goes": "By itself: bookings go to the iPhone, busy times there close the hour here."
+  },
+  {
+   "name": "Gmail",
+   "hears": "g ?mail|google mail|google workspace",
+   "state": "ready",
+   "say": "Yes. What a customer mails you stands here beside his calls and texts, and you answer from your own address.",
+   "goes": "By itself, both ways: mails with everybody who is a customer here."
+  },
+  {
+   "name": "Microsoft Teams",
+   "hears": "(?:microsoft|ms) teams|teams meetings?",
+   "state": "ready",
+   "say": "Yes, for the meeting links. The Teams chat stays in Teams.",
+   "goes": "The meeting link of a booking, by itself."
+  },
+  {
+   "name": "Outlook mail",
+   "hears": "outlook(?: ?mail| email)?|(?:microsoft|office) ?365|microsoft|hot ?mail",
+   "state": "ready",
+   "say": "Yes, mail and calendar both. What a customer mails you stands here beside his calls and texts.",
+   "goes": "By itself, both ways: mails with everybody who is a customer here."
+  },
+  {
+   "name": "Zoom",
+   "hears": "zoom",
+   "state": "ready",
+   "say": "Yes. Every meeting gets its own Zoom link by itself, in his message and in your calendar.",
+   "goes": "By itself: every booking gets its own link. The free Zoom is enough."
+  },
+  {
+   "name": "Google Meet",
+   "hears": "google meet",
+   "state": "ready",
+   "say": "Yes. Every meeting gets its own link by itself.",
+   "goes": "By itself: every booking gets its own link."
+  },
+  {
+   "name": "Calendly",
+   "hears": "calendly|calend ?ly",
+   "state": "ready",
+   "has": "Booking online",
+   "say": "Booking online is in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. It’s ready, you sign in once and it works together with what’s here.",
+   "goes": "One way, by itself: his Calendly bookings come in, the last 180 days too."
+  },
+  {
+   "name": "Cal.com",
+   "hears": "cal ?(?:\\.|dot) ?com",
+   "state": "team",
+   "has": "Booking online",
+   "say": "Booking online is in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "A booking there can start something here, and the other way."
+  },
+  {
+   "name": "Shopify",
+   "hears": "shop ?ify",
+   "state": "ready",
+   "say": "Yes. Keep your store. Customers, orders and products come in by themselves.",
+   "goes": "One way, by itself: customers, orders, payments, products. Old ones once."
+  },
+  {
+   "name": "WooCommerce",
+   "hears": "woo ?commerce|word ?press (?:store|shop)",
+   "state": "ready",
+   "say": "Yes. Keep your store. Customers who bought, their orders and your products come in by themselves.",
+   "goes": "One way, by itself: people who bought, orders, products. Old ones once."
+  },
+  {
+   "name": "Square",
+   "hears": "square(?: ?up)?(?: pos| register)?",
+   "state": "ready",
+   "say": "Yes, for paying your bills by card. What you ring up on the register doesn’t come in by itself, that our team can build.",
+   "goes": "Cards on bills, pages, bookings, store and in the phone app, with Square’s own reader.",
+   "everyday": true
+  },
+  {
+   "name": "Clover",
+   "hears": "clover",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Sales, customers and payments come in.",
+   "everyday": true
+  },
+  {
+   "name": "Lightspeed",
+   "hears": "light ?speed",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Sales, customers, products."
+  },
+  {
+   "name": "Toast",
+   "hears": "toast(?: pos| tab)?",
+   "state": "ask",
+   "say": "Only one way, and only if Toast opens it for you: then our team can bring your sales in here.",
+   "goes": "One way: his sales can come in. Nothing goes into Toast.",
+   "everyday": true
+  },
+  {
+   "name": "Amazon",
+   "hears": "amazon(?: seller| fba)?",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Orders, shipments, payments."
+  },
+  {
+   "name": "eBay",
+   "hears": "e ?bay",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Orders, shipping, stock."
+  },
+  {
+   "name": "Walmart Marketplace",
+   "hears": "wal ?mart",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Orders, stock, items."
+  },
+  {
+   "name": "Etsy",
+   "hears": "etsy",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Orders, listings, stock."
+  },
+  {
+   "name": "BigCommerce",
+   "hears": "big ?commerce",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Orders, customers, products."
+  },
+  {
+   "name": "ShipStation",
+   "hears": "ship ?station",
+   "state": "team",
+   "say": "Yes, for a store built in Kleegr: orders go over, and the tracking number comes back by itself.",
+   "goes": "By itself, for the store built in Kleegr: orders go over, the tracking number comes back."
+  },
+  {
+   "name": "Sellercloud",
+   "hears": "seller ?cloud",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Orders, stock, customers."
+  },
+  {
+   "name": "Jobber",
+   "hears": "jobber",
+   "state": "team",
+   "say": "Yes. Your customers stay the same in both, and our team switches it on with you.",
+   "goes": "Both ways, by itself: customers with phone, email, address and tags. A job finished in Jobber can start a request for a review."
+  },
+  {
+   "name": "Housecall Pro",
+   "hears": "house ?call(?: ?pro)?|h\\.?c\\.?p\\.?",
+   "state": "team",
+   "say": "Yes. A job finished there can start something here, like asking for a review. Our team sets it up with you.",
+   "goes": "A job made, scheduled or finished there starts something here. Kleegr can make customers, jobs and estimates there."
+  },
+  {
+   "name": "ServiceTitan",
+   "hears": "service ?titan",
+   "state": "bridge",
+   "say": "Yes, through a connecting service with its own price. ServiceTitan opens it only in its biggest package.",
+   "goes": "Customers, jobs, estimates, bills."
+  },
+  {
+   "name": "Workiz",
+   "hears": "work ?iz",
+   "state": "ask",
+   "say": "Only with an extra you get from Workiz. Then our team can build it.",
+   "goes": "Clients, jobs, bills."
+  },
+  {
+   "name": "Buildertrend",
+   "hears": "build(?:er|a| a) ?trend|co ?construct",
+   "state": "ask",
+   "say": "Only if Buildertrend lets you in, they just began with that. Our team asks them for you.",
+   "goes": "Not read what goes over."
+  },
+  {
+   "name": "Procore",
+   "hears": "pro ?core",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Projects, tasks, questions to the architect."
+  },
+  {
+   "name": "CompanyCam",
+   "hears": "company ?cam",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Projects and photos."
+  },
+  {
+   "name": "Facebook",
+   "hears": "facebook|messenger|meta(?: ads)?",
+   "state": "ready",
+   "say": "Yes. Messages and leads from your page land here, and you answer from here.",
+   "goes": "By itself: messages and comments both ways, leads from his ads in, posts out."
+  },
+  {
+   "name": "Instagram",
+   "hears": "insta(?:gram)?",
+   "state": "ready",
+   "say": "Yes, with a business account. Messages land here, and you answer from here.",
+   "goes": "By itself: messages and comments both ways, leads from ads in, posts out."
+  },
+  {
+   "name": "WhatsApp",
+   "hears": "whats ?app",
+   "state": "ready",
+   "say": "Yes. Your own number, with groups and voice notes, beside calls, texts and emails.",
+   "goes": "His own number, groups and voice notes, both ways. Meta’s official line too."
+  },
+  {
+   "name": "Google reviews",
+   "hears": "google (?:reviews?|business(?: profile| page)?|my business)|g\\.?m\\.?b\\.?",
+   "state": "ready",
+   "say": "Yes. Your Google reviews come in by themselves, and you answer them from here.",
+   "goes": "By itself: reviews come in, his answers go out."
+  },
+  {
+   "name": "Google ads",
+   "hears": "google (?:ads?|lead)|ad ?words",
+   "state": "ready",
+   "say": "Yes. Whoever fills in the form under your ad stands here by himself.",
+   "goes": "By itself: whoever fills in the form under his ad stands here."
+  },
+  {
+   "name": "TikTok",
+   "hears": "tik ?tok",
+   "state": "ready",
+   "say": "Yes, with a business account. Messages and leads come in here.",
+   "goes": "Messages, comments and leads in."
+  },
+  {
+   "name": "LinkedIn",
+   "hears": "linked ?in",
+   "state": "ready",
+   "say": "Yes, the leads from your forms there. Your private messages on LinkedIn, no.",
+   "goes": "By itself: leads from his forms there, the last 90 days too. Posts out."
+  },
+  {
+   "name": "Canva",
+   "hears": "canva",
+   "state": "ready",
+   "say": "Yes. Your designs come over, ready for an email or a post.",
+   "goes": "One way: his designs come into the file area."
+  },
+  {
+   "name": "ChatGPT ads",
+   "hears": "(?:chat ?gpt|open ?ai) ads?",
+   "state": "ready",
+   "say": "Yes. You make them here, and OpenAI bills you for the ads.",
+   "goes": "Ads inside ChatGPT are made and published from here."
+  },
+  {
+   "name": "Zillow",
+   "hears": "zillow",
+   "state": "bridge",
+   "say": "Yes, one way. A new Zillow lead stands here, through a connecting service with its own price.",
+   "goes": "One way: a new lead there becomes a customer here."
+  },
+  {
+   "name": "Angi",
+   "hears": "angi(?:’s|'s)?(?: ?(?:list|leads?))?|home ?advisor",
+   "state": "build",
+   "say": "Yes. Angi can send every lead over here, and our team sets that up with you and with them.",
+   "goes": "One way: every Angi lead can come in the moment it’s there."
+  },
+  {
+   "name": "Yelp",
+   "hears": "yelp",
+   "state": "bridge",
+   "say": "Yes, one way. A new Yelp lead stands here, through a connecting service with its own price.",
+   "goes": "One way: leads from Yelp come in. Yelp reviews can be shown here too."
+  },
+  {
+   "name": "Thumbtack",
+   "hears": "thumb ?tack",
+   "state": "ask",
+   "say": "Only if Thumbtack agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Leads in."
+  },
+  {
+   "name": "Telegram",
+   "hears": "telegram",
+   "state": "no",
+   "say": "No, Telegram isn’t in it. WhatsApp, texts, email, Facebook and Instagram are.",
+   "goes": "Nothing."
+  },
+  {
+   "name": "RingCentral",
+   "hears": "ring ?central",
+   "state": "bridge",
+   "has": "Phone system",
+   "say": "The phone system is in Kleegr already, so you may not have to pay for that one any more. Minutes go by use.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Only if he keeps it: calls get written down on the customer."
+  },
+  {
+   "name": "Vonage",
+   "hears": "vonage",
+   "state": "unknown",
+   "has": "Phone system",
+   "say": "The phone system is in Kleegr already, so you may not have to pay for that one any more. Minutes go by use.",
+   "keep": "If that program lets others in, our team can build it. And you can start without it."
+  },
+  {
+   "name": "8x8",
+   "hears": "8 ?x ?8|eight by eight",
+   "state": "build",
+   "has": "Phone system",
+   "say": "The phone system is in Kleegr already, so you may not have to pay for that one any more. Minutes go by use.",
+   "keep": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Lists of calls."
+  },
+  {
+   "name": "Dialpad",
+   "hears": "dial ?pad",
+   "state": "build",
+   "has": "Phone system",
+   "say": "The phone system is in Kleegr already, so you may not have to pay for that one any more. Minutes go by use.",
+   "keep": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Calls as they happen."
+  },
+  {
+   "name": "Grasshopper",
+   "hears": "grass ?hopper",
+   "state": "no",
+   "has": "Phone system",
+   "say": "The phone system is in Kleegr already, so you may not have to pay for that one any more. Minutes go by use.",
+   "keep": "No, Grasshopper lets no other program in. Your number can move over to Kleegr.",
+   "goes": "Nothing."
+  },
+  {
+   "name": "Fax",
+   "hears": "fax(?:es)?",
+   "state": "no",
+   "say": "No, there’s no fax. A paper he signs on his phone, or he sends you a picture of it.",
+   "goes": "Nothing."
+  },
+  {
+   "name": "DocuSign",
+   "hears": "docu ?sign|daki ?sign|doc ?u ?sign",
+   "state": "bridge",
+   "has": "Signing papers",
+   "say": "Signing is in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Only if he keeps it: signed or not comes in."
+  },
+  {
+   "name": "PandaDoc",
+   "hears": "panda ?doc",
+   "state": "bridge",
+   "has": "Signing papers",
+   "say": "Signing is in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Only if he keeps it."
+  },
+  {
+   "name": "Dropbox Sign",
+   "hears": "drop ?box sign|hello ?sign",
+   "state": "bridge",
+   "has": "Signing papers",
+   "say": "Signing is in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Only if he keeps it."
+  },
+  {
+   "name": "Adobe Acrobat Sign",
+   "hears": "adobe(?: acrobat)?(?: sign)?|acrobat",
+   "state": "bridge",
+   "has": "Signing papers",
+   "say": "Signing is in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Only if he keeps it."
+  },
+  {
+   "name": "Excel",
+   "hears": "excel|spread ?sheets?",
+   "state": "team",
+   "say": "Yes, your list comes in as a file, once. To stay in step all day it goes through a Google Sheet.",
+   "goes": "His list comes in once, as a file. All day long: through a Google Sheet, or a connecting service with Excel 365."
+  },
+  {
+   "name": "Google Sheets",
+   "hears": "google (?:spread ?)?sheets?",
+   "state": "team",
+   "say": "Yes. A new row can become a customer here, and what happens here can stand in your sheet.",
+   "goes": "A new row becomes a customer here, what happens here writes a row there."
+  },
+  {
+   "name": "Google Drive",
+   "hears": "google drive",
+   "state": "ready",
+   "say": "Yes. You get at your Drive files from here.",
+   "goes": "His Drive files can be opened and added from the file area."
+  },
+  {
+   "name": "Google Contacts",
+   "hears": "google contacts?",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "New ones there can come in, new ones here can go there."
+  },
+  {
+   "name": "Dropbox or OneDrive",
+   "hears": "drop ?box|one ?drive|share ?point",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "A new file there can be passed on, one by one."
+  },
+  {
+   "name": "Mailchimp",
+   "hears": "mail ?chimp",
+   "state": "bridge",
+   "has": "Emails to your whole list",
+   "say": "Emails to your whole list are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Only if he keeps it. His list comes over once, as a file."
+  },
+  {
+   "name": "Constant Contact",
+   "hears": "constant ?contact",
+   "state": "bridge",
+   "has": "Emails to your whole list",
+   "say": "Emails to your whole list are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Only if he keeps it."
+  },
+  {
+   "name": "Klaviyo",
+   "hears": "klaviyo",
+   "state": "team",
+   "has": "Emails to your whole list",
+   "say": "Emails to your whole list are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "A new name there can start something here, and the other way."
+  },
+  {
+   "name": "HubSpot",
+   "hears": "hub ?spot",
+   "state": "team",
+   "has": "Customer list and sales",
+   "say": "That’s what Kleegr is, and our team brings your customers over.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "He moves over: customers, notes, deals, companies, tasks and files come in, once."
+  },
+  {
+   "name": "Salesforce",
+   "hears": "sales ?force",
+   "state": "build",
+   "has": "Customer list and sales",
+   "say": "That’s what Kleegr is, and our team brings your customers over.",
+   "keep": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Customers and deals, both ways."
+  },
+  {
+   "name": "Pipedrive",
+   "hears": "pipe ?drive",
+   "state": "bridge",
+   "has": "Customer list and sales",
+   "say": "That’s what Kleegr is, and our team brings your customers over.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Customers and deals."
+  },
+  {
+   "name": "Zoho CRM",
+   "hears": "zoho(?: crm)?",
+   "state": "bridge",
+   "has": "Customer list and sales",
+   "say": "That’s what Kleegr is, and our team brings your customers over.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Customers and deals."
+  },
+  {
+   "name": "Monday.com",
+   "hears": "monday(?: ?(?:\\.|dot) ?com)?",
+   "state": "team",
+   "say": "Yes, one way: what happens here can open a line on your Monday board.",
+   "goes": "One way: something here opens a line on his Monday board.",
+   "everyday": true
+  },
+  {
+   "name": "Asana",
+   "hears": "asana",
+   "state": "team",
+   "has": "Tasks",
+   "say": "Tasks for your people are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "A task there and something here can start each other."
+  },
+  {
+   "name": "ClickUp",
+   "hears": "click ?up",
+   "state": "team",
+   "has": "Tasks",
+   "say": "Tasks for your people are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "A task there and something here can start each other."
+  },
+  {
+   "name": "Trello",
+   "hears": "trello",
+   "state": "bridge",
+   "has": "Tasks",
+   "say": "Tasks for your people are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Cards."
+  },
+  {
+   "name": "Notion",
+   "hears": "notion",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Pages and lists there, both ways by a rule.",
+   "everyday": true
+  },
+  {
+   "name": "Airtable",
+   "hears": "air ?table",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Rows there, both ways by a rule."
+  },
+  {
+   "name": "Slack",
+   "hears": "slack",
+   "state": "team",
+   "say": "Yes. A new customer or a paid bill can stand in your Slack by itself.",
+   "goes": "Something here writes into his Slack room. A message there can start something here.",
+   "everyday": true
+  },
+  {
+   "name": "Typeform",
+   "hears": "type ?form",
+   "state": "team",
+   "has": "Forms",
+   "say": "Forms are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "A filled-in form there starts something here."
+  },
+  {
+   "name": "Jotform",
+   "hears": "jot ?form",
+   "state": "team",
+   "has": "Forms",
+   "say": "Forms are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "A filled-in form or a signed paper there starts something here."
+  },
+  {
+   "name": "Google Forms",
+   "hears": "google forms?",
+   "state": "team",
+   "has": "Forms",
+   "say": "Forms are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "A filled-in form there starts something here."
+  },
+  {
+   "name": "Encompass",
+   "hears": "encompass|ellie ?mae|ice mortgage",
+   "state": "ask",
+   "say": "Only if your lender lets us in, they hold the key. Till then the calls, papers and steps are here, and the loan stays there.",
+   "goes": "Loan data."
+  },
+  {
+   "name": "LendingPad",
+   "hears": "lending ?pad",
+   "state": "team",
+   "say": "Yes, one way. A new lead goes from here into LendingPad, and our team switches it on with you.",
+   "goes": "One way: a new lead goes from Kleegr into LendingPad."
+  },
+  {
+   "name": "ARIVE",
+   "hears": "arive|arrive",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Leads and loans, to and from.",
+   "everyday": true
+  },
+  {
+   "name": "Calyx",
+   "hears": "calyx",
+   "state": "ask",
+   "say": "Only if Calyx agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Loan data."
+  },
+  {
+   "name": "BytePro",
+   "hears": "byte(?: ?pro| software)?",
+   "state": "ask",
+   "say": "Only if BytePro agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Loan data.",
+   "everyday": true
+  },
+  {
+   "name": "Floify",
+   "hears": "floify",
+   "state": "ask",
+   "say": "Only if Floify agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "A loan application can go in."
+  },
+  {
+   "name": "EZLynx",
+   "hears": "e ?-?z ?-?lynx|easy ?lynx|easy ?links",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "People, prices asked for, notes, papers. Both ways."
+  },
+  {
+   "name": "Applied Epic",
+   "hears": "applied (?:epic|systems)",
+   "state": "ask",
+   "say": "Only if Applied Epic agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Clients and policies."
+  },
+  {
+   "name": "HawkSoft",
+   "hears": "hawk ?soft",
+   "state": "ask",
+   "say": "Only if HawkSoft agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Clients, policies, tasks out, notes back."
+  },
+  {
+   "name": "AMS360",
+   "hears": "ams ?360|vertafore",
+   "state": "ask",
+   "say": "Only if AMS360 agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Customers, some policy data."
+  },
+  {
+   "name": "NowCerts",
+   "hears": "now ?certs|momentum ?amp",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Insured people, policies, prices."
+  },
+  {
+   "name": "Buildium",
+   "hears": "build ?ium",
+   "state": "build",
+   "say": "Yes, our team can build that one, if you have Buildium’s Premium plan. You hear the price first.",
+   "goes": "Tenants, homes, repairs, bills."
+  },
+  {
+   "name": "AppFolio",
+   "hears": "app ?folio",
+   "state": "build",
+   "say": "Yes, our team can build that one, if you have one of AppFolio’s bigger plans. The small one lets nobody in.",
+   "goes": "Its Plus plan: reading only. Its Max plan: both ways."
+  },
+  {
+   "name": "Yardi",
+   "hears": "yardi(?: voyager| breeze)?",
+   "state": "ask",
+   "say": "Only if Yardi agrees, and they are strict about it. Your tenants’ calls, texts and repairs can live here beside it.",
+   "goes": "Set for each connection."
+  },
+  {
+   "name": "Rent Manager",
+   "hears": "rent ?manager",
+   "state": "ask",
+   "say": "Only if Rent Manager agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Tenants and buildings."
+  },
+  {
+   "name": "Follow Up Boss",
+   "hears": "follow ?up ?boss",
+   "state": "bridge",
+   "has": "Customer list and sales",
+   "say": "That’s what Kleegr is, and our team brings your customers over.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Customers, deals, calls, notes. Both ways."
+  },
+  {
+   "name": "Dotloop",
+   "hears": "dot ?loop",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "A new deal file opens there or tells us here."
+  },
+  {
+   "name": "Bullhorn",
+   "hears": "bull ?horn",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Workers, jobs, who was sent where."
+  },
+  {
+   "name": "HHAeXchange",
+   "hears": "hha ?e?x(?:change)?|hha",
+   "state": "ask",
+   "say": "Only if HHAeXchange agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Mostly into it: aides and visits."
+  },
+  {
+   "name": "Sandata",
+   "hears": "san ?data",
+   "state": "no",
+   "say": "No. Sandata lets only approved time clocks in. The families, the calls and the papers can live here beside it.",
+   "goes": "Nothing."
+  },
+  {
+   "name": "WellSky",
+   "hears": "well ?sky|clear ?care",
+   "state": "ask",
+   "say": "Only if WellSky agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "The agency’s own data."
+  },
+  {
+   "name": "AxisCare",
+   "hears": "axis ?care",
+   "state": "ask",
+   "say": "Only if AxisCare agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Schedules, payroll data."
+  },
+  {
+   "name": "Open Dental",
+   "hears": "open ?dental",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Patients and appointments."
+  },
+  {
+   "name": "Dentrix",
+   "hears": "dentrix",
+   "state": "bridge",
+   "say": "Only through an outside company that Dentrix let in, and they have their own price. Our team checks it with you first.",
+   "goes": "Patients and appointments."
+  },
+  {
+   "name": "Eaglesoft",
+   "hears": "eagle ?soft",
+   "state": "ask",
+   "say": "Only if Eaglesoft agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Set for approved partners."
+  },
+  {
+   "name": "eClinicalWorks",
+   "hears": "e ?clinical(?: ?works)?|e\\.?c\\.?w\\.?",
+   "state": "ask",
+   "say": "Only if eClinicalWorks agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Patients and appointments, by the medical rules."
+  },
+  {
+   "name": "athenahealth",
+   "hears": "athena(?: ?health)?",
+   "state": "ask",
+   "say": "Only if athenahealth agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Patients and appointments."
+  },
+  {
+   "name": "Epic",
+   "hears": "epic",
+   "state": "ask",
+   "say": "Only if the hospital says yes, each one decides for itself. Our team asks them first.",
+   "goes": "Patient data by the medical rules.",
+   "everyday": true
+  },
+  {
+   "name": "PointClickCare",
+   "hears": "point ?click ?care|p\\.?c\\.?c\\.?",
+   "state": "ask",
+   "say": "Only if PointClickCare agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Residents’ data."
+  },
+  {
+   "name": "SimplePractice",
+   "hears": "simple ?practice",
+   "state": "no",
+   "say": "No. SimplePractice lets no other program in. Your list can come over once, as a file.",
+   "goes": "Nothing."
+  },
+  {
+   "name": "Clio",
+   "hears": "clio|cleo",
+   "state": "ready",
+   "say": "Yes. Your Clio clients come in here by themselves. The cases, the hours and the bills stay in Clio.",
+   "goes": "One way, by itself: his Clio clients come in, with changes to them and their matters. A tick in Clio starts a request for a review."
+  },
+  {
+   "name": "MyCase",
+   "hears": "my ?case",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "People, cases, dates, notes."
+  },
+  {
+   "name": "TaxDome",
+   "hears": "tax ?dome",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Clients, both ways."
+  },
+  {
+   "name": "Drake Tax",
+   "hears": "drake(?: tax| software)?",
+   "state": "no",
+   "say": "No. Drake lets no other program in. Your client list comes over as a file, whenever you want.",
+   "goes": "Nothing by itself. A client list as a file, once."
+  },
+  {
+   "name": "Lacerte",
+   "hears": "lacerte",
+   "state": "no",
+   "say": "No, not today. Your client list comes over as a file, whenever you want.",
+   "goes": "Nothing by itself. A client list as a file, once."
+  },
+  {
+   "name": "ProSeries",
+   "hears": "pro ?series",
+   "state": "no",
+   "say": "No, it lets no other program in. Your client list comes over as a file, whenever you want.",
+   "goes": "Nothing by itself."
+  },
+  {
+   "name": "UltraTax",
+   "hears": "ultra ?tax",
+   "state": "unknown",
+   "say": "If that program lets others in, our team can build it. And you can start without it."
+  },
+  {
+   "name": "HoneyBook",
+   "hears": "honey ?book",
+   "state": "bridge",
+   "has": "Bills",
+   "say": "Bills and getting paid are in Kleegr already. Your bookkeeping stays in QuickBooks, and the bills go over.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "A new request there comes in here."
+  },
+  {
+   "name": "Kajabi",
+   "hears": "kajabi",
+   "state": "bridge",
+   "has": "Courses and members",
+   "say": "Courses are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "A sale or a form there comes in here."
+  },
+  {
+   "name": "ABC Trainerize",
+   "hears": "(?:abc )?traineri[sz]e",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "A new member there comes in here."
+  },
+  {
+   "name": "FACTS (schools)",
+   "hears": "facts(?: sis| tuition| management)?|ren ?web",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Families, students, staff.",
+   "everyday": true
+  },
+  {
+   "name": "Donorbox",
+   "hears": "donor ?box",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Donors and donations."
+  },
+  {
+   "name": "Bloomerang",
+   "hears": "bloomerang",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Donors, donations, notes. Both ways."
+  },
+  {
+   "name": "Charidy",
+   "hears": "charidy|charity dot com",
+   "state": "bridge",
+   "say": "Yes, one way: every donation there comes in here, through a connecting service with its own price.",
+   "goes": "One way: every new donation comes in."
+  },
+  {
+   "name": "Matbia",
+   "hears": "mat ?bia",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Charge a Matbia card, and it stands on that donor."
+  },
+  {
+   "name": "OJC",
+   "hears": "o\\.?j\\.?c\\.?(?: fund| card)?",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Donations from OJC cards."
+  },
+  {
+   "name": "Donor Fuse",
+   "hears": "donor ?fuse",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Donors and donations."
+  },
+  {
+   "name": "Donary",
+   "hears": "donary",
+   "state": "ask",
+   "say": "Only if Donary agrees, they decide who gets in. Our team asks them with you.",
+   "goes": "Donors in, donations out."
+  },
+  {
+   "name": "ShulCloud",
+   "hears": "shul ?cloud",
+   "state": "no",
+   "say": "No, not by itself. Your members’ list comes over as a file, whenever you want.",
+   "goes": "Nothing by itself. Members and payments as a file."
+  },
+  {
+   "name": "The Donors Fund, Pledger",
+   "hears": "donors fund|pledger",
+   "state": "unknown",
+   "say": "If that program lets others in, our team can build it. And you can start without it."
+  },
+  {
+   "name": "Sabre, Amadeus, Travelport",
+   "hears": "sabre|amadeus|travel ?port|galileo|world ?span",
+   "state": "ask",
+   "say": "Only with a contract from them. Your flights stay there, the calls, the prices and who paid can live here.",
+   "goes": "Flights and bookings."
+  },
+  {
+   "name": "Tekmetric",
+   "hears": "tek ?metric",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "The shop’s own data."
+  },
+  {
+   "name": "Shopmonkey",
+   "hears": "shop ?monkey",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Customers, orders, cars."
+  },
+  {
+   "name": "Mindbody",
+   "hears": "mind ?body",
+   "state": "bridge",
+   "say": "Yes, through a connecting service that has its own price. Our team sets it up with you.",
+   "goes": "Clients, classes, sales."
+  },
+  {
+   "name": "Vagaro",
+   "hears": "vagaro",
+   "state": "ask",
+   "say": "Only if Vagaro says yes, you ask them with a form. Then our team can build it.",
+   "goes": "Appointments, customers, payments."
+  },
+  {
+   "name": "Booksy",
+   "hears": "booksy",
+   "state": "unknown",
+   "say": "If that program lets others in, our team can build it. And you can start without it."
+  },
+  {
+   "name": "Fishbowl",
+   "hears": "fish ?bowl",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Stock and orders."
+  },
+  {
+   "name": "Cin7",
+   "hears": "cin ?7|cin seven|dear (?:inventory|systems)",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Customers, sales, stock."
+  },
+  {
+   "name": "Acumatica",
+   "hears": "acumatica",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Any record, both ways."
+  },
+  {
+   "name": "SAP Business One",
+   "hears": "sap(?: business one| b1)?",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Any record."
+  },
+  {
+   "name": "Odoo",
+   "hears": "odoo",
+   "state": "build",
+   "say": "Yes, our team can build that one. It’s not ready made, and you hear the price first.",
+   "goes": "Everything in it."
+  },
+  {
+   "name": "Claude and ChatGPT",
+   "hears": "(?:claude|chat ?gpt|open ?ai)",
+   "state": "ready",
+   "say": "Yes. You ask there about your customers and your calendar, and the answer comes from here.",
+   "goes": "He asks there about his customers, calendar and bills, and Kleegr answers."
+  },
+  {
+   "name": "Zapier, Make",
+   "hears": "zapier|make ?(?:\\.|dot) ?com|integromat",
+   "state": "ready",
+   "say": "Yes. That’s the bridge to thousands of programs, and our team sets it up with you. It has its own price.",
+   "goes": "The bridge to thousands of programs: a customer, a deal or a task goes in, a step on his board goes out."
+  },
+  {
+   "name": "Jira",
+   "hears": "jira",
+   "state": "team",
+   "has": "Tasks",
+   "say": "Tasks for your people are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  },
+  {
+   "name": "Todoist",
+   "hears": "todo ?ist",
+   "state": "team",
+   "has": "Tasks",
+   "say": "Tasks for your people are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  },
+  {
+   "name": "Basecamp",
+   "hears": "base ?camp",
+   "state": "team",
+   "has": "Tasks",
+   "say": "Tasks for your people are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  },
+  {
+   "name": "Linear",
+   "hears": "linear",
+   "state": "team",
+   "has": "Tasks",
+   "say": "Tasks for your people are in Kleegr already, so you may not have to pay for that one any more.",
+   "keep": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way.",
+   "everyday": true
+  },
+  {
+   "name": "Fathom",
+   "hears": "fathom",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  },
+  {
+   "name": "OpenRouter",
+   "hears": "open ?router",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  },
+  {
+   "name": "Manus",
+   "hears": "manus",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  },
+  {
+   "name": "Apify",
+   "hears": "apify",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  },
+  {
+   "name": "Browse AI",
+   "hears": "browse ai",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  },
+  {
+   "name": "Mistral AI",
+   "hears": "mistral",
+   "state": "team",
+   "say": "Yes. What happens there can start something here by itself, and our team sets it up with you.",
+   "goes": "Something there starts something here, or the other way."
+  }
+ ],
+ "pays": [
+  {
+   "kind": "Phone system",
+   "hears": "ring ?central|vonage|grass ?hopper|8 ?x ?8|dial ?pad|open ?phone|quo|nextiva|ooma|go ?to ?connect|zoom phone|phone (?:system|company|bill)",
+   "say": "The phone system is in Kleegr already, so you may not have to pay for that one any more. Minutes go by use.",
+   "page": "/settings/phones",
+   "show": [
+    "phone.number",
+    "phone.rules",
+    "phone.answer",
+    "phone.calls"
+   ],
+   "byUse": true,
+   "usual": {
+    "five": 150,
+    "twelve": 360
+   },
+   "people": "RingCentral $30 a person ($20 paid by the year), Quo $19, Zoom Phone $18. Grasshopper $32 for the whole office."
+  },
+  {
+   "kind": "Signing papers",
+   "hears": "docu ?sign|daki ?sign|panda ?doc|hello ?sign|drop ?box sign|adobe sign|e ?-?sign(?:ing|ature)?",
+   "say": "Signing is in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/documents",
+   "show": [
+    "paper.make",
+    "paper.sign"
+   ],
+   "usual": {
+    "five": 45,
+    "twelve": 90
+   },
+   "people": "Docusign $45 a person ($25 paid by the year), 10 papers a month in it. Dropbox Sign $15 for one."
+  },
+  {
+   "kind": "Booking online",
+   "hears": "calendly|acuity|setmore|square appointments|simply ?book|booksy|book(?:ing)? (?:app|program|software)",
+   "say": "Booking online is in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/calendars?tab=settings",
+   "show": [
+    "booking.show",
+    "calendar.page",
+    "calendar.deposit"
+   ],
+   "byUse": true,
+   "usual": {
+    "five": 0,
+    "twelve": 34
+   },
+   "people": "Acuity $20 to $69 for the business, Calendly $10 a person. Free ones exist (Square, Setmore up to 4)."
+  },
+  {
+   "kind": "Emails to your whole list",
+   "hears": "mail ?chimp|constant ?contact|klaviyo|active ?campaign|convert ?kit|email (?:marketing|blast|program)",
+   "say": "Emails to your whole list are in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/marketing/email?tab=emails",
+   "show": [
+    "email.many",
+    "sequence.make"
+   ],
+   "byUse": true,
+   "usual": {
+    "five": 20,
+    "twelve": 20
+   },
+   "people": "Mailchimp from $20, Constant Contact from $35, both only up to 500 people, more people cost more."
+  },
+  {
+   "kind": "Texts to many",
+   "hears": "slick ?text|simple ?texting|ez ?texting|text(?:ing)? (?:program|service|blast)",
+   "say": "Texts to your whole list are in Kleegr already. The texts themselves go by use.",
+   "page": "/contacts",
+   "show": [
+    "text.many"
+   ],
+   "byUse": true,
+   "usual": {
+    "five": 0,
+    "twelve": 79
+   },
+   "people": "SlickText $29 for 500 texts, $79 for 2,000, $169 for 5,000, phone company fees on top."
+  },
+  {
+   "kind": "Reviews",
+   "hears": "podium|bird ?eye|nice ?job|review ?(?:program|software|service)|grade ?us|reputation",
+   "say": "Asking for reviews and answering them is in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/reputation?tab=requests",
+   "show": [
+    "review.ask",
+    "review.answer",
+    "reviews.by_itself"
+   ],
+   "byUse": true,
+   "usual": {
+    "five": 95,
+    "twelve": 95
+   },
+   "people": "NiceJob $95. Podium and Birdeye don’t print a price."
+  },
+  {
+   "kind": "Website",
+   "hears": "wix|square ?space|go ?daddy|word ?press|web ?site (?:builder|company)",
+   "say": "Your website can live in Kleegr too, so you may not have to pay for that one any more.",
+   "page": "/sites?tab=websites",
+   "show": [
+    "page.make",
+    "page.change"
+   ],
+   "usual": {
+    "five": 39,
+    "twelve": 39
+   },
+   "people": "Squarespace $25 to $39, Wix $24 to $36, GoDaddy from about $10."
+  },
+  {
+   "kind": "Pages for one offer",
+   "hears": "click ?funnels?|lead ?pages|un ?bounce|landing pages?|funnels?",
+   "say": "Pages for one offer are in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/sites?tab=funnels",
+   "show": [
+    "page.make"
+   ],
+   "people": "ClickFunnels $97, Leadpages $29, Unbounce $29."
+  },
+  {
+   "kind": "Forms",
+   "hears": "jot ?form|type ?form|google forms|survey ?monkey|forms?|surveys?",
+   "say": "Forms are in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/sites?tab=forms",
+   "show": [
+    "form.make",
+    "survey.make"
+   ],
+   "people": "Jotform $39, Typeform $39. Google Forms is free."
+  },
+  {
+   "kind": "Chat on the website",
+   "hears": "intercom|live ?chat|tidio|tawk|drift|chat ?(?:bot|box|widget)|web ?chat",
+   "say": "A chat for your website is in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/sites?tab=chat-widget",
+   "show": [
+    "chatbox.set",
+    "chatbox.make"
+   ],
+   "byUse": true,
+   "people": "LiveChat $25 a person, Tidio from $33. tawk.to is free."
+  },
+  {
+   "kind": "Customer list and sales",
+   "hears": "hub ?spot|sales ?force|pipe ?drive|zoho|c\\.?r\\.?m\\.?|copper|follow ?up ?boss|less ?annoying",
+   "say": "That’s what Kleegr is, and our team brings your customers over.",
+   "page": "/opportunities",
+   "show": [
+    "contact.open",
+    "board.make",
+    "automation.make"
+   ],
+   "usual": {
+    "five": 0,
+    "twelve": 125
+   },
+   "people": "Salesforce $25 a person, HubSpot $20 a person. Bigger plans $100 a person and more."
+  },
+  {
+   "kind": "Bills",
+   "hears": "fresh ?books|invoice ?2 ?go|square invoices?|invoic(?:e|ing) (?:program|app|software)",
+   "say": "Bills and getting paid are in Kleegr already. Your bookkeeping stays in QuickBooks, and the bills go over.",
+   "page": "/payments?tab=invoices",
+   "show": [
+    "estimate.make",
+    "invoice.make",
+    "invoice.repeat",
+    "money.rules"
+   ],
+   "people": "FreshBooks $23 to $70. Square Invoices is free, only the card fee."
+  },
+  {
+   "kind": "Posts on Facebook and Instagram",
+   "hears": "hoot ?suite|buffer|later|sprout|social (?:media )?(?:planner|program|scheduler)",
+   "say": "Planning your posts is in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/marketing/email?tab=social",
+   "show": [
+    "post.write",
+    "post.week"
+   ],
+   "people": "Hootsuite $99 a person, Buffer $6 for each page he posts on."
+  },
+  {
+   "kind": "Courses and members",
+   "hears": "kajabi|teachable|thinkific|skool|course (?:program|platform)",
+   "say": "Courses are in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/memberships?tab=courses",
+   "show": [
+    "course.make",
+    "offer.make",
+    "group.make"
+   ],
+   "people": "Kajabi $179, Teachable $89, Skool $9 to $99."
+  },
+  {
+   "kind": "Complaints and requests",
+   "hears": "zen ?desk|fresh ?desk|help ?scout|help ?desk|ticket(?:s|ing)?(?: program| system)?",
+   "say": "That’s in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/tickets",
+   "show": [
+    "ticket.add",
+    "ticket.list",
+    "answers.set"
+   ],
+   "people": "Help Scout $30 a person, Zendesk $19 to $55 a person."
+  },
+  {
+   "kind": "Tasks",
+   "hears": "asana|monday(?: ?(?:\\.|dot) ?com)?|click ?up|trello|jira|base ?camp|todo ?ist|task (?:list|program|app)",
+   "say": "Tasks for your people are in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/productivity",
+   "show": [
+    "task.add",
+    "project.make"
+   ],
+   "people": "Asana $13.49 a person, monday.com $12 a person."
+  },
+  {
+   "kind": "A place where customers sign in",
+   "hears": "suite ?dash|copilot|assembly|client portal|customer portal",
+   "say": "That’s in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/memberships?tab=portal",
+   "show": [
+    "portal.show"
+   ],
+   "people": "SuiteDash $19 to $99, Assembly $39 to $149."
+  },
+  {
+   "kind": "Somebody who picks up the phone",
+   "hears": "answering service|ruby|smith ?\\.? ?ai|answer ?connect|dialzara|receptionist",
+   "say": "The AI in Kleegr picks up day and night, so you may not have to pay for that one any more. It goes by the minute.",
+   "page": "/ai/voice",
+   "show": [
+    "phone.answer",
+    "agent.set"
+   ],
+   "byUse": true,
+   "people": "People: Ruby from $255 for 50 minutes. AI ones from $29."
+  },
+  {
+   "kind": "Which ad rings",
+   "hears": "call ?rail|call ?tracking",
+   "say": "Kleegr shows you which ad rings, so you may not have to pay for that one any more.",
+   "page": "/reporting?tab=calls",
+   "show": [
+    "phone.number",
+    "report.calls"
+   ],
+   "byUse": true,
+   "people": "CallRail $50."
+  },
+  {
+   "kind": "Moving things between programs",
+   "hears": "zapier|make ?(?:\\.|dot) ?com|integromat",
+   "say": "What happens inside Kleegr needs no bridge any more. For a program outside, you keep it.",
+   "page": "/automations?tab=workflows",
+   "show": [
+    "automation.make",
+    "automation.ready"
+   ],
+   "people": "Zapier $73.50 for 2,000 steps."
+  },
+  {
+   "kind": "Video meetings",
+   "hears": "zoom",
+   "say": "Keep Zoom if you like it, it connects. Kleegr has its own room too, our team switches it on.",
+   "page": "/memberships?tab=room",
+   "show": [
+    "meet.start"
+   ],
+   "people": "Zoom about $14 a person."
+  },
+  {
+   "kind": "Tickets for an event",
+   "hears": "event ?brite|ticket ?(?:tailor|master)",
+   "say": "Events are in Kleegr too, it’s one of the newer parts, our team switches it on.",
+   "page": "/memberships",
+   "show": [
+    "event.make",
+    "event.guests"
+   ],
+   "people": "Eventbrite 3.7% and $1.79 of each ticket, and the card fee."
+  },
+  {
+   "kind": "People who send you customers",
+   "hears": "rewardful|affiliate|referral program",
+   "say": "That’s in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/marketing/affiliates?tab=campaigns",
+   "show": [
+    "partner.make",
+    "partner.best"
+   ],
+   "people": "Rewardful $49."
+  },
+  {
+   "kind": "One inbox for WhatsApp",
+   "hears": "wati|respond ?\\.? ?io|trengo|whats ?app (?:program|inbox|business)",
+   "say": "WhatsApp for the whole office is in Kleegr already, so you may not have to pay for that one any more.",
+   "page": "/settings/whatsapp",
+   "show": [
+    "whatsapp.write",
+    "message.give"
+   ],
+   "people": "WATI $64 for 3 people, respond.io $99."
+  },
+  {
+   "kind": "Job program for the crew",
+   "hears": "jobber|house ?call(?: ?pro)?|work ?iz|service ?titan|service ?fusion|field (?:program|software)",
+   "say": "Maybe that one too. Kleegr has jobs and the crew’s day, and our team checks with you if it covers yours.",
+   "page": "/field-services",
+   "show": [
+    "field.day",
+    "job.plan",
+    "job.status"
+   ],
+   "usual": {
+    "five": 189,
+    "twelve": 0
+   },
+   "people": "Housecall Pro $79 for one, $189 for five. Jobber $49 for one. ServiceTitan and Workiz don’t print a price."
+  }
+ ]
+}

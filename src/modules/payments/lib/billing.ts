@@ -19,3 +19,5 @@ export const cardsOn = (a: Account) => connectedOf(a).length > 0;
 export const HANDS: { id: Extract<Payment['how'], 'cash' | 'check' | 'bank'>; label: string; line: string }[] = [{ id: 'cash', label: 'Cash', line: 'You get it in the hand and mark the invoice paid.' }, { id: 'check', label: 'Check', line: 'You mark the invoice paid when it comes.' }, { id: 'bank', label: 'Bank transfer', line: 'Goes right to your bank. You mark it when it\'s there.' }];
 export const byHand = (a: Account) => a.billing?.byHand ?? HANDS.map((h) => h.id);
 export const BOOKS = ['QuickBooks', 'Xero', 'Wave'];
+/** What goes over to each by itself, the way it stands in the list of programs (data/industries/connects.json). */
+export const GOES: Record<string, string> = { QuickBooks: 'every bill goes over by itself, and what gets paid on it here', Xero: 'every bill goes over by itself, and his customers come in from there', Wave: 'every bill goes over by itself, and that it got paid he marks in Wave' };
