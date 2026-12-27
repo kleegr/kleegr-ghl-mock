@@ -1,0 +1,75 @@
+/**
+ * WHAT BOTHERS PEOPLE, AND WHAT ENDS IT. He says it the way people say it ("the aide does not show up and the family calls me", "a violation came and nobody saw it"), and out of everything a business like his can get this finds the piece that
+ * answers it. Every line: how it sounds, and which pieces help, by their names, the best one with the most points; three and more is an answer. `node scripts/check-hurts.mjs` tries it on people of thirty trades. No server.
+ */
+import type { Choice } from './decide';
+
+/** "does not" and "doesn't" are the same word. */
+export const short = (w: string): string => w.replace(/[\u2019`]/g, "'").replace(/\bcan ?not\b/gi, "can't").replace(/\bwill not\b/gi, "won't").replace(/\b(do|does|did|is|are|was|were|has|have|had|would|should|could) not\b/gi, "$1n't");
+type By = (c: Choice) => number;
+const by = (r: RegExp, p: number, kind?: Choice['kind']): By => (c) => ((!kind || c.kind === kind) && r.test(c.name) ? p : 0), kind = (k: Choice['kind'], p: number): By => (c) => (c.kind === k ? p : 0), best = (...l: By[]): By => (c) => Math.max(0, ...l.map((f) => f(c)));
+/** `only`: it's about nothing else then, whatever other words stand in it. */
+interface Help { hurt: RegExp; by: By; only?: boolean; /** Plain enough, also without a word like "nobody" or "never". */ sure?: boolean }
+const RUNS_OUT = /\b(?:renew\w*|expir\w*|laps(?:e|es|ed)|deadlines?)\b|\b(?:polic(?:y|ies)|leases?|contracts?|licen[sc]es?|permits?|insurance|papers?|certificates?|registrations?|warrant(?:y|ies)|inspections?|cards?|agreements?|memberships?|plans?|locks?|visas?|passports?)\b(?: \w+){0,5}? (?:ends?|ended|r[ua]ns? out|is up|are up|due)\b|\b(?:rate )?lock\b.{0,20}\b(?:r[ua]ns? out|end)/i;
+export const HELPS: Help[] = [
+  // a day that comes and nobody hears it
+  { hurt: RUNS_OUT, only: true, by: best(by(/\bends\b|ends in|runs? out|\block ends|expires?|renews?\b|is due|paper ends/i, 9, 'automation'), by(/papers of the town|permits?|licen/i, 6)) },
+  { hurt: /\b(?:violations?|fines?|(?:the )?(?:city|town|state|inspector|marshal|dob|hpd|osha)\b.{0,30}\b(?:came|comes|letter|fine|sent|writes?)|inspections?)\b/i, only: true, by: best(by(/papers of the town|violation/i, 9), by(/\bends\b|runs? out|is due/i, 5, 'automation')) },
+  { hurt: /\b(?:yearly|annual|monthly|six months|season\w*)\b.{0,16}\b(?:service|visit|check|cleaning|tune)/i, only: true, by: best(by(/service is due|due again|plan renews/i, 9), by(/ends|renews/i, 5, 'automation')) },
+  { hurt: /\bforg[eo]t\w* (?:the |their |they |about )?(?:have an? )?(?:time|appointment|day|date|fitting|meeting)\b/i, only: true, by: best(by(/day before|tomorrow|before you come/i, 9, 'automation'), by(/didn't show/i, 6), kind('calendar', 5)) },
+  { hurt: /\b(?:in for (?:repair|service)|oil change|maintenance|service)\b.{0,24}\b(?:late|forg[eo]t\w*|too)\b/i, only: true, by: best(by(/service is due|is due/i, 9), by(/repair/i, 5)) },
+  { hurt: /\b(?:nobody|no ?one|customers?|people|they)\b.{0,14}\b(?:is|are|isn't|aren't|not) (?:not )?home\b|\blocked door\b/i, only: true, by: best(by(/day before|tomorrow|we're coming|on the way/i, 9, 'automation'), by(/didn't show/i, 4)) },
+  // the phone
+  { hurt: /\b(?:(?:nobody|no ?one|can't|don't|doesn't|never|not)\b.{0,14}\bpick(?:s|ed)? up|pick(?:s|ed)? up the phone|calls?\b.{0,24}\b(?:ladder|driving|roof|busy|with a customer|on (?:a|the) job)|answers? the (?:phone|calls?)|phone (?:rings|doesn't stop|doesnt stop)|rings? all|miss(?:ed|ing)? (?:the |a lot of |many )?calls?|calls? all day|after hours|at night|voice ?mail|on hold|can't answer)\b/i, by: best(kind('agent', 7), by(/missed call/i, 5)) },
+  { hurt: /\btext(?:s|ed|ing)? (?:me|us)?\b.{0,20}\b(?:night|evening|all day|weekend|sunday)\b/i, by: best(by(/somebody new writes/i, 8), kind('agent', 5)) },
+  // somebody of his doesn't come
+  { hurt: /\bcall(?:s|ed|ing)? (?:out|in sick)\b|\bsick\b|\b(?:worker|workers|aides?|nurses?|guys?|drivers?|teachers?|girls?|cleaners?|waiters?|employees?|staff|crew)\b.{0,24}\b(?:don't|doesn't|didn't|never) (?:show|come|appear)(?! back)|\bshort (?:of |on )?(?:people|staff|workers)|\bshow up for (?:work|the shift)|\bwho works (?:when|where)/i, only: true, by: best(by(/didn't come|can't come|place is empty|empty this morning/i, 9), by(/places? still open|^shifts\b|who opens|on the floor/i, 8), by(/crew|^teams$/i, 5), kind('calendar', 4)) },
+  { hurt: /\bno[- ]?shows?\b|\b(?:don't|doesn't|didn't|never) (?:show|come)\b(?! back)|\bcancel(?:s|ed|led)?\b|\bstand(?:s|ing)? in front of (?:a )?(?:closed|locked)|\bnobody'?s? (?:is )?home\b/i, by: best(by(/didn't (?:show|come)|no.?show/i, 8, 'automation'), by(/tomorrow|day before|gets filled/i, 6, 'automation'), kind('calendar', 3)) },
+  // money
+  { hurt: /\b(?:forg[eo]t\w*|late|never|don't|slow|weeks?)\b.{0,24}\b(?:send|sending|make|making|write) (?:out )?(?:the |a |my |our )?(?:bills?|invoices?)\b/i, only: true, by: best(by(/bill goes out/i, 9, 'automation'), kind('bill', 8)) },
+  { hurt: /\b(?:rent|tuition)\b.{0,30}\b(?:late|time|pay|paid|owe)|\b(?:late|pay|paid|owe)\b.{0,30}\b(?:rent|tuition)\b/i, only: true, by: best(by(/rent is late|tuition/i, 10), kind('bill', 6)) },
+  { hurt: /\bbill (?:the |their )?insurance\b|\binsurance\b.{0,30}\b(?:pays?|paid|sends? (?:it )?back|den(?:y|ies|ied)|reject\w*|claims?)|\bclaims?\b/i, only: true, by: best(by(/bills at the insurance/i, 10), by(/something happened|asked the insurance/i, 8), by(/hours.*bill|bill goes out/i, 7), by(/missing|page is back/i, 6), kind('bill', 6)) },
+  { hurt: /\bbills?\b.{0,24}\b(?:suppliers?|subs?|vendors?|makers?)\b|\b(?:suppliers?|subs?|vendors?|makers?)\b.{0,24}\bbills?\b|\bbills?\b.{0,24}\b(?:don't|never|doesn't) (?:match|fit|agree)/i, only: true, by: best(by(/bills from/i, 10), by(/^buying$/i, 7), by(/big sums|needs your yes/i, 4)) },
+  { hurt: /\bbefore (?:the |a )?(?:client|customer|insurance|they|he) pays?\b|\b(?:pay|paid|pays) (?:us )?after\b|\b(?:after|in) (?:\w+ )?\w+ days\b|\bcash ?flow\b/i, by: best(by(/bill goes out/i, 8, 'automation'), by(/bill is late|isn't paid|still open/i, 7, 'automation'), kind('bill', 6)) },
+  { hurt: /\b(?:owes?|owing|pay(?:s|ing|ments?)?|paid|collect\w*|chas(?:e|ing)|checks?|late (?:bills?|payments?|money)|open bills?|receivables?|pledges?|promis\w*)\b/i, by: best(kind('bill', 7), by(/isn't paid|still open|is late|not paid/i, 6, 'automation'), by(/account|owe/i, 5, 'object')) },
+  { hurt: /\blos(?:e|es|ing) money\b|\bmargins?\b|\bprofit\w*|\bover budget\b|\bmak(?:e|es|ing) money\b|\bcosts? (?:me )?(?:more|too much)\b|\bwhere the money\b/i, by: best(by(/^(?:projects|jobs|departments|hours, week|stores|offices|what one costs|teams|buildings)/i, 6), kind('report', 5)) },
+  { hurt: /\bwithout asking\b|\bnever (?:said|gave) (?:a |my )?(?:yes|ok(?:ay)?)\b|\bapprov\w*|\bpermission\b|\bdidn't (?:know|agree|order)\b|\bspend\w*/i, by: by(/needs? your yes|big sums/i, 5) },
+  { hurt: /\bsee(?:s|ing)? (?:the |my |our )?(?:prices?|money|numbers|profit)\b|\bnot everybody\b|\bshould ?n[o']?t (?:see|know)\b/i, by: kind('sees', 8) },
+  // asked for a price, and silence
+  { hurt: /\b(?:ask(?:s|ed)? for (?:a |the )?(?:price|quote|estimate)|quotes?|estimates?|price|bids?)\b.{0,40}\b(?:never|don't|doesn't|didn't|nobody|no|disappear|gone)\b|\bnever (?:come|came|hear|heard|call|called|answer)(?:ed|s)?(?: \w+)? ?(?:back)?\b|\bcheaper\b|\bsomebody else\b|\bsomewhere else\b/i, by: best(by(/no answer|no word|bid is out|price (?:sent|is out)|still looking|quote, no/i, 9, 'automation'), by(/quotes|new firms|new families/i, 5)) },
+  { hurt: /\bforg[eo]t\w*|\bfollow(?:ing|ed|s)?[- ]?up\b|\bcall(?:ing)? (?:them |people |somebody |customers? )?back\b|\bget(?:s|ting)? back to\b|\bslips?\b|\bfalls? (?:through|between)\b|\bnever hear\b/i, by: best(by(/no answer|no word|bid is out|price (?:sent|is out)/i, 6, 'automation'), by(/missed call|somebody new/i, 5, 'automation')) },
+  // papers
+  { hurt: /\bsignatures?\b|\bto sign\b/i, only: true, by: best(by(/what's missing|gets signed|is signed/i, 8), by(/missing/i, 7), kind('form', 5)) },
+  { hurt: /\bthen (?:they|he|she) says?\b|\b(?:i|he|they) never said\b|\bsay(?:s)? (?:it was|it's) wrong\b/i, only: true, by: best(by(/change is signed|yes to the price|is signed/i, 8), kind('form', 5)) },
+  { hurt: /\bcertificates?\b/i, only: true, by: best(by(/certificate/i, 10), by(/insurance paper|paper/i, 7)) },
+  { hurt: /\b(?:documents?|papers?|pages?|signatures?|forms?)\b.{0,40}\b(?:missing|one by one|lost|late|slow|never|don't|doesn't|gets? lost|(?:the )?last (?:week|minute|day|moment))\b|\b(?:missing|lost|wait(?:ing)? for)\b.{0,24}\b(?:papers?|documents?|signatures?|pages?)\b/i, by: best(by(/what's missing/i, 10), by(/missing|page is back|page gets signed/i, 9), by(/paper/i, 6), kind('form', 4)) },
+  { hurt: /\bnote ?books?\b|\bin a book\b|\bon paper\b|\bin excel\b|\bon a (?:board|napkin)\b/i, by: best(kind('object', 6), kind('form', 5)) },
+  { hurt: /\bpaper(?:s|work)?\b|\bsign(?:ed|ature)?\b|\bforms?\b|\bby hand\b|\bwrite (?:everything|it all)\b/i, by: best(kind('form', 6), kind('object', 1)) },
+  { hurt: /\b(?:twice|again)\b.{0,20}\b(?:type|write|enter|in)\b|\btype[sd]? (?:it |them |everything )?(?:in )?(?:again|twice)|\b(?:type|write|enter)s?\b.{0,20}\b(?:again|twice)\b/i, by: best(by(/order comes in|new order|where does my order/i, 8), by(/^(?:all )?orders$/i, 7, 'pipeline'), kind('form', 5), kind('inbox', 5)) },
+  // when, where, how far
+  { hurt: /\bdouble[- ]?book\w*|\bsame (?:hour|time|night|day|date|evening)\b|\bboth\b.{0,20}\b(?:came|come|time|night|day)|\b(?:gave|booked) (?:it )?(?:to )?(?:both|two)\b|\bwho (?:goes|is|sits) where\b|\bschedul\w*|\bappointments?\b|\bbooking/i, by: best(kind('calendar', 8), by(/evenings|visits/i, 5)) },
+  { hurt: /\b(?:count|number|guests?|how many)\b.{0,30}\b(?:day before|last minute|chang)|\bchange (?:the |their )?(?:count|number)/i, only: true, by: best(by(/last number/i, 10), by(/day before/i, 5)) },
+  { hurt: /\b(?:late|delay\w*|behind)\b.{0,50}\b(?:next (?:one|sub|guy|crew)|nobody tells|tell the)\b/i, by: best(by(/where each|we come tomorrow|day before/i, 7), kind('calendar', 5)) },
+  { hurt: /\bwhere (?:are|is) (?:you|he|they|my|the truck|the driver)\b|\bdrivers?\b.{0,24}\bwhere\b/i, by: best(by(/where does my order|it's on the truck/i, 9, 'automation'), by(/where is he|on the way/i, 9, 'automation'), by(/all loads|where/i, 8, 'pipeline')) },
+  { hurt: /\beverybody (?:calls|asks|comes to) me\b|\b(?:only|just) i know\b|\b(?:only one|only person) (?:who|that) knows\b|\bin my head\b|\bno idea where\b|\bwhere (?:is|are|things|every)\b|\bnobody knows\b|\bdon't know (?:where|what|who|which)\b|\bstatus\b|\bask(?:s|ing)? me\b|\bcalls? me every\b|\bcalls? (?:me |us )?\w+ times\b|\bask(?:s|ing)? for (?:the|his|her|their|my) \w+ (?:every|all)\b|\bget(?:s|ting)? lost\b|\bcall(?:s|ing)? (?:me |us )?to ask\b|\bask(?:s|ing)? (?:me |us )?(?:what|where|when)\b|\bwhat'?s? (?:is )?(?:going on|happening)\b|\bhow far\b/i, by: (c) => (/what one costs/i.test(c.name) ? 8 : /everybody hears it|where does my order/i.test(c.name) ? 6 : c.kind !== 'pipeline' ? 0 : /^(?:all |where )|\b(?:cases|loans|orders|projects|jobs|repairs)\b/i.test(c.name) ? 7 : 4) },
+  // things
+  { hurt: /\b(?:came|comes?|arrive[sd]?|delivered) (?:broken|damaged|wrong|torn)\b|\bwrong (?:order|size|color|item|one|address|thing)s?\b/i, only: true, by: best(by(/^returns$|missing or broken/i, 9), by(/special orders|on order/i, 5)) },
+  { hurt: /\bother (?:store|location|branch)\b.{0,20}\b(?:has|have|had)\b|\bone store\b.{0,30}\bother\b/i, only: true, sure: true, by: by(/between the stores/i, 9) },
+  { hurt: /\bother (?:store|one|location|branch)\b|\bhas it\b|\bhave it\b/i, by: by(/between the stores/i, 8) },
+  { hurt: /\b(?:stock|inventory|warehouse|shel(?:f|ves)|(?:ran|runs?|running|run) (?:out of|low)|shelves are empty|sold (?:something|things|it|what) .{0,14}(?:didn't|don't) have|out of|order(?:ed)? too much)\b/i, by: best(by(/on the shelf|running low|stock|material/i, 8), by(/buying/i, 7)) },
+  { hurt: /\b(?:part|door|piece|material|tile|machine|cabinet|item|something)s?\b.{0,20}\b(?:missing|isn't there|not there|didn't come|wrong|broken)\b/i, by: best(by(/material|special orders|on order|missing or broken/i, 8), by(/buying/i, 6), by(/where each/i, 4)) },
+  { hurt: /\b(?:tenants?|super|leaks?|no heat|repairs?|broke\w*|something breaks)\b/i, by: best(by(/something broke|no heat/i, 8), by(/all repairs|service calls|repairs/i, 7), by(/big repairs/i, 5)) },
+  { hurt: /\breturns?\b|\b(?:things|clothes|shoes|orders|it|stuff) comes? back\b|\bbring(?:s|ing)? (?:it |things |them )?back\b|\bmoney back\b/i, by: by(/^returns$|missing or broken/i, 8) },
+  { hurt: /\bchang(?:e|es|ed|ing)\b|\bextras?\b|\bmore than (?:we|what we) (?:said|agreed)\b/i, by: best(by(/^changes$/i, 10), by(/wants something else|change is signed/i, 8)) },
+  { hurt: /\bhours\b|\bpayroll\b|\btime ?sheets?\b/i, only: true, by: best(by(/^hours|hours are|hours signed/i, 8), by(/everybody who works/i, 5)) },
+  { hurt: /\b(?:the only one|only i|just i)\b.{0,20}\bknows?\b.{0,20}\bprices?\b/i, only: true, by: by(/what one costs/i, 9) },
+  // what they say about him, and where they write
+  { hurt: /\breviews?\b|\bgoogle\b|\bstars?\b/i, by: by(/review|good word|google|job is done/i, 7, 'automation') },
+  { hurt: /\bwhats ?app\b|\bmessages?\b|\btexts?\b|\beverywhere\b|\bemails?\b|\bgroups?\b/i, by: kind('inbox', 6) },
+];
+/** How much this piece helps with that sentence. */
+export function helps(hurt: string, c: Choice): number { const w = short(hurt), l = HELPS.filter((h) => h.hurt.test(w)); return Math.max(0, ...(l.some((h) => h.only) ? l.filter((h) => h.only) : l).map((h) => h.by(c))); }
+export const knownHurt = (w: string): boolean => { const x = short(w), l = HELPS.filter((h) => h.hurt.test(x)); return l.some((h) => h.sure) || (l.length > 0 && WRONG.test(x)); };
+/** It's about one thing only, so a word it shares with another piece doesn't count. */ export const strict = (w: string): boolean => { const x = short(w); return HELPS.some((h) => h.only && h.hurt.test(x)); };
+/** Words of somebody who isn't happy with how it is now. */
+export const WRONG = /\b(?:nobody|no ?one|never|always|everybody (?:asks|calls|wants|comes)|to ask|asks? (?:me |us )?(?:what|where|when)|last (?:week|minute|moment)|broken|damaged|then they|\w+ times|every single|note ?books?|in excel|payroll|cancel\w*|ladder|driving|in \w+ days|all the time|all (?:day|night|week)|every (?:day|time|night|week|month)|too (?:much|many|late|long)|\w+n't|not|forg[eo]t\w*|los(?:e|es|ing|t)|late|slow|miss\w*|wait\w*|chas\w*|problems?|mess\w*|crazy|hard|headaches?|without|twice|again|by hand|hate|wrong|mistakes?|end(?:s|ed)? up|one by one|on paper|in my head|only one|owe[sd]?|r[ua]ns? out|ran|expir\w*|cheaper|chang(?:e|es|ing)|after \w+ (?:days|weeks|months)|before (?:the |a )?(?:client|customer) pays|takes? (?:days|weeks|months|forever)|screams?|somewhere else|at night|empty|call(?:s|ed)? out|both|sends? (?:it )?back)\b/i;
