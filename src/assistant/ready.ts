@@ -2,6 +2,7 @@ import { sellsTo, without } from '@/agents/profile/buyers';
 import { hangs } from '@/visit/early';
 import { askIndustry, findIndustry, INDUSTRIES } from '@/data/industries';
 import { door, ownOf, tradeWords, type Own } from '@/data/industries/made/link';
+import { one as onePage } from '@/one';
 import { likely, madeBy, madeFrom, madeOf } from '@/data/industries/made/now';
 import { vague } from '@/data/industries/made/thing';
 import { nowIndustry, openIndustry, whatClashes } from '@/store/industry';
@@ -82,13 +83,15 @@ export const nowView = () => safe(() => nowIndustry()?.special.view ?? '', '');
 export const bothers = (/** what happened already isn't offered again */ over: Set<string> = new Set()) => safe(() => (nowIndustry()?.offers ?? []).filter((o) => o.kind !== 'only by you' && !over.has(o.say)).map((o) => o.say.split(/[.?:]\s|, want|\?/)[0].trim()).filter((x) => x.length < 62).slice(0, 4).map((x) => x[0].toUpperCase() + x.slice(1)), [] as string[]);
 /** For the voice: what it can offer here, one at a time, in its own words. */
 export function offersNow(): string {
-  const x = nowIndustry(); if (!x) return '';
-  return `His trade stands ready: ${x.label}. What you can offer him here, one at a time, the one that fits what he said, in your own words:\n${x.offers.map((o) => `- ${o.say} Afterwards: ${o.then}`).join('\n')}\nWhere it ends, only for when he asks about exactly that, once, and never as a warning behind another answer: ${x.careful}`;
+  const x = nowIndustry(); if (!x) return ''; const ends = `Where it ends, only for when he asks about exactly that, once, and never as a warning behind another answer: ${x.careful}`, l = x.offers.map((o) => `- ${o.say} Afterwards: ${o.then}`).join('\n');
+  /* The one page: he asks, it answers. "Somebody got your price eighteen days ago, and then nothing" came to the ice for penguins, the kitchens and the carpets, over his own trouble (PROMPT, Dec 27, 6:20 PM). A trade the page made up itself has no offers at all, the others only when he asks for more. */
+  if (onePage) return `His trade stands ready: ${x.label}.${madeOf(x.key) || !l ? '' : ` Only when he asks what else there is, and never on your own, one of these, in your own words:\n${l}\n`} ${ends}`;
+  return `His trade stands ready: ${x.label}. What you can offer him here, one at a time, the one that fits what he said, in your own words:\n${l}\n${ends}`;
 }
 /** For the brain: the same, with what really happens and where it stands. */
 export function tradeNow(/** he leads and nothing is offered: then the offers are only in the way */ led = false): string {
   const x = nowIndustry(); if (!x) return ''; const o = orders();
-  return [...(led ? [`HIS TRADE: ${x.label}`] : [`HIS TRADE: ${x.label}. What the voice may have offered, and what to do then:`, ...x.offers.map((f) => `- "${f.say}" ${f.does} Page: ${f.opens === 'special' ? '/special' : f.opens}`)]), `The quiet one: ${x.quiet.facts}`, `The argument: ${x.argument.facts} Proof: ${x.argument.proof}`, ...sticksOut().map((f) => `Doesn't go together right now: ${f}`), ...(o.length ? [`Orders with people on them: ${o.map((r) => `${r.no}, ${r.client}, ${r.when}, has ${r.has} of ${r.asks} (${r.names.join(', ')})`).join('; ')}`] : [])].join('\n');
+  return [...(led || (onePage && madeOf(x.key)) ? [`HIS TRADE: ${x.label}`] : [`HIS TRADE: ${x.label}. What ${onePage ? 'he may hear when he asks what else there is, never by itself' : 'the voice may have offered'}, and what to do then:`, ...x.offers.map((f) => `- "${f.say}" ${f.does} Page: ${f.opens === 'special' ? '/special' : f.opens}`)]), `${onePage ? 'Only when he asks who never answered his price' : 'The quiet one'}: ${x.quiet.facts}`, `The argument: ${x.argument.facts} Proof: ${x.argument.proof}`, ...sticksOut().map((f) => `Doesn't go together right now: ${f}`), ...(o.length ? [`Orders with people on them: ${o.map((r) => `${r.no}, ${r.client}, ${r.when}, has ${r.has} of ${r.asks} (${r.names.join(', ')})`).join('; ')}`] : [])].join('\n');
 }
 
 export interface OrderNow { no: string; day: string; client: string; when: string; has: number; asks: number; names: string[]; ids: string[]; /** asked, and nothing settled yet */ asked: string[] }

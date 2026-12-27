@@ -252,17 +252,17 @@ export const visit = {
     void (async () => { if ((await through(my, d.title, teamLine(), (h) => last.do(h), { once: true })) === null || my !== turn) return; on = false; visitor.step('his'); void later(); ends('It\u2019s all yours. Ask me anything.', my, 9000); })(); return true;
   },
   /** Somebody new, or he wants none of it. */
-  ends(): void { leaves(); tour.over = false; newWhole(); turn++; on = false; clearTimeout(soon); soon = undefined; told = 0; ctl.abort(); visit.goes(); light.by(null); forgets(); anew(); life.fresh(); skips = spoke = false; eyes.clear(); hisAt = -9999; loved(0); his.fresh(); from = 0; since = -9999; useVisit.setState({ line: '', scene: '', aside: false, five: false, tour: '' }); },
+  ends(): void { mine_ = ''; leaves(); tour.over = false; newWhole(); turn++; on = false; clearTimeout(soon); soon = undefined; told = 0; ctl.abort(); visit.goes(); light.by(null); forgets(); anew(); life.fresh(); skips = spoke = false; eyes.clear(); hisAt = -9999; loved(0); his.fresh(); from = 0; since = -9999; useVisit.setState({ line: '', scene: '', aside: false, five: false, tour: '' }); },
 };
 
 /** Kleegr stands there, always. Only while he signs up, or in his own demonstration, something else stands in its place. */
 const glass = () => { const v = useFrame.getState().signs || (visitor.get().step === 'demo' && parts.Screens && !useVisit.getState().aside) ? 'own' : 'kleegr'; if (useView.getState().v !== v) useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v === 'own'); };
 /** His business is known: only what he needs stays. */
-/** Somebody looks at single scenes with a script: nothing goes on by itself. */ let alone = false;
+/** Somebody looks at single scenes with a script: nothing goes on by itself. */ let alone = false; /** What stood there about him last. */ let mine_ = '';
 function known(n: Notes): void {
   if (alone) return;
   if (!whoIs(n)) return; opens(n); /* his trade as big as he said (builder/opens.ts) */ const s = visitor.get().step; if (s === 'plays' || s === 'asks') { since = now(); visitor.step('talks'); if (!tour.on && !useSmall.getState().lines) void tours(); }
-  /* nobody hears it: then it stands there, in his words */ if (visitor.get().step === 'talks' && (!him.talks || !!talk()?.line.paper || !talk()?.line.on)) { const w = mine(n); useVisit.setState({ line: w }); /* that it might look complicated, and what's missing: the talk says it (him.ts) */ }
+  /* nobody hears it: then it stands there, in his words */ if (visitor.get().step === 'talks' && (!him.talks || !!talk()?.line.paper || !talk()?.line.on)) { const w = mine(n); if (w !== mine_) useVisit.setState({ line: (mine_ = w) }); /* the same line again stood over "9 of us, and how much can one guy load in a day" (Dec 27, 6:20 PM) */ /* that it might look complicated, and what's missing: the talk says it (him.ts) */ }
 }
 /** "Yes" to one more thing when his stands already: it's built at once. */
 async function later(): Promise<void> { for (let i = 0; i < 40 && visitor.get().step === 'his'; i++) { const { whole, notes } = visitor.get(), l = waits().filter((x) => (whole && x.id !== 'less') || notes.yes.includes(x.id) || x.id.startsWith('out:')); if (l.length) { void visit.builds(l.map((x) => x.id)); return; } await sleep(100); } }
