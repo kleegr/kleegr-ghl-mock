@@ -9,7 +9,7 @@ import { useStore } from '@/store/useStore';
 
 type S = ReturnType<typeof useStore.getState>;
 export interface Place { id: string; /** On the line. */ word: string; /** The number under it, '' when there's none. */ n: string; path: string; /** What a press on it says to the talk. */ says: string; /** What the line draws for it (pen.ts). */ pic: string }
-const n = (x: number) => x.toLocaleString('en-US'), usd = (x: number) => (x >= 100_000 ? `$${n(Math.round(x / 1000))}k` : `$${n(Math.round(x))}`), day = (t: string | number) => new Date(t).toDateString(), clip = (w: string) => (w.length <= 22 ? w : w.split(' ').slice(0, 2).join(' '));
+const n = (x: number) => x.toLocaleString('en-US'), usd = (x: number) => (x >= 1_000_000 ? `$${+(x / 1e6).toFixed(1)}M` : x >= 100_000 ? `$${n(Math.round(x / 1000))}k` : `$${n(Math.round(x))}`), day = (t: string | number) => new Date(t).toDateString(), clip = (w: string) => (w.length <= 22 ? w : w.split(' ').slice(0, 2).join(' '));
 interface Kind { id: string; at: RegExp; path: string; word: (s: S) => string; count: (s: S) => string; says: string; pic: string }
 /** In the order the work goes. */
 const KINDS: Kind[] = [
@@ -46,10 +46,10 @@ export const placeOfPart = (p: Pick<Part, 'kind' | 'from'>): string => (p.kind =
 export function choose(seen: string[], most: number): string[] { const l = [...new Set([...[...seen].reverse(), ...FIRST])].filter(Boolean).slice(0, most); return l.sort((a, b) => order(a) - order(b)); }
 
 /** The line as it stands now. `path`: the page that stands there. */
-export function usePlaces(path: string, most: number): { places: Place[]; at: number } {
+export function usePlaces(path: string, most: number): { places: Place[]; at: number; /** Built for him just now: they stay lit. */ made: string[] } {
   const who = useStore((s) => `${s.visitor} ${s.plan.kit ?? ''}`), seen = useRef<string[]>([]), was = useRef(who), s = useStore(), parts = usePlanView((x) => x.parts), shown = usePlanView((x) => x.shown), here = placeOf(path);
   if (was.current !== who) { was.current = who; seen.current = []; }
   const see = (id: string) => { if (id && placed(id, s)) seen.current = [...seen.current.filter((x) => x !== id), id]; }; parts.slice(0, shown).forEach((p) => { const id = placeOfPart(p); if (!seen.current.includes(id)) see(id); }); if (here && seen.current.at(-1) !== here) see(here);
-  const ids = choose(seen.current, most), key = ids.join(), places = useMemo(() => ids.map((id) => placed(id, s)).filter((x): x is Place => !!x).map((x, _, l) => (x.id === 'board' && l.some((y) => y !== x && y.word === x.word) ? { ...x, word: 'Board' } : x)), [key, s]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { seen.current = []; }, []); return { places, at: places.findIndex((x) => x.id === here) };
+  const ids = choose(seen.current, most), key = ids.join(), places = useMemo(() => ids.map((id) => placed(id, s)).filter((x): x is Place => !!x).map((x, _, l) => (x.id === 'board' && l.some((y) => y !== x && y.word === x.word) ? { ...x, word: 'Board' } : x)), [key, s]), made = parts.slice(0, shown).map(placeOfPart); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { seen.current = []; }, []); return { places, at: places.findIndex((x) => x.id === here), made };
 }

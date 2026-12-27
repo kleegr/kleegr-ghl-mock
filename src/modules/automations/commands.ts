@@ -19,6 +19,7 @@ import { oneOnly, those } from './many';
 import { ask, eachOf, more, names } from './more.commands';
 import { count, endWeek, startWeek, stopWeek, useWeek } from './week';
 import { inWords, plain } from './words';
+import { write } from './write';
 
 const str = (v: unknown) => String(v ?? '').trim(), yes = (v: unknown) => /^(y|on|true|sure)/i.test(str(v)), many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const again = (c: Ctx, id: string) => c.store().workflows.find((w) => w.id === id)!;
@@ -67,7 +68,8 @@ function change(a: Args, c: Ctx, w: Workflow): { did: string; at?: string; remar
 async function stepOf(a: Args, c: Ctx, w: Workflow): Promise<Done> { await show(c, w.id); const r = change(a, c, w); if (!r.did) throw new Problem(r.why ?? "I didn't get what should change."); if (r.at) lookAt(r.at); const now = usePlay.getState().near ?? w.id; return { did: `${r.did}. ${read(c, now)}${said(r.remarks ?? [])}`, ...(r.at ? { point: { id: r.at } } : {}) }; }
 
 export const commands: Command[] = [
-  { name: 'automation.make', does: 'makes a rule that runs by itself, step by step in front of him, or new steps for the one with that name; a draft until he says switch it on', needs: { 'name?': 'short', when: 'what starts it, his words', steps: 'every step he said, in his order, with ; between. A text to a customer is always a whole good text that you write, never his order repeated, and {first} {when} {client} {from} {address} fill themselves in, each with his own: "text: Hi {first}, we got it. What can we do for you?; wait 2 hours for an answer; if he didn\'t answer, task for Rivky: Call {first}; wait 2 hours for an answer; if he still didn\'t answer, tell Yossi: Didn\'t answer us, please call". Also: "if less than 4 stars, tell me: ...", "if he says yes, ...", "otherwise ...", "unless it\'s an emergency", "ask for a review", "invoice for 50%", "book him on the calendar", "wait 1 year"', 'on?': 'yes, only when he said to switch it on' },
+  write,
+  { name: 'automation.make', does: 'the same as automation.write out of plain words, only when you have nothing but his words; automation.write is better', needs: { 'name?': 'short', when: 'what starts it, his words', steps: 'every step he said, in his order, with ; between. A text to a customer is always a whole good text that you write, never his order repeated, and {first} {when} {client} {from} {address} fill themselves in, each with his own: "text: Hi {first}, we got it. What can we do for you?; wait 2 hours for an answer; if he didn\'t answer, task for Rivky: Call {first}; wait 2 hours for an answer; if he still didn\'t answer, tell Yossi: Didn\'t answer us, please call". Also: "if less than 4 stars, tell me: ...", "if he says yes, ...", "otherwise ...", "unless it\'s an emergency", "ask for a review", "invoice for 50%", "book him on the calendar", "wait 1 year"', 'on?': 'yes, only when he said to switch it on' },
     async run(a, c) {
       const when = str(a.when).replace(/^(when(ever)?|if)\s+/i, ''), plan = hearParts(when, str(a.steps)), steps = plan.steps, own = nightBefore(c, when, plan.trigger, `${str(a.steps)} ${str(a.name)}`), remarks = own !== plan.trigger ? plan.remarks.filter((r) => !/what starts it/.test(r.text)) : plan.remarks; plan.trigger = own; const old = a.name ? c.store().workflows.find((w) => w.name.toLowerCase() === str(a.name).toLowerCase()) : undefined;
       if (!steps.length) throw new Problem(remarks.length ? `${remarks[0].text} What should happen then?` : 'What should happen then?');
