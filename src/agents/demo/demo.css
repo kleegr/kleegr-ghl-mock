@@ -60,3 +60,5 @@
 /* held in the hand: his own telephone */
 .tm[data-phone] .tm-who{height:260px;padding-top:20px}.tm[data-phone] .tm-who b{font-size:42px}.tm[data-phone] .tm-who small{font-size:32px}.tm[data-phone] .tm-who>button[data-new]::after{width:50px;height:50px;line-height:50px;font-size:32px;left:calc(50% + 24px)}.tm[data-phone] .tm-sees{height:90px;padding-top:16px;font-size:42px;max-width:1080px;overflow:hidden;text-overflow:ellipsis}.tm[data-phone] .tm-sees button{display:none}.tm[data-phone] .tm-ball{top:76px}
 .tm-phone .tm-desk{flex-direction:column-reverse}.tm-phone .tm-desk nav{flex-direction:row;justify-content:space-around;width:100%;padding:6px 8px 10px;border:0;border-top:1px solid rgb(var(--line))}.tm-phone .tm-desk nav button{flex:1;padding:6px 2px}.tm-phone .tm-desk aside{display:none}.tm-phone .tm-desk .tm-two{display:block}
+/* nothing is written yet: it's pale, and a press on it opens the keyboard */
+.tm-in form:has(input:placeholder-shown) button[type=submit]:not([data-on]){opacity:.5}

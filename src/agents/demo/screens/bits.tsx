@@ -2,6 +2,7 @@
 import { Check, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useVisitor } from '../../index';
+import { doesOf } from '../said';
 import { play, useShow, type Card, type Who } from '../show';
 
 const TINT = ['#155eef', '#0e9384', '#6938ef', '#c4320a', '#ba24d5', '#3b7c0f'];
@@ -18,7 +19,7 @@ export function Shot({ of }: { of: string }) {
         : <><rect x="66" y="20" width="188" height="104" fill="#fff" stroke="#8b7a63" strokeWidth="6" /><rect x="74" y="28" width="172" height="88" fill="#bfe0f7" /><circle cx="216" cy="50" r="11" fill="#fde38a" /><path d="M74 104q30-24 58-8t60-10 54 4v26H74z" fill="#8fc08a" /><path d="M160 28v88M74 72h172" stroke="#fff" strokeWidth="6" /></>}</svg>;
 }
 /** The name over his door: the one he said. Nobody makes one up for him. */
-export const useName = () => { const n = useVisitor((s) => s.notes.name), d = useVisitor((s) => s.notes.does); return n || (/\bstores?\b|\bshops?\b|market/i.test(d) ? 'Your store' : /\bschool|\boffice|\bclinic|\bfirm\b/i.test(d) ? 'Your office' : 'Your business'); };
+export const useName = () => { const n = useVisitor((s) => s.notes.name), d = useVisitor((s) => doesOf(s.notes)); return n || (/\bstores?\b|\bshops?\b|market/i.test(d) ? 'Your store' : /\bschool|\boffice|\bclinic|\bfirm\b/i.test(d) ? 'Your office' : 'Your business'); };
 export const Button = ({ on, children, kind = 'main', now, tour }: { on: () => void; children: ReactNode; kind?: 'main' | 'no' | 'small'; now?: boolean; tour?: string }) => <button type="button" className={`tm-b tm-${kind}`} data-now={now || undefined} data-tour={tour} onClick={on}>{children}</button>;
 
 export function CaseCard({ c, small }: { c: Card; small?: boolean }) {
