@@ -5,7 +5,10 @@ import { Modal } from '@/components/ui/Modal';
 import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { hearWell } from './brain';
-import { buildSlowly, rest, seeAll, usePlay } from './play';
+import '@/acts/build/build.css';
+import { bare, veil } from '@/acts/build/raise';
+import { framed } from '@/frame/parts';
+import { buildSlowly, rest, stands, startCame, usePlay } from './play';
 import { asksFor, type Ask } from './asks';
 import type { Plan } from './understand';
 
@@ -13,7 +16,8 @@ import type { Plan } from './understand';
 export async function build(plan: Plan, said: string, open: (id: ID) => void | Promise<void>, o: { name?: string; on?: boolean; pace?: number; signal?: AbortSignal } = {}): Promise<ID> {
   const s = useStore.getState(), w = s.addWorkflow({ name: o.name || plan.name, triggers: plan.trigger ? [plan.trigger] : [] }); if (plan.hours || plan.goesOn) s.updateWorkflow(w.id, { ...(plan.hours ? { hours: plan.hours } : {}), ...(plan.goesOn ? { stopOnReply: false } : {}) });
   usePlay.setState({ building: true, remarks: plan.remarks.length ? { id: w.id, list: plan.remarks, said } : null });
-  await open(w.id); await rest(o.pace ?? 600); await buildSlowly(w.id, plan.steps, o.pace, o.signal); seeAll(w.id); if (o.on) useStore.getState().switchWorkflow(w.id, true); return w.id;
+  const close = framed(); if (close) veil('auto'); try { await open(w.id); startCame(w.id); await rest(close ? 900 : o.pace ?? 600); await buildSlowly(w.id, plan.steps, o.pace, o.signal); } finally { if (close) bare(); }
+  await stands(w.id, !!o.on, o.signal); return w.id;
 }
 
 /** Sentences somebody could start from, with names out of the account. */

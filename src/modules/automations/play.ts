@@ -3,12 +3,15 @@
  * It lives outside of the page, so a press by hand and the talking assistant drive the same thing, and it goes on when another page is opened.
  * What really happens (messages, tasks, runs) stands in the store. Here is only what's being shown.
  */
+import { flushSync } from 'react-dom';
 import { create } from 'zustand';
+import { framed } from '@/frame/parts';
 import { awake, lent } from '@/people/live';
 import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
 import type { ID, Step } from '@/types';
 import { allSteps, STEP_LABEL } from '@/data/rules';
+import { justCame, known } from './comes';
 import type { Remark } from './understand';
 import { wentOut } from './words';
 
@@ -26,9 +29,11 @@ interface Play {
   /** The automation that's open in the builder. */
   open: ID | null;
   /** The box to look at: the ground moves there. */
-  eye: { id: ID; n: number } | null;
+  eye: { id: ID; n: number; /** Always into the middle, so big. */ mid?: number } | null;
   /** Show all of it at once, from the top. */
-  whole: { id: ID; n: number } | null;
+  whole: { id: ID; n: number; /** As small as this it may get. */ least?: number } | null;
+  /** A light runs down all the lines, from what starts it to the end: it works. */
+  flow: { id: ID; n: number } | null;
   /** Boxes are being put in one after the other. */
   building: boolean;
   /** What wasn't understood in a sentence, for this automation. */
@@ -39,29 +44,37 @@ interface Play {
   /** The days a wait lasts, going by in front of him: the third of four. */
   days: { box: ID; n: number; of: number; one: string } | null;
 }
-export const usePlay = create<Play>(() => ({ open: null, eye: null, whole: null, building: false, remarks: null, trial: null, near: null, days: null }));
+export const usePlay = create<Play>(() => ({ open: null, eye: null, whole: null, flow: null, building: false, remarks: null, trial: null, near: null, days: null }));
 const store = () => useStore.getState(), set = usePlay.setState;
 export const rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 let looks = 0;
-export const lookAt = (id: ID) => set({ eye: { id, n: ++looks } });
+export const lookAt = (id: ID, mid?: number) => set({ eye: { id, n: ++looks, mid } });
 /** It stands: one sees all of it, or its top when it's too long to read. */
-export const seeAll = (id: ID) => set({ whole: { id, n: ++looks }, eye: null });
+export const seeAll = (id: ID, least?: number) => set({ whole: { id, n: ++looks, least }, eye: null });
+/** So long the light runs over one point of a line, in ms: whoever lets the boxes light up with it counts with this. */
+export const FLOW = 1.5;
+export const flowDown = (id: ID) => set({ flow: { id, n: ++looks } });
 /** The small messages in the corner would cover what's being shown. */
 export const hush = () => { if (store().toasts.length) useStore.setState({ toasts: [] }); };
 
 /** Puts the steps in one after the other, so he can follow with his eyes. */
 export async function buildSlowly(workflowId: ID, steps: Step[], pace = 480, signal?: AbortSignal) {
-  set({ building: true });
+  set({ building: true }); known(); /* in front of somebody at the show it's quiet and close, one after the other; the longer it is, the quicker */ const close = framed(), n = allSteps(steps).length, ms = close ? Math.max(pace, Math.min(820, 6400 / Math.max(1, n))) : pace;
   const put = async (list: Step[], inside?: Where) => {
     let after: ID | undefined;
     for (const s of list) {
       if (signal?.aborted || !store().workflows.some((w) => w.id === workflowId)) return;
-      const x = store().addStep(workflowId, { ...s, id: s.id, yes: s.kind === 'if' ? [] : undefined, no: s.kind === 'if' ? [] : undefined }, after ? { after } : inside ?? {}); after = x.id; lookAt(x.id); await rest(pace);
+      let x!: Step; flushSync(() => { x = store().addStep(workflowId, { ...s, id: s.id, yes: s.kind === 'if' ? [] : undefined, no: s.kind === 'if' ? [] : undefined }, after ? { after } : inside ?? {}); }); after = x.id; justCame(x.id); lookAt(x.id, close ? 1.3 : undefined); await rest(ms);
       if (s.kind === 'if') { await put(s.yes ?? [], { inside: x.id, branch: 'yes', first: true }); await put(s.no ?? [], { inside: x.id, branch: 'no', first: true }); }
     }
   };
   try { await put(steps); } finally { set({ building: false }); }
 }
+
+/** A new one opens: what starts it comes first. */
+export function startCame(workflowId: ID): void { const t = store().workflows.find((w) => w.id === workflowId)?.triggers?.[0]; if (!t) return; if (framed()) lookAt(t.id, 1.3); justCame(t.id); }
+/** The last box is in: all of it, and when it's on, a light runs through it once. */
+export async function stands(workflowId: ID, on: boolean, signal?: AbortSignal): Promise<void> { const close = framed(); seeAll(workflowId, close ? 0.42 : undefined); if (close && !signal?.aborted) await rest(700); if (on) store().switchWorkflow(workflowId, true); if (close && on && !signal?.aborted) flowDown(workflowId); }
 
 /* ── a test with one customer ─────────────────────────────────────────── */
 let turn = 0;

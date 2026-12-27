@@ -7,7 +7,7 @@ import type { ID, Step, Workflow } from '@/types';
 import { cx } from '@/utils';
 import { chainOf } from '../branches';
 import { layOut, TRIGGER_H, W } from '../layout';
-import { usePlay } from '../play';
+import { FLOW, usePlay } from '../play';
 import { KindIcon } from '../kinds';
 import { boxWords } from '../words';
 import { AddTrigger, StepBox, TriggerBox, type BoxDeeds, type Glow } from './Boxes';
@@ -25,7 +25,7 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
   const eye = usePlay((s) => s.eye), trial = usePlay((s) => (s.trial?.workflowId === workflow.id ? s.trial : null));
   const plan = useMemo(() => layOut(workflow), [workflow.triggers, workflow.steps]); // eslint-disable-line react-hooks/exhaustive-deps
   const [keys, setKeys] = useState(false), ground = useRef<HTMLDivElement>(null), size = useRef({ w: 1000, h: 800 }), [view, setView] = useState<View>({ x: 500, y: 80, z: 1 }), [smooth, setSmooth] = useState(false), [box, setBox] = useState({ w: 1000, h: 800 });
-  const glide = useCallback((v: (now: View) => View) => { setSmooth(true); setView(v); }, []);
+  const /** While it's being built in front of somebody it follows slowly. */ slow = useRef(false), glide = useCallback((v: (now: View) => View, calm = false) => { slow.current = calm; setSmooth(true); setView(v); }, []);
 
   // A panel opens beside it: what stood in the middle stays in the middle.
   useLayoutEffect(() => {
@@ -36,13 +36,15 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
   // The box that's new or at work comes into view.
   useEffect(() => {
     const b = eye && plan.boxes.find((x) => x.id === eye.id); if (!b) return; const { w, h } = size.current;
+    if (eye.mid) { const z = eye.mid; glide(() => ({ z, x: w / 2 - (b.x + W / 2) * z, y: h * 0.42 - (b.y + b.h / 2) * z }), true); return; }
     glide((v) => { const l = v.x + b.x * v.z, t = v.y + b.y * v.z, inside = l > 30 && l + W * v.z < w - 30 && t > 40 && t + b.h * v.z < h - 110; return inside ? v : { ...v, x: w / 2 - (b.x + W / 2) * v.z, y: h * 0.45 - (b.y + b.h / 2) * v.z }; });
   }, [eye, plan, glide]);
 
   // It's built: all of it when that can still be read, otherwise from the top.
   const all0 = usePlay((s) => (s.whole?.id === workflow.id ? s.whole : null));
-  useEffect(() => { if (!all0) return; const { w, h } = size.current, fit = Math.min(1, (w - 60) / (plan.right - plan.left), (h - 90) / plan.bottom), z = Math.max(0.55, fit), t = plan.boxes.find((x) => x.kind === 'trigger'); glide(() => ({ z, x: fit >= 0.55 || !t ? w / 2 - (z * (plan.left + plan.right)) / 2 : w / 2 - (t.x + W / 2) * z, y: Math.max(80, (h - plan.bottom * z) / 2 - 10) })); }, [all0]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!all0) return; const { w, h } = size.current, fit = Math.min(1, (w - 60) / (plan.right - plan.left), (h - 90) / plan.bottom), least = all0.least ?? 0.55, z = Math.max(least, fit), t = plan.boxes.find((x) => x.kind === 'trigger'); glide(() => ({ z, x: fit >= least || !t ? w / 2 - (z * (plan.left + plan.right)) / 2 : w / 2 - (t.x + W / 2) * z, y: Math.max(80, (h - plan.bottom * z) / 2 - 10) }), !!all0.least); }, [all0]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const flow = usePlay((s) => (s.flow?.id === workflow.id ? s.flow.n : 0));
   const zoom = useCallback((to: (z: number) => number, at?: { x: number; y: number }) => setView((v) => { const z = clamp(to(v.z)), px = at?.x ?? size.current.w / 2, py = at?.y ?? size.current.h / 2; return { z, x: px - ((px - v.x) / v.z) * z, y: py - ((py - v.y) / v.z) * z }; }), []);
   useEffect(() => {
     const el = ground.current; if (!el?.addEventListener) return;
@@ -72,15 +74,17 @@ export function Ground({ workflow, picked, adding, came, onPick, onAdd, onAddTri
   const small = { w: 151, h: 113 }, scale = Math.min(small.w / (plan.right - plan.left + 80), small.h / (plan.bottom + 60)), mx = (x: number) => small.w / 2 + (x - (plan.left + plan.right) / 2) * scale, my = (y: number) => (y + 30) * scale;
   const control = 'grid h-10 w-12 place-items-center text-ink-muted hover:bg-surface-sunken hover:text-ink';
 
+  const way1 = slow.current ? '0.85s cubic-bezier(0.32,0.06,0.16,1)' : '0.36s cubic-bezier(0.3,0.7,0.3,1)';
   return (
     <div ref={ground} data-tour="automations.canvas" aria-label="Workflow" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (pulled.current) { e.stopPropagation(); e.preventDefault(); pulled.current = false; } }}
       className="relative h-full w-full cursor-grab touch-none select-none overflow-clip rounded-xl border border-line bg-[#f8f9fb] active:cursor-grabbing"
-      style={{ backgroundImage: 'linear-gradient(#eef0f4 1px, transparent 1px), linear-gradient(90deg, #eef0f4 1px, transparent 1px)', backgroundSize: `${20 * view.z}px ${20 * view.z}px`, backgroundPosition: `${view.x}px ${view.y}px` }}>
-      <div className="absolute left-0 top-0 h-0 w-0" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`, transformOrigin: '0 0', transition: smooth ? 'transform 0.36s cubic-bezier(0.3,0.7,0.3,1)' : undefined }} onTransitionEnd={(e) => { if (e.target === e.currentTarget) setSmooth(false); }}>
+      style={{ backgroundImage: 'linear-gradient(#eef0f4 1px, transparent 1px), linear-gradient(90deg, #eef0f4 1px, transparent 1px)', backgroundSize: `${20 * view.z}px ${20 * view.z}px`, backgroundPosition: `${view.x}px ${view.y}px`, transition: smooth && slow.current ? `background-position ${way1}, background-size ${way1}` : undefined }}>
+      <div className="absolute left-0 top-0 h-0 w-0" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`, transformOrigin: '0 0', transition: smooth ? `transform ${way1}` : undefined }} onTransitionEnd={(e) => { if (e.target === e.currentTarget) setSmooth(false); }}>
         <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width="1" height="1" aria-hidden>
-          {plan.lines.map((l, i) => { const w = way(l.way); return <path key={i} d={l.d} fill="none" stroke={w === 'taken' ? '#155eef' : w === 'left' ? '#d0d5dd' : '#98a2b3'} strokeWidth={w === 'taken' ? 2 : 1.25} />; })}
+          {plan.lines.map((l, i) => { const w = way(l.way); return <path key={i} d={l.d} data-from={l.from} data-to={l.to} fill="none" stroke={w === 'taken' ? '#155eef' : w === 'left' ? '#d0d5dd' : '#98a2b3'} strokeWidth={w === 'taken' ? 2 : 1.25} />; })}
+          {flow > 0 && plan.lines.map((l, i) => <path key={`${flow}.${i}`} d={l.d} pathLength={1} className="kl-flow" style={{ animationDelay: `${Math.round(l.from * FLOW)}ms`, animationDuration: `${Math.round(Math.max(60, l.to - l.from) * FLOW * 1.35)}ms` }} />)}
         </svg>
-        {plan.signs.map((s) => { const w = way(s.way); return <span key={`${s.way ?? 'end'}${s.text}`} style={{ left: s.x, top: s.y }} className={cx('absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 text-xs font-medium leading-[22px]', s.text === 'End' ? 'border-line bg-[#f2f4f7] text-ink-gray' : w === 'taken' ? 'border-brand bg-brand text-white' : !s.other ? 'border-[#abefc6] bg-good-soft text-good' : 'border-line bg-surface text-ink-muted', 'max-w-[220px] truncate')}>{s.text}</span>; })}
+        {plan.signs.map((s) => { const w = way(s.way); return <span key={`${s.way ?? 'end'}${s.text}`} data-sign style={{ left: s.x, top: s.y }} className={cx('absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 text-xs font-medium leading-[22px]', s.text === 'End' ? 'border-line bg-[#f2f4f7] text-ink-gray' : w === 'taken' ? 'border-brand bg-brand text-white' : !s.other ? 'border-[#abefc6] bg-good-soft text-good' : 'border-line bg-surface text-ink-muted', 'max-w-[220px] truncate')}>{s.text}</span>; })}
         {plan.pluses.map((p) => { const on = pull ? pull.key === p.key : (!!adding && adding !== 'trigger' && keyOf(adding) === p.key) || !!held?.(p.where); return <button key={p.key} type="button" aria-label={held ? 'Put it here' : 'Add a step here'} title={held ? 'Put it here' : 'Add a step here'} disabled={!!held && !held(p.where)} data-tour="automations.addNodeButton" onClick={() => onAdd(p.where)} style={{ left: p.x - 16, top: p.y - 16 }} className="group absolute grid h-8 w-8 place-items-center"><span className={cx('grid h-[22px] w-[22px] place-items-center rounded-full border transition-colors', on ? 'border-brand bg-brand text-white' : 'border-line-strong bg-[#f2f4f7] text-ink-muted group-hover:border-brand group-hover:bg-brand group-hover:text-white')}>{held && held(p.where) ? <ClipboardPaste size={12} strokeWidth={2.2} /> : <Plus size={13} strokeWidth={2.4} />}</span>{on && !held && <span className="animate-pop pointer-events-none absolute left-9 top-1 whitespace-nowrap rounded-md border border-dashed border-[#53b1fd] bg-[#eff8ff] px-2.5 text-xs font-medium leading-6 text-brand-link">Please select action</span>}</button>; })}
         {plan.boxes.map((b) => {
           if (b.kind === 'step') return <StepBox key={b.id} box={b} step={b.step!} users={users} on={picked === b.id} glow={glow(b.id, b.step)} deeds={all} away={pull?.id === b.id} count={numbers?.get(b.id)} />;

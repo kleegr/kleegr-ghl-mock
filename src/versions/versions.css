@@ -1,0 +1,6 @@
+/* Kleegr isn't there. How it goes and comes is each version's: html.v2.kl-in body {…} for away, html.v2.kl-frame body {transition:…} for the way */
+html.kl-in.kl-frame.kl-frame body{opacity:0;visibility:hidden}
+.vs-pick{z-index:2147482700!important}.vs-pick nav{position:absolute;left:300px;top:48px;display:flex;gap:12px}.vs-pick button{pointer-events:auto;width:76px;height:76px;border:0;border-radius:50%;font:700 36px/1 Inter,sans-serif;color:#5b2fe0;background:#fff;box-shadow:0 0 0 2.5px #d8ccf7;cursor:pointer}.vs-pick button[aria-pressed=true]{color:#fff;background:#6d3df5;box-shadow:none}
+.kl-phone .vs-pick nav{left:330px;top:34px}
+/* an act's own drawing: over Kleegr and the bottom, under the light */
+.l6-own{position:fixed;top:0;width:1080px;z-index:2147482530;pointer-events:none;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#26215c}.l6-own>*{pointer-events:auto}
