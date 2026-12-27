@@ -6,32 +6,30 @@
   "Wigs! And double-parked! Okay, okay, the fast one! Look up!"
  ],
  "says": {
-  "tour.inbox": "She writes 'Can I bring it in?' and she has her answer already. You didn't even put the brush down!",
-  "tour.team?": "Is it only you, or do you have somebody helping?",
-  "tour.person": "Here she is, everything she ever asked you, on one page. No more scrolling up in WhatsApp!",
-  "tour.day": "And she picked her time herself. No twenty texts back and forth!",
-  "tour.board": "Every box is a card: it came in, it's in work, it's ready.",
-  "tour.runs": "It's ready? She gets the text by itself.",
-  "tour.paid": "And she pays from her phone, before she's even at your door!",
-  "works.comes": "And now watch, one of yours writes!",
   "end.yours": "That's your whole salon, in one place, and you're still double-parked!",
   "end.yours?": "Take the code, that's the fastest! Or a demo here, or we remind you?"
  },
  "cuts": [
   {
-   "at": "tour.team",
+   "at": "tour.inbox",
    "asks": true,
-   "he": "Just me",
-   "voice": "So you're employee of the month. Every month! Congratulations!"
+   "he": "WhatsApp, only WhatsApp",
+   "voice": "Stay on it! Same number, and it all lands right here."
   },
   {
    "at": "tour.person",
    "after": 6,
    "he": "They never pay on time, I chase them",
-   "voice": "'Next week, I promise.' Nobody ever said which week! The bill reminds them, not you."
+   "voice": "'Next week, I promise.' Nobody ever said which week! I'm building you something for that."
   },
   {
-   "at": "tour.day",
+   "at": "tour.board",
+   "asks": true,
+   "he": "Just me",
+   "voice": "So you're employee of the month. Every month! Congratulations!"
+  },
+  {
+   "at": "tour.rule",
    "after": 5,
    "he": "Okay, build mine",
    "voice": ""
