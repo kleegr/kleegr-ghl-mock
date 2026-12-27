@@ -81,7 +81,7 @@ export function tells(who: 'he' | 'you', text: string, at?: number): boolean { i
 /** The card as it stands now, whole, each time something new is on it. */
 export function tellsCard(c: Card): void { const r = begin(); if (!r.off) r.card = { ...c }; }
 /** What he said last couldn't be answered: `no` = Kleegr hasn't got it, `team` = our team knows it. */
-export function tellsMiss(k: 'no' | 'team'): void { const x = rec && !rec.off ? [...rec.turns].reverse().find(([t]) => t.who === 'he')?.[1] : undefined; if (x) x.miss = k; }
+export function tellsMiss(k: 'no' | 'team', text = ''): void { const w = text.replace(/\s+/g, ' ').trim(), l = rec && !rec.off ? [...rec.turns].reverse().filter(([t]) => t.who === 'he') : [], x = (w ? l.find(([t]) => t.text === w) : l[0])?.[1]; if (x) x.miss = k; }
 let tick = 0;
 function looks(there: () => boolean): void {
   const t = talk(), at = now(); if (!there() && !led()) return;

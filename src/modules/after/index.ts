@@ -4,11 +4,8 @@
  *   what he told and the talk itself comes from the LEARNER (agents/learn), his Kleegr as he left it from mine/look.ts, the pictures from the camera (src/see) over these three:
  *     After.picture(blob, 'talk' | 'smile' | 'badge')   JPEG, longest side 1000 at most. As often as there's a better one: the newest four of him stay, and the newest two of his badge
  *     After.badge({ name, company, words })             what stands on his badge, only what's really there
- *   ONE MIND (src/mind) tells its side here, four small calls, nothing waits for them and none of them can throw:
- *     After.said('he' | 'you', text, at?)               each whole sentence, spoken or written, in the second it's there. false: nothing of him is kept from now on ("don't save this", or a child)
- *     After.card(him)                                   the card as it stands, whole, each time something new is on it
- *     After.missed('no' | 'team')                       what he asked last: Kleegr hasn't got it, or only our team knows it
- *     After.over()                                      he's gone. The page finds that out by itself too (frame/alone.ts), twice does no harm
+ *   ONE MIND (src/mind) leads the visit: this hangs on its two hooks by itself (`window.klMind`), nothing to call. `said(f)`: each whole sentence, so "don't save this" and a child count in that second. `over(f)`: he's gone, the whole visit.
+ *     The card (`klMindNow().him`) is looked at each second. Whoever tells it another way: After.said, After.card, After.missed, After.over. The page finds out by itself too that he's gone (frame/alone.ts): twice is once
  * When the pictures are taken is the camera's side. All of it stays in this page's memory until he's gone. "Don't save", or a child: thrown away in the same second, and nothing goes out.
  * It goes to our own server (POST /api/after), and only when that one says it's on. Without internet it waits on this device, three days at most.
  */
@@ -52,6 +49,18 @@ const shelf = async <T,>(f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T | u
 const lay = async (p: Parcel) => { near.set(p.id, p); await shelf((s) => s.put(p)); }, off = async (id: string) => { near.delete(id); await shelf((s) => s.delete(id)); };
 const waiting = async (): Promise<Parcel[]> => { const l = (await shelf<Parcel[]>((s) => s.getAll())) ?? []; for (const p of l) if (!near.has(p.id)) near.set(p.id, p); return [...near.values()].sort((a, b) => a.at - b.at); };
 
+// ── one mind: its hooks ──
+interface Told { who: 'he' | 'you'; text: string; /** Date.now() */ at?: number; miss?: 'no' | 'team' }
+interface Mind { on?: boolean; said?: (f: (x: Told) => void) => unknown; over?: (f: (v: { him?: Card; talk?: Told[] }) => void) => unknown }
+const mind = () => (globalThis as { klMind?: Mind }).klMind, him = () => (globalThis as { klMindNow?: () => { him?: Card } }).klMindNow?.().him;
+const full = (c?: Card): c is Card => !!c && [c.does, c.company, c.name, c.size, ...(c.sells ?? []), ...(c.troubles ?? []), ...(c.uses ?? [])].some((x) => !!x?.trim());
+let hung: Mind | undefined;
+/** Hangs on as soon as the mind is there. Without `said` the whole talk comes in at the end, and is held against "don't save" and a child then. */
+function hangs(): void {
+  const m = mind(); if (!m || m === hung) return; hung = m; const live = typeof m.said === 'function', one = (x: Told) => { const ok = After.said(x.who, x.text, x.at && x.at > 1e12 ? x.at : undefined); if (ok && x.who === 'he' && x.miss) After.missed(x.miss); };
+  if (live) m.said!(one); m.over?.((v) => { if (!live) (v.talk ?? []).forEach(one); else for (const x of v.talk ?? []) if (x.miss) safe(() => tellsMiss(x.miss!, x.text), undefined); if (led() && full(v.him)) After.card(v.him); if (led()) After.over(); });
+}
+
 type Answer = 'ok' | 'off' | 'net';
 /** Our own tries, as on the closing page: the server marks them TRY. */ const tries = () => { try { return !!localStorage.getItem('kl.try'); } catch { return false; } };
 let door = async (o: Record<string, unknown>): Promise<Answer> => {
@@ -67,7 +76,7 @@ export const talked = (v: Visit): boolean => { const he = v.talk.filter((x) => x
 /** His own name, number and address, wherever he said, typed or wore them: they stay out of his demonstration. */
 const his = (v: Visit, b?: Badge): string[] => [...new Set([v.gave.phone, v.gave.email, v.gave.name, v.card?.name, b?.name, ...v.talk.filter((x) => x.who === 'he').flatMap((x) => [...(x.text.match(/(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}\b/g) ?? []), ...(x.text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []), x.text.match(/\b(?:[Mm]y name(?:[\u2019']s| is)|I(?:[\u2019']| a)m|[Tt]his is) ([A-Z][a-z\u2019'-]+(?: [A-Z][a-z\u2019'-]+)+)/)?.[1]])].filter((x): x is string => !!x))];
 async function left(v: Visit): Promise<void> {
-  const mine = { pics, badge, held }; drop(); if (!talked(v)) return; let demo: Parcel['demo'];
+  if (mind()?.on && !v.talk.length) return; /* the mind still hands over what was said */ const mine = { pics, badge, held }; drop(); if (!talked(v)) return; let demo: Parcel['demo'];
   try { const l = mine.held && pack(his(v, mine.badge), mine.held); if (l) demo = await seal(l); } catch (e) { console.warn('after', e); }
   let room = ALL; const l = [...mine.pics].reverse().filter((p) => (room -= p.data.length) > 0).reverse();
   await lay({ id: v.id, at: Date.now(), visit: v, ...(demo ? { demo } : {}), pics: l.map(({ kind, data }) => ({ kind, data })), ...(mine.badge ? { badge: mine.badge } : {}) }); await sends();
@@ -76,9 +85,9 @@ async function left(v: Visit): Promise<void> {
 export function start(): () => void {
   const there = () => { const m = useAlone.getState().mode; return led() || (m !== 'empty' && m !== 'plays'); }, f = (v: Visit) => { void left(v); }; gone.add(f);
   // his Kleegr is wiped in the same moment he counts as gone: so what stood there a second ago is held all the time. A business has to stand there, the one everybody finds isn't his
-  const look = () => { if (no()) { if (pics.length || badge || held) drop(); return; } const s = useStore.getState(); if (there() && s.plan.kit && s.account.name) held = holds(); }, t = setInterval(look, 1000), u = setInterval(() => void sends(), 120_000), on = () => void sends(); addEventListener('online', on);
+  const look = () => { hangs(); if (led()) { const c = him(); if (full(c)) After.card(c); } if (no()) { if (pics.length || badge || held) drop(); return; } const s = useStore.getState(); if (there() && s.plan.kit && s.account.name) held = holds(); }, t = setInterval(look, 1000), u = setInterval(() => void sends(), 120_000), on = () => void sends(); addEventListener('online', on);
   // nobody talked, but somebody was photographed: that goes with him too
-  const x = useAlone.subscribe((s, o) => { const is = (m: string) => m !== 'empty' && m !== 'plays'; if (is(o.mode) && !is(s.mode)) queueMicrotask(drop); }); void sends();
+  const x = useAlone.subscribe((s, o) => { const is = (m: string) => m !== 'empty' && m !== 'plays'; if (is(o.mode) && !is(s.mode)) { const mine = who; setTimeout(() => { if (mine === who) drop(); }, 40); } }); hangs(); void sends();
   return () => { gone.delete(f); clearInterval(t); clearInterval(u); removeEventListener('online', on); x(); };
 }
 if (typeof window !== 'undefined') Object.assign(window, { klAfter: After });
