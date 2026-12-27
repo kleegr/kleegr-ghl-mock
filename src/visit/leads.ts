@@ -255,6 +255,11 @@ export class Leads implements Lead {
     const n = w.match(/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey)[, ]+)*(?:(?:can|could|would) (?:you|i) (?:please )?)?(?:show (?:me|us)|open(?: up)?|let (?:me|us) see|let'?s see|see|go to|pull up|take me to|bring up|i(?:'d like to| want to|'d love to| need to) see)\s+(?:(?:all(?: of)?|the|my|our)\s+)*([a-z][a-z' -]{2,28}?)(?:\s+(?:page|screen|tab|please|now|again))*[.!? ]*$/i)?.[1], p = n && n.split(/\s+/).length < 4 && !/\b(?:and|then|for|with|from|to|of|in|on|how|what|where|who|if|that|this|it|them|him|her)\b/i.test(n) ? place(n) : null;
     return p ? async () => { await canvas.system(p[0]); return ''; } : undefined;
   }
+  /** Out of `quick`, what's only to be seen: nothing of his changes by it, so it may happen right after his last word, before anybody handed it over. "Klein paid" isn't in here. */
+  looks(words: string): (() => Promise<string>) | undefined {
+    if (!this.chats) return undefined; const w = english(words) ?? words.trim(), x = counts(w); if ((x && this.sure_('counts', w, x.claim))) return this.quick(words); if (this.answers_(w)) return undefined;
+    if (this.written(words)) { const q = whose(w) ? undefined : whereIs(w, this.whom); return q && this.sure_('where', w, q.claim) ? () => this.where(w) : undefined; } return this.quick(words);
+  }
   private writes_(words: string): boolean { const f = this.written(words); if (f) void f(); return !!f; }
   private written(words: string): (() => Promise<string>) | undefined {
     const h = words.trim().slice(-220), w = english(h) ?? h, led = this.led; if (!w || !led) return undefined; if (this.on && this.voice() && !this.chats) return async () => { this.talk.type(words); return ''; };
