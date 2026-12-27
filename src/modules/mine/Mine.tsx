@@ -46,6 +46,7 @@ export function HomeBar() {
       <p className="min-w-0 flex-1 truncate text-sm"><b className="font-semibold">{name}</b><span className={cx(tiny && shut && 'hidden')}>, your own Kleegr{tiny || on ? '' : '. At your free demo you talk to it yourself.'}</span></p>
       {on && !tiny && <p data-tour="mine.offer" className="shrink-0 text-right"><Offer big="text-sm" small="text-[11px]" /></p>}
       {(!tiny || !on || shut) && <a href={SHOW} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-semibold text-[#6420cf]">{on && !tiny ? 'Book it' : 'Book your free demo'}<ArrowRight size={15} /></a>}
+      <span lang="he" dir="rtl" className="shrink-0 self-start text-[11px] leading-none opacity-80">בס&quot;ד</span>
     </div>
   );
 }
@@ -55,7 +56,7 @@ export function HomeFoot() {
   return (
     <div data-tour="mine.foot" className="relative shrink-0 border-t border-line bg-[#f8f5fe] px-4 pb-4 pt-3 text-[#1b1230]">
       <button type="button" onClick={close} aria-label="Close" className="absolute right-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-full text-[#6a5f80]"><X size={18} /></button>
-      <p data-tour="mine.offer" className="pr-8"><Offer big="text-[17px]" small="text-[11px]" /></p>
+      <p data-tour="mine.offer" className="pr-8"><Offer big="text-[15px]" small="text-[11px]" /></p>
       <a href={SHOW} className={`${BOOK} mt-3 h-12 w-full text-base`}>Book my free demo<ArrowRight size={18} /></a>
     </div>
   );

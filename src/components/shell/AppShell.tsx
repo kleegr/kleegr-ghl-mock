@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
-import { SmallMenu } from './SmallMenu';
+import { SmallFoot, SmallMenu } from './SmallMenu';
+import { atHome } from '@/modules/mine';
 import { isSmall, useSmall } from '@/agents/small';
 import { TopBar } from './TopBar';
 import { Bar, useBar } from './Bar';
@@ -43,7 +44,7 @@ export function AppShell() {
   const frame = useRef<HTMLDivElement>(null);
   const setWidth = useShell((s) => s.setWidth);
   const setColumn = useShell((s) => s.setColumn);
-  const full = useShell((s) => s.full), own = useShell((s) => s.own && !s.tiny);
+  const full = useShell((s) => s.full), own = useShell((s) => s.own && !s.tiny), foot = useShell((s) => s.tiny) && atHome();
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
   const { pathname } = useLocation(), go = useNavigate(); nav.go = go; nav.path = () => pathname; // also when the empty middle is gone and all of Kleegr stands there
   const changing = useShell((s) => s.changing), inApp = useBar(), bar = !full && !own ? inApp : null;
@@ -55,7 +56,7 @@ export function AppShell() {
     const el = frame.current;
     if (!el) return;
     // his own Kleegr is drawn as if the computer were small, but it keeps its menu
-    const tell = () => setWidth(his || isSmall() ? Math.max(1000, el.offsetWidth) : el.offsetWidth), watch = new ResizeObserver(tell);
+    /* at home on a phone it's a phone: the menu goes to the foot */ const tell = () => setWidth((his || isSmall()) && !(atHome() && el.offsetWidth < 768) ? Math.max(1000, el.offsetWidth) : el.offsetWidth), watch = new ResizeObserver(tell);
     watch.observe(el);
     tell();
     return () => watch.disconnect();
@@ -68,7 +69,7 @@ export function AppShell() {
   return (<>
     {canvas && <Safe name="canvas"><Canvas /></Safe>}
     <Home.Provider value={sys ? layer : null}><div data-stage>{/* the glass it stands on: canvas/camera.ts brings a part of it closer */}<div ref={frame} data-shell data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
-      {!full && <Safe name="menu">{small ? <SmallMenu /> : his ? <HisMenu /> : <Sidebar />}</Safe>}
+      {!full && <Safe name="menu">{small ? !foot && <SmallMenu /> : his ? <HisMenu /> : <Sidebar />}</Safe>}
       <div className="flex min-w-0 flex-1 flex-col">
         <HomeBar />
         {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}
@@ -81,6 +82,7 @@ export function AppShell() {
           {!waits && (sys ? layer && <Outlet /> : ownPage ?? <Outlet />)}
         </main>
         <HomeFoot />
+        {small && foot && !full && <Safe small name="menu at the foot"><SmallFoot /></Safe>}
       </div>
       {changing && <Safe small name="changer"><Changer /></Safe>}
       <Safe small name="parts"><PartsLayer /></Safe>
