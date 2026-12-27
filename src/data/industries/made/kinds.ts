@@ -4,7 +4,7 @@
  */
 import type { Column, Price } from './pack';
 import { hear, priced, single, sizeOf, type Verb } from './thing';
-import { knownOf, USED } from './known';
+import { knownOf, USED, placeOf } from './known';
 
 export type KindName = 'out' | 'in' | 'shop' | 'online' | 'order' | 'cases' | 'rent' | 'class' | 'events' | 'broker' | 'shifts' | 'rides';
 type Say = { what: string; one: string; p: (i: number) => Price; usd: (n: number) => string };
@@ -67,7 +67,7 @@ const NAMES: Record<string, KindName> = Object.fromEntries((Object.keys(KINDS) a
 /** The verb he uses tells more than any word around it: who sells pools has a store, who cleans them drives there. */
 const BY: Partial<Record<Verb, KindName>> = { sell: 'shop', rent: 'rent', 'put in': 'out', teach: 'class', test: 'out', bring: 'out', buy: 'shop' };
 export const kindOf = (said: string): KindName => {
-  const named = NAMES[said.trim().toLowerCase().split(/[ ,(]/)[0]]; if (named) return named; const h = hear(said), by = BY[h.verb], hit = (t: string) => SAYS.find(([, a, b]) => a.test(t) || b.test(t))?.[0];
+  const named = NAMES[said.trim().toLowerCase().split(/[ ,(]/)[0]]; if (named) return named; const h = hear(said), place = placeOf(h); if (place) return place[2]!; const by = BY[h.verb], hit = (t: string) => SAYS.find(([, a, b]) => a.test(t) || b.test(t))?.[0];
   if (by === 'shop' && !/\b(sells?|selling|supply|supplies|wholesale|imports?|exports?|factory|manufactur\w*|farm)\b/i.test(said) && hit(h.thing) === 'order') return 'order'; if (by === 'shop') return /\b(online|amazon|website|ship|parcels?|etsy|ebay)\b/i.test(said) ? 'online' : 'shop'; if (by) return by; if (h.verb === 'clean') return /\b(dry|shirts?|laundry|suits?|dress(es)?)\b/i.test(said) ? 'order' : 'out'; if (h.verb === 'write' || (h.verb === 'make' && /\bdesign/i.test(said) && !/\b(jewel|dress|cloth|sign|shirt)/i.test(said))) return 'cases'; if (h.verb === 'make' && /\b(manufactur|factory|produce)/i.test(said)) return 'shop';
   if (h.verb === 'fix' || h.verb === 'wrap' || h.verb === 'make') return ['out', 'events', 'cases'].includes(hit(said) ?? '') && !/^(fix|wrap)$/.test(h.verb) ? hit(said)! : h.verb === 'fix' && /\b(roofs?|boilers?|pools?|gutters?|fences?|doors?|garage|elevators?|houses?|homes?|drive ?ways?|plumbing|windows?|sinks?|toilets?|ac|air ?condition\w*|heat\w*)\b/i.test(said) ? 'out' : 'order';
   const k = hit(h.thing) ?? hit(said); if (k === 'rent' && /ing$/i.test(h.thing) && !/parking$/i.test(h.thing)) return 'out'; if (k === 'shop' && h.verb === 'do' && !/\b(sells?|stores?|shops?|supply|supplies|wholesale|import|export|distribut\w*|market)\b/i.test(said)) return hit(h.thing) ?? 'in';
