@@ -21,7 +21,7 @@ export const GOODS: Story[] = [
     ]); },
     after: (x) => [after('And tonight Store 1 sells again.'.replace('Store 1', stores(x)[0].length < 18 ? stores(x)[0] : 'it'), 'What sells where', [{ row: 0, now: { [goodsOf(x)[0]]: 20100, 'All together': 143700 } }])] },
 
-  { id: 'back', name: 'Things don\u2019t come back', need: 'rent.back', hears: /(?:don'?t|doesn'?t|never|not|didn'?t) (?:come|bring|get|return|give)(?:s|ing)?\b.{0,16}\bback|bring(?:ing)? (?:it|them|things) back|(?:missing|lost) (?:pieces|parts|tools|equipment)|(?:tools|equipment|pieces|chairs|frames)\b.{0,24}\b(?:missing|lost|disappear|gone)/i, not: /customers? (?:don'?t|never)|clients? (?:don'?t|never)|call.{0,12}back/i,
+  { id: 'back', name: 'Things don\u2019t come back', need: 'rent.back', hears: /(?:don'?t|doesn'?t|never|not|didn'?t) (?:come|bring|get|return|give)(?:s|ing)?\b.{0,16}\bback|bring(?:ing)? (?:it|them|things) back|come(?:s)? back (?:broken|damaged|dirty|late|missing|wrong|half)|(?:missing|lost) (?:pieces|parts|tools|equipment)|(?:tools|equipment|pieces|chairs|frames)\b.{0,24}\b(?:missing|lost|disappear|gone)/i, not: /customers? (?:don'?t|never)|clients? (?:don'?t|never)|call.{0,12}back/i,
     before: (x) => { const [, many] = thingOf(x), names = [x.his, x.two, x.now]; return [page('Everything that\u2019s out, and when it\u2019s back.', { name: 'What\u2019s out right now', one: 'line', icon: 'truck', cols: [['Who has it', 'text'], [cap(many), 'number'], ['Comes back', 'date'], ['Stands at', 'choice']], rows: [[names[0].full, 40, day(1), 'Tomorrow'], [names[1].full, 24, day(3), 'Out'], [names[2].full, 60, day(6), 'Out'], ['Benzion Tauber', 12, day(8), 'Out'], ['Hershy Braun', 80, day(13), 'Out']], lit: 0 })]; },
     acts: (x) => { const [one, many, p] = thingOf(x); return told(x, `40 ${many} come back`, x.his, [
       { who: 'customer', say: `The day before, ${x.his.first} gets asked.`, types: `Yes, tomorrow. You can pick up all 40 ${many}`, did: 'He knows it\u2019s tomorrow.' },
@@ -31,14 +31,14 @@ export const GOODS: Story[] = [
     ]); },
     after: () => [after('And they\u2019re back on your page.', 'What\u2019s out right now', [{ row: 0, now: { 'Stands at': 'Came back' } }])] },
 
-  { id: 'low', name: 'Things run out', need: 'stock.low', hears: /run(?:s|ning)? (?:out|low)|out of stock|inventory|\bstock\b|shel(?:f|ves)|warehouse|reorder|order(?:ing)? (?:material|supplies)/i,
+  { id: 'low', name: 'Things run out', need: 'stock.low', hears: /run(?:s|ning)? (?:out|low)|out of stock|one (?:store |location )?has (?:it|them|some)?.{0,24}\bother|inventory|\bstock\b|shel(?:f|ves)|warehouse|reorder|order(?:ing)? (?:material|supplies)/i,
     acts: (x) => { const list = listOf('Running low'), what = list?.rows[0] ? String(list.rows[0].values[list.fields[0].id]) : 'Gloves, size L'; return told(x, `${what}: order in time`, null, [
       { who: 'site', say: `${x.M.name === 'You' ? 'You press' : x.m('press')} once when something runs low.`, card: { tag: 'On the shelf', title: what, line: 'Six left. You use four a week.', press: 'Order more', did: 'Asked for' }, did: 'It\u2019s on the list.' },
       { who: 'office', say: 'The order is written already. One press.', card: { tag: 'Order', title: what, rows: [['How many', '24'], ['Last time', '24, came in two days']], press: 'Send the order', did: 'Sent' }, did: 'The order is out.' },
       { who: 'boss', say: 'A big one asks you first. Yes or no.', card: { tag: 'Needs your yes', title: 'Order for $2,380?', line: 'Over $1,000, so it asks you.', press: 'Yes', no: 'No', did: 'You said yes' }, did: 'It\u2019s ordered in time.', no: 'It isn\u2019t ordered.' },
     ]); } },
 
-  { id: 'wrong', name: 'Wrong orders and returns', need: 'returns', hears: /wrong (?:orders?|items?|sizes?|things?|address)|\breturns?\b|mistakes?|mix(?:ed|es)? up|\berrors?\b|complain/i,
+  { id: 'wrong', name: 'Wrong orders and returns', need: 'returns', hears: /wrong (?:orders?|items?|sizes?|things?|address)|(?:measur|cut|pack|print|deliver|send|sent|made|make)\w*.{0,14}\bwrong|\breturns?\b|mistakes?|mix(?:ed|es)? up|\berrors?\b|complain/i,
     acts: (x) => told(x, 'The wrong one came', x.his, [
       { who: 'customer', say: `${x.his.first} got the wrong one, and writes.`, types: 'Hi, I got the wrong size', did: 'It\u2019s in.' },
       { who: 'office', say: x.few ? 'You see what was ordered, and what went out.' : `${x.o('see')} what was ordered, what went out.`, card: { tag: 'Just now', title: `${x.his.full}: wrong size`, rows: [['Ordered', 'Size 42'], ['Went out', 'Size 40']], good: 0, press: 'Send the right one', did: 'It goes out today' }, tells: `Hi ${x.his.first}, sorry, that was us. The right one goes out today.`, did: 'He knows it.' },

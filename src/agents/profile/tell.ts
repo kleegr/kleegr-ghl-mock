@@ -3,6 +3,7 @@
  * sentences before, so this is the net below. Everything in here is made up by us, nothing of it was said by a client or a visitor. `node scripts/check-tell.mjs` tries it on sentences that stand nowhere in here.
  * Lines beginning with "-": what's no headache at all, so that "we have forty people" doesn't become one.
  */
+import { MORE } from './tell-more';
 export const BANK = `
 where: my guys don't tell me when they finish | nobody tells me what's going on | I have no clue which jobs are done | I drive from site to site just to see what's happening | every morning I call each foreman to hear where they are | jobs fall behind and I'm the last one to know | I never know if it was finished or not | I don't know how far they are with the job | I have to go there to see if it's done | a job gets stuck and I find out later | nobody knows which step it's at | I ask everybody how far it is | I have eleven houses going, and ask me what's up with number six, I have to call three people | I walk into the factory and nobody can tell me by which step this cabinet is | To know if something is finished I have to drive there myself
 cost: I find out at the end of the month that we lost money | by the end of the job there's nothing left | I don't know if I made money on that job | the job costs more than I charged | materials go up and I already gave the price | I don't know if the job was worth it | we work and work and there's no profit | the job eats up the money | everything got expensive and my price is still the old one | I finish a kitchen and I have no idea did I earn something or lose | At the end of the year there's a profit, but from which house it came, don't ask me | Some work I'm sure pays me good, then my accountant tells me I worked for free
@@ -69,7 +70,7 @@ interface One { id: string; v: Map<string, number>; n: number }
 let bank: One[] | null = null, weigh: (w: string) => number = () => 1;
 const vec = (t: string): { v: Map<string, number>; n: number } => { const v = new Map<string, number>(); for (const w of words(t)) v.set(w, weigh(w) * (w.includes('+') ? 0.6 : w[0] === '~' ? 0.35 : 1)); return { v, n: Math.sqrt([...v.values()].reduce((a, x) => a + x * x, 0)) || 1 }; };
 function made(): One[] {
-  if (bank) return bank; const l = BANK.trim().split('\n').flatMap((x) => { const i = x.indexOf(':'); return x.slice(i + 1).split('|').map((t) => ({ id: x.slice(0, i) === '-' ? '' : x.slice(0, i), t: t.trim() })); }), in_ = new Map<string, number>(); for (const x of l) for (const w of new Set(words(x.t))) in_.set(w, (in_.get(w) ?? 0) + 1);
+  if (bank) return bank; const l = `${BANK.trim()}\n${MORE.trim()}`.split('\n').flatMap((x) => { const i = x.indexOf(':'); return x.slice(i + 1).split('|').map((t) => ({ id: x.slice(0, i) === '-' ? '' : x.slice(0, i), t: t.trim() })); }), in_ = new Map<string, number>(); for (const x of l) for (const w of new Set(words(x.t))) in_.set(w, (in_.get(w) ?? 0) + 1);
   weigh = (w) => Math.log(1 + l.length / (1 + (in_.get(w) ?? 0))); return (bank = l.map((x) => ({ id: x.id, ...vec(x.t) })));
 }
 /** Which headache this sentence is nearest to, and how near (0 to 1). id '' = it sounds like no headache. `skip`: for the check, this one doesn't count. */

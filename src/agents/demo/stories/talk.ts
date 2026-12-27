@@ -11,7 +11,7 @@ const lines = (x: X): [string, string][] => { const a = Math.round((x.now.price 
 const cap = (w: string) => w.replace(/^./, (c) => c.toUpperCase());
 
 export const TALK: Story[] = [
-  { id: 'everywhere', name: 'They write to him everywhere', need: 'inbox', hears: /whats ?app|messages?|\btexts?\b|e-?mails?|all over|everywhere|(?:too many|different|ten|five|all these) (?:places|phones|apps|chats)|write(?:s)? (?:to )?(?:me|us)|my (?:own |personal |private )?(?:cell|number)/i, not: /don'?t (?:answer|write back)|no answer|marketing|campaign|send (?:out )?(?:texts|messages|emails) to all/i,
+  { id: 'everywhere', name: 'They write to him everywhere', need: 'inbox', hears: /whats ?app|messages?|\btexts?\b|e-?mails?|all over|everywhere|(?:too many|different|ten|five|all these) (?:places|phones|apps|chats)|write(?:s)? (?:to )?(?:me|us)|my (?:own |personal |private )?(?:cell|number)|(?:tells?|told) me what|what (?:he|she|they|i|we) (?:promised|said|told)/i, not: /don'?t (?:answer|write back)|no answer|marketing|campaign|send (?:out )?(?:texts|messages|emails) to all/i,
     acts: (x) => told(x, `${x.now.first} writes everywhere`, x.now, [
       { who: 'customer', say: `${x.now.first} writes wherever he wants.`.replace('he wants', 'it\u2019s easy'), types: 'Hi, did you see my email? I also called this morning', did: 'It\u2019s in the inbox.' },
       { who: 'office', say: x.few ? 'An email, a call, a WhatsApp: one line.' : `${x.o('see')} all three in one line.`, card: { tag: 'WhatsApp, now', title: x.now.full, rows: [['Yesterday', 'An email'], ['This morning', 'A call, 48 seconds'], ['Now', 'A WhatsApp']], press: 'Answer him', did: 'Answered' }, tells: `Hi ${x.now.first}, yes, I have both right here. We can come Sunday at 10. Is that good?`, did: 'One answer to all three.' },
@@ -19,7 +19,7 @@ export const TALK: Story[] = [
       { who: 'boss', say: 'And you see who still waits. Today: nobody.', card: { tag: 'Right now', title: 'Nobody waits for an answer', rows: [['Wrote today', '41'], ['Got an answer', '41']], press: 'Good', did: 'You saw it' }, did: 'Nobody waits.' },
     ]) },
 
-  { id: 'missed', name: 'Calls nobody picks up', need: 'phone.ai', hears: /miss(?:ed|ing|es)?\b.{0,16}\bcalls?|calls?\b.{0,40}\b(?:miss|nobody|no one|can'?t (?:answer|pick|take)|lose|lost|busy|at night|after hours|weekend)|(?:nobody|no one|can'?t|don'?t) (?:picks?|answers?|pick) ?(?:up)?\b.{0,16}(?:phone|calls?|up)|answer(?:ing)? (?:the |my )?(?:phone|calls)|phone (?:rings|keeps|is ringing|doesn'?t stop)|voice ?mails?/i,
+  { id: 'missed', name: 'Calls nobody picks up', need: 'phone.ai', hears: /miss(?:ed|ing|es)?\b.{0,16}\bcalls?|calls?\b.{0,40}\b(?:miss|nobody|no one|can'?t (?:answer|pick|take)|lose|lost|busy|at night|after hours|weekend)|(?:nobody|no one|can'?t|don'?t) (?:picks?|answers?|pick) ?(?:up)?\b.{0,16}(?:phone|calls?|up)|answer(?:ing)? (?:the |my )?(?:phone|calls)|phone (?:rings|keeps|is ringing|doesn'?t stop)|voice ?mails?|(?:calls?|phone)\b(?!.*\b(?:ask|where|when|status|repairs?))(?!.{0,6}\bme\b).{0,30}\b(?:non ?-?stop|all at once|at (?:the same time|once)|crazy)/i,
     before: () => [thing('phone', 'You can\u2019t pick up? It does, day and night.', 8200)],
     acts: (x) => told(x, 'The call at ten at night', x.now, [
       { who: 'office', say: x.few ? `In the morning you read what ${x.now.he} wanted.` : `In the morning ${x.o('read')} what ${x.now.he} wanted.`, card: { tag: 'Last night, 10:40 PM', title: `${x.now.full} called`, rows: [['Wants', x.now.name], ['Promised', 'We call in the morning']], press: 'Call back', did: 'Called at 8:05' }, tells: `Hi ${x.now.first}, thanks for calling last night. We can come Sunday at 10. Is that good?`, did: 'Answered at 8:05.' },
@@ -36,7 +36,7 @@ export const TALK: Story[] = [
     ]),
     after: (x) => [moves('And the card goes over by itself.', () => carded(who(x.n)), /sign|yes|won|approv|deposit|sold|order|go/i)] },
 
-  { id: 'quotes', name: 'Prices that take too long', need: 'estimate', hears: /(?:prices?|estimates?|quotes?|bids?|proposals?|offers?)\b.{0,30}\b(?:long|time|hand|hours|night|days|week|slow|excel|word|paper)|(?:mak(?:e|ing)|writ(?:e|ing)|do(?:ing)?|send(?:ing)?|prepar\w+) (?:the |my |up )?(?:prices?|estimates?|quotes?|bids?|proposals?)/i,
+  { id: 'quotes', name: 'Prices that take too long', need: 'estimate', hears: /(?:prices?|estimates?|quotes?|bids?|proposals?|offers?)\b.{0,30}\b(?:long|time|hand|hours|night|days|week|slow|excel|word|paper)|(?:weeks?|days?|hours?|nights?|forever|too long|slow).{0,20}\b(?:prices?|estimates?|quotes?|bids?|proposals?)\b|(?:mak(?:e|ing)|writ(?:e|ing)|do(?:ing)?|send(?:ing)?|prepar\w+) (?:the |my |up )?(?:prices?|estimates?|quotes?|bids?|proposals?)/i,
     acts: (x) => told(x, 'Asked at 7:10, signed at 7:34', x.now, [
       { who: 'customer', say: `${x.now.first} asks what it costs.`, types: 'Hi, how much would that be?', did: 'The question is in.' },
       { who: 'office', say: 'Your prices are in there. It writes itself.', card: { tag: '7:10 PM', title: x.now.name, rows: lines(x), good: lines(x).length - 1, press: 'Send the price', did: 'Sent, one minute later' }, did: 'The price is out.' },
@@ -45,7 +45,7 @@ export const TALK: Story[] = [
     ]),
     after: (x) => [moves('And the card is there already.', () => carded(who(x.n)), /sign|yes|won|approv|deposit|sold|order|go/i)] },
 
-  { id: 'twice', name: 'Everything gets typed twice', need: 'once', hears: /twice|two (?:systems|programs|places|times)|(?:copy|copying|re-?typ\w*|retype|typ(?:e|es|ing)|enter(?:ing)?)\b|excel|spread ?sheets?|google sheets|paper ?work|on paper|by hand|manual(?:ly)?|(?:many|different|five|six|seven|ten) (?:systems|programs)|nothing (?:talks|connects)/i,
+  { id: 'twice', name: 'Everything gets typed twice', need: 'once', hears: /twice|two (?:systems|programs|places|times)|(?:copy|copying|re-?typ\w*|retype|typ(?:e|es|ing)|enter(?:ing)?)\b|excel|spread ?sheets?|google sheets|paper ?work|on paper|by hand|manual(?:ly)?|(?:many|different|five|six|seven|ten) (?:systems|programs)|nothing (?:talks|connects)|(?:writing|typing|doing) (?:up )?(?:the |my )?(?:notes|papers|reports)/i,
     acts: (x) => told(x, 'Written once', x.now, [
       { who: 'customer', say: `${x.now.first} writes it once, on the phone.`, types: `${x.now.full}, ${x.now.name}. ${x.now.where || 'I send you the address'}`, did: 'It\u2019s in.' },
       { who: 'office', say: x.few ? 'And it stands everywhere. You type nothing.' : `It stands everywhere. ${x.o('type')} nothing.`, card: { tag: 'New, now', title: x.now.full, rows: [['With your customers', 'Yes'], ['On the board', 'Yes'], ['On the bill', 'Yes']], press: 'Looks right', did: 'Checked' }, did: 'Nothing was typed.' },
@@ -61,7 +61,7 @@ export const TALK: Story[] = [
       { who: 'boss', say: 'And the phone in the office stays quiet.', card: { tag: 'Today', title: '19 were told, 0 had to ask', line: '"Is it ready?" used to be every second call.', press: 'Good', did: 'You saw it' }, did: 'Nobody had to call.' },
     ]) },
 
-  { id: 'sign', name: 'Contracts and first payments', need: 'sign', hears: /contracts?|agreements?|docu ?sign|signatures?|\bsign(?:ed|ing)?\b|deposits?|down ?payments?|on-?boarding|start (?:a |with a )?new client/i, not: /sign ?up|signs? (?:shop|company)|we make signs/i,
+  { id: 'sign', name: 'Contracts and first payments', need: 'sign', hears: /contracts?|agreements?|docu ?sign|signatures?|\bsign(?:ed|ing)?\b|deposits?|down ?payments?|on-?boarding|approv\w+.{0,30}\b(?:wrong|never said)|start (?:a |with a )?new client/i, not: /sign ?up|signs? (?:shop|company)|we make signs/i,
     acts: (x) => told(x, 'Signed, paid, begun', x.now, [
       { who: 'office', say: x.few ? 'The agreement writes itself. One press.' : `${x.o('press')} once. The agreement is written.`, card: { tag: x.now.short, title: 'The agreement', rows: [['For', x.now.full], ['Price', x.now.p], ['First payment', usd(Math.round(x.now.price / 40) * 10)]], press: 'Send it to sign', did: 'It\u2019s out' }, did: 'It\u2019s on the phone.' },
       { who: 'customer', say: `${x.now.first} signs on the phone, with a finger.`, gets: { text: `Hi ${x.now.first}, here is the agreement. You can sign it right here.`, title: x.now.name, line: 'Two pages, one signature', press: 'Sign it', did: 'Signed', sign: true, says: 'Signed' }, did: 'It\u2019s signed.' },
