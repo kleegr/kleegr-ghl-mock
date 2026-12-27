@@ -11,6 +11,9 @@ import { Alone, useAlone } from '@/frame/alone';
 import { Code } from '@/frame/Code';
 import { real as glass } from '@/frame/eyes';
 import { useFrame } from '@/frame/parts';
+import { isGeneral } from '@/data/general';
+import { useStore } from '@/store/useStore';
+import { useVisitor } from '@/agents';
 import { Place } from '@/frame/Place';
 import { BIG, CREDIT, DEMO, LINK, SCAN, SMALL, TABLET } from './offer';
 import { isMail, isPhone, phoneLook, useClose } from './state';
@@ -30,12 +33,12 @@ function Send() {
   </form>;
 }
 /** Everything on it, for the tall screen and for the page of its own. */
-export const Words = ({ size }: { size: number }) => <div className="ak-all" data-ways={ways.text || ways.email ? '' : undefined}>
-  <div className="ak-says"><h2 className="ak-big">{DEMO}</h2><p className="ak-offer">{BIG.split(CREDIT)[0]}<b>{`${CREDIT} credit.`}</b></p><p className="ak-small">{SMALL}</p></div>
+export const Words = ({ size }: { size: number }) => { const name = useStore((s) => s.account.name), his = useVisitor((s) => s.whole) && !isGeneral(name); return <div className="ak-all" data-ways={ways.text || ways.email ? '' : undefined}>
+  <div className="ak-says">{/* he built it just now, so it has his name on it */ his && <p className="ak-his">{name} on Kleegr</p>}<h2 className="ak-big">{DEMO}</h2><p className="ak-offer">{BIG.split(CREDIT)[0]}<b>{`${CREDIT} credit.`}</b></p><p className="ak-small">{SMALL}</p></div>
   <div className="ak-scan"><div className="ak-code"><Code words={LINK} size={size} color="#0f172b" /><b>{SCAN}</b></div><p className="ak-link">{LINK.replace('https://', '')}</p></div>
   <Send />
   <p className="ak-who">{TABLET}</p>
-</div>;
+</div>; };
 
 export function Here() {
   const wanted = useClose((s) => s.wanted), stack = useRef<HTMLDivElement>(null), leave = useCallback(() => { useClose.getState().clear(); useFrame.setState({ signs: false }); }, []);
