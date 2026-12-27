@@ -13,6 +13,7 @@ import { hisWords } from '@/store/parts';
 import { TRADE_ASKS } from './askTrade';
 import { OWN, ownAsk } from './askOwn';
 import { anyAsk } from './askAny';
+import { ranked } from './rank';
 
 type Out = Omit<Answer, 'topic' | 'next'> & { next?: string[] };
 interface Topic { id: string; says: [RegExp, number][]; plus?: (r: Read, s: State) => number; run: (r: Read, s: State) => Out }
@@ -240,6 +241,7 @@ const TOPICS: Topic[] = [
     run: (r, s) => { const l = newest(s.forms.flatMap((f) => f.rows.map((x) => ({ f, x }))).filter((y) => within(y.x.at, r.span('back'))), (y) => y.x.at); return { say: l.length ? `${n(l.length, 'person', 'people')} filled in a form${r.span('back') ? ` ${r.span('back')!.label}` : ''}. The latest: ${nameOf(s, l[0].x.contactId)}, ${ago(l[0].x.at)}.` : 'Nobody filled in a form yet.', table: l.length ? { head: ['Who', 'Form', 'Wrote', 'When'], rows: l.map(({ f, x }) => ({ id: x.id, cells: [nameOf(s, x.contactId), f.name, cut(f.fields.filter((q) => !/name|phone|mail/i.test(q.name)).map((q) => x.values[q.id]).filter(Boolean).join(', '), 60), ago(x.at)], go: x.contactId ? { path: '/contacts', focus: ['contact', x.contactId] } : undefined })) } : undefined, open: { label: 'Open forms', path: '/sites?tab=forms' } }; } },
   { id: 'hours', says: [[/ (are|when are|until when are|when do) (we|you) (open|close|closed) /, 6], [/ (our|opening|business|office) hours /, 6]],
     run: (r, s) => { const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], t = (m: number) => hour(at(startOfDay(Date.now()), m)), x = r.span('ahead'), d = x && x.to - x.from <= 25 * HOUR ? new Date(x.from).getDay() : new Date().getDay(), h = s.account.hours[d]; return { say: h ? `${x ? cap(x.label) : 'Today'} you're open from ${t(h[0])} to ${t(h[1])}.` : `${x ? cap(x.label) : 'Today'} you're closed.`, table: { head: ['Day', 'Open'], rows: names.map((k, i) => ({ id: k, cells: [k, s.account.hours[i] ? `${t(s.account.hours[i]![0])} to ${t(s.account.hours[i]![1])}` : 'Closed'] })) }, open: { label: 'Open business profile', path: '/settings/business' } }; } },
+  { id: 'rank', says: [], plus: (r, s) => (ranked(r.q, s) ? 14 : 0), run: (r, s) => { const x = ranked(r.q, s)!; return { say: x.say, aloud: x.aloud, table: { head: x.head, right: [1], rows: x.rows.slice(0, 12).map((y) => ({ id: y.id, cells: y.cells })) }, open: { label: `Open ${low(x.label)}`, path: x.path } }; } },
   { id: 'list', says: [], plus: (r, s) => { const l = ownList(r, s); return l ? (l.named ? 6 : 4) : 0; },
     run: (r, s) => {
       const { list, option, dateField, span } = ownList(r, s)!, choice = option && list.fields.find((f) => f.options?.includes(option)), show = list.fields.filter((f) => f.type !== 'picture' && f.type !== 'signature' && f.type !== 'sum').slice(0, 5);
