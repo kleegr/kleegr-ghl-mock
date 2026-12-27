@@ -8,6 +8,7 @@ import { num } from '@/assistant/num';
 import { look } from '@/assistant/people';
 import { findTime, offer, readDay, readTime, spoken as at } from '@/assistant/time';
 import { nextOpen, HOUR, MIN } from '@/data/hours';
+import { byName } from '@/tools/plain';
 import { spoken, usd } from '@/store/base';
 import { nameOf, plain, read, type Read, type State } from './askRead';
 import { unpaid } from './ask';
@@ -19,6 +20,7 @@ const cap = (w: string) => (w ? w[0].toUpperCase() + w.slice(1) : w);
 const end = (w: string) => (/[.?!]$/.test(w) ? w : `${w}.`);
 /** "that his boiler is ready" is said to him as "your boiler is ready". */
 export function toYou(words: string): string {
+  if (byName(words.trim().replace(/^(?:that|saying(?: that)?|:|,)\s*/i, ''))) return end(words.trim().replace(/^(?:that|saying(?: that)?|:|,)\s*/i, '').replace(/\b(?:him|to her)\b/gi, (x) => (/^to/i.test(x) ? 'to you' : 'you'))); /* "Yossi lost his key" is Yossi's, not the customer's */
   let w = words.trim().replace(/^(that|to say( that)?|saying( that)?|and say( that)?|:|,)\s*/i, '');
   if (/^(if|whether) /i.test(w)) w = w.replace(/^(if|whether) (he|she|they) (can|could|wants?|needs?|has|have|is|are|will) ?/i, (_a, _b, _c, v: string) => (/wants?|needs?|has|have/i.test(v) ? `do you ${v.replace(/s$/i, '').replace(/^ha$/i, 'have')} ` : `${v.replace(/^is$/i, 'are')} you `)).replace(/[.?]*$/, '?');
   else if (/^to (call|come|send|bring|pay|write|text|pick|sign|confirm|check|look|answer|let|give|be|leave|wait|move|open|close|stop|wear|park|clean|take|keep|get|make|go|stay|put|use|fill|return|read|ring|meet|start|finish|order|buy|measure|try|remember|watch|turn) /i.test(`${w} `)) w = w.replace(/^to /i, 'please ');
@@ -92,7 +94,7 @@ export function readDeed(words: string, s: State, /** The bills "them" means: th
     if (/^call /.test(low)) { if (!c) return undefined; return deed({ kind: 'task', title: `To do for you, ${spoken(new Date(nextOpen(Date.now() + 15 * MIN)).toISOString())}`, words: `Call ${nameOf(s, c.id)}${rest(said, c, /^call /i).replace(/^(back|about|that|:)?\s*(.*)$/i, (_x, a: string, b: string) => (/back/i.test(a ?? '') ? ' back' : '') + (b ? `: ${b}` : ''))}`, at: new Date(nextOpen(Date.now() + 15 * MIN)).toISOString(), ref: me?.id, risk: 'change' }); }
     if (!c) return whom(said, s); if (c.dnd) return { problem: `${nameOf(s, c.id)} asked not to get messages. I'd leave it.`, picks: [] };
     const tail = rest(said, c, /^\w+ /, r.guessed).replace(/^know\b\s*/i, '').replace(/^(a |an )?(text|message|email)\b\s*/i, ''), ask = /^ask /.test(low) && !/^(if|whether|to|for|about)\b/i.test(tail) ? `if ${tail}` : tail; if (!tail) return { problem: `What should it say to ${nameOf(s, c.id)}?`, picks: [`Text ${c.lastName} that we're running a little late`, `Text ${c.lastName} that it's ready`] };
-    const quoted = said.match(/["“](.+)["”]/)?.[1], body = quoted ?? `${hi(c)}, ${toYou(ask).replace(/^([A-Z])(?=[a-z' ])/, (x) => x.toLowerCase()).replace(/^i('|\b)/, 'I$1')}`, last = s.conversations.filter((v) => v.contactId === c.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]?.channel, channel = /^email/.test(low) ? 'email' : /whatsapp/.test(low) ? 'whatsapp' : /^text/.test(low) || !last || last === 'call' ? 'sms' : last;
+    const quoted = said.match(/["“](.+)["”]/)?.[1], body = quoted ?? `${hi(c)}, ${toYou(ask).replace(/^([A-Z])(?=[a-z' ])/, (x) => (byName(ask.trim().replace(/^(?:that|to say(?: that)?|saying(?: that)?|:|,)\s*/i, '')) ? x : x.toLowerCase())).replace(/^i('|\b)/, 'I$1')}`, last = s.conversations.filter((v) => v.contactId === c.id).sort((a, b) => +new Date(b.lastMessageAt) - +new Date(a.lastMessageAt))[0]?.channel, channel = /^email/.test(low) ? 'email' : /whatsapp/.test(low) ? 'whatsapp' : /^text/.test(low) || !last || last === 'call' ? 'sms' : last;
     return deed({ kind: 'message', title: `${{ sms: 'Text', email: 'Email', whatsapp: 'WhatsApp', instagram: 'Instagram message', facebook: 'Facebook message', webchat: 'Chat message', telegram: 'Message', call: 'Text' }[channel]} to ${nameOf(s, c.id)}`, words: body, channel, risk: 'message' });
   }
   return undefined;
