@@ -35,7 +35,7 @@ const HERS = /\b(?:her|hers|herself|his|him|himself|he)\b/i;
 function cast(w: Way, does: string): Way {
   if (!CAST.some(([f, l]) => f === w.first && l === w.last) && w.first !== 'Zelda') return w; const text = JSON.stringify(w), free = !HERS.test(text), s = useStore.getState(), there = new Set([...s.users.map((u) => u.name.split(' ')[0]), ...s.contacts.filter((c) => c.lastName !== w.last).map((c) => c.firstName)]);
   if (!got.has(does)) got.set(does, next++); const l = CAST.filter(([f, , she]) => (free || she === w.she) && !there.has(f)), [first, last, she] = l[got.get(does)! % Math.max(1, l.length)] ?? [w.first, w.last, w.she]; if (first === w.first) return w;
-  const t = text.replaceAll(`${w.first} ${w.last}`, `${first} ${last}`).replaceAll(new RegExp(`\\b${w.first}\\b`, 'g'), first); return { ...(JSON.parse(she === w.she ? t : t.replace(/\bshe\b/g, she ? 'she' : 'he').replace(/\bShe\b/g, she ? 'She' : 'He')) as Way), first, last, she };
+  const t = text.split(`${w.first} ${w.last}`).join(`${first} ${last}`).replace(new RegExp(`\\b${w.first}\\b`, 'g'), first); return { ...(JSON.parse(she === w.she ? t : t.replace(/\bshe\b/g, she ? 'she' : 'he').replace(/\bShe\b/g, she ? 'She' : 'He')) as Way), first, last, she };
 }
 /** Who comes to him. He made one up for fun? Then it plays along. */
 export const comer = (n: Notes, kit: string, knows: Record<string, string>): Way => comesTo(n.does) ?? cast(whose(n, kit, knows), n.does);
