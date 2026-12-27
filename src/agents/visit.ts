@@ -78,7 +78,7 @@ export const visit = {
     const d = visitor.get().demo; if (d && parts.Screens && !more) await plays(d, my); if (my !== turn) return; on = false; visitor.step('his'); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 9000);
   },
   /** He talks, or he presses: it stands still. */
-  holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && !t?.line.paper) { t?.line.hush(true); setTimeout(() => t?.line.hush(false), 350); } } },
+  holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && t && !t.line.paper && performance.now() - t.times.he > 600) t.breaks(); /* he talks: then the voice stops by itself */ } },
   goes(): void { const f = wakes; wakes = null; f?.(); },
   /** Somebody new, or he wants none of it. */
   ends(): void { turn++; on = false; ctl.abort(); visit.goes(); useVisit.setState({ line: '', scene: '' }); },
