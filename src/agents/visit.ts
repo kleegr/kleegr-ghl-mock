@@ -50,17 +50,17 @@ async function tells(line: string, name: string, signal: AbortSignal): Promise<v
   const t = talk(), voice = him.talks && !t?.line.paper; useVisit.setState({ line: voice ? name : line }); if (voice) await or(him.tells(line, { act: 'build' }), signal); else await or(sleep((900 + line.split(/\s+/).length * 300) * pace.k), signal);
 }
 /** One thing after the other. `f` runs again from its beginning when it was cut in the middle. */
-async function through(my: number, name: string, say: string, f: (h: Hands) => Promise<string>): Promise<string | null> {
+async function through(my: number, name: string, say: string, f: (h: Hands) => Promise<string>, /** His "go on" ends it, it isn't said again. */ once = false): Promise<string | null> {
   for (let again = false; ; again = true) {
     ctl = new AbortController(); const s = ctl.signal, told = tells(say, name, s); told.catch(() => undefined);
     try { const did = await or(f(hands(s, again)), s); await told; await or(sleep(700 * pace.k), s); return did; } catch (e) {
       if (my !== turn) return null; if (!(e instanceof Stopped) && !s.aborted) { console.warn('visit', name, e); return ''; }
-      useVisit.setState({ line: '' }); visitor.held(true); await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false); /* a window he opened doesn't stand over what goes on */ for (let i = 0; i < 3 && document.querySelector('[role=dialog]'); i++) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(260); }
+      useVisit.setState({ line: '' }); visitor.held(true); await new Promise<void>((r) => { wakes = r; }); if (my !== turn) return null; visitor.held(false); if (once) return ''; /* a window he opened doesn't stand over what goes on */ for (let i = 0; i < 3 && document.querySelector('[role=dialog]'); i++) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(260); }
     }
   }
 }
 async function plays(demo: Demo, my: number): Promise<void> {
-  visitor.step('demo'); for (const x of demo.scenes) { useVisit.setState({ scene: x.id }); if ((await through(my, demo.title, x.say, (h) => x.do(h))) === null) return; } if (my !== turn) return;
+  visitor.step('demo'); for (const x of demo.scenes) { useVisit.setState({ scene: x.id }); if ((await through(my, demo.title, x.say, (h) => x.do(h), x.id === 'yours')) === null) return; } if (my !== turn) return;
 }
 /** His business in his own words: "I have a construction company with 40 workers" > "A construction company with 40 workers." */
 export function mine(n: Notes): string {
