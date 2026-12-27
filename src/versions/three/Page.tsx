@@ -14,6 +14,7 @@ import { useTurns, type Page as P } from '../page';
 import { Stage } from '../Stage';
 import type { Desk, Glass } from '@/frame/parts';
 import { guide } from './guide';
+import { Tiny } from './Drawn';
 import { Heard, wordsOf } from './Heard';
 import { line } from './line';
 import { usePlaces, type Place } from './stops';
@@ -44,13 +45,13 @@ function Bar({ p, w }: { p: P; w: Where }) {
   return <div className="v3-bar" style={style} data-up={p.up || undefined} data-soon={p.soon || undefined}>{now && !p.nobody ? <button type="button" className="v3-ask" data-tour="who.ask" onPointerDownCapture={hold} {...byPress(() => p.press(now))}><span key={now.text}>{now.text}</span></button> : <button type="button" className="v3-ask" onClick={p.begin}><span>{p.up ? 'I\u2019m listening' : 'Talk to me'}</span></button>}<button type="button" className="v3-mic" data-tour="who.talk" aria-pressed={p.up} aria-label={p.up ? 'I\u2019m listening' : 'Talk to me'} onClick={p.begin}><Mic aria-hidden /></button></div>;
 }
 /** One place on the line. The number jumps when it changes. */
-function Stop({ s, x, w, on, go }: { s: { word: string; n: string }; x: number; w: Where; on: boolean; go: () => void }) {
-  return <button type="button" className="v3-stop" data-on={on || undefined} style={{ left: x, top: w.ground, width: w.step - 8, fontSize: w.font }} {...byPress(go)}><i /><b style={{ top: w.label - w.ground, fontSize: s.word.split(' ').some((x) => x.length > 11) ? '.86em' : undefined }}><span>{s.word}</span>{s.n && <em key={s.n}>{s.n}</em>}</b></button>;
+function Stop({ s, x, w, on, lit, go }: { s: { word: string; n: string; pic: string }; x: number; w: Where; on: boolean; lit?: boolean; go: () => void }) {
+  return <button type="button" className="v3-stop" data-on={on || undefined} data-lit={lit || undefined} style={{ left: x, top: w.ground, width: w.step - 8, fontSize: w.font }} {...byPress(go)}><Tiny pic={s.pic} size={w.font * 2.1} /><i /><b style={{ top: w.label - w.ground, fontSize: s.word.split(' ').some((x) => x.length > 11) ? '.86em' : undefined }}><span>{s.word}</span>{s.n && <em key={s.n}>{s.n}</em>}</b></button>;
 }
 
 export function Page({ p }: { p: P }) {
   const w = whereOf(p), ways = p.room.wide ? p.room.kleegr.y + p.room.kleegr.h - 372 : w.ground + 44; if (p.act === 'end' && p.view === 'own' && !p.signs && !p.room.wide) w.words = { ...w.words, y: ways + (p.room.phone ? 340 : 272), h: 104 }; // the end: his business on top, the three ways to go on under the ring, close to his hand
-  const box = useRef<HTMLDivElement>(null), { pathname, search } = useLocation(), { places, at } = usePlaces(pathname + search, w.most || 5), { k, x } = p.room, along = p.view === 'kleegr' && !p.room.wide, big = p.view === 'light';
+  const box = useRef<HTMLDivElement>(null), { pathname, search } = useLocation(), { places, at, made } = usePlaces(pathname + search, w.most || 5), { k, x } = p.room, along = p.view === 'kleegr' && !p.room.wide, big = p.view === 'light';
   useEffect(() => { const off = guide.mount(box.current!), h = document.documentElement; guide.eyes(p.eyes); guide.ears(p.loud, p.hears); guide.hide(false); line.calm = h.classList.contains('kl-calm'); const trade = useStore.subscribe((s, o) => { if (s.plan.kit !== o.plan.kit) line.laughs(1200); }); return () => { trade(); off(); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { guide.is(p.is); }, [p.is]);
   // the ring stands where the page is that's open: it rolls there
@@ -61,7 +62,7 @@ export function Page({ p }: { p: P }) {
     {createPortal(<div ref={box} className="v3-line" aria-hidden />, document.documentElement)}
     <Stage className="v3">
       <div id="kl-three" data-is={p.voice} data-view={p.view} data-wide={p.room.wide || undefined}>
-        {along && !p.signs && <div className="v3-stops">{[<Stop key="home" s={{ word: name, n: team }} x={w.from} w={w} on={at < 0} go={() => { ears.his(); page('/'); }} />, ...places.map((s, i) => <Stop key={s.id} s={s} x={w.from + (i + 1) * w.step} w={w} on={i === at} go={() => go(s)} />)]}</div>}
+        {along && !p.signs && <div className="v3-stops">{[<Stop key="home" s={{ word: name, n: team, pic: places.some((x) => x.pic === 'house') ? 'people' : 'house' }} x={w.from} w={w} on={at < 0} go={() => { ears.his(); page('/'); }} />, ...places.map((s, i) => <Stop key={s.id} s={s} x={w.from + (i + 1) * w.step} w={w} on={i === at} lit={made.includes(s.id)} go={() => go(s)} />)]}</div>}
         <button type="button" className="v3-ring" data-tour="who.him" aria-label="Talk to me" onClick={p.begin} style={{ left: cx - w.ring.r, top: w.ring.y - w.ring.r, width: w.ring.r * 2, height: w.ring.r * 2 }} />
         {words && !p.nobody && <p key={words} className="v3-say" role="status" data-big={big || undefined} style={{ top: w.words.y, height: w.words.h, fontSize: w.words.font * (words.length > (big ? 34 : 70) ? (big ? 0.68 : 0.82) : 1) }}><span>{words}</span></p>}
         {!p.nobody && !p.signs && (big || !p.line) && <Heard knows={p.knows} all={big} top={big ? Math.max(p.room.kleegr.y + 10, w.ring.y - w.ring.r * 1.27 - 250) /* over its head, where a picture it draws doesn't reach */ : w.words.y} high={big ? 220 : w.words.h} font={big ? w.words.font * 0.56 : w.words.font * 1.05} left={along ? w.from : 540} />}

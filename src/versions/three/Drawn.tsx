@@ -26,3 +26,9 @@ export function OneLine({ things, shown, high, size = 190, W = 1080 }: { things:
     {things.map((t, i) => { const z = way.spots[i]; return z && <p key={t.id} className="v3-thing" data-on={i < shown || undefined} style={{ left: z.x, top: z.y + 18 }}><b>{t.name}</b>{t.small && <em>{t.small}</em>}</p>; })}
   </div>;
 }
+
+/** One small picture out of the same stroke, for a place on his line. It's drawn when it comes. */
+export function Tiny({ pic, size }: { pic: string; size: number }) {
+  const { line, more, wide } = drawn(pic), w = Math.max(1, wide) * size, at = ([x, y]: [number, number]) => `${(w / 2 + x * size).toFixed(1)} ${(size + y * size).toFixed(1)}`;
+  return <svg className="v3-tiny" width={w} height={size} viewBox={`0 0 ${w} ${size}`} aria-hidden><path pathLength={1} d={`M${line.map(at).join('L')}`} />{more.map((m, i) => <path key={i} pathLength={1} style={{ animationDelay: `${0.55 + i * 0.12}s` }} d={`M${m.map(at).join('L')}`} />)}</svg>;
+}
