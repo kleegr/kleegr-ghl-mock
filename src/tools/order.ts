@@ -21,6 +21,7 @@ import { bald, choose, days, last, None, several } from './which';
 import { stepMeant } from './step';
 import { early, more } from './plain';
 import { vague } from './ideas';
+import { throughSaid } from './through';
 import { asksLoss, loses } from '@/modules/ai/loses';
 import { stayed } from '@/modules/opportunities/more.commands';
 
@@ -219,6 +220,7 @@ function after(p: string, was: Order, c: Ctx): string {
 const HERE_NOW = /^\W*(?:(?:ok(?:ay)?|yes|so|and|no|great|good|please|can you|could you|can i|could i|i want to|i'd like to|let me|let's|just)[, .!]+)*(?:book|schedule|make|set up|pick|choose|get|give)(?: (?:me|us|it|my|a|an|the|free|demo|appointment|meeting|time|slot|one|up|for me|for us)){1,6} (?:right |straight )?(?:here|on (?:this|the) (?:screen|spot|thing)|from here)(?: (?:now|right now|please|and now))?\W*$/i;
 /** Everything he ordered in these words, when all of it is understood. */
 export function orderOf(said: string, c: Ctx, here: Here): Order[] | undefined {
+  { const w = throughSaid(said); if (w !== undefined) return [{ name: 'deal.through', args: w ? { who: w } : {} }]; } // "Show me one from the start till he pays" (through.ts)
   if (HERE_NOW.test(said.replace(/[\u2018\u2019]/g, "'"))) return [{ name: 'demo.book', args: { way: 'here' } }]; // "Book me right here": his own demo, the free times on this screen, and only because he asks for it
   if (asksLoss(said) && loses(said, c.store(), here.path)) return [{ name: 'ask.numbers', args: { question: said } }]; // "Which house is losing me money" is a question, and no press on the word House
   { const k = vague(said); if (k) { const l = [{ name: 'idea.make', args: { what: k } }]; exact.add(l); return l; } } // "Build me an automation": which one, that comes out of his trade (ideas.ts)

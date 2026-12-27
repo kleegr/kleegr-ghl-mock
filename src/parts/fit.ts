@@ -49,8 +49,10 @@ function guess(name: string, s: S): Partial<NewField> {
   return { type: 'text' };
 }
 /** "Permit number; Customer; Runs out: date; Status: Applied, Approved, Expired; Order: link" */
+/** Two columns with one name: nobody knows which is which. The second one is called what kind of thing stands in it. */
+const apart = (l: NewField[]): NewField[] => { const has = new Set<string>(); return l.map((f) => { let n = f.name; if (has.has(n.toLowerCase())) { const w = { choice: 'Stands at', number: 'How many', money: 'Price', sum: 'Together', date: 'Next time', customer: 'For whom', check: 'Done', link: 'Goes with' }[f.type as string] ?? 'Note'; n = w; for (let i = 2; has.has(n.toLowerCase()); i++) n = `${w} ${i}`; } has.add(n.toLowerCase()); return n === f.name ? f : { ...f, name: n }; }); };
 export function fieldsFrom(words: string, s: S): NewField[] {
-  return cut(/[;\n]/.test(words) || !words.includes(',') || words.includes(':') ? words : words.replace(/,/g, ';')).slice(0, 14).map((x): NewField => {
+  return apart(cut(/[;\n]/.test(words) || !words.includes(',') || words.includes(':') ? words : words.replace(/,/g, ';')).slice(0, 14).map((x): NewField => {
     const i = x.indexOf(':'), name = cap((i < 0 ? x : x.slice(0, i)).trim()), is = i < 0 ? '' : x.slice(i + 1).trim(), t = is.toLowerCase(); if (!is) return { name, type: 'text', ...guess(name, s) };
     const known = TYPES.find(([re]) => re.test(t)); if (known) return { name, type: known[1] };
     if (/^(sum|=|counted)/.test(t) || /\[[^\]]+\]\s*[-+*/x]/.test(t)) return { name, type: 'sum', sum: is.replace(/^(sum|=|counted)\s*(of)?\s*/i, '') };
@@ -58,7 +60,7 @@ export function fieldsFrom(words: string, s: S): NewField[] {
     const of = /^(link|goes with|belongs to|from the|one of)\b/.test(t) ? recordByWords(s, t.replace(/^(link|goes with|belongs to|from the|one of)( the)?( to)?/, '').trim() || name) : !/[,/]| or /.test(t) ? sourceByWords(s, is) : undefined;
     if (of) return of === 'customers' ? { name, type: 'customer' } : { name, type: 'link', of };
     const options = cut(is.replace(/^(choice|choose|one of|options?)\s*:?\s*/i, ''), /\s*(?:,|\/|\bor\b)\s*/).map(cap); return options.length > 1 ? { name, type: 'choice', options } : { name, type: 'text', ...guess(name, s) };
-  });
+  }));
 }
 /** Where such a thing can stand: a permit gets approved, a ride leaves. */
 const STANDS: [RegExp, string[]][] = [[/permit|licen[cs]e|certificate|application|claim/i, ['Applied', 'Approved', 'Expired']], [/inspection/i, ['Booked', 'Passed', 'Failed']], [/ride|delivery|trip|route|pick ?up/i, ['Planned', 'On the way', 'Done']], [/order|material|part/i, ['Ordered', 'On the way', 'Here']], [/dumpster|rental|scaffold/i, ['Ordered', 'Stands there', 'Picked up']], [/loan|tool|key|equipment/i, ['Here', 'Out', 'Being fixed']]];
@@ -112,6 +114,7 @@ export function dayFrom(words: string): number | undefined {
   if ((m = w.match(/^in (\d+|a|one|two|three) (day|week|month)/))) { const n = { a: 1, one: 1, two: 2, three: 3 }[m[1]] ?? Number(m[1]); return noon(addDays(today, n * { day: 1, week: 7, month: 30 }[m[2]]!)); }
   if ((m = w.match(/^(\d+) (day|week|month)s? ago/))) return noon(addDays(today, -Number(m[1]) * { day: 1, week: 7, month: 30 }[m[2]]!));
   const i = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].findIndex((d) => w.includes(d)); if (i >= 0) { const by = (i - new Date(today).getDay() + 7) % 7 || 7; return noon(addDays(today, by)); }
+  if (/^(?:next|in a) week$/.test(w)) return noon(addDays(today, 7)); if (/^next month$/.test(w)) return noon(addDays(today, 30)); if (!/\d/.test(w)) return undefined; /* "Needs cleaning" is no day */
   const d = new Date(/\d{4}/.test(w) ? words : `${words}, ${new Date().getFullYear()}`); if (Number.isNaN(+d)) return undefined; if (!/\d{4}/.test(w) && +d < today - 60 * DAY) d.setFullYear(d.getFullYear() + 1); return +d < 1e12 ? undefined : noon(startOfDay(d));
 }
 /** Somebody he named who isn't there yet: from now on he is, without any rule running for him. */
@@ -132,10 +135,12 @@ export function valueFrom(f: NewField, words: string, s: S): Value {
     default: return cap(w);
   }
 }
+/** A word where a day belongs ("Needs cleaning" under "Due back"): it goes to the column that knows it, or stays out. */
+const straight = (l: Value[], fields: NewField[]): Value[] => { fields.forEach((f, i) => { if (f.type !== 'date' || !l[i] || !Number.isNaN(+new Date(String(l[i]))) && /^\d{4}-/.test(String(l[i]))) return; const w = String(l[i]).toLowerCase(), k = fields.findIndex((x) => x.type === 'choice' && x.options?.some((o) => o.toLowerCase() === w)), was = k >= 0 ? l[k] : ''; if (k >= 0) l[k] = fields[k].options!.find((o) => o.toLowerCase() === w)!; const d = was && dayFrom(String(was)); l[i] = d ? new Date(d).toISOString() : ''; }); return l; };
 /** "Van 1 | Yossi | Lipa ; Van 2 | Shaya | Moshe". Nothing said: made up. */
 export function linesFrom(words: string | undefined, fields: NewField[], s: S, one: string, least = 5): Value[][] {
-  const said = cut(words ?? '').slice(0, 20).map((l) => { const v = l.split(/\s*\|\s*/); return fields.map((f, i): Value => (v[i] ? valueFrom(f, v[i], s) : '')); });
-  const more = Math.max(0, least - said.length), used = new Set<string>(); return [...said, ...(said.length >= 3 ? [] : Array.from({ length: more }, (_, i) => forward(fields.reduce<Value[]>((l, f) => [...l, fill(f, i + said.length, s, one, l)], []), fields, i + said.length)).map((l, i) => agree(l[0] === '' && fields[0].type === 'text' ? [`${cap(one)} ${i + 1 + said.length}`, ...l.slice(1)] : l, fields, s)).map((l) => together(l, fields, s, used)))];
+  const said = cut(words ?? '').slice(0, 20).map((l) => { const v = l.split(/\s*\|\s*/); return straight(fields.map((f, i): Value => (v[i] ? valueFrom(f, v[i], s) : '')), fields); });
+  const more = Math.max(0, least - said.length), used = new Set<string>(); return [...said, ...(said.length >= 3 ? [] : Array.from({ length: more }, (_, i) => forward(fields.reduce<Value[]>((l, f) => [...l, fill(f, i + said.length, s, one, l)], []), fields, i + said.length)).filter((l) => !(said.length > 1 && l[0] === '' && fields[0].type === 'text')).map((l, i) => agree(l[0] === '' && fields[0].type === 'text' ? [`${cap(one)} ${i + 1 + said.length}`, ...l.slice(1)] : l, fields, s)).map((l) => together(l, fields, s, used)))];
 }
 /** Who drives whom: somebody with a car and somebody who needs a ride, both on the same order. */
 function pair(line: Value[], fields: NewField[], s: S, used: Set<string>): Value[] {
