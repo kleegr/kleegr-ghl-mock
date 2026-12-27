@@ -22,6 +22,6 @@ export const useBody = (): ComponentType<Room> | null => use((s) => s.Body);
 export function roomOf(o: { H: number; last: number; phone: boolean; wide: boolean; k: number; asks: number }): Room & { top: number; left: number; ask: { w: number; h: number; gap: number; font: number } } {
   const { H, last, phone, wide, k } = o;
   if (wide) return { w: 460, h: 620, home: 230, floor: 612, tall: 560, asks: { x: 460, y: 0, h: 0 }, k, phone, wide, top: H - 620, left: -480 /* from the right edge */, ask: { w: 0, h: 74, gap: 16, font: 28 } };
-  const ask = phone ? { w: 452, h: 116, gap: 26, font: 47 } : { w: 350, h: 84, gap: 20, font: 36 }, high = o.asks * ask.h + (o.asks - 1) * ask.gap, y = phone ? Math.max(40, last - high - 40) : Math.max(30, (last - high) / 2 + 20), x = 1080 - ask.w - (phone ? 30 : 44);
+  const ask = phone ? { w: 520, h: 114, gap: 24, font: 45 } : { w: 416, h: 84, gap: 20, font: 36 }, high = o.asks * ask.h + (o.asks - 1) * ask.gap, y = phone ? Math.max(40, last - high - 40) : Math.max(30, (last - high) / 2 + 20), x = 1080 - ask.w - (phone ? 30 : 44);
   return { w: 1080, h: H, home: x / 2 + 10, floor: H - (phone ? 60 : 50), tall: Math.min(H - (phone ? 120 : 90), phone ? 1300 : 940), asks: { x, y, h: high }, k, phone, wide, top: 0, left: 0, ask };
 }
