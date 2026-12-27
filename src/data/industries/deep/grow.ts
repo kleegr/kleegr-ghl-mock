@@ -8,7 +8,7 @@ import { add, cent, luck, pick, working } from './make';
 
 export const planOn = (base: KitPlan, m: Partial<KitPlan>): KitPlan => ({
   ...base, ...m, chats: [...(m.chats ?? []), ...base.chats], rules: [...(m.rules ?? []), ...base.rules], faq: [...base.faq, ...(m.faq ?? [])], calendars: [...base.calendars, ...(m.calendars ?? [])], gaps: [...base.gaps.slice(0, 1), ...(m.gaps ?? base.gaps.slice(1))],
-  lists: m.lists ? [base.lists[0], ...m.lists, ...base.lists.slice(1).filter((l) => !m.lists!.some((q) => q.many === l.many))] : base.lists, projects: [...base.projects.slice(0, 2), ...(m.projects ?? [])],
+  lists: m.lists ? [...(m.lists.some((q) => q.many === base.lists[0].many) ? [] : [base.lists[0]]), ...m.lists, ...base.lists.slice(1).filter((l) => !m.lists!.some((q) => q.many === l.many))] : base.lists, projects: [...base.projects.slice(0, 2), ...(m.projects ?? [])],
 });
 export const kitOn = (base: Kit, m: Partial<Kit>, projects = 0): Kit => ({
   ...base, ...m, roles: [...base.roles, ...(m.roles ?? []).filter((r) => !base.roles.includes(r))], companies: [...base.companies, ...(m.companies ?? []).filter(([n], i, l) => !base.companies.some(([c]) => c === n) && l.findIndex(([c]) => c === n) === i)], people: { ...base.people, ...(m.people ?? {}) },

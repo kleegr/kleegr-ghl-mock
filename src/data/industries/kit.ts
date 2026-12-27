@@ -6,6 +6,7 @@
  * Days are days from today (0 today, -3 three days back). `When` gives the working ones.
  * Everything is made up. Nothing on a Friday afternoon or a Saturday.
  */
+import { valueOf } from '../sums';
 import type { Appointment, Channel, DemoData, Invoice, Paper, Task, Ticket, FocusKind, ID, FieldType } from '@/types';
 import type { BusinessPlan, PlanChat, PlanList, PlanRule } from '../business';
 import { addDays, DAY, startOfDay, workday } from '../hours';
@@ -206,7 +207,7 @@ export function rowsOf(data: Rows['data'], now = Date.now()): Rows {
   const who = (id: Value) => data.contacts.find((c) => c.id === id), t = whenFrom(now), day = (v: Value) => Math.round((startOfDay(+new Date(String(v))) - startOfDay(now)) / DAY);
   return {
     data, day, say: (v) => t.say(day(v)), date: (v) => (Math.abs(day(v)) > 200 ? new Date(startOfDay(Date.now()) + day(v) * DAY + DAY / 2).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : t.say(day(v)).split(', ').slice(1).join(', ')),
-    rows: (many) => { const l = data.lists.find((x) => x.many.toLowerCase() === many.toLowerCase()); return (l?.rows ?? []).map((r) => ({ ...Object.fromEntries(l!.fields.map((f) => [f.name, r.values[f.id] ?? ''])), id: r.id })) as Row[]; },
+    rows: (many) => { const l = data.lists.find((x) => x.many.toLowerCase() === many.toLowerCase()); return (l?.rows ?? []).map((r) => ({ ...Object.fromEntries(l!.fields.map((f) => [f.name, f.type === 'sum' ? valueOf(l!, r, f) : r.values[f.id] ?? ''])), id: r.id })) as Row[]; },
     name: (id) => { const c = who(id); return c ? `${c.firstName} ${c.lastName}`.trim() : ''; }, first: (id) => who(id)?.firstName ?? '',
   };
 }

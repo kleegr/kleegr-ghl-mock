@@ -29,9 +29,9 @@ export class Line {
   private a = 0; private h = 0; private ear = 0; private think = 0; private face = 1; private gaze = { x: 0, y: 0 }; private wander = { x: 0, y: 0, till: 0 }; private blink = 1800; private glad = 0; private aim: { x: number; y: number; till: number } | null = null; private hop = -1e9; private dirty: [number, number, number, number] | null = null; private sparksOn: Spark[] = []; private odd = false; private late = 0; private seen = 0; private roll = 0; private opens = false;
 
   mount(box: HTMLElement): () => void {
-    this.box = box; box.textContent = ''; const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; box.append(c); this.c = c; this.g = c.getContext?.('2d') ?? null; this.now = null; this.born = performance.now(); this.size(); addEventListener('resize', this.size);
+    this.box = box; box.textContent = ''; const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%'; box.append(c); this.c = c; this.g = c.getContext?.('2d') ?? null; this.now = null; this.born = performance.now(); this.size(); addEventListener('resize', this.size); const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (box.clientWidth !== this.W || box.clientHeight !== this.H) this.size(); }) : null; watch?.observe(box);
     const step = (t: number) => { this.frame = requestAnimationFrame(step); this.paint(t); }; if (this.g && typeof requestAnimationFrame === 'function') this.frame = requestAnimationFrame(step);
-    return () => { cancelAnimationFrame(this.frame); removeEventListener('resize', this.size); this.c = this.g = this.box = null; box.textContent = ''; };
+    return () => { cancelAnimationFrame(this.frame); watch?.disconnect(); removeEventListener('resize', this.size); this.c = this.g = this.box = null; box.textContent = ''; };
   }
   private size = () => { const b = this.box, c = this.c; if (!b || !c) return; this.W = b.clientWidth || innerWidth; this.H = b.clientHeight || innerHeight; this.d = Math.min(globalThis.devicePixelRatio || 1, 2, Math.sqrt(2_600_000 / Math.max(1, this.W * this.H))); c.width = Math.round(this.W * this.d); c.height = Math.round(this.H * this.d); this.dirty = null; };
 
@@ -74,19 +74,19 @@ export class Line {
     const loud = Math.max(this.a, this.h * 0.9), high = m.r * (0.02 + 0.42 * loud), s = t / 1000, hop = Math.max(0, Math.sin(hold((t - this.hop) / 420) * Math.PI)) * m.r * 0.22; let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
     for (let i = 0; i < N; i++) {
       let x = b[i * 2], y = b[i * 2 + 1]; const up = hold((y0 - y) / (m.r * 0.3)), away = hold((Math.abs(x - m.x) - m.r * 0.5) / (m.r * 1.6)); if (up < 1) y += (1 - up) * away * high * (Math.sin(x / (m.r * 0.62) - s * 7) * 0.6 + Math.sin(x / (m.r * 0.31) + s * 10.5) * 0.3 + Math.sin(x / (m.r * 1.7) - s * 3) * 0.3);
-      if (up > 0 && this.pose.is === 'ring') { const an = Math.atan2(y - cy, x - m.x), rr = 1 + up * (loud * 0.055 * Math.sin(an * 5 + s * 9) + loud * 0.038 * Math.sin(an * 3 - s * 12) + loud * 0.02 * Math.sin(an * 9 + s * 15) + 0.008 * Math.sin(an * 2 + s * 2)); x = m.x + (x - m.x) * rr; y = cy + (y - cy) * rr; } y -= hop * up;
+      if (up > 0 && this.pose.is === 'ring') { const an = Math.atan2(y - cy, x - m.x), rr = 1 + up * (loud * (0.04 + 0.034 * Math.sin(an * 2 + s * 7) + 0.024 * Math.sin(an * 3 - s * 9)) /* round and soft: with more waves it looks like a stone */ + 0.008 * Math.sin(an * 2 + s * 2)); x = m.x + (x - m.x) * rr; y = cy + (y - cy) * rr; } y -= hop * up;
       q[i * 2] = x; q[i * 2 + 1] = y; if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
     }
     g.setTransform(this.d, 0, 0, this.d, 0, 0); g.lineCap = g.lineJoin = 'round'; const w = hold(m.r * 0.078, this.pose.is === 'frame' ? 11 : 6.5, 24), color = g.createLinearGradient(0, 0, this.W, 0); RGB(OWN.map((c, i) => c.map((v, j) => mix(v, EAR[i][j], this.ear)))).forEach((c, i) => color.addColorStop(i / 3, c));
     // inside of the ring it's light: that's its face
     if (this.face > 0.02) { g.globalAlpha = this.face; const r = m.r * 0.985, in_ = g.createRadialGradient(m.x - r * 0.3, cy - r * 0.35, r * 0.1, m.x, cy, r); in_.addColorStop(0, '#ffffff'); in_.addColorStop(0.62, '#faf8ff'); in_.addColorStop(1, '#ebe4ff'); g.fillStyle = in_; g.beginPath(); g.arc(m.x, cy - hop, r, 0, 7); g.fill(); g.globalAlpha = 1; }
     const go = (a = 0, z = N) => { g.beginPath(); g.moveTo(q[a * 2], q[a * 2 + 1]); for (let i = a + 1; i < z - 1; i++) g.quadraticCurveTo(q[i * 2], q[i * 2 + 1], (q[i * 2] + q[i * 2 + 2]) / 2, (q[i * 2 + 1] + q[i * 2 + 3]) / 2); };
-    g.strokeStyle = color; go(); if (!this.calm) { g.globalAlpha = 0.09 + 0.08 * loud; g.lineWidth = w * 4.2; g.stroke(); g.globalAlpha = 0.2 + 0.1 * loud; g.lineWidth = w * 2.1; g.stroke(); } g.globalAlpha = 1; g.lineWidth = w; g.stroke();
+    g.strokeStyle = color; go(); if (!this.calm) { g.globalAlpha = 0.045 + 0.03 * loud; for (const z of [1.5, 2, 2.6, 3.3, 4.1, 5]) { g.lineWidth = w * z; g.stroke(); } } g.globalAlpha = 1; g.lineWidth = w; g.stroke();
     // a brighter bit of light runs along it, faster while it thinks
     const run = (n: number, len: number) => { const a = Math.floor(n * (N + len) - len), i0 = Math.max(0, a), i1 = Math.min(N, a + len); if (i1 - i0 < 3) return; g.strokeStyle = '#fff'; g.lineWidth = w * 0.42; g.globalAlpha = 0.8; go(i0, i1); g.stroke(); g.globalAlpha = 1; };
     run((s * mix(0.16, 0.95, this.think)) % 1, 26); if (this.think > 0.3) run((s * 0.95 + 0.5) % 1, 26);
     this.inside(g, t, k, w, color); this.eyes(g, t, dt, m, cy - hop); this.sparky(g, t, w);
-    const pad = w * 2.4 + 8; this.dirty = [x1 - pad, Math.min(y1, y0 - m.r * 2.2) - pad - m.r * 0.6, x2 + pad, y2 + pad + m.r * 0.5]; for (const z of this.sparksOn) this.dirty = [Math.min(this.dirty[0], z.a[0] - 90, z.b[0] - 90), Math.min(this.dirty[1], z.a[1] - 90, z.b[1] - 90), Math.max(this.dirty[2], z.a[0] + 90, z.b[0] + 90), Math.max(this.dirty[3], z.a[1] + 90, z.b[1] + 90)];
+    const pad = w * 2.7 + 8; this.dirty = [x1 - pad, Math.min(y1, y0 - m.r * 2.2) - pad - m.r * 0.6, x2 + pad, y2 + pad + m.r * 0.5]; for (const z of this.sparksOn) this.dirty = [Math.min(this.dirty[0], z.a[0] - 90, z.b[0] - 90), Math.min(this.dirty[1], z.a[1] - 90, z.b[1] - 90), Math.max(this.dirty[2], z.a[0] + 90, z.b[0] + 90), Math.max(this.dirty[3], z.a[1] + 90, z.b[1] + 90)];
   }
   private clean(): void { const g = this.g!, r = this.dirty; g.setTransform(this.d, 0, 0, this.d, 0, 0); if (!r) g.clearRect(0, 0, this.W, this.H); else g.clearRect(r[0], r[1], r[2] - r[0], r[3] - r[1]); if (this.hidden) this.dirty = [0, 0, 0, 0]; }
 
