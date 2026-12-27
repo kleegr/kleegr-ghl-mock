@@ -5,7 +5,7 @@
  */
 import { real } from './real';
 
-export interface Call { id: string; said: string; name: string; phone: string; email?: string; workers?: string; trade?: string; system?: string; /** The time he had picked when it broke off. */ wish?: string; /** Kleegr doesn't take this number: somebody has to look at it. */ odd?: boolean }
+export interface Call { id: string; said: string; name: string; phone: string; email?: string; workers?: string; trade?: string; system?: string; /** The time he had picked when it broke off. */ wish?: string; /** Only a reminder. */ remind?: boolean; /** Kleegr doesn't take this number: somebody has to look at it. */ odd?: boolean }
 const KEY = 'kl.calls'; let here: Call[] = [], busy = false;
 const read = (): Call[] => { try { const l = JSON.parse(localStorage.getItem(KEY) ?? '[]') as Call[]; return Array.isArray(l) ? l : []; } catch { return here; } };
 const write = (l: Call[]) => { here = l; try { if (l.length) localStorage.setItem(KEY, JSON.stringify(l)); else localStorage.removeItem(KEY); } catch { /* it waits in `here`, as long as the page stands */ } window.dispatchEvent(new Event('kl-calls')); };
