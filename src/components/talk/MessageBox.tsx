@@ -46,7 +46,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setText(''); setSubject(''); setFiles([]); setNote(false); setOpen(false); setTool(null); setTo(null); setRec(null); }, [contact.id]);
-  useEffect(() => { setChannel(first); }, [contact.id, first]);
+  const with_ = useRef(contact.id); useEffect(() => { if (with_.current === contact.id && open) return; with_.current = contact.id; setChannel(first); }, [contact.id, first]); // eslint-disable-line react-hooks/exhaustive-deps -- somebody writes another way while he's writing: his own way stays
   useEffect(() => { if (open) field.current?.focus(); }, [open, note, channel]);
   useEffect(() => {
     const answer = (e: Event) => { const d = (e as CustomEvent<{ channel?: Channel; subject?: string; /** A new one, no answer. */ fresh?: boolean; replyTo?: string }>).detail; setOpen(true); setNote(false); if (d?.channel) setChannel(d.channel); setTo(d?.replyTo ?? null); if (d?.subject) setSubject(d.fresh ? d.subject : /^re:/i.test(d.subject) ? d.subject : `Re: ${d.subject}`); };
