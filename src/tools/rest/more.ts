@@ -4,6 +4,7 @@ import { focus } from '@/assistant/hands/screen';
 import { num } from '@/assistant/num';
 import { Big, cut, onDay, plainKind, rows, str, tiny, whenFor, yes } from '@/assistant/rows';
 import type { Args, Command, Ctx } from '@/assistant/types';
+import { his as ownOne } from '@/modules/settings/commands';
 import { Problem } from '@/assistant/types';
 import { counted, each, names, which } from '@/assistant/which';
 import { readDay } from '@/assistant/time';
@@ -21,7 +22,7 @@ import { choose } from '../which';
 type S = StoreState;
 const MIN = 6e4, people = (s: S) => plainKind<User>('person on the team', 'people on the team', s.users, (x) => x.name, { also: (x) => x.title ?? '', nouns: 'worker|workers|people|team|staff' }), name = (s: S, id: ID) => { const p = s.contacts.find((x) => x.id === id); return p ? fullName(p) : ''; };
 const smart = () => plainKind<SmartList>('list of customers', 'lists of customers', useList.getState().lists.filter((l) => l.id !== 'all'), (x) => x.name, { nouns: 'list|lists|smart list|smart lists' });
-const mates = (c: Ctx, w: unknown) => { const s = c.store(), t = str(w); if (/^(me|myself|i)$/i.test(t)) return s.users.filter((u) => u.isCurrentUser); return which(people(s), t.replace(/\band\b/g, ';')); };
+const mates = (c: Ctx, w: unknown) => { const s = c.store(), t = str(w); if (/^(me|myself|i)$/i.test(t)) return s.users.filter((u) => u.isCurrentUser); try { return which(people(s), t.replace(/\band\b/g, ';')); } catch (e) { const one = ownOne(c, t.replace(/^(?:my|the|our)\s+/i, ''), true); if (one) return [one]; throw e; } };
 /** "half an hour later", "one day earlier", "20 minutes": in minutes, with its sign. */
 const shift = (w: string): number | undefined => { const m = w.toLowerCase().match(/(half an?|an?|\d+(?:\.\d+)?|[a-z]+)\s*(?:more )?(and a half )?(minute|min|hour|hr|day|week)s?/); if (!m) return undefined; const n = /half/.test(m[1]) ? 0.5 : /^an?$/.test(m[1]) ? 1 : num(m[1]); if (n === undefined) return undefined; return Math.round((n + (m[2] ? 0.5 : 0)) * ({ minute: 1, min: 1, hour: 60, hr: 60, day: 1440, week: 10080 } as Record<string, number>)[m[3]]) * (/earl|before|back|forward|sooner|up\b/.test(w) ? -1 : 1); };
 const dayOf = (w: string, from = Date.now()): number => (/^(today|now|right now|from now( on)?|this morning)$/i.test(w) ? Date.now() : +(readDay(w, new Date(from)) ?? (() => { throw new Problem(`Which day is ${w}?`); })()));

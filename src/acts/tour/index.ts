@@ -55,7 +55,7 @@ export const act: Act = {
         if (!k.said.includes('yes')) { try { types(k, true); await c.wait(1300); } finally { types(k, false); } } saysYes(k); await c.wait(60); await c.point({ text: k.way.yes }); await c.wait(500);
       } },
 
-    { id: 'person', name: 'Everything about her', page: (c) => { const k = her(c); allIn(k); S().setFocus('contact', k.id); return '/contacts'; }, light: 'person', say: (c) => { const k = her(c), w = who(k); return `${Up(w.hers)} name, ${w.hers} number, ${k.way.thing}. Nobody typed that in.`; },
+    { id: 'person', name: 'All about one customer', page: (c) => { const k = her(c); allIn(k); S().setFocus('contact', k.id); return '/contacts'; }, light: 'person', say: (c) => { const k = her(c), w = who(k); return `${Up(w.hers)} name, ${w.hers} number, ${k.way.thing}. Nobody typed that in.`; },
       do: async (c) => { const k = her(c); S().setFocus('contact', k.id); await c.wait(300); await c.point({ text: `${k.way.first} ${k.way.last}` }); await c.wait(500); knows(k); await c.wait(120); const [name] = Object.keys(k.way.about); await c.point({ text: name }); await c.wait(1000); } },
 
     { id: 'day', name: 'The calendar', page: (c) => { lit({ hours: [her(c).at] }); return '/calendars'; }, light: 'calendar', say: (c) => `${Up(who(her(c)).she)} picked the hour alone. No phone tennis.`, least: 2600,
