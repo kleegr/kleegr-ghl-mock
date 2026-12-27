@@ -16,6 +16,8 @@ import { reads } from '../said';
 import { line, moves, stood } from './real';
 import { heard as itSaid, meantBy } from '../../profile/heard';
 import { near } from '../../profile/tell';
+import { kindInfo, kindOf, sizeOf } from '../../profile/kinds';
+import { least } from '../vary';
 import { GAPS } from './gaps';
 import { GOODS } from './goods';
 import { xOf, type Story as Told } from './say';
@@ -57,12 +59,12 @@ export function storiesOf(n: Notes): Story[] {
 export function found(w: string, n: Notes): Story[] {
   const o = OLD.filter((s) => s.hears.test(w) && !s.not?.test(w) && s.ok(n)).map((s) => ({ s: fromOld(s), k: weight(s.id, w.match(s.hears)!) })), l = NEW.filter((s) => s.hears?.test(w) && !s.not?.test(w) && (!s.only || s.only.test(n.does))).map((s) => ({ s: fromNew(s), k: weight(s.id, w.match(s.hears!)!) })); /* a wig salon's "people" are customers */ const them = HOURS.test(n.does) && !/worker|staff|employ|girl|aide|tech/.test(w), all = [...o, ...l.filter((x) => x.s.id !== 'crew' || !(them || o.some((y) => y.s.id === 'callout')))].sort((a, b) => b.k - a.k), sure = all[0]?.k ?? 0;
   /* What the small model named counts first. Nothing here listens for it, or only a wide word does: the plain sentence it's nearest to (profile/tell.ts). */
-  const id = itSaid(w) || (sure >= 66 ? sounds(w, 0.95) : sure ? sounds(w, 0.7) : meantBy(w)), like = id ? ending(id, n) : undefined, rest = all.map((x) => x.s); return like ? [like, ...rest.filter((x) => x.id !== like.id)] : rest;
+  const id = all[0]?.s.id === 'delivered' ? '' : itSaid(w) || (sure >= 66 ? sounds(w, 0.95) : sure ? sounds(w, 0.7) : meantBy(w)), like = id ? ending(id, n) : undefined, rest = all.map((x) => x.s); return like ? [like, ...rest.filter((x) => x.id !== like.id)] : rest;
 }
 /** Whoever lives from appointments. */
 const HOURS = /salon|\bwigs?\b|sheitel|barber|\bnails?\b|\bspa\b|dent(?:al|ist)|doctor|clinic|medical|therap|photograph|optic|optom|massage|tutor|coach|consult|\bgym\b|fitness|lash|makeup|law/i;
 /** So sure is a word: "budget" means one thing, "messages" and "on paper" stand in many sentences. */
-const WIDE: Record<string, number> = { everywhere: 3, twice: 3, where: 4, me: 5, low: 5, wrong: 5, waiting: 5, schedule: 5, sees: 4, more: 4, sign: 5, reviews: 6, hours: 6, followup: 7.5, noshow: 7, crew: 8, callout: 8, budget: 8, extras: 8, owed: 7, missed: 7, back: 8, orders: 8, billing: 8, callback: 8, runsout: 7, home: 8, parts: 9, service: 9, tasks: 7, lost: 8, many: 8, numbers: 5, hire: 9, sells: 8, papers: 7, quotes: 7, status: 7, unused: 6, leaves: 7, tenants: 6, between: 8 };
+const WIDE: Record<string, number> = { everywhere: 3, twice: 3, where: 4, me: 5, low: 5, wrong: 5, waiting: 5, schedule: 5, sees: 4, more: 4, sign: 5, reviews: 6, hours: 6, followup: 7.5, noshow: 7, crew: 8, callout: 8, budget: 8, extras: 8, owed: 7, missed: 7, back: 8, orders: 8, billing: 8, callback: 8, runsout: 7, home: 8, parts: 9, delivered: 9, service: 9, tasks: 7, lost: 8, many: 8, numbers: 5, hire: 9, sells: 8, papers: 7, quotes: 7, status: 7, unused: 6, leaves: 7, tenants: 6, between: 8 };
 const weight = (id: string, m: RegExpMatchArray) => (WIDE[id] ?? 5) * 10 + Math.min(9, m[0].length / 3);
 const fromOld = (s: (typeof OLD)[number]): Story => ({ id: s.id, name: s.name, need: s.need, case: (n) => brief(s.f(reads(n))), after: AFTER[s.id] });
 /** And then his own page, where it stands already. */
@@ -74,5 +76,8 @@ const AFTER: Record<string, () => PlanScene[]> = {
 const fromNew = (s: Told): Story => ({ id: s.id, name: s.name, need: s.need, before: s.before && ((n) => s.before!(xOf(reads(n)))), case: s.acts && ((n) => s.acts!(xOf(reads(n)))), after: s.after && ((n) => s.after!(xOf(reads(n)))) });
 export const byId = (id: string): Story | undefined => { const o = OLD.find((s) => s.id === id), s = NEW.find((x) => x.id === id); return o ? fromOld(o) : s ? fromNew(s) : undefined; };
 export const ALL = (): string[] => [...OLD.map((s) => s.id), ...NEW.map((s) => s.id)];
+/** What most of his trade know (profile/kinds.ts), as stories, and the ones that nobody saw lately first. The answered call and the one inbox only for whoever told it himself (Chaim, 3:03 PM: "always bringing back people to the same example"). */
+const ONLY = new Set(['missed', 'many', 'everywhere']);
+export const likelyOf = (n: Notes): Story[] => { const k = kindInfo(kindOf(n)), l = sizeOf(n) === 'alone' && k.alone ? [...k.alone, ...k.most] : k.most, out: Story[] = []; for (const id of l) { const s = ending(id, n); if (s && !ONLY.has(s.id) && !out.some((x) => x.id === s.id)) out.push(s); } return out.map((s, i) => ({ s, p: least(s.id) * 1.5 + i })).sort((a, b) => a.p - b.p).map((x) => x.s); };
 /** Nothing bothers him yet: what most businesses of his kind know. Nobody says it's his. */
 export const usual = (n: Notes): Story | undefined => (n.does ? { id: 'usual', name: 'What most of his kind know', need: '', case: (x) => brief(pick(reads(x))) } : undefined);

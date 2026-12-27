@@ -15,7 +15,7 @@ import { at, calm, knowsOf, lights, low, nameOf, S, saying, stands } from './sta
 const keep: Record<string, unknown> = {}; let of = '';
 export function who(n: Notes): Kept { const key = `${S().plan.kit ?? ''} ${n.does}`; if (key !== of) { delete keep.her; of = key; } const k = knowsOf(n); return her({ keep, knows: k }, comer(n, S().plan.kit ?? '', k)); }
 /** Before anybody is made: only the name, for the lines. */
-const first = (n: Notes) => { const k = knowsOf(n); return comer(n, S().plan.kit ?? '', k); };
+export const first = (n: Notes) => { const k = knowsOf(n); return comer(n, S().plan.kit ?? '', k); };
 export const again = (): void => { delete keep.her; of = ''; };
 const MENU = { inbox: '/conversations', person: '/contacts', board: '/opportunities', day: '/calendars', rule: '/automations?tab=workflows', paid: '/payments?tab=invoices' };
 const scene = (x: Omit<PlanScene, 'need' | 'why'> & { why?: string; need?: string }): PlanScene => ({ why: 'what Kleegr is', need: '', ...x });
@@ -25,7 +25,7 @@ const asked = (n: Notes) => n.said.some((x) => x.who === 'you' && /\?/.test(x.te
 /** His first page, the moment his business is known: so he sees at once why he was asked. */
 const yours = (n: Notes): PlanScene => scene({ id: 'o.yours', page: '/', what: 'his own company stands there, with his name', say: asked(n) ? (nameOf(n) ? `That\u2019s why I asked. This is ${nameOf(n)} now.` : 'That\u2019s why I asked. Now it looks like yours.') : nameOf(n) ? `This is ${nameOf(n)} now.` : 'Now it looks like yours.', secs: 4, async do(h) { calm(); await h.go('/'); await numbers(h); await h.wait(1100); return 'his'; } });
 /** The numbers on his first page come up one after the other. */
-async function numbers(h: Hands): Promise<void> { const l = () => all('[data-shell] main section[data-widget]'); await stands(h, () => l().length > 1); l().slice(0, 6).forEach((e, i) => { const b = all('p', e).find((x) => /text-\[(?:28|30|32)px\]/.test(x.className)); empty(b); counts(b, 700, 120 + i * 130); glow(e, i * 130, '109 61 245', 1100); }); await h.wait(1500); }
+export async function numbers(h: Hands): Promise<void> { const l = () => all('[data-shell] main section[data-widget]'); await stands(h, () => l().length > 1); l().slice(0, 6).forEach((e, i) => { const b = all('p', e).find((x) => /text-\[(?:28|30|32)px\]/.test(x.className)); empty(b); counts(b, 700, 120 + i * 130); glow(e, i * 130, '109 61 245', 1100); }); await h.wait(1500); }
 
 export function overview(n: Notes, /** Only the first look, because his headache waits: the one inbox, and all of one person. */ short = false): PlanScene[] {
   const w = first(n), f = w.first, he = w.she ? 'she' : 'he', his = w.she ? 'her' : 'his', one = low(S().plan.work?.one ?? 'job'), thing = /^(?:job|project|order|loan|file|case|deal|matter|rental|move|ride|load|visit|repair|policy|sale)$/.test(one) ? one : 'job';

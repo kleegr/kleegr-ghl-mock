@@ -1,0 +1,18 @@
+#!/usr/bin/env node
+/**
+ * ALL OF KLEEGR, WHILE HE TALKS (src/agents/demo/whole.ts), for the same fifty-two made-up owners as check-same.mjs, one after the other: which parts he sees and in which order, every one of them stands in the data, a call is in it only with
+ * whoever told that calls are his trouble, no line is longer than one reads at a glance, nearly every line names something of his, and nobody sees the row of the one before him. SHOW=1 prints every row, TABLE=1 what stood first.
+ */
+const { app } = await import('./lib/app.mjs');
+const m = await app({ opens: '@/agents/builder/opens', visitor: '@/agents', wholeOf: '@/agents/demo/whole', shown: '@/agents/demo/whole', newWhole: '@/agents/demo/whole', wasFirst: '@/agents/demo/whole', forgets: '@/agents/demo/plan', again: '@/agents/demo/overview', stoodThere: '@/agents/demo/vary', keyOf: '@/agents/demo/looks' });
+const { L } = { L: (await import('node:fs')).readFileSync(new URL('./check-same.mjs', import.meta.url), 'utf8').match(/export const L = (\[[\s\S]*?\n\]);/)[1] }, owners = (0, eval)(L);
+let wrong = 0; const ok = (what, yes, why = '') => { if (!yes) { wrong++; console.log('  FAIL ', what, '|', String(why).slice(0, 240)); } }, first = new Map(), rows = new Map(), says = new Map(), BAD = /undefined|\[object|\bnull\b|\{\w*\}|\bCRM\b|\bAPI\b|pipeline|opportunit|trigger|\u2014|\u2013/i; let before = '';
+const add = (map, k) => map.set(k, (map.get(k) ?? 0) + 1), h = { signal: new AbortController().signal, again: false, go: async () => undefined, point: async () => true, wait: async () => undefined, run: async () => ({ ok: true, did: 'x' }) };
+for (const [said, size] of owners) {
+  m.visitor.fresh(); m.forgets(); m.again(); m.newWhole(); m.visitor.note({ does: said, size }); m.visitor.said('he', said); const n = m.visitor.get().notes; m.opens(n); await new Promise((r) => setTimeout(r, 20)); const l = m.wholeOf(n), ids = l.map((x) => x.id.slice(4)); m.wasFirst(l[0].id); l.forEach((x) => m.shown.add(x.id)); add(first, ids[0]); add(rows, ids.slice(0, 3).join(' ')); if (process.env.SHOW) console.log(`${said}\n   ${l.map((x) => `${x.id.slice(4)}: ${x.say}`).join('\n   ')}`);
+  ok(`${said}: nine to twelve parts, his morning at the end`, l.length >= 9 && l.length <= 12 && ids.at(-1) === 'morning' && new Set(ids).size === ids.length, ids.join(' ')); ok(`${said}: a call only when calls are his trouble`, ids.includes('calls') === /\bcalls?\b(?! (?:them |people |him |her )?back)|\bphones?\b|picks? up|missed/i.test(said), ids.join(' ')); ok(`${said}: not the row of the one before him`, ids.slice(0, 3).join(' ') !== before, before); before = ids.slice(0, 3).join(' ');
+  for (const x of l) { ok(`${said}: ${x.id} is one short line`, x.say.length > 5 && x.say.length <= 54 && !BAD.test(x.say), x.say); let did = ''; try { did = await x.do({ ...h, notes: n }); } catch (e) { did = ''; ok(`${said}: ${x.id} runs`, false, e.stack); } ok(`${said}: ${x.id} stands`, !!did && !BAD.test(did), did); m.stoodThere(x.key ?? x.id); add(says, x.say); }
+}
+const many = (map) => [...map].sort((a, b) => b[1] - a[1]); ok('no part stands first with more than one in four', many(first)[0][1] <= owners.length / 4, many(first).map((x) => x.join(' ')).join(', '));
+if (process.env.TABLE) { console.log(`What stands first: ${many(first).map((x) => x.join(' ')).join(', ')}`); console.log(`The first three: ${rows.size} different rows, the most common ${many(rows)[0].join(' ')}`); console.log(`Sentences: ${[...says.values()].reduce((a, b) => a + b, 0)}, different ones ${says.size}, the most read ${many(says).slice(0, 4).map((x) => `"${x[0]}" ${x[1]}`).join(', ')}`); }
+console.log(`all of Kleegr: ${wrong ? `${wrong} wrong` : 'right'}`); process.exit(wrong ? 1 : 0);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The plan of every visitor's own demonstration (src/agents/demo/plan.ts), played in the data without a browser, in about a minute: his headache comes right after the first look, every scene stands, no line is longer than one reads at a
+ * The plan of every visitor's own demonstration (src/agents/demo/plan.ts), played in the data without a browser, in about a minute: his own page comes first and then at once his headache, or three pages of his trade when he told none, every scene stands, no line is longer than one reads at a
  * glance, nothing half empty and no computer word in it, what he pays for stands there only when he named it, and the end is tomorrow morning and the code. SHOW=1 prints the lines. PART=1/3 plays a third.
  */
 import { spawn } from 'node:child_process';
@@ -22,7 +22,7 @@ const [part, of] = process.env.PART.split('/').map(Number);
 async function plays(said, size, first, more = []) {
   m.visitor.fresh(); m.forgets(); m.again(); m.visitor.note({ does: said, size }); m.visitor.said('he', said); more.forEach((w) => m.visitor.said('he', w)); const n = m.visitor.get().notes; m.opens(n); /* the profiler's word comes too, as in a real visit */ m.visitor.profile(m.picture(n, m.visitor.get().rev, null, 0)); const S = m.useStore.getState, told = m.storiesOf(n);
   if (first) ok(`${said}: his headache is heard`, told[0]?.id === first, `${first} wanted, ${told.map((s) => s.id).join(' ') || 'nothing'} heard`); const p = m.planOf(n); m.visitor.plan(p); const l = [...p.overview, ...p.scenes], ids = l.map((x) => x.id);
-  if (first) { const i = ids.findIndex((x) => x.startsWith(`${first}.`)); ok(`${said}: it comes right after the first look`, i > 0 && i <= 3, ids.join(' ')); } else ok(`${said}: all of Kleegr comes first, and nothing is told as his headache`, ids.filter((x) => x.startsWith('o.')).length >= 7 && l.some((x) => x.id.startsWith('usual.')) && !told.length, ids.join(' '));
+  if (first) { const i = ids.findIndex((x) => x.startsWith(`${first}.`)); ok(`${said}: his own page, and then at once what bothers him`, ids[0] === 'own.page' && i === 1, ids.join(' ')); } else ok(`${said}: his own page, three out of his trade, and nothing is told as his headache`, ids[0] === 'own.page' && ids.slice(1, 4).every((x) => x.startsWith('look.')) && !told.length, ids.join(' '));
   ok(`${said}: it ends with the morning and the code`, ids.at(-2) === 'end.rests' && ids.at(-1) === 'end.code', ids.slice(-3).join(' ')); if (show) console.log(`\n${said}`);
   const h = { signal: new AbortController().signal, again: false, notes: n, go: async () => undefined, point: async () => true, wait: async () => undefined, run: async (a, b) => { try { const r = await m.run(a, b); return { ok: r.ok, did: r.did || r.say }; } catch (e) { return { ok: false, did: String(e) }; } } };
   for (const x of l) { x.sets?.(); const d = m.visitor.get().demo; if (x.who && x.sets && d?.its && m.useShow.getState().now !== d.its) m.play.begin(d.its); const its = x.who ? m.useShow.getState().cards.filter((c) => c.scene === x.id.split('.').pop()) : []; let did = ''; try { did = await x.do(h); } catch (e) { did = ''; ok(`${said}: ${x.id} runs`, false, e.stack); }
