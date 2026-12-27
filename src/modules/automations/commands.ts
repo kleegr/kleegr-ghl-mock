@@ -10,6 +10,7 @@ import type { Cond, Step, Workflow, Trigger } from '@/types';
 import { newId } from '@/store/base';
 import { fullName } from '@/utils';
 import { readDay, readTime } from '@/assistant/time';
+import { hourSaid } from '@/data/hourSaid';
 import { Problem, type Args, type Command, type Ctx, type Done } from '@/assistant/types';
 import { useCanvas } from '@/canvas/state';
 import { build } from './BuildWithAi';
@@ -138,7 +139,7 @@ export const commands: Command[] = [
     } },
   { name: 'automation.for_all', does: 'what counts for all rules at once: quiet hours in which nothing goes out to a customer, in whose name they write, who of the team they may write for. "No texts between nine at night and eight in the morning"', needs: { 'from?': 'quiet from', 'to?': 'quiet until', 'days?': 'which days, none = every day', 'then?': 'wait or not sent', 'off?': 'yes = no quiet hours', 'sender?': 'the name: the business, one of his people, or whoever takes care of the customer', 'number?': '', 'email?': '', 'may_send?': 'names with ; between, or everybody' }, screen: '/automations?tab=global',
     run(a, c) {
-      const s = c.store(), said: string[] = [], q = quietOf(s), m = (v: unknown, night: boolean) => { const t = readTime(str(v)); if (t === undefined) throw new Problem(`Which hour is "${str(v)}"?`); return !/am|pm|:|morning|night|evening|noon/i.test(str(v)) && t < 720 && night ? t + 720 : t; };
+      const s = c.store(), said: string[] = [], q = quietOf(s), m = (v: unknown, night: boolean) => { const t = hourSaid(str(v)); if (t === undefined) throw new Problem(`Which hour is "${str(v)}"?`); return !/am|pm|:|morning|night|evening|noon/i.test(str(v)) && t < 720 && night ? t + 720 : t; };
       if (yes(a.off)) { s.setPref(QUIET, JSON.stringify({ ...q, on: false })); said.push('no quiet hours any more, every rule goes by its own'); }
       else if (str(a.from) || str(a.to) || str(a.days) || str(a.then)) { const w = str(a.days).toLowerCase(), l = [0, 1, 2, 3, 4, 5, 6].filter((d) => w.includes(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][d])), n = { ...q, on: true, from: str(a.from) ? m(a.from, true) : q.from, to: str(a.to) ? m(a.to, false) : q.to, days: l.length ? l : w ? [0, 1, 2, 3, 4, 5, 6] : q.days, then: /drop|not|never|skip|lose/i.test(str(a.then)) ? 'drop' as const : str(a.then) ? 'wait' as const : q.then }; s.setPref(QUIET, JSON.stringify(n)); said.push(`quiet from ${quietWords(n)}. ${n.then === 'wait' ? `What would go out then waits until ${clockOf(n.to)}` : 'What would go out then isn\'t sent'}`); }
       if (str(a.sender)) { const w = str(a.sender), own = /whoever|takes care|owner of|his own|their/i.test(w), u = own ? undefined : s.users.find((x) => x.name.toLowerCase() === w.toLowerCase()) ?? s.users.find((x) => x.name.toLowerCase().split(' ')[0] === w.toLowerCase().split(' ')[0]); s.setPref(FROM.name, own ? OWNER : u?.id ?? (/business|company|store|office|firm/i.test(w) || w.toLowerCase() === s.account.name.toLowerCase() ? '' : w)); said.push(`they write in the name of ${own ? 'whoever takes care of the customer' : u?.name ?? (/business|company|store|office|firm/i.test(w) ? s.account.name : w)}`); }

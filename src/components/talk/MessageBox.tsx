@@ -135,7 +135,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   const copyTo = (words: string, v: string, set: (x: string) => void) => <label className="flex h-8 items-center gap-2 border-t border-line px-2.5 text-13 text-ink-muted">{words}<input autoFocus value={v} onChange={(e) => set(e.target.value)} placeholder="name@example.com" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none" /></label>;
 
   return (
-    <div ref={root} data-tour="conversations.composer" className="shrink-0 px-3.5 pb-2.5">
+    <div ref={root} data-tour="conversations.composer" data-contact={contact.id} className="shrink-0 px-3.5 pb-2.5">
       {waiting.map((l) => <p key={l.id} className="mb-1.5 flex items-center gap-2 rounded bg-brand-soft px-3 py-1.5 text-13 text-brand-link"><Clock size={14} /><span className="min-w-0 flex-1 truncate">{new Date(l.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}: {l.body}</span><button onClick={() => useLater.getState().drop(l.id)} aria-label="Don't send it"><X size={14} /></button></p>)}
       {!open ? (
         <div className="flex h-[42px] items-center rounded border border-line-strong bg-surface">

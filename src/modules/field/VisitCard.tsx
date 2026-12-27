@@ -3,6 +3,7 @@ import type { ID } from '@/types';
 import { useGo } from '@/components/shell/useGo';
 import { Button } from '@/components/ui/primitives';
 import { Face } from './bits';
+import { DirectionsButton } from './Directions';
 import { NEXT, Status } from './Status';
 import { act, useField } from './useField';
 import { leaves, windowOf } from './visit';
@@ -22,7 +23,7 @@ export function VisitCard({ id, onClose, onOpen }: { id: ID; onClose: () => void
       <div className="space-y-2.5 px-4 py-3.5">
         <p className="flex items-center gap-2.5"><Person size={16} className="shrink-0 text-ink-gray" /><button type="button" className={link} onClick={() => c && go('/contacts', ['contact', c.id])}>{nameOf(c)}</button></p>
         <p className="flex items-center gap-2.5"><Wrench size={16} className="shrink-0 text-ink-gray" /><button type="button" className={link} data-tour="field.visitCard.job" onClick={() => job && go(...homeOf(job))}>{job?.number}</button></p>
-        <p className="flex items-center gap-2.5"><MapPin size={16} className="shrink-0 text-ink-gray" /><span className="min-w-0 truncate text-sm font-medium text-ink">{address(c) || 'No address yet'}</span></p>
+        <p className="flex items-center gap-2.5"><MapPin size={16} className="shrink-0 text-ink-gray" /><span className="min-w-0 truncate text-sm font-medium text-ink">{address(c) || 'No address yet'}</span><span className="ml-auto shrink-0"><DirectionsButton visit={v} /></span></p>
         <p className="flex items-center gap-2.5"><Users size={16} className="shrink-0 text-ink-gray" />{v.userIds.length ? v.userIds.map((u) => <span key={u} className="inline-flex items-center gap-1.5 text-sm text-ink"><Face user={d.user(u)} size={20} />{d.user(u)?.name}</span>) : <span className="text-sm text-warn">Nobody yet</span>}</p>
       </div>
       <div className="border-t border-line px-4 py-3.5">

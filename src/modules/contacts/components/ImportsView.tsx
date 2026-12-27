@@ -6,7 +6,8 @@
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
-import { BarChart2, Building2, Check, CheckCircle2, ChevronDown, ChevronsUpDown, CloudUpload, Eye, FileText, Target, Users, X, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, BarChart2, Building2, Check, CheckCircle2, ChevronDown, ChevronsUpDown, CloudUpload, Eye, FileText, Target, Users, X, type LucideIcon } from 'lucide-react';
+import type { Company, Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Avatar, Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
@@ -25,6 +26,13 @@ import { ImportStats, TellUs } from '../more/Importing';
 
 interface Came { id: number; source: string; object: string; what: string; count: number; at: string; ids: string[]; made: number; changed: number; wrong: number }
 const useCame = perVisitor(create<{ list: Came[] }>(() => ({ list: [] })));
+/** What came in before today: the first customers and the companies, out of files. */
+function before(s: { contacts: Contact[]; companies: Company[] }): Came[] {
+  const l = [...s.contacts].filter((c) => +new Date(c.createdAt) < Date.now() - 5 * 864e5).sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt)).slice(0, 12), firms = s.companies.filter((c) => +new Date(c.createdAt) < Date.now() - 5 * 864e5), line = (id: number, object: string, what: string, ids: string[], at: string): Came => ({ id, source: 'File', object, what, count: ids.length, at, ids, made: ids.length, changed: 0, wrong: 0 });
+  return [...(l.length ? [line(1, 'contacts', 'Contacts', l.map((c) => c.id), l[l.length - 1].createdAt)] : []), ...(firms.length ? [line(2, 'companies', 'Companies', firms.map((c) => c.id), firms.map((c) => c.createdAt).sort().pop()!)] : [])];
+}
+const TIMES: Record<string, number> = { Today: 1, 'Last 7 days': 7, 'Last 30 days': 30, 'Last 90 days': 90 };
+type By = 'source' | 'what' | 'count' | 'wrong' | 'at';
 const STEPS = [['Start', 'Select objects to import'], ['Upload', 'Upload your file and configure settings'], ['Map', 'Map columns to fields'], ['Verify', 'Review and confirm import']];
 
 /** What came in stands in the list from then on, and here. */
@@ -33,16 +41,16 @@ function keep(source: string, object: string, what: string, x: { ids: string[]; 
 }
 
 export function ImportsView() {
-  const s = useStore(), { setView, openContact } = useContactsModule(), came = useCame((c) => c.list), [q] = useSearchParams(), asked = q.get('object') ?? '', go = useGo(), pick = useRef<HTMLInputElement>(null);
+  const s = useStore(), { setView, openContact } = useContactsModule(), news = useCame((c) => c.list), [old] = useState(() => before(useStore.getState())), came = [...news, ...old], [q] = useSearchParams(), asked = q.get('object') ?? '', go = useGo(), pick = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<number | null>(asked ? 0 : null), [what, setWhat] = useState(allObjects(s).includes(asked) && asked !== 'tickets' ? asked : 'contacts'), [sheet, setSheet] = useState<Sheet | null>(null), [how, setHow] = useState<How>('both'), [map, setMap] = useState<string[]>([]), [bad, setBad] = useState('');
   const many = manyOf(s, what), ways = [...targets(s, what), { id: SKIP, label: 'Do not import' }], take = (x: Sheet | undefined, name = '') => { if (!x) { setSheet(null); setBad(`${name || 'That file'} has no columns and lines in it. A CSV out of Excel works.`); return; } setBad(''); setSheet(x); setMap(x.sample && what === 'contacts' ? SAMPLE_IMPORT.columns.map((c) => c.suggested) : guess(s, what, x.headers)); };
   const read = (f?: File) => { if (f) void f.text().then((t) => take(readSheet(f.name, t), f.name)); };
-  const [linking, setLinking] = useState(false), [look, setLook] = useState<number | null>(null), [f, setF] = useState({ source: '', status: '' });
+  const [linking, setLinking] = useState(false), [look, setLook] = useState<number | null>(null), [f, setF] = useState({ source: '', status: '', when: '' }), [sort, setSort] = useState<{ by: By; up: boolean }>({ by: 'at', up: false });
   const me = s.users.find((u) => u.isCurrentUser)?.name ?? '';
   const start = () => { setSheet(null); setBad(''); setStep(0); };
 
   if (step === null) {
-    const rows = came.filter((c) => !f.source || c.source === f.source);
+    const since = TIMES[f.when], from = since ? new Date().setHours(0, 0, 0, 0) - (since - 1) * 864e5 : 0, rows = came.filter((c) => (!f.source || c.source === f.source) && +new Date(c.at) >= from).sort((a, b) => String(a[sort.by]).localeCompare(String(b[sort.by]), 'en', { numeric: true }) * (sort.up ? 1 : -1)), turn = (by?: By) => by && setSort({ by, up: sort.by === by ? !sort.up : false });
     return (
       <div className="h-full overflow-y-auto bg-surface px-7 pb-8">
         <div className="-mx-3.5 flex h-14 items-center justify-between"><h1 className="text-xl font-medium text-ink">Import data</h1><button onClick={() => setView('contacts')} aria-label="Close" className="grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-sunken"><X size={19} /></button></div>
@@ -54,10 +62,10 @@ export function ImportsView() {
         <TellUs onStart={start} />
         <h2 className="mt-10 border-t border-line pt-10 text-15 font-semibold text-ink">Import history</h2><p className="mb-4 mt-1.5 text-sm text-ink-gray">Track import progress, results, and errors.</p>
         <div className="rounded border border-line">
-          <div className="flex gap-3 p-2"><Pick name="Source" value={f.source} options={['File', 'HubSpot']} onPick={(source) => setF({ ...f, source })} /><Pick name="Status" value={f.status} options={['Completed']} onPick={(status) => setF({ ...f, status })} /></div>
-          <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm text-ink-strong"><thead><tr className="bg-surface-sunken text-left text-ink">{['Source', 'Imported by', 'Status', 'Objects', 'Records', 'Errors', 'Started (EST)', 'Completed (EST)', 'Actions'].map((h, i) => <th key={h} className="h-9 border-y border-r border-line px-3 font-semibold last:border-r-0"><span className="flex items-center justify-between">{h}{i < 8 && <ChevronsUpDown size={13} className="text-ink-gray" />}</span></th>)}</tr></thead>
+          <div className="flex gap-3 p-2"><Pick name="Source" value={f.source} options={['File', 'HubSpot']} onPick={(source) => setF({ ...f, source })} /><Pick name="Status" value={f.status} options={['Completed']} onPick={(status) => setF({ ...f, status })} /><Pick name="Date" value={f.when} options={Object.keys(TIMES)} onPick={(when) => setF({ ...f, when })} /></div>
+          <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm text-ink-strong"><thead><tr className="bg-surface-sunken text-left text-ink">{([['Source', 'source'], ['Imported by'], ['Status'], ['Objects', 'what'], ['Records', 'count'], ['Errors', 'wrong'], ['Started (EST)', 'at'], ['Completed (EST)', 'at'], ['Actions']] as [string, By?][]).map(([h, by]) => <th key={h} className="h-9 border-y border-r border-line px-3 font-semibold last:border-r-0">{by ? <button type="button" onClick={() => turn(by)} aria-label={`Sort by ${h}`} className="flex min-h-[34px] w-full items-center justify-between gap-1">{h}{sort.by === by ? sort.up ? <ArrowUp size={13} className="text-brand" /> : <ArrowDown size={13} className="text-brand" /> : <ChevronsUpDown size={13} className="text-ink-gray" />}</button> : h}</th>)}</tr></thead>
             <tbody>{rows.map((c) => <tr key={c.id} className="[&>td]:h-[37px] [&>td]:border-b [&>td]:border-r [&>td]:border-line [&>td]:px-3 [&>td:last-child]:border-r-0"><td className="font-semibold text-ink">{c.source}</td><td><span className="flex items-center gap-2"><Avatar quiet name={me} size="xs" />{me}</span></td><td><span className="rounded bg-[#ecfdf3] px-1.5 py-0.5 text-[#067647]">Completed</span></td><td>{c.what}</td><td>{c.count}</td><td>{c.wrong}</td><td>{dayYear(c.at)}, {clock(c.at)}</td><td>{dayYear(c.at)}, {clock(c.at)}</td><td><span className="flex justify-center gap-2"><button aria-label="How it went" title={`${c.count} of ${c.count + c.wrong} came in`} onClick={() => s.pushToast({ title: `${c.count} of ${c.count + c.wrong} came in${c.wrong ? '' : ', no errors'}`, description: `${c.made} new, ${c.changed} updated${c.wrong ? `, ${c.wrong} left out` : ''}`, variant: 'success' })} className="hover:text-brand"><BarChart2 size={15} /></button><button aria-label="Who came in" title="Who came in" onClick={() => setLook(look === c.id ? null : c.id)} className="hover:text-brand"><Eye size={15} /></button></span></td></tr>)}</tbody></table></div>
-          {rows.length === 0 && <p className="py-10 text-center text-sm text-ink-gray">Nothing was imported yet.</p>}
+          {rows.length === 0 && <p className="py-10 text-center text-sm text-ink-gray">{f.when || f.source ? 'Nothing was imported in that time from there.' : 'Nothing was imported yet.'}</p>}
           {came.filter((c) => c.id === look).map((c) => { const there = records(s, c.object).filter((r) => c.ids.includes(r.id)); return <div key={c.id}><ImportStats count={c.count + c.wrong} made={c.made} changed={c.changed} there={there.length} /><div className="flex flex-wrap gap-2 border-t border-line p-3">{there.slice(0, 40).map((r) => <button key={r.id} onClick={() => { if (c.object === 'contacts') { setView('contacts'); openContact(r.id); } else go(...(placeOf(c.object, r.id) as Parameters<typeof go>)); }} className="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-3 text-sm text-ink hover:border-brand"><Avatar quiet name={r.name} size="xs" />{r.name}</button>)}</div></div>; })}
         </div>
       </div>
