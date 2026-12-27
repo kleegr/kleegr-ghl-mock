@@ -75,7 +75,7 @@ export const visit = {
     for (;;) {
       const p = visitor.get().pieces.find((x) => x.state === 'waits'); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') (p.menu ?? [p.page]).forEach(small.add); const did = await through(my, p.name, p.say, (h) => p.do(h)); if (did === null) return; if (p.way === 'out') (p.menu ?? [p.page]).forEach(small.out); visitor.state(p.id, did ? 'stands' : 'failed', did);
     }
-    const d = visitor.get().demo; if (d && parts.Screens && !more) await plays(d, my); if (my !== turn) return; on = false; visitor.step('his'); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 14_000);
+    const d = visitor.get().demo; if (d && parts.Screens && !more) await plays(d, my); if (my !== turn) return; on = false; visitor.step('his'); /* he said yes or no to something while his demonstration played */ void later(); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 14_000);
   },
   /** He talks, or he presses: it stands still. */
   holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && t && !t.line.paper && performance.now() - t.times.he > 600) t.breaks(); /* he talks: then the voice stops by itself */ } },
@@ -92,7 +92,7 @@ function known(n: Notes): void {
   /* nobody hears it: then it stands there, in his words */ if (visitor.get().step === 'talks' && (!him.talks || !!talk()?.line.paper || !talk()?.line.on)) { const w = mine(n); useVisit.setState({ line: w }); /* that it might look complicated, and what's missing: the talk says it (him.ts) */ }
 }
 /** "Yes" to one more thing when his stands already: it's built at once. */
-async function more(): Promise<void> { for (let i = 0; i < 40 && visitor.get().step === 'his'; i++) { if (visitor.get().pieces.some((x) => x.state === 'waits')) { void visit.builds(); return; } await sleep(100); } }
+async function later(): Promise<void> { for (let i = 0; i < 40 && visitor.get().step === 'his'; i++) { if (visitor.get().pieces.some((x) => x.state === 'waits')) { void visit.builds(); return; } await sleep(100); } }
 
 export function runs(): () => void {
   glass(); Alone.shows = () => on && !visitor.get().held; /* it's being built, or his demonstration plays: he looks */ stays.is = () => !!whoIs(visitor.get().notes); if (parts.plays) director.add(parts.plays); director.follows = false; director.use({
@@ -105,7 +105,7 @@ export function runs(): () => void {
   const down = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell],[role=dialog],.q-demo')) visit.holds(); }; document.addEventListener('pointerdown', down, true);
   const offs = [
     useFrame.subscribe((s, o) => { if (s.signs !== o.signs) glass(); }), useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode); }), see.on((e) => { if (e.is === 'came') ends(); }), him.on((a) => { if (a.is !== 'rest' && useDirector.getState().act) ends(); }),
-    useVisitor.subscribe((s, o) => { if (s.step !== o.step) glass(); if (s.rev !== o.rev) { if (s.rev) known(s.notes); else small.gone(); } /* the voice says it by the notes: build it, go on */ if (s.step === 'builds' && o.step !== 'builds' && !on) void visit.builds(); if (o.held && !s.held) visit.goes(); if (s.step === 'his' && s.rev !== o.rev && (s.notes.yes.length > o.notes.yes.length || s.notes.no.length > o.notes.no.length)) void more(); }),
+    useVisitor.subscribe((s, o) => { if (s.step !== o.step) glass(); if (s.rev !== o.rev) { if (s.rev) known(s.notes); else small.gone(); } /* the voice says it by the notes: build it, go on */ if (s.step === 'builds' && o.step !== 'builds' && !on) void visit.builds(); if (o.held && !s.held) visit.goes(); if (s.step === 'his' && s.rev !== o.rev && (s.notes.yes.length > o.notes.yes.length || s.notes.no.length > o.notes.no.length)) void later(); }),
     // his Kleegr became his own by another way (the voice's own command): the notes say it too
     useStore.subscribe((s) => { if (s.plan.kit === kit) return; kit = s.plan.kit; const x = nowIndustry(); if (x && visitor.get().notes.trade !== x.key && !useDirector.getState().act /* the demo for nobody may be any business */) setTimeout(() => { const n = visitor.get().notes; if (n.trade !== x.key) visitor.note({ trade: x.key, does: n.does || x.label }); }, 1200) /* his own words come first (assistant/notes.ts) */; }),
     ...parts.starts.map((f) => f()),
