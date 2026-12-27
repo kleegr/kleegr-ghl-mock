@@ -41,7 +41,7 @@ export function finds(words: string): Found | undefined {
   const s = S(), k = nowIndustry()?.key ?? s.plan.kit ?? '', mine = [...new Set(bag(words))].filter((w) => !COMMON.has(w)); if (!k || !mine.length || mine.length > 6) return undefined;
   const l: { n: number; of: string[]; f: () => Omit<Found, 'n'> }[] = [], add = (n: number, f: () => Omit<Found, 'n'>, name: string) => { const x = fits(mine, name); if (x > 0) l.push({ n: x + n, of: bag(name), f }); };
   const o = OWN[k]; if (o) add(0.25, () => ({ path: '', does: { place: 'own' }, line: '', list: true }), `${o.name} ${o.rule}`);
-  for (const x of s.lists) if (x.rows.length) add(0.2, () => ({ path: `/lists/${x.id}`, line: listLine(x.many, x.rows.length), list: true }), x.many);
+  for (const x of s.lists) if (x.rows.length) add(mine.some((w) => kin(w).includes(bag(x.many)[0])) ? 0.3 : 0.2 /* "my subs" are the subs, not the bills from them */, () => ({ path: `/lists/${x.id}`, line: listLine(x.many, x.rows.length), list: true }), x.many);
   for (const p of s.pipelines) for (const st of p.stages) { const c = s.opportunities.filter((y) => y.stageId === st.id && y.pipelineId === p.id); if (c.length) add(0.12, () => ({ path: '/opportunities', line: `${cap(num(c.length))} of them ${c.length === 1 ? 'stands' : 'stand'} at "${st.name}" right now.`, ring: { id: c[0].id, text: c[0].name } }), st.name); }
   for (const x of s.workflows) add(0.1, () => ({ path: '/automations?tab=workflows', does: { rule: x.name }, line: 'This goes out by itself, so nobody has to remember.' }), x.name);
   for (const x of s.knowledge) add(0, () => ({ path: '/conversations', does: { asks: { q: x.q, a: x.a } }, line: 'asked, and Kleegr knew the answer right away.' }), x.q);
