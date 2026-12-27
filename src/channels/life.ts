@@ -14,11 +14,14 @@ import { useLive } from '@/people/live';
 import { useCall } from '@/people/call';
 import { people } from '@/people/think';
 import { calm } from '@/modules/studio/make';
+import { near } from '@/canvas/near';
 import { topic } from './art';
 
 const S = useStore.getState, done = new Set<ID>(); let jobs: ReturnType<typeof setTimeout>[] = [], last = 0;
 /** Something is on its way that he should still see: whoever writes after his post, the answer to his WhatsApp, a call that's on. The show stands still so long (director/wire.ts). */
 let until = 0; const stays = (ms: number) => { until = Math.max(until, Date.now() + ms * people.pace); };
+/** The answer that just came gets the light, not the small number that changed with it. */
+const lit = (id: ID) => { if (typeof document === 'undefined') return; let n = 0; const t = setInterval(() => { const e = document.querySelector?.(`[data-shell] [data-id="${id}"]`); if (e || ++n > 8) clearInterval(t); if (e) near.look(e, false, true); }, 90); };
 export const awaits = (): boolean => !!useCall.getState().call || Date.now() < until;
 const isOut = (p: SocialPost) => p.status === 'planned' && !p.waits && +new Date(p.at) <= Date.now() + 300;
 /** Who writes: somebody he knows, who isn't in the comments already and nobody is talking with right now. */
@@ -34,7 +37,7 @@ function goes(p: SocialPost) {
 export function startPosts(): () => void {
   S().posts.forEach((p) => isOut(p) && done.add(p.id)); let rev = S().demoRevision, visitor = S().visitor;
   const look = () => { const s = S(); if (s.onlyHeld) return; s.posts.forEach((p) => { if (!done.has(p.id) && isMade(p.id) && isOut(p)) goes(p); }); };
-  const t = setInterval(look, 5000), off = useStore.subscribe((s, was) => { if (s.demoRevision !== rev || s.visitor !== visitor) { rev = s.demoRevision; visitor = s.visitor; jobs.forEach(clearTimeout); jobs = []; done.clear(); last = until = 0; s.posts.forEach((p) => isOut(p) && done.add(p.id)); } else if (s.posts !== was.posts) look(); if (s.messages !== was.messages && s.messages.length > was.messages.length) { const m = s.messages.at(-1)!; if (m.event || m.comment_) return; if (m.direction === 'outbound') { if (!m.auto) stays(8500); } else if (Date.now() < until) stays(4500); } });
+  const t = setInterval(look, 5000), off = useStore.subscribe((s, was) => { if (s.demoRevision !== rev || s.visitor !== visitor) { rev = s.demoRevision; visitor = s.visitor; jobs.forEach(clearTimeout); jobs = []; done.clear(); last = until = 0; s.posts.forEach((p) => isOut(p) && done.add(p.id)); } else if (s.posts !== was.posts) look(); if (s.messages !== was.messages && s.messages.length > was.messages.length) { const m = s.messages.at(-1)!; if (m.event || m.comment_ || s.plan.kit !== was.plan.kit || s.messages[was.messages.length - 1] !== was.messages.at(-1) /* his whole business came in, nobody wrote */) return; if (m.direction === 'outbound') { if (!m.auto) stays(8500); } else if (Date.now() < until) { stays(4500); lit(m.id); } } });
   const calls = useCall.subscribe((s, was) => { if (was.call && !s.call) stays(5000); }); /* what was said is being written up */
   return () => { clearInterval(t); off(); calls(); jobs.forEach(clearTimeout); jobs = []; };
 }
