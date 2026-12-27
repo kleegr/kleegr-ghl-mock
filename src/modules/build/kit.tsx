@@ -1,12 +1,11 @@
 /** What can be put in: the parts with their names and what each starts with. */
-import { AlignLeft, CalendarDays, ChevronsUpDown, Clock, Code2, CreditCard, FileText, Heading, HelpCircle, Image as ImageIcon, List, MapPin, Menu, Minus, MousePointerClick, PanelBottom, Percent, Share2, Shapes, ShoppingBag, Star, Text, Type, Video } from 'lucide-react';
+import { AlignLeft, CalendarDays, ChevronsUpDown, Clock, Code2, FileText, Heading, HelpCircle, Image as ImageIcon, List, MapPin, Menu, Minus, MousePointerClick, PanelBottom, Percent, Share2, Shapes, ShoppingBag, Star, Text, Type, Video } from 'lucide-react';
 import type { Bit, BitKind, MailLook, Row } from '@/data/bits';
 import { newRow } from '@/data/bits';
 import { newId } from '@/store/base';
 import type { StoreState } from '@/store/useStore';
 import { mail as writeMail } from '../office/write';
 
-void CreditCard;
 export const NAME: Record<BitKind, [string, typeof Type]> = { text: ['Text', Text], head: ['Headline', Heading], sub: ['Sub-Headline', Type], list: ['Bullet List', List], image: ['Image', ImageIcon], button: ['Button', MousePointerClick], line: ['Divider', Minus], space: ['Spacer', ChevronsUpDown], social: ['Social Icons', Share2], video: ['Video', Video], logo: ['Logo', Shapes], timer: ['Countdown Timer', Clock], product: ['Product', ShoppingBag], code: ['Custom Code', Code2], foot: ['Footer', PanelBottom], faq: ['FAQ', HelpCircle], progress: ['Progress Bar', Percent], form: ['Form', FileText], survey: ['Survey', AlignLeft], calendar: ['Calendar', CalendarDays], map: ['Map', MapPin], reviews: ['Reviews', Star], menu: ['Navigation Menu', Menu], part: ['Section', PanelBottom] };
 export const label = (b: Bit, mail?: boolean) => (mail && (b.kind === 'head' || b.kind === 'sub') ? 'Text' : b.kind === 'text' && !mail ? 'Paragraph' : NAME[b.kind][0]);
 export const MAIL_PARTS: BitKind[] = ['text', 'image', 'button', 'logo', 'line', 'space', 'social', 'video', 'product', 'timer', 'code', 'foot'];

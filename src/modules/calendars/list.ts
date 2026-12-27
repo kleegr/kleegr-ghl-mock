@@ -3,7 +3,7 @@ import type { Appointment, Calendar, Contact, User } from '@/types';
 import { and, isThere } from '@/store/calendars';
 import { useStore } from '@/store/useStore';
 import { fullName } from '@/utils';
-import { STATUS, titled } from './time';
+import { STATUS, statusWord, titled } from './time';
 
 type Store = ReturnType<typeof useStore.getState>;
 export interface Rule { field: string; op: string; value: string[] }
@@ -20,7 +20,7 @@ const own = (a: Appointment) => a.id.includes('_new_') && !a.online;
 export interface Column { id: string; name: string; wide: number; words: (a: Appointment, k: Sees) => string; at?: (a: Appointment, k: Sees) => string }
 export const COLUMNS: Column[] = [
   { id: 'contact', name: 'Contact', wide: 226, words: (a, k) => { const c = k.contacts.get(a.contactId); return c ? fullName(c) : ''; } },
-  { id: 'status', name: 'Status', wide: 208, words: (a) => STATUS.find((x) => x.value === a.status)?.label ?? '' },
+  { id: 'status', name: 'Status', wide: 208, words: (a) => statusWord(a) },
   { id: 'time', name: 'Appointment time', wide: 288, words: (a) => a.startTime },
   { id: 'calendar', name: 'Calendar', wide: 200, words: (a, k) => k.calendars.get(a.calendarId)?.name ?? '' },
   { id: 'owner', name: 'Appointment owner', wide: 180, words: (a, k) => and(ownersOf(a, k).map((u) => u.name)) },

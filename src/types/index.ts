@@ -63,6 +63,8 @@ export interface Company {
 
 export interface Contact {
   id: ID;
+  /** A card on file that the office put there, or took off. Nothing said: he has one once he paid by card. */
+  card?: 'kept' | 'none';
   firstName: string;
   lastName: string;
   email: string;
@@ -325,6 +327,8 @@ export interface Appointment {
   startTime: string;
   endTime: string;
   status: 'unconfirmed' | 'confirmed' | 'showed' | 'no_show' | 'cancelled';
+  /** His own word for that status (Calendar Settings > Preferences). */
+  label?: ID;
   location?: string;
   notes?: string;
   /** Who takes it. */
@@ -743,6 +747,10 @@ export interface Product {
   sizes?: { id: ID; name: string; price: number; minutes?: number }[];
   /** A subscription: how often it's paid. Nothing said: every month. */
   every?: 'weekly' | 'monthly' | 'yearly';
+  /** So many free days before the first payment, a fee once at the start, and after how many payments it ends. */
+  trial?: number; setup?: number; times?: number;
+  /** What it costs him. Customers never see it. */
+  cost?: number;
   /** No tax goes on it. */
   noTax?: boolean;
 }
@@ -759,13 +767,17 @@ export interface InvoiceLineItem {
   photos?: string[];
   /** The tax of the bill isn't counted on this line. */
   noTax?: boolean;
+  /** On a paper to sign: he may choose it, and it counts only once he did (`picked`). */
+  pick?: boolean; picked?: boolean;
+  /** Only on the first bill of what repeats: the setup fee. */
+  once?: boolean;
   /** Which of its prices: small, large. */
   sizeId?: ID;
 }
 /** One price paid in parts, each on its own day: percent of it, or dollars. The last one takes what's over. */
 export interface PayPlan { by: 'percent' | 'fixed'; parts: { id: ID; name?: string; share: number; dueAt: string }[] }
 /** How a repeating bill goes on: every second week, so many times, until a day, the card by itself. */
-export interface Repeat { /** Every so many weeks, months, years. */ every?: number; /** The first one goes out then, once somebody pressed Start (`set`). */ from?: string; set?: boolean; until?: string; times?: number; /** Which one of them this is, 1 for the first. */ no?: number; /** So many days before it's due. */ ahead?: number; /** The card on file is charged by itself. */ card?: boolean; /** It came to its end, nobody cancelled it. */ over?: boolean; /** On hold until somebody presses Resume. */ pausedAt?: string }
+export interface Repeat { /** Every so many weeks, months, years. */ every?: number; /** The first one goes out then, once somebody pressed Start (`set`). */ from?: string; set?: boolean; until?: string; times?: number; /** Which one of them this is, 1 for the first. */ no?: number; /** So many days before it's due. */ ahead?: number; /** The card on file is charged by itself. */ card?: boolean; /** It came to its end, nobody cancelled it. */ over?: boolean; /** It began with so many free days, with his card left there. */ trial?: number; /** On hold until somebody presses Resume. */ pausedAt?: string }
 /** What goes on top when it isn't paid so many days after the due date. */
 export interface LateFee { amount: number; percent: boolean; days: number }
 export interface Invoice {
@@ -809,12 +821,14 @@ export interface Invoice {
   tips?: boolean;
   /** What he added. It's in the total. */
   tip?: number;
+  /** What the card cost, on top, when he passes that on (Commerce Settings > Miscellaneous Charges). */
+  cardFee?: number;
   /** Names of what goes along with it. */
   files?: string[];
   /** Bought on the page of this product, not billed by hand. */
   link?: ID;
   /** It came as an order: from where, how it gets to the customer, and when it went out. */
-  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string; /** Which of his places it's picked up at. */ place?: string };
+  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string; /** Which of his places it's picked up at. */ place?: string; /** The number the carrier gave it. */ track?: string; carrier?: string };
   /** The rate that `tax` was counted with. It's counted again when the items change. */
   taxed?: { name: string; rate: number };
   /** The coupon that was taken off. Its amount stands as a line of its own. */
@@ -862,6 +876,8 @@ export interface CommerceSettings {
   origin: { name: string; street: string; town: string; zip: string };
   repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean; /** The card didn't go through: tried again so many days later, each time. */ tries: { id: ID; days: number }[]; /** None of them worked: it's cancelled. */ giveUp: boolean; /** A bill of its own goes out for what didn't come in. */ bill: boolean };
   charges: { id: ID; name: string; amount: number; percent: boolean }[];
+  /** One percent on top for whoever pays by card, there where it's ticked. */
+  processing?: { on: boolean; name: string; percent: number; where: ('invoice' | 'link' | 'store')[] };
   link: { button: string; thanks: string; qty: boolean; code: boolean; theme: 'plain' | 'soft' | 'dark' | 'bold'; /** Colors out of this look of the business. */ brand?: ID; ground?: string; color?: string };
   /** How his bills go out, and what comes along from the price list. Empty words = the usual ones. */
   bills: { fromName: string; fromEmail: string; subject: string; invoice: string; estimate: string; /** What stands about a product comes on the line. */ about: boolean; /** Its number too. */ sku: boolean; /** Something new on a bill comes into the price list. */ keep: boolean };
@@ -926,6 +942,8 @@ export interface Paper {
   values?: { name: string; value: string }[];
   /** The bill that came out of it by itself. */
   invoiceId?: ID;
+  /** Nobody can sign it after this day. */
+  until?: string;
   /** It came out of this public one, signed by whoever opened the link. */
   open?: ID;
   /** Nobody signed it on the phone: the office marked it as completed. */
