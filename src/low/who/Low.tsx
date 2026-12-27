@@ -44,8 +44,8 @@ export function Low() {
   return (
     <Space className="w5">
       <div id="kl-him" className="w5-in" data-is={at.is} data-wide={wide || undefined} style={{ '--w5-h': px(r.ask.h), '--w5-gap': px(r.ask.gap), '--w5-font': px(r.ask.font), '--w5-top': px(r.top), '--w5-sign': px(r.sign.h), '--w5-sign-y': px(r.sign.y), '--w5-sign-x': px(r.sign.x), '--w5-sign-font': px(r.sign.font), '--w5-says': px(r.says) } as React.CSSProperties}>
-        <div className="w5-wall" aria-hidden>{wide && <i />}</div>
-        <div className="w5-him" style={wide ? { right: 0, top: r.top0, width: r.w, height: r.h } : { left: 0, top: 0, width: r.w, height: r.h }}><Counter r={r} /><Body w={r.w} h={r.h} pic={r.pic} k={r.k} phone={phone} wide={wide} /></div>
+        <div className="w5-wall" aria-hidden>{wide && <i />}<div style={wide ? { right: 0, top: r.top0, width: r.w, height: r.h } : { left: 'calc((var(--fr-full) - 1080px)/2)', top: 0, width: r.w, height: r.h }}><Counter r={r} /></div></div>
+        <div className="w5-him" style={wide ? { right: 0, top: r.top0, width: r.w, height: r.h } : { left: 0, top: 0, width: r.w, height: r.h }}><Body w={r.w} h={r.h} pic={r.pic} k={r.k} phone={phone} wide={wide} /></div>
         {(says || note) && <div className="w5-note" role="status" data-says={says ? '' : undefined}>{says && <p key={says}>{says}</p>}{note && <small key={note}>{note}</small>}</div>}
         {side ? side.map((l, i) => <div key={i} className="w5-asks" style={i ? { left: r.right.x, width: r.right.w } : { left: r.left.x, width: r.left.w, alignItems: 'flex-end' }}>{l.map(ask)}</div>) : <div className="w5-asks w5-row">{list.map(ask)}</div>}
         {mute ? <Write /> : <button type="button" className="w5-sign w5-talk" data-tour="who.talk" data-up={up || undefined} data-soon={soon || undefined} aria-pressed={up} onClick={begin}>{at.is === 'talks' ? <i className="w5-bars" aria-hidden><b /><b /><b /></i> : <Mic aria-hidden />}<span>{up ? 'I\u2019m listening' : soon ? 'One second' : 'Talk to me'}</span></button>}

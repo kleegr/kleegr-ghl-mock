@@ -28,6 +28,6 @@ export function roomOf(o: { H: number; last: number; full: number; phone: boolea
   if (wide) { const s = 0.42, h = H + 545, w = 540; return { w, h, pic: { x: w / 2 - PIC.MID * s, y: 545 + 14 - PIC.BACK * s, k: s }, k, phone, wide, top0: -545, left: { x: 24, w: 0 }, right: { x: 0, w: 0 }, top: 38, ask: { h: 74, gap: 16, font: 28 }, sign: { x: 24, y: 38, h: 74, font: 28 }, says: 0 }; }
   // as big as he fits: from the top of his head to a good piece of the counter's front
   const head = phone ? 300 : 34, s = Math.min((H - head - (phone ? 70 : 96)) / (PIC.FRONT - PIC.HEAD), phone ? 0.94 : 0.8), x = 540 - PIC.MID * s, y = head - PIC.HEAD * s, side = Math.min(60, Math.max(0, (full - 1080) / 2 - 10));
-  const ask = phone ? { h: 104, gap: 22, font: 44 } : { h: 92, gap: 18, font: 33 }, from = 34 - side, l = x + 284 * s - 16, r = x + 890 * s + 16, sign = phone ? { h: 128, font: 54 } : { h: 100, font: 42 };
-  return { w: 1080, h: H, pic: { x, y, k: s }, k, phone, wide, top0: 0, left: { x: from, w: l - from }, right: { x: r, w: 1080 - from - r }, top: 40, ask, sign: { ...sign, x: 540, y: Math.min(y + (PIC.BACK + 34) * s, last + 30) - sign.h }, says: 34 };
+  const ask = phone ? { h: 104, gap: 22, font: 44 } : { h: 86, gap: 14, font: 33 }, from = 34 - side, l = x + 284 * s - 16, r = x + 890 * s + 16, sign = phone ? { h: 128, font: 54 } : { h: 100, font: 42 };
+  return { w: 1080, h: H, pic: { x, y, k: s }, k, phone, wide, top0: 0, left: { x: from, w: l - from }, right: { x: r, w: 1080 - from - r }, top: phone ? 40 : 30, ask, sign: { ...sign, x: 540, y: Math.min(y + (PIC.BACK + 34) * s, last + 30) - sign.h }, says: 34 };
 }
