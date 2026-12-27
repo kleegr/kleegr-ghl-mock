@@ -253,7 +253,7 @@ export function turn(id: ID, n: Notes, words: string, before: string[]): Turn {
   const next = (): string => { const g = go(id, n); did.push(...g.did); return g.line; };
   // the address, whenever he says it: never lost, and never asked twice
   const there = streetOf(w), number = n.road ? numberOf(w) : undefined;
-  if (number || (there && (!n.got.street || (n.road && there.whole)))) {
+  if (number || (there && n.want !== 'door' /* "Linden Court, 3B" is the building, and no street */ && (!n.got.street || (n.road && there.whole)))) {
     const full = number ? `${number} ${n.road}` : there!.whole ? `${there!.street}${there!.town ? `, ${there!.town}` : ''}` : '', k = n.want, only = !!number || w.replace(/[^a-z0-9 ]/gi, '').split(/\s+/).length <= there!.street.split(' ').length + (there!.town?.split(' ').length ?? 0) + 3;
     if (full) { n.want = 'street'; did.push(...learn(id, n, full)); n.road = undefined; } else if (d.goes) n.road = there!.street; else n.got.street = there!.street; if (k === 'area') n.got.area = w; n.want = k === 'street' || k === 'area' ? undefined : k;
     if (topic && !n.answered && !rest && (k === 'street' || k === 'area' || only)) return out(`${k === 'street' || k === 'area' || !full ? '' : 'Got it. '}${n.offers.length ? `${cap(offer(n.offers))}?` : next()}`); if (n.answered && only && !rest) return out('Got it. Anything else?');
