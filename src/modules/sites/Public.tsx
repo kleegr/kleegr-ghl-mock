@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, Minus, Plus, Search, ShoppingCart } from 'lucide-react';
 import { create } from 'zustand';
 import type { FormDef, ID, Product } from '@/types';
-import type { BlogPost, Course, Offer } from '@/data/office';
+import type { BlogPost, Course, Offer, OfficeEvent } from '@/data/office';
 import { useStore } from '@/store/useStore';
 import { newId, nowIso } from '@/store/base';
 import { perVisitor } from '@/utils/perVisitor';
@@ -18,6 +18,7 @@ import { Rows } from '../build/show';
 import { isReal } from '../build/Shot';
 import { Beside, GroupBar, inGroup, Stars, Words } from '../payments/more/shop';
 import { FileLook } from '../media/Media';
+import { EventPage } from '../memberships/more/EventPage';
 import { Join } from '../memberships/more/Join';
 import { Learn } from '../memberships/more/Learn';
 import { SignIn } from '../memberships/more/PortalView';
@@ -27,14 +28,14 @@ import { PhotoArt } from './PhotoArt';
 export const cover = (b: BlogPost, color: string, height: number) => (isReal(b.cover) ? <img src={b.cover} alt="" className="w-full object-cover" style={{ height }} /> : <PhotoArt words={b.cover ?? b.title} color={color} height={height} />);
 export function ProductArt({ p, height, color }: { p: Product; height: number; color: string }) { const f = useStore((s) => (p.photo ? s.files.find((x) => x.id === p.photo) : undefined)); return f ? <span className="block w-full overflow-hidden" style={{ height }}><FileLook f={f} height={height} /></span> : <PhotoArt words={p.name} color={color} height={height} />; }
 /** The name on top, the address, and what's what of the pages here. */
-export function publicOf(slug: string, s: { blog: BlogPost[]; forms: FormDef[]; surveys: FormDef[]; quizzes: FormDef[]; products: Product[]; courses: Course[]; offers: Offer[] }): { name: string; path: string; edit: string } | undefined {
+export function publicOf(slug: string, s: { blog: BlogPost[]; forms: FormDef[]; surveys: FormDef[]; quizzes: FormDef[]; products: Product[]; courses: Course[]; offers: Offer[]; events: OfficeEvent[] }): { name: string; path: string; edit: string } | undefined {
   if (slug === 'review') return { name: 'Write a review', path: '/review', edit: '/reputation?tab=requests' }; if (slug === 'blog') return { name: 'Blog', path: '/blog', edit: '/sites?tab=blogs&part=articles' }; if (slug === 'shop') return { name: 'Store', path: '/shop', edit: '/sites?tab=stores&part=shop' };
   if (slug === 'portal' || slug.startsWith('portal-')) return { name: 'Client Portal', path: '/portal', edit: '/memberships?tab=portal' };
-  const [, kind, id] = /^(form|blog|shop|join|learn)-(.+)$/.exec(slug) ?? []; if (kind === 'join') { const o = s.offers.find((x) => x.id === id); return o && { name: o.name, path: `/join/${o.id.slice(-4)}`, edit: '/memberships?tab=courses&part=offers' }; } if (kind === 'learn') { const c = s.courses.find((x) => x.id === id); return c && { name: c.name, path: '/portal/courses', edit: '/memberships?tab=courses' }; } if (kind === 'blog') { const b = s.blog.find((x) => x.id === id); return b && { name: b.title, path: `/blog/${b.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, edit: '/sites?tab=blogs&part=articles' }; }
+  const [, kind, id] = /^(form|blog|shop|join|learn|event)-(.+)$/.exec(slug) ?? []; if (kind === 'event') { const e = s.events.find((x) => x.id === id); return e && { name: e.name, path: `/${e.place === 'Online' ? 'live' : 'events'}/${e.id.replace(/\W/g, '').slice(-4)}`, edit: e.place === 'Online' ? '/sites?tab=webinars' : '/memberships?tab=events' }; } if (kind === 'join') { const o = s.offers.find((x) => x.id === id); return o && { name: o.name, path: `/join/${o.id.slice(-4)}`, edit: '/memberships?tab=courses&part=offers' }; } if (kind === 'learn') { const c = s.courses.find((x) => x.id === id); return c && { name: c.name, path: '/portal/courses', edit: '/memberships?tab=courses' }; } if (kind === 'blog') { const b = s.blog.find((x) => x.id === id); return b && { name: b.title, path: `/blog/${b.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`, edit: '/sites?tab=blogs&part=articles' }; }
   if (kind === 'form') { const k = (['forms', 'surveys', 'quizzes'] as const).find((x) => s[x].some((f) => f.id === id)), f = k && s[k].find((x) => x.id === id); return f && { name: f.name, path: `/${k === 'forms' ? 'form' : k === 'surveys' ? 'survey' : 'quiz'}/${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, edit: `/sites?tab=${k}` }; } if (kind === 'shop') { const p = s.products.find((x) => x.id === id); return p && { name: p.name, path: `/shop/${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, edit: '/sites?tab=stores&part=shop' }; } return undefined;
 }
 export function Public({ slug, small, to, came }: { slug: string; small: boolean; /** To another page of the website. */ to: (path: string) => void; came: (id: ID) => void }) {
-  if (slug.startsWith('portal')) return <SignIn small={small} to={(slug.slice(7) || undefined) as 'courses' | undefined} />; if (slug.startsWith('join-')) return <Join id={slug.slice(5)} small={small} to={to} came={came} />; if (slug.startsWith('learn-')) return <Learn id={slug.slice(6)} small={small} />;
+  if (slug.startsWith('portal')) return <SignIn small={small} to={(slug.slice(7) || undefined) as 'courses' | undefined} />; if (slug.startsWith('join-')) return <Join id={slug.slice(5)} small={small} to={to} came={came} />; if (slug.startsWith('learn-')) return <Learn id={slug.slice(6)} small={small} />; if (slug.startsWith('event-')) return <EventPage id={slug.slice(6)} small={small} count came={came} />;
   if (slug === 'review') return <ReviewPage came={came} />; if (slug.startsWith('form-')) return <FormPage id={slug.slice(5)} small={small} came={came} to={to} />; if (slug.startsWith('blog')) return <BlogPage id={slug.slice(5) || null} small={small} to={to} />; return <ShopPage id={slug.slice(5) || null} small={small} to={to} came={came} />;
 }
 

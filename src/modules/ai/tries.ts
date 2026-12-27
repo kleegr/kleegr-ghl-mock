@@ -4,6 +4,7 @@ import { useStore } from '@/store/useStore';
 import { nowIso, spoken } from '@/store/base';
 import type { ChatAgent, ID } from '@/types';
 import { actLine } from './more/mind';
+import './more/talk';
 
 const put = (id: ID, t: NonNullable<ChatAgent['tries']>[number]) => { const s = useStore.getState(), a = s.chatAgents.find((x) => x.id === id); if (a) s.updateChatAgent(id, { tries: [...(a.tries ?? []), t] }); };
 export const tryWords = (id: ID, text: string) => put(id, { at: nowIso(), who: 'you', text });

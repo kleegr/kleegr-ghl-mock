@@ -3,10 +3,12 @@
  * stands in the account (questions and answers, services, hours, free times) and says so when it doesn't.
  */
 import type { Account, Knowledge, Product } from '@/types';
+import { aside, everyday, shelf, type Ours } from './everyday';
+import { openLine } from './hours';
 import { restIn } from '@/people/rest';
 import { either, timesIn } from '@/people/times';
 
-export interface Known { account: Account; knowledge: Knowledge[]; products: Product[]; /** The next free times, spoken. */ free: string[]; rules: string[]; /** When this customer is already in. */ his?: string; /** Only the answer, nothing around it. */ short?: boolean }
+export interface Known { account: Account; knowledge: Knowledge[]; products: Product[]; /** The next free times, spoken. */ free: string[]; rules: string[]; /** When this customer is already in. */ his?: string; /** Only the answer, nothing around it. */ short?: boolean; team?: string[]; areas?: Ours['areas']; towns?: string[]; langs?: string[] }
 export interface Reply { text: string; /** It offers a time. */ offers?: boolean; /** The customer took one: which. */ takes?: number; /** That hour. */ at?: number; /** He named an hour of his own. */ own?: boolean; /** It didn't know. */ gap?: string; /** A person has to take over. */ hand?: boolean; /** The rule it kept to when it said no. */ kept?: string; /** What it does by itself with these words (modules/ai/more/mind.ts). */ acts?: { id: string; kind: string; what: string; value?: string }[]; /** The call goes to somebody, by which line of the list. */ pass?: string }
 
 const STOP = new Set('a an the is are do does you your i my we our it to for of on in at and or how much can could what when where with be have has there me please hi hello thanks thank that this want need would like get'.split(' '));
@@ -29,7 +31,7 @@ export function fits(rules: string[], t: number): boolean {
   });
 }
 /** "Ask for the address first" */
-const asks = (rules: string[]) => { for (const r of rules) { const m = r.match(/\bask (?:them |him |her |everybody |people )?(?:for |what |where )?(?:the |their |his |her |a |is )*([a-z ]+?)(?: first| before| right away|,|$)/i); if (m && /\bfirst|before|always|right away/i.test(r) && !/^if|when/i.test(r)) return m[1].trim().toLowerCase(); } return ''; };
+export const asks = (rules: string[]) => { for (const r of rules) { const m = r.match(/\bask (?:them |him |her |everybody |people )?(?:for |what |where )?(?:the |their |his |her |a |is )*([a-z ]+?)(?: first| before| right away|,|$)/i); if (m && /\bfirst|before|always|right away/i.test(r) && !/^if|when/i.test(r)) return m[1].trim().toLowerCase(); } return ''; };
 /** "If somebody asks for me, tell them I'm on a job" */
 function told(rules: string[], w: string, owner: string): string | undefined {
   for (const r of rules) {
@@ -44,8 +46,9 @@ export function reply(words: string, k: Known, before: string[] = []): Reply {
   const first = asks(k.rules), said = before[before.length - 1] ?? '', question = first ? `What's the ${first}?` : '';
   const ai = robot(words, k, before); if (ai) return ai;
   if (first && !/^(hi|hello|hey|thanks|thank you|bye|good (morning|afternoon))\b[^?]*$/i.test(words.trim()) && !/(speak|talk).*(person|human|somebody)|angry|lawyer/i.test(words)) {
+    if (said.endsWith(question) && said !== `Sure. ${question}` && !/^I'm passing/.test(said)) return { text: `Thank you, I have it.${k.free.length > 1 ? ` When is it good for you, ${either(k.free)}?` : ' What can we do for you?'}`, offers: k.free.length > 1 };
     if (said.endsWith(question)) { const r = answer(before[before.length - 2] ?? words, k, before.slice(0, -2)); return { ...r, text: `Thank you. ${r.text.replace(/^Sure\. /, '')}` }; }
-    if (!before.some((b) => b.endsWith(question))) return { text: `Sure. ${question}` };
+    /* a plain question gets its answer first, and an emergency never waits for the address */ if (!before.some((b) => b.endsWith(question))) { const r = answer(words, k, before), plain = !r.offers && !r.gap && r.takes === undefined && !/\?$/.test(r.text); if (/isn't at the phone/.test(r.text) || (first === 'address' && r.text.startsWith(k.account.street))) return r; return plain && (r.hand ? /passing this on right now/.test(r.text) : /\?/.test(words)) ? { ...r, text: `${r.text} ${question}` } : { text: `Sure. ${question}` }; }
   }
   return answer(words, k, before);
 }
@@ -77,9 +80,9 @@ function robot(w: string, k: Known, before: string[]): Reply | undefined {
   const yes = /stupid|dumb|damn|hate|useless|garbage|annoying/i.test(w) ? 'Fair enough. Yes, I\'m the office\'s AI, and I\'m quick.' : before.some((x) => /yes, i'?m the office'?s ai/i.test(x)) ? 'Still the office\'s AI.' : 'Yes, I\'m the office\'s AI.';
   return offer ? { text: `${yes} ${k.free[0][0].toUpperCase()}${either(k.free).slice(1)}?`, offers: true } : { text: `${yes} What can I do for you?` };
 }
-const isPrice = (w: string) => /how much|price|cost|\bcharg(e|es|ed|ing)\b|\$|expensive/i.test(w);
+export const isPrice = (w: string) => /how much|price|cost|\bcharg(e|es|ed|ing)\b|\$|expensive/i.test(w);
 /** The services he can mean, best one first. More than one when the words fit several alike: "a boiler". */
-function meant(w: string, products: Product[]): Product[] {
+export function meant(w: string, products: Product[]): Product[] {
   const q = bits(w); if (!q.length) return [];
   const l = products.map((p) => { const name = bits(p.name), hit = name.filter((b) => q.includes(b)).length, all = hit / Math.max(1, name.length), mine = q.filter((b) => name.includes(b)).length / q.length; return { p, all, n: all === 1 ? 1 + name.length / 10 : hit && (mine === 1 || (all >= 0.5 && mine > 0.5)) ? all : 0 }; }).filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
   return l.filter((x) => x.n === l[0].n).map((x) => x.p);
@@ -104,21 +107,24 @@ function plainly(words: string, k: Known, before: string[] = []): Reply {
   if (!people && !/^(hi|hey|hello)?[,!. ]*(did|has|have) (any|some)(body|one)\b/.test(w) && /\b(when|how soon|how fast|what time)\b.{0,6}\b(can|could|will|would|do|are|is)\b.{0,12}\b(you|somebody|someone|anybody|anyone|he|they|i)\b.{0,20}\b(come|coming|here|send|get to|get here|see|look)|\b(come|send|be here|somebody|someone)\b.{0,30}\b(today|tomorrow|now|this week)\b.*\?/.test(w) && k.free.length > 1) return { text: `${/not work|isn'?t work|broke|leak|no heat|no hot|stopped|stuck/.test(w) ? 'I\'m sorry to hear that. ' : ''}The first I have is ${either(k.free)}. Which is better?`, offers: true };
   const fit = meant(w, k.products), service = fit[0], sure = !service || cover(w, service.name) >= 0.4, price = isPrice(w) || (!!service && /\babout\b/.test(w)), cost = (p: Product) => (p.price ? usd(p.price) : 'free'), offer = k.free.length > 1;
   if (offered && offer && declines(words)) return { text: `No problem. ${k.free[0][0].toUpperCase()}${either(k.free).slice(1)}?`, offers: true };
-  if (offered && (/^(the )?(first|earlier|yes|ok|sure|good|perfect|great)|works|\b(first|earlier)\b/i.test(w) || /(second|later|last)/i.test(w) || /\d/.test(w))) { const i = /(second|later|last)/i.test(w) ? 1 : k.free.findIndex((f) => (w.match(/\d+/g) ?? []).some((n) => new RegExp(`\\b${n}(:|\\b)`).test(f))); const own = timesIn(words)[0]; if (i < 0 && own && /\d/.test(own)) return { text: `${own[0].toUpperCase()}${own.slice(1)}, you're in. See you then!`, own: true }; const at = i < 0 ? 0 : i; if (k.free[at]) return { text: `You're in for ${k.free[at]}. You'll get a text in a minute. Anything else?`, takes: at }; }
+  if (offered && (/^(the )?(first|earlier|yes|ok|sure|good|perfect|great)|works|\b(first|earlier)\b/i.test(w) || /(second|later|last)/i.test(w) || /\d/.test(w))) { const day = w.match(/\b(today|tomorrow|(sun|mon|tues|wednes|thurs|fri)day)\b/)?.[1], i = /(second|later|last)/i.test(w) ? 1 : k.free.findIndex((f) => (!day || f.toLowerCase().includes(day)) && (w.match(/\d+/g) ?? []).some((n) => new RegExp(`\\b${n}(:|\\b)`).test(f))); const own = timesIn(words)[0], digit = i < 0 && !(own && /\d/.test(own)) && !/^(the )?(first|earlier|yes|ok|sure|good|perfect|great)|works|\b(first|earlier|second|later|last)\b/i.test(w); /* "12 Maple Lane" is no hour */ if (digit) return plainly(words, k, []); if (i < 0 && own && /\d/.test(own)) return { text: `${own[0].toUpperCase()}${own.slice(1)}, you're in. See you then!`, own: true }; const at = i < 0 ? 0 : i; if (k.free[at]) return { text: `You're in for ${k.free[at]}. You'll get a text in a minute. Anything else?`, takes: at }; }
   // a question about the price isn't answered with how long it takes, and the other way round
   const long = /how long/i.test(w), kind = (q: string) => (isPrice(q) ? 'price' : /how long/i.test(q) ? 'long' : /when|what time/i.test(q) ? 'when' : ''), mine = price ? 'price' : long ? 'long' : '';
-  const best = k.knowledge.filter((x) => (mine ? !kind(x.q) || kind(x.q) === mine : kind(x.q) !== 'price' && kind(x.q) !== 'long')).map((x) => ({ x, n: Math.min(like(x.q, w), like(w, x.q)) || Math.max(like(x.q, w), like(w, x.q)) * 0.6 })).sort((a, b) => b.n - a.n)[0];
+  const best = k.knowledge.filter((x) => !(/\bhow (can|do|does|should) (i|we|one) pay\b/.test(w) && /parts|plan|month|install/i.test(x.q))).filter((x) => (mine ? !kind(x.q) || kind(x.q) === mine : kind(x.q) !== 'price' && kind(x.q) !== 'long')).map((x) => ({ x, n: Math.min(like(x.q, w), like(w, x.q)) || Math.max(like(x.q, w), like(w, x.q)) * 0.6 })).sort((a, b) => b.n - a.n)[0];
   // what he told it himself, word for word: that isn't a price, so his rule doesn't stand in its way
   if (price && noPrice && best && best.n >= 0.9 && !/\$|\d/.test(best.x.a)) return { text: best.x.a };
   if (price && noPrice) return { text: `That's for the office to say, and you'll hear it today. ${offer ? `When can we see you, ${either(k.free)}?` : 'What\'s the best number to reach you?'}`, offers: offer };
   if (best && best.n >= 0.66) return { text: best.x.a };
   if (price && fit.length > 1) return { text: `${fit.slice(0, 3).map((p, i) => `${i ? p.name.toLowerCase() : p.name} is ${cost(p)}`).join(', ')}. Which one do you need?` };
+  const all = fit.length ? undefined : everyday(words, { ...k, noPrice }, before[before.length - 1]); if (all) return all;
   if (price && service && !sure) return { text: 'Let me ask the office. You hear back from us today.', gap: words.trim() };
+  if (price && service && shelf(service, k.account.trade)) return { text: aside(service, cost(service)) };
   if (price && service) return { text: `${service.name} is ${cost(service)}. ${offer ? `Should I put you in, ${either(k.free)}?` : 'Should I put you in?'}`, offers: offer };
   if (long && service?.minutes) return { text: `${service.name} takes about ${service.minutes < 60 ? `${service.minutes} minutes` : service.minutes === 60 ? 'an hour' : `${Math.round(service.minutes / 30) / 2} hours`}.` };
   if (best && best.n >= 0.6) return { text: best.x.a };
-  if (/\b(when|what|how late|how early|until|till|are you|do you|you|office)\b.{0,30}\b(open|closed?|hours)\b|\b(your|office|opening) hours\b|^(open|hours)\b|\bopen (on |this )?(today|tomorrow|now|late|sundays?|fridays?)\b|(sunday|friday).*\bopen\b/i.test(w) && !/appoint|book|see (you|me)|(come|came) out|for me\b/i.test(w)) return { text: 'We\'re open Sunday to Thursday from 9 to 6, and Friday until 1.' };
+  if (/\b(when|what|how late|how early|until|till|are you|do you|you|office)\b.{0,30}\b(open|closed?|hours)\b|\b(your|office|opening) hours\b|^(open|hours)\b|\bopen (on |this )?(today|tomorrow|now|late|sundays?|fridays?)\b|(sunday|friday).*\bopen\b/i.test(w) && !/appoint|book|see (you|me)|(come|came) out|for me\b/i.test(w)) return { text: `We're open ${openLine(k.account.hours)}.` };
   if (/where (are|is) (you|your|the (office|shop|store|place))|where (do|can|should) (i|we) (come|go|find|bring)|(your|the office'?s?|what'?s the) address|\blocated\b/i.test(w)) return { text: `${k.account.street}, ${k.account.town}.` };
+  if (service && shelf(service, k.account.trade) && !noPrice && /^(do you|is there|are there|have you|you (do|have)|does)/i.test(w)) return { text: `Yes. ${aside(service, cost(service))}` };
   if (service && /^(do you|is there|are there|have you|you (do|have)|can you do|does)/i.test(w)) return { text: `Yes. ${noPrice ? '' : `${service.name} is ${cost(service)}. `}${offer ? `Should I put you in, ${either(k.free)}?` : 'Should I put you in?'}`, offers: offer };
   if (/\breceipt\b/.test(w) && !/wrong|mistake|didn'?t (get|come|receive)|never|not right/.test(w)) return { text: 'Of course, it\'s in your email. If you don\'t see it, write here and we send it again.' };
   if (/\bcan (he|she|you|they|luis|somebody)\b.{0,30}\b(too|also|as well)\b|\bcan (he|she|you|they) also\b/i.test(w) && !people && !/\b(send|text|e-?mail|tell|call|write)\b/.test(w)) return { text: 'Of course, that gets done on the same visit.' };
@@ -130,7 +136,8 @@ function plainly(words: string, k: Known, before: string[] = []): Reply {
   const visit = /appoint|\bbook\b|available|\bopenings?\b|\b(can|could|would|please|need|want)\b.{0,40}\b(come|visit|somebody|someone|see (me|us|it)|stop by|fit me|look at)\b|what (day|time)s?\b|\b(any|do you have|is there|have you got|got) (a |an |any |some)?(\w+ )?(time|times|slot|opening|appointment|morning|afternoon)\b|^(is )?(today|tomorrow|(sun|mon|tues|wednes|thurs|fri)day)\b.*(good|ok|possible|work|free)|how (soon|fast)|\bwhen (could|can|would|will) (it|that|this) be\b(?! (ready|done|finished|fixed|here|picked|delivered))|\b(do you have|have you got|you have|is there) (something|anything)\b.{0,24}\b(week|today|tomorrow|day|soon|sooner|earlier|open)\b/i.test(w);
   const needs = /\b(need|want|looking for|would like|'?d like|interested|have to get|schedule|set (it|me) up|put me (in|down)|sign me up|fix|install|replace|broke|leak|clogged|stuck|not working|doesn'?t work|stopped)\b/i.test(w);
   if ((service && (needs || visit)) || visit || (needs && !people && /\b(come|help|today|tomorrow|this week|asap|soon)\b/i.test(w))) return offer ? { text: `Sure. ${k.free[0][0].toUpperCase()}${either(k.free).slice(1)}, which is better?`, offers: true } : { text: visit ? 'Sure. What day is good for you?' : 'Got it, we\'re on it. You hear from us today.' };
-  if (/^(thanks|thank you|bye|no|nope|that'?s (it|all))/i.test(w) && !/\?/.test(w)) return { text: 'Have a good day!' };
+  if (/^((ok(ay)?|great|perfect|good|alright|all right|wonderful)[,.! ]*)?(thanks|thank you|bye)|^(no|nope|that'?s (it|all))/i.test(w) && !/\?/.test(w)) return { text: 'Have a good day!' };
   if (/^(hi|hello|hey|good (morning|afternoon))\b/i.test(w) && w.length < 25) { const own = k.rules.map((r) => r.match(/\bsays? ["“]?(.+?)["”]?,? (?:not|instead of) (?:hello|hi)\b/i)?.[1]).find(Boolean); return { text: own ? `${own}! What can we do for you?` : 'Hi! What can we do for you?' }; }
+  const more = fit.length ? everyday(words, { ...k, noPrice }, before[before.length - 1]) : undefined; if (more) return more;
   return { text: 'Let me ask the office. You hear back from us today.', gap: words.trim() };
 }

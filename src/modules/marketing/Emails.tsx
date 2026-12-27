@@ -7,7 +7,7 @@ import { isMade, newId } from '@/store/base';
 import { roll } from '@/data/rand';
 import { at as atMin, overRest, workday } from '@/data/hours';
 import { Avatar, Button } from '@/components/ui/primitives';
-import { cx, fullName } from '@/utils';
+import { cx } from '@/utils';
 import { useGo } from '@/components/shell/useGo';
 import { AREA, Box, day, dayTime, Dots, Drawer, Field, Find, INPUT, Pill, say, stamp, Table } from '../office/kit';
 import { counted, gotOf, share } from '@/store/mailing';

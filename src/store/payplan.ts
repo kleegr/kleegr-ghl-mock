@@ -1,5 +1,5 @@
 /** One bill paid in parts, each on its own day: a deposit, the rest later. Also how a repeating bill goes on: every second week, so many times, until a day, the card by itself. money.ts does it, the pages and the customer's phone read it here. */
-import type { Contact, Estimate, ID, Invoice, InvoiceLineItem, PayPlan } from '@/types';
+import type { Contact, Estimate, ID, Invoice, InvoiceLineItem, PayPlan, Product } from '@/types';
 import { DAY } from '@/data/hours';
 import { cameIn, cut, dueOf } from './money';
 
@@ -17,7 +17,7 @@ export function planTrouble(total: number, p: PayPlan): string {
 }
 /** Every part with what came in on it, the first one first. A late fee stands on the last one, a tip on none. */
 export function partsOf(v: Invoice | Estimate, now = Date.now()): Part[] {
-  const p = v.plan; if (!p) return []; const bill = 'dueAt' in v ? v : undefined, fee = bill?.lateFee ?? 0, sums = amountsOf(cents(v.total - fee - (bill?.tip ?? 0)), p); let has = bill ? cents(cameIn(bill) - (bill.tip ?? 0)) : 0; const whole = bill?.status === 'paid';
+  const p = v.plan; if (!p) return []; const bill = 'dueAt' in v ? v : undefined, fee = bill?.lateFee ?? 0, top = (bill?.tip ?? 0) + (bill?.cardFee ?? 0), sums = amountsOf(cents(v.total - fee - top), p); let has = bill ? cents(cameIn(bill) - top) : 0; const whole = bill?.status === 'paid';
   let next = true; return p.parts.map((x, i): Part => { const amount = cents(sums[i] + (i === p.parts.length - 1 ? fee : 0)), paid = whole ? amount : Math.max(0, Math.min(amount, has)), open = cents(amount - paid); has = cents(has - paid); const first = next && open > 0; if (first) next = false; return { id: x.id, name: x.name?.trim() || (i ? `Payment ${i + 1}` : 'Deposit'), amount, paid, open, dueAt: x.dueAt, state: open <= 0 ? 'paid' : +new Date(x.dueAt) < now ? 'late' : first ? (paid > 0 ? 'partly' : 'due') : 'later' }; });
 }
 export const nextPart = (v: Invoice): Part | undefined => partsOf(v).find((x) => x.open > 0);
@@ -43,7 +43,14 @@ export const isLast = (v: Invoice, next: number): boolean => { const r = v.repea
 /** The state of a repeating bill, for its list. */
 export const repeatState = (v: Invoice): 'draft' | 'scheduled' | 'on' | 'paused' | 'over' | 'off' => (v.voidAt || (v.stoppedAt && !v.repeat?.over) ? 'off' : v.repeat?.over ? 'over' : v.repeat?.pausedAt ? 'paused' : v.status === 'draft' ? (v.repeat?.from && v.repeat.set ? 'scheduled' : 'draft') : 'on');
 
+/* ── how a subscription begins ── */
+/** "14 days free, then $40 every month", "$25 setup fee", "12 payments" */
+export const startWords = (p: Pick<Product, 'type' | 'trial' | 'setup' | 'times'>): string[] => (p.type !== 'recurring' ? [] : [p.trial ? `${p.trial} days free` : '', p.setup ? `${p.setup.toLocaleString('en-US', { style: 'currency', currency: 'USD' }).replace(/\.00$/, '')} setup fee` : '', p.times ? `${p.times} payment${p.times === 1 ? '' : 's'}` : ''].filter(Boolean));
+export const SETUP = 'Setup fee';
+/** What he pays on the day he buys it: with free days only the setup fee. */
+export const itemsNow = <T extends object>(p: Pick<Product, 'type' | 'trial' | 'setup'>, line: T): (T | { productId: ID; name: string; qty: number; unitPrice: number; once: true })[] => (p.type !== 'recurring' ? [line] : [...(p.trial ? [] : [line]), ...(p.setup ? [{ productId: '', name: SETUP, qty: 1, unitPrice: p.setup, once: true as const }] : [])]);
+
 /* ── the card on file ── */
-/** Whoever paid by card once has it on file. The number itself stays with the processor. */
-export const cardOnFile = (invoices: Invoice[], contactId?: ID): { last: string; until: string } | undefined => (contactId && invoices.some((v) => v.contactId === contactId && (v.paidBy === 'card' || v.payments?.some((p) => p.how === 'card'))) ? { last: '4242', until: '08/29' } : undefined);
+/** Whoever paid by card once has it on file, unless the office took it off. The office can also put one on file. The number itself stays with the processor. */
+export const cardOnFile = ({ invoices, contacts }: { invoices: Invoice[]; contacts: Contact[] }, contactId?: ID): { last: string; until: string } | undefined => (!contactId ? undefined : contacts.find((c) => c.id === contactId)?.card === 'kept' ? { last: '4242', until: '08/29' } : contacts.find((c) => c.id === contactId)?.card === 'none' ? undefined : invoices.some((v) => v.contactId === contactId && (v.paidBy === 'card' || !!(v.repeat?.trial && v.link) || v.payments?.some((p) => p.how === 'card'))) ? { last: '4242', until: '08/29' } : undefined);
 export const firstOf = (c?: Pick<Contact, 'firstName' | 'lastName'>) => c?.firstName || c?.lastName || 'there';

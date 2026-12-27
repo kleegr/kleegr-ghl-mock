@@ -26,7 +26,7 @@ export function DeedCard({ deed, state, did, go, busy, onYes, onNo }: { deed: De
         {(deed.kind === 'book') && <p className="mt-1 text-sm text-ink-muted">{deed.name}</p>}
         {deed.phone && <p className="mt-1 text-sm text-ink-muted">{deed.phone}</p>}
         {TELLS.includes(deed.kind) ? <label className="mt-2 block"><span className="sr-only">The words</span><textarea value={words} onChange={(e) => setWords(e.target.value)} rows={Math.min(5, Math.max(2, Math.ceil(words.length / 52)))} data-tour="ask.words" className="field h-auto py-2 leading-5" /></label> : deed.words && <p className="mt-1 text-sm text-ink-muted">{deed.words}</p>}
-        {deed.to.length > 1 && <p className="mt-2 text-13 leading-5 text-ink-gray">{deed.to.map((id) => nameOf(s, id)).join(', ')}. Each one gets the text with the own name{/\{amount\}/.test(words) ? ' and amount' : ''}.</p>}
+        {deed.to.length > 1 && <p className="mt-2 text-13 leading-5 text-ink-gray">{deed.to.map((id) => nameOf(s, id)).join(', ')}. Each one gets the text with the own name{/\{(amount|estimate)\}/.test(words) ? ' and amount' : /\{when\}/.test(words) ? ' and hour' : ''}.</p>}
       </div>
       <div className="flex justify-end gap-2 border-t border-line px-3.5 py-2.5"><Button size="sm" variant="secondary" disabled={!!busy} onClick={onNo} data-tour="ask.no">No, leave it</Button><Button size="sm" disabled={!!busy || (TELLS.includes(deed.kind) && !words.trim())} onClick={() => onYes(TELLS.includes(deed.kind) ? words : undefined)} data-tour="ask.yes" aria-label={`${YES[deed.kind]}${first ? `, ${first}` : ''}`}>{busy ?? YES[deed.kind]}</Button></div>
     </div>

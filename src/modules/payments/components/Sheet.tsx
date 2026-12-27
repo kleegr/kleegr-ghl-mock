@@ -13,7 +13,7 @@ import { Pic } from './Extras';
 export interface SheetData {
   kind: 'invoice' | 'estimate'; number: string; name: string; contact?: Contact; items: InvoiceLineItem[];
   subtotal: number; tax: number; /** What the tax is called and how much. */ taxed?: Invoice['taxed']; total: number; issued: string | number; until: string | number; note?: string; came?: number; stamp?: 'Paid' | 'Accepted' | 'Declined' | 'Void'; /** when it was paid or answered */ stampAt?: string; part?: string;
-  /** His own fields: name and what stands there. */ fields?: [string, string][]; late?: LateFee; lateFee?: number; tip?: number; files?: string[]; /** Paid in parts: each one with its day. */ plan?: Part[]; /** With the button to pay, as the customer gets it. */ pay?: boolean;
+  /** His own fields: name and what stands there. */ fields?: [string, string][]; late?: LateFee; lateFee?: number; tip?: number; cardFee?: number; files?: string[]; /** Paid in parts: each one with its day. */ plan?: Part[]; /** With the button to pay, as the customer gets it. */ pay?: boolean;
 }
 
 /** The small square mark every business has: its letters on its color. */
@@ -78,6 +78,7 @@ export function Sheet({ account, bill, className, narrow, live, round }: { accou
           {bill.tax > 0 && <div className={sum}><dt className="font-semibold text-ink">{taxWords(bill.taxed)}</dt><dd>{cash(bill.tax)}</dd></div>}
           {!!bill.lateFee && <div className={sum}><dt className="font-semibold text-ink">Late fee</dt><dd>{cash(bill.lateFee)}</dd></div>}
           {!!bill.tip && <div className={sum}><dt className="font-semibold text-ink">Tip</dt><dd>{cash(bill.tip)}</dd></div>}
+          {!!bill.cardFee && <div className={sum}><dt className="font-semibold text-ink">Processing charge</dt><dd>{cash(bill.cardFee)}</dd></div>}
           {!!bill.came && !paid && <><div className={sum}><dt className="font-semibold text-ink">Total</dt><dd>{cash(bill.total)}</dd></div><div className={sum}><dt className="font-semibold text-ink">Amount Paid</dt><dd>{cash(bill.came)}</dd></div></>}
           <div data-sheet-total className={cx(sum, 'text-base font-semibold text-black')}><dt>{paid ? 'Amount Paid' : 'Amount Due'} (USD)</dt><dd><Runs n={paid || !invoice ? bill.total : due} on={live} /></dd></div>
         </dl>

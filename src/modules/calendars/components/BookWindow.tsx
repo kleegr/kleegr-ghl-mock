@@ -39,7 +39,7 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
   const [place, setPlace] = useState(edit?.location ?? '');
   const [own, setOwn] = useState(!!edit?.location);
   const [again, setAgain] = useState<Again | null>(null);
-  const [status, setStatus] = useState<Appointment['status']>(edit?.status ?? 'confirmed');
+  const [status, setStatus] = useState<Appointment['status']>(edit?.status ?? 'confirmed'), [label, setLabel] = useState(edit?.label);
   const contact = s.contacts.find((c) => c.id === who);
   const length = custom ? last ?? minutes : minutes, same = edit && edit.calendarId === calendar.id ? edit : undefined;
 
@@ -60,8 +60,8 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
     const startTime = at(date, from).toISOString(), endTime = new Date(+at(date, from) + lasts * MIN).toISOString();
     const rest = { calendarId: calendar.id, title: title.trim() || (blocked ? 'Blocked' : calendar.titled ? titleFor(calendar, service?.name ?? calendar.name, contact) : `${service?.name ?? calendar.name}: ${contact ? fullName(contact) : ''}`), startTime, endTime, serviceId: service?.id ?? same?.serviceId, notes: about?.trim() || undefined, location: place.trim() || (blocked ? undefined : own ? undefined : whereOf(s, calendar, undefined, contact)) };
     const gets = person ? { userId: person, withIds: undefined } : whoTakes(s, calendar, +new Date(startTime), +new Date(endTime), { serviceId: service?.id, except: edit?.id });
-    if (edit) { s.updateAppointment(edit.id, { ...rest, ...(same && fixed ? {} : { withIds: undefined, ...gets }), contactId: who ?? edit.contactId, status }); s.pushToast({ title: 'Appointment saved', variant: 'success' }); }
-    else { const made = s.addAppointment({ ...rest, ...gets, contactId: blocked ? '' : who!, status, blocked: blocked || undefined }); if (again && custom && kind !== 'class') { const n = s.repeatOn(made.id, again); s.pushToast({ title: `${n} of them stand in the calendar`, description: `${againWords(again)}, from ${from === undefined ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`, variant: 'success' }); } else if (blocked) s.pushToast({ title: 'Time blocked', description: words(from), variant: 'success' }); }
+    if (edit) { s.updateAppointment(edit.id, { ...rest, ...(same && fixed ? {} : { withIds: undefined, ...gets }), contactId: who ?? edit.contactId, status, label }); s.pushToast({ title: 'Appointment saved', variant: 'success' }); }
+    else { const made = s.addAppointment({ ...rest, ...gets, contactId: blocked ? '' : who!, status, ...(label ? { label } : {}), blocked: blocked || undefined }); if (again && custom && kind !== 'class') { const n = s.repeatOn(made.id, again); s.pushToast({ title: `${n} of them stand in the calendar`, description: `${againWords(again)}, from ${from === undefined ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`, variant: 'success' }); } else if (blocked) s.pushToast({ title: 'Time blocked', description: words(from), variant: 'success' }); }
     if (note?.trim() && who) s.addContactNote(who, note.trim());
     onClose();
   };
@@ -117,7 +117,7 @@ export function BookWindow({ start, contactId, edit, onClose }: { start?: { day:
           )}
         </div>
         <footer className="flex h-20 shrink-0 items-center gap-3 border-t border-line text-sm">
-          {!blocked && <><span className="font-medium text-ink-strong">Status :</span><StatusPick value={status} onPick={setStatus} /></>}
+          {!blocked && <><span className="font-medium text-ink-strong">Status :</span><StatusPick value={status} label={label} onPick={(x, l) => { setStatus(x); setLabel(l); }} /></>}
           <span className="ml-auto flex gap-3"><Button variant="secondary" className="!h-10 !rounded-lg" onClick={onClose}>Cancel</Button><Button data-tour="calendars.bookSubmit" className="!h-10 !rounded-lg" disabled={!ready} onClick={save}>{edit ? 'Save' : blocked ? 'Block time' : 'Book appointment'}</Button></span>
         </footer>
       </div>
