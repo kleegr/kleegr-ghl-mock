@@ -3,6 +3,7 @@
  * missing and nothing twice. What customers do comes in the way it always comes in (store/talk.ts). Meanwhile nobody else writes to this one, no automation and no AI (store/ai.ts, `given`): what's
  * said stands here, word for word.
  */
+import { payWay } from '@/store/payWay';
 import type { Ctx } from '@/director/types';
 import type { Channel, ID } from '@/types';
 import { mailOf } from '@/data/addresses';
@@ -80,7 +81,7 @@ export const moves = (k: Kept): number[] => k.way.steps.slice(1, -1);
 export const moved = (k: Kept, n: number) => { const o = S().opportunities.find((x) => x.id === k.card); if (o && o.stageId !== stepId(k, n)) quietly(() => S().moveOpportunity(o.id, stepId(k, n))); };
 export function billed(k: Kept): ID { once(k, 'bill', () => { k.bill = S().addInvoice({ contactId: k.id, name: k.way.sum[0][0], items: k.way.sum.map(([name, unitPrice, qty = 1]) => ({ name, unitPrice, qty })) }).id; }); return k.bill ?? ''; }
 export const sends = (k: Kept) => once(k, 'sent', () => S().sendInvoice(billed(k), { channel: 'sms' }));
-export const pays = (k: Kept) => { sends(k); once(k, 'paid', () => S().payInvoice(billed(k), 'card')); if (k.card) moved(k, k.way.steps[k.way.steps.length - 1]); };
+export const pays = (k: Kept) => { sends(k); once(k, 'paid', () => S().payInvoice(billed(k), payWay(billed(k)))); if (k.card) moved(k, k.way.steps[k.way.steps.length - 1]); };
 export const total = (k: Kept) => S().invoices.find((x) => x.id === k.bill)?.total ?? worth(k);
 export function thanks(k: Kept): ID { once(k, 'review', () => { S().requestReview(k.id, { channel: 'sms', auto: 'Reviews' }); k.review = S().addReview({ contactId: k.id, rating: 5, text: k.way.stars }).id; }); return k.review ?? ''; }
 
