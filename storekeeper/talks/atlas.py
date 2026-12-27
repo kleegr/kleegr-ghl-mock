@@ -44,7 +44,7 @@ def wide(o): return lerp({'1':1},{'4':1},min(1,o/.8)) if o<.8 else lerp({'4':1},
 def rnd(o): return lerp({'1':1},{'5':1},o)
 rows=[lambda o:wide(o),lambda o:lerp(wide(o),plain(o),.5),plain,lambda o:lerp(rnd(o),plain(o),.5),rnd]
 yy,xx=np.mgrid[0:H,0:W]; cx,cy=571-X0,776-Y0
-r=(np.abs((xx-cx)/132)**2.6+np.abs((yy-cy)/np.where(yy<cy,88,104))**2.6)**(1/2.6)
+r=(np.abs((xx-cx)/132)**2.6+np.abs((yy-cy)/np.where(yy<cy,88,114))**2.6)**(1/2.6)
 MASK=np.clip((1-r)/.26,0,1); MASK=MASK*MASK*(3-2*MASK)
 top=np.clip((yy-(694-Y0))/14,0,1); MASK*=top
 if __name__=='__main__':
