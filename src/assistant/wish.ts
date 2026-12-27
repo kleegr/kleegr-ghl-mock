@@ -48,7 +48,7 @@ function wished(said: string): Wish | undefined {
   // "if he doesn't pay in a week, remind him"
   if ((m = p.match(/^(?:when(?:ever)?|if|as soon as|every time|each time|the moment|once)\s+(.+?)\s*(?:,\s*(?:then\s+)?|\s+then\s+)(.+)$/i)) && DOES.test(tidy(m[2]).replace(ASKS, ''))) return wish(tidy(m[1]), tidy(m[2]).replace(ASKS, ''), rest);
   // the same without a comma: "when somebody misses a call text him right away"
-  if (/^(?:when(?:ever)?|if|as soon as|every time|each time|the moment|once)\s/i.test(p)) { const x = apart(p), s = tidy(x.rest); if (x.when && DOES.test(s) && s.split(' ').length > 1) return wish(tidy(x.when.replace(/^(?:when(?:ever)?|if|as soon as|every time|each time|the moment|once)\s+/i, '')), s, rest); }
+  if (/^(?:when(?:ever)?|if|as soon as|every time|each time|the moment|once)\s/i.test(p)) { const x = apart(p), s = tidy(x.rest); if (x.when && DOES.test(s) && s.split(' ').length > 1 && !STARTS.test(s)) return wish(tidy(x.when.replace(/^(?:when(?:ever)?|if|as soon as|every time|each time|the moment|once)\s+/i, '')), s, rest); }
   // "every Sunday night text the crew ..."
   if ((m = p.match(new RegExp(`^(every (?:${DAY}|day|week|month|morning|evening|night)(?: (?:morning|evening|night|at \\d{1,2}(?::\\d\\d)?(?: ?[ap]m)?))*)[,\\s]+(.+)$`, 'i'))) && DOES.test(tidy(m[2]))) return wish(m[1], tidy(m[2]), rest);
   // "text a nurse when her license runs out in 30 days"
