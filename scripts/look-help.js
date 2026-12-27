@@ -1,3 +1,5 @@
+// A look never opens a microphone or a camera, whatever gets pressed in it: his computer stands in his room.
+try { Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: () => Promise.reject(new DOMException('no microphone in a look', 'NotAllowedError')), configurable: true }); } catch { /* none here */ }
 // To look at a build in a Chrome of ours: on https://example.com/?a=1#visit&versions run
 //   const h = await (await fetch('https://raw.githubusercontent.com/kleegr/kleegr-ghl-mock/canvas/scripts/look-help.js')).text(); (0, eval)(h); await look('<commit of look-stand>', 800, 1160); D()
 // await say_('...') writes to it as a visitor without a voice, watch_(ms) tells what happened and when, errs = what went wrong.
