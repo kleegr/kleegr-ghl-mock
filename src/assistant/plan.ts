@@ -1,0 +1,65 @@
+/**
+ * "Let me build yours" (demo-system/EXPERIENCE.md, act 3): what he told about his business, and the four or five parts that get built out of it, with the words of his own trade.
+ * Works for all 24 trades and for one nobody has a template for: the columns, the fields and the steps come out of what stands in the demo for that trade. `node scripts/check-plan.mjs`.
+ */
+import { linesOf } from '@/modules/automations/words';
+import { nowIndustry } from '@/store/industry';
+import { useStore } from '@/store/useStore';
+import { senses } from '@/visit/senses';
+import type { Turn } from './mind';
+
+export type Kind = 'pipeline' | 'object' | 'automation' | 'calendar' | 'form' | 'agent' | 'bill';
+export interface Part {
+  id: string; kind: Kind; /** Its name on the page: "Service calls". */ name: string; /** The columns, the fields, the steps, the kinds of visits, the questions: at most six, each one short line. */ words: string[];
+  /** The thought the voice says while it's being built. */ say: string; /** His own words it answers, when he said some. */ because?: string;
+  /** The page it stands on, and what in the demo it is: whoever builds it can take that away before and bring it in piece by piece, with everything that's in it. */ page: string; from?: string;
+}
+/** What he told so far. '' and none = he didn't say it. */
+export interface Facts { trade: string; label: string; name: string; /** "4", "just me" */ team: string; /** How his customers reach him: calls, WhatsApp, texts, email, walk in. */ reach: string[]; /** What bothers him, by its place, with his own words. */ hurts: { place: string; words: string }[]; /** What he wants to see. */ asked: string[] }
+
+const N: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', fifteen: '15', twenty: '20', thirty: '30', forty: '40', fifty: '50' };
+const COUNT = `(\\d{1,4}|${Object.keys(N).join('|')})`, MEN = '(?:people|guys|men|workers|employees|agents|drivers|techs?|technicians|girls|women|ladies|teachers|nurses|doctors|lawyers|of us|in the office|on the road|brothers|partners)';
+const TEAM = [new RegExp(`\\b(?:we(?:'re| are)|there(?:'s| are)|i have|we have|i got|we got|got|with|about|around|maybe)\\s+(?:about |around |maybe |like |a team of )?${COUNT}\\b(?!\\s*(?:%|dollars|years|months|days|hours|minutes|stores|locations|trucks|houses|calls|customers))(?:\\s+(?:\\w+ )?${MEN})?`, 'i'), new RegExp(`\\b${COUNT}\\s+(?:\\w+ )?${MEN}\\b`, 'i'), new RegExp(`^\\W*(?:(?:yes|yeah|so|like|maybe|about)[, ]+)*${COUNT}[.!]?$`, 'i')];
+const ALONE = /\b(?:just|only) me\b|\bby myself\b|\bon my own\b|\bi'?m alone\b|\bi do (?:it all|everything) (?:myself|alone)\b|\bone man\b/i;
+const REACH: [string, RegExp][] = [['WhatsApp', /\bwhats ?app\b/i], ['calls', /\b(?:calls?|calling|phone|ring(?:s|ing)?)\b/i], ['texts', /\btexts?\b|\bsms\b/i], ['email', /\be-?mails?\b/i], ['walk in', /\bwalk[- ]?ins?\b|\bcome (?:in|into)\b|\bthe door\b/i], ['the website', /\bwebsite|online\b/i], ['Instagram or Facebook', /\binstagram|facebook\b/i]];
+/** An order or a question is no complaint: "show me who owes me" isn't his trouble. */
+const ASKS = /^\W*(?:(?:ok(?:ay)?|so|and|please|yes|yeah|now)[, ]+)*(?:show|open|let me|let's|go|can|could|does|do you|is there|what|how|which|where|who|text|send|call|put|add|make|book)\b|\?\s*$/i;
+const HURTS = /\b(?:nobody|no one|never|always|forgets?|forgot|miss(?:es|ed|ing)?|late|cancels?|lost|los(?:e|es|ing)|chas(?:e|ing)|headache|problem|trouble|mess|crazy|hard|worst|too (?:much|many|long)|does ?n[o']?t|do ?n[o']?t|can'?t|did ?n[o']?t|wait(?:s|ing)?|no idea|at night|all day|drives? me|nuts|hate|paper|by hand|myself|in my head|everywhere|spreadsheets?|excel|notebook|sticky)\b/i;
+const tidy = (t: string) => t.trim().replace(/\s+/g, ' ').replace(/^\W+/, '').replace(/^(?:(?:so|and|well|yeah|yes|listen|look|you know|the thing is|honestly|like)[, ]+)+/i, '').replace(/[\s.,;!]+$/, '');
+
+export function facts(turns: Turn[], name = ''): Facts {
+  const he = turns.filter((x) => x.who === 'he').map((x) => x.text), x = nowIndustry(), out: Facts = { trade: x?.key ?? '', label: x?.label ?? '', name, team: '', reach: [], hurts: [], asked: [] };
+  for (let i = 0; i < turns.length; i++) {
+    const t = turns[i]; if (t.who !== 'he') continue; const before = [...turns.slice(0, i)].reverse().find((y) => y.who === 'you')?.text ?? '', reached = /\b(?:reach|contact|get (?:to|hold of) you|find you|come to you|customers (?:call|write)|write (?:to )?you)\b/i.test(before.slice(-200));
+    if (ALONE.test(t.text)) out.team = 'just me'; else for (const [k, r] of TEAM.entries()) { const m = t.text.match(r); if (m && (k < 2 || /\b(?:team|how many|people|alone|just you|workers|guys)\b/i.test(before.slice(-160)))) { const n = m[1].toLowerCase(); out.team = N[n] ?? n; break; } }
+    if (reached || /\b(?:customers?|clients?|people|they|everybody|tenants|patients|parents) (?:\w+ )?(?:call|text|write|e-?mail|whats ?app|message|walk|come)/i.test(t.text)) for (const [n, r] of REACH) if (r.test(t.text) && !out.reach.includes(n)) out.reach.push(n);
+    for (const s of t.text.split(/(?<=[.!?])\s+/)) { const w = tidy(s); if (w.split(' ').length < 3) continue; const f = senses(w); if (!f) continue; if (ASKS.test(s)) { if (!out.asked.includes(f.place)) out.asked.push(f.place); } else if (HURTS.test(w) && !out.hurts.some((y) => y.place === f.place)) out.hurts.push({ place: f.place, words: w }); }
+  }
+  void he; return out;
+}
+
+/** Which part answers which trouble, the first one first. */
+const ANSWERS: Record<string, Kind[]> = { night: ['agent', 'automation'], talk: ['agent', 'automation'], stand: ['pipeline'], forgot: ['automation'], tasks: ['automation', 'object'], price: ['automation', 'pipeline'], own: ['pipeline'], day: ['calendar'], sick: ['calendar'], owe: ['bill'], bill: ['bill'], week: ['bill'], paper: ['form'], people: ['object'], person: ['object'], steps: ['pipeline'], team: ['object'], helper: ['agent'], stars: ['automation'], site: ['form'], first: ['form'], today: ['calendar'], time: ['calendar'], program: ['object'], work: ['object'] };
+/** Which of his automations it is, by its name. */
+const RULE: Record<string, RegExp> = { night: /missed call|no heat|no power|something (?:hurts|broke|happened)|water is coming|didn't come/i, talk: /missed call|do you have|is there a place|asks (?:about|for)|wants|can i bring|what time/i, price: /no answer|no word|open/i, own: /no answer|no word/i, forgot: /tomorrow|before|due|runs out|time for|ends/i, tasks: /tomorrow|due|runs out|ends|missing/i, stars: /after|done|picked|mazel|keys/i, owe: /isn't paid|late|due/i };
+/** The columns behind the last good one are for what didn't work out. */
+const LOST = /went (?:somewhere|elsewhere|to somebody|with somebody)|cancell?ed|fell through|not now|not this|didn'?t|doesn'?t want|not ours|not covered|said no|said not|we said no|stayed (?:where|with)|took something|gave it up|stopped|dropped|stays with it|called off|no other way|left us|nobody pays|^no$|not us|can't come|called again/i;
+const small = (t: string) => (/^(?:I|WhatsApp|IRS)\b/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)), and = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`), cut = (t: string, n = 58) => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '').replace(/[,;:. ]+$/, '')}...`);
+
+export function plan(f: Facts): Part[] {
+  const s = useStore.getState(), pipe = s.pipelines[0], out: Partial<Record<Kind, Part>> = {}, first = f.hurts[0]?.place ?? f.asked[0] ?? '';
+  if (pipe) { const l = [...pipe.stages].sort((a, b) => a.order - b.order).map((x) => x.name), good = l.filter((x) => !LOST.test(x)).slice(0, 6); out.pipeline = { id: 'pipeline', kind: 'pipeline', name: pipe.name, words: good, page: '/opportunities', from: pipe.id, say: `Every one of his ${small(pipe.name)} gets a card, and it walks from "${good[0]}" to "${good[good.length - 1]}". One look, and he knows where each one stands.` }; }
+  const names = new Set(s.pipelines.map((p) => p.name.toLowerCase())), list = s.lists.find((l) => !names.has(l.many.toLowerCase()) && l.fields.length > 2) ?? s.lists[0];
+  if (list) { const w = list.fields.map((x) => x.name).filter((x) => x.length < 26).slice(0, 5); out.object = { id: 'object', kind: 'object', name: list.many, words: w, page: `/lists/${list.id}`, from: list.id, say: `${list.many}: that's something only his business has, so it gets a place of its own in Kleegr, with ${and(w.slice(0, 3).map(small))}, tied to the customer.` }; }
+  const cals = s.calendars.map((c) => c.name).filter((x) => !/^(?:office|for me|deadlines)$/i.test(x)).slice(0, 4); if (cals.length) out.calendar = { id: 'calendar', kind: 'calendar', name: 'Calendar', words: cals, page: '/calendars', say: `His calendar, with ${and(cals.slice(0, 3).map(small))}. Customers pick a time by themselves, and he never gets two at the same hour.` };
+  const rules = s.workflows.filter((w) => (w.steps ?? []).length > 1), rule = (RULE[first] && rules.find((w) => RULE[first].test(w.name))) || rules[0];
+  if (rule) { const w = linesOf(rule, s).map((x) => cut(x)).slice(0, 5); out.automation = { id: 'automation', kind: 'automation', name: rule.name, words: w, page: '/automations?tab=workflows', from: rule.id, say: `"${rule.name}": this one runs by itself, day and night, and nobody has to remember it. ${w.length} steps, and he can change every word.` }; }
+  out.agent = { id: 'agent', kind: 'agent', name: 'Answers the phone', words: ['Picks up when nobody can', 'Asks what it\'s about', cals[0] ? `Puts it in: ${small(cals[0])}` : 'Puts it in the calendar', 'Writes the customer a text', 'Tells you what happened'], page: '/ai/voice', say: 'When nobody can pick up, it answers in his name, asks what it\'s about, and puts it in the calendar while they talk.' };
+  out.bill = { id: 'bill', kind: 'bill', name: 'Getting paid', words: ['The bill goes out by itself', 'They pay with one tap', 'Not paid? A friendly reminder', 'Paid: it\'s marked, and they get a thank you'], page: '/payments?tab=invoices', say: 'The bill goes out by itself, they pay with one tap on the phone, and whoever forgets gets a friendly reminder. He doesn\'t chase anybody.' };
+  const form = s.forms[0]; if (form) { const w = (form.fields ?? []).map((x) => x.label).filter((x) => x && x.length < 40).slice(0, 5); if (w.length) out.form = { id: 'form', kind: 'form', name: form.name, words: w, page: '/sites?tab=forms', from: form.id, say: 'One form instead of paper: they fill it in on the phone, and it lands with the right customer by itself.' }; }
+  // what bothers him comes first and says so, then the backbone, then the rest: five parts, four when he works alone
+  const order: Kind[] = []; const because: Partial<Record<Kind, string>> = {}; for (const h of f.hurts) { const k = (ANSWERS[h.place] ?? []).find((x) => out[x] && !because[x]); if (k) { because[k] = h.words; order.push(k); } } for (const a of f.asked) { const k = ANSWERS[a]?.[0]; if (k && out[k] && !order.includes(k)) order.push(k); }
+  for (const k of ['pipeline', 'object', 'calendar', 'automation', f.reach.includes('calls') || !f.reach.length ? 'agent' : 'bill', 'bill', 'agent'] as Kind[]) if (out[k] && !order.includes(k)) order.push(k);
+  const most = f.team === 'just me' ? 4 : 5, l = order.slice(0, most); if (!l.includes('pipeline') && out.pipeline) l[l.length - 1] = 'pipeline'; /* without it nothing hangs together: it stands right behind what bothers him */ const hurt = l.filter((k) => because[k]), rest = l.filter((k) => !because[k] && k !== 'pipeline'), way: Kind[] = because.pipeline || !l.includes('pipeline') ? [...hurt, ...rest] : [...hurt.slice(0, 1), 'pipeline', ...hurt.slice(1), ...rest];
+  return way.map((k) => ({ ...out[k]!, ...(because[k] ? { because: because[k] } : {}) }));
+}
