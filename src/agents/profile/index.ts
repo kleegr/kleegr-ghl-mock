@@ -12,6 +12,8 @@ import { canOf } from './can';
 import { deeper } from './deep';
 import { head } from './heads';
 import { deaf, listens, sameWords } from './heard';
+import { rightDoes } from './right';
+import { tradeOf } from '@/assistant/ready';
 import { kindOf } from './kinds';
 import { askedAlready, noes, picture } from './read';
 
@@ -38,6 +40,7 @@ export function start(): () => void {
   const off = useVisitor.subscribe((s) => {
     if (s.notes === was) return; const before = was; was = s.notes; if (!s.rev && !s.notes.said.length) { stop.abort(); clearTimeout(t); mind = null; seen = who = ''; since = 0; deaf(); return; }
     if (before?.said !== s.notes.said) hears(s.notes);
+    /* he turned out to be another business, and what he does still says the old one: his own last sentence stands there till the notes know better */ if (before?.trade && s.notes.trade && before.trade !== s.notes.trade && before.does && s.notes.does === before.does) { const t = [...s.notes.said].reverse().find((x) => x.who === 'he')?.text ?? '', does = rightDoes(t) ?? (tradeOf(t)?.key === s.notes.trade ? t.slice(0, 160) : ''); if (does) { visitor.note({ does }); return; } }
     const n = s.notes, now = what(n); if (now === seen) { /* only the question it asked is new: it isn't asked twice */ if (before && s.profile?.ask && askedAlready(s.profile.ask.q, n)) setTimeout(() => { if (was === n) write(n); }, 0); return; } seen = now;
     const k = `${n.trade}|${kindOf(n)}`; if (k !== who) { /* he turns out to be somebody else */ if (who && who.split('|')[1] && who.split('|')[1] !== k.split('|')[1]) { mind = null; since = Math.max(0, n.said.filter((x) => x.who === 'he').length - 1); } who = k; }
     stop.abort(); clearTimeout(t); setTimeout(() => { if (was === n) write(n); }, 0); if (!n.does && n.said.filter((x) => x.who === 'he').length < 2) return; const mine = (stop = new AbortController()); t = setTimeout(() => void thinks(n, mine.signal), QUIET);
