@@ -3,6 +3,7 @@
  * "stop the minute he renews" stands before everything that comes after a wait. `node scripts/check-keeps.mjs`.
  */
 import { Problem } from '@/assistant/types';
+import { minutesIn } from '@/data/rules';
 import { newId } from '@/store/base';
 import type { Step } from '@/types';
 
@@ -50,5 +51,12 @@ export function nothingLost(was: Step[], next: Step[], said: string, sure: boole
 /** "90 days before a home lease ends, or 180 before a store's": one rule has one day. */
 const SPAN = /\b(\d+|an?|one|two|three|four|five|six|ten|thirty|sixty|ninety|a hundred(?: and (?:twenty|eighty))?) (?:hours?|days?|weeks?|months?) (?:before|after|ahead)\b/gi;
 export function oneDay(when: string): void { const l = [...when.matchAll(SPAN)].map((x) => x[0].toLowerCase()); if (new Set(l).size > 1 && /\bor\b|\band\b|;|,/.test(when)) throw new Problem(`"${when}" are two times, and a rule has one. Leave the one that stands there as it is, and write the other time as a rule of its own: a new name, no "change", and an {"if"} for whom it's meant.`); }
+/** "When a store skips two weeks: wait two weeks, then call": the start already waited. The same span right behind it goes, or he'd call after four. */
+export function onceOnly(l: Step[], when: string): { steps: Step[]; span?: number } {
+  const m = when.match(/\b((?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fourteen|thirty|sixty|ninety) (?:hours?|days?|weeks?|months?))\b(?! (?:before|after|ahead|from|later|notice))/i), span = m && !/\bevery $/i.test(when.slice(0, m.index)) ? minutesIn(m[1]) : undefined; if (!span) return { steps: l };
+  let hit = false; const front = (x: Step[]): Step[] => { const a = x[0]; if (!a) return x; if (a.kind === 'wait' && a.minutes === span && !a.until && !a.window && !a.test && !a.before && x.length > 1) { hit = true; return x.slice(1); } return a.kind === 'if' ? [{ ...a, yes: front(a.yes ?? []), no: front(a.no ?? []) }, ...x.slice(1)] : x; }, steps = front(l); return { steps, span: hit ? span : undefined };
+}
+/** A rule whose only deed is "stop" does nothing: it guards no other rule. */
+export function doesSomething(l: Step[]): void { if (l.length && !every(l).some(deed) && every(l).some((x) => x.kind === 'stop')) throw new Problem("That rule would do nothing: \"stop\" only ends this one rule, it holds back nobody else's messages or work. Say in \"tell\" in one honest sentence what one rule can't do, and build the part that can be done: an {\"if\"} in front of the message itself, or a word to him when it happens."); }
 /** Switched on only when he says so. */
 export const saysOn = (said: string): boolean => !said || /\b(?:on|live|start|activate|go|yes|yep|yeah|sure|ok(?:ay)?|do it|run|publish|turn|switch|let'?s|use it|perfect|great)\b/i.test(said);
