@@ -31,8 +31,8 @@ export interface Group { id: ID; name: string; about: string; members: ID[]; pos
 export interface OfficeEvent { id: ID; name: string; about: string; place: string; at: string; places: number; price: number; guests: { contactId: ID; at: string; here?: boolean }[] }
 export interface PortalLogin { id: ID; contactId: ID; invitedAt: string; lastAt?: string }
 export interface SavedReport { id: ID; name: string; parts: string[]; createdAt: string }
-export interface QrCode { id: ID; name: string; to: string; scans: number }
-export interface BlogPost { id: ID; title: string; body: string; published: boolean; at: string; authorId?: ID; kindId?: ID; /** What stands under it in Google. */ line?: string }
+export interface QrCode { id: ID; name: string; to: string; scans: number; /** How it looks. */ look?: { color?: string; back?: string; logo?: boolean; frame?: 'none' | 'line' | 'box'; words?: string }; /** Every scan since it's here, the newest first. */ hits?: { at: string; by?: ID }[]; /** The words a text or an email starts with. */ says?: string }
+export interface BlogPost { id: ID; title: string; body: string; published: boolean; at: string; authorId?: ID; kindId?: ID; /** What stands under it in Google. */ line?: string; /** Built out of parts. */ rows?: import('./bits').Row[]; cover?: string; tags?: string[]; seen?: number; /** The day it goes online by itself. */ plan?: string }
 export interface Ad { id: ID; name: string; place: 'google' | 'facebook'; budget: number; on: boolean; spent: number; seen: number; clicks: number; leads: number; words: string }
 export interface Clip { id: ID; contactId: ID; at: string; status: 'sent' | 'came'; seconds?: number; words?: string; onSite?: boolean }
 /** The same name, address and number everywhere, or not. */
@@ -50,7 +50,7 @@ export interface OfficeData extends OfficeMore, MoneyMore, BookMore, AiMore, Peo
   docs: Doc[]; goals: Goal[]; posts: SocialPost[]; links: TriggerLink[]; files: MediaFile[]; courses: Course[]; groups: Group[]; events: OfficeEvent[];
   portal: PortalLogin[]; reports: SavedReport[]; qrCodes: QrCode[]; blog: BlogPost[]; ads: Ad[]; timers: Timer[]; clips: Clip[]; listings: Listing[]; google: GoogleStep[]; redirects: Redirect[]; domains: Domain[]; certificates: Certificate[]; surveys: FormDef[]; quizzes: FormDef[];
   /** What the shop shows on the website, and the box to write in. */
-  shop: { open: boolean; hidden: ID[]; note: string; /** These stand in it, and what he adds himself. */ show?: ID[] }; chatBox: { on: boolean; greeting: string; color: string; side: 'left' | 'right'; asks: string[] };
+  shop: { open: boolean; hidden: ID[]; note: string; /** These stand in it, and what he adds himself. */ show?: ID[]; /** How it looks and how often it was opened. */ look?: { title?: string; color?: string; cols?: 2 | 3 | 4; picture?: string; button?: string; sort?: 'name' | 'price' | 'new' }; seen?: number }; chatBox: { on: boolean; greeting: string; color: string; side: 'left' | 'right'; asks: string[] };
 }
 
 const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
