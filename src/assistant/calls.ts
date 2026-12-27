@@ -1,6 +1,7 @@
 import { callVoice, people, useCall, useLive } from '@/people';
 import { onlyShown } from '@/people/call';
 import { comeBack, wroteBack } from '@/people/came';
+import { cameOf } from '@/people/himself';
 import { asCall, useHis } from '@/people/his';
 import { inTurn } from '@/people/inturn';
 import { nextOf, otherwise, type Next, type Order } from '@/people/next';
@@ -54,7 +55,7 @@ export function hangIn(talk: Talk, store: () => Store, line: Line = new LiveLine
     if (s.call && !was.call) { const looks = s.call.by !== 'you' && !s.call.guest; if (!looks) void talk.away(who(), false, s.call.guest ? store().account.name : ''); else if (talk.line.on) talk.line.know(`[screen] A call plays on the screen right now: ${who()} and his phone AI, in writing. It isn't you, and you say nothing about it. He asks you something in the middle of it: answer him as always.`); }
     if (s.call?.aloud && !was.call?.aloud && s.call.by !== 'you' && !s.call.guest && !talk.get().call) void talk.away(who(), true, '');
     if (s.call?.guest && s.call.state !== 'over') { const x = s.call.now?.who === 'us' ? s.call.now.text : [...s.call.lines].reverse().find((l) => l.who === 'us')?.text ?? ''; talk.other(x); }
-    if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); const back = l && p ? comeBack(l, store()) : undefined; const kept = !talk.get().call; if (kept) { if (back && talk.line.on) talk.line.know(`[screen] ${back.what}`); return; } void talk.back(back?.what ?? '', back?.rule.replace(/ Then ONE short question[\s\S]*$/, ' Then be quiet.'), l?.out); }
+    if (was.call && was.call.state !== 'over' && (!s.call || s.call.state === 'over')) { const l = s.last, p = l && store().contacts.find((x) => x.id === l.contactId); const back = l && p ? comeBack(l, store()) : undefined; const kept = !talk.get().call; if (kept) { if (back && talk.line.on) talk.line.know(`[screen] ${back.what}`); return; } void Promise.resolve(talk.back(back?.what ?? '', back?.rule.replace(/ Then ONE short question[\s\S]*$/, ' Then be quiet.'), l?.out)).then(() => { /* without a voice it's written: one sentence of what came of his own call */ if (l?.guest && l.by === 'ai' && !l.out && talk.line.paper) talk.line.tell(cameOf(l)); }); }
   });
   // he wrote as a customer, and it's handled: she says what came of it, a moment after he has read the last answer
   let told = '';

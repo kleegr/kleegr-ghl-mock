@@ -81,7 +81,7 @@ function Card(p: BoardProps & { deal: Opportunity }) {
     <div
       ref={(e) => { setNodeRef(e); box.current = e; }} {...attributes} {...listeners} data-id={o.id} data-tour="opportunities.card" aria-label={`Open ${o.name}`}
       style={tint && !on ? { backgroundColor: lightOf(tint, 0.07) } : undefined} onClick={() => p.onOpen(o.id)} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) p.onOpen(o.id); }}
-      className={cx('group relative cursor-pointer rounded-lg border shadow-[0_1px_3px_rgba(16,24,40,0.12)] outline-none focus-visible:border-brand', isDragging && 'opacity-40', lit && 'kl-come', on || lit ? 'border-brand' : 'border-line', on ? 'bg-[#eff8ff]' : o.status === 'won' ? 'bg-[#e8f5e9]' : o.status === 'lost' ? 'bg-[#fef3f2]' : 'bg-surface')}
+      className={cx('group relative cursor-pointer rounded-lg border shadow-[0_1px_3px_rgba(16,24,40,0.12)] outline-none focus-visible:border-brand', isDragging && 'opacity-40', lit && 'kl-come scroll-ml-5', on || lit ? 'border-brand' : 'border-line', on ? 'bg-[#eff8ff]' : o.status === 'won' ? 'bg-[#e8f5e9]' : o.status === 'lost' ? 'bg-[#fef3f2]' : 'bg-surface')}
     >
       <Body {...p} />
       <input type="checkbox" className={cx('tick absolute right-2 top-3.5', !on && !p.chosen.length && 'opacity-0 focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100')} aria-label={`Choose ${o.name}`} checked={on} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onChange={() => p.onChoose(o.id)} />
