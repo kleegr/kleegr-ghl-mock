@@ -3,14 +3,14 @@ import type { Cut } from './shapes';
 const QUAD = `attribute vec2 p; uniform vec4 at; uniform vec2 view; varying vec2 v; void main(){ v=p*at.zw; vec2 s=at.xy+p*at.zw; gl_Position=vec4(s.x/view.x*2.-1.,1.-s.y/view.y*2.,0.,1.); }`;
 const HEAD = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;`;
 /** The ball's inside: glass with slow colors in it, a glow around it, and rings that go out when it talks and come in when it hears. */
-const ORB = `${HEAD} uniform float R,t,on,talk,hear,hot; uniform vec4 squash;
+const ORB = `${HEAD} uniform float R,t,on,talk,hear,hot,ear,mind; uniform vec4 squash;
 void main(){ vec2 p=v/R; p-=squash.xy*dot(p,squash.xy)*squash.z; float d=length(p); if(d>2.5) discard;
  vec3 A=vec3(.47,.17,.95),B=vec3(.19,.42,.97),C=vec3(.12,.70,.97),D=vec3(.90,.30,.80);
  vec2 q=p+.28*vec2(sin(p.y*2.6+t*.63),cos(p.x*2.9-t*.51)); float m=.5+.5*sin(q.x*2.1+q.y*1.5+t*.43), n=pow(.5+.5*sin(q.y*2.7-q.x*1.9+t*.71),3.), w=pow(.5+.5*sin(q.x*3.1+q.y*2.2-t*.57),5.);
- vec3 c=mix(mix(mix(A,B,m),C,n*.62),D,w*.5);
+ A=mix(A,vec3(.10,.50,.95),ear*.75); D=mix(D,C,ear); A=mix(A,vec3(.40,.16,.92),mind); vec3 c=mix(mix(mix(A,B,m),C,n*.62),D,w*.42);
  float in_=smoothstep(1.02,.93,d), z=sqrt(max(0.,1.-d*d)), rim=pow(1.-z,1.6);
  float body=in_*(.52+.36*rim); c=mix(c,vec3(1.),in_*(.42*pow(max(0.,dot(normalize(vec3(p,z+.001)),normalize(vec3(-.45,-.62,.64)))),7.)+.10*z));
- float glow=(1.-in_)*exp(-max(d-.96,0.)*3.1)*(.34+.30*hot)*smoothstep(2.5,1.3,d); vec3 g=mix(A,B,.5+.5*sin(p.x*1.3+p.y*.8+t*.4));
+ float glow=(1.-in_)*exp(-max(d-.96,0.)*3.1)*(.30+.30*hot+.12*ear)*smoothstep(2.5,1.3,d); vec3 g=mix(A,B,.5+.5*sin(p.x*1.3+p.y*.8+t*.3)); g=mix(g,C,ear*.55);
  float r=0.; if(talk+hear>.01&&d>1.){ float k=(d-1.)/1.35; r=talk*pow(.5+.5*sin((k*3.-t*1.5)*6.283),9.)*(1.-k)*(1.-k)*.30+hear*pow(.5+.5*sin((k*3.+t*1.2)*6.283),9.)*(1.-k)*k*.42; r*=step(k,1.); }
  float a=(body+glow+max(0.,r))*on; gl_FragColor=vec4(mix(mix(g,c,in_),mix(B,C,.4),r/(r+glow+body+.001))*a,a); }`;
 /** One eye. All in halves of its own height. */
@@ -39,7 +39,7 @@ void main(){ float l=length(b), len=min(l*1.5,46.), full=a.z*2.+len+2.; float ps
 const DOT = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec4 col; varying vec3 w; varying float r;
 void main(){ float full=r*2.+w.z+2.; vec2 q=(gl_PointCoord-.5)*full; float s=clamp(dot(q,w.xy),-w.z*.5,w.z*.5); float d=length(q-w.xy*s); float tail=w.z>.5?.12+.88*(s/w.z+.5):1.; float a=smoothstep(r+.6,r*.35,d)*tail*col.a; float core=smoothstep(r*.62,0.,d)*.55*tail; gl_FragColor=vec4(mix(col.rgb,vec3(1.),core)*a,a); }`;
 
-export interface Ball { x: number; y: number; r: number; on: number; talk: number; hear: number; hot: number; /** where it stretches to, and how much */ sx: number; sy: number; sk: number }
+export interface Ball { x: number; y: number; r: number; on: number; talk: number; hear: number; hot: number; /** It listens, it thinks: 0 to 1 */ ear: number; mind: number; /** where it stretches to, and how much */ sx: number; sy: number; sk: number }
 export interface Eye { x: number; y: number; w: number; h: number; on: number; lid: number; low: number; arc: number; pupil: number; turn: number; lx: number; ly: number }
 export interface Frame { x: number; y: number; w: number; h: number; r: number; on: number; run: number }
 export interface Pic { cut: Cut; /** Four corners a part: x, y, how far away */ corners: Float32Array; alphas: Float32Array; on: number; wipe: number; shine: number }
@@ -75,7 +75,7 @@ export function paintGL(canvas: HTMLCanvasElement, given?: GL): Paint | null {
     soft: /swiftshader|llvmpipe|software|basic render/i.test(name), name,
     size(w, h, p) { W = w; H = h; px = p; const a = Math.max(1, Math.round(w * p)), b = Math.max(1, Math.round(h * p)); if (canvas.width !== a || canvas.height !== b) { canvas.width = a; canvas.height = b; } g.viewport(0, 0, a, b); },
     clear() { g.clear(g.COLOR_BUFFER_BIT); },
-    ball(b, t) { const k = 2.5; on(P.orb, b.x, b.y, b.r * k, b.r * k); g.uniform1f(P.orb.u('R'), b.r); g.uniform1f(P.orb.u('t'), t); g.uniform1f(P.orb.u('on'), b.on); g.uniform1f(P.orb.u('talk'), b.talk); g.uniform1f(P.orb.u('hear'), b.hear); g.uniform1f(P.orb.u('hot'), b.hot); g.uniform4f(P.orb.u('squash'), b.sx, b.sy, b.sk, 0); strip(); },
+    ball(b, t) { const k = 2.5; on(P.orb, b.x, b.y, b.r * k, b.r * k); g.uniform1f(P.orb.u('R'), b.r); g.uniform1f(P.orb.u('t'), t); g.uniform1f(P.orb.u('on'), b.on); g.uniform1f(P.orb.u('talk'), b.talk); g.uniform1f(P.orb.u('hear'), b.hear); g.uniform1f(P.orb.u('hot'), b.hot); g.uniform1f(P.orb.u('ear'), b.ear); g.uniform1f(P.orb.u('mind'), b.mind); g.uniform4f(P.orb.u('squash'), b.sx, b.sy, b.sk, 0); strip(); },
     eye(e) { const q = P.eye, k = Math.max(e.w, e.h) * 1.75; on(q, e.x, e.y, k, k); g.uniform2f(q.u('half_'), e.w, e.h); g.uniform2f(q.u('look'), e.lx, e.ly); g.uniform1f(q.u('one'), px); g.uniform1f(q.u('on'), e.on); g.uniform1f(q.u('lid'), e.lid); g.uniform1f(q.u('low'), e.low); g.uniform1f(q.u('arc'), e.arc); g.uniform1f(q.u('pupil'), e.pupil); g.uniform1f(q.u('turn'), e.turn); g.uniform3f(q.u('ink'), .085, .05, .27); strip(); },
     frame(f) { const q = P.frame; on(q, f.x + f.w / 2, f.y + f.h / 2, f.w / 2 + 28, f.h / 2 + 28); g.uniform2f(q.u('half_'), f.w / 2, f.h / 2); g.uniform1f(q.u('r'), Math.min(f.r, f.w / 2, f.h / 2)); g.uniform1f(q.u('on'), f.on); g.uniform1f(q.u('run'), f.run); strip(); },
     pic(p) {
