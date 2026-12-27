@@ -19,7 +19,7 @@ const unit = () => parseFloat(document.documentElement.style.getPropertyValue('-
 function heightOf(): number {
   const k = unit(), foot = number('--fr-below-y'), H = innerHeight / k, low = document.getElementById('kl-light'), room = 150; if (!low) return H - 90;
   const tops = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-line,.l6-ask,.l6-answers')].map((e) => real.rect(e).top / k), ends = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-sign')].map((e) => real.rect(e).bottom / k), first = Math.min(...tops), last = Math.max(...ends);
-  return H - last >= room ? last + (H - last) / 2 - 30 : first - foot >= room ? foot + (first - foot) / 2 : foot + 66;
+  return H - last >= room ? last + (H - last) / 2 - 40 : first - foot >= room ? foot + (first - foot) / 2 : foot + 66;
 }
 
 export const Own: NonNullable<Act['Own']> = ({ stop, done, view }) => {
@@ -33,7 +33,7 @@ export const Own: NonNullable<Act['Own']> = ({ stop, done, view }) => {
       <div className="pn-list" style={{ '--row': `${row}px` } as React.CSSProperties}><i className="pn-line" style={{ transform: `scaleY(${n > 1 ? Math.max(0, Math.min(shown, n) - 1) / (n - 1) : 0})`, height: row * (n - 1) }} />
         {parts.map((p, i) => { const Icon = ICON[p.kind]; return <div key={p.id} className="pn-row" data-on={i < shown || undefined} data-his={p.because ? '' : undefined}><b><Icon /></b><span><strong>{calledOf(p)}</strong><em>{WHAT[p.kind]}</em></span></div>; })}</div>
     </div>}
-    {!big && y > 0 && <div className="pn-small" style={{ top: y }}><i className="pn-way"><u style={{ transform: `scaleX(${over ? 1 : Math.max(0, parts.findIndex((p) => p.id === stop)) / Math.max(1, n - 1)})` }} /></i>
+    {!big && y > 0 && <div className="pn-small" data-many={n > 5 || undefined} style={{ top: y, '--step': `${Math.min(190, step - 8)}px` } as React.CSSProperties}><i className="pn-way"><u style={{ transform: `scaleX(${over ? 1 : Math.max(0, parts.findIndex((p) => p.id === stop)) / Math.max(1, n - 1)})` }} /></i>
       {parts.map((p, i) => { const Icon = ICON[p.kind], is = p.id === stop ? 'now' : over || done.includes(p.id) ? 'done' : 'next'; return <span key={p.id} className="pn-part" data-is={is} style={{ left: 150 + i * step }}>{is === 'done' ? <Check /> : <Icon />}<em>{calledOf(p)}</em></span>; })}</div>}
   </div>;
 };

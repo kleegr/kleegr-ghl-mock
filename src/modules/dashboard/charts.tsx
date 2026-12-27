@@ -72,8 +72,8 @@ export function ShareRing({ share, size = 210 }: { share: number; size?: number 
   const r = (size - width) / 2;
   const round = 2 * Math.PI * r;
   return (
-    <div className="relative shrink-0 font-sans" style={{ width: size, height: size }} role="img" aria-label={`${(share * 100).toFixed(2)} percent`}>
-      <svg width={size} height={size} className="-rotate-90">
+    <div className="relative w-full font-sans" style={{ maxWidth: size }} role="img" aria-label={`${(share * 100).toFixed(2)} percent`}>
+      <svg viewBox={`0 0 ${size} ${size}`} className="block h-auto w-full -rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e4eaf7" strokeWidth={width} />
         {share > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={CHART[0]} strokeWidth={width} strokeLinecap="round" strokeDasharray={`${share * round} ${round}`} className="transition-[stroke-dasharray] duration-500" />}
       </svg>

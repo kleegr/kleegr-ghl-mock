@@ -24,7 +24,7 @@ export function PageTop({ title, more, line, children }: { title: string; more?:
 
 /** "2 Invoice(s) in Draft" and the sum. A press shows only those. */
 export function SumCard({ id, label, value, on, onPress }: { id?: string; label: string; value: string; on?: boolean; onPress?: () => void }) {
-  const inside = (<><p className="truncate text-sm font-medium text-ink-gray">{label}</p><p className={cx('mt-2 truncate font-semibold tracking-tight text-ink', value.length > 10 ? 'text-2xl leading-10 max-[480px]:text-lg' : 'text-[28px] leading-10 max-[480px]:text-xl 2xl:text-4xl')}>{value}</p></>);
+  const inside = (<><p className="truncate text-sm font-medium text-ink-gray">{label}</p><p className={cx('mt-2 truncate font-semibold tracking-tight text-ink', value.length > 13 ? 'text-2xl leading-10 max-[480px]:text-lg' : value.length > 10 ? 'text-2xl leading-10 max-[480px]:text-lg xl:text-[28px] 2xl:text-4xl' : 'text-[28px] leading-10 max-[480px]:text-xl 2xl:text-4xl')}>{value}</p></>);
   const box = 'block w-full rounded-lg border p-5 text-left shadow-card max-[480px]:p-4 2xl:p-6';
   return onPress
     ? <button type="button" data-id={id} aria-pressed={!!on} onClick={onPress} className={cx(box, 'transition-colors', on ? 'border-[#2970ff] bg-[#f5f8ff]' : 'border-line bg-surface hover:border-line-strong')}>{inside}</button>
@@ -42,7 +42,7 @@ export const Table = ({ children }: { children: ReactNode }) => <div className="
 export const Nothing = ({ cols, title, line }: { cols: number; title: string; line?: string }) => (
   <tr><td colSpan={cols} className="px-4 py-14 text-center"><span className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-brand"><Search size={20} /></span><p className="text-base font-semibold text-ink">{title}</p>{line && <p className="mt-1 text-sm text-ink-gray">{line}</p>}</td></tr>
 );
-export const CELL = 'px-4 align-middle';
+export const CELL = 'px-3 align-middle xl:px-4';
 export const ROW = 'h-[73px] cursor-pointer border-t border-line hover:bg-surface-sunken';
 /** Orders, coupons and gift cards have lower rows than the invoices. */
 export const LOW = 'h-[66px] cursor-pointer border-t border-line hover:bg-surface-sunken';
@@ -51,7 +51,7 @@ export interface Sort { key: string; down: boolean }
 export function Th({ children, by, sort, onSort, className }: { children?: ReactNode; by?: string; sort?: Sort; onSort?: (s: Sort) => void; className?: string }) {
   const on = by && sort?.key === by;
   return (
-    <th className={cx('h-[43px] whitespace-nowrap bg-surface-sunken px-4 text-left text-xs font-medium text-ink-gray', className)} aria-sort={on ? (sort.down ? 'descending' : 'ascending') : undefined}>
+    <th className={cx('h-[43px] whitespace-nowrap bg-surface-sunken px-3 text-left xl:px-4 text-xs font-medium text-ink-gray', className)} aria-sort={on ? (sort.down ? 'descending' : 'ascending') : undefined}>
       {by && onSort ? <button type="button" onClick={() => onSort({ key: by, down: on ? !sort.down : true })} className="inline-flex items-center gap-1 hover:text-ink">{children}{on && (sort.down ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}</button> : children}
     </th>
   );
@@ -59,7 +59,7 @@ export function Th({ children, by, sort, onSort, className }: { children?: React
 
 /** Without a sign of its own it's a bill, torn off at the foot. */
 export const RoundIcon = ({ icon: Icon }: { icon?: ComponentType<{ size?: number; strokeWidth?: number }> }) => <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f2f4f7] text-ink-muted">{Icon ? <Icon size={18} strokeWidth={1.7} /> : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3h7.6A2.2 2.2 0 0 1 16 5.2V17l-2-1.4L12 17l-2-1.4L8 17l-2-1.4L4 17Z" /></svg>}</span>;
-export const Person = ({ name }: { name: string }) => <span className="flex min-w-0 items-center gap-2.5"><Avatar name={name} size="sm" className="!h-[34px] !w-[34px]" /><span className="truncate text-ink-muted">{name}</span></span>;
+export const Person = ({ name }: { name: string }) => <span className="flex min-w-0 items-center gap-2.5"><Avatar name={name} size="sm" className="!h-[28px] !w-[28px] xl:!h-[34px] xl:!w-[34px]" /><span className="truncate text-ink-muted">{name}</span></span>;
 
 export interface MenuItem { label: string; icon?: LucideIcon; onPress: () => void; bad?: boolean; off?: boolean }
 /** The three dots of a row. `up` for the last rows, so nothing falls off the page. */

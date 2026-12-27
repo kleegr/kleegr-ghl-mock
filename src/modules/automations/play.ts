@@ -130,13 +130,13 @@ const BACK: [RegExp, string][] = [[/^birthday/, 'Thank you!'], [/^(deal|estimate
 export const wants = (text = '') => /\?|\b(still|send (us|me)|reply|write|pay|checking|bring)\b/i.test(text);
 const backTo = (kind: string, text = '') => (!wants(text) ? 'Thank you!' : /yes or no|do you (still )?want|write yes/i.test(text) ? 'Yes, please.' : /\b(send (us|me)|bring)\b/i.test(text) ? 'Okay, you get it today.' : BACK.find(([re]) => re.test(kind))?.[1] ?? 'Thank you!');
 /** All of it with one customer, from the first box to the last: the waits go by, and he answers by himself, or with these words. */
-export async function playThrough(workflowId: ID, contactId: ID, o: { pace?: number; says?: string; signal?: AbortSignal } = {}): Promise<void> {
-  const pace = o.pace ?? 520, near = usePlay.getState().near === workflowId, flow = store().workflows.find((w) => w.id === workflowId), kind = flow?.triggers?.[0]?.kind ?? ''; let says = o.says || (near ? backTo(kind, allSteps(flow?.steps).find((x) => wentOut(STEP_LABEL[x.kind]) && x.text)?.text) : ''), waited = !!o.says; const own = await startTrial(workflowId, contactId, pace, undefined, near);
+export async function playThrough(workflowId: ID, contactId: ID, o: { pace?: number; says?: string; signal?: AbortSignal; /** Nobody here answers for the customer, and nobody waits for it: he answers by himself, at once. */ alone?: boolean } = {}): Promise<void> {
+  const pace = o.pace ?? 520, near = usePlay.getState().near === workflowId, flow = store().workflows.find((w) => w.id === workflowId), kind = flow?.triggers?.[0]?.kind ?? ''; let says = o.says || (near || o.alone ? backTo(kind, allSteps(flow?.steps).find((x) => wentOut(STEP_LABEL[x.kind]) && x.text)?.text) : ''), waited = !!o.says; const own = await startTrial(workflowId, contactId, pace, undefined, near);
   // only its own run: somebody else may have started the next one with another customer meanwhile
   for (let i = 0; i < 9 && own && usePlay.getState().trial?.runId === own && usePlay.getState().trial?.state === 'waits' && !o.signal?.aborted; i++) {
     const mine = turn, r = runOf(usePlay.getState().trial), quiet = r?.log[r.log.length - 1]?.step === 'Quiet time', out = !!r?.log.some((l) => wentOut(l.step));
     if (says && out && waited && !quiet) { if (near) await rest(1500); if (mine !== turn) return; await answer(says, pace); says = ''; }
-    else if (near && says && out && !quiet && (r?.waitsForReply || flow?.stopOnReply)) { await goBy(mine, true); if (mine !== turn) return; await answer(says, pace); says = ''; } else if (quiet || near || !(await hears(pace))) { waited ||= !quiet; await jump(pace); }
+    else if ((near || o.alone) && says && out && !quiet && (r?.waitsForReply || flow?.stopOnReply)) { await (near ? goBy(mine, true) : rest(1300)); if (mine !== turn) return; await answer(says, pace); says = ''; } else if (quiet || near || o.alone || !(await hears(pace))) { waited ||= !quiet; await jump(pace); }
   }
 }
 /** Closes the test. When the clock was moved for it, it goes back, and only the run stays in the history. */

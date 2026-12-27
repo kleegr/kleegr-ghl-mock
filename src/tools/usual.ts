@@ -7,6 +7,7 @@ import { bare, fullName, look } from '@/assistant/people';
 import { num } from '@/assistant/num';
 import type { Args, Ctx } from '@/assistant/types';
 import { openLine } from '@/data/hours';
+import { channelOrder } from '@/channels/order';
 
 type Order = { name: string; args: Args };
 const WEEK = '(?:sun|mon|tues|wednes|thurs|fri)day', DAY = `(?:(?:on |for |by )?(?:today|tomorrow|tonight|(?:this |next )?${WEEK}|next week)(?: (?:morning|afternoon|evening))?(?: at [\\w: ]{1,12}?)?|at \\d{1,2}(?::\\d\\d)?(?: ?[ap]m)?|in (?:an|\\w+) (?:hour|minute|day)s?)`;
@@ -23,6 +24,7 @@ export function usualOrder(w: string, c: Ctx): Order[] | undefined {
   const idOf = (n: string) => s.contacts.find((x) => fullName(x) === n)?.id, deal = (n: string): Args => { const d = s.opportunities.find((o) => o.contactId === idOf(n) && o.status === 'open' && o.monetaryValue > 0 && o.monetaryValue < 100_000), what = d?.name.split(', ').slice(1).join(', '); return d ? { ...(what ? { what } : {}), amount: String(d.monetaryValue) } : {}; };
   /** "Hi Joel, the parts came in." */
   const hello = (n: string, words: string) => { const first = n === 'everybody' ? '' : ` ${n.split(' ')[0]}`, x = words.trim().replace(/[.]+$/, ''); return /^(?:hi|hello|hey|dear)\b/i.test(x) ? x : `Hi${first}, ${/^I\b/.test(x) || /^[A-Z][a-z]+ (?:and|is|from)\b/.test(words) && s.contacts.some((y) => words.startsWith(y.firstName)) ? x : x[0].toLowerCase() + x.slice(1)}${/[?!]$/.test(x) ? '' : '.'}`; };
+  const out = channelOrder(w, c); if (out) return out; /* posts, Reels, a Status, calls, what comes in */
   let m: RegExpMatchArray | null, who: string | undefined; const amount = (t: string) => { const n = num(t.replace(/k$/i, '000')); return n && n > 0 ? String(n) : undefined; };
   // a bill or a price, with the sum in it
   if ((m = w.match(re(`(?:send|give|email|text|write|shoot) ${NAME} (?:an?|the|another) (?:new )?(bill|invoice|estimate|price|quote|proposal) (?:for|of) ${SUM}(?: for (.+))?`))) || (m = w.match(re(`(?:send|write|make|do|create) (?:an?|another) (?:new )?(bill|invoice|estimate|quote|proposal) (?:for|to) ${NAME},? (?:for|of) ${SUM}(?: for (.+))?`)))) {
