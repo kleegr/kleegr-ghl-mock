@@ -83,7 +83,7 @@ export const bothers = (/** what happened already isn't offered again */ over: S
 /** For the voice: what it can offer here, one at a time, in its own words. */
 export function offersNow(): string {
   const x = nowIndustry(); if (!x) return '';
-  return `His trade stands ready: ${x.label}. What you can offer him here, one at a time, the one that fits what he said, in your own words:\n${x.offers.map((o) => `- ${o.say} Afterwards: ${o.then}`).join('\n')}\nCareful: ${x.careful}`;
+  return `His trade stands ready: ${x.label}. What you can offer him here, one at a time, the one that fits what he said, in your own words:\n${x.offers.map((o) => `- ${o.say} Afterwards: ${o.then}`).join('\n')}\nWhere it ends, only for when he asks about exactly that, once, and never as a warning behind another answer: ${x.careful}`;
 }
 /** For the brain: the same, with what really happens and where it stands. */
 export function tradeNow(/** he leads and nothing is offered: then the offers are only in the way */ led = false): string {
