@@ -7,7 +7,7 @@ import type { Deed, Go } from '@/types';
 import { nameOf } from './askRead';
 import { useOpen } from './parts';
 
-const YES: Record<Deed['kind'], string> = { message: 'Yes, send it', remind: 'Yes, send them', review: 'Yes, ask', sendinvoice: 'Yes, send it', book: 'Yes, book it', move: 'Yes, move it', cancel: 'Yes, cancel it', task: 'Yes, add it', invoice: 'Yes, make it', paid: 'Yes, it\'s paid', contact: 'Yes, add', tag: 'Yes, tag', note: 'Yes, write it', step: 'Yes, move it', won: 'Yes, it\'s won', lost: 'Yes, it\'s lost', block: 'Yes, close it', limit: 'Yes, set it', agent: 'Yes, do it', do: 'Yes, do it' };
+const YES: Record<Deed['kind'], string> = { message: 'Yes, send it', remind: 'Yes, send them', review: 'Yes, ask', sendinvoice: 'Yes, send it', book: 'Yes, book it', move: 'Yes, move it', cancel: 'Yes, cancel it', task: 'Yes, add it', invoice: 'Yes, make it', paid: 'Yes, it\'s paid', contact: 'Yes, add', tag: 'Yes, tag', note: 'Yes, write it', step: 'Yes, move it', won: 'Yes, it\'s won', lost: 'Yes, it\'s lost', block: 'Yes, close it', limit: 'Yes, set it', agent: 'Yes, do it', do: 'Yes, do it', paper: 'Yes, make it' };
 const TELLS: Deed['kind'][] = ['message', 'remind', 'review', 'sendinvoice', 'note', 'task'];
 
 export function DeedCard({ deed, state, did, go, busy, onYes, onNo }: { deed: Deed; busy?: string; state: 'waiting' | 'done' | 'dropped'; did: string; go?: Go; onYes: (words?: string) => void; onNo: () => void }) {

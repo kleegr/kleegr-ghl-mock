@@ -9,6 +9,8 @@ import { canAsk, carryOut, counted, look, told } from './askLook';
 import { nameOf, read, type State } from './askRead';
 import { inMyWay } from './more/skills';
 import { shut } from './more/sources';
+import { fileAsk, fileOf, handOne, keepFile, turnIn, turnInto } from './files/files';
+import { brief, goesWith, projectAsk, putIn, roomOf, type Project } from './room/room';
 
 /** What was asked in the days before. The answers are counted when somebody opens them. */
 const EARLIER: [string, number, number][] = [['Who owes me money?', 1, 610], ['What\'s stuck on the board?', 2, 875], ['How was last week?', 4, 545], ['Where do my customers come from?', 6, 700], ['Who didn\'t show up this month?', 12, 640], ['What sells best?', 19, 930], ['Which estimates are still open?', 24, 815]];
@@ -25,13 +27,25 @@ export function withWho(words: string, name: string): string {
   const order = /^((?:please |can you |could you )?(?:text|tell|write|message|email|whatsapp|call|ask|remind|bill|invoice|charge|book|schedule|cancel|move|reschedule|tag|answer|let|send|note))\b(?! (?:me|us)\b)( (?:him|her|them)\b)?/i;
   return order.test(w) ? w.replace(order, (_m, verb: string) => `${verb} ${name}`) : `${w} (${name})`;
 }
-export interface Added { /** a customer */ who?: ID; /** a page of the menu */ page?: string; /** a step of a skill, counted right here */ here?: boolean }
+export interface Added { /** a customer */ who?: ID; /** a file (files/files.ts) */ file?: ID; /** the project it's asked in (room/room.ts) */ project?: ID; /** a page of the menu */ page?: string; /** a step of a skill, counted right here */ here?: boolean }
 export function askNow(words: string, talkId?: ID, add: Added = {}): Asked {
-  const page = add.page ? PAGES[add.page] : undefined, plus = [add.who && nameOf(useStore.getState(), add.who), page && labelOf(add.page!)].filter((x): x is string => !!x);
-  const s = useStore.getState(), typed = words.trim() || (add.who ? `Tell me about ${nameOf(s, add.who)}` : page?.ask ?? ''), said = add.who ? withWho(typed, nameOf(s, add.who)) : typed, all = talksOf(s), old = all.find((t) => t.id === talkId), base: Partial<AskTalk> | undefined = old && (s.askTalks.some((t) => t.id === old.id) ? old : { from: old.id, title: old.title, turns: old.turns });
-  const you: Omit<AskTurn, 'id'> = { who: 'you', text: typed, ...(plus.length ? { with: plus, about: add.who, page: add.page } : {}) }, asked = old ? [...old.turns].reverse().find((t) => t.who === 'you') : undefined, before = asked && (asked.about ? withWho(asked.text, nameOf(s, asked.about)) : asked.text), about = old && [...old.turns].reverse().map((t) => t.about ?? t.deed?.to[0] ?? (t.answer?.open?.focus?.[0] === 'contact' ? t.answer.open.focus[1] : undefined)).find(Boolean), order = about && !read(said, s).who ? said.replace(/\b(him|her)\b/i, nameOf(s, about)) : said, shown = old && [...old.turns].reverse().find((t) => t.answer)?.answer, heard = readDeed(order, s, shown?.topic === 'owe' ? shown.table?.rows.map((x) => x.id) : undefined);
+  const s = useStore.getState(), room = roomOf(s, add.project ?? (talkId ? goesWith(s, talkId) : undefined)), r = asked_(words, talkId, add, room); if (room) putIn(r.talkId, room.id); return r;
+}
+/** Somebody he means without his name: in a project about Klein "what does he owe" is Klein. */
+const HE = /\b(he|she|him|her|his|they|them|their)\b|\bthis (customer|job|deal|one)\b/i;
+function asked_(words: string, talkId: ID | undefined, add: Added, room?: Project): Asked {
+  if (!add.file && /\b(order|note|paper)\b.*\bhand|handwrit/i.test(words) && !/\?$/.test(words)) { const x = handOne(useStore.getState()); if (x) add = { ...add, file: keepFile(x).id }; }
+  const page = add.page ? PAGES[add.page] : undefined, file = fileOf(useStore.getState(), add.file), plus = [file?.name, add.who && nameOf(useStore.getState(), add.who), page && labelOf(add.page!)].filter((x): x is string => !!x);
+  const s = useStore.getState(), typed = words.trim() || (file ? 'What stands in it?' : add.who ? `Tell me about ${nameOf(s, add.who)}` : page?.ask ?? ''), said = add.who ? withWho(typed, nameOf(s, add.who)) : room?.who && HE.test(typed) ? withWho(typed.replace(HE, nameOf(s, room.who)), nameOf(s, room.who)) : typed, all = talksOf(s), old = all.find((t) => t.id === talkId), base: Partial<AskTalk> | undefined = old && (s.askTalks.some((t) => t.id === old.id) ? old : { from: old.id, title: old.title, turns: old.turns });
+  const you: Omit<AskTurn, 'id'> = { who: 'you', text: typed, ...(plus.length ? { with: plus, about: add.who, page: add.page, file: file?.id } : {}) }, asked = old ? [...old.turns].reverse().find((t) => t.who === 'you') : undefined, before = asked && (asked.about ? withWho(asked.text, nameOf(s, asked.about)) : asked.text), about = old && [...old.turns].reverse().map((t) => t.about ?? t.deed?.to[0] ?? (t.answer?.open?.focus?.[0] === 'contact' ? t.answer.open.focus[1] : undefined)).find(Boolean), order = about && !read(said, s).who ? said.replace(/\b(him|her)\b/i, nameOf(s, about)) : said, shown = old && [...old.turns].reverse().find((t) => t.answer)?.answer, heard = readDeed(order, s, shown?.topic === 'owe' ? shown.table?.rows.map((x) => x.id) : undefined);
   if (s.aiUsage.used.reduce((t, x) => t + x.amount, 0) >= s.aiUsage.limit) { const say = 'The limit for this month is reached, so the AI stopped. Raise it in AI Usage, or wait for the 1st.'; return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: say, go: { path: '/ai/usage' } }]), say }; }
   s.spendAi('Ask AI', 0.02);
+  { // a file he put to it, now or a question ago, or the papers of the project it's asked in: read right here, by our own hands
+    const was = file ? undefined : fileOf(s, old && [...old.turns].reverse().find((t) => t.file)?.file), told_ = (a: Answer): Asked => ({ talkId: s.addAskTurns(base, [you, { who: 'ai', text: a.say, answer: a }]), answer: a, say: a.say });
+    const paper = [file, was].find((f) => f?.kind === 'note'), as = paper && turnIn(typed); if (paper && as) { const d = turnInto(as, paper); if (waits(d, s.askMode)) return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: '', deed: d, state: 'waiting' }]), waiting: true, say: `Waits for your yes: ${d.title}` }; const x = doDeed(d, useStore.getState); return { talkId: s.addAskTurns(base, [you, { who: 'ai', text: x.did, deed: d, state: 'done', go: x.go }]), say: x.did }; }
+    if (file) return told_(fileAsk(file, typed, s)!);
+    const asks_ = /^\W*(add (it|them|up)|sum|count|find|how|which|what|who|when|where|is|does|read)\b/i.test(typed), last = old && [...old.turns].reverse().find((t) => t.answer)?.answer?.topic === 'file'; if (!heard?.deed || (was && asks_)) { const known = !!answer(said, s).topic, says = was && (!known || last || /\b(it|file|list|sheet|paper|column|lines?|there|them)\b/i.test(typed)) ? fileAsk(was, typed, s, true) : undefined, r = says ?? (room && projectAsk(room, typed, s, known)) ?? (was && !known && !heard?.deed ? fileAsk(was, typed, s) : undefined); if (r) return told_(r); }
+  }
   const here = (talk?: ID, turn?: ID): Asked => {
     const n = useStore.getState(), put = (l: Omit<AskTurn, 'id'>): ID => { if (talk && turn) { n.updateAskTurn(talk, turn, { busy: undefined, ...l }); return talk; } return n.addAskTurns(base, [you, l]); };
     if (heard?.deed) {
@@ -40,7 +54,7 @@ export function askNow(words: string, talkId?: ID, add: Added = {}): Asked {
       const d = doDeed(heard.deed, useStore.getState); return { talkId: put({ who: 'ai', text: d.did, deed: heard.deed, state: 'done', go: d.go }), say: d.did };
     }
     if (heard?.problem) return { talkId: put({ who: 'ai', text: heard.problem, picks: heard.picks }), say: heard.problem };
-    const a = counted(said, n, before, (page ?? (asked?.page ? PAGES[asked.page] : undefined))?.topics), no = shut(n, a.topic); if (no) { const say = `${no.name} is switched off for me. Turn it on under Connectors, and I look right away.`; return { talkId: put({ who: 'ai', text: say }), say }; }
+    const a = brief(room, counted(said, n, before, (page ?? (asked?.page ? PAGES[asked.page] : undefined))?.topics)), no = shut(n, a.topic); if (no) { const say = `${no.name} is switched off for me. Turn it on under Connectors, and I look right away.`; return { talkId: put({ who: 'ai', text: say }), say }; }
     return { talkId: put({ who: 'ai', text: a.say, answer: a }), answer: a, say: a.say };
   };
   if (!canAsk() || add.here || shut(s, answer(said, s).topic)) return here();

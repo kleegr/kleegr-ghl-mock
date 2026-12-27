@@ -1039,7 +1039,7 @@ export interface FlowStep { id: ID; kind: 'ask' | 'say' | 'offer'; words: string
 export interface VoiceAgent {
   id: ID; name: string; voice: string; greeting: string; job: string; rules: string[]; published: boolean;
   /** Only when nobody picks up, or always. */
-  answers: 'backup' | 'always'; /** Which of his numbers it answers. None: the first one. */ numberId?: ID; hours?: Hours; kb?: ID; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
+  answers: 'backup' | 'always'; /** Which of his numbers it answers. None: the first one. */ numberId?: ID; hours?: Hours; /** Which clock its hours go by. None: the business's own. */ zone?: string; kb?: ID; calendarId?: ID; passTo?: ID; textAfter: boolean; updatedAt: string;
   /** What it was told, and what it made of it. */
   talk?: ChatAgent['talk'];
   instead?: ChatAgent['instead'];
@@ -1049,7 +1049,7 @@ export interface VoiceAgent {
 }
 export interface Knowledge { id: ID; q: string; a: string; from: 'faq' | 'website' | 'file' | 'text' | 'table'; /** Which knowledge base. None = the first one. */ base?: ID }
 /** One of several knowledge bases. No name = the business's own. links = the pages it read; none = all that are published. */
-export interface KnowledgeBase { id: ID; name: string; createdAt: string; updatedAt: string; links?: ID[] }
+export interface KnowledgeBase { id: ID; name: string; /** What it's for, in his words. */ about?: string; createdAt: string; updatedAt: string; links?: ID[] }
 /** A text, a table or a file in a knowledge base. A file that isn't plain text has no words here, and so nothing is answered from it. */
 export interface KnowledgeDoc { id: ID; base: ID; kind: 'text' | 'table' | 'file'; title: string; text?: string; head?: string[]; rows?: string[][]; size?: number; at: string }
 /** Something somebody asked and the AI didn't know. */
@@ -1064,7 +1064,7 @@ export interface AiUsage { limit: number; used: { name: string; amount: number }
 export interface Go { path: string; focus?: [FocusKind, ID] }
 /** Something the AI wants to do: what, to whom, with which words. It happens when a person says yes. */
 export interface Deed {
-  kind: 'message' | 'remind' | 'book' | 'move' | 'cancel' | 'task' | 'invoice' | 'sendinvoice' | 'paid' | 'contact' | 'tag' | 'note' | 'step' | 'won' | 'lost' | 'review' | 'block' | 'limit' | 'agent' | 'do';
+  kind: 'message' | 'remind' | 'book' | 'move' | 'cancel' | 'task' | 'invoice' | 'sendinvoice' | 'paid' | 'contact' | 'tag' | 'note' | 'step' | 'won' | 'lost' | 'review' | 'block' | 'limit' | 'agent' | 'do' | /** A job, an order or a bill out of a paper: `name` says which, `ref` is the file. */ 'paper';
   /** For 'do': one of the assistant's commands, carried out on the screen after the yes. */ run?: { name: string; args: Record<string, unknown> };
   title: string; to: ID[]; words?: string; at?: string; until?: string; amount?: number; name?: string; ref?: ID; channel?: Channel; phone?: string;
   /** What "Approve for me" still asks before: messages, money, taking something away. */
@@ -1083,7 +1083,7 @@ export interface Answer {
   /** Questions that come next, or what it can do when it didn't understand. */
   next: string[];
 }
-export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; /** What was added to the question with the +: the names that show, the customer and the page behind them. */ with?: string[]; about?: ID; page?: string; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[]; /** Still looking: what it looks into right now. */ busy?: string }
+export interface AskTurn { id: ID; who: 'you' | 'ai'; text: string; /** What was added to the question with the +: the names that show, the customer and the page behind them. */ with?: string[]; about?: ID; page?: string; /** The file he put to it (modules/ai/files). */ file?: ID; answer?: Answer; deed?: Deed; state?: 'waiting' | 'done' | 'dropped'; go?: Go; picks?: string[]; /** Still looking: what it looks into right now. */ busy?: string }
 /** One talk with Ask AI. rev: which visitor it belongs to. from: the ready one it goes on from. */
 export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; rev?: number; from?: ID }
 

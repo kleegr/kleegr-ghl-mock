@@ -1,13 +1,13 @@
 /** Ask AI, the page: the talks at the left, the one that's open in the middle. Answers are counted from the account, orders wait for a yes. */
 import { useEffect, useMemo, useState } from 'react';
-import { AudioLines, Check, ChevronDown, Clock3, Hand, Home, LayoutGrid, MessageCirclePlus, MoreHorizontal, PanelLeft, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Archive, AudioLines, Check, ChevronDown, Clock3, FolderOpen, Hand, Home, LayoutGrid, MessageCirclePlus, MoreHorizontal, PanelLeft, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Stars } from '@/components/shell/TopBar';
 import { usePagePath } from '@/components/shell/useShell';
 import { cardTalks } from '@/components/shell/askAi';
 import { useStore } from '@/store/useStore';
 import { startOfDay, DAY } from '@/data/hours';
 import { REAL } from '@/data/real';
-import type { AskTalk } from '@/types';
+import type { AskTalk, ID } from '@/types';
 import { cx } from '@/utils';
 import { framed } from '@/frame/parts';
 import { starters } from './ask';
@@ -19,6 +19,10 @@ import { AskAnswer } from './AskAnswer';
 import { DeedCard } from './DeedCard';
 import { Connectors, MORE, Skills, Thumbs } from './more/AskMore';
 import { nextRun } from './office';
+import { FileFace } from './files/FilePick';
+import { NewsBell, Today } from './room/News';
+import { Archived, Projects } from './room/Projects';
+import { archive, archivedOf, goesWith, projectsOf, putIn } from './room/room';
 import { Chip, Menu, MenuRow, OnOff, Pill, TalkField, useBottom, useOpen } from './parts';
 
 export const TEMPLATES: { group: string; ask: string[] }[] = [
@@ -36,19 +40,19 @@ const MODES = [
 ] as const;
 /** Read since the page came up: no longer bold. */
 const seen = new Set<string>();
-type View = 'chats' | 'templates' | 'scheduled' | 'skills' | 'connectors';
+type View = 'chats' | 'projects' | 'archived' | 'templates' | 'scheduled' | 'skills' | 'connectors';
 
 export function AskAI() {
-  const s = useStore(), [view, setView] = useState<View>('chats'), [list, setList] = useState(true), [find, setFind] = useState<string | null>(null); usePagePath('Ask AI');
+  const s = useStore(), [view, setView] = useState<View>('chats'), [list, setList] = useState(true), [find, setFind] = useState<string | null>(null), [room, setRoom] = useState<ID>(''); usePagePath('Ask AI');
   useEffect(() => { const f = () => setView('chats'); window.addEventListener('ask-anew', f); return () => window.removeEventListener('ask-anew', f); }, []); /* "Ask AI" pressed again, up in the bar */
   // on a glass one reads from three feet the answer gets the room, not the list of the old chats
   useEffect(() => { if (s.askOpen && framed()) setList(false); }, [s.askOpen]);
-  const talks = useMemo(() => talksOf(s), [s.askTalks, s.demoRevision]), open = talks.find((t) => t.id === s.askOpen), ask = (q: string, add?: Added) => { askNow(q, open?.id, add); setView('chats'); }, fresh = () => { s.setAskOpen(''); setView('chats'); };
-  const groups = useMemo(() => { const today = startOfDay(Date.now()), l = talks.filter((t) => !find || `${t.title} ${t.turns.map((x) => x.text).join(' ')}`.toLowerCase().includes(find.toLowerCase())), when = (t: AskTalk) => +new Date(t.at); return [['Today', l.filter((t) => when(t) >= today)], ['Previous 7 days', l.filter((t) => when(t) < today && when(t) >= today - 7 * DAY)], ['Previous 30 days', l.filter((t) => when(t) < today - 7 * DAY)]] as [string, AskTalk[]][]; }, [talks, find]);
-  const strip: [View, string, typeof Home][] = [['chats', 'Chats', Home], ['templates', 'Templates', LayoutGrid], ['scheduled', 'Scheduled', Clock3], ...MORE];
+  const talks = useMemo(() => talksOf(s), [s.askTalks, s.demoRevision]), open = talks.find((t) => t.id === s.askOpen), ask = (q: string, add?: Added) => { askNow(q, open?.id, add); setView('chats'); }, fresh = () => { s.setAskOpen(''); setView('chats'); }, show = (id: ID) => { s.setAskOpen(id); setView('chats'); };
+  const groups = useMemo(() => { const today = startOfDay(Date.now()), away = archivedOf(s), l = talks.filter((t) => !away.includes(t.id)).filter((t) => !find || `${t.title} ${t.turns.map((x) => x.text).join(' ')}`.toLowerCase().includes(find.toLowerCase())), when = (t: AskTalk) => +new Date(t.at); return [['Today', l.filter((t) => when(t) >= today)], ['Previous 7 days', l.filter((t) => when(t) < today && when(t) >= today - 7 * DAY)], ['Previous 30 days', l.filter((t) => when(t) < today - 7 * DAY)]] as [string, AskTalk[]][]; }, [talks, find, s.prefs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const strip: [View, string, typeof Home][] = [['chats', 'Chats', Home], ['projects', 'Projects', FolderOpen], ['templates', 'Templates', LayoutGrid], ['scheduled', 'Scheduled', Clock3], ...MORE, ['archived', 'Archived', Archive]];
   return (
     <div data-tour="askAi.page" className="flex h-full min-h-0 bg-surface">
-      <nav aria-label="Ask AI" className="flex w-[63px] shrink-0 flex-col items-center gap-1 border-r border-line pb-4 pt-[18px]"><Stars size={22} className="mb-2.5 text-[#6938ef]" />{strip.map(([id, label, Icon]) => <button key={id} type="button" aria-label={label} title={label} aria-current={view === id} data-tour={`ask.${id}`} onClick={() => setView(id)} className={cx('grid h-9 w-9 place-items-center rounded-full', view === id ? 'bg-[#f2f2f3] text-ink' : 'text-ink-strong hover:bg-surface-sunken')}><Icon size={18} strokeWidth={1.8} /></button>)}<span className="mt-auto grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#1a1a1c] text-xs font-bold italic text-white" title={s.account.owner}>{s.account.owner.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span></nav>
+      <nav aria-label="Ask AI" className="flex w-[63px] shrink-0 flex-col items-center gap-1 border-r border-line pb-4 pt-[18px]"><Stars size={22} className="mb-2.5 text-[#6938ef]" />{strip.map(([id, label, Icon]) => <button key={id} type="button" aria-label={label} title={label} aria-current={view === id} data-tour={`ask.${id}`} onClick={() => { setView(id); if (id === 'projects') setRoom(''); }} className={cx('grid h-9 w-9 place-items-center rounded-full', view === id ? 'bg-[#f2f2f3] text-ink' : 'text-ink-strong hover:bg-surface-sunken')}><Icon size={18} strokeWidth={1.8} /></button>)}<span className="mt-auto" /><NewsBell onTalk={show} /><span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-[#1a1a1c] text-xs font-bold italic text-white" title={s.account.owner}>{s.account.owner.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span></nav>
       {view === 'chats' && list && (
         <aside className="flex w-[262px] shrink-0 flex-col bg-[#f1f1f2]" data-tour="ask.list">
           <div className="flex items-center gap-1 px-4 pb-3 pt-2.5"><h1 className="min-w-0 flex-1 text-base font-semibold text-ink">Chats</h1><button type="button" aria-label="Search chats" onClick={() => setFind(find === null ? '' : null)} className="grid h-8 w-8 place-items-center rounded-md text-ink hover:bg-line"><Search size={17} /></button><button type="button" aria-label="Fold the list in" onClick={() => setList(false)} className="grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-line"><PanelLeft size={17} /></button></div>
@@ -62,10 +66,10 @@ export function AskAI() {
         </aside>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        {view === 'templates' ? <Templates onAsk={(q) => { s.setAskOpen(''); askNow(q); setView('chats'); }} /> : view === 'scheduled' ? <Scheduled /> : view === 'skills' ? <Skills onUsed={() => setView('chats')} /> : view === 'connectors' ? <Connectors /> : open ? <Talk talk={open} onAsk={ask} onList={list ? undefined : () => setList(true)} /> : (
+        {view === 'templates' ? <Templates onAsk={(q) => { s.setAskOpen(''); askNow(q); setView('chats'); }} /> : view === 'scheduled' ? <Scheduled /> : view === 'skills' ? <Skills onUsed={() => setView('chats')} /> : view === 'connectors' ? <Connectors /> : view === 'archived' ? <Archived onTalk={show} /> : view === 'projects' ? <Projects at={room} setAt={setRoom} onTalk={show} field={(id) => <Field short onAsk={(q, add) => { s.setAskOpen(''); askNow(q, undefined, { ...add, project: id }); setView('chats'); }} />} /> : open ? <Talk talk={open} onAsk={ask} onList={list ? undefined : () => setList(true)} onRoom={(id) => { setRoom(id); setView('projects'); }} /> : (
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-8">
             {!list && <button type="button" aria-label="Show the list" onClick={() => setList(true)} className="-mt-5 mb-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}
-            <div className="m-auto w-full max-w-[760px]"><h2 className="text-center text-[28px] font-semibold leading-9 text-ink">What's on your mind, {s.account.owner.split(' ')[0]}?</h2><Field className="mt-[26px]" onAsk={ask} />{!REAL && <div className="mt-5 flex flex-wrap justify-center gap-2" data-tour="ask.starters">{starters(s).map((q) => <Pill key={q} onClick={() => ask(q)}>{q}</Pill>)}</div>}</div>
+            <div className="m-auto w-full max-w-[760px]"><h2 className="text-center text-[28px] font-semibold leading-9 text-ink">What's on your mind, {s.account.owner.split(' ')[0]}?</h2><Field className="mt-[26px]" onAsk={ask} />{!REAL && <div className="mt-5 flex flex-wrap justify-center gap-2" data-tour="ask.starters">{starters(s).map((q) => <Pill key={q} onClick={() => ask(q)}>{q}</Pill>)}</div>}<Today onAsk={ask} /></div>
           </div>
         )}
       </div>
@@ -79,7 +83,7 @@ function Field({ onAsk, className, short }: { onAsk: (q: string, add?: Added) =>
   useEffect(() => { const look = () => setTalks(cardTalks()); look(); const t = window.setTimeout(look, 900); return () => window.clearTimeout(t); }, []);
   return (
     <div className={className}>
-      <TalkField label="Ask AI" className={short ? undefined : '!rounded-[24px] [&_textarea]:!text-base'} rows={short ? 1 : 2} onSend={(q) => { onAsk(q, add); setAdd({}); }} ready={!!(add.who || add.page)} above={<AddedChips add={add} onChange={setAdd} />} tail={(words, set) => <MicButton words={words} onWords={set} onWhy={setWhy} />} tour="ask.field" mentions={names} placeholder={short ? 'Ask anything...' : 'Ask anything, or type @ to bring in a contact, deal or invoice'} idle={talks && <button type="button" onClick={() => window.dispatchEvent(new Event('ask-ai'))} aria-label="Talk out loud" title="Talk out loud" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-link"><AudioLines size={18} /></button>}>
+      <TalkField label="Ask AI" className={short ? undefined : '!rounded-[24px] [&_textarea]:!text-base'} rows={short ? 1 : 2} onSend={(q) => { onAsk(q, add); setAdd({}); }} ready={!!(add.who || add.page || add.file)} above={<AddedChips add={add} onChange={setAdd} />} tail={(words, set) => <MicButton words={words} onWords={set} onWhy={setWhy} />} tour="ask.field" mentions={names} placeholder={short ? 'Ask anything...' : 'Ask anything, or type @ to bring in a contact, deal or invoice'} idle={talks && <button type="button" onClick={() => window.dispatchEvent(new Event('ask-ai'))} aria-label="Talk out loud" title="Talk out loud" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-white hover:bg-brand-link"><AudioLines size={18} /></button>}>
         <AddMenu onAdd={(x) => setAdd({ ...add, ...x })} />
         <div data-tour="ask.mode"><Menu up={short} width="w-[300px]" label={`How changes are approved: ${now.label}`} className={cx('inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-13 font-medium hover:bg-surface-sunken', mode === 'full' ? 'text-warn' : 'text-ink-muted')} face={<><now.icon size={14} />{now.label}<ChevronDown size={13} /></>}>{(close) => <>
           <p className="px-3.5 pb-1 pt-3 text-13 text-ink-gray">How should Ask AI actions be approved?</p>
@@ -91,16 +95,16 @@ function Field({ onAsk, className, short }: { onAsk: (q: string, add?: Added) =>
   );
 }
 
-function Talk({ talk, onAsk, onList }: { talk: AskTalk; onAsk: (q: string, add?: Added) => void; onList?: () => void }) {
-  const s = useStore(), open = useOpen(), box = useBottom(`${talk.id}${talk.turns.length}${talk.turns[talk.turns.length - 1]?.busy ?? ''}`), [name, setName] = useState<string | null>(null), save = () => { if (name?.trim()) s.updateAskTalk(talk.id, { title: name.trim() }); setName(null); };
+function Talk({ talk, onAsk, onList, onRoom }: { talk: AskTalk; onAsk: (q: string, add?: Added) => void; onList?: () => void; onRoom: (id: ID) => void }) {
+  const s = useStore(), rooms = projectsOf(s), room = rooms.find((p) => p.id === goesWith(s, talk.id)), open = useOpen(), box = useBottom(`${talk.id}${talk.turns.length}${talk.turns[talk.turns.length - 1]?.busy ?? ''}`), [name, setName] = useState<string | null>(null), save = () => { if (name?.trim()) s.updateAskTalk(talk.id, { title: name.trim() }); setName(null); };
   return (
     <>
-      <div className="flex h-12 shrink-0 items-center gap-2 px-5">{onList && <button type="button" aria-label="Show the list" onClick={onList} className="-ml-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}{name === null ? <h2 className="truncate text-sm font-semibold text-ink">{talk.title}</h2> : <input autoFocus aria-label="Name of the chat" value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} className="field h-8 max-w-[320px]" />}{talk.rev !== undefined && name === null && <Menu label="More for this chat" className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken" face={<MoreHorizontal size={16} />}>{(close) => <><MenuRow onClick={() => { close(); setName(talk.title); }}>Rename</MenuRow><MenuRow bad onClick={() => { close(); s.removeAskTalk(talk.id); }}>Delete</MenuRow></>}</Menu>}</div>
+      <div className="flex h-12 shrink-0 items-center gap-2 px-5">{onList && <button type="button" aria-label="Show the list" onClick={onList} className="-ml-2 grid h-8 w-8 place-items-center rounded-md text-ink-strong hover:bg-surface-sunken"><PanelLeft size={16} /></button>}{name === null ? <h2 className="truncate text-sm font-semibold text-ink">{talk.title}</h2> : <input autoFocus aria-label="Name of the chat" value={name} onChange={(e) => setName(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} className="field h-8 max-w-[320px]" />}{room && name === null && <button type="button" data-tour="ask.room" onClick={() => onRoom(room.id)} className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-full bg-ai-soft px-2.5 text-xs font-medium text-[#5925dc]"><FolderOpen size={13} className="shrink-0" /><span className="truncate">{room.name}</span></button>}{name === null && <Menu width="w-60" label="More for this chat" className="grid h-8 w-8 place-items-center rounded-md text-ink-gray hover:bg-surface-sunken" face={<MoreHorizontal size={16} />}>{(close) => <>{talk.rev !== undefined && <MenuRow onClick={() => { close(); setName(talk.title); }}>Rename</MenuRow>}{rooms.filter((p) => p.id !== room?.id).slice(0, 5).map((p) => <MenuRow key={p.id} onClick={() => { close(); putIn(talk.id, p.id); }}>Put into {p.name}</MenuRow>)}{room && <MenuRow onClick={() => { close(); putIn(talk.id); }}>Take out of {room.name}</MenuRow>}<MenuRow onClick={() => { close(); archive(talk.id, !archivedOf(s).includes(talk.id)); }}>{archivedOf(s).includes(talk.id) ? 'Bring back from the archive' : 'Archive'}</MenuRow>{talk.rev !== undefined && <MenuRow bad onClick={() => { close(); s.removeAskTalk(talk.id); }}>Delete</MenuRow>}</>}</Menu>}</div>
       <div ref={box} className="min-h-0 flex-1 overflow-y-auto px-6 pb-4"><div className="mx-auto max-w-[620px] space-y-6 pt-2">
         {talk.turns.map((t, i) => {
           const last = i === talk.turns.length - 1, you = talk.turns[i - 1], q = you?.text ?? '', a = answerOf(talk, t, s);
-          if (t.who === 'you') return <div key={t.id} className="animate-in ml-auto w-fit max-w-[80%]">{t.with && <p className="mb-1.5 flex flex-wrap justify-end gap-1.5">{t.with.map((x) => <Chip key={x}>{x}</Chip>)}</p>}<p className="ml-auto w-fit rounded-2xl bg-[#f2f2f3] px-4 py-2.5 text-[15px] leading-6 text-ink">{t.text}</p></div>;
-          return <div key={t.id} data-id={t.id} className="animate-in">{t.busy !== undefined && !t.deed ? <Busy words={t.busy} /> : a ? <AskAnswer answer={a} last={last} onAsk={onAsk} foot={<Thumbs q={q} a={a.say} talkId={talk.id} turnId={t.id} />} onAgain={last ? () => onAsk(q, { who: you?.about, page: you?.page }) : undefined} /> : t.deed ? <DeedCard deed={t.deed} state={t.state ?? 'waiting'} did={t.text} go={t.go} busy={t.busy} onYes={(w) => sayYes(talk.id, t.id, w)} onNo={() => sayNo(talk.id, t.id)} /> : <div className="space-y-3"><p className="text-[15px] font-medium leading-6 text-ink">{t.text}</p>{t.go && <button type="button" onClick={() => open(t.go!)} className="text-sm font-semibold text-brand-link hover:underline">Open it</button>}{last && !!t.picks?.length && <div className="flex flex-wrap gap-2">{t.picks.map((p) => <Pill key={p} onClick={() => onAsk(p)}>{p}</Pill>)}</div>}</div>}</div>;
+          if (t.who === 'you') return <div key={t.id} className="animate-in ml-auto w-fit max-w-[80%]"><FileFace id={t.file} />{t.with && <p className="mb-1.5 flex flex-wrap justify-end gap-1.5">{t.with.map((x) => <Chip key={x}>{x}</Chip>)}</p>}<p className="ml-auto w-fit rounded-2xl bg-[#f2f2f3] px-4 py-2.5 text-[15px] leading-6 text-ink">{t.text}</p></div>;
+          return <div key={t.id} data-id={t.id} className="animate-in">{t.busy !== undefined && !t.deed ? <Busy words={t.busy} /> : a ? <AskAnswer answer={a} last={last} onAsk={onAsk} foot={<Thumbs q={q} a={a.say} talkId={talk.id} turnId={t.id} />} onAgain={last ? () => onAsk(q, { who: you?.about, page: you?.page }) : undefined} /> : t.deed ? <DeedCard deed={t.deed} state={t.state ?? 'waiting'} did={t.text} go={t.go} busy={t.busy} onYes={(w) => sayYes(talk.id, t.id, w)} onNo={() => sayNo(talk.id, t.id)} /> : <div className="space-y-3"><p className="text-[15px] font-medium leading-6 text-ink whitespace-pre-line">{t.text}</p>{t.go && <button type="button" onClick={() => open(t.go!)} className="text-sm font-semibold text-brand-link hover:underline">Open it</button>}{last && !!t.picks?.length && <div className="flex flex-wrap gap-2">{t.picks.map((p) => <Pill key={p} onClick={() => onAsk(p)}>{p}</Pill>)}</div>}</div>}</div>;
         })}
       </div></div>
       <div className="px-6 pb-3 pt-1"><Field className="mx-auto max-w-[620px]" onAsk={onAsk} short /></div>

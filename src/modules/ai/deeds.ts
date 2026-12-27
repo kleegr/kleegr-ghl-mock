@@ -13,6 +13,7 @@ import { spoken, usd } from '@/store/base';
 import { nameOf, plain, read, type Read, type State } from './askRead';
 import { unpaid } from './ask';
 import { forHim } from './more/chores';
+import { doTurn } from './files/files';
 
 export interface Heard { deed?: Deed; /** It can't go like this: why, and a way on. */ problem?: string; picks?: string[] }
 
@@ -106,6 +107,7 @@ export function doDeed(d: Deed, get: () => State): { did: string; go?: Go } {
   const again = <T extends { id: ID }>(l: T[]) => l.find((x) => x.id === d.ref);
   switch (d.kind) {
     case 'do': return { did: '' };
+    case 'paper': return doTurn(d);
     case 'message': if (d.to.length > 1) { let k = 0; for (const c of d.to) { const p = get().contacts.find((x) => x.id === c); if (p && get().write(c, forHim((d.words ?? '').replace(/\{first\}/g, p.firstName || p.lastName), c, get()), { channel: d.channel })) k++; } return { did: `Sent to ${k} ${k === 1 ? 'person' : 'people'}.`, go: { path: '/conversations' } }; } else { const m = s.write(id, d.words ?? '', { channel: d.channel }); return { did: m ? `Sent to ${name}.` : 'It wasn\'t sent.', go: talk() }; }
     case 'remind': { let k = 0; const all = unpaid(s).filter((v) => d.to.includes(v.contactId)); for (const c of d.to) { const l = all.filter((v) => v.contactId === c), p = s.contacts.find((x) => x.id === c); if (!l.length || !p) continue; s.sendInvoice(l[0].id, { words: (d.words ?? '').replace(/\{first\}/g, p.firstName || p.lastName).replace(/\{amount\}/g, usd(l.reduce((t, v) => t + v.total, 0))) }); k++; } return { did: `Reminder sent to ${k} ${k === 1 ? 'customer' : 'customers'}.`, go: { path: '/conversations' } }; }
     case 'review': s.requestReview(id, { words: d.words }); return { did: `${name} was asked for a review.`, go: { path: '/reputation?tab=requests' } };

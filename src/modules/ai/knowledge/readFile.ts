@@ -3,7 +3,7 @@ import type { StoreState } from '@/store/useStore';
 import { hours } from './build';
 
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '-', mdash: '-', rsquo: "'", lsquo: "'", ldquo: '"', rdquo: '"', copy: '' };
-const letters = (x: string) => x.replace(/&(#x?[\da-f]+|\w+);/gi, (all, k: string) => (k[0] === '#' ? String.fromCodePoint(/^#x/i.test(k) ? parseInt(k.slice(2), 16) : Number(k.slice(1))) : NAMED[k.toLowerCase()] ?? all)), neat = (x: string) => letters(x).replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+export const letters = (x: string) => x.replace(/&(#x?[\da-f]+|\w+);/gi, (all, k: string) => (k[0] === '#' ? String.fromCodePoint(/^#x/i.test(k) ? parseInt(k.slice(2), 16) : Number(k.slice(1))) : NAMED[k.toLowerCase()] ?? all)), neat = (x: string) => letters(x).replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 const strip = (x: string): string => neat(x.replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, '').replace(/\s+/g, ' ').replace(/<\/(p|div|li|h\d|tr|section|article)>/gi, '\n\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' '));
 /** "Boiler service,219" under "Service,Price" is "Service: Boiler service. Price: 219". */
 export function tableWords(text: string): string {
@@ -13,7 +13,7 @@ export function tableWords(text: string): string {
   return rows.slice(1).map((r) => r.map((c, i) => (c ? `${head[i] ? `${head[i]}: ` : ''}${c}` : '')).filter(Boolean).join('. ')).join('\n\n');
 }
 /** One part out of a zip, which is what a Word document is. */
-async function part(buf: ArrayBuffer, want: string): Promise<string | undefined> {
+export async function part(buf: ArrayBuffer, want: string): Promise<string | undefined> {
   const v = new DataView(buf), u = new Uint8Array(buf); let e = u.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) return undefined;
   let p = v.getUint32(e + 16, true); const n = v.getUint16(e + 10, true);
   for (let i = 0; i < n && v.getUint32(p, true) === 0x02014b50; i++) {
