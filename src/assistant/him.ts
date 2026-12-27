@@ -34,7 +34,7 @@ import { Paper } from './paper';
 import { hangUp, onlyShown, talk as onPhone, useCall } from '@/people/call';
 import { forCall, forHelper } from './phone';
 import { Ear } from './ear';
-import { Server } from './server';
+import { newTurn, Server } from './server';
 import { Sounds } from './sounds';
 import type { Line } from './line';
 import { nowOn, onlyYes, TOPS, TROUBLE, type Talk } from './talk';
@@ -57,7 +57,7 @@ import { tradeOf } from './ready';
 import { asksTeam, teamLine } from '@/agents/demo/team';
 import { named } from '@/agents/demo/said';
 import { answersIt } from './asked';
-import { deedOf, isAsked, knowsIt, PRICE, type Known } from './proof';
+import { deedOf, isAsked, knowsIt, costs, type Known } from './proof';
 import { featureFor } from '@/tools/features';
 import { typed } from './typed';
 import { num } from './num';
@@ -134,7 +134,7 @@ class Him {
   /** The page is there. Whoever pressed him before that gets his answer now. */
   use(t: Talk): void {
     if (this.t) this.end(); this.t = t; this.asks_ = 0; this.asked_ = null; this.live = t.line; t.chats = true; t.alone_ = one ? (w) => { void this.local(w); } : null; t.showIsOn = () => { const s = useDirector.getState(); return !!s.act && (s.state === 'plays' || s.state === 'asks'); }; if (t.lead) (t.lead as { chats?: boolean }).chats = true; t.left = () => undefined; t.prompt = needs; if (one) t.nexts = () => { this.log('somebody new'); /* the last one had no voice: the next one gets it again, and is asked anew */ if (t.line.paper && this.live) { void this.paper.close(); t.line = this.live; } this.ruleAt = 0; this.toSize = false; this.trail = []; forget(); forgets(); this.openWas = this.line = this.note = this.why = ''; this.touched = false; this.helloAt = this.overAt = -1e9; this.asks_ = this.step = 0; this.asked_ = null; this.owes = ''; this.told_.clear(); this.used.clear(); this.goneAt = 0; this.many = false; }; /* the page knows when nobody is there any more (frame/alone.ts); until then nothing of what he told or did is forgotten */ t.first = one ? undefined : (w) => builtFirst(w, director.knows); t.dropped = (why) => void this.lost(why); t.subscribe(() => this.draw()); void Sounds.look();
-    this.clock = setInterval(() => this.tick(), 200); addEventListener('online', this.back); addEventListener('pointerdown', this.finger, true); if (one) this.off = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { this.owes = ''; this.told_.clear(); this.asks_ = 0; this.asked_ = null; this.openWas = ''; this.starts = 0; } if (s.rev !== was.rev) { this.leads(); this.begins(); } if (s.step !== was.step) this.draw(); }); this.sees(40); this.shows(40); this.draw(); if (one) warm(t, () => this.t === t && !t.line.on && !this.busy); if (this.wants !== null) { const w = this.wants; this.wants = null; void this.hello('press', w); }
+    this.clock = setInterval(() => this.tick(), 200); addEventListener('online', this.back); addEventListener('pointerdown', this.finger, true); if (one) this.off = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { newTurn(); this.owes = ''; this.told_.clear(); this.asks_ = 0; this.asked_ = null; this.openWas = ''; this.starts = 0; } if (s.rev !== was.rev) { this.leads(); this.begins(); } if (s.step !== was.step) this.draw(); }); this.sees(40); this.shows(40); this.draw(); if (one) warm(t, () => this.t === t && !t.line.on && !this.busy); if (this.wants !== null) { const w = this.wants; this.wants = null; void this.hello('press', w); }
   }
   private off: () => void = () => undefined;
   end(): void { this.off(); clearInterval(this.clock); clearTimeout(this.again); removeEventListener('online', this.back); removeEventListener('pointerdown', this.finger, true); this.t = null; }
@@ -178,6 +178,7 @@ class Him {
    */
   private async interviewed(w_: string): Promise<boolean> {
     const t = this.t!, w = typed(w_), s = visitor.get(), n = s.notes, free = /^(?:plays|asks|talks)$/.test(s.step), says = (x: string) => { t.answered(w_, x); return true; }, own = (say: string, line: string, open = '') => this.itself(w_, say, line, open), price = (many = '') => { this.owes = ''; void this.proves({ id: 'kleegr.prices', to: '/settings/staff', say: '', sure: 9 }); return says(`${many}It starts at $97 a month and goes up with what you need. We don\u2019t charge per user.`); };
+    /* "I have a trucking company, 15 trucks. How much is it?": he said what he does already, so he gets his answer first, and nobody asks him for it once more (Dec 27, 3:42 PM) */ { const l_ = w.split(/(?<=[.!?])\s+/), q_ = l_.pop() ?? '', told = l_.join(' '); if (told && isAsked(q_) && !isAsked(told) && costs(knowsIt(q_)?.id ?? '', q_) && t.lead?.hisTrade?.(told)) { this.trade(told); this.told_.add('asked'); return price(); } }
     if (this.owes && now() - this.owesAt < 180_000) {
       if (PUSH.test(w)) return price(); const many = /\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|hundred|alone|just me|only me|myself)\b/i.test(w) && !isAsked(w) ? facts([{ who: 'he', text: w }]).team || (onlyNumber(w) ? w.replace(/[^\w ]/g, '').trim() : /\b(?:alone|just me|only me|myself)\b/i.test(w) ? 'alone' : '') : '';
       const b = isAsked(w) || VERB.test(w) || saysNothing(w) ? undefined : t.lead?.hisTrade?.(w); if (this.owes === 'does' && b) { this.trade(w); if (many) return price(`${oh(w)} `); this.owes = 'people'; this.owesAt = now(); return own('he asked what it costs, and now he told you what he does. Take that up in a word or two like somebody who knows that work. No price yet, it comes with his next answer.', `${oh(w)} ${MANY}`, 'how many people work there, because a few need a small Kleegr and many need another one'); }
@@ -186,10 +187,10 @@ class Him {
     /* he says yes to the guess how it goes by him: that's his headache, and it's fixed first */ { const g = onlyYes(w) && free ? (this.meant_ && t.asked_().includes(this.meant_.q) ? this.meant_.hurt : GUESS.find((x) => t.asked_().includes(x[1]))?.[2]) : undefined; if (g && n.does && visit()) { visitor.note({ hurts: [g] }); let x = ''; this.fixes((y) => { x = y; }); if (x) return says(x); } }
     const words = w.split(/\s+/).length; if (words > 16 || !isAsked(w) && words > 9) return false; const l = isAsked(w) ? undefined : t.work.order(w); if (l && t.lead?.sure?.(w, l)) return false; if (stranger(w_) || about_(w_)) return false;
     if (PUSH.test(w) && /\b(?:price|cost|how much|number)\b/i.test(w) && words < 9) return price();
-    const k = knowsIt(w); if (!k || k.sure < 2 || (!isAsked(w) && !/^kleegr\.(?:why|prices|leave|training|parts)|^program\.known/.test(k.id)) || /^(?:money\.owing|report\.money|money\.job-cost)$/.test(k.id)) return false; if (PUSH.test(w) && PRICE.test(k.id)) return price();
-    if (PRICE.test(k.id) && k.id !== 'kleegr.by-use' && !n.does && free && !this.owes && !this.told_.has('asked')) { this.told_.add('asked'); this.owes = 'does'; this.owesAt = now(); return own('he asks what it costs, and you don\u2019t know yet what he does. You tell him gladly, in a second. No number yet.', FIRST_, 'what kind of business he has, because you want to tell him the right thing and not just a number'); }
-    const key_ = k.show ? k.say : k.id || k.say; if (this.told_.has(key_)) { if (this.thinks) return false; const more_ = card(k.id)?.what.split(/(?<=[.!?])\s+/)[0]; void this.proves(k); return says(more_ && more_ !== k.say ? more_ : k.say); } this.told_.add(key_); if (PRICE.test(k.id)) this.owes = '';
-    /* word for word only what has to be exact: the price, the offer, a program, what's saved. Everything else it says itself, and the written line stands in when nobody thinks (Chaim, Dec 27, 3:03 PM) */ const exact = !!k.show || PRICE.test(k.id) || /^(?:program\.known|kleegr\.(?:offer|this-talk))$/.test(k.id);
+    const k = knowsIt(w); if (!k || k.sure < 2 || (!isAsked(w) && !/^kleegr\.(?:why|prices|leave|training|parts)|^program\.known/.test(k.id)) || /^(?:money\.owing|report\.money|money\.job-cost)$/.test(k.id)) return false; if (PUSH.test(w) && costs(k.id, w)) return price();
+    if (costs(k.id, w) && k.id !== 'kleegr.by-use' && !n.does && free && !this.owes && !this.told_.has('asked')) { this.told_.add('asked'); this.owes = 'does'; this.owesAt = now(); return own('he asks what it costs, and you don\u2019t know yet what he does. You tell him gladly, in a second. No number yet.', FIRST_, 'what kind of business he has, because you want to tell him the right thing and not just a number'); }
+    const key_ = k.show ? k.say : k.id || k.say; if (this.told_.has(key_)) { if (this.thinks) return false; const more_ = card(k.id)?.what.split(/(?<=[.!?])\s+/)[0]; void this.proves(k); return says(more_ && more_ !== k.say ? more_ : k.say); } this.told_.add(key_); if (costs(k.id, w)) this.owes = '';
+    /* word for word only what has to be exact: the price, the offer, a program, what's saved. Everything else it says itself, and the written line stands in when nobody thinks (Chaim, Dec 27, 3:03 PM) */ const exact = !!k.show || costs(k.id, w) || /^(?:program\.known|kleegr\.(?:offer|this-talk))$/.test(k.id);
     void this.proves(k); const asks = !n.does && free && !this.told_.has('asked') && !/^kleegr\.(?:offer|this-talk|who)$/.test(k.id); if (asks) this.told_.add('asked'); if (!exact) { const c_ = card(k.id); return own([k.say, c_?.what].filter(Boolean).join(' ').slice(0, 600), asks ? `${k.say} ${YOU}` : k.say, asks ? 'what he does, so that he sees his own' : ''); } return says(asks ? `${k.say} ${YOU}` : k.say);
   }
   /**
@@ -206,14 +207,14 @@ class Him {
   private async proves(k: Known): Promise<void> {
     const t = this.t!, run = (name: string, args: Record<string, unknown>) => t.work.run(name, args, new AbortController().signal), deed = deedOf(k), step = visitor.get().step; if (!deed && !k.to) return; if (useCall.getState().call) return;
     if (k.show?.length) { if (k.to && nav.path() !== k.to) await run('screen.open', { where: k.to }); for (const x of k.show) { const m = x.match(/^\s*([\w.]+)\s*(\{[\s\S]*\})?\s*$/); if (m) await run(m[1], m[2] ? (JSON.parse(m[2]) as Record<string, unknown>) : {}); } } else if (deed) await run('feature.show', { what: deed }); else if (nav.path() !== k.to) await run('screen.open', { where: k.to }); if (!/^(?:builds|demo)$/.test(step)) return;
-    const at = now(); for (;;) { await pause(300); const v = visitor.get(), x = t.times; if (this.t !== t || v.step !== step || x.finger > at) return; if (now() - Math.max(at, x.he, x.you) > 6500 * this.pace && !x.busy) { if (v.held) visit()?.goes(); return; } }
+    const at = now(); for (;;) { await pause(300); const v = visitor.get(), x = t.times; if (this.t !== t || v.step !== step || x.finger > at) return; if (now() - Math.max(at, x.he, x.you) > 30_000 * this.pace && !x.busy /* he asked in the middle of it: it waits for him, and "Go on" stands beside the answer (answer 34) */) { if (v.held) visit()?.goes(); return; } }
   }
   tap(a: Ask): void { this.used.add(a.text.toLowerCase()); if (a.does) a.does(); else this.write(a.says ?? a.text); }
   /** In a hall that's too loud he only listens while a finger holds him. */
   hold(down: boolean): void { this.t?.hold(down); }
   /** Somebody talks into the microphone he holds, while nobody talks yet. */
   voice(): void { if (!this.busy && !this.t?.line.on) void this.hello('voice'); }
-  private finger = () => { Sounds.wake(); if (this.touched) return; this.touched = true; /* the first touch of the page, wherever it was: from now on he may make sounds, so he says hello */ setTimeout(() => { if (this.t && !this.busy && !this.t.line.on && this.helloAt < 0) void this.hello('touch'); }, 500); };
+  private finger = () => { Sounds.wake(); Server.ready(); if (this.touched) return; this.touched = true; /* the first touch of the page, wherever it was: from now on he may make sounds, so he says hello */ setTimeout(() => { if (this.t && !this.busy && !this.t.line.on && this.helloAt < 0) void this.hello('touch'); }, 500); };
 
   // ── somebody comes, somebody goes ──
   /** The camera's part comes a moment later than the page, or never. */

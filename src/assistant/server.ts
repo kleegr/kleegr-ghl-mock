@@ -24,14 +24,22 @@ async function send<T extends Count>(o: Record<string, unknown>, keepalive = fal
 }
 /** Another voice than our own on the line: a customer who picks up, or the business's phone AI. */
 export interface Role { role: string; voice: string; kind?: 'office' | 'person' }
+/**
+ * Which of the texts lying side by side on the server it talks by: ?p=a to d in the address, only for trying them against each other, '-' is the usual one. Behind it one of ten small turns (server/nw/angles.txt), another one than the last visitor
+ * had, so no two talks sound the same (Chaim, Dec 27, 3:03 PM).
+ */
+const letter = (): string => { try { return /[?&]p=([a-d])(?:&|$)/.exec(window.parent.location.search || location.search)?.[1] ?? '-'; } catch { return '-'; } };
+let turn_ = Math.floor(Math.random() * 10); export const newTurn = (): void => { turn_ = (turn_ + 1 + Math.floor(Math.random() * 9)) % 10; }; const set = () => `${letter()}${turn_}`;
 /** What writing used since the server last counted it. */
 const Wrote = { in: 0, cached: 0, out: 0 };
 /** A pass for the brain without a voice line: Ask AI in writing. While a talk is open, its own pass does. */
+let asks_: Promise<Opened> | null = null; /* three of them want a pass in the same moment: it's fetched once */
 async function mine(): Promise<{ pass: string; by: typeof Used }> {
   if (pass) return { pass, by: Used }; if (wrote.pass && realNow() < wrote.till) return { pass: wrote.pass, by: Wrote };
-  const t = { ...Wrote }, r = await call<Opened>({ do: 'write', think: t }); if (r.pass) { Server.count = r; Wrote.in -= t.in; Wrote.cached -= t.cached; Wrote.out -= t.out; wrote = { pass: r.pass, till: realNow() + 4 * 60_000 }; } return { pass: r.pass || '', by: Wrote };
+  const r = await (asks_ ??= (async () => { const t = { ...Wrote }, x = await call<Opened>({ do: 'write', think: t }); if (x.pass) { Server.count = x; Wrote.in -= t.in; Wrote.cached -= t.cached; Wrote.out -= t.out; wrote = { pass: x.pass, till: realNow() + 4 * 60_000 }; } return x; })().finally(() => { asks_ = null; })); return { pass: r.pass || '', by: Wrote };
 }
 export const Server = {
+  /** He touches the field or the page: the pass is fetched now, so his first question doesn't wait for it (0.9 s, Dec 27). */ ready(): void { if (!pass && !(wrote.pass && realNow() < wrote.till - 45_000)) void mine().catch(() => undefined); },
   count: null as Count | null,
   /** Did our own server answer the last time? */ there: true,
   /** One of our own screens, even while nobody answers. */ get ours() { try { return localStorage.getItem(OURS) === '1'; } catch { return false; } },
@@ -42,14 +50,14 @@ export const Server = {
   },
   /** What it says on a visit (src/visit). It isn't in this page: only our own devices get it. */
   async lines(): Promise<Record<string, string | string[]> | undefined> { try { const r = await fetch('/api/lines', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(6000) }); if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return undefined; const j = (await r.json()) as { lines?: Record<string, string | string[]> }; return j.lines; } catch { return undefined; } },
-  async start(sdp: string, input: { role: string; content: string }[], as?: Role, led = false, how: { him?: boolean; sleeps?: boolean } = {}): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : led ? { led } : how.him ? { him: true, ...(how.sleeps ? { sleeps: true } : {}), .../* only for hearing his voices one after the other; the server listens to it only then */ ((globalThis as { klVoice?: string }).klVoice ? { voice: (globalThis as { klVoice?: string }).klVoice } : {}) } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (led && !r.ok && /^(none|voice|off|error)$/.test(r.why ?? '')) { led = false; input = []; r = await once(); } /* that door is closed: then the usual one, so he never stands there without a voice */ if (how.him && !r.ok && /^(none|off|error)$/.test(r.why ?? '')) { how = {}; r = await once(); } /* his own door isn't up yet: the talking salesman of before */ if (r.ok) { r.led = led; r.sleeps = !!(how.him && how.sleeps); } if (r.ok) pass = r.pass || ''; return r; },
+  async start(sdp: string, input: { role: string; content: string }[], as?: Role, led = false, how: { him?: boolean; sleeps?: boolean } = {}): Promise<Opened> { Object.assign(Used, { in: 0, cached: 0, out: 0 }); const once = () => call<Opened>({ do: 'start', sdp, input, ...(as ? { as } : led ? { led } : how.him ? { him: true, set: set(), ...(how.sleeps ? { sleeps: true } : {}), .../* only for hearing his voices one after the other; the server listens to it only then */ ((globalThis as { klVoice?: string }).klVoice ? { voice: (globalThis as { klVoice?: string }).klVoice } : {}) } : {}) }); let r = await once(); if (!r.ok && r.why === 'net' && navigator.onLine !== false) r = await once(); if (led && !r.ok && /^(none|voice|off|error)$/.test(r.why ?? '')) { led = false; input = []; r = await once(); } /* that door is closed: then the usual one, so he never stands there without a voice */ if (how.him && !r.ok && /^(none|off|error)$/.test(r.why ?? '')) { how = {}; r = await once(); } /* his own door isn't up yet: the talking salesman of before */ if (r.ok) { r.led = led; r.sleeps = !!(how.him && how.sleeps); } if (r.ok) pass = r.pass || ''; return r; },
   /** Every line ends with its own pass, so the end of a call never closes the talk that came after it. */
   async end(p: string, seconds: number | undefined, closed: boolean, /** the page is going away */ leaving = false): Promise<void> { if (!p || done.has(p)) return; done.add(p); if (pass === p) pass = ''; const r = await call<Count>({ do: 'end', pass: p, seconds, closed, think: { ...Used } }, leaving); if (r.ok) this.count = r; },
 };
 
 /** The lines of the working brain, as they come. The last line is what it used. */
 export const think: Think = async (now, o) => {
-  const post = (p: string) => fetch(THINK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: p }), signal: o.signal });
+  const post = (p: string) => fetch(THINK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: o.kind, list: o.list, now, pass: p, ...(o.kind === 'him' ? { set: set() } : {}) }), signal: o.signal });
   let w = o.kind === 'ask' || !pass ? await mine() : { pass, by: Used }; if (!w.pass) throw { code: 'off' };
   let r = await post(w.pass); if (r.status === 403 && (o.kind === 'ask' || o.kind === 'him')) { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); } // that pass was over: a new one, once
   if (!r.ok || !r.body) throw { code: r.status === 403 ? 'off' : 'error' };
