@@ -1,4 +1,5 @@
 /** What the AI can do in Tasks / Projects one, some or all of them. */
+import { piecewise } from '@/acts/build/asked';
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { area } from '@/assistant/areas';
@@ -72,7 +73,7 @@ export const commands: Command[] = [
   { name: 'project.make', does: 'starts a project with all its tasks, each with a person and a day: a new office, a new customer to set up, a big job. Think of the steps yourself, five to eight', needs: { name: 'what it\'s for', 'steps?': 'the steps, one after the other, with ; between', 'by?': 'when it has to be ready', 'who?': 'for which customer' }, screen: '/productivity?tab=projects',
     async run(a, c) {
       const n = str(a.name), ready = PLANS.find((p) => n.toLowerCase().split(/\s+/).some((w) => w.length > 5 && p.name.toLowerCase().includes(w))), said = (Array.isArray(a.steps) ? a.steps.map(str) : str(a.steps).split(/;|\n|, (?=[A-Z])/)).map((x) => x.trim()).filter(Boolean), steps = said.length > 1 ? said : ready?.steps ?? ['Write down what\'s needed', 'Ask for prices', 'Decide and order', 'Do it', 'Look it over', 'Tell everybody'];
-      const id = c.store().makeProject({ name: n, steps, by: a.by ? str(a.by) : undefined, contactId: a.who ? c.find(str(a.who)).id : undefined }); await focus(c, 'project', id, { text: n }); const s = c.store(), p = s.projects.find((x) => x.id === id)!, l = s.tasks.filter((t) => t.projectId === id);
+      const id = c.store().makeProject({ name: n, steps, by: a.by ? str(a.by) : undefined, contactId: a.who ? c.find(str(a.who)).id : undefined }); await piecewise(c, () => focus(c, 'project', id, { text: n })); const s = c.store(), p = s.projects.find((x) => x.id === id)!, l = s.tasks.filter((t) => t.projectId === id);
       return { did: `${p.name}: ${l.length} tasks, ready by ${when(p.dueAt!)}. First: ${l[0]?.title}, ${s.users.find((u) => u.id === l[0]?.assigneeId)?.name.split(' ')[0]}, ${when(l[0]?.dueDate)}`, point: { id } }; } },
   { name: 'project.show', does: 'opens a project and says how far it is; "all" reads all of them', needs: { name: 'its name, or all' }, screen: '/productivity?tab=projects', looks: true,
     async run(a, c) { const l = project(c, str(a.name)), far = (p: Project) => { const t = c.store().tasks.filter((x) => x.projectId === p.id), late = t.filter(isLate); return `${p.name}: ${t.filter((x) => x.status === 'completed').length} of ${t.length} done${late.length ? `, late: ${late.map((x) => x.title).slice(0, 3).join('; ')}` : ''}${p.dueAt ? `, due ${when(p.dueAt)}` : ''}`; }; if (l.length === 1) await focus(c, 'project', l[0].id, { text: l[0].name }); return { did: l.map(far).join('. '), point: { id: l[0].id } }; } },

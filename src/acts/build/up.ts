@@ -106,8 +106,8 @@ function days(p: Part): Up {
 }
 /** The questions of a form, one under the other, on its real page where one builds it. */
 function asks(p: Part): Up {
-  const bits = () => all('[data-tour="form.canvas"] [data-bit]'), form = () => S().forms.find((x) => x.id === p.from);
-  return sheet({ veil: 'asks', page: () => { S().setFocus('form', p.from!); return '/sites?tab=forms'; }, of: (i) => { const id = form()?.fields.find((f) => f.name === p.words[i])?.id; return bits().filter((e) => e.dataset.id === id); }, how(e, at) { grow(e, at, { y: 0, from: 0.86 }); glow(e, at + 80); writes(e.querySelector<HTMLElement>('label span, span, p, h3') ?? undefined, at + 120); }, all: () => [...bits(), ...all('[data-tour="form.canvas"] [data-tour="form.send"]')], gap: 150 });
+  const bits = () => all('[data-tour="form.canvas"] [data-bit]'), form = () => S().forms.find((x) => x.id === p.from) ?? S().surveys.find((x) => x.id === p.from) ?? S().quizzes.find((x) => x.id === p.from);
+  return sheet({ veil: 'asks', page: () => { S().setFocus('form', p.from!); return `/sites?tab=${S().surveys.some((x) => x.id === p.from) ? 'surveys' : S().quizzes.some((x) => x.id === p.from) ? 'quizzes' : 'forms'}`; }, of: (i) => { const id = form()?.fields.find((f) => f.name === p.words[i])?.id; return bits().filter((e) => e.dataset.id === id); }, how(e, at) { grow(e, at, { y: 0, from: 0.86 }); glow(e, at + 80); writes(e.querySelector<HTMLElement>('label span, span, p, h3') ?? undefined, at + 120); }, all: () => [...bits(), ...all('[data-tour="form.canvas"] [data-tour="form.send"]')], gap: 150 });
 }
 /** Whoever answers the phone: what it says first, its rules, and what it may do while it talks. */
 function phone(): Up {
