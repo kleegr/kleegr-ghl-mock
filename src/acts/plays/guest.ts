@@ -1,20 +1,25 @@
-/** The one customer the show follows while nobody is there (index.ts), and how his Kleegr gets back to what it was before the next round. Nobody real; the business is the demo's own. */
+/** The one customer of the business that stands there right now, and how his Kleegr gets back to what it was. Nobody real; the businesses are the demo's own. */
 import type { Ctx } from '@/director/types';
+import { openIndustry } from '@/store/industry';
 import { useStore, type StoreState } from '@/store/useStore';
-import { her, letGo, type Kept } from '../tour/her';
-import type { Way } from '../tour/ways';
+import { her, letGo, wayOf, type Kept } from '../tour/her';
+import { WAYS } from '../tour/ways';
 
-export const BRIAN: Way = {
-  first: 'Brian', last: 'Foster', she: false, trouble: '', says: 'Hi, I manage a building with twelve apartments. The heating has to be replaced.', call: 'New heating for twelve apartments', text: 'The building is on Ridge Road', whatsapp: 'How fast can you do it? It gets cold at night.',
-  mail: ['Twelve apartments', 'Can you give us one price for the whole building?'], smart: 'Hi Brian! One week for the whole building. Can we come and look {when}?', yes: 'That works. The super will let you in', day: [2, 'Look at the building', 60], about: { Building: 'Twelve apartments' }, thing: 'his building', note: 'Twelve apartments on Ridge Road, new heating. The super lets us in.',
-  card: 'Ridge Road, new heating', worth: 38400, steps: [0, 1, 2, 3], sum: [['New heating, twelve apartments', 38400]], stars: 'Twelve apartments, one week, and nobody was cold. I always knew what comes next.',
-};
-/** One round's customer. He comes in when the first page stands there. */
-export const guest = (c: Ctx): Kept => her(c, BRIAN);
+const S = useStore.getState;
+/** Whoever comes to the business of this moment: its own customer, with what he wants there (tour/ways.ts). */
+export const guest = (c: Ctx): Kept => her(c, WAYS[S().plan.kit ?? ''] ?? wayOf());
 
 let was: { visitor: number; data: Partial<StoreState> } | null = null;
 /** Everything in Kleegr as it stands now, without what it can do. */
-const data = (): Partial<StoreState> => Object.fromEntries(Object.entries(useStore.getState()).filter(([, v]) => typeof v !== 'function')) as Partial<StoreState>;
-export const keeps = (): void => { const { visitor } = useStore.getState(); if (was?.visitor !== visitor) was = { visitor, data: data() }; };
-/** The next round begins with the same Kleegr as this one. Only while nobody is there: whoever touches it keeps what he sees. */
-export function anew(c: Ctx): void { delete c.keep.her; letGo(); if (was && was.visitor === useStore.getState().visitor) useStore.setState(was.data); }
+const data = (): Partial<StoreState> => Object.fromEntries(Object.entries(S()).filter(([, v]) => typeof v !== 'function')) as Partial<StoreState>;
+export const keeps = (): void => { const { visitor } = S(); if (was?.visitor !== visitor) was = { visitor, data: data() }; };
+
+/** What each trade looks like, made once and kept for a while: the next time it stands there at once, and "today, 10 AM" is still today. */
+const worn = new Map<string, { at: number; data: Partial<StoreState> }>(), FRESH = 15 * 6e4;
+/** The next moment happens in another business (Chaim, Dec 27, 3:03 PM: "you keep on always bringing back people to the same example"). Behind the white, only while nobody is there. */
+export function wears(c: Ctx, trade: string): void {
+  delete c.keep.her; letGo(); if (!was) keeps(); const it = worn.get(trade), menu = S().sidebarCollapsed; if (it && performance.now() - it.at < FRESH) { useStore.setState({ ...it.data, sidebarCollapsed: menu }); return; }
+  useStore.setState(was!.data); openIndustry(trade); useStore.setState({ visitor: was!.visitor, sidebarCollapsed: menu }); worn.set(trade, { at: performance.now(), data: data() });
+}
+/** Somebody is there: the Kleegr of the beginning, nothing of the show left in it. */
+export function home(): void { letGo(); if (was) useStore.setState({ ...was.data, sidebarCollapsed: S().sidebarCollapsed }); was = null; }

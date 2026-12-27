@@ -3,20 +3,29 @@
  * and at 1:15: "Ask me anything about Kleegr ... I will show you a full-fledged personalized demonstration for your business." The big rows are as wide as the glass, whatever stands in them (versions/quiet/Opening.tsx).
  */
 export const BIG = ['Ask me', 'anything', 'about Kleegr'], UNDER = 'I\u2019ll give you a live demonstration, made just for your business.', HOW = 'Talk, type or touch';
-/** What stands over each moment that plays: what a visitor could ask (the moment is the answer), so that he sees what one can ask. `false`: only what it does. */
-export const ASKED = true;
-/** One row, 34 letters at most: [what somebody asks, what it does]. */
-export const SAYS: Record<string, [string, string]> = {
-  phone: ['Who picks up when I can\u2019t?', 'It picks up when you can\u2019t'],
-  inbox: ['Where do all my messages go?', 'Every message in one inbox'],
-  whats: ['Can I use my WhatsApp in it?', 'WhatsApp is right inside'],
-  week: ['Can it book my appointments?', 'The week fills itself up'],
-  board: ['Where does every job stand?', 'Every job on one board'],
-  team: ['Do my workers know where to go?', 'Everybody knows where to go'],
-  alone: ['What runs by itself?', 'The rest runs by itself'],
-  paid: ['How fast do I get paid?', 'Sent today. Paid today.'],
-  stars: ['Can it get me good reviews?', 'Good reviews come in'],
-  post: ['Can it post everywhere at once?', 'One post goes everywhere'],
-  numbers: ['Can I see all of it in one place?', 'Your whole business in one place'],
-};
-export const saysOf = (id: string): string => { const x = SAYS[id]; return !x ? '' : ASKED ? `\u201c${x[0]}\u201d` : x[1]; };
+/** What happens in one moment: which part of Kleegr it is (index.ts). */
+export type Part = 'phone' | 'inbox' | 'whats' | 'week' | 'board' | 'team' | 'alone' | 'paid' | 'stars' | 'numbers';
+export interface Plays { /** One of his sixteen trades (Chaim, Dec 24: "The same 16"). */ trade: string; part: Part; /** What an owner of that trade asks, the moment is the answer. One row, 36 letters at most. */ asks: string; /** Which of his rules runs, by its name. */ rule?: RegExp; /** What the AI says on the phone. {when} */ says?: string; /** What he answers to the stars. */ back?: string }
+/**
+ * NOBODY THERE: another business and another part every time, never the same one first (Chaim, Dec 27, 3:03 PM: "you keep on always bringing back people to the same example ... This has to be more dynamic"). Every trade once, the call
+ * once in sixteen. It goes on where it stopped when the last visitor came (index.ts), so two people never see the same beginning.
+ */
+export const ROUND: Plays[] = [
+  { trade: 'retail', part: 'alone', asks: 'Who tells her that it came in?', rule: /came in/i },
+  { trade: 'construction', part: 'board', asks: 'Where does every job stand?' },
+  { trade: 'property-management', part: 'inbox', asks: 'Where do all my tenants write?' },
+  { trade: 'medical-dental', part: 'week', asks: 'Can it fill my empty hours?' },
+  { trade: 'accounting', part: 'alone', asks: 'Who asks for the missing paper?', rule: /paper is missing/i },
+  { trade: 'restaurant', part: 'paid', asks: 'Did they pay for the party?' },
+  { trade: 'electricians', part: 'team', asks: 'Do my men know where to go?' },
+  { trade: 'salon-spa', part: 'whats', asks: 'Can I answer WhatsApp in it?' },
+  { trade: 'mortgage', part: 'board', asks: 'Where is every loan holding?' },
+  { trade: 'auto-repair', part: 'phone', asks: 'Who picks up when I\u2019m under a car?', says: 'Front brakes are $486. Is {when} good?' },
+  { trade: 'e-commerce', part: 'stars', asks: 'Can it get me good reviews?', back: 'Thank you, Laura! That\u2019s how we like it.' },
+  { trade: 'insurance', part: 'alone', asks: 'Who reminds them to renew?', rule: /renews/i },
+  { trade: 'law-firm', part: 'week', asks: 'Can they book me by themselves?' },
+  { trade: 'staffing', part: 'board', asks: 'Which order still needs people?' },
+  { trade: 'home-services', part: 'numbers', asks: 'Can I see it all in one place?' },
+  { trade: 'real-estate', part: 'inbox', asks: 'What if a buyer writes at night?' },
+];
+export const saysOf = (x: Plays): string => `\u201c${x.asks}\u201d`;
