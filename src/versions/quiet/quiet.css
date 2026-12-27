@@ -19,5 +19,6 @@ html.q .sy-light{--sy-line:2.5px;background:rgb(109 61 245/.05);box-shadow:0 0 0
 .q-answers{display:flex;flex:none;gap:14px;pointer-events:auto}.q-answers button{height:calc(var(--q-line-h)*.96);padding:0 34px;border:0;border-radius:999px;background:#fff;color:#5b2fe0;box-shadow:inset 0 0 0 3px #b9a6f7;font-size:calc(var(--q-font)*.92);font-weight:700;white-space:nowrap}.q-answers button:active{background:#f1ecff}
 /* a glass that's wider than high: one slim row under Kleegr */
 .q-in[data-wide]{left:var(--q-x);width:var(--fr-full);inset:auto auto 0 var(--q-x);height:150px;display:flex;align-items:center;gap:40px;padding:0 24px;background:#fff;box-shadow:0 -2px 0 #ece8f6}.q-in[data-wide]>*{position:static}.q-in[data-wide] .q-bar{flex:0 1 1400px;height:var(--q-high)}.q-in[data-wide] .q-line{flex:1 1 0;min-width:0;height:auto;justify-content:flex-start}.q-in[data-wide] .q-line p{font-size:40px;text-align:left}.q-in[data-wide] .q-answers button{height:84px}
+.q-win{display:flex;align-items:center;gap:22px;flex:none;font-size:56px;line-height:1}.q-win svg{display:block}
 .q-in[data-nobody] .q-line,.q-in[data-signs] .q-line{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.q-line p{animation:none}}

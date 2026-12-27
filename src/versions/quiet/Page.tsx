@@ -5,9 +5,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUp, Square } from 'lucide-react';
+import { Code } from '@/frame/Code';
+import { Pen } from '@/frame/pen';
 import { byPress } from '@/frame/steady';
 import { light } from '@/light';
 import { useDraft } from '@/low/shared';
+import { LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
 import { fits } from '../once';
 import type { Page as P } from '../page';
@@ -51,6 +54,7 @@ export function Page({ p }: { p: P }) {
         <Write p={p} />
       </div>
       <div className="q-line" role="status">{line && <p key={line} data-yours={line === YOURS || undefined} style={{ fontSize: wide ? undefined : fits(line, f.font, f.lineHigh, p.ask ? 640 : 1024) }}>{line}</p>}{p.ask && p.ask.answers.length > 0 && <span className="q-answers">{p.ask.answers.map((a) => <button key={a} type="button" data-tour="who.answer" {...byPress(() => p.answer(a))}>{a}</button>)}</span>}</div>
+      {wide && <span className="q-win"><Pen x="win big" /><Code words={LINK} size={112} color="#0f172b" /></span>}
     </div></Stage>
   </>;
 }
