@@ -23,3 +23,5 @@
 .wy-sign svg{width:52px;height:52px;stroke-width:2.2}.wy-sign b{font-size:60px;line-height:1}
 .wy-ring{width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:8px solid}
 @media (prefers-reduced-motion:reduce){.wy-her b{animation:none}}
+/* no room for the way: only what flies out of the light */
+.wy[data-tight] :is(.wy-line,.wy-place,.wy-her){opacity:0}

@@ -33,7 +33,8 @@ export interface Page {
 }
 const IS: Record<string, Is> = { rest: 'rest', greets: 'greets', opens: 'thinks', listens: 'listens', hears: 'listens', thinks: 'thinks', talks: 'talks', mute: 'mute' };
 /** What he writes or presses: the act stands still for it. Was it the answer to what the act just asked, and nobody hears it, then that's all it is. */
-const asks = (w: string): void => { if (useDirector.getState().state === 'asks') { director.answer(w); if (!him.talks || him.at.is === 'mute') return; } ears.his(); say(w); };
+const replies = (w: string): boolean => { const l = useDirector.getState().ask?.answers ?? [], x = w.trim().toLowerCase(); return l.some((a) => a.toLowerCase() === x) || (x.split(/\s+/).length <= 5 && !/[?]|^(?:show|open|what|how|can|could|does|do|is|are|who|where|when|why|let|make|build|send|add|call|text|book|stop|skip|go)\b/.test(x)); };
+const asks = (w: string): void => { if (useDirector.getState().state === 'asks' && replies(w)) { director.answer(w); if (!him.talks || him.at.is === 'mute') return; } ears.his(); say(w); };
 const num = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0;
 const room = (): Room => { const k = num('--fr-k') || 1, H = innerHeight / k; return { W: 1080, H, kleegr: { x: num('--fr-bx') - num('--fr-x'), y: num('--fr-page-y'), w: num('--fr-w'), h: num('--fr-page-h') }, last: SYS.phone ? H - 40 : SYS.wide ? H - 20 : Math.min(H - 40, 1700), phone: SYS.phone, wide: SYS.wide, k, x: num('--fr-x') }; };
 function useRoom(): Room { const [r, set] = useState(room); useEffect(() => { const f = () => requestAnimationFrame(() => set((o) => { const n = room(); return JSON.stringify(n) === JSON.stringify(o) ? o : n; })); f(); const t = setTimeout(f, 300); addEventListener('resize', f); return () => { clearTimeout(t); removeEventListener('resize', f); }; }, []); return r; }
