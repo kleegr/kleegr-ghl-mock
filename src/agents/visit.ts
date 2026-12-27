@@ -89,7 +89,7 @@ const glass = () => { const v = useFrame.getState().signs || (visitor.get().step
 /** His business is known: only what he needs stays. */
 function known(n: Notes): void {
   if (!whoIs(n)) return; opens(n); /* his trade as big as he said (builder/opens.ts) */ const s = visitor.get().step; if (s === 'plays' || s === 'asks') visitor.step('talks'); if (!useSmall.getState().lines) { small.only([...FIRST, '/opportunities']); /* wherever the playing stopped or he looked: it begins on his own dashboard */ nav.go('/'); }
-  /* nobody hears it: then it stands there, in his words */ if (visitor.get().step === 'talks' && (!him.talks || !!talk()?.line.paper || !talk()?.line.on)) { const w = mine(n); useVisit.setState({ line: w ? `${w} It might look complicated, but we\u2019re going to build something for you.` : '' }); }
+  /* nobody hears it: then it stands there, in his words */ if (visitor.get().step === 'talks' && (!him.talks || !!talk()?.line.paper || !talk()?.line.on)) { const w = mine(n); useVisit.setState({ line: w }); /* that it might look complicated, and what's missing: the talk says it (him.ts) */ }
 }
 /** "Yes" to one more thing when his stands already: it's built at once. */
 async function more(): Promise<void> { for (let i = 0; i < 40 && visitor.get().step === 'his'; i++) { if (visitor.get().pieces.some((x) => x.state === 'waits')) { void visit.builds(); return; } await sleep(100); } }
