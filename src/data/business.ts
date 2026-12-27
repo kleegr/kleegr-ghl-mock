@@ -69,7 +69,7 @@ export interface BusinessPlan {
   /** How big he is, when his trade stands there in that size (industries/deep). */
   size?: import('./industries/kit').Size;
   /** The numbers he said about his business: people, places, jobs at once. */
-  told?: { people?: number; places?: number; jobs?: number; how?: 'makes' | 'cases' | 'drives' };
+  told?: { people?: number; places?: number; jobs?: number; how?: 'makes' | 'cases' | 'drives' | 'homes' };
   /** What the marketing pages say in this trade. Without it, made out of the services. */
   office?: OfficeWords;
   /** What he put on his WhatsApp Status, the newest first. */

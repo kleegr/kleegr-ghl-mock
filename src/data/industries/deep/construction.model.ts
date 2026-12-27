@@ -1,5 +1,6 @@
 /** The numbers of the big construction company: 14 projects, each with its subs, changes, payments by stage, orders and hours. Every sum is counted here once. */
 import { P, type First, type When } from '../kit';
+import { HOUSE } from './houses';
 import { add, cent, luck, parts, round, total, working } from './make';
 
 export type Paid = 'Later' | 'Sent' | 'Late' | 'Paid';
@@ -49,9 +50,11 @@ export interface Order { no: string; job: string; what: string; from: First; amo
 export interface Step { step: string; who: First | ''; from: number; to: number; stands: 'Not set yet' | 'Set' | 'Working' | 'Done' | 'Waiting'; waits: string }
 export interface Project extends Omit<Raw, 'changes'> { stages: string[]; stage: string; changes: Change[]; signed: number; all: number; pays: Pay[]; billed: number; paid: number; subs: Sub[]; subBills: SubBill[]; orders: Order[]; hours: { when: string; hours: number; cost: number }[]; steps: Step[]; subsCost: number; material: number; people: number; cost: number; budget: number }
 
-export function model(t: When): Project[] {
+/** Who builds houses has the same jobs, only every one is a house (houses.ts). */
+const HOUSES: Raw[] = RAW.map((r) => { const h = HOUSE[r.short]; return { ...r, inside: h.inside, price: h.price, kind: h.kind, trades: h.trades, changes: r.changes.map((c, i): C => [h.changes[i][0], h.changes[i][1], h.changes[i][2], c[3], c[4], c[5], c[6]]) }; });
+export function model(t: When, houses = false): Project[] {
   const near = working(t), thu = t.next(4); let co = 0, sb = 200, po = 4100;
-  return RAW.map((r) => {
+  return (houses ? HOUSES : RAW).map((r) => {
     const stages = r.inside ? INSIDE : NEW, share = r.inside ? INSIDE_P : NEW_P, side = r.inside ? 1 : 0, last = stages.length - 1, changes: Change[] = r.changes.map(([what, price, cost, stands, asked, on, sub]) => ({ no: `CO-${String(++co).padStart(2, '0')}`, what, price, cost, stands, asked: near(asked), on, sub })), yes = changes.filter((c) => c.stands === 'Signed');
     // when each stage ends: the ones behind him spread over the days since he began, the others over what's left
     const ends = stages.map((_, i) => (i < r.at ? near(i === 0 ? r.from : r.from + ((-3 - r.from) * i) / Math.max(1, r.at - 1) - (r.owes?.[r.at - 1] === 'Late' ? 24 : r.owes?.[r.at - 1] === 'Sent' ? 2 : 12)) : near(6 + ((r.to - 6) * (i - r.at)) / Math.max(1, last - r.at))));
