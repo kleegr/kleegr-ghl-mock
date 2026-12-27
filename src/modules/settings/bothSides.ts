@@ -119,7 +119,7 @@ const reviews = (name: string, ours: string, say: string, b: string): Scene => (
 
 export const SCENES: Record<string, Scene> = {
   calendar: calendar('Google Calendar'), outlook: calendar('Outlook'), calendly: calendar('Calendly', 'in'), zoom: meetings('Zoom'), google: letters('Gmail', 'gmail'),
-  facebook: social('Facebook', 'facebook'), instagram: social('Instagram', 'instagram'), tiktok: social('TikTok', 'instagram'),
+  facebook: social('Facebook', 'facebook'), instagram: social('Instagram', 'instagram'), tiktok: form('TikTok', 'The form under your video', 'Somebody fills in the form'),
   quickbooks: accounts('QuickBooks'), xero: accounts('Xero'), wave: accounts('Wave'),
   leads: form('Google Ads', 'The form under your ad', 'Somebody fills in the form'), linkedin: form('LinkedIn', 'Your form on LinkedIn', 'Somebody fills in the form'), jotform: form('Jotform', 'Your form in Jotform', 'Somebody fills in the form'), typeform: form('Typeform', 'Your form in Typeform', 'Somebody fills in the form'), googleforms: form('Google Forms', 'Your form in Google Forms', 'Somebody fills in the form'),
   sheets: sheet('Google Sheets', 'Your sheet', 'You type a new row in the sheet', 'both'), airtable: sheet('Airtable', 'Your Airtable list', 'You type a new row there', 'both'), notion: sheet('Notion', 'Your Notion list', 'You add a line there', 'both'), monday: sheet('Monday.com', 'Your Monday board', '', 'over'), klaviyo: sheet('Klaviyo', 'Your list in Klaviyo', 'Somebody signs up there', 'both'),
