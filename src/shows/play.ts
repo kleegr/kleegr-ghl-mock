@@ -6,7 +6,6 @@
 import { Hand, Speed, find, findField, findPress } from '@/assistant/hand';
 import { changes, picture, undo } from '@/assistant/back';
 import type { Target } from '@/assistant/types';
-import { around, near } from '@/canvas/near';
 import { stay } from '@/canvas/state';
 import { useStore } from '@/store/useStore';
 import { stage, useStage } from './stage';
@@ -38,8 +37,6 @@ const pace = () => (globalThis as { kleegrPace?: number }).kleegrPace ?? 1;
 function spot(t: Target): HTMLElement | null { const e = find(t) ?? findField(t); if (!e || typeof t === 'object' && !('text' in t && t.text) || e.closest('button,a,input,textarea,select,[role=tab],[data-id]')) return e; const f = findField(t); if (!f || f === e) return e; let p: HTMLElement | null = e; for (let i = 0; i < 3 && p; i++, p = p.parentElement) if (p.contains(f)) return p.querySelectorAll('input,textarea,select').length === 1 ? f : e; return e; }
 /** A window that's still open from before lies over everything he wants to show. */
 function shut() { for (let i = 0; i < 3; i++) { const w = [...document.querySelectorAll<HTMLElement>('[role=dialog]')].filter((x) => x.isConnected && !x.closest('#kl-ai,#kl-hand,[data-own-card]')).pop(), x = w && [...w.querySelectorAll<HTMLElement>('button')].find((b) => /^(?:close|cancel)$/i.test((b.getAttribute('aria-label') ?? b.textContent ?? '').trim())); if (!x) return; x.click(); } }
-/** The line goes around the field with its name, around the button: never around the whole form it stands in. A card, a line of a list and anything else as always (Light.tsx). */
-function light(e: HTMLElement) { const r = e.closest('[role=dialog],main')?.getBoundingClientRect(), small = (x: Element) => { const y = x.getBoundingClientRect(); return !r || !r.width || y.width * y.height < r.width * r.height * 0.3; }; if (e.matches('input:not([type=checkbox]),textarea,select')) { const l = e.closest('label') ?? e.parentElement; near.look(l && small(l) && l.querySelectorAll('input,textarea,select').length === 1 ? l : e, false, true); } else if (e.matches('h1,h2,h3,h4')) { let x: Element = e; for (let p = e.parentElement; p && !p.matches('main,[role=dialog]') && small(p); p = p.parentElement) x = p; near.look(x, false, true); } /* a title: with what stands under it */ else near.look(e, false, e.matches('button,a,[role=tab],[role=switch]') || (!small(around(e)) && small(e))); }
 let nav: { go: (path: string) => void; path: () => string } = { go: () => undefined, path: () => '' };
 /** Where he stopped: "go on" begins there. */
 let left: { steps: Step[]; at: number; title: string; keep: boolean; before: ReturnType<typeof picture>; visitor: unknown; did: string } | null = null;
@@ -81,7 +78,7 @@ export const player = {
         else if ('press' in s) { ok = await Hand.click(findPress(target!) ?? target!); }
         else if ('type' in s) { ok = await Hand.fill(target!, s.type); }
         else if ('carry' in s) { ok = await Hand.drag(target!, s.to); if (ok && going()) s.drops(); }
-        else if ('look' in s || 'result' in s) { const e = spot(target!); if (e) { if (document.documentElement.classList.contains('kl-sys')) light(e); await stage.to(e, 'result' in s ? 'result' : 'look'); ok = (stage.has && !stage.marks) || await Hand.point(e); } }
+        else if ('look' in s || 'result' in s) { const e = spot(target!); if (e) { if (!document.documentElement.classList.contains('kl-sys')) await stage.to(e, 'result' in s ? 'result' : 'look'); ok = (stage.has && !stage.marks && !document.documentElement.classList.contains('kl-sys')) || await Hand.point(e); } }
         if (!going()) break; if (!ok && !s.maybe) { missing = name('press' in s ? s.press : 'type' in s ? s.into : 'it'); break; }
         await or(said); if (!going()) break; await or(wait((say ? 260 : 480) * slow()));
       }

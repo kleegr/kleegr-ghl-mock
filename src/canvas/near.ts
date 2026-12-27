@@ -2,8 +2,8 @@
 import { create } from 'zustand';
 import { SYS } from '@/frame/parts';
 
-interface State { /** Nothing = no light. */ e: Element | null; /** Every time it's asked to look, also at the same one. */ n: number; /** His own finger was just there: it needs no light, he knows where he pressed. */ hand: boolean; at: number; /** The whole of it (a list of new ones), not the card or line around it. */ all?: boolean }
-export const useNear = create<State>()(() => ({ e: null, n: 0, hand: false, at: -1e9 }));
+interface State { /** Nothing = no light. */ e: Element | null; /** Every time it's asked to look, also at the same one. */ n: number; /** Every press he sees. */ taps: number; /** His own finger was just there: it needs no light, he knows where he pressed. */ hand: boolean; at: number; /** The whole of it (a list of new ones), not the card or line around it. */ all?: boolean }
+export const useNear = create<State>()(() => ({ e: null, n: 0, taps: 0, hand: false, at: -1e9 }));
 /** What the light goes around: not a word alone, its card, its row, its field. */
 export const WHOLE = '[data-id],[data-part],tr,li,article,[role=row],[role=dialog],[data-tour]';
 export function around(e: Element): Element {
@@ -22,6 +22,17 @@ export const near = {
   /** The light goes there. Nothing = it goes out: the whole page is what he should see. */
   look(e?: Element, hand = false, all = false) { useNear.setState((s) => ({ e: e ?? null, n: s.n + 1, hand, all, at: e ? performance.now() : -1e9 })); },
   rest() { useNear.setState({ e: null, hand: false }); },
+  /** The one mark of whoever shows something (Chaim, Dec 27, 12:48 AM: "really smooth and easy"): no arrow flies there, the light goes on right where it is. Around the button, around the field with its
+      name, around a title with what stands under it; anything else as always. The same one again: it stays as it is. */
+  mark(e: HTMLElement): void {
+    const r = e.closest('[role=dialog],main')?.getBoundingClientRect(), small = (x: Element) => { const y = x.getBoundingClientRect(); return !r || !r.width || y.width * y.height < r.width * r.height * 0.3; }; let x: Element = e, all = true;
+    if (e.matches('input:not([type=checkbox]),textarea,select')) { const l = e.closest('label') ?? e.parentElement; if (l && small(l) && l.querySelectorAll('input,textarea,select').length === 1) x = l; }
+    else if (e.matches('h1,h2,h3,h4')) { for (let p = e.parentElement; p && !p.matches('main,[role=dialog]') && small(p); p = p.parentElement) x = p; }
+    else all = e.matches('button,a,[role=tab],[role=switch],[role=menuitem],[role=option],input') || (!small(around(e)) && small(e));
+    near.look(x, false, all);
+  },
+  /** One sees the press in the same light. */
+  tap() { useNear.setState((s) => ({ taps: s.taps + 1 })); },
   /** Everything on the page becomes another (a business of his own): that's no change to point at, for so long. */
   hold(ms: number) { useNear.setState({ e: null, hand: false, at: performance.now() + ms }); },
 };

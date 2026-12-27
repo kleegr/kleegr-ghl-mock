@@ -1,11 +1,13 @@
 import { want } from '@/utils/Few';
 import type { Hand as HandApi, Target } from './types';
-import { near, reveal } from '@/canvas/near';
+import { near, reveal, useNear } from '@/canvas/near';
 import { real } from '@/frame/eyes';
 import { stage, type Does } from '@/shows/stage';
 
 /* The hand: a pointer that really presses and really types on the real screen, and a ring around what matters. It draws nothing of its own into the system. */
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** On the desktop there's no pointer: the page's one light goes on right on the spot, and the press shows in it (canvas/near.ts, `mark`; Chaim, Dec 27: "really smooth and easy"). */
+const sys = () => document.documentElement.classList.contains('kl-sys');
 const shown = (e: Element) => { const r = real.rect(e); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; };
 /** One really sees it: inside the screen, and inside every list it lies in. A board goes sideways too, and a card in its last step was "there" beside the glass. */
 const inSight = (e: Element) => { const r = real.rect(e), v = view(), W = v.right - v.left, H = v.bottom - v.top; let L = Math.max(r.left, v.left), R = Math.min(r.right, v.right), T = Math.max(r.top, v.top), B = Math.min(r.bottom, v.bottom); for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (!/auto|scroll|hidden|clip/.test(s.overflowX + s.overflowY)) continue; const q = real.rect(p); L = Math.max(L, q.left); R = Math.min(R, q.right); T = Math.max(T, q.top); B = Math.min(B, q.bottom); } return R - L >= 0.7 * Math.min(r.width, W) && B - T >= 0.7 * Math.min(r.height, H); };
@@ -66,15 +68,18 @@ export function findPress(t: Target): HTMLElement | null {
   const l = [...document.querySelectorAll<HTMLElement>(PRESS)].filter((x) => shown(x) && !x.closest('#kl-ai,#kl-hand,#kl-tab') && [words(x), norm(x.getAttribute('aria-label') || '')].some((y) => y === w || y.startsWith(`${w} `) || (y.startsWith(w) && /^\d/.test(y.slice(w.length))))).sort((a, b) => words(a).length - words(b).length); return l[0] ?? e;
 }
 async function until(t: Target, ms = 900): Promise<HTMLElement | null> { const end = performance.now() + ms; let e = find(t); if (!e && typeof t === 'object' && 'id' in t) want(t.id); while (!e && performance.now() < end) { await wait(40); e = find(t); } return e; }
+/** After a single order the light doesn't stay on the button: what it opened is the news now. */
+const passes = () => { clearTimeout(leaves); if (!sys() || stage.on) return; const n = useNear.getState().n; leaves = setTimeout(() => { if (useNear.getState().n === n && !stage.on) near.rest(); }, 900); };
 async function reach(t: Target, does: Does = 'look'): Promise<HTMLElement | null> {
   const e = await until(t); if (!e) return null; const r = real.rect(e);
   const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40 || r.left < v.left || r.right > v.right || !inSight(e)) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); }
-  await still(e); if (stage.has && !stage.marks) { at.x = real.rect(e).left + real.rect(e).width / 2; at.y = real.rect(e).top + real.rect(e).height / 2; await stage.to(e, does); return e; } /* the character has the stick */ const there = stage.to(e, does);
+  await still(e); if (sys()) { const q = real.rect(e); at.x = q.left + Math.min(q.width / 2, 140); at.y = q.top + Math.min(q.height / 2, 60); void stage.to(e, does); near.mark(e); await wait((does === 'look' ? 60 : 130) / Speed.k); return e; } /* one sees where, then it happens */
+  if (stage.has && !stage.marks) { at.x = real.rect(e).left + real.rect(e).width / 2; at.y = real.rect(e).top + real.rect(e).height / 2; await stage.to(e, does); return e; } /* the character has the stick */ const there = stage.to(e, does);
   const q = real.rect(e); await moveTo(q.left + Math.min(q.width / 2, 140), q.top + Math.min(q.height / 2, 60)); if (stage.marks) await there; return e;
 }
 /** A window that slides in, a list that rolls: nobody points at something that's still moving. */
 async function still(e: Element) { let was = ''; for (let i = 0; i < 14; i++) { const r = real.rect(e), now = `${Math.round(r.left)} ${Math.round(r.top)}`; if (now === was) return; was = now; await wait(34); } }
-const taps = () => { if (stage.has) stage.tap(); if (!stage.has || stage.marks) ripple(); };
+const taps = () => { if (stage.has) stage.tap(); if (sys()) near.tap(); else if (!stage.has || stage.marks) ripple(); };
 function press(e: HTMLElement) {
   taps(); const o = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, button: 0 };
   e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new MouseEvent('mousedown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('mouseup', o)); e.click();
@@ -112,8 +117,8 @@ export const Hand: HandApi & { use: (r: () => HTMLElement) => void; halt: () => 
   use: (r) => { root = r; },
   async point(t) { return !!(await reach(t)); },
   /** Only for the eye: the finger goes there and one sees the press, but nothing is pressed. */
-  async tap(t) { const my = stops, e = await reach(t, 'press'); if (!e || my !== stops) return false; await wait(60 / Speed.k); taps(); await wait(160 / Speed.k); return true; },
-  async click(t) { const my = stops, e = await reach(t, 'press'); if (!e || my !== stops) return false; await wait(60 / Speed.k); if (my !== stops) return false; press(e); await wait(90 / Speed.k); return true; },
+  async tap(t) { const my = stops, e = await reach(t, 'press'); if (!e || my !== stops) return false; await wait((sys() ? 0 : 60) / Speed.k); taps(); passes(); await wait((sys() ? 90 : 160) / Speed.k); return true; },
+  async click(t) { const my = stops, e = await reach(t, 'press'); if (!e || my !== stops) return false; await wait(60 / Speed.k); if (my !== stops) return false; press(e); passes(); await wait(90 / Speed.k); return true; },
   async fill(t, value) {
     const my = stops; if (!field(t)) await until(t); const e = field(t); if (!e || my !== stops) return false; await reach(e, 'type'); if (my !== stops) return false; taps(); e.focus({ preventScroll: true });
     if (e instanceof HTMLSelectElement) { const w = norm(value), o = [...e.options].find((x) => norm(x.text) === w) || [...e.options].find((x) => norm(x.text).includes(w)); if (!o) return false; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(e, o.value); e.dispatchEvent(new Event('change', { bubbles: true })); return true; }
@@ -121,9 +126,9 @@ export const Hand: HandApi & { use: (r: () => HTMLElement) => void; halt: () => 
     const n = Math.max(1, Math.ceil(value.length / 22)); for (let k = n; k < value.length + n; k += n) { if (my !== stops) return false; put(i, value.slice(0, k)); await wait(18 / Speed.k); } return true;
   },
   async drag(from, to) {
-    const my = stops, a = await reach(from, 'carry'), b = await until(to); if (!a || !b || my !== stops) return false; const g = a.cloneNode(true) as HTMLElement; g.classList.add('kl-carried'); const r = real.rect(a); draw(); const k = r.width / (a.offsetWidth || r.width); g.style.cssText += `;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${a.offsetWidth || r.width}px;transform-origin:0 0;transform:scale(${k}) rotate(-2deg);box-shadow:0 18px 40px rgba(30,20,90,.35);opacity:.96`; layer!.append(g); a.style.opacity = '.3'; ripple();
+    const my = stops, a = await reach(from, 'carry'), b = await until(to); if (!a || !b || my !== stops) return false; const g = a.cloneNode(true) as HTMLElement; g.classList.add('kl-carried'); const r = real.rect(a); draw(); const k = r.width / (a.offsetWidth || r.width); g.style.cssText += `;position:absolute;margin:0;left:${r.left}px;top:${r.top}px;width:${a.offsetWidth || r.width}px;transform-origin:0 0;transform:scale(${k}) rotate(-2deg);box-shadow:0 18px 40px rgba(30,20,90,.35);opacity:.96`; layer!.append(g); a.style.opacity = '.3'; if (!sys()) ripple();
     const q = real.rect(b), x = q.left + q.width / 2 - r.width / 2, y = Math.min(Math.max(q.top + 60, 80), view().bottom - 200), m = g.animate([{ transform: `scale(${k}) rotate(-2deg)` }, { transform: `translate(${x - r.left}px,${y - r.top}px) scale(${k}) rotate(-2deg)` }], { duration: 480 / Speed.k, easing: 'ease-in-out', fill: 'forwards' });
-    await Promise.all([moveTo(x + Math.min(r.width / 2, 140), y + 20), m.finished.catch(() => undefined)]); g.remove(); a.style.opacity = ''; return my === stops;
+    if (sys()) near.rest(); /* the card itself is on its way: that's what he watches */ await Promise.all([sys() ? wait(480 / Speed.k) : moveTo(x + Math.min(r.width / 2, 140), y + 20), m.finished.catch(() => undefined)]); g.remove(); a.style.opacity = ''; return my === stops;
   },
   async ring(t) { const my = stops, e = await until(t, 700); if (!e || my !== stops) return false; if (e.closest('[data-own-card]')) return unring(), true; /* what comes in there lights up by itself */ draw(); if (!ringBox) return true; if (document.documentElement.classList.contains('kl-sys')) { reveal(e); near.look(e); if (stage.has) void still(e).then(() => { if (my === stops) void stage.to(e, 'result'); }); return unring(), true; } /* one light on the desktop, not two (canvas/Light.tsx) */ if (document.documentElement.classList.contains('kl-build') && !e.closest('[data-deep="0"]')) return unring(), true; /* on the empty canvas only what one sees there: the piece in front */ const r = real.rect(e); const v = view(); if (r.width * r.height > 0.6 * (v.right - v.left) * (v.bottom - v.top)) return unring(), true; /* the whole page: a line around everything points at nothing */ if (r.top < v.top + 60 || r.bottom > v.bottom - 40 || !inSight(e)) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); } ringOf = e; follow(); const p = ringBox!.querySelector('path')!, n = p.getTotalLength?.() || 600; ringBox!.style.opacity = '1'; p.animate([{ strokeDasharray: `${n}`, strokeDashoffset: `${n}` }, { strokeDasharray: `${n}`, strokeDashoffset: '0' }], { duration: 420 / Speed.k, easing: 'ease-out' }); return true; },
   rest() { stage.rest(); if (dot) dot.style.opacity = '0'; at.on = false; ringOf = null; if (ringBox) ringBox.style.opacity = '0'; cancelAnimationFrame(frame); },
