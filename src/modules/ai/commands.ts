@@ -13,6 +13,7 @@ import { PhoneTalk, type Why } from './call';
 import { buildBase, nameFrom } from './knowledge/build';
 import { inBase, named, openGaps, QUOTA } from './knowledge/look';
 import { buildOffice, nextRun, runOffice } from './office';
+import { makeFunnel } from '../sites/build/make';
 import { addressOf, backTo, makePage, servicesIn, tellPage } from './page';
 import { MODES } from './parts';
 import { commands as deeper } from './more/commands';
@@ -110,8 +111,11 @@ export const commands: Command[] = [
   { name: 'ai.limit', does: 'sets how much the AI may cost in a month. At the limit it stops', needs: { amount: 'dollars' }, screen: '/ai/usage',
     run(a, c) { const n = num(a.amount); if (n === undefined || n < 0) throw new Problem('How much may it cost in a month?'); c.store().setAiLimit(n); const u = c.store().aiUsage; return { did: `the AI stops at ${usd(u.limit)} this month, ${usd(usedAi(u))} is used`, point: 'usage.page' }; } },
 
-  { name: 'page.make', does: `makes a web page out of his words, with his own services and prices, and he sees it being built: "a page for my boiler special, 199, with a button to book". ${NEWER}`, needs: { words: 'the page, all he said about it: what for, price, booking, form, color' }, screen: '/ai-studio',
-    async run(a, c) { const r = makePage([a.words ?? a.about, a.headline && `The title is "${str(a.headline)}"`].filter(Boolean).map(str).join('. ')); if (!r.id) throw new Problem(r.say); await focus(c, 'page', r.id, { text: 'AI Studio' }); return { did: `${r.say} ${shows(c, r.id)}` }; } },
+  { name: 'page.make', does: `makes a web page out of his words, with his own services and prices, and he sees it being built: "a page for my boiler special, 199, with a button to book", or a funnel. ${NEWER}`, needs: { words: 'the page, all he said about it: what for, price, booking, form, color' }, screen: '/ai-studio',
+    async run(a, c) {
+      /* A funnel is more than one page, and it stands under Funnels. */
+      const said = str(a.words ?? a.about); if (/\bfunnels?\b/i.test(said)) { const f = makeFunnel(said.replace(/\b(?:sales |lead )?funnels?\b/gi, 'page')); await c.go('/sites?tab=funnels'); return { did: `the funnel "${f.name}" stands there, two steps: the page with the form, and the thank you behind it`, point: { id: f.id } }; }
+      const r = makePage([a.words ?? a.about, a.headline && `The title is "${str(a.headline)}"`].filter(Boolean).map(str).join('. ')); if (!r.id) throw new Problem(r.say); await focus(c, 'page', r.id, { text: 'AI Studio' }); return { did: `${r.say} ${shows(c, r.id)}` }; } },
   { name: 'page.change', does: 'changes the page: colors, darker, bigger title, prices out or on top, a part in, out or moved, any text, what the form asks, publish it', needs: { words: 'the change, in his words', 'page?': 'which one, when not the last one' }, screen: '/ai-studio',
     async run(a, c) { const p = page(c, a.page); await focus(c, 'page', p.id, { text: p.name }); const r = tellPage(p.id, str(a.words)); if (!r.ok) throw new Problem(r.say); const n = c.store().pages.find((x) => x.id === p.id)!; return { did: `${r.say} ${shows(c, p.id)}${n.published && !p.published ? `. Published at ${addressOf(n, c.store())}` : ''}` }; } },
   { name: 'page.back', does: 'brings the page back to how it was before the last change', needs: { 'page?': 'which one, when not the last one', 'steps?': 'how many changes back' }, screen: '/ai-studio',

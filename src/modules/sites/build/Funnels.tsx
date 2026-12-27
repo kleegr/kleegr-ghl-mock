@@ -8,7 +8,7 @@ import { newId, nowIso } from '@/store/base';
 import { Button } from '@/components/ui/primitives';
 import { AREA, copy, Drawer, Field, Find, Head, INPUT, say, stamp, Table } from '../../office/kit';
 import { HomeRow, useFolders } from '../../marketing/more/bits';
-import { pageFrom } from '../builder';
+import { makeFunnel } from './make';
 import { MakeNew, upload } from '../more/Kept';
 import { Room, type Stage } from './Room';
 import { traffic } from '../traffic';
@@ -22,7 +22,6 @@ export function funnelNumbers(f: Funnel, s: StoreState): StepNumbers[] {
     const other = s.pages.find((q) => q.id === x.other), rows = (p ? t.sent(p).map((r) => r.contactId) : []).filter((c): c is ID => !!c), who = [...new Set([...(was ? rows.filter((c) => was.who.includes(c)) : rows), ...x.in])], seen = p ? t.page(p.id) + (other ? t.page(other.id) : 0) : 0; out.push({ views: was ? Math.max(was.went, who.length) : Math.max(seen, who.length), went: who.length, who });
   }); return out;
 }
-export const makeFunnel = (words: string, name?: string): Funnel => { const s = useStore.getState(), x = pageFrom(words, s.account, s.products, s.forms), page = (n: string, blocks: Parameters<typeof s.addPage>[0]['blocks']) => { const p = s.addPage({ name: n, blocks, color: x.color, dark: x.dark }); s.changePage(p.id, { published: true }); return p; }, title = name?.trim() || (words ? x.name : 'New funnel'), one = page(title, x.blocks.some((b) => b.kind === 'form') ? x.blocks.filter((b) => b.kind !== 'booking') : [...x.blocks.slice(0, 2), { kind: 'form', title: 'Ask for a price', formId: s.forms[0]?.id }, ...x.blocks.slice(2)]), two = page(`${title}, thank you`, [{ kind: 'top', title: 'Thank you!', text: 'We got it. You hear from us today. If you like, pick a time right away.', button: 'Pick a time' }, { kind: 'reviews', title: 'What people say' }, { kind: 'foot' }]); return s.addTo('funnels', { name: title, at: nowIso(), steps: [{ id: newId('fs'), name: 'Opt-in', pageId: one.id, in: [] }, { id: newId('fs'), name: 'Thank you', pageId: two.id, in: [] }] }); };
 
 export function Funnels({ at, setAt, open: edit }: { at: ID | null; setAt: (id: ID | null) => void; open: (id: ID) => void }) {
   const s = useStore(), account = s.account, { dropFrom, addTo, addPage } = useStore.getState(), l = s.funnels, folders = useFolders('funnels', 'funnels'), [find, setFind] = useState(''), [ask, setAsk] = useState<string | null>(null), [name, setName] = useState<string | null>(null), [recent, setRecent] = useState(true), x = l.find((f) => f.id === at);

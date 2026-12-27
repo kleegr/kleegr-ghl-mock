@@ -70,7 +70,8 @@ export function answers(hurt: string, c: Choice): number { const w = stems(hurt)
 /** Said yes or no in his own words: "no calendar", "I don't need the bills". */
 const WORDS: Partial<Record<Kind, RegExp>> = { calendar: /calendar|appointment|schedul|booking/i, bill: /\bbills?\b|invoic|payments?\b/i, agent: /phone|robot|answer(?:s|ing)? (?:the )?calls/i, form: /\bforms?\b/i, sees: /who sees|permission|rights/i, report: /report|numbers|dashboard/i, inbox: /inbox|messages/i };
 export const fitsWord = (c: Choice, w: string): boolean => WORDS[c.kind]?.test(w) ?? false;
-export const meant = (c: Choice, w: string): boolean => w === c.id || (WORDS[c.kind]?.test(w) ?? false) || (w.length > 3 && (w.toLowerCase().includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(w.toLowerCase()) || c.idea.name.toLowerCase() === w.toLowerCase()));
+/** An answer by finger is an id, one by voice his own word. */ const ID = /^(?:inbox|agent|bill|calendar|form|sees|report)$|^[a-z]+:/;
+export const meant = (c: Choice, w: string): boolean => ID.test(w) ? w === c.id : (WORDS[c.kind]?.test(w) ?? false) || (w.length > 3 && (w.toLowerCase().includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(w.toLowerCase()) || c.idea.name.toLowerCase() === w.toLowerCase()));
 
 /** Everything he could get: the inbox, what a business like his has, whoever answers the phone, the bills, all his rules. */
 export function everyOf(n: Notes): Choice[] {
@@ -84,10 +85,11 @@ function ownOf(n: Notes, usual = small(n)): Choice[] {
 }
 
 /** What goes wrong by him, also when nobody wrote it down for him yet: "the subs change the price and nobody tells me" is said once, and it counts. A question to us, an order and what he does aren't troubles. */
-const WRONG = /\b(?:nobody|no ?one|never|always|all (?:day|night)|every (?:day|time|night|week)|too (?:much|many|late|long)|(?:do|does|did|is|are|was|were|ca|wo|have|has)n'?t|not|forg[eo]t\w*|los(?:e|es|ing|t)|late|miss\w*|wait\w*|chas\w*|problems?|mess\w*|crazy|hard|headaches?|without|twice|by hand|hate|wrong|mistakes?|end(?:s|ed)? up|on paper|in my head|owe[sd]?|runs? out|expire\w*|chang(?:e|es|ing))\b/i, ASKS = /\?\s*$|^\W*(?:(?:ok|so|and|but|well|yes|no)[\s,]+)*(?:can|could|does|do|how|what|when|where|why|who|is|are|show|open|build|make|give|tell|let|go|put|add|take|no|i don'?t (?:need|want)|we don'?t (?:need|want|have))\b/i;
+const WRONG = /\b(?:nobody|no ?one|never|always|all (?:day|night)|every (?:day|time|night|week)|too (?:much|many|late|long)|(?:do|does|did|is|are|was|were|ca|wo|have|has)n'?t|not|forg[eo]t\w*|los(?:e|es|ing|t)|late|miss\w*|wait\w*|chas\w*|problems?|mess\w*|crazy|hard|headaches?|without|twice|by hand|hate|wrong|mistakes?|end(?:s|ed)? up|on paper|in my head|owe[sd]?|runs? out|expire\w*|chang(?:e|es|ing))\b/i, ASKS = /\?\s*$|^\W*(?:(?:ok|so|and|but|well|yes|no)[\s,]+)*(?:can|could|does|do|how|what|when|where|why|who|is|are|show|open|build|make|give|tell|let|go|put|add|take|no)\b/i;
+/** "I don't need the calendar": he leaves something out. */ export const LEAVES = /\b(?:i|we) (?:really |also )?(?:don['\u2019]?t|do not|won['\u2019]?t|never) (?:really )?(?:need|want|use|have|like)\b/i;
 export function troubles(n: Notes): string[] {
   const out = [...n.hurts]; for (const t of his(n)) for (const x of t.split(/(?<=[.!?])\s+|,\s+(?=(?:and |but |then )?(?:the|my|nobody|they|he|she|i|we|it|people|customers|everybody)\b)/i).length < 4 ? t.split(/(?<=[.!?])\s+/) : [t]) {
-    const w = x.trim().replace(/[.!]+$/, ''), s = stems(w); if (w.split(/\s+/).length < 4 || w.length > 150 || ASKS.test(x) || !WRONG.test(w) || (n.does && (n.does.includes(w) || w.includes(n.does))) || !HELPS.some((h) => h.hurt.test(w))) continue;
+    const w = x.trim().replace(/[.!]+$/, ''), s = stems(w); if (w.split(/\s+/).length < 4 || w.length > 150 || ASKS.test(x) || LEAVES.test(w) || !WRONG.test(w) || (n.does && (n.does.includes(w) || w.includes(n.does))) || !HELPS.some((h) => h.hurt.test(w))) continue;
     if (!out.some((o) => { const l = stems(o); return l.filter((y) => s.includes(y)).length >= Math.min(2, l.length, s.length); })) out.push(w);
   } return out.slice(0, 6);
 }
