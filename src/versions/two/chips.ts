@@ -1,0 +1,7 @@
+/** What it knows about him already, each in two or three words, the way he'd say it. */
+import { manyOf } from '@/assistant/size';
+const up = (w: string) => (/^quick ?books$/i.test(w) ? 'QuickBooks' : /^whats ?app/i.test(w) ? `WhatsApp${w.slice(8)}` : w.charAt(0).toUpperCase() + w.slice(1)), first = (w: string) => up(w.split(/\s*\/\s*|[.;,]/)[0].trim()), OF = /^(?:\d[\d,]*|one|two|three|four|five|six|seven|eight|nine|ten|\w*teen|\w*ty|about|up to|more than|a (?:few|couple|dozen|hundred))\b[\w ]*$/i;
+/** "14", "more than ten" with what he has so many of. "More" alone says nothing. */
+const many = (w: string, n: string) => (/^(?:just me|1|one|alone|me|myself)$/i.test(w) ? (n === 'people' ? 'Just you' : `One ${n.replace(/ies$/, 'y').replace(/s$/, '')}`) : /^more$/i.test(w) ? `Many ${n}` : OF.test(w) ? up(`${w} ${w.toLowerCase().includes(n) ? '' : n}`.trim()) : up(w));
+const HOW: Record<string, (w: string) => string> = { name: up, does: first, team: (w) => many(w, 'people'), jobs: (w) => many(w, manyOf().key === 'jobs' ? manyOf().many : 'jobs'), places: (w) => many(w, manyOf().key === 'places' ? manyOf().many : 'places'), reach: first, runs: first, uses: first, hurts: first };
+export const chipsOf = (knows: Record<string, string>): { key: string; word: string }[] => Object.keys(HOW).filter((k) => knows[k] && !/^(?:skip|no|none|nothing|not sure|yes)$/i.test(knows[k].trim())).map((key) => ({ key, word: HOW[key](knows[key].trim()) })).filter((c) => c.word.length > 1 && c.word.length < 27).slice(0, 6);

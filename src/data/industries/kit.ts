@@ -6,10 +6,11 @@
  * Days are days from today (0 today, -3 three days back). `When` gives the working ones.
  * Everything is made up. Nothing on a Friday afternoon or a Saturday.
  */
+import { valueOf } from '../sums';
 import type { Appointment, Channel, DemoData, Invoice, Paper, Task, Ticket, FocusKind, ID, FieldType } from '@/types';
 import type { BusinessPlan, PlanChat, PlanList, PlanRule } from '../business';
 import { addDays, DAY, startOfDay, workday } from '../hours';
-import { PEOPLE } from '../people';
+import { ALL_PEOPLE, PEOPLE } from '../people';
 
 export type First = string;
 type Value = string | number | boolean;
@@ -124,8 +125,22 @@ export interface Clash { facts: string; records: { kind: FocusKind; id: ID }[] }
 export interface Figure { label: string; value: string; under?: string; opens: string; good?: boolean; /** The ones it counts: they light up when it's pressed. */ shows?: string[] }
 export const ids = (l: { id: string }[]) => l.map((x) => x.id);
 
+/** A man or a few, a real company, or one with many jobs, places and roles. Nothing said: the way the trade's own file has it. */
+export type Size = 'small' | 'middle' | 'big';
+/** One thing a big one has. `name`: the list, the board or the automation as it's called in his Kleegr. */
+export interface DeepPart { id: string; kind: 'object' | 'pipeline' | 'automation' | 'people' | 'numbers'; name: string; /** Why he needs it, one sentence, spoken. */ say: string; /** What in his words brings it up first. */ hears?: RegExp }
+/** `why`: one sentence why it stands there like this, with his numbers in it. `left`: what he doesn't need, one sentence. `boss`: the cards on the page with his numbers: name, list, field ('' = count), split by. */
+export interface Deep { why: (t: { people?: number; places?: number; jobs?: number }) => string; parts: DeepPart[]; left: string; boss: { name: string; list: string; field: string; by?: string }[] }
 export interface Industry {
   key: string;
+  /** One trade can stand there in more than one size (deep/). */
+  size?: Size;
+  /** How many stores or offices he has, when he said it. */
+  places?: number;
+  /** All of its money hangs together to the cent: nothing gets made up beside it. */
+  exact?: boolean;
+  /** What makes it big: what gets shown and built, in this order, and what's left out for him. */
+  deep?: Deep;
   /** On the button he can press. */
   label: string;
   group: string;
@@ -168,12 +183,12 @@ export function whenFrom(now = Date.now()): When {
   return { full: nth((x) => x < 5), office: nth((x) => x > 0 && x < 5), mon: next(1), last: wd ? -wd - 6 : -6, next, work: (n) => Math.round((workday(n, now) - today) / DAY), say: (day) => on(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', ...(Math.abs(day) > 200 ? { year: 'numeric' as const } : {}) }), short: (day) => on(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) };
 }
 /** Whose turn in the pool he is, for a "customer" field in a list. */
-export const P = (first: First): number => { const i = PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
-export const lastName = (first: First): string => PEOPLE[P(first)][1];
+export const P = (first: First): number => { const i = ALL_PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
+export const lastName = (first: First): string => ALL_PEOPLE[P(first)][1];
 /** The 52 in their order, as src/people wants them. */
 /** Who somebody is in this trade. */
-export const whoIs = (k: Kit, first: First): Who => k.people[first] ?? (k.others?.length ? k.others[PEOPLE.filter(([x]) => !k.people[x]).findIndex(([x]) => x === first) % k.others.length] : [k.roles[0]]);
-export const everybody = (k: Kit) => PEOPLE.map(([first]) => { const [wants, asks] = k.wants[whoIs(k, first)[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
+export const whoIs = (k: Kit, first: First): Who => k.people[first] ?? (k.others?.length ? k.others[ALL_PEOPLE.filter(([x]) => !k.people[x]).findIndex(([x]) => x === first) % k.others.length] : [k.roles[0]]);
+export const everybody = (k: Kit, big = false) => (big ? ALL_PEOPLE : PEOPLE).map(([first]) => { const [wants, asks] = k.wants[whoIs(k, first)[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
 /** The next day at that hour that isn't Friday after noon or Saturday. `ahead` 1: not before tomorrow. */
 export const nextAt = (hour: number, ahead = 1): number => { for (let i = ahead; i < ahead + 7; i++) { const x = new Date(); x.setDate(x.getDate() + i); x.setHours(hour, 0, 0, 0); if (x.getDay() !== 6 && !(x.getDay() === 5 && hour > 12) && +x > Date.now()) return +x; } return Date.now() + DAY; };
 /** Somebody goes now: in an hour, on the next half hour, up to six. Later than that, or on Friday after noon, the next morning. */
@@ -192,7 +207,7 @@ export function rowsOf(data: Rows['data'], now = Date.now()): Rows {
   const who = (id: Value) => data.contacts.find((c) => c.id === id), t = whenFrom(now), day = (v: Value) => Math.round((startOfDay(+new Date(String(v))) - startOfDay(now)) / DAY);
   return {
     data, day, say: (v) => t.say(day(v)), date: (v) => (Math.abs(day(v)) > 200 ? new Date(startOfDay(Date.now()) + day(v) * DAY + DAY / 2).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : t.say(day(v)).split(', ').slice(1).join(', ')),
-    rows: (many) => { const l = data.lists.find((x) => x.many.toLowerCase() === many.toLowerCase()); return (l?.rows ?? []).map((r) => ({ ...Object.fromEntries(l!.fields.map((f) => [f.name, r.values[f.id] ?? ''])), id: r.id })) as Row[]; },
+    rows: (many) => { const l = data.lists.find((x) => x.many.toLowerCase() === many.toLowerCase()); return (l?.rows ?? []).map((r) => ({ ...Object.fromEntries(l!.fields.map((f) => [f.name, f.type === 'sum' ? valueOf(l!, r, f) : r.values[f.id] ?? ''])), id: r.id })) as Row[]; },
     name: (id) => { const c = who(id); return c ? `${c.firstName} ${c.lastName}`.trim() : ''; }, first: (id) => who(id)?.firstName ?? '',
   };
 }

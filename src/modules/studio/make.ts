@@ -4,7 +4,7 @@ import { useStore, type StoreState } from '@/store/useStore';
 import type { ID } from '@/types';
 
 export type Size = 'post' | 'story' | 'flyer' | 'wide' | 'slide';
-export interface Design { id: ID; name: string; size: Size; look: number; head: string; sub: string; button: string; badge: string; color: string; art: string; /** His own picture, small. */ photo?: string; moves?: boolean; star?: boolean; at: string; talk?: { who: 'you' | 'it'; text: string }[] }
+export interface Design { id: ID; name: string; size: Size; look: number; head: string; sub: string; button: string; badge: string; color: string; art: string; /** His own picture, small. */ photo?: string; moves?: boolean; /** On a phone's own page (a Reel, a Story, a Status): nothing important where the name on top, the buttons at the right and the words at the foot stand. */ safe?: boolean; star?: boolean; at: string; talk?: { who: 'you' | 'it'; text: string }[] }
 export const SIZES: Record<Size, { name: string; w: number; h: number }> = { post: { name: 'Post', w: 1080, h: 1080 }, story: { name: 'Story', w: 1080, h: 1920 }, flyer: { name: 'Flyer', w: 1080, h: 1400 }, wide: { name: 'Banner', w: 1200, h: 628 }, slide: { name: 'Slide', w: 1280, h: 720 } };
 export const COLORS: Record<string, string> = { blue: '#155eef', navy: '#1e3a8a', green: '#067647', teal: '#0e7490', purple: '#6938ef', red: '#c01048', orange: '#e04f16', gold: '#b54708', yellow: '#ca8504', pink: '#dd2590', black: '#101828', gray: '#475467', brown: '#7a2e0e' };
 export const LOOKS = 6;

@@ -2,7 +2,7 @@
 import type { Pref } from '@/data/settings';
 import type { Contact, ID, Opportunity } from '@/types';
 
-export const OWNERS = { two: 'deal.twoOwners', contact: 'deal.followContact', deals: 'deal.followDeals' } as const;
+export const OWNERS = { two: 'deal.twoOwners', contact: 'deal.followContact', deals: 'deal.followDeals', /** One customer, two cards on the same board. */ twice: 'deal.twice' } as const;
 type S = { prefs: Pref[]; contacts: Contact[]; opportunities: Opportunity[] };
 const on = (s: S, id: string) => s.prefs.find((p) => p.id === id)?.value !== false, listOf = (c: Contact) => String(c.customFields.followers ?? '').split(',').filter(Boolean);
 

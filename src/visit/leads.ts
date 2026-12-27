@@ -4,6 +4,7 @@
  * microphone) it does nothing at all, and the fingers go their way (touch.ts).
  * The talk itself stays free: a real question goes to the voice, something else he wants to see to the brain, as always. Then it goes on from there.
  */
+import { thinks } from '@/assistant/kind';
 import { num } from '@/assistant/num';
 import type { Args } from '@/assistant/types';
 import { saysBusiness, signs, tradeAsk, tradeFrom, tradeOf } from '@/assistant/ready';
@@ -192,7 +193,7 @@ export class Leads implements Lead {
     // nothing stands there yet: what he does, said his own way (does.ts). Not sure which trade it is: the thinking part makes it out of his words
     if ((!this.trade || this.trade === 'any') && !nowIndustry()) { const d = does(w), t = d && !ORDER.test(d.said) && !NOT.test(d.said) && !(minds(d.said) && d.list) ? tradeOf(d.said)?.key : ''; if (t) { this.took(words, id); this.log('his business', d!.said); this.trade = t; this.word = cap(d!.said.match(CALLS)?.[0].toLowerCase() ?? HIS[t] ?? ''); this.into(); return true; } }
     for (const c of [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)].map((x) => x.trim().replace(/^(?:(?:so|well|no|actually|hi|hello|yeah|yes|and|but|look|listen|okay|ok|um+|uh+)[, ]+)+/i, ''))) {
-      if (!c || asksIt(c) || NOT.test(c) || others(c) || (ORDER.test(c) && !WORK.test(c))) continue; const n = c.split(/\s+/).length, his = CLAIMS.test(c), t = tradeOf(c)?.key;
+      if (!c || asksIt(c) || NOT.test(c) || others(c) || (ORDER.test(c) && !WORK.test(c))) continue; const n = c.split(/\s+/).length, t = tradeOf(c)?.key, his = CLAIMS.test(c) || (!!t && /^(?:we|i) (?:also )?(?:distribut|import|export|manufactur|suppl|ship|wholesal|produc|lend|develop|build)\w*\b/i.test(c));
       // one or two words with a trade in them say his own only when there's nothing else in them: "tell the lawyer" and "not the plumber" made his Kleegr a law office. And a known business gives way only to another one he plainly names
       if (!his && (asVerb(c) || goesOn(c) || /\b(?:the|this|that|these|those|his|her|their|not)\b/i.test(c))) continue; const known = !!this.led && !!this.trade && this.trade !== 'any'; if (known && (!t || (!his && open_(c, { knows: [CALLS], also: new RegExp(`^(?:${(industryOf(t)?.label.toLowerCase().match(/[a-z]{3,}/g) ?? ['x']).join('|')}|business|company|store|shop|office|firm|work)s?$`) }).length))) continue;
       const k = t && (his || n < 4) ? t : !t && this.trade && /^(?:i|we) (?:make|do|have|got|work)\b/i.test(c) && (this.sense(c)?.sure ?? 0) >= 1.6 ? '' : !t && his && n < 14 && MAKES.test(c) && saysBusiness(c) && !TROUBLE.test(c) && !pace.hears(c) && !wishes(c) && !page(c) && !meets(c) ? tradeFrom(c).key : ''; if (!k) continue; const all = w.split(/\s+/).length; if (this.trade && k === (nowIndustry()?.key ?? '') && (all > n + 2 || n > 6 || (!his && this.told === k))) return false; /* "I have three stores and I don't know what each one made": he says something about it */ if (this.trade && !NEWBIZ.test(w) && (!t || n > 6 || (!his && !!finds(c)))) continue; /* his business is known: "we make a dinner every year" is no other one */
@@ -201,7 +202,7 @@ export class Leads implements Lead {
   }
   /** The same for a voice that leads the talk by itself (assistant/him.ts): which business he plainly says is his, and whether that's all he said. Nothing happens in here. */
   hisTrade(words: string): { key: string; all: boolean; /** two kinds of business go by that word: this is the likely one, and what would settle it */ ask?: string } | undefined {
-    const w = words.replace(/[\u2019`]/g, '\'').trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; if (!w || lost(w)) return undefined; const bare = !known || !this.answers_(w); // "who does your books?" "an accountant": that's no other business of his
+    const w = words.replace(/[\u2019`]/g, '\'').trim(), known = !!nowIndustry(), n_ = w.split(/\s+/).length; if (!w || lost(w) || (known && (thinks(w) || /\b(?:too|also|as well)\b/i.test(w)))) return undefined; /* "I have wholesale customers too" is no other business */ const bare = !known || !this.answers_(w); // "who does your books?" "an accountant": that's no other business of his
     if (!known) { const d = does(w), t = d && !ORDER.test(d.said) && !NOT.test(d.said) && !(minds(d.said) && d.list) ? tradeOf(d.said)?.key : ''; if (t) return { key: t, all: n_ < d!.said.split(/\s+/).length + 4 }; }
     for (const c of [w, ...w.split(/(?<=[.!?;])\s+|,\s+/)].map((x) => x.trim().replace(/^(?:(?:so|well|no|actually|hi|hello|hey|yeah|yes|and|but|look|listen|okay|ok|um+|uh+)[, ]+)+/i, ''))) {
       if (!c || asksIt(c) || NOT.test(c) || others(c) || (ORDER.test(c) && !WORK.test(c))) continue; const n = c.split(/\s+/).length, his = CLAIMS.test(c), t = tradeOf(c)?.key;
@@ -249,7 +250,7 @@ export class Leads implements Lead {
   /** The voice asked him something, and this is his short answer to it: "who sends the bills?" "the bookkeeper". No order, no page and no other business: whoever thinks takes it. */
   private answers_(w: string): boolean { const q = [...this.talk.memory.turns].reverse().find((x) => x.who === 'you')?.text.slice(-160) ?? ''; return /\?/.test(q) && !WHATDO.test(q) && w.split(/\s+/).length < 7 && !CLAIMS.test(w) && !/\?\s*$/.test(w) && !/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey|no)[, ]+)*(?:show|open|let|see|go|put|make|send|text|call|bring|pull|move|add|book|cancel|take|how|what|where|who|when|why|which|can|could|do|does|is|are|give|tell|remind|find|start|stop|back)\b/i.test(w); }
   quick(words: string): (() => Promise<string>) | undefined {
-    if (!this.chats) return undefined; const w = english(words) ?? words.trim(), x = counts(w);
+    if (!this.chats || thinks(words)) return undefined; const w = english(words) ?? words.trim(), x = counts(w); /* "Text them the day before, and if they don't confirm call them" went out to a customer word for word */
     if (x && this.sure_('counts', w, x.claim)) return async () => { x.these?.(); await canvas.system(x.path); if (x.who) await this.talk.work.run('contact.open', { who: x.who }, new AbortController().signal).catch(() => undefined); return x.line; }; if (this.answers_(w)) return undefined; const f = this.written(words); if (f) return f;
     // "show me my calendar", and not one word more
     const n = w.match(/^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|hey)[, ]+)*(?:(?:can|could|would) (?:you|i) (?:please )?)?(?:show (?:me|us)|open(?: up)?|let (?:me|us) see|let'?s see|see|go to|pull up|take me to|bring up|i(?:'d like to| want to|'d love to| need to) see)\s+(?:(?:all(?: of)?|the|my|our)\s+)*([a-z][a-z' -]{2,28}?)(?:\s+(?:page|screen|tab|please|now|again))*[.!? ]*$/i)?.[1], p = n && n.split(/\s+/).length < 4 && !/\b(?:and|then|for|with|from|to|of|in|on|how|what|where|who|if|that|this|it|them|him|her)\b/i.test(n) ? place(n) : null;

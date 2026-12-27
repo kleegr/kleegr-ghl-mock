@@ -1,4 +1,5 @@
 import { mate } from '../mean';
+import { inFront, opens } from '@/channels/does';
 import { Meant, meant } from '../one';
 import { thing } from '@/tools/things';
 import { ahead, choose, days, None } from '@/tools/which';
@@ -99,12 +100,15 @@ export const commands: Command[] = [
     run(a, c) { const l = filter(c.store().contacts, a); if (!l.length) throw new Problem('Nobody fits that.'); return { ids: l.map((x) => x.id), did: `${l.length} fit: ${l.slice(0, 6).map(fullName).join(', ')}${l.length > 6 ? ' and more' : ''}` }; } },
 
   // ── messages ───────────────────────────────────────────
-  { name: 'message.send', does: 'writes to a customer, it stands in the conversation at once', needs: { who: 'name', words: 'the whole message the way the owner writes it: hello and the name, what it is about, day and hour', 'channel?': 'text, email or whatsapp' }, screen: '/conversations',
+  { name: 'message.send', does: 'writes to a customer, it stands in the conversation at once', needs: { who: 'name', words: 'the whole message the way the owner writes it: hello and the name, what it is about, day and hour', 'channel?': 'text, email, whatsapp, instagram or facebook', 'subject?': 'only for an email: its first line' }, screen: '/conversations',
     async run(a, c) {
       const p = c.make(str(a.who)), old = talkOf(c, p), ch = channel(a.channel ?? a.how ?? a.by, old && old.channel !== 'call' ? old.channel : 'sms'), body = str(a.words || a.text).replace(/\{\{?\s*(?:contact\.)?(?:first_name|first|name)\s*\}?\}/g, /^the$/i.test(p.firstName) ? p.lastName : /^(mr|mrs|dr)\b/i.test(p.firstName) ? fullName(p) : p.firstName || fullName(p).trim()); if (!body) throw new Problem('What should it say?');
       if (p.dnd) throw new Problem(`${fullName(p)} asked not to get messages. I'd leave it.`);
       const last = old && c.store().messages.filter((m) => m.conversationId === old.id && m.direction === 'outbound').sort((x, y) => +new Date(y.createdAt) - +new Date(x.createdAt))[0]; if (last && same(last.body, body)) { await focus(c, 'conversation', old.id, { text: fullName(p) }); return { did: `${fullName(p)} has that ${label[ch]} already: "${last.body}"`, point: { text: last.body.slice(0, 60) } }; }      // nobody gets the same message twice
-      let id = old?.id; if (old) c.store().sendMessage(old.id, body, { channel: ch }); else id = c.store().startConversation({ contactId: p.id, channel: ch, body }).id;
+      let id = old?.id; const had = new Set(c.store().messages.map((m) => m.id)), subject = ch === 'email' ? str(a.subject) || undefined : undefined; if (old) await focus(c, 'conversation', old.id, { text: fullName(p) });
+      // he sees it being written, in the box and with the button one uses oneself (channels/does.ts)
+      const mine = old && (await inFront(c, { box: 'conversations.words', near: 'conversations.composer', words: body, send: 'conversations.sendButton', before: () => opens(ch, subject), made: () => c.store().messages.find((m) => !had.has(m.id) && m.conversationId === old.id && m.direction === 'outbound') }));
+      if (mine) { /* it's out */ } else if (old) c.store().sendMessage(old.id, body, { channel: ch, subject }); else id = c.store().startConversation({ contactId: p.id, channel: ch, body }).id;
       await focus(c, 'conversation', id!, { text: fullName(p) }); return { did: `${label[ch]} to ${fullName(p)}: "${body}"`, point: { text: body.slice(0, 60) } };
     } },
   { name: 'message.send-waiting', does: 'sends a text that\'s already written and waits for his yes: "send it", "yes, tell the client"', needs: { 'who?': 'to whom, else the newest one that waits' }, screen: '/conversations',
