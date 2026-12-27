@@ -83,6 +83,7 @@ export const ABOUT: [RegExp, string][] = [
   [/\bon (?:the |my )?(?:phone )?all day\b|\b(?:whole|all) day on the phone\b/i, 'office.phones ai.phone-agent ai.phone-backup'],
   [/\bshow(?:s)? up on time\b|\bno.?shows?\b.{0,20}\bkill/i, 'calendar.reminders calendar.deposit auto.no-show'],
   [/\bbad reviews?\b|\breviews? comes? in\b|\b(?:one|two|three) stars?\b/i, 'review.bad review.answer review.by-itself'],
+  [/\b(?:pay(?:s|ing)?|paid)\b.{0,20}\b(?:cash|check)\b.{0,40}\b(?:remind\w*|text|bother)\b|\bpaid already\b/i, 'money.cash-check money.reminders'],
   // construction
   [/\b(?:projects?|houses|jobs|sites) (?:going|running|open|at once|at the same time|right now)\b|\b(?:\d+|ten|twelve|fourteen|twenty|thirty) (?:projects|sites|houses|jobs)\b|\bwhere (?:does|do|is|are) (?:every|each|all (?:the|my)|the) (?:projects?|sites?|jobs?)\b.{0,20}\b(?:stand|holding)?|\bgeneral contractor\b|\bground up\b/i, 'build.projects deal.board build.schedule'],
   [/\bchange orders?\b|\bextras?\b.{0,50}\b(?:sign|signed|agreed|pay|never|contract|project)\b|\b(?:added|wants) (?:a|another|an extra) (?:window|bathroom|door|wall|closet|room)\b/i, 'build.change-order paper.extra paper.sign'],
