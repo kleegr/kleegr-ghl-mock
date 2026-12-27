@@ -2,6 +2,7 @@ import { due as sequenceDue } from './sequence';
 import { mailingDue } from './mailing';
 import { postsDue } from './posting';
 import { adsDue } from './advertising';
+import { findingDue } from './finding';
 import { eventsDue } from './gatherings';
 import { learningDue } from './learning';
 import { reviewsDue } from './asking';
@@ -379,6 +380,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     yield* learningDue(get, set, from, to);
     yield* adsDue(get, set, from, to);
     yield* eventsDue(get, set, from, to);
+    yield* findingDue(get, from, to);
     for (const c of s.campaigns) if (c.status === 'scheduled' && c.sendAt && inside(+new Date(c.sendAt))) yield { at: +new Date(c.sendAt), run: () => { get().sendCampaign(c.id); } };
   }
 
