@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Loader2, X } from 'lucide-react';
 import { shut } from '@/booth/Typing';
 import { realNow } from '@/data/clock';
-import { Alone, useAlone } from '@/frame/alone';
+import { useAlone } from '@/frame/alone';
 import { Code } from '@/frame/Code';
 import { real as glass } from '@/frame/eyes';
 import { useFrame } from '@/frame/parts';
@@ -54,7 +54,7 @@ export function Here() {
   useEffect(() => { let on = true; void real.looks().then(() => { if (on) again((n) => n + 1); }); return () => { on = false; }; }, []); useLayoutEffect(fits);
   useEffect(() => { shut(); document.documentElement.classList.add('kl-real'); return () => document.documentElement.classList.remove('kl-real'); }, []);
   useEffect(() => { let last = realNow(); const on = (e: Event) => { if (e.isTrusted) last = realNow(); }, talks = () => { const t = (window as unknown as { klTalk?: { get(): { state: string } } }).klTalk; return !!t && t.get().state !== 'rest'; }; addEventListener('pointerdown', on, true);
-    const t = setInterval(() => { if (talks()) last = realNow(); if (realNow() - last < GONE * 1000) return; const alone = useAlone.getState().mode !== 'off'; leave(); if (alone) Alone.next(); }, 1000); return () => { clearInterval(t); removeEventListener('pointerdown', on, true); }; }, [leave, wanted]);
+    const t = setInterval(() => { if (talks()) last = realNow(); if (useAlone.getState().mode !== 'off' /* the tall screen looks after itself (frame/alone.ts) */ || realNow() - last < GONE * 1000) return; leave(); }, 1000); return () => { clearInterval(t); removeEventListener('pointerdown', on, true); }; }, [leave, wanted]);
   return (
     <Place part="ask" className="ak ak-full">
       <div data-tour="close.page" ref={stack} className="ak-page"><section data-tour="close.card" data-view="here"><button type="button" data-tour="close.x" aria-label="Close" className="ak-x" onClick={leave}><X size={56} strokeWidth={1.8} /></button><Words size={620} /></section></div>

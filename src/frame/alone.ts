@@ -4,6 +4,7 @@
  *   plays   a small story by itself: only when somebody asks for it (kleegrAlone), not by itself any more
  *   his     the first touch or the first word ends it at once, and the screen is his
  *   asks    only while he signs up: thirty seconds nothing, "Still there?", ten more, and it's empty for the next one: nothing the last one did, said or typed is left.
+ *           On the one page that holds only once his number stands in the field. The last page itself opens by itself, and he takes his phone out and scans: it has as long as his Kleegr, and nothing ever lies on the code (Dec 27)
  *           Everywhere else nobody is asked anything and nothing lies over Kleegr (EASY, Dec 25: whoever only looked for half a minute got his picture covered): QUIET seconds, and it's empty.
  *           As long as something of his own still goes by itself (Alone.shows) he looks, and isn't gone.
  *           The thirty begin when what comes by itself is through, not at his last press. "Still there?" catches nothing: his press means yes, and does what he pressed
@@ -93,16 +94,18 @@ export const Alone = {
 const SILENT = 60; let line = '', lineAt = 0;
 /** A part of the show plays (the tour, the building): he watches, and has nothing to press. */
 const acts = () => { const s = useDirector.getState(); return s.state === 'plays' && !!s.act && s.act !== 'idle'; };
+/** His number stands there, and he's gone: that has to go soon. */
+const typed = () => !!document.querySelector<HTMLInputElement>('[data-tour="close.page"] [data-private]')?.value;
 function tick() {
   const m = get().mode; if (m === 'off') return;
   { const c = useCall.getState().call, l = c && c.state !== 'over' && !onlyShown(c) ? `${c.id} ${c.state} ${c.lines.length} ${c.now?.text.length ?? 0}` : ''; if (l !== line) { line = l; lineAt = now(); } else if (l && now() - Math.max(lineAt, finger) > SILENT * 1000) { line = ''; since = now(); hangUp(); return; } }
   const call = useCall.getState().call; if (talks() || (call && call.state !== 'over' && !onlyShown(call))) { since = now(); if (m === 'plays') wipe(); if (m !== 'his') set({ mode: 'his', left: 0 }); return; }
   if (m === 'his' && (useVisit.getState().busy || Alone.shows() || acts() || stage.on /* he's showing something, and nobody presses while he looks */) && now() - finger < (one ? 3 : 1) * COMES * 1000) since = now(); // something comes by itself: he looks. Only when it stands there his thirty seconds begin
-  const idle = (now() - since) / 1000;
+  const idle = (now() - since) / 1000, soon = useFrame.getState().signs && (!one || typed());
   if (m === 'plays' && idle > EMPTY + 90) waits(); // a story that hangs gives way to the next one
   else if (m === 'his' && !one && idle > ASK && Alone.plain()) waits(); // nothing stands there: nothing to ask, the small story goes on
-  else if (m === 'his' && !useFrame.getState().signs) { if (idle > QUIET) { if (one && !Alone.plain()) { since = now(); set({ mode: 'asks', left: LAST }); } else Alone.next(); } }
+  else if (m === 'his' && !soon) { if (idle > QUIET) { if (one && !Alone.plain()) { since = now(); set({ mode: 'asks', left: LAST }); } else Alone.next(); } }
   else if (m === 'his' && idle > ASK) { since = now(); set({ mode: 'asks', left: GONE }); }
-  else if (m === 'asks') { const left = Math.ceil((one && !useFrame.getState().signs ? LAST : GONE) - idle); if (left <= 0) Alone.next(); else if (left !== get().left) set({ left }); }
+  else if (m === 'asks') { const left = Math.ceil((one && !soon ? LAST : GONE) - idle); if (left <= 0) Alone.next(); else if (left !== get().left) set({ left }); }
 }
 if (typeof window !== 'undefined') Object.assign(window, { kleegrAlone: Alone, kleegrAloneNow: get });
