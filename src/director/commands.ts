@@ -1,0 +1,16 @@
+/** What the talk says to the director (TALK's words lead, the acts are what it draws on). */
+import type { Command } from '@/assistant/types';
+import { Problem } from '@/assistant/types';
+import { director, useDirector } from './director';
+import type { ActId } from './types';
+
+const WHICH: Record<string, ActId> = { tour: 'tour', overview: 'tour', build: 'build', works: 'works', watch: 'works', end: 'end', hello: 'hello' }, NAME: Partial<Record<ActId, string>> = { tour: 'the way of one customer through all of Kleegr', build: 'his own Kleegr gets built in front of him', works: 'what was built runs by itself', end: 'his whole Kleegr, and the free demo' };
+export const commands: Command[] = [
+  { name: 'act.play', does: 'Begins a part of the show: tour (the general overview, one customer of his trade goes through all of Kleegr), build (his own Kleegr is built in front of him, needs his trade), works (what was built runs by itself), end (his whole Kleegr and the free demo). It goes on by itself, stop after stop, and stands still whenever he talks. from: only when it should begin at a certain stop.', needs: { which: 'tour, build, works or end', 'from?': 'the id of a stop' }, looks: true,
+    run: ({ which, from }) => { const id = WHICH[String(which).toLowerCase().trim()]; if (!id || !director.act(id)) throw new Problem('There is no such part. tour, build, works or end.'); setTimeout(() => void director.play(id, { from: from ? String(from) : undefined }), 0); return { did: `it begins now: ${NAME[id] ?? id}. The page says each stop, don't say them ahead of it` }; } },
+  { name: 'act.on', does: 'The part of the show that stands still because he talked goes on right now, where it was. Without this it does so by itself after a moment of quiet.', looks: true, run: () => { if (useDirector.getState().state !== 'held') throw new Problem('Nothing stands still right now.'); const n = useDirector.getState().name; director.goes(); return { did: `it goes on: ${n}` }; } },
+  { name: 'act.skip', does: 'He has had enough of this stop: the next one.', looks: true, run: () => { if (!director.plays) throw new Problem('No part of the show plays right now.'); const n = useDirector.getState().name; director.skip(); return { did: `${n} is left out, the next one comes` }; } },
+  { name: 'act.leave', does: 'He wants something quite different: the part of the show that plays is over.', looks: true, run: () => { director.leave(); return { did: 'the show stands still, it\'s his turn' }; } },
+  { name: 'act.knows', does: 'What he told about himself and his business, for the show: what gets built and said hangs on it. Always when he tells something new.', needs: { 'does?': 'his business in his words', 'name?': 'what his business is called', 'team?': 'how many people', 'reach?': 'how his customers reach him: phone, WhatsApp, website, walk in', 'hurts?': 'what bothers him most', 'uses?': 'what he uses today' }, looks: true,
+    run: (a) => { const l = Object.entries(a).filter(([, v]) => v !== undefined && String(v).trim()); for (const [k, v] of l) director.knows[k] = String(v).trim(); return { did: l.length ? `noted: ${l.map(([k, v]) => `${k} ${v}`).join(', ')}` : 'nothing new' }; } },
+];

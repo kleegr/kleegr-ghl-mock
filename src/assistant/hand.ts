@@ -73,7 +73,7 @@ const passes = () => { clearTimeout(leaves); if (!sys() || stage.on) return; con
 async function reach(t: Target, does: Does = 'look'): Promise<HTMLElement | null> {
   const e = await until(t); if (!e) return null; const r = real.rect(e);
   const v = view(); if (r.top < v.top + 60 || r.bottom > v.bottom - 40 || r.left < v.left || r.right > v.right || !inSight(e)) { e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' as ScrollBehavior }); await wait(30); }
-  await still(e); if (sys()) { const q = real.rect(e); at.x = q.left + Math.min(q.width / 2, 140); at.y = q.top + Math.min(q.height / 2, 60); void stage.to(e, does); near.mark(e); await wait((does === 'look' ? 60 : 130) / Speed.k); return e; } /* one sees where, then it happens */
+  await still(e); if (sys()) { const q = real.rect(e); at.x = q.left + Math.min(q.width / 2, 140); at.y = q.top + Math.min(q.height / 2, 60); void stage.to(e, does); near.mark(e); await wait((does === 'look' ? 60 : near.way) / Speed.k); return e; } /* one sees where, then it happens */
   if (stage.has && !stage.marks) { at.x = real.rect(e).left + real.rect(e).width / 2; at.y = real.rect(e).top + real.rect(e).height / 2; await stage.to(e, does); return e; } /* the character has the stick */ const there = stage.to(e, does);
   const q = real.rect(e); await moveTo(q.left + Math.min(q.width / 2, 140), q.top + Math.min(q.height / 2, 60)); if (stage.marks) await there; return e;
 }

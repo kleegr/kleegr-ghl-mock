@@ -19,6 +19,7 @@ export function reveal(e: Element): void {
   }
 }
 export const near = {
+  /** So long after it goes on one sees where it is (ms): then something may be pressed. The living light needs longer, it flies there. */ way: 130,
   /** The light goes there. Nothing = it goes out: the whole page is what he should see. */
   look(e?: Element, hand = false, all = false) { useNear.setState((s) => ({ e: e ?? null, n: s.n + 1, hand, all, at: e ? performance.now() : -1e9 })); },
   rest() { useNear.setState({ e: null, hand: false }); },

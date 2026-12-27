@@ -9,7 +9,7 @@ import { commands as close } from './hands/close';
 import { commands as tools } from '@/tools/commands';
 import { commands as shows } from '@/shows/commands';
 import { commands as know } from '@/know/commands';
-import { commands as body } from '@/low/who/commands';
+import { commands as body } from '@/director/commands';
 
 /* Every module brings its own commands in src/modules/<module>/commands.ts. One with the same name there wins over mine. */
 export function collect(modules: Record<string, unknown> = {}): Command[] {
