@@ -81,7 +81,7 @@ export const thinks = (said: string, built: boolean | string = false): boolean =
 export function kindLine(said: string, built = ''): string {
   const k = kindOf(said, built), l: string[] = [];
   const scene = /^shows\./.test(built); if (built) l.push(scene ? `HE JUST SAW THIS SCENE: ${built.replace(/^shows\.need: /, '')}` : `BUILT LAST, for him, just now: ${built}`);
-  if (k.wish || k.habit || k.adds || k.right || k.made) l.push('[wish]');
+  if (k.wish || k.habit || k.adds || k.right || k.made) l.push('[wish]'); else if (k.can || k.whatIf || k.asks || k.not || k.news) l.push('[hard]'); /* the server gives these to the deeper model (server/next/api/brain.js), a plain order to the quick one */
   if (k.not && !k.adds && !k.wish) l.push('HE SAYS WHAT MUST NOT HAPPEN. Never do that thing now, not even for the others. Something was just prepared or sent: leave those out of it from now on (a tag on them, or the same once more without them when nothing went out yet), and TELL him in one sentence how it stands.');
   if (built && !k.adds && !scene) l.push('What he says now is about something else? Then it is something new, with its own name, and never a change to that one.'); /* the server lets it think a moment longer about these (server/api/brain.js) */
   if (k.adds && scene) l.push('HIS LAST WORDS WANT THAT DIFFERENT. DO: automation.write, the rule of that scene as his own, whole, with what he just said worked into it, under a new name. Never NOTHING.');

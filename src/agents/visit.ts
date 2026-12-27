@@ -17,16 +17,19 @@ import { useView } from '@/director/view';
 import { useAlone } from '@/frame/alone';
 import { useFrame } from '@/frame/parts';
 import { see } from '@/see';
-import { nowIndustry, openIndustry } from '@/store/industry';
+import { nowIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { useVisitor, visitor, type Demo, type Hands, type Notes } from './index';
+import { start as builder } from './builder';
+import { Screens, start as shower } from './demo';
+import { opens, whoIs } from './builder/opens';
 import { FIRST, small, useSmall } from './small';
 
 const talk = () => (globalThis as { klTalk?: Talk }).klTalk, now = () => performance.now(), sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** What stands in the one line while something is built or shown. `voice`: it's heard, so only its name stands there. */
 export const useVisit = create<{ line: string; /** Which scene of his demonstration plays. */ scene: string }>()(() => ({ line: '', scene: '' }));
 /** What the other lanes hand over: the picture of his demonstration (DATA), what plays when nobody is there (CREATIVE). */
-export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { starts: [] };
+export const parts: { Screens?: ComponentType<{ demo: Demo; scene: string; room: { w: number; h: number; wide: boolean; phone: boolean } }>; plays?: Act; starts: (() => () => void)[] } = { Screens, starts: [builder, shower] };
 /** So long nobody touched the empty page: then the demo begins (seconds). */
 const WAITS = 3;
 /** 1 = as at the show. A test makes it faster. */ export const pace = { k: 1 };
@@ -59,28 +62,37 @@ async function through(my: number, name: string, say: string, f: (h: Hands) => P
 async function plays(demo: Demo, my: number): Promise<void> {
   visitor.step('demo'); for (const x of demo.scenes) { useVisit.setState({ scene: x.id }); if ((await through(my, demo.title, x.say, (h) => x.do(h))) === null) return; } if (my !== turn) return;
 }
+/** His business in his own words: "I have a construction company with 40 workers" > "A construction company with 40 workers." */
+export function mine(n: Notes): string {
+  let w = n.does.replace(/\u2019/g, "'").replace(/\s+/g, ' ').trim().replace(/^(?:(?:hi|hello|hey|yes|yeah|so|well|ok(?:ay)?|um+|uh+)\b[\s,.!]*)+/i, ''); if (w.length > 78) w = w.slice(0, 78).replace(/[,.;]?\s+\S*$/, '').replace(/[,.;]?\s+(?:and|or|with|but|so|we|i|the|a|in|of|for|to)$/i, '');
+  w = w.replace(/^(?:i|we)(?:'m| am| are|'re)?(?: (?:have|own|run|got|do|sell|make|work|work in|in|a part of))+(?= )\s*/i, '').replace(/^(?:i|we)(?:'m| am| are|'re)\s+/i, '').replace(/^(?:i|we)\b/i, 'You').replace(/^it's\s+/i, '').replace(/\b(?:my|our)\b/gi, 'your').replace(/\b(?:we|I)\b/g, 'you').replace(/[\s.!,;]+$/, ''); return w ? `${w[0].toUpperCase()}${w.slice(1)}.` : '';
+}
+/** Runs right now, by this file. */ let on = false;
 export const visit = {
   /** Step 3, and step 4 behind it. */
   async builds(): Promise<void> {
-    if (visitor.get().step === 'builds' || visitor.get().step === 'demo') { visit.goes(); return; } const my = ++turn; visitor.step('builds');
+    if (on) { visit.goes(); return; } on = true; const my = ++turn, more = visitor.get().step === 'his'; visitor.step('builds');
     for (;;) {
-      const p = visitor.get().pieces.find((x) => x.state === 'waits'); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') small.add(p.page); const did = await through(my, p.name, p.say, (h) => p.do(h)); if (did === null) return; if (p.way === 'out') small.out(p.page); visitor.state(p.id, did ? 'stands' : 'failed', did);
+      const p = visitor.get().pieces.find((x) => x.state === 'waits'); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') (p.menu ?? [p.page]).forEach(small.add); const did = await through(my, p.name, p.say, (h) => p.do(h)); if (did === null) return; if (p.way === 'out') (p.menu ?? [p.page]).forEach(small.out); visitor.state(p.id, did ? 'stands' : 'failed', did);
     }
-    const d = visitor.get().demo; if (d && parts.Screens) await plays(d, my); if (my !== turn) return; visitor.step('his'); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 9000);
+    const d = visitor.get().demo; if (d && parts.Screens && !more) await plays(d, my); if (my !== turn) return; on = false; visitor.step('his'); useVisit.setState({ scene: '', line: 'It\u2019s yours now. Touch anything.' }); setTimeout(() => { if (my === turn) useVisit.setState({ line: '' }); }, 9000);
   },
   /** He talks, or he presses: it stands still. */
   holds(): void { const s = visitor.get().step; if ((s === 'builds' || s === 'demo') && !ctl.signal.aborted) { ctl.abort(); Hand.halt(); const t = talk(); if (him.talks && !t?.line.paper) { t?.line.hush(true); setTimeout(() => t?.line.hush(false), 350); } } },
   goes(): void { const f = wakes; wakes = null; f?.(); },
   /** Somebody new, or he wants none of it. */
-  ends(): void { turn++; ctl.abort(); visit.goes(); useVisit.setState({ line: '', scene: '' }); },
+  ends(): void { turn++; on = false; ctl.abort(); visit.goes(); useVisit.setState({ line: '', scene: '' }); },
 };
 
 /** Kleegr stands there, always. Only while he signs up, or in his own demonstration, something else stands in its place. */
 const glass = () => { const v = useFrame.getState().signs || (visitor.get().step === 'demo' && parts.Screens) ? 'own' : 'kleegr'; if (useView.getState().v !== v) useView.setState({ v }); document.documentElement?.classList?.toggle('kl-in', v === 'own'); };
 /** His business is known: only what he needs stays. */
 function known(n: Notes): void {
-  if (!n.trade) return; if (nowIndustry()?.key !== n.trade) openIndustry(n.trade, n.name ? { name: n.name } : {}); const s = visitor.get().step; if (s === 'plays' || s === 'asks') visitor.step('talks'); if (!useSmall.getState().lines) small.only([...FIRST, '/opportunities']);
+  if (!whoIs(n)) return; opens(n); /* his trade as big as he said (builder/opens.ts) */ const s = visitor.get().step; if (s === 'plays' || s === 'asks') visitor.step('talks'); if (!useSmall.getState().lines) small.only([...FIRST, '/opportunities']);
+  /* nobody hears it: then it stands there, in his words */ if (visitor.get().step === 'talks' && (!him.talks || talk()?.line.paper !== false)) { const w = mine(n); useVisit.setState({ line: w ? `${w} It might look complicated, but we\u2019re going to build something for you.` : '' }); }
 }
+/** "Yes" to one more thing when his stands already: it's built at once. */
+async function more(): Promise<void> { for (let i = 0; i < 40 && visitor.get().step === 'his'; i++) { if (visitor.get().pieces.some((x) => x.state === 'waits')) { void visit.builds(); return; } await sleep(100); } }
 
 export function runs(): () => void {
   glass(); if (parts.plays) director.add(parts.plays); director.follows = false; director.use({
@@ -92,7 +104,7 @@ export function runs(): () => void {
   const down = (e: Event) => { if (e.isTrusted && e.target instanceof Element && e.target.closest('[data-shell],[role=dialog],.q-demo')) visit.holds(); }; document.addEventListener('pointerdown', down, true);
   const offs = [
     useFrame.subscribe((s, o) => { if (s.signs !== o.signs) glass(); }), useAlone.subscribe((s, o) => { if (s.mode !== o.mode) mode(s.mode); }), see.on((e) => { if (e.is === 'came') ends(); }), him.on((a) => { if (a.is !== 'rest' && useDirector.getState().act) ends(); }),
-    useVisitor.subscribe((s, o) => { if (s.step !== o.step) glass(); if (s.rev !== o.rev) known(s.notes); }),
+    useVisitor.subscribe((s, o) => { if (s.step !== o.step) glass(); if (s.rev !== o.rev) known(s.notes); /* the voice says it by the notes: build it, go on */ if (s.step === 'builds' && o.step !== 'builds' && !on) void visit.builds(); if (o.held && !s.held) visit.goes(); if (s.step === 'his' && s.notes.yes.length > o.notes.yes.length) void more(); }),
     // his Kleegr became his own by another way (the voice's own command): the notes say it too
     useStore.subscribe((s) => { if (s.plan.kit === kit) return; kit = s.plan.kit; const x = nowIndustry(); if (x && visitor.get().notes.trade !== x.key && !useDirector.getState().act /* the demo for nobody may be any business */) setTimeout(() => visitor.note({ trade: x.key, does: visitor.get().notes.does || x.label }), 0); }),
     ...parts.starts.map((f) => f()),

@@ -32,7 +32,7 @@ export function RouteView({ userId, day, ready, onBack, onChange }: { userId: ID
   const d = useField(), u = d.user(userId) ?? d.crew[0], route = useMemo(() => (u ? dayRoute(d, u, day) : null), [d, u, day]), may = route?.stops.filter((s) => s.visit.status === 'pending' && s.visit.userIds.length === 1).map((s) => s.visit.id) ?? [];
   const [free, setFree] = useState<ID[]>(ready ? may : []), [plan, setPlan] = useState<Plan | null>(() => (ready && u ? act().planRoute(u.id, day, may) ?? null : null)), [asks, setAsks] = useState(false), [tell, setTell] = useState(true);
   const key = `${u?.id}${dayKey(day)}`, [was, setWas] = useState(key); useEffect(() => { if (was !== key) { setWas(key); setFree(ready ? may : []); setPlan(ready && u ? act().planRoute(u.id, day, may) ?? null : null); setAsks(false); } }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [how, setHow] = useState(false);
+  const [how, setHow] = useState(false), /** the visit he pressed on the map */ [seen, setSeen] = useState<ID>('');
   if (!u || !route) return <EmptyState title="Nobody stands on the field schedule yet" action={<Button onClick={() => onBack()}>Back</Button>} />;
 
   const run = (l: ID[]) => { setFree(l); setAsks(false); setPlan(act().planRoute(u.id, day, l) ?? null); }, { better, moved, next, texts, spots } = planned(d, u, day, route, plan);
@@ -64,7 +64,7 @@ export function RouteView({ userId, day, ready, onBack, onChange }: { userId: ID
               {next.stops.map((s, i) => { const m = moved.get(s.visit.id), open = free.includes(s.visit.id), can = may.includes(s.visit.id); return (
                 <div key={s.visit.id} data-id={s.visit.id}>
                   <Leg m={s.driveBefore} k={s.kmBefore} />
-                  <div className={cx('flex items-start gap-3 rounded-lg border p-3', better && m ? 'border-[#84adff] bg-[#f5f8ff]' : 'border-line')}>
+                  <div className={cx('flex items-start gap-3 rounded-lg border p-3', (better && m) || seen === s.visit.id ? 'border-[#84adff] bg-[#f5f8ff]' : 'border-line')}>
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-line-strong text-xs font-semibold text-ink">{i + 1}</span>
                     <span className="min-w-0 flex-1 text-13"><b className="block truncate text-sm font-semibold text-ink">{nameOf(s.contact)}</b><span className="block truncate text-ink-gray">{address(s.contact) || 'No address yet'}</span><span className="block truncate text-ink-muted">{s.visit.title}</span><b className="mt-0.5 block text-sm font-semibold text-ink">{hours(s.start, s.end)}{better && m && <s className="ml-2 text-13 font-normal text-ink-subtle">{clock(m.was)}</s>}</b>{plan?.review.includes(s.visit.id) && <span className="mt-1 inline-block rounded bg-warn-soft px-1.5 text-xs font-medium text-warn">Needs review</span>}</span>
                     <span className="rounded bg-[#f2f4f7] px-1.5 py-0.5 text-xs text-ink-muted">{span(between(s.visit.start, s.visit.end))}</span>
@@ -74,7 +74,7 @@ export function RouteView({ userId, day, ready, onBack, onChange }: { userId: ID
               <Leg m={next.back} k={0} /><End color="#f04438" word="Returns home" at={`${nearTown(u.ends ?? u.home)}, ${clock(next.home)}`} /></>}
           </div>
         </div>
-        <FieldMap className="min-h-[220px] flex-1" tour="field.route.map" homes={u.home ? [{ spot: u.home, color: u.avatarColor, name: 'Home' }] : []} pins={next.stops.filter((s) => s.contact?.spot).map((s) => ({ id: s.visit.id, spot: s.contact!.spot!, color: u.avatarColor, label: String(next.stops.indexOf(s) + 1), name: `${nameOf(s.contact)}, ${clock(s.start)}` }))} ways={[...(better ? [{ id: 'old', color: '#667085', spots: spots(route.stops), old: true }] : []), { id: 'way', color: u.avatarColor, spots: spots(next.stops) }]} />
+        <FieldMap onPin={(id) => { setSeen(id); document.querySelector(`[data-tour="field.route"] [data-id="${id}"], [data-id="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }} className="min-h-[220px] flex-1" tour="field.route.map" homes={u.home ? [{ spot: u.home, color: u.avatarColor, name: 'Home' }] : []} pins={next.stops.filter((s) => s.contact?.spot).map((s) => ({ id: s.visit.id, spot: s.contact!.spot!, color: u.avatarColor, label: String(next.stops.indexOf(s) + 1), name: `${nameOf(s.contact)}, ${clock(s.start)}` }))} ways={[...(better ? [{ id: 'old', color: '#667085', spots: spots(route.stops), old: true }] : []), { id: 'way', color: u.avatarColor, spots: spots(next.stops) }]} />
       </div>
     </div>
   );

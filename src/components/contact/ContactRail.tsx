@@ -170,7 +170,7 @@ function Quick({ fields, onSave, onCancel, save = 'Save' }: { fields: QuickField
           {kind === 'long' ? <textarea autoFocus={i === 0} rows={4} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} className="field mt-1 h-auto py-1.5 font-normal" /> : <input autoFocus={i === 0} type={kind === 'date' ? 'date' : 'text'} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} className="field mt-1 font-normal" />}
         </label>
       ))}
-      <div className="flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={onCancel}>Cancel</Button><Button size="sm" type="submit">{save}</Button></div>
+      <div className="flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={onCancel}>Cancel</Button><Button size="sm" type="submit" disabled={!(v[fields[0]?.[0]] ?? '').trim()}>{save}</Button></div>
     </form>
   );
 }
