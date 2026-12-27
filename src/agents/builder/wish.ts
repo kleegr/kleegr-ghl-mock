@@ -27,6 +27,9 @@ export function wish(words: string, asked = false): string {
   if (NO.test(w)) { const stands = here.filter((c) => c.kind !== 'inbox'), c = which(w, [...ideas, ...stands], 0); if (!c) return ''; const built = v.pieces.some((p) => p.id === c.id && p.state !== 'waits'); visitor.answers(c.id, false); /* "no payments" means every kind of them */ if (stems(w).filter((x) => !FILLS.has(x)).length < 2) all.filter((x) => x.id !== c.id && x.kind !== 'inbox' && fitsWord(x, w) && !v.pieces.some((p) => p.id === x.id && p.state !== 'waits')).forEach((x) => visitor.answers(x.id, false)); return out(built ? 'OK, I\'m taking it out.' : 'OK, without that.'); }
   if (YES.test(w)) { const c = which(w, ideas, SAID_YES.test(w) ? 1 : 0) ?? which(w, all.filter((x) => !here.some((y) => y.id === x.id)), 0); if (c) return good([c]); } return '';
 }
+/** "Build mine", and it's being built already: nobody has to do anything about it any more. */
+const BUILD = /^\W*(?:(?:ok(?:ay)?|yes|yeah|sure|so|now|please|good|nice|great|and|go ahead|let'?s|do it)\b[, .!]*)*(?:(?:i want you to|can you|could you|you can|start)\s+)?(?:(?:build|make|create|set up|building)\b.{0,24})?\W*$/i;
+export const begun = (words: string): boolean => visitor.get().step === 'builds' && !!words.trim() && BUILD.test(words.trim().replace(/[\u2018\u2019]/g, "'"));
 /** He told what bothers him, and that's no order: nothing "came through or not", it's heard, and it goes into his Kleegr. Says which piece is for it, so that he hears that he was understood. '' = it's something else. */
 export function bothers(words: string): string {
   const v = visitor.get(), w = words.trim().replace(/[.!]+$/, ''); if (!w || !/^(?:asks|talks)$/.test(v.step) || !v.notes.does) return ''; const low = w.toLowerCase(), about = (t?: string) => { const x = t?.toLowerCase().replace(/[.!]+$/, ''); return !!x && x.length > 8 && (low.includes(x) || x.includes(low)); };
