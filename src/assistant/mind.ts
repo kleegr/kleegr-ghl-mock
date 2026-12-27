@@ -1,4 +1,5 @@
 import { dayName, clock } from './time';
+import { one } from '@/one';
 import { knows, lists } from './knows';
 import { names } from '@/shows/names';
 import { fullName } from './people';
@@ -105,13 +106,17 @@ export function clean(s: string, max = 260): string {
 const small = /^(her|his|their|your|our|the|an?|for|at|is|will|be|by|we|you|to|and|i|m|s|it|in|on|of|me)$/, words = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !small.test(w)));
 export const same = (a: string, b: string) => { const A = words(a), B = words(b); return A.size > 0 && A.size === B.size && [...A].every((w) => B.has(w)); };
 export const alike = (a: string, b: string) => { const A = words(a), B = words(b), n = Math.min(A.size, B.size); return n > 0 && [...A].filter((w) => B.has(w)).length / n >= 0.5; };
+/** The amounts and shares of our own offer (know/cards.json: kleegr.offer, kleegr.setup-price). "You get a credit of up to $250" had been thrown away as made up, and he stood in front of an empty line (Dec 27, 4:18 PM). */
+const OFFER = '$250 50%';
 /** Amounts and promises it may say: the real prices, and what stands in the system or came from him. */
-export function honest(s: string, known: string): boolean {
-  const k = known.replace(/,/g, '');
+export function honest(s: string, known_: string): boolean {
+  const known = `${known_} ${one ? OFFER : ''}`, k = known.replace(/,/g, '');
   for (const m of s.matchAll(/\$\s?([\d,.]*\d)/g)) { const n = m[1].replace(/,/g, '').replace(/\.00$/, ''); if (!['97', '197', '497', '29'].includes(n) && !new RegExp(`(^|\\D)${n.replace('.', '\\.')}(\\D|$)`).test(k)) return false; }
   for (const m of s.matchAll(/(\d+)\s?(%|percent)/g)) if (m[1] !== '25' && !new RegExp(`(^|\\D)${m[1]}\\s?%`).test(known)) return false;
-  return !/guarantee|unlimited|never miss|for free|completely free|hundred percent/i.test(s);
+  return !/guarantee|unlimited|never miss|for free|completely free|hundred percent/i.test(one ? s.replace(/\b(?:no|not|never|nobody|nothing|can(?:'|\u2019)?t|don(?:'|\u2019)?t|isn(?:'|\u2019)?t|won(?:'|\u2019)?t|without)\b[^.!?]{0,40}\b(?:guarantees?d?|unlimited|for free|completely free|hundred percent)\b/gi, '') : s);
 }
+/** Only the sentences of it that hold: one wrong amount doesn't take the whole answer with it. */
+export const honestly = (s: string, known: string): string => (honest(s, known) ? s : s.split(/(?<=[.!?]["\u201d]?)\s+/).filter((x) => honest(x, known)).join(' '));
 
 /**
  * The second question to the AI, beside the talk: a business nobody prepared, in the same short lines as the ones on the shelf (data/industries/made). It goes in two
