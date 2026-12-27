@@ -97,7 +97,8 @@ function rows(p: Part): Up {
   const PAGE = '[data-tour="lists.page"]', heads = () => all(`${PAGE} thead th[data-id]`), list = () => S().lists.find((x) => x.id === p.from);
   return sheet({ veil: 'rows', page: () => `/lists/${p.from}`, of: (i) => { const id = list()?.fields.find((f) => f.name === p.words[i])?.id, l = heads(); return [l.find((e) => e.dataset.id === id) ?? l[i]].filter(Boolean); },
     how(e, at) { if (e.tagName === 'TR') { rise(e, at, 16); return; } const b = e.querySelector<HTMLElement>('button') ?? e; unfold(b, at); writes(b.querySelector<HTMLElement>('span') ?? undefined, at + 160); glow(e, at + 100); },
-    async first(c) { writes(one(`${PAGE} h1`), 700, 600); await c.wait(200); }, all: () => [...heads(), ...all(`${PAGE} tbody tr`)], gap: 65 });
+    async first(c) { writes(one(`${PAGE} h1`), 700, 600); await c.wait(200); }, all: () => [...heads(), ...all(`${PAGE} tbody tr`)], gap: 65,
+    /* back to where each line says what it is */ async last(c) { for (let b = heads()[0]?.parentElement; b && b.tagName !== 'BODY'; b = b.parentElement) if (b.scrollLeft > 8) { slide(b, 0, 700, c.signal); await c.wait(720); return; } } });
 }
 /** Every kind of visit gets its colour at the side, and its visits fall into the week. */
 function days(p: Part): Up {
