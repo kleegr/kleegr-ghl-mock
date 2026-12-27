@@ -7,13 +7,13 @@
  *   ends(c)       behind the last piece: what fills it, and that it works
  * Every one of them throws when somebody talks, like everything of a stop; then all of it stands there at once (raise.ts, `bare`).
  */
-import { SYS } from '@/frame/parts';
 import { near } from '@/canvas/near';
 import type { Part } from '@/assistant/plan';
 import { LITTLE } from '@/assistant/plan';
 import type { Ctx } from '@/director/types';
 import { layOut } from '@/modules/automations/layout';
 import { flowDown, FLOW, hush, lookAt, seeAll, usePlay } from '@/modules/automations/play';
+import { boxComes, GROUND, LITTLE_ONES, START, STEP, topOf } from '@/modules/automations/comes';
 import { linesOf } from '@/modules/automations/words';
 import { useStore } from '@/store/useStore';
 import { all, bare, counts, draws, empty, glow, grow, one, rise, slide, there, unfold, veil, writes } from './raise';
@@ -32,7 +32,7 @@ function board(p: Part): Up {
   const upTo = (e: HTMLElement): number => { const b = list(); if (!b) return 0; const r = e.getBoundingClientRect(), q = b.getBoundingClientRect(), k = q.width / (b.offsetWidth || q.width || 1) || 1; return Math.max(b.scrollLeft, b.scrollLeft + (r.right - q.right) / k + 74); };
   const comes = (e: HTMLElement | undefined, c: Ctx) => { if (!e || e.hasAttribute('data-bwin')) return; const to = upTo(e), b = list(); if (b && to > b.scrollLeft) slide(b, to, 620, c.signal); const h = e.querySelector<HTMLElement>('header'); there(e); if (h) { unfold(h); glow(h, 180); writes(h.querySelector<HTMLElement>('p span') ?? undefined, 200); empty(h.querySelectorAll<HTMLElement>('p')[1]); } };
   return {
-    opens() { const w = S().pipelines.find((x) => x.id === p.from); if (w && !w.paint) S().updatePipeline(w.id, { paint: 'tint' }); S().setBoard({ pipeline: p.from, words: '', table: false }); if (!SYS.wide && !S().sidebarCollapsed) S().toggleSidebar(); veil('board'); return '/opportunities'; },
+    opens() { const w = S().pipelines.find((x) => x.id === p.from); if (w && !w.paint) S().updatePipeline(w.id, { paint: 'tint' }); S().setBoard({ pipeline: p.from, words: '', table: false }); veil('board'); return '/opportunities'; },
     async begins(c) { calm(); const b = list(); if (b) b.scrollLeft = 0; writes(one('[data-tour="opportunities.pipelineSelector"] button span'), 900, 700); await c.wait(300); },
     async brings(c, i) { calm(); const id = named(p.words[i]), l = cols(); comes(l.find((e) => e.dataset.id === id) ?? l[i], c); },
     async ends(c) {
@@ -46,12 +46,6 @@ function board(p: Part): Up {
 }
 
 // ── an automation ──
-const GROUND = '[data-tour="automations.canvas"]', STEP = '[data-tour="automations.actionNode"]', START = '[data-tour="automations.triggerNode"]', LITTLE_ONES = '[data-tour="automations.addNodeButton"],[data-sign],[data-tour="automations.addTrigger"]';
-const topOf = (e: HTMLElement): number => parseFloat(e.style.top || e.parentElement?.style.top || '0') || 0;
-/** One box of it becomes real: the line comes down to it, it grows out of the line's end, its sign and its words. */
-export function boxComes(e: HTMLElement, at = 0): void {
-  there(e); grow(e, at, { x: 0.5, y: 0, from: 0.55 }); glow(e, at + 120); const icon = e.querySelector<HTMLElement>('svg')?.closest<HTMLElement>('span') ?? undefined; if (icon && icon !== e) grow(icon, at + 160, { from: 0.2, ms: 560 }); writes(e.querySelector<HTMLElement>('.truncate,.line-clamp-2') ?? undefined, at + 220);
-}
 /** Everything between these two heights: lines first, then what hangs on them, then the boxes. Gives back when the last one stands (ms). */
 function between(from: number, to: number, gap: number): number {
   const g = one(GROUND); if (!g) return 0; const boxes = all(`${START},${STEP}`, g).filter((e) => !e.hasAttribute('data-bwin')).map((e) => ({ e, y: topOf(e) })).filter((x) => x.y >= from && x.y < to), rows = [...new Set(boxes.map((x) => x.y))].sort((a, b) => a - b); let at = 0;

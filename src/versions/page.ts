@@ -33,7 +33,8 @@ export interface Page {
 }
 const IS: Record<string, Is> = { rest: 'rest', greets: 'greets', opens: 'thinks', listens: 'listens', hears: 'listens', thinks: 'thinks', talks: 'talks', mute: 'mute' };
 /** What he writes or presses: the act stands still for it. Was it the answer to what the act just asked, and nobody hears it, then that's all it is. */
-const asks = (w: string): void => { if (useDirector.getState().state === 'asks') { director.answer(w); if (!him.talks || him.at.is === 'mute') return; } ears.his(); say(w); };
+const replies = (w: string): boolean => { const l = useDirector.getState().ask?.answers ?? [], x = w.trim().toLowerCase(); return l.some((a) => a.toLowerCase() === x) || (x.split(/\s+/).length <= 5 && !/[?]|^(?:show|open|what|how|can|could|does|do|is|are|who|where|when|why|let|make|build|send|add|call|text|book|stop|skip|go)\b/.test(x)); };
+const asks = (w: string): void => { if (useDirector.getState().state === 'asks' && replies(w)) { director.answer(w); if (!him.talks || him.at.is === 'mute') return; } ears.his(); say(w); };
 const num = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0;
 const room = (): Room => { const k = num('--fr-k') || 1, H = innerHeight / k; return { W: 1080, H, kleegr: { x: num('--fr-bx') - num('--fr-x'), y: num('--fr-page-y'), w: num('--fr-w'), h: num('--fr-page-h') }, last: SYS.phone ? H - 40 : SYS.wide ? H - 20 : Math.min(H - 40, 1700), phone: SYS.phone, wide: SYS.wide, k, x: num('--fr-x') }; };
 function useRoom(): Room { const [r, set] = useState(room); useEffect(() => { const f = () => requestAnimationFrame(() => set((o) => { const n = room(); return JSON.stringify(n) === JSON.stringify(o) ? o : n; })); f(); const t = setTimeout(f, 300); addEventListener('resize', f); return () => { clearTimeout(t); removeEventListener('resize', f); }; }, []); return r; }
@@ -48,8 +49,9 @@ export function usePage(): Page {
   // what a pressed button is for, and why it can't talk or hear: for a while
   const [tap, setTap] = useState(''); useEffect(() => { if (!tap) return; const t = setTimeout(() => setTap(''), 8000); return () => clearTimeout(t); }, [tap]); useEffect(() => { setTap(''); }, [at.line, show.line]);
   const [why, setWhy] = useState(''); useEffect(() => { setWhy(at.note); if (!at.note || /^(?:mic|loud|device)$/.test(at.why)) return; const t = setTimeout(() => setWhy(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
+  /* a long one of an act is read sentence by sentence: the one that's on */ const told = show.line.length > 120 ? (at.line && show.line.includes(at.line) ? at.line : '') : show.line;
   const said = useRef(''); if (show.line) said.current = show.line; /* what the act said is no answer */
-  const quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || show.line || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== why && at.line !== said.current ? at.line : '');
+  const quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || told || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== why && !said.current.includes(at.line) ? at.line : '');
   const line = words || (signs ? 'Take your time. I\u2019m right here.' : show.state === 'off' && !talking ? 'Hi! What do you want to see?' : show.state !== 'plays' ? why : '');
   // nobody hears it: it moves as long as one reads
   const spoke = useRef(0), [reads, setReads] = useState(false); useEffect(() => { const ms = words ? 500 + words.split(/\s+/).length * 230 : 0; spoke.current = performance.now() + ms; setReads(!!ms); if (!ms) return; const t = setTimeout(() => setReads(false), ms); return () => clearTimeout(t); }, [words]);

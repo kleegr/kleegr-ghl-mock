@@ -2,13 +2,15 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import { near } from '@/canvas/near';
+import { guides, light } from '@/light';
+import { director, useDirector } from '@/director/director';
+import { act as idle } from '@/acts/idle';
 import { demo, useBall } from '@/low/shared';
 import { him } from '@/assistant/him';
 import { taps } from '@/low/light/taps';
 import { wire } from '@/director/wire';
 import { layout } from '@/frame/parts';
 import { Safe } from '@/utils/Safe';
-import { guide } from './guide';
 import { Own } from './Own';
 import { usePage } from './page';
 import { Switch } from './Switch';
@@ -24,8 +26,8 @@ const said = /[?#&]v=([123])\b/.exec(typeof location === 'undefined' ? '' : `${l
 const kept = () => { try { return sessionStorage.getItem('kl.version'); } catch { return null; } };
 const of = (n: unknown) => all.find((v) => v.id === Number(n)) ?? one;
 export const useVersion = create<{ v: Version }>()(() => ({ v: of(said ?? kept()) }));
-function put(v: Version): void { const h = document.documentElement; for (const x of [1, 2, 3]) h.classList?.toggle(`v${x}`, x === v.id); guide.use(v.guide); near.way = guide.now.way; layout(v.desk); }
-export const versions = { set(n: number): void { const v = of(n); if (v === useVersion.getState().v) return; try { sessionStorage.setItem('kl.version', String(n)); } catch { /* then it's the first again next time */ } put(v); useVersion.setState({ v }); } };
+function put(v: Version): void { const h = document.documentElement; for (const x of [1, 2, 3]) h.classList?.toggle(`v${x}`, x === v.id); guides(v.guide); near.way = light.way; layout(v.desk); director.add(v.idle ?? idle); }
+export const versions = { set(n: number): void { const v = of(n); if (v === useVersion.getState().v) return; try { sessionStorage.setItem('kl.version', String(n)); } catch { /* then it's the first again next time */ } const empty = useDirector.getState().act === 'idle'; if (empty) director.leave(); put(v); useVersion.setState({ v }); if (empty) void director.play('idle'); } };
 if (typeof window !== 'undefined') Object.assign(window, { klVersions: versions });
 
 export function Versions() {

@@ -3,12 +3,15 @@
  * It lives outside of the page, so a press by hand and the talking assistant drive the same thing, and it goes on when another page is opened.
  * What really happens (messages, tasks, runs) stands in the store. Here is only what's being shown.
  */
+import { flushSync } from 'react-dom';
 import { create } from 'zustand';
+import { framed } from '@/frame/parts';
 import { awake, lent } from '@/people/live';
 import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
 import type { ID, Step } from '@/types';
 import { allSteps, STEP_LABEL } from '@/data/rules';
+import { justCame, known } from './comes';
 import type { Remark } from './understand';
 import { wentOut } from './words';
 
@@ -56,17 +59,22 @@ export const hush = () => { if (store().toasts.length) useStore.setState({ toast
 
 /** Puts the steps in one after the other, so he can follow with his eyes. */
 export async function buildSlowly(workflowId: ID, steps: Step[], pace = 480, signal?: AbortSignal) {
-  set({ building: true });
+  set({ building: true }); known(); /* in front of somebody at the show it's quiet and close, one after the other; the longer it is, the quicker */ const close = framed(), n = allSteps(steps).length, ms = close ? Math.max(pace, Math.min(820, 6400 / Math.max(1, n))) : pace;
   const put = async (list: Step[], inside?: Where) => {
     let after: ID | undefined;
     for (const s of list) {
       if (signal?.aborted || !store().workflows.some((w) => w.id === workflowId)) return;
-      const x = store().addStep(workflowId, { ...s, id: s.id, yes: s.kind === 'if' ? [] : undefined, no: s.kind === 'if' ? [] : undefined }, after ? { after } : inside ?? {}); after = x.id; lookAt(x.id); await rest(pace);
+      let x!: Step; flushSync(() => { x = store().addStep(workflowId, { ...s, id: s.id, yes: s.kind === 'if' ? [] : undefined, no: s.kind === 'if' ? [] : undefined }, after ? { after } : inside ?? {}); }); after = x.id; justCame(x.id); lookAt(x.id, close ? 1.3 : undefined); await rest(ms);
       if (s.kind === 'if') { await put(s.yes ?? [], { inside: x.id, branch: 'yes', first: true }); await put(s.no ?? [], { inside: x.id, branch: 'no', first: true }); }
     }
   };
   try { await put(steps); } finally { set({ building: false }); }
 }
+
+/** A new one opens: what starts it comes first. */
+export function startCame(workflowId: ID): void { const t = store().workflows.find((w) => w.id === workflowId)?.triggers?.[0]; if (!t) return; if (framed()) lookAt(t.id, 1.3); justCame(t.id); }
+/** The last box is in: all of it, and when it's on, a light runs through it once. */
+export async function stands(workflowId: ID, on: boolean, signal?: AbortSignal): Promise<void> { const close = framed(); seeAll(workflowId, close ? 0.42 : undefined); if (close && !signal?.aborted) await rest(700); if (on) store().switchWorkflow(workflowId, true); if (close && on && !signal?.aborted) flowDown(workflowId); }
 
 /* ── a test with one customer ─────────────────────────────────────────── */
 let turn = 0;

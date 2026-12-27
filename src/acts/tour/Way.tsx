@@ -20,12 +20,8 @@ const LEFT = 108, STEP = (1080 - 2 * LEFT) / (PLACES.length - 1);
 const unit = () => parseFloat(document.documentElement.style.getPropertyValue('--fr-k')) || 1;
 /** Only the light is there: the customer comes out of it, at its upper right. */
 function besideTheLight(): { x: number; y: number } { const b = document.querySelector<HTMLElement>('#kl-light .l6-ball'), k = unit(), x0 = parseFloat(document.documentElement.style.getPropertyValue('--fr-x')) || 0; if (!b) return { x: 760, y: 420 }; const r = real.rect(b), h = r.width / k / 2.2; return { x: (r.left + r.width / 2) / k - x0 + h * 1.02, y: (r.top + r.height / 2) / k - h * 0.86 }; }
-/** In units (1080 = the whole width): how high the line stands. */
-function heightOf(box: HTMLElement): number {
-  const k = unit(), foot = parseFloat(document.documentElement.style.getPropertyValue('--fr-below-y')) || 0, H = innerHeight / k, room = 150, low = document.getElementById('kl-light'); if (!box || !low) return H - 90;
-  const tops = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-line,.l6-ask,.l6-answers')].map((e) => real.rect(e).top / k), ends = [...low.querySelectorAll<HTMLElement>('.l6-ball,.l6-sign')].map((e) => real.rect(e).bottom / k), first = Math.min(...tops), last = Math.max(...ends);
-  return H - last >= room ? last + (H - last) / 2 - 8 : first - foot >= room ? foot + (first - foot) / 2 : foot + 66;
-}
+/** In units (1080 = the whole width): how high the line stands: in the free strip under everything one can press. No room for it (a tablet, a phone): 0, then only the signs fly. */
+function heightOf(): number { const h = document.documentElement, H = innerHeight / unit(); return h.classList.contains('kl-phone') || h.classList.contains('kl-wide') || H < 1880 ? 0 : 1700 + (H - 1700) / 2 - 18; }
 /** One thing on its way. It draws an arc, and where it lands a ring opens. */
 function Sign({ f, from }: { f: Flight; from: { x: number; y: number } }) {
   const chip = useRef<HTMLSpanElement>(null), ring = useRef<HTMLSpanElement>(null), [Icon, color] = LOOK[f.what];
@@ -39,10 +35,10 @@ function Sign({ f, from }: { f: Flight; from: { x: number; y: number } }) {
 }
 
 export const Way: NonNullable<Act['Own']> = ({ stop, held, view }) => {
-  const box = useRef<HTMLDivElement>(null), [y, setY] = useState(0), [out, setOut] = useState({ x: 760, y: 420 }), name = useSigns((s) => s.name), flights = useSigns((s) => s.flights), at = AT[stop] ?? -1, big = view === 'light', x = big ? out.x : at < 0 ? LEFT : LEFT + at * STEP;
-  useLayoutEffect(() => { const f = () => { if (!box.current) return; if (big) setOut(besideTheLight()); setY(heightOf(box.current)); }; f(); const a = requestAnimationFrame(() => requestAnimationFrame(f)); addEventListener('resize', f); return () => { cancelAnimationFrame(a); removeEventListener('resize', f); }; }, [stop, view, big]);
-  const all = stop === 'one', hers = big ? out.y : y, from = { x, y: hers };
-  return <div ref={box} className="wy" data-big={big || undefined} data-held={held || undefined} data-all={all || undefined} style={{ '--y': `${y}px`, '--x': `${x}px`, '--hers': `${hers}px` } as React.CSSProperties} aria-hidden>
+  const box = useRef<HTMLDivElement>(null), [y, setY] = useState(0), [out, setOut] = useState({ x: 760, y: 420 }), name = useSigns((s) => s.name), flights = useSigns((s) => s.flights), at = AT[stop] ?? -1, big = view === 'light', x = big || !y ? out.x : at < 0 ? LEFT : LEFT + at * STEP;
+  useLayoutEffect(() => { const f = () => { if (!box.current) return; if (big || !heightOf()) setOut(besideTheLight()); setY(heightOf()); }; f(); const a = requestAnimationFrame(() => requestAnimationFrame(f)); addEventListener('resize', f); return () => { cancelAnimationFrame(a); removeEventListener('resize', f); }; }, [stop, view, big]);
+  const all = stop === 'one', tight = !y, hers = big ? out.y : y || out.y, from = { x, y: hers };
+  return <div ref={box} className="wy" data-big={big || undefined} data-held={held || undefined} data-all={all || undefined} data-tight={(tight && !big) || undefined} style={{ '--y': `${y}px`, '--x': `${x}px`, '--hers': `${hers}px` } as React.CSSProperties} aria-hidden>
     <span className="wy-line"><i style={{ transform: `scaleX(${Math.max(0, at) / (PLACES.length - 1)})` }} /></span>
     {PLACES.map(([id, word, Icon], i) => <span key={id} className="wy-place" data-is={i < at || all ? 'done' : i === at ? 'now' : 'next'} style={{ left: LEFT + i * STEP, transitionDelay: big ? '0ms' : `${i * 45}ms` }}><Icon /><em>{word}</em></span>)}
     <span className="wy-her"><b>{name[0]}</b><em>{name}</em></span>
