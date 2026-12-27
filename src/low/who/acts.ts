@@ -12,18 +12,17 @@ import { cast } from './cast';
 export const whereYou = (): number => { const e = see.eyes(); return e ? Math.max(0, Math.min(1, (e.x + 1) / 2)) : 0.5; };
 /** Where on the glass a thing stands. */
 export const whereOn = (e: Element): number => { const me = document.getElementById('kl-him'); if (!me || !e.isConnected) return 0.5; const r = real.rect(e), m = real.rect(me); return m.width ? Math.max(0, Math.min(1, (r.left + r.width / 2 - m.left) / m.width)) : 0.5; };
-/** A question to them: "What do you do?", "And how do they reach you?" */
-export const asksYou = (line: string): boolean => /\b(?:you|your|yours)\b[^.!?]*\?/i.test(line);
 
 export function acts(): () => void {
-  let asked = '', lastYou = -1e9; const now = () => performance.now(), you = (every: number) => { if (now() - lastYou < every) return; if (cast.points('you', whereYou())) lastYou = now(); };
+  let aimed = '', lastYou = -1e9, lastUp = -1e9; const now = () => performance.now(), you = (every: number) => { if (now() - lastYou < every) return; if (cast.points('you', whereYou())) lastYou = now(); };
   const offs = [
     him.on((a) => {
       cast.feels(a.is === 'talks' ? 'talks' : a.is === 'listens' || a.is === 'hears' || a.is === 'thinks' ? 'listens' : 'stands');
       if (a.is === 'greets' && !cast.does('wave')) you(0);
-      if (a.is === 'talks' && a.line && a.line !== asked && !useStage.getState().on && asksYou(a.line)) { if (!asked || !a.line.startsWith(asked)) you(14000); asked = a.line; }
+      // whom his sentence is about (him.ts, `aims`): the one in front of him, or Kleegr above. A hand that points all the time says nothing, so not every sentence gets one
+      const w = a.is === 'talks' ? a.aims : ''; if (w !== aimed) { aimed = w; if (w === 'you') you(8000); else if (w === 'screen' && !useStage.getState().point && now() - lastUp > 7000 && cast.points('up', 0.5)) lastUp = now(); }
     }),
-    useStage.subscribe((s, was) => { if (s.point && s.point.n !== was.point?.n) cast.points('up', whereOn(s.point.e)); }),
+    useStage.subscribe((s, was) => { if (s.point && s.point.n !== was.point?.n) { cast.points('up', whereOn(s.point.e)); lastUp = now(); } }),
     see.on((e) => { if (e.is === 'passing') cast.does('wave'); else if (e.is === 'came') you(0); else if (e.is === 'left') cast.does('wave'); else if (e.is === 'count' && e.n === 3) cast.does('take a picture'); }),
   ];
   return () => { for (const f of offs) f(); };
