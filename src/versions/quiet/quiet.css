@@ -27,6 +27,7 @@ html.q .sy-light{--sy-line:2.5px;background:rgb(109 61 245/.05);box-shadow:0 0 0
 .q-comes{transition:background .3s}.q-comes[data-fresh]{animation:q-comes 2.4s ease-out both}@keyframes q-comes{0%{opacity:0;transform:translateX(-14px);background:#e5dbff}14%{opacity:1;transform:none}70%{background:#e5dbff}}
 /* a glass that's wider than high: one slim row under Kleegr */
 .q-in[data-wide]{left:var(--q-x);width:var(--fr-full);inset:auto auto 0 var(--q-x);height:150px;display:flex;align-items:center;gap:40px;padding:0 24px;background:#fff;box-shadow:0 -2px 0 #ece8f6}.q-in[data-wide]>*{position:static}.q-in[data-wide] .q-bar{flex:0 1 1400px;height:var(--q-high)}.q-in[data-wide] .q-line{flex:1 1 0;min-width:0;height:auto;justify-content:flex-start}.q-in[data-wide] .q-line p{font-size:40px;text-align:left}.q-in[data-wide] .q-answers button{height:84px}
+.q-in[data-wide]>.q-demo{position:absolute;left:0;bottom:150px;width:100%}
 .q-win{display:flex;align-items:center;gap:22px;flex:none;font-size:56px;line-height:1}.q-win svg{display:block}
 .q-in[data-nobody] .q-line,.q-in[data-signs] .q-line{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.q-line p{animation:none}}
