@@ -1,6 +1,7 @@
 /** Where every box, line and "+" stands on the ground. Only counting, no screen. */
 import type { ID, Step, Workflow } from '@/types';
 import type { Where } from '@/store/automations';
+import { otherName, wayName, waysOf } from './branches';
 
 export const W = 240, H = 70, TRIGGER_H = 149;
 const GAP = 90, SIDE = 48, R = 12;
@@ -8,10 +9,12 @@ const GAP = 90, SIDE = 48, R = 12;
 export interface Box { id: ID; x: number; y: number; h: number; step?: Step; kind: 'trigger' | 'add-trigger' | 'step' }
 export interface Line { d: string; /** The line belongs to this way of a condition. */ way?: string }
 export interface Plus { x: number; y: number; where: Where; key: string }
-export interface Sign { x: number; y: number; text: 'Yes' | 'No' | 'End'; way?: string }
+export interface Sign { x: number; y: number; text: string; way?: string; /** Everybody the conditions don't fit. */ other?: boolean }
 export interface Plan { boxes: Box[]; lines: Line[]; pluses: Plus[]; signs: Sign[]; left: number; right: number; bottom: number }
 
-const wide = (l: Step[] = []): number => Math.max(W, ...l.map((s) => (s.kind === 'if' ? wide(s.yes) + SIDE + wide(s.no) : W)));
+const wide = (l: Step[] = []): number => Math.max(W, ...l.map((s) => (s.kind === 'if' ? across(s) : W)));
+/** All branches of an if beside each other. */
+const across = (s: Step): number => { const w = waysOf(s), l = [...w.list.map((x) => wide(x.steps)), wide(w.rest)]; return l.reduce((n, x) => n + x, 0) + SIDE * (l.length - 1); };
 /** Down, across, down, with round corners. */
 function bend(x1: number, y1: number, x2: number, y2: number, across: number): string {
   if (Math.abs(x1 - x2) < 1) return `M${x1} ${y1}V${y2}`;
@@ -37,9 +40,10 @@ export function layOut(w: Pick<Workflow, 'triggers' | 'steps'>): Plan {
       y += GAP; plan.boxes.push({ id: s.id, x: x - W / 2, y, h: H, step: s, kind: 'step' }); reach(x); y += H;
       if (s.kind === 'stop') { open = false; return; }
       if (s.kind !== 'if') return;
-      const a = wide(s.yes), b = wide(s.no), all = a + SIDE + b, ends = ([['yes', x - all / 2 + a / 2], ['no', x + all / 2 - b / 2]] as const).map(([branch, bx]) => {
-        const id = `${s.id}:${branch}`; plan.lines.push({ d: bend(x, y, bx, y + 58, y + 24), way: id }); plan.signs.push({ x: bx, y: y + 46, text: branch === 'yes' ? 'Yes' : 'No', way: id });
-        const end = column(s[branch] ?? [], bx, y + 58, { inside: s.id, branch, first: true }, id); return { x: bx, id, ...end };
+      const w = waysOf(s), last = w.list[w.list.length - 1], ways: { of: ID; branch: 'yes' | 'no'; steps: Step[]; text: string }[] = [...w.list.map((v, n) => ({ of: v.id, branch: 'yes' as const, steps: v.steps, text: wayName(w, n) })), { of: last.id, branch: 'no', steps: w.rest, text: otherName(w) }]; let left = x - across(s) / 2;
+      const ends = ways.map((v) => {
+        const mine = wide(v.steps), bx = left + mine / 2, id = `${v.of}:${v.branch}`; left += mine + SIDE; plan.lines.push({ d: bend(x, y, bx, y + 58, y + 24), way: id }); plan.signs.push({ x: bx, y: y + 46, text: v.text, way: id, other: v.branch === 'no' });
+        const end = column(v.steps, bx, y + 58, { inside: v.of, branch: v.branch, first: true }, id); return { x: bx, id, ...end };
       });
       const down = Math.max(...ends.map((e) => e.y)) + 26; ends.filter((e) => e.open).forEach((e) => plan.lines.push({ d: bend(e.x, e.y, x, down + R, down), way: e.id }));
       open = ends.some((e) => e.open); y = down + R;
