@@ -9,7 +9,7 @@
 import type { Appointment, Channel, DemoData, Invoice, Paper, Task, Ticket, FocusKind, ID, FieldType } from '@/types';
 import type { BusinessPlan, PlanChat, PlanList, PlanRule } from '../business';
 import { addDays, DAY, startOfDay, workday } from '../hours';
-import { PEOPLE } from '../people';
+import { ALL_PEOPLE, PEOPLE } from '../people';
 
 export type First = string;
 type Value = string | number | boolean;
@@ -134,6 +134,8 @@ export interface Industry {
   key: string;
   /** One trade can stand there in more than one size (deep/). */
   size?: Size;
+  /** How many stores or offices he has, when he said it. */
+  places?: number;
   /** All of its money hangs together to the cent: nothing gets made up beside it. */
   exact?: boolean;
   /** What makes it big: what gets shown and built, in this order, and what's left out for him. */
@@ -180,12 +182,12 @@ export function whenFrom(now = Date.now()): When {
   return { full: nth((x) => x < 5), office: nth((x) => x > 0 && x < 5), mon: next(1), last: wd ? -wd - 6 : -6, next, work: (n) => Math.round((workday(n, now) - today) / DAY), say: (day) => on(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', ...(Math.abs(day) > 200 ? { year: 'numeric' as const } : {}) }), short: (day) => on(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) };
 }
 /** Whose turn in the pool he is, for a "customer" field in a list. */
-export const P = (first: First): number => { const i = PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
-export const lastName = (first: First): string => PEOPLE[P(first)][1];
+export const P = (first: First): number => { const i = ALL_PEOPLE.findIndex((x) => x[0] === first); if (i < 0) throw new Error(`Nobody is called ${first}`); return i; };
+export const lastName = (first: First): string => ALL_PEOPLE[P(first)][1];
 /** The 52 in their order, as src/people wants them. */
 /** Who somebody is in this trade. */
-export const whoIs = (k: Kit, first: First): Who => k.people[first] ?? (k.others?.length ? k.others[PEOPLE.filter(([x]) => !k.people[x]).findIndex(([x]) => x === first) % k.others.length] : [k.roles[0]]);
-export const everybody = (k: Kit) => PEOPLE.map(([first]) => { const [wants, asks] = k.wants[whoIs(k, first)[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
+export const whoIs = (k: Kit, first: First): Who => k.people[first] ?? (k.others?.length ? k.others[ALL_PEOPLE.filter(([x]) => !k.people[x]).findIndex(([x]) => x === first) % k.others.length] : [k.roles[0]]);
+export const everybody = (k: Kit, big = false) => (big ? ALL_PEOPLE : PEOPLE).map(([first]) => { const [wants, asks] = k.wants[whoIs(k, first)[0]] ?? k.wants[k.roles[0]]; return { wants, asks, ...(k.says[first] ?? {}) }; });
 /** The next day at that hour that isn't Friday after noon or Saturday. `ahead` 1: not before tomorrow. */
 export const nextAt = (hour: number, ahead = 1): number => { for (let i = ahead; i < ahead + 7; i++) { const x = new Date(); x.setDate(x.getDate() + i); x.setHours(hour, 0, 0, 0); if (x.getDay() !== 6 && !(x.getDay() === 5 && hour > 12) && +x > Date.now()) return +x; } return Date.now() + DAY; };
 /** Somebody goes now: in an hour, on the next half hour, up to six. Later than that, or on Friday after noon, the next morning. */
