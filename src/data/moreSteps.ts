@@ -132,5 +132,5 @@ export function moreInWords(words: string): Partial<Step> & { kind: MoreStepKind
 /** The second line on its box: which one, how many, what it says. */
 export function moreLine(x: Pick<Step, 'kind' | 'what' | 'text'>): string {
   const m = by.get(x.kind); if (!m) return x.text ?? ''; const asks = m.asks ?? [], what = x.what && (asks.find((a) => a.in === 'what')?.choices?.find(([v]) => v === x.what)?.[1] ?? x.what), l = [what, asks.some((a) => a.in === 'text') ? x.text : undefined].filter(Boolean) as string[];
-  if (x.kind === 'loop') return `${x.text || 2} times`; if (x.kind === 'ivr.ring') return x.what || 'The phone rings'; if (x.kind === 'goto') return x.what ? `To "${x.what}"` : 'To the beginning'; if (x.kind === 'field' || x.kind === 'value') return x.what ? `${x.what}: ${x.text || '...'}` : 'Choose which one'; return l.length ? l.join(': ') : asks.length ? 'Choose' : m.about;
+  if (x.kind === 'loop') return `${x.text || 2} times`; if (x.kind === 'ivr.ring') return x.what || 'The phone rings'; if (x.kind === 'goto') return x.what && x.what !== 'beginning' ? `To "${x.what}"` : 'To the beginning'; if (x.kind === 'field' || x.kind === 'value') return x.what ? `${x.what}: ${x.text || '...'}` : 'Choose which one'; return l.length ? l.join(': ') : asks.length ? 'Choose' : m.about;
 }
