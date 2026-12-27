@@ -6,6 +6,8 @@
  *   him.mouth()            0 to 1, how open his mouth is, good for every picture. him.sound() = the live sound itself, for lips that follow it
  *   him.press()            somebody pressed him, or "Talk to me". him.write('...') is as if somebody had said it. him.hold(true) while a finger holds him, in a hall that's too loud
  */
+import { learnedLine } from '@/agents/learn/table';
+import { wantsNothing } from '@/agents/learn/record';
 import { one } from '@/one';
 import { useVisitor, visitor } from '@/agents';
 import { nowIndustry } from '@/store/industry';
@@ -159,6 +161,7 @@ class Him {
     if (!t.line.on && !t.get().call && !this.busy) { t.line = this.paper; await t.opens({ back: true }); this.opened = this.said = now(); }
     /* "Show me", and then what he does: nothing to think about, it begins */ { const s = visitor.get(), first = !s.notes.does && /^(?:plays|asks|talks)$/.test(s.step); if (first && SHOWME.test(w.replace(/[\u2018\u2019]/g, "'"))) { t.answered(w, WHOSE); this.draw(); return; } if (first && this.starts && now() - this.starts < 240_000 && !ASKS_BACK.test(w) && !VERB.test(w) && !saysNothing(w)) { this.trade(w); t.answered(w, 'Watch.'); this.draw(); return; } }
     /* "Build it for me", "go on", a yes to a piece, whose screen he wants, a hello: the page does that by itself, with the thinking part there or not */
+    if (wantsNothing(w)) { t.answered(w, 'OK. Nothing of this talk is saved.'); this.draw(); return; }
     if (this.wantsIt(w)) { t.answered(w, 'Watch.'); this.draw(); return; } { const v = visitor.get(); if ((v.held && ON.test(w)) || this.team(w) !== undefined || saidYesNo(w, /\?\s*$/.test(t.asked_())) || (Hands.offer && Date.now() - Hands.offer.at < 60_000 && onlyYes(w)) || (saysNothing(w) && !isAsked(w) && !v.notes.does && !/\?\s*$/.test(w) && !onlyYes(w) && w.split(/\s+/).length < 5 && /^(?:plays|asks|talks)$/.test(v.step))) { void this.local(w); this.draw(); return; } }
     if (await this.interviewed(w)) { this.draw(); return; }
     if (this.thinks) { this.trade(w); t.writes(w); } else void this.local(w); this.draw();
@@ -431,7 +434,7 @@ class Him {
   /** It leads the talk once his business is known: what's known, and the one thing worth asking. It asks only behind an answer of his, never by itself. */
   private leads(): void { const t = this.t, s = useVisitor.getState(); if (!t?.line.on || t.line.paper || !/^(?:plays|asks|talks)$/.test(s.step) || !s.notes.does) return; const n = s.notes, l = openOnes(n), key = l.map((x) => x.what).join(); if (key === this.openWas) return; this.openWas = key; const z = n.size;
     const asks = this.starts ? '' : !z.people ? (t.memory.turns.some((x) => x.who === 'you' && /how many/i.test(x.text)) ? '' : MANY) : !n.hurts.length && !t.memory.turns.some((x) => x.who === 'you' && /\bright\?/i.test(x.text)) ? this.guess() : '';
-    t.line.know(`[page] What you know about him: ${[n.does, n.name && `called ${n.name}`, z.people && `${z.people} people`, z.jobs && `${z.jobs} jobs or projects`, z.places && `${z.places} places`, ...n.people.map((p) => `${p.role}${p.name ? ` ${p.name}` : ''}`), ...n.hurts, ...n.today.map((x) => `uses ${x} today`)].filter(Boolean).join('; ')}. ${asks ? `This fits now, once, behind what you say to him, in your own words: "${asks}"` : 'Ask nothing now, answer what he says.'}`); }
+    t.line.know(`[page] What you know about him: ${[n.does, n.name && `called ${n.name}`, z.people && `${z.people} people`, z.jobs && `${z.jobs} jobs or projects`, z.places && `${z.places} places`, ...n.people.map((p) => `${p.role}${p.name ? ` ${p.name}` : ''}`), ...n.hurts, ...n.today.map((x) => `uses ${x} today`)].filter(Boolean).join('; ')}. ${asks ? `This fits now, once, behind what you say to him, in your own words: "${asks}"` : 'Ask nothing now, answer what he says.'}${s.learned ? `\n${learnedLine(s.learned)}` : ''}`); }
   private openWas = '';
   /** He began to talk: a show stands still in the same moment. */ private hears(): void { const s = there().klStage; if (s?.heard) s.heard(); else s?.stop(); Sounds.stop(); }
 

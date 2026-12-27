@@ -3,6 +3,8 @@ import { explains } from './stands';
 import { plainly } from './changes';
 import { answersIt } from './asked';
 import { one } from '@/one';
+import { useVisitor } from '@/agents';
+import { learnedLine } from '@/agents/learn/table';
 import { begun, wish } from '@/agents/builder/wish';
 import { question } from './mean';
 import { ranked } from '@/modules/ai/rank';
@@ -207,7 +209,7 @@ export class Talk {
   }
   /** Nobody says anything, and he still stands there: something of his trade happens in front of him. */
   shows_() { void this.hand('', this.memory.does ? 'He stands there and says nothing. Show him ONE thing on the screen now that hurts in his trade and that he hasn\'t seen yet, best with show.how or with somebody who calls or writes in. Never something that stands under done.' : 'He stands there and says nothing, and nobody knows his business. Show him ONE thing on the screen that every owner knows: a call that nobody picked up, answered by itself.', false); }
-  private about_() { return [this.lead?.about(true) ?? '', this.line.paper ? 'NOBODY HEARS A VOICE RIGHT NOW. He reads you, and he writes or presses. There is no voice that says something for you: every answer needs a TELL, one or two short friendly sentences, also a hello, a price, a joke or a question about Kleegr. One question may stand at its end.' : 'The voice talks with him by itself. TELL is only for what it has to know from you to answer him.'].filter(Boolean).join('\n'); }
+  private about_() { return [this.lead?.about(true) ?? '', one ? learnedLine(useVisitor.getState().learned) : '', this.line.paper ? 'NOBODY HEARS A VOICE RIGHT NOW. He reads you, and he writes or presses. There is no voice that says something for you: every answer needs a TELL, one or two short friendly sentences, also a hello, a price, a joke or a question about Kleegr. One question may stand at its end.' : 'The voice talks with him by itself. TELL is only for what it has to know from you to answer him.'].filter(Boolean).join('\n'); }
 
   /** Straight from his press: opens the line. After a pause it goes on where it was. */
   async start(after = '', trade = '', back = false): Promise<void> {
