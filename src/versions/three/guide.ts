@@ -22,7 +22,7 @@ export const guide = {
   place(s: Spot) { line.to = s; }, is(w: Is) { if (w === 'greets' && line.is !== 'greets') { line.hops(); line.laughs(1400); } line.is = w; }, ears(t: () => number, h: () => number) { line.talk = t; line.hear = h; }, eyes(w: () => { x: number; y: number } | null) { line.look = w; },
   point(e: Element | null) { if (e instanceof HTMLElement) near.mark(e); else near.rest(); }, press() { near.tap(); },
   async become(shape: string, o: { stays?: number } = {}) { const k = pictureOf(shape), me = ++turn, stays = o.stays ?? 1.7; if (!k) { line.laughs(); return; } line.draws(k, 2.1); if (stays > 0) setTimeout(() => { if (me === turn) line.ring(); }, stays * 1000); await wait(480); },
-  async open() { turn++; line.frames(stands()); await wait(560); line.ring(); await wait(120); },
+  async open() { turn++; line.frames(stands(), num('--v3-under') * (num('--fr-k') || 1) || undefined); await wait(560); line.ring(); await wait(120); },
   home() { turn++; near.rest(); line.closes(stands()); }, hide(on: boolean) { line.hidden = on; }, way: 340,
   feel(m: string, seconds = 1.4) { if (/happy|wow/.test(m)) line.laughs(seconds * 1000); }, hop() { line.hops(); }, faces() { turn++; line.ring(); },
   look(at: Element | { x: number; y: number } | 'you' | null, seconds = 2) { if (at instanceof Element) { const r = box(at); line.looks(r.x + r.w / 2, r.y + r.h / 2, seconds * 1000); } else if (at && at !== 'you') line.looks(at.x, at.y, seconds * 1000); },

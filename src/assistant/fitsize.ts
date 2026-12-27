@@ -10,12 +10,21 @@ import type { Part } from './plan';
 import { sizeOf } from './size';
 
 const n = (x: number) => (Number.isNaN(x) ? undefined : Math.round(x)), told = (k: Record<string, string>) => { const s = sizeOf(k); return { people: n(s.people), places: n(s.places), jobs: n(s.jobs) }; };
+/** What he had built before he said how big he is: it comes along into the new one, or his Tuesday rule would be gone after "we're forty people". */
+const mine = new Set<string>();
+export const madeHere = (id?: string): void => { if (id) mine.add(id); };
+export const nobodysYet = (): void => mine.clear();
+function comesAlong<R>(run: () => R): R {
+  const s = useStore.getState(), his = <T extends { id: string }>(l: T[]) => l.filter((x) => mine.has(x.id)), over = <T extends { id: string }>(l: T[], now: T[]) => [...l, ...now.filter((x) => !l.some((y) => y.id === x.id))];
+  const w = his(s.workflows), l = his(s.lists), p = his(s.pipelines), r = his(s.reports), d = s.opportunities.filter((x) => p.some((y) => y.id === x.pipelineId)), out = run(); if (!out || !(w.length + l.length + p.length + r.length)) return out;
+  useStore.setState((y) => ({ workflows: over(w, y.workflows), lists: [...y.lists.filter((x) => !l.some((z) => z.id === x.id)), ...l], pipelines: [...y.pipelines.filter((x) => !p.some((z) => z.id === x.id)), ...p], reports: over(r, y.reports), opportunities: over(d, y.opportunities) })); return out;
+}
 /** What came of it, in one sentence for the voice. undefined = nothing changed. A man alone loses what he'd never open, a wholesaler with fifteen people is no store with a counter (store/sized.ts, sizedAs). */
 export function makesSize(knows: Record<string, string>): string | undefined {
   const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || x.deep) return undefined; const small = useStore.getState().plan.size === 'small';
   const t: Told = { ...told(knows), trade: knows.does, size: s.size }; if (s.size !== 'small' && (t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
   const as = sizedAs(t); if (as.size === 'middle' || (as.size === 'small' ? small : !industryOf(x.key, 'big')?.deep)) return undefined;
-  return openSized({ ...t, ...(knows.name ? { name: knows.name } : {}), runs: knows.runs, sees: knows.sees, said: (knows.hurts ?? '').replace(/ \/ /g, '. ') })?.why;
+  return comesAlong(() => openSized({ ...t, ...(knows.name ? { name: knows.name } : {}), runs: knows.runs, sees: knows.sees, said: (knows.hurts ?? '').replace(/ \/ /g, '. ') }))?.why;
 }
 /** Why it looks like this, when the big one stands there. */
 export const deepWhy = (knows: Record<string, string>): string => nowIndustry()?.deep?.why(told(knows)) ?? '';
