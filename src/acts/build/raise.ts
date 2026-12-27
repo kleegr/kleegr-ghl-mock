@@ -4,7 +4,7 @@
  */
 export const all = (s: string, on: ParentNode | null | undefined = document): HTMLElement[] => (on ? [...on.querySelectorAll<HTMLElement>(s)] : []);
 export const one = (s: string, on: ParentNode | null | undefined = document): HTMLElement | undefined => all(s, on)[0];
-const root = () => document.documentElement, reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion:reduce)').matches;
+const root = () => document.documentElement;
 /** From now on nobody sees the parts of this page that are still to be built. */
 export const veil = (what: string): void => { all('[data-bwin]').forEach((e) => e.removeAttribute('data-bwin')); root().setAttribute('data-bw', what); };
 /** All of it stands there. */
@@ -14,7 +14,7 @@ const ends: (() => void)[] = [];
 export const veiled = (what: string): boolean => root().getAttribute('data-bw') === what;
 /** Whatever comes, comes on a spring: it goes a hair too far and settles. 0 to 1. */
 export function spring(soft = 0.6, quick = 12, ms = 760, n = 26): number[] { const d = quick * Math.sqrt(1 - soft * soft); return Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * (ms / 1000); return i === n ? 1 : 1 - Math.exp(-soft * quick * t) * (Math.cos(d * t) + ((soft * quick) / d) * Math.sin(d * t)); }); }
-const play = (e: Element, k: Keyframe[], o: KeyframeAnimationOptions) => { if (!reduced()) e.animate?.(k, { fill: 'backwards', easing: 'linear', ...o }); };
+const play = (e: Element, k: Keyframe[], o: KeyframeAnimationOptions) => { try { e.animate?.(k, { fill: 'backwards', easing: 'linear', ...o }); } catch { /* it simply stands there */ } };
 /** It's there from now on (its own coming goes on by itself). */
 export const there = (e?: Element | null): void => { e?.setAttribute('data-bwin', ''); };
 
@@ -29,13 +29,8 @@ export const writes = (e: HTMLElement | undefined, at = 0, ms?: number): void =>
 /** A line draws itself, violet first, then in its own colour. */
 export function draws(p: SVGPathElement, at = 0, ms = 260): void { const n = p.getTotalLength?.() ?? 0; if (!n) return; play(p, [{ strokeDasharray: `${n}`, strokeDashoffset: n, stroke: '#7c3aed', strokeWidth: 3 }, { strokeDasharray: `${n}`, strokeDashoffset: 0, stroke: '#7c3aed', strokeWidth: 3, offset: 0.5 }, { strokeDasharray: `${n}`, strokeDashoffset: 0 }], { duration: ms * 2, delay: at }); }
 
-/** Where a thing stands, in its own points, seen from another one. */
-const off = (e: HTMLElement, from: { x: number; y: number }) => { const r = e.getBoundingClientRect(), k = r.width / (e.offsetWidth || r.width || 1) || 1; return { x: (from.x - r.left - r.width / 2) / k, y: (from.y - r.top - r.height / 2) / k }; };
-/** It's dealt onto the page like a card: out of the light (a point of the glass), over an arc, into its place. `slid`: so far the list will have moved to the right by then, in its own points. */
-export function deal(e: HTMLElement, from: { x: number; y: number }, at = 0, o: { ms?: number; turn?: number; slid?: number } = {}): void {
-  const ms = o.ms ?? 760, d = off(e, from), dx = d.x - (o.slid ?? 0), dy = d.y, n = 22, cx = dx * 0.3, cy = Math.min(dy * 0.35, 0) - 150, turn = o.turn ?? -22;
-  play(e, Array.from({ length: n + 1 }, (_, i) => { const t = i / n, p = 1 - (1 - t) ** 3, q = 1 - p, x = q * q * dx + 2 * q * p * cx, y = q * q * dy + 2 * q * p * cy, s = 0.42 + 0.58 * p + 0.07 * Math.sin(Math.PI * p); return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(turn * q).toFixed(2)}deg) scale(${s.toFixed(3)})`, opacity: Math.min(1, t * 7) }; }), { duration: ms, delay: at });
-}
+/** It comes up from below into its place, quietly. */
+export function rise(e: HTMLElement, at = 0, by = 30): void { const p = spring(0.72, 11, 720); play(e, p.map((x, i) => ({ transform: `translateY(${((1 - x) * by).toFixed(2)}px) scale(${(0.965 + 0.035 * x).toFixed(4)})`, opacity: Math.min(1, i / 6) })), { duration: 720, delay: at }); }
 
 /** The list goes to the side, softly. Over when it's there; somebody talks: it stands still. */
 let sliding = 0;
@@ -43,9 +38,13 @@ export function slide(e: HTMLElement | undefined, to: number, ms: number, signal
   if (!e) return; const my = ++sliding, from = e.scrollLeft, by = Math.max(0, Math.min(to, e.scrollWidth - e.clientWidth)) - from, t0 = performance.now(); if (Math.abs(by) < 1) return;
   const step = () => { if (my !== sliding || signal.aborted) return; const p = Math.min(1, (performance.now() - t0) / ms), q = p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2; e.scrollLeft = from + by * q; if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
 }
-/** The numbers in here count up to what they are. */
+/** The numbers in here: held at nothing, until they count up to what they are. */
+const held = new Map<HTMLElement, { n: Text; full: string }[]>();
+const put = (l: { n: Text; full: string }[], p: number) => l.forEach((x) => { const v = p >= 1 ? x.full : x.full.replace(/\d[\d,]*/g, (d) => Math.round(Number(d.replace(/,/g, '')) * p).toLocaleString('en-US')); if (x.n.nodeValue !== v) x.n.nodeValue = v; });
+export function empty(e: HTMLElement | undefined): void {
+  if (!e || held.has(e) || typeof document.createTreeWalker !== 'function') return; const w = document.createTreeWalker(e, 4 /* only words */), l: { n: Text; full: string }[] = []; for (let n = w.nextNode(); n; n = w.nextNode()) if (/[1-9]/.test(n.nodeValue ?? '')) l.push({ n: n as Text, full: n.nodeValue! });
+  held.set(e, l); put(l, 0); ends.push(() => { if (held.delete(e)) put(l, 1); });
+}
 export function counts(e: HTMLElement | undefined, ms: number, at = 0): void {
-  if (!e || reduced() || typeof document.createTreeWalker !== 'function') return; const w = document.createTreeWalker(e, 4 /* only words */), l: { n: Text; full: string }[] = []; for (let n = w.nextNode(); n; n = w.nextNode()) if (/[1-9]/.test(n.nodeValue ?? '')) l.push({ n: n as Text, full: n.nodeValue! }); if (!l.length) return;
-  let over = false; const put = (p: number) => l.forEach((x) => { const v = x.full.replace(/\d[\d,]*/g, (d) => Math.round(Number(d.replace(/,/g, '')) * p).toLocaleString('en-US')); if (x.n.nodeValue !== v) x.n.nodeValue = v; }), end = () => { if (over) return; over = true; l.forEach((x) => { x.n.nodeValue = x.full; }); }; ends.push(end); put(0);
-  const t0 = performance.now() + at, step = () => { if (over) return; const p = Math.min(1, Math.max(0, (performance.now() - t0) / ms)); if (p >= 1) { end(); return; } put(1 - (1 - p) ** 2); requestAnimationFrame(step); }; requestAnimationFrame(step);
+  const l = e && held.get(e); if (!e || !l) return; const t0 = performance.now() + at, step = () => { if (held.get(e) !== l) return; const p = Math.min(1, Math.max(0, (performance.now() - t0) / ms)); put(l, 1 - (1 - p) ** 2); if (p < 1) requestAnimationFrame(step); else held.delete(e); }; requestAnimationFrame(step);
 }
