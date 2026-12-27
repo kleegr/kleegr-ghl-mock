@@ -12,7 +12,7 @@ import { industryOf } from '@/data/industries';
 import { haveTeam, nowIndustry, openIndustry } from './industry';
 import { useStore } from './useStore';
 
-export interface Told { /** His trade, by key or in his words. Nothing: the one that's open. */ does?: string; name?: string; people?: number; /** Stores, offices, buildings. */ places?: number; /** Projects, orders or loans at once. */ jobs?: number; /** What he runs it on today. */ runs?: string; /** Who has to see what, or who says yes. */ sees?: string; /** Whatever else he said, what gets lost first of all. */ said?: string }
+export interface Told { /** His trade, by key or in his words. Nothing: the one that's open. */ does?: string; /** How he said what he does, when the trade is open already: "we manufacture closets" makes it a factory. */ trade?: string; name?: string; people?: number; /** Stores, offices, buildings. */ places?: number; /** Projects, orders or loans at once. */ jobs?: number; /** What he runs it on today. */ runs?: string; /** Who has to see what, or who says yes. */ sees?: string; /** Whatever else he said, what gets lost first of all. */ said?: string }
 export interface SizedPart extends DeepPart { /** The page it stands on. */ page: string; /** The list, the board, the automation or the dashboard it is. */ from?: ID; /** Its columns, fields or steps, six at most. */ words: string[]; /** His own words it answers. */ because?: string }
 export interface Sized { size: Size; /** One sentence: why it looks like this. */ why: string; /** One sentence: what isn't there, and why. */ left: string; parts: SizedPart[]; label: string }
 
@@ -47,13 +47,13 @@ export function partsNow(said = ''): SizedPart[] {
 
 /** A factory, somebody who sells by the case, or trucks: that says more about a big one than the thing itself. Never for those who build, rent out, send people or see patients. */
 const HOW: [RegExp, NonNullable<Industry['how']>][] = [[/\b(?:factor(?:y|ies)|manufactur\w*|fabricat\w*|production line|we (?:make|produce) (?:.{3,40} )?for (?:stores|companies|brands|other))\b/i, 'makes'], [/\b(?:wholesal\w*|distribut(?:e|es|or|ors|ing|ion)|importers?|we import|i import|(?:sell|supply|sells) (?:it |them )?(?:.{3,30} )?to (?:stores|shops|supermarkets|restaurants|contractors))\b/i, 'cases'], [/\b(?:trucking|freight|logistics|haul\w*|(?:do|run|make) deliveries)\b/i, 'drives']], NOT = /^(?:construction|property-management|staffing|medical-dental|real-estate|mortgage|law-firm|accounting|insurance)$/;
-const howOf = (t: Told, key: string) => (NOT.test(key) || !t.does ? undefined : HOW.find(([r]) => r.test(`${t.does}. ${t.said ?? ''}`))?.[1]);
+const howOf = (t: Told, key: string) => (NOT.test(key) || !(t.does || t.trade) ? undefined : HOW.find(([r]) => r.test(`${t.does ?? ''}. ${t.trade ?? ''}. ${t.said ?? ''}`))?.[1]);
 
 /** "We have a factory that makes plastic bags": the bags are his thing, not the factory. Trucks go to those who drive, also when he said who they drive for. */
 const plainly = (w: string) => w.replace(/\b(?:have|own|run|got|we'?re|i'?m|it'?s)?\s*(?:a |an |the )?(?:big |small )?factory\b\s*(?:that|which|who|where we|and we)?\s*(?:makes?|making|produces?|producing|manufactures?|for|of)\s+/i, ' make ').replace(/\b(?:manufactures?|manufacturing|produces?|producing)\b/i, 'make').replace(/\s+/g, ' ').trim();
 const RIDES = /^own-(?:trucking|courier|moving|car-service|school-buses|ambulette|shipping-abroad)$/;
 function keyOf(t: Told, now?: Industry): { key: string; how?: Industry['how'] } {
-  if (!t.does) return { key: now?.key ?? '', how: now?.how }; const known = industryOf(t.does, ''); if (known) return { key: known.key, how: howOf(t, known.key) };
+  if (!t.does) { const how = now?.how ?? howOf(t, now?.key ?? ''); return { key: now?.key ?? '', how: how === 'drives' && !RIDES.test(now?.key ?? '') ? undefined : how }; } const known = industryOf(t.does, ''); if (known) return { key: known.key, how: howOf(t, known.key) };
   const does = plainly(t.does), first = tradeFrom(does).key, how = howOf(t, first), other = how === 'cases' && first === 'own-paper-goods' && !/paper|plates?|cups?|napkin|party|foil/i.test(does) ? does.replace(/\b(?:wholesal\w*|distribut\w*|import\w*|company|business)\b/gi, ' ').replace(/^\W*(?:we|i|we'?re|i'?m)\b\W*(?:an?\b)?/i, ' ').trim() : '', key = other ? tradeFrom(`I sell ${other}`).key : first; return how === 'drives' ? { key: RIDES.test(key) ? key : /truck|freight|haul|pallet|container/i.test(t.does) ? 'own-trucking' : 'own-courier' } : { key, how };
 }
 
