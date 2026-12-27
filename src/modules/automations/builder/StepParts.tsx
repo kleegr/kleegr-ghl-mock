@@ -1,5 +1,6 @@
 /** The parts around the fields of one step: its message with templates and the AI, what it did so far, and a try with one customer. */
 import { useMemo, useState } from 'react';
+import { Paperclip, Plus, X } from 'lucide-react';
 import { Stars } from '@/components/shell/TopBar';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
@@ -24,18 +25,31 @@ function written(kind: Step['kind'], about: string, was: string, again: number):
 const shorter = (t: string) => { const l = t.split(/(?<=[.!?])\s+/); return l.length > 1 ? l.slice(0, Math.max(1, Math.ceil(l.length / 2))).join(' ') : t; };
 const warmer = (t: string) => (/thank you/i.test(t) ? t : `${t.trim()} Thank you, and have a wonderful day!`);
 
-export function MessageField({ step, onChange }: { step: Step; onChange: (text: string) => void }) {
+export function MessageField({ step, onChange, change }: { step: Step; onChange: (text: string) => void; /** For the subject and what goes along. */ change?: (patch: Partial<Step>) => void }) {
   const snippets = useStore((s) => s.snippets), kind = step.kind, text = step.text ?? '', fits = snippets.filter((x) => (x.kind === 'email') === (kind === 'email')), [ask, setAsk] = useState<string | null>(null), [n, setN] = useState(0), words = text.split(/\s+/).filter(Boolean).length;
   const write = () => { onChange(written(kind, ask ?? '', text, n)); setN(n + 1); useStore.getState().spendAi('Writing', 0.01); };
   return (
     <>
       {fits.length > 0 && ['sms', 'email', 'whatsapp'].includes(kind) && <div><span className={HEAD}>Templates</span><SelectField label="Templates" tall value={fits.find((x) => x.body === text)?.id ?? ''} options={[{ value: '', label: 'Select template' }, ...fits.map((x) => ({ value: x.id, label: x.name }))]} onChange={(id) => { const x = fits.find((y) => y.id === id); if (x) onChange(x.body); }} className="w-full" /></div>}
+      {kind === 'email' && change && <div><label className={HEAD} htmlFor={`subject-${step.id}`}>Subject</label><input id={`subject-${step.id}`} aria-label="Subject" value={step.subject ?? ''} placeholder={useStore.getState().account.name} onChange={(e) => change({ subject: e.target.value || undefined })} className="field h-10" /></div>}
       <div className="relative">
         <button type="button" aria-expanded={ask !== null} onClick={() => setAsk(ask === null ? '' : null)} className="absolute -top-2.5 right-0 z-[1] flex h-7 items-center gap-1.5 rounded-md border border-[#d6bbfb] bg-surface px-2.5 text-13 font-semibold text-ai hover:bg-[#f4ebff]"><Stars size={15} />Write with AI</button>
         <WordsField tools label="Message" value={text} placeholder={USUAL[kind]} onChange={onChange} rows={kind === 'email' ? 9 : 5} foot={kind === 'email' ? undefined : `${text.length} characters | ${words} words | ${Math.max(text ? 1 : 0, Math.ceil(text.length / 153))} segs`}
           over={ask !== null && <div className="mb-2 rounded-lg border border-[#d6bbfb] bg-[#faf5ff] p-2.5"><div className="flex gap-2"><input autoFocus value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ask.trim()) write(); }} aria-label="What should it say?" placeholder="What should it say?" className="field h-9 min-w-0 flex-1" /><Button size="sm" className="h-9" disabled={!ask.trim()} onClick={write}>{n ? 'Once more' : 'Write'}</Button></div>{text && <div className="mt-2 flex gap-1.5">{([['Shorter', shorter], ['Warmer', warmer]] as const).map(([l, f]) => <button key={l} type="button" onClick={() => onChange(f(text))} className="h-7 rounded-full border border-[#d6bbfb] bg-surface px-3 text-xs font-medium text-ai hover:bg-[#f4ebff]">{l}</button>)}</div>}</div>} />
       </div>
+      {change && ['sms', 'email', 'whatsapp'].includes(kind) && <Along files={step.files ?? []} onChange={(files) => change({ files: files.length ? files : undefined })} />}
     </>);
+}
+
+/** "Attachments": out of the files that are there already. */
+function Along({ files, onChange }: { files: string[]; onChange: (l: string[]) => void }) {
+  const media = useStore((s) => s.files), [open, setOpen] = useState(false), free = media.map((m) => m.name).filter((n) => !files.includes(n)).slice(0, 8);
+  return (
+    <div><span className={HEAD}>Attachments</span>
+      <div className="flex flex-wrap items-center gap-1.5">{files.map((f) => <span key={f} className="flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface-sunken pl-2.5 pr-1 text-13 text-ink"><Paperclip size={13} />{f}<button type="button" aria-label={`Take ${f} off`} onClick={() => onChange(files.filter((x) => x !== f))} className="grid h-6 w-6 place-items-center rounded text-ink-gray hover:text-bad"><X size={13} /></button></span>)}
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-8 items-center gap-1 rounded-md px-2 text-13 font-semibold text-brand-link hover:bg-brand-soft"><Plus size={14} />Add files</button></div>
+      {open && <div className="mt-2 max-h-[180px] overflow-y-auto rounded-lg border border-line p-1">{free.map((f) => <button key={f} type="button" onClick={() => { onChange([...files, f]); setOpen(false); }} className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-13 text-ink hover:bg-surface-sunken"><Paperclip size={13} className="text-ink-gray" />{f}</button>)}{!free.length && <p className="px-2 py-3 text-13 text-ink-gray">All of your files go along already.</p>}</div>}
+    </div>);
 }
 
 /** "Statistics": who came past here, and what it did for them. */

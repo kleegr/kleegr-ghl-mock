@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { SelectField } from '@/components/ui/SelectField';
@@ -10,6 +10,7 @@ import { cx } from '@/utils';
 import { LABEL, Panel, WIDE } from '../shared';
 import { clock } from '../hours';
 import { triggerKind, triggerLine, upper } from '../words';
+import { CondList } from './Conds';
 import { LineField, TimeField } from './fields';
 import { HEAD } from './StepParts';
 
@@ -21,7 +22,7 @@ const named = (k: Trigger['kind'], s: StoreState): [string, string, { value: str
 /** What starts it, and what narrows it down. */
 export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow: Workflow; trigger: Trigger; onClose: () => void; onOther: () => void }) {
   const s = useStore(), kind = triggerKind(trigger), tags = useMemo(() => [...new Set(s.contacts.flatMap((c) => c.tags))].slice(0, 10), [s.contacts]);
-  const change = (patch: Partial<Trigger>) => { const t = { ...trigger, ...patch }; s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? { ...t, label: triggerLine(t) } : x)) }); };
+  const change = (patch: Partial<Trigger>) => { const t = { ...trigger, ...patch }, own = Object.keys(patch).every((k) => /^(filters|any|name)$/.test(k)); s.updateWorkflow(workflow.id, { triggers: workflow.triggers!.map((x) => (x.id === trigger.id ? { ...t, label: own ? t.label : triggerLine(t) } : x)) }); };
   const pick = (label: string, any: string, options: { value: string; label: string }[]) => { const now = options.find((o) => o.value.toLowerCase() === (trigger.only ?? '').toLowerCase())?.value ?? ''; return <div><span className={LABEL}>{label}</span><SelectField label={label} tall value={now} options={[{ value: '', label: any }, ...options]} onChange={(v) => change({ only: v || undefined })} className="w-full" /></div>; };
   const more = startFor(trigger), base = more?.real.replace(/,.*$/, '') ?? '', family = STARTS.filter((x) => x.real.replace(/,.*$/, '') === base && x.kind !== 'list.date');
   const usual = base || (kind?.label ?? 'Trigger'), own = kind?.label ?? usual, was = useRef(trigger); if (was.current.id !== trigger.id) was.current = trigger;
@@ -55,8 +56,22 @@ export function TriggerPanel({ workflow, trigger, onClose, onOther }: { workflow
         {trigger.kind === 'tag.removed' && <LineField label="Which tag" value={trigger.only ?? ''} options={tags} placeholder="Any tag" onChange={(v) => change({ only: v || undefined })} />}
         {trigger.kind === 'chat.waits' && <TimeField label="How long he waits" minutes={trigger.minutes ?? 60} onChange={(minutes) => change({ minutes })} />}
         {named(trigger.kind, s) && pick(...named(trigger.kind, s)!)}
+        {trigger.kind === 'webhook.in' && <Incoming live={workflow.status === 'published'} id={trigger.id} />}
+        {trigger.kind !== 'clock' && <div data-tour="automations.filters">{!!trigger.filters?.length && <p className="mb-2 text-sm text-ink-muted">It only starts when {trigger.any ? 'one of these is' : 'all of this is'} so:</p>}<CondList start conds={trigger.filters ?? []} any={trigger.any} add="Add filters" onChange={(l, any) => change({ filters: l.length ? l : undefined, any })} /></div>}
         {trigger.kind === 'birthday' && <p className="text-sm text-ink-gray">It looks at the field "Birthday" of each customer and starts at 10 in the morning.</p>}
       </div>
     </Panel>
   );
+}
+
+/** "Inbound webhook": the address another program sends to, and one request to try it with. */
+function Incoming({ id, live }: { id: string; live: boolean }) {
+  const s = useStore(), url = `${s.account.website}/hooks/${id.replace(/\W/g, '').slice(-12)}`, [got, setGot] = useState<string | null>(null), c = s.contacts[0];
+  const send = () => { if (!c) return; setGot(JSON.stringify({ first_name: c.firstName, last_name: c.lastName, phone: c.phone, email: c.email }, null, 2)); if (live) s.emit('webhook.in', { contactId: c.id, vars: { said: 'From another program' } }); };
+  return (
+    <div className="space-y-3">
+      <div><span className={LABEL}>URL</span><div className="flex gap-2"><input readOnly aria-label="URL" value={url} className="field h-10 min-w-0 flex-1 text-13" /><Button variant="secondary" className="h-10" onClick={() => { void navigator.clipboard?.writeText(url).catch(() => {}); s.pushToast({ title: 'URL copied', variant: 'success' }); }}>Copy</Button></div></div>
+      <Button variant="secondary" onClick={send}>Send test request</Button>
+      {got && <div><p className="mb-1.5 text-sm text-ink-muted">Received. {live ? 'The workflow started with it.' : 'Publish the workflow, then it starts with every request.'}</p><pre className="overflow-x-auto rounded-lg border border-line bg-surface-sunken p-3 text-xs text-ink">{got}</pre></div>}
+    </div>);
 }
