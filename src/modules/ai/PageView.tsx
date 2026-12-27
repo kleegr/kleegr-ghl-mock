@@ -15,9 +15,11 @@ interface Edit { chosen?: ID; choose: (id: ID) => void; change: (id: ID, p: Part
 interface Look { page: SitePage; ink: string; soft: string; line: string; card: string; on: string; edit?: Edit; toWork: () => void }
 
 export function PageView({ page, edit, mini }: { page: SitePage; edit?: Edit; mini?: boolean }) {
-  const s = useStore(), box = useRef<HTMLDivElement>(null), [asked, setAsked] = useState(false), dark = !!page.dark, on = onColor(page.color), blocks = mini ? page.blocks.slice(0, 3) : page.blocks, fresh = !mini && isFresh(page);
+  const s = useStore(), box = useRef<HTMLDivElement>(null), [asked, setAsked] = useState(false), [lit, setLit] = useState(''), dark = !!page.dark, on = onColor(page.color), blocks = mini ? page.blocks.slice(0, 3) : page.blocks, fresh = !mini && isFresh(page);
   const works = page.blocks.find((b) => b.kind === 'booking') ?? page.blocks.find((b) => b.kind === 'form'), wants = (b: PageBlock) => /time|book|appointment|reserve/i.test(b.button ?? '');
-  const go = (b: PageBlock) => { const to = wants(b) ? page.blocks.find((x) => x.kind === 'booking') : works; if (to) box.current?.querySelector(`[data-part="${to.id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); else setAsked(true); };
+  /** To the form, lit up for a moment, and the first field is ready to type: also when it stood there in plain sight already. */
+  const show = (at: string) => { const el = box.current?.querySelector<HTMLElement>(at); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); setLit(el.getAttribute('data-part') ?? ''); window.setTimeout(() => setLit(''), 1600); window.setTimeout(() => el.querySelector<HTMLElement>('input,select,button')?.focus({ preventScroll: true }), 450); };
+  const go = (b: PageBlock) => { const to = wants(b) ? page.blocks.find((x) => x.kind === 'booking') : works; if (to) show(`[data-part="${to.id}"]`); else { setAsked(true); window.setTimeout(() => show('[data-part="ask"]'), 60); } };
   const look: Look = { page, edit, on, ink: dark ? '#f5f5f6' : '#101828', soft: dark ? '#a4a7ae' : '#475467', line: dark ? '#2f3340' : '#eaecf0', card: dark ? '#1a1d26' : '#ffffff', toWork: () => works && go(works) };
   const vars = { background: dark ? '#0f1117' : '#ffffff', color: look.ink, containerType: 'inline-size' } as CSSProperties;
   return (
@@ -26,8 +28,8 @@ export function PageView({ page, edit, mini }: { page: SitePage; edit?: Edit; mi
       {blocks.map((b, i) => {
         const part = <Part b={b} look={look} press={() => go(b)} />, chosen = edit?.chosen === b.id;
         return (
-          <div key={b.id} data-part={b.id} style={fresh ? { animationDelay: `${i * 0.7}s`, animationDuration: '.5s' } : undefined} className={cx('relative scroll-mt-2', fresh && 'animate-in', edit && 'cursor-pointer', edit && (chosen ? 'outline outline-2 -outline-offset-2 outline-[#7f56d9]' : 'hover:outline hover:outline-1 hover:-outline-offset-1 hover:outline-[#b692f6]'))} onClickCapture={edit ? () => edit.choose(b.id) : undefined}>
-            {part}{i === 0 && asked && !page.blocks.some((x) => x.kind === 'booking') && <Section look={look}><Booking b={{ id: `${b.id}_ask`, kind: 'booking', title: 'Pick a time' }} look={look} /></Section>}
+          <div key={b.id} data-part={b.id} style={fresh ? { animationDelay: `${i * 0.7}s`, animationDuration: '.5s' } : undefined} className={cx('relative scroll-mt-2 transition-shadow duration-300', lit === b.id && 'shadow-[inset_0_0_0_3px_#84adff]', fresh && 'animate-in', edit && 'cursor-pointer', edit && (chosen ? 'outline outline-2 -outline-offset-2 outline-[#7f56d9]' : 'hover:outline hover:outline-1 hover:-outline-offset-1 hover:outline-[#b692f6]'))} onClickCapture={edit ? () => edit.choose(b.id) : undefined}>
+            {part}{i === 0 && asked && !page.blocks.some((x) => x.kind === 'booking') && <div data-part="ask" className={cx('transition-shadow duration-300', lit === 'ask' && 'shadow-[inset_0_0_0_3px_#84adff]')}><Section look={look}><Booking b={{ id: `${b.id}_ask`, kind: 'booking', title: 'Pick a time' }} look={look} /></Section></div>}
             {edit && chosen && <Tools b={b} edit={edit} first={i <= 1} last={i >= blocks.length - 1 || blocks[i + 1].kind === 'foot'} />}
           </div>
         );

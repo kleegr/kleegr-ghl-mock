@@ -1,7 +1,7 @@
 /** The builder: the talk at the left, the page itself at the right. Words change it, or a finger with Visual edits on. Every step stands in the history. */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronDown, Copy, ExternalLink, History, Monitor, MousePointerClick, Plus, Rocket, Smartphone, Tablet, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, CodeXml, Copy, ExternalLink, Eye, History, Monitor, MousePointerClick, Plus, Rocket, Smartphone, Tablet, X } from 'lucide-react';
 import { Popover } from '@/modules/dashboard/Popover';
 import { useStore } from '@/store/useStore';
 import type { PageBlock, SitePage } from '@/types';
@@ -9,6 +9,7 @@ import { cx } from '@/utils';
 import { StudioBox } from './StudioBox';
 import { addressOf, backTo, ideas, isFresh, tellPage } from './page';
 import { PageView } from './PageView';
+import { CodeOf } from './StudioCode';
 import { atHour, onDate, useBottom, Whole } from './parts';
 
 const SIZES = [['computer', 'Computer', Monitor, '100%'], ['tablet', 'Tablet', Tablet, '768px'], ['phone', 'Phone', Smartphone, '390px']] as const;
@@ -16,7 +17,7 @@ const STEP: Record<PageBlock['kind'], string> = { top: 'The title', text: 'The t
 const icon = 'grid h-8 w-8 place-items-center rounded-md';
 
 export function StudioBuilder({ page }: { page: SitePage }) {
-  const s = useStore(), navigate = useNavigate(), [size, setSize] = useState<string>('computer'), [edit, setEdit] = useState(false), [chosen, setChosen] = useState<string>(), [past, setPast] = useState(false), talk = page.talk ?? [], box = useBottom(talk.length), fresh = isFresh(page);
+  const s = useStore(), navigate = useNavigate(), [size, setSize] = useState<string>('computer'), [edit, setEdit] = useState(false), [chosen, setChosen] = useState<string>(), [past, setPast] = useState(false), [code, setCode] = useState(false), talk = page.talk ?? [], box = useBottom(talk.length), fresh = isFresh(page);
   const say = (w: string) => { tellPage(page.id, w); }, width = SIZES.find(([id]) => id === size)![3];
   return (
     <Whole label={`${page.name} in AI Studio`} tour="studio.builder" className="flex-col bg-[#0c0e12] text-[#cecfd2]">
@@ -24,6 +25,7 @@ export function StudioBuilder({ page }: { page: SitePage }) {
         <button type="button" onClick={() => navigate('/ai-studio?tab=mine')} aria-label="Back to all projects" data-tour="studio.back" className={cx(icon, 'hover:bg-white/10')}><ArrowLeft size={17} /></button>
         <label className="min-w-0 flex-1"><span className="sr-only">Name of the page</span><input value={page.name} onChange={(e) => s.changePage(page.id, { name: e.target.value })} className="h-8 w-full max-w-[260px] truncate rounded-md bg-transparent px-2 text-sm font-semibold text-[#f7f7f7] outline-none hover:bg-white/5 focus:bg-[#181b22]" /></label>
         <div role="radiogroup" aria-label="Look at it on" data-tour="studio.size" className="flex rounded-lg bg-[#181b22] p-0.5">{SIZES.map(([id, label, Icon]) => <button key={id} type="button" role="radio" aria-checked={size === id} aria-label={label} title={label} onClick={() => setSize(id)} className={cx(icon, size === id ? 'bg-[#2b2f3a] text-white' : 'text-[#94979c] hover:text-white')}><Icon size={16} /></button>)}</div>
+        <div role="radiogroup" aria-label="Preview or code" className="flex rounded-lg bg-[#181b22] p-0.5">{([[false, 'Preview', Eye], [true, 'Code', CodeXml]] as const).map(([v, label, Icon]) => <button key={label} type="button" role="radio" aria-checked={code === v} data-tour={`studio.${label.toLowerCase()}`} onClick={() => setCode(v)} className={cx('inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-13 font-medium', code === v ? 'bg-[#2b2f3a] text-white' : 'text-[#94979c] hover:text-white')}><Icon size={15} />{label}</button>)}</div>
         <div className="flex flex-1 items-center justify-end gap-1.5">
           <button type="button" aria-pressed={edit} data-tour="studio.edit" onClick={() => { setEdit(!edit); setChosen(undefined); }} className={cx('inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-13 font-medium', edit ? 'bg-[#42307d] text-white' : 'hover:bg-white/10')}><MousePointerClick size={15} />Visual edits</button>
           <button type="button" aria-pressed={past} aria-label="Version history" title="Version history" data-tour="studio.history" onClick={() => setPast(!past)} className={cx(icon, past ? 'bg-[#2b2f3a] text-white' : 'hover:bg-white/10')}><History size={16} /></button>
@@ -39,10 +41,10 @@ export function StudioBuilder({ page }: { page: SitePage }) {
           <div className="space-y-2.5 p-3"><div className="flex flex-wrap gap-1.5" data-tour="studio.ideas">{ideas(page, s).map((x) => <button key={x} type="button" onClick={() => say(x)} className="min-h-7 rounded-full border border-[#373a41] px-2.5 text-13 text-[#cecfd2] hover:border-[#7f56d9] hover:text-white">{x}</button>)}</div><StudioBox label="Ask for a change" hint="Ask for a change..." onSend={say} rows={2} /></div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col bg-[#22262f]">
-          {edit && <EditBar page={page} />}
+          {code ? <CodeOf page={page} /> : <>{edit && <EditBar page={page} />}
           <div className={cx('min-h-0 flex-1 overflow-y-auto', size !== 'computer' && 'p-5')}><div className={cx('mx-auto min-h-full overflow-hidden bg-surface', size === 'phone' ? 'rounded-[26px] border-[6px] border-[#0c0e12]' : size === 'tablet' ? 'rounded-xl' : '')} style={{ width, maxWidth: '100%' }}>
             <PageView key={`${page.blocks.length ? page.id : ''}${edit}`} page={page} edit={edit ? { chosen, choose: setChosen, change: (id, p) => s.changeBlock(page.id, id, p), move: (id, by) => s.moveBlock(page.id, id, page.blocks.findIndex((b) => b.id === id) + by), remove: (id) => { s.removeBlock(page.id, id); setChosen(undefined); } } : undefined} />
-          </div></div>
+          </div></div></>}
         </div>
         {past && <Past page={page} onClose={() => setPast(false)} />}
       </div>

@@ -11,6 +11,7 @@ import { useStore } from '@/store/useStore';
 import { useFocus } from '@/utils/useFocus';
 import type { Channel, ChatAgent, ID } from '@/types';
 import { cx } from '@/utils';
+import { useAnswers } from './answers';
 import { waiting } from './ask';
 import { nameOf } from './askRead';
 import { Acts, Boundaries, FlowList, Starters } from './more/Chat';
@@ -105,7 +106,7 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
 function Settings({ agent, onTest }: { agent: ChatAgent; onTest: () => void }) {
   const s = useStore(), open = useOpen(), set = (p: Partial<ChatAgent>) => s.updateChatAgent(agent.id, p), [rule, setRule] = useState(''), [ask, setAsk] = useState(false), [more, setMore] = useState(false);
   const flip = (c: Channel) => set({ channels: agent.channels.includes(c) ? agent.channels.filter((x) => x !== c) : [...agent.channels, c] });
-  const drafts = s.messages.filter((m) => m.draft && m.auto === agent.name), drafted = new Set(drafts.map((m) => m.conversationId)), wait = waiting(s).filter((x) => agent.channels.includes(x.last.channel) && !drafted.has(x.talk.id)), answerAll = () => { wait.forEach((x) => s.agentTurn(x.talk.contactId, x.last)); setAsk(false); };
+  const drafts = s.messages.filter((m) => m.draft && m.auto === agent.name), drafted = new Set(drafts.map((m) => m.conversationId)), wait = waiting(s).filter((x) => agent.channels.includes(x.last.channel) && !drafted.has(x.talk.id)), writes = useAnswers(agent.id), answerAll = () => { setAsk(false); writes.go(); };
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-surface-sunken md:w-1/2">
       <div className="flex h-[60px] shrink-0 items-center justify-between gap-3 px-5"><span className="inline-flex items-center gap-1.5 text-13 text-ink-gray"><Check size={14} className="text-good" />Saved as you go</span><Button variant="secondary" className="rounded-lg border-brand text-brand-link" onClick={onTest} data-tour="ai.testAgent"><FlaskConical size={15} />Test agent</Button></div>
@@ -118,9 +119,10 @@ function Settings({ agent, onTest }: { agent: ChatAgent; onTest: () => void }) {
         <div className="border-t border-line" />
         <Row label="Mode">
           <Switch label="Mode" value={agent.mode} onChange={(mode) => set({ mode })} options={MODES} tour="ai.mode" /><p className="mt-2 text-13 text-ink-gray">{MODES.find((m) => m.id === agent.mode)?.line}</p>
-          {agent.mode !== 'off' && (drafts.length > 0 || wait.length > 0) && <div className="mt-2.5 space-y-2 rounded-lg border border-line bg-surface p-3 text-13 text-ink-muted">
+          {agent.mode !== 'off' && (drafts.length > 0 || wait.length > 0 || writes.done.length > 0) && <div className="mt-2.5 space-y-2 rounded-lg border border-line bg-surface p-3 text-13 text-ink-muted">
             {drafts.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Inbox size={15} className="text-brand" /><span className="min-w-0 flex-1">{drafts.length} {drafts.length === 1 ? 'answer waits' : 'answers wait'} in the inbox for your press on send: {drafts.slice(0, 3).map((m) => nameOf(s, s.conversations.find((c) => c.id === m.conversationId)?.contactId)).join(', ')}</span><button type="button" data-tour="ai.drafts" onClick={() => open({ path: '/conversations', focus: ['conversation', drafts[drafts.length - 1].conversationId] })} className="font-semibold text-brand-link hover:underline">Open the inbox</button></div>}
-            {wait.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><MessageSquareText size={15} className="text-ink-gray" /><span className="min-w-0 flex-1">{wait.length} {wait.length === 1 ? 'customer still waits' : 'customers still wait'} for an answer here.</span><button type="button" data-tour="ai.answerWaiting" onClick={() => (agent.mode === 'auto' && wait.length > 1 ? setAsk(true) : answerAll())} className="font-semibold text-brand-link hover:underline">{agent.mode === 'auto' ? 'Let it answer them' : 'Let it write the answers'}</button></div>}
+            {(writes.now || writes.done.length > 0) && <ol data-tour="ai.written" className="space-y-1.5">{writes.done.map((d) => <li key={d.id} className="animate-in rounded-md bg-surface-sunken px-3 py-2"><button type="button" onClick={() => open({ path: '/conversations', focus: ['conversation', d.id] })} className="block w-full text-left"><b className="font-semibold text-ink">{d.name}</b><span className="line-clamp-2 text-ink-muted">{d.text}</span></button></li>)}{writes.now && <li role="status" className="animate-pulse px-3 py-1 text-ink-gray">Writing to {writes.now}...</li>}</ol>}
+            {wait.length > 0 && !writes.now && <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><MessageSquareText size={15} className="text-ink-gray" /><span className="min-w-0 flex-1">{wait.length} {wait.length === 1 ? 'customer still waits' : 'customers still wait'} for an answer here.</span><button type="button" data-tour="ai.answerWaiting" onClick={() => (agent.mode === 'auto' && wait.length > 1 ? setAsk(true) : answerAll())} className="font-semibold text-brand-link hover:underline">{agent.mode === 'auto' ? 'Let it answer them' : 'Let it write the answers'}</button></div>}
           </div>}
           {agent.mode === 'suggest' && !drafts.length && !wait.length && <button type="button" onClick={() => open({ path: '/conversations' })} className="mt-1 text-13 font-medium text-brand-link hover:underline">Its answers wait in the inbox</button>}
         </Row>

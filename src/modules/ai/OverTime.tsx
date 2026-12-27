@@ -5,7 +5,7 @@ import { addDays, dayKey, startOfDay } from '@/data/hours';
 import { useStore } from '@/store/useStore';
 import type { AgentSession } from '@/types';
 import { cx } from '@/utils';
-import { brief, Charges, hoursOf, niceStep } from './more/Logs';
+import { billOf, brief, Charges, hoursOf, niceStep } from './more/Logs';
 
 const COLORS = ['#2970ff', '#7a5af8', '#06aed4', '#f79009', '#12b76a'];
 const RANGE = [{ id: '1', label: '1d' }, { id: '7', label: '7d' }, { id: '30', label: '30d' }, { id: '90', label: '90d' }, { id: 'month', label: 'Month' }, { id: 'custom', label: 'Custom' }];
@@ -67,8 +67,10 @@ export function OverTime() {
     return out;
   }, [days, names, from, until, by, what, sessions]);
 
+  /** Split by bill: which of the two bills a bar is on. By month and by hour the days of both are in one bar, so there it goes by the day it ends. */
+  const billName = (t: number) => `Bill of ${date(+billOf(t))}`, bills = [...new Set(days.filter((x) => x.t >= from && x.t <= until).map((x) => billName(x.t)))];
   const sum = (g: Group) => names.reduce((s, k) => s + (g.of[k] ?? 0), 0);
-  const lines = split === 'product' ? names : ['All'], pick = (g: Group, k: string) => (k === 'All' ? sum(g) : g.of[k] ?? 0);
+  const lines = split === 'product' ? names : split === 'bill' && by !== 'hour' ? bills : ['All'], pick = (g: Group, k: string) => (k === 'All' ? sum(g) : split === 'bill' ? (billName(Math.max(g.t, from)) === k ? sum(g) : 0) : g.of[k] ?? 0);
   const most = form === 'bar' ? Math.max(...groups.map(sum)) : Math.max(...groups.flatMap((g) => lines.map((k) => pick(g, k))));
   const top = Math.max(most, what === 'cost' ? 0.2 : 4);
   const step = what === 'tokens' ? niceStep(top) : [0.05, 0.1, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 250, 500].find((x) => x * 4 >= top && (what === 'cost' || (x >= 1 && x !== 2.5))) ?? Math.ceil(top / 4);
@@ -84,7 +86,7 @@ export function OverTime() {
           <h2 className="mr-auto text-[15px] font-semibold text-ink">Usage over time</h2>
           <Switches label="What to count" options={[{ id: 'cost', label: 'Cost' }, { id: 'tokens', label: 'Tokens' }, { id: 'events', label: 'Events' }]} value={what} onPick={(v) => setWhat(v as Count)} />
           <Switches label="How to draw it" options={[{ id: 'bar', label: 'Bar', sign: <BarChart2 size={14} /> }, { id: 'line', label: 'Line', sign: <LineChart size={14} /> }]} value={form} onPick={setForm} />
-          <Switches label="Split" options={[{ id: 'none', label: 'None' }, { id: 'product', label: 'Product' }, { id: 'model', label: 'Model' }]} value={split} onPick={setSplit} />
+          <Switches label="Split" options={[{ id: 'none', label: 'None' }, { id: 'product', label: 'Product' }, { id: 'model', label: 'Model' }, { id: 'bill', label: 'Billing' }]} value={split} onPick={setSplit} />
           <Switches label="One bar is" options={[{ id: 'hour', label: 'Hourly' }, { id: 'day', label: 'Daily' }, { id: 'week', label: 'Weekly' }, { id: 'month', label: 'Monthly' }]} value={by} onPick={(v) => { setBy(v); setAt(null); }} />
         </div>
         <p aria-live="polite" className="mt-4 min-h-5 text-13 text-ink-muted">
@@ -109,6 +111,7 @@ export function OverTime() {
             <div className="absolute inset-x-0 bottom-0 flex h-6 items-end text-xs text-ink-gray">{groups.map((g, i) => <span key={g.t} className="relative min-w-0 flex-1">{i % every === 0 && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap">{g.label}</span>}</span>)}</div>
           </div>
         </div>
+        {split === 'bill' && <ul data-tour="usage.bills" className="mt-4 divide-y divide-line rounded-lg border border-line text-sm">{bills.map((b, i) => { const l = days.filter((x) => x.t >= from && x.t <= until && billName(x.t) === b), n = l.reduce((t, x) => t + names.reduce((y, k) => y + (x.of[k]?.cost ?? 0), 0), 0); return <li key={b} className="flex items-center gap-3 px-4 py-2.5 text-ink"><span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} /><span className="flex-1">{b}</span><span className="text-ink-gray">{+billOf(l[0]?.t ?? 0) > Date.now() ? 'Not sent yet' : 'Paid'}</span><b className="w-20 text-right font-medium tabular-nums">{two(n)}</b></li>; })}</ul>}
         {split === 'product' && <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-13 text-ink-muted">{names.map((k, i) => <span key={k} className="inline-flex items-center gap-2"><span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: COLORS[i % COLORS.length] }} />{k}</span>)}</div>}
       </section>
       <Charges days={days.filter((x) => x.t >= from && x.t <= until)} />

@@ -23,6 +23,11 @@ export function callRows(s: S, calls: Call[]): CallRow[] {
   });
 }
 
+/** Each place the callers came from: how many calls, how many of those people became a won deal, and how long they talk. Everybody counts once, however often he called. */
+export function sourcesOf(s: S, rows: CallRow[]) {
+  return [...new Set(rows.map((x) => x.source))].filter(Boolean).map((source) => { const l = rows.filter((x) => x.source === source), who = new Set(l.map((x) => x.call.contactId)), won = s.opportunities.filter((o) => o.status === 'won' && who.has(o.contactId)), took = l.filter((x) => x.long > 0); return { id: source, source, calls: l.length, won: won.length, money: won.reduce((n, o) => n + o.monetaryValue, 0), long: took.length ? Math.round(took.reduce((n, x) => n + x.long, 0) / took.length) : 0 }; }).sort((a, b) => b.calls - a.calls || b.won - a.won);
+}
+
 /** Whose name stands on top, and why. What each thing is worth is a setting of his own. */
 export const WORTH = [['won', 'A won deal', 10], ['came', 'An appointment that came', 5], ['calls', 'A call', 2], ['tasks', 'A task done', 2], ['messages', 'A message', 1]] as const;
 export type Worth = (typeof WORTH)[number][0];
