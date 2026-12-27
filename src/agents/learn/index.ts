@@ -9,7 +9,7 @@ import { create } from 'zustand';
 import { useAlone } from '@/frame/alone';
 import { useVisit } from '../visit';
 import { useVisitor, visitor, type Learned } from '../index';
-import { ends, keeps, nothing, scene, starts, stopped, wantsNothing } from './record';
+import { ends, keeps, nothing, scene, starts, stopped, wantsNothing, watch } from './record';
 import { leaves, start as backs } from './back';
 import { again, has, learnedLine, learnedOf, put } from './table';
 import type { Visit } from './types';
@@ -43,7 +43,7 @@ export const Learn = {
 };
 /** Runs as long as the page is there. */
 export function start(): () => void {
-  again(); gives(); void ask({ do: 'learned' }).then(() => send()); let was = there();
+  again(); watch.keeps = (on) => useKeeps.setState({ keeps: on }); gives(); void ask({ do: 'learned' }).then(() => send()); let was = there();
   const offs = [
     starts(there, over), backs(there), useAlone.subscribe(() => { const is = there(); if (was && !is) { ends('away'); leaves(); useKeeps.setState({ keeps: true }); } was = is; }),
     useVisitor.subscribe((s, o) => { if (trade() !== of || (!s.learned && o.learned && has())) gives(); if (o.step === 'demo' && s.held && !o.held) stopped(); }), useVisit.subscribe((s, o) => { if (s.scene !== o.scene) scene(s.scene); }), useVisitor.subscribe(() => { if (keeps() !== useKeeps.getState().keeps) useKeeps.setState({ keeps: keeps() }); }),
