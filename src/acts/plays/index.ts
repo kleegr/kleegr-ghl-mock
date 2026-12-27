@@ -4,14 +4,12 @@
  * and one short line says what it was. Nothing is drawn over it, nothing flies. One customer goes through all of it, from his first message to his stars, and at the end the whole business stands on one page.
  * The first touch or word: ends(). The line goes, what he pressed is pressed, the page goes back to its whole size and is his. How the glass moves: glide.ts. The frame and the line: pane.ts. Who comes: guest.ts.
  */
-import type { Part } from '@/assistant/plan';
 import type { Act, Ctx, Stop } from '@/director/types';
 import { useWa } from '@/modules/whatsapp/app/state';
 import { useCall } from '@/people/call';
 import { useStore } from '@/store/useStore';
 import { near as mark, useNear } from '@/canvas/near';
 import { usePost } from '@/modules/marketing/Social';
-import { upOf } from '../build/up';
 import { all, bare, counts, empty, glow, grow, one, rise, there, veil } from '../build/raise';
 import { answers, billed, boardOf, carded, comes, lands, letGo, moved, moves, pays, quietly, hangsUp, picksUp, rings, saysYes, sends, talkOf, thanks, types } from '../tour/her';
 import { glide, type Close } from './glide';
@@ -45,11 +43,11 @@ const phone: Moment = { id: 'phone', line: 'It picks up when you can\u2019t', pa
   async goes(c) { const k = guest(c); rings(k); await c.wait(500); await close(c, [box()], { most: 2.6 }); await c.wait(700); picksUp(k); await c.wait(2100); useCall.setState((s) => (s.call ? { call: { ...s.call, lines: [...s.call.lines, { who: 'us', text: 'Twelve apartments, no problem. I\u2019m sending somebody to look at it this week.' }] } } : {})); await c.wait(2600); hangsUp(); } };
 const wa = () => one(`${MAIN} [data-tour="whatsapp.chat"]`);
 const answer: Moment = { id: 'answer', line: 'WhatsApp answers by itself', page: '/whatsapp', whole: 700, before(c) { comes(guest(c), 'whatsapp'); }, opens(c) { useWa.setState({ info: false }); useWa.getState().go(talkOf(guest(c).id) ?? null); }, up: wa,
-  async goes(c) { const k = guest(c); await close(c, [wa()], { high: 0.42, low: true }); types(k, true); await c.wait(900); types(k, false); answers(k); await c.wait(90); near(says(k.way.smart)); await c.wait(2800); types(k, true); await c.wait(1200); saysYes(k); await c.wait(90); near(says(k.way.yes)); } };
+  async goes(c) { const k = guest(c); await close(c, [wa()], { high: 0.5 }); types(k, true); await c.wait(900); types(k, false); answers(k); await c.wait(90); near(says(k.way.smart)); await c.wait(2800); types(k, true); await c.wait(1200); saysYes(k); await c.wait(90); near(says(k.way.yes)); } };
 
 // ── the work ──
 const week: Moment = { id: 'week', line: 'The week fills itself up', page: '/calendars', whole: 300, before(c) { lands(guest(c)); veil('days'); }, up: () => one(`${MAIN} [data-tour="calendars.weekView"]`),
-  async goes(c) { const its = guest(c).visit, l = all(`${MAIN} [data-tour="calendars.appointmentChip"]`), rest = l.filter((e) => e.dataset.id !== its); rest.forEach((e, i) => { there(e); if (i < 30) rise(e, i * 85, 14); }); await c.wait(Math.min(30, rest.length) * 85 + 500); const e = id(its); if (!e) return; near(e); await close(c, [e], { most: 1.9 }); there(e); grow(e, 0, { from: 0.8 }); glow(e, 120); } };
+  async goes(c) { const its = guest(c).visit, l = all(`${MAIN} [data-tour="calendars.appointmentChip"]`), rest = l.filter((e) => e.dataset.id !== its); rest.forEach((e, i) => { there(e); if (i < 30) rise(e, i * 85, 14); }); await c.wait(Math.min(30, rest.length) * 85 + 500); const e = id(its); if (!e) return; near(e); await close(c, [e], { most: 2.4 }); there(e); grow(e, 0, { from: 0.8 }); glow(e, 120); } };
 const board: Moment = { id: 'board', line: 'Every job on one board', page: '/opportunities', before(c) { const b = boardOf(guest(c)); if (b) S().setBoard({ pipeline: b.id, words: '', table: false }); }, up: () => all(`${MAIN} [data-tour="opportunities.stageColumn"]`).length > 1,
   async goes(c) { const k = guest(c), cols = () => all(`${MAIN} [data-tour="opportunities.stageColumn"]`), card = carded(k); await stands(c, () => id(card)); await close(c, cols().slice(0, 2), { high: 0.5 }); const e = id(card); if (e) glow(e); await c.wait(1500);
     for (const n of moves(k)) { moved(k, n); await c.wait(90); const f = id(card), l = cols(), at = l.findIndex((x) => f && x.contains(f)); if (f) { near(f); rise(f, 0, 18); glow(f); if (at > 1) glide.to([l[at - 1], l[at]], { high: 0.5 }); } await c.wait(2100); } } };
@@ -59,11 +57,13 @@ const team: Moment = { id: 'team', line: 'Everybody knows where to go', page: '/
 
 // ── by itself ──
 const RULE = 'estimate.accepted', rule = () => { const l = S().workflows.filter((w) => w.status === 'published'); return l.find((w) => w.triggers?.some((t) => t.kind === RULE)) ?? [...l].sort((a, b) => (b.steps?.length ?? 0) - (a.steps?.length ?? 0))[0]; };
-const alone: Moment = { id: 'alone', line: 'The rest runs by itself', whole: 0, stays: 1200, page: (c) => { const w = rule(); if (!w) return '/automations'; const up = upOf({ kind: 'automation', from: w.id, words: [], name: w.name } as unknown as Part); c.keep.up = up; return up?.opens(c) ?? `/automations/workflow/${w.id}`; }, up: () => all(`${MAIN} [data-tour="automations.actionNode"]`).length > 0,
-  async goes(c) { const up = c.keep.up as ReturnType<typeof upOf>; if (!up) return; glide.to([one(`${MAIN} [data-tour="automations.canvas"]`)], { most: 1.25, high: 0.8 }); await up.ends(c); } };
+const boxes = () => [...all(`${MAIN} [data-tour="automations.triggerNode"]`), ...all(`${MAIN} [data-tour="automations.actionNode"]`)].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+const alone: Moment = { id: 'alone', line: 'The rest runs by itself', whole: 900, stays: 1500, page: () => { const w = rule(); return w ? `/automations/workflow/${w.id}` : '/automations'; }, up: () => boxes().length > 2,
+  /* the glass walks down with it, from one step to the next */
+  async goes(c) { const l = boxes().slice(0, 6); for (let i = 0; i < l.length; i++) { if (i) glide.to(l.slice(Math.max(0, i - 1), i + 1), { most: 3, ms: 700 }); else glide.to(l.slice(0, 2), { most: 3 }); await c.wait(i ? 350 : 1300); glow(l[i], 0, '109 61 245', 1300); await c.wait(750); } } };
 // ── the money ──
 const paid: Moment = { id: 'paid', line: 'Sent today. Paid today.', page: '/payments', before(c) { const k = guest(c); sends(k); S().setFocus('invoice', billed(k)); }, up: () => one(`${MAIN} [data-tour="payments.invoiceDetail"]`),
-  async goes(c) { const k = guest(c), bill = one(`${MAIN} [data-tour="payments.paperSheet"]`) ?? one(`${MAIN} [data-tour="payments.invoiceDetail"]`); await close(c, [bill], { most: 1.7, high: 0.8 }); await c.wait(1300); pays(k); await c.wait(120); } };
+  async goes(c) { const k = guest(c), bill = one(`${MAIN} [data-tour="payments.paperSheet"]`) ?? one(`${MAIN} [data-tour="payments.invoiceDetail"]`); await close(c, [bill], { most: 2, high: 0.55 }); await c.wait(1500); glide.to([bill], { most: 2, high: 0.55, low: true, ms: 900 }); await c.wait(700); pays(k); await c.wait(120); } };
 const stars: Moment = { id: 'stars', line: 'Good reviews come in', page: '/reputation?tab=reviews', up: () => one(`${MAIN} [data-tour="reputation.reviews"]`) ?? one(`${MAIN} article[data-id]`),
   async goes(c) { const k = guest(c), r = thanks(k); await stands(c, () => id(r)); await close(c, [id(r)], { most: 2, wide: 0.66 }); const e = id(r); if (e) glow(e, 0, '245 166 35'); await c.wait(1800); S().answerReview(r, 'Thank you, Brian! See you at the next building.'); } };
 
