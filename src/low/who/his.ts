@@ -4,7 +4,7 @@
  */
 import { cast, type Clips, type Take } from './cast';
 
-/** The commit on the branch `him`. The website brings the same files along itself, in /him/. */ export const HIM = '@HIM@';
+/** The commit on the branch `him`. The website brings the same files along itself, in /him/. */ export const HIM = '2f84e5a15a7a72f1bd64a1dccc4045fdca6e1745';
 const AT = (import.meta as { env?: Record<string, string> }).env?.VITE_HIM || `https://raw.githubusercontent.com/kleegr/kleegr-ghl-mock/${HIM}/him/`;
 export interface Listed { src: string; matte: 'right'; man: Take['man']; ends?: Take['man']; long: number; high: number; kind: 'stands' | 'looks' | 'waves' | 'comes' | 'goes' | 'near' | 'move'; when?: string; whole?: boolean; flash?: number; standin?: boolean; mouth?: { face: string; pics: string; k: number } }
 
