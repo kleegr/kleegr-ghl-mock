@@ -28,7 +28,7 @@ export function Marketing({ type }: { type: 'email' | 'sms' }) {
   const [tab, setTab] = useTab(TABS, type === 'sms' ? 'texts' : 'emails'), [focus, setFocus] = useState<ID | null>(null), posts = useStore((s) => s.posts), campaigns = useStore((s) => s.campaigns);
   usePagePath('Marketing', TABS, tab, setTab);
   useFocus('campaign', (id) => { const p = posts.find((x) => x.id === id), c = campaigns.find((x) => x.id === id); setTab(p ? 'social' : c?.type === 'sms' ? 'texts' : 'emails'); setFocus(id ?? null); });
-  const post = usePost((s) => s.at), room = useRoom((s) => s.id), inRoom = tab === 'emails' && room && campaigns.some((c) => c.id === room && c.status !== 'sent');
+  const room = useRoom((s) => s.id), inRoom = tab === 'emails' && room && campaigns.some((c) => c.id === room && c.status !== 'sent'), post = usePost((s) => s.at); /* every hook before the first return, else the page breaks when a room opens */
   if (inRoom) return <MailRoom key={room} id={room} back={closeRoom} sent={(id) => { closeRoom(); setFocus(id); }} />; if (tab === 'emails' && room?.startsWith('mk')) return <TemplateRoom key={room} id={room} />;
   if (tab === 'social' && post) return <PostRoom key={post.id ?? 'new'} post={(post.id && posts.find((x) => x.id === post.id)) || post} onClose={() => usePost.setState({ at: null })} />;
   return (
