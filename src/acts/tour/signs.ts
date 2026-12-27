@@ -10,6 +10,6 @@ export interface Flight { n: number; what: Flies; to: Target; /** Out of Kleegr,
 export const useSigns = create<{ name: string; flights: Flight[] }>()(() => ({ name: '', flights: [] }));
 let n = 0;
 /** So long until it lands (ms, at the pace of the show). */
-export const FLIGHT = 620;
+export const FLIGHT = 540;
 export const flies = (what: Flies, to: Target, down = false) => useSigns.setState((s) => ({ flights: [...s.flights.slice(-9), { n: ++n, what, to, down }] }));
 export const clears = () => useSigns.setState({ flights: [] });
