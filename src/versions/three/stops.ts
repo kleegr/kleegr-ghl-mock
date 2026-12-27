@@ -27,6 +27,8 @@ const KINDS: Kind[] = [
   { id: 'sums', at: /^\/reporting\b/, path: '/reporting', word: () => 'Reports', count: () => '', says: 'How much came in this week?', pic: 'paper' },
   { id: 'programs', at: /^\/(?:integrations|settings\/integrations)\b/, path: '/settings/integrations', word: () => 'Programs', count: () => '', says: 'Does it work with my other programs?', pic: 'gear' },
 ];
+/** What the line draws for something only he has. */
+export const picOf = (many: string): string => (/house|home|apartment|unit|building|propert|room|hall|project|site|store|location/i.test(many) ? 'house' : /car|truck|vehicle|deliver|van|route/i.test(many) ? 'truck' : /people|staff|worker|crew|sub|driver|agent|team|vendor|supplier|member|student|patient|guest|partner/i.test(many) ? 'people' : 'paper');
 /** Stand there from the first second. */
 const FIRST = ['inbox', 'day', 'board', 'bills', 'stars'];
 const OF: Partial<Record<Part['kind'], string>> = { pipeline: 'board', automation: 'rules', calendar: 'day', form: 'site', agent: 'voice', bill: 'bills' };
@@ -36,7 +38,7 @@ const bare = (p: string) => p.split(/[?#]/)[0].replace(/\/$/, '') || '/';
 /** Which place an address belongs to. '' = the first page, or one that has no place. */
 export const placeOf = (path: string): string => { const p = bare(path), l = /^\/lists\/([\w-]+)/.exec(p); return l ? `list:${l[1]}` : KINDS.find((k) => k.at.test(p))?.id ?? ''; };
 export function placed(id: string, s: S = useStore.getState()): Place | undefined {
-  if (id.startsWith('list:')) { const l = s.lists.find((x) => x.id === id.slice(5)); return l && { id, word: clip(l.many), n: n(l.rows.length), path: `/lists/${l.id}`, says: `Show me my ${l.many.toLowerCase()}`, pic: 'house' }; }
+  if (id.startsWith('list:')) { const l = s.lists.find((x) => x.id === id.slice(5)); return l && { id, word: clip(l.many), n: n(l.rows.length), path: `/lists/${l.id}`, says: `Show me my ${l.many.toLowerCase()}`, pic: picOf(l.many) }; }
   const k = KINDS.find((x) => x.id === id); return k && { id, word: k.word(s), n: k.count(s), path: k.path, says: k.says, pic: k.pic };
 }
 export const placeOfPart = (p: Pick<Part, 'kind' | 'from'>): string => (p.kind === 'object' && p.from ? `list:${p.from}` : OF[p.kind] ?? '');
@@ -48,6 +50,6 @@ export function usePlaces(path: string, most: number): { places: Place[]; at: nu
   const who = useStore((s) => `${s.visitor} ${s.plan.kit ?? ''}`), seen = useRef<string[]>([]), was = useRef(who), s = useStore(), parts = usePlanView((x) => x.parts), shown = usePlanView((x) => x.shown), here = placeOf(path);
   if (was.current !== who) { was.current = who; seen.current = []; }
   const see = (id: string) => { if (id && placed(id, s)) seen.current = [...seen.current.filter((x) => x !== id), id]; }; parts.slice(0, shown).forEach((p) => { const id = placeOfPart(p); if (!seen.current.includes(id)) see(id); }); if (here && seen.current.at(-1) !== here) see(here);
-  const ids = choose(seen.current, most), key = ids.join(), places = useMemo(() => ids.map((id) => placed(id, s)).filter((x): x is Place => !!x), [key, s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ids = choose(seen.current, most), key = ids.join(), places = useMemo(() => ids.map((id) => placed(id, s)).filter((x): x is Place => !!x).map((x, _, l) => (x.id === 'board' && l.some((y) => y !== x && y.word === x.word) ? { ...x, word: 'Board' } : x)), [key, s]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { seen.current = []; }, []); return { places, at: places.findIndex((x) => x.id === here) };
 }

@@ -3,7 +3,7 @@
  * itself above, the same parts stand small under the light: done, now, next. Nothing else is drawn, the building is on the real pages (up.ts).
  */
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Bot, CalendarDays, Check, ClipboardList, Columns3, HardHat, ReceiptText, Workflow, type LucideIcon } from 'lucide-react';
+import { Bot, CalendarDays, Check, ClipboardList, Columns3, HardHat, ReceiptText, Workflow, type LucideIcon, Eye, BarChart3 } from 'lucide-react';
 import { create } from 'zustand';
 import { calledOf } from '@/assistant/along';
 import type { Part } from '@/assistant/plan';
@@ -12,8 +12,8 @@ import { real } from '@/frame/eyes';
 
 /** `shown`: so many of them were named. `said`: his own words. */
 export const usePlanView = create<{ parts: Part[]; shown: number; said: string[]; name: string }>()(() => ({ parts: [], shown: 0, said: [], name: '' }));
-const ICON: Record<Part['kind'], LucideIcon> = { pipeline: Columns3, object: HardHat, automation: Workflow, calendar: CalendarDays, form: ClipboardList, agent: Bot, bill: ReceiptText };
-const WHAT: Record<Part['kind'], string> = { pipeline: 'where each one stands', object: 'a page only you have', automation: 'runs by itself', calendar: 'who goes where, and when', form: 'on the phone, no paper', agent: 'when nobody picks up', bill: 'nobody has to chase' };
+const ICON: Record<Part['kind'], LucideIcon> = { pipeline: Columns3, object: HardHat, automation: Workflow, calendar: CalendarDays, form: ClipboardList, agent: Bot, bill: ReceiptText, sees: Eye, report: BarChart3 };
+const WHAT: Record<Part['kind'], string> = { pipeline: 'where each one stands', object: 'a page only you have', automation: 'runs by itself', calendar: 'who goes where, and when', form: 'on the phone, no paper', agent: 'when nobody picks up', bill: 'nobody has to chase', sees: 'everybody his own work', report: 'one page for the boss' };
 const unit = () => parseFloat(document.documentElement.style.getPropertyValue('--fr-k')) || 1, number = (n: string) => parseFloat(document.documentElement.style.getPropertyValue(n)) || 0;
 /** Where there's room under or over the light, in units. */
 function heightOf(): number {

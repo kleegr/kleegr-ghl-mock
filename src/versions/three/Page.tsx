@@ -14,6 +14,7 @@ import { useTurns, type Page as P } from '../page';
 import { Stage } from '../Stage';
 import type { Desk, Glass } from '@/frame/parts';
 import { guide } from './guide';
+import { Heard, wordsOf } from './Heard';
 import { line } from './line';
 import { usePlaces, type Place } from './stops';
 import './three.css';
@@ -50,7 +51,7 @@ export function Page({ p }: { p: P }) {
   useEffect(() => { guide.is(p.is); }, [p.is]);
   // the ring stands where the page is that's open: it rolls there
   const cx = along ? w.from + (at < 0 ? 0 : (at + 1)) * w.step : w.ring.x; useLayoutEffect(() => { guide.place({ x: (x + cx) * k, y: w.ring.y * k, r: w.ring.r * k }); document.documentElement.style.setProperty('--v3-words', `${w.words.y}px`); });
-  const go = (s: Place) => { ears.his(); page(s.path); p.press({ text: s.word, says: s.says }); }, name = p.knows.name || 'Home', team = p.knows.team && !/^(?:just me|1|one)$/i.test(p.knows.team) ? `${p.knows.team} people` : '';
+  const go = (s: Place) => { ears.his(); page(s.path); p.press({ text: s.word, says: s.says }); }, name = p.knows.name || 'Home', team = p.knows.team ? wordsOf('team', p.knows.team) : '';
   return <>
     {createPortal(<div ref={box} className="v3-line" aria-hidden />, document.documentElement)}
     <Stage className="v3">
@@ -58,6 +59,7 @@ export function Page({ p }: { p: P }) {
         {along && !p.signs && <div className="v3-stops">{[<Stop key="home" s={{ word: name, n: team }} x={w.from} w={w} on={at < 0} go={() => { ears.his(); page('/'); }} />, ...places.map((s, i) => <Stop key={s.id} s={s} x={w.from + (i + 1) * w.step} w={w} on={i === at} go={() => go(s)} />)]}</div>}
         <button type="button" className="v3-ring" data-tour="who.him" aria-label="Talk to me" onClick={p.begin} style={{ left: cx - w.ring.r, top: w.ring.y - w.ring.r, width: w.ring.r * 2, height: w.ring.r * 2 }} />
         {p.line && !p.nobody && <p key={p.line} className="v3-say" role="status" data-big={big || undefined} style={{ top: w.words.y, height: w.words.h, fontSize: w.words.font * (p.line.length > (big ? 34 : 70) ? (big ? 0.68 : 0.82) : 1) }}><span>{p.line}</span></p>}
+        {!p.nobody && !p.signs && !p.line && <Heard knows={p.knows} all={big} top={w.words.y} high={w.words.h} font={big ? w.words.font * 0.56 : w.words.font * 1.05} left={along ? w.from : 540} />}
         <Bar p={p} w={w} />
         {!p.mute && !p.ask && w.sign.font > 1 && !p.nobody && <p className="v3-sign" data-up={p.up || undefined} style={{ top: w.sign.y, fontSize: w.sign.font }}>{p.up ? 'I\u2019m listening' : p.soon ? 'One second' : 'Talk to me'}</p>}
       </div>

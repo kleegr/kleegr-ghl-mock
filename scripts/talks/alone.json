@@ -1,0 +1,1 @@
+{ "name": "A man alone", "trade": "home-services", "hello": ["I'm a plumber, just me", "Just you! So who picks up when you're under a sink? Watch!"], "says": {}, "back": {}, "cuts": [ { "at": "tour.inbox", "asks": true, "he": "They call", "voice": "They call! Okay!" } ] }

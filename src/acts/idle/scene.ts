@@ -22,8 +22,8 @@ interface Note { key: string; e: HTMLElement; w: number; h: number; is: Is; t: n
 const LIST = 248, ROW = { x: 16, y: 162, w: 232, h: 90 };
 /** How close the inbox stands. */
 const CLOSE = 3.5;
-/** The light's own glide (light/ball.ts): it's told so far ahead that it is exactly where the spring wants it. */
-const LEADS = 5;
+/** The light's own springs (light/light.ts: x and y 46, .76, r 80, .62): it's told so far ahead that it is exactly where the scene wants it. Seconds, and per second squared. */
+const LEADS = { x: [0.224, 1 / 46], y: [0.218, 1 / 46], r: [0.139, 1 / 80] };
 const px = (n: number) => `${n.toFixed(1)}px`, land = 'cubic-bezier(.2,1.5,.4,1)';
 
 class Scene {
@@ -120,8 +120,8 @@ class Scene {
   private runs(ms: number): void {
     const dt = Math.min(0.05, this.last ? (ms - this.last) / 1000 : 0.016); this.last = ms; this.t += dt; const a = this.at, v = this.v, o = this.to, w = this.w, d = 2 * this.damp * w, n = dt > 0.02 ? 2 : 1, q = dt / n;
     for (let j = 0; j < n; j++) for (const c of ['x', 'y', 'r'] as const) { v[c] += (w * w * (o[c] - a[c]) - d * v[c]) * q; a[c] += v[c] * q; }
-    this.quake *= Math.exp(-dt * 7); const sh = this.quake + this.tremble, sx = sh * Math.sin(this.t * 61), sy = sh * Math.sin(this.t * 47 + 1), k = this.k; light.place({ x: (this.x0 + a.x + v.x / LEADS + sx) * k, y: (a.y + v.y / LEADS + sy) * k, r: Math.max(30, a.r + v.r / LEADS) * k });
-    for (const x of this.notes) this.note(x, dt); if (useNear.getState().e && document.documentElement.classList.contains('l6-in-it')) near.rest(); /* what changed on a page nobody sees is nothing to point at */
+    this.quake *= Math.exp(-dt * 7); const sh = this.quake + this.tremble, sx = sh * Math.sin(this.t * 61), sy = sh * Math.sin(this.t * 47 + 1), k = this.k; const at = (c: 'x' | 'y' | 'r') => a[c] + v[c] * LEADS[c][0] + (w * w * (o[c] - a[c]) - d * v[c]) * LEADS[c][1]; light.place({ x: (this.x0 + at('x') + sx) * k, y: (at('y') + sy) * k, r: Math.max(30, at('r')) * k });
+    for (const x of this.notes) this.note(x, dt); if (useNear.getState().e && document.documentElement.classList.contains('kl-in')) near.rest(); /* what changed on a page nobody sees is nothing to point at */
   }
   private note(n: Note, dt: number): void {
     if (n.is === 'away' || n.is === 'inside') { if (n.o) n.o = 0; if (n.e.style.opacity !== '0') n.e.style.opacity = '0'; return; } n.t += dt; const L = this.at;
