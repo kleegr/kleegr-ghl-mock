@@ -15,8 +15,10 @@ import { weekday } from '@/data/hours';
 import { cartSum, checkoutWords, couponState, giftLeft, giftState, offWords, orderFrom, ordersOf, thingsIn, usesOf } from '@/store/commerce';
 import { cameIn, dueOf, type NewInvoice, type SendBy } from '@/store/money';
 import { thingsOf } from './components/OrdersPage';
+import { canGo, linkOfMany, makeBundle, sumBundle } from './lib/bundles';
 import { linkOf } from './lib/links';
 import { more } from './more.commands';
+import { shop } from './shop.commands';
 import { STARTS } from './lib/papers';
 import { offOf } from './lib/paper';
 import { day, daysTo, EVERY, FROM, HOW, isLate, isOpen, lateWords, VIA } from './lib/words';
@@ -71,7 +73,7 @@ export function items(c: Ctx, a: Args): NewInvoice['items'] {
 const dayless = (v: string) => { const n = num(v.match(/(\d+|\w+)\s*day/i)?.[1]); return n ?? (/week/i.test(v) ? (num(v) ?? 1) * 7 : /month/i.test(v) ? (num(v) ?? 1) * 30 : /today|now|right away/i.test(v) ? 0 : undefined); };
 /** "in 30 days", "a week", "Tuesday": when it has to be paid. */
 function due(v: unknown): number | undefined { const w = str(v); if (!w) return undefined; const n = dayless(w); if (n !== undefined) return n; const day = readDay(w); if (!day) throw new Problem(`Which day is that, ${w}?`); return Math.max(0, (day.setHours(17) - Date.now()) / 864e5); }
-const every = (v: unknown): Invoice['recurring'] => (/week/i.test(str(v)) ? 'weekly' : /year/i.test(str(v)) ? 'yearly' : /month|^y/i.test(str(v)) ? 'monthly' : undefined);
+const every = (v: unknown): Invoice['recurring'] => (/\bda(?:y|ily)\b/i.test(str(v)) ? 'daily' : /week/i.test(str(v)) ? 'weekly' : /year/i.test(str(v)) ? 'yearly' : /month|^y/i.test(str(v)) ? 'monthly' : undefined);
 const FREE = /present|gift|free|credit|nobody|nothing|on (us|me|the house)|sorry/i;
 const how = (v: unknown): Payment['how'] => (/check|cheque/i.test(str(v)) ? 'check' : /cash/i.test(str(v)) ? 'cash' : /bank|zelle|wire|transfer/i.test(str(v)) ? 'bank' : 'card');
 
@@ -111,8 +113,8 @@ function payerOf(s: ReturnType<Ctx['store']>, w: string): { list: string; row: s
 }
 
 export const commands: Command[] = [
-  ...cost,
-  { name: 'invoice.make', does: 'makes an invoice', needs: { who: 'name', 'what?': 'what for, his words, or a name from the price list', 'amount?': "when it's one thing", 'lines?': 'several things: "spring 280, remote 60"', 'due?': 'when to pay: "in 30 days", "Tuesday"', 'every?': 'week, month or year when it repeats by itself', 'send?': 'yes, when it should go out right away' }, screen: '/payments',
+  ...cost, ...shop,
+  { name: 'invoice.make', does: 'makes an invoice', needs: { who: 'name', 'what?': 'what for, his words, or a name from the price list', 'amount?': "when it's one thing", 'lines?': 'several things: "spring 280, remote 60"', 'due?': 'when to pay: "in 30 days", "Tuesday"', 'every?': 'day, week, month or year when it repeats by itself', 'send?': 'yes, when it should go out right away' }, screen: '/payments',
     async run(a, c) { const l = items(c, a), days = due(a.due), p = c.make(str(a.who)), v = c.store().addInvoice({ contactId: p.id, items: l, name: a.what && l.length > 1 ? Up(str(a.what)) : undefined, dueInDays: days, recurring: every(a.every) }); if (/^(y|true|sure|1)/i.test(str(a.send)) && !p.dnd) c.store().sendInvoice(v.id); await piecewise(c, () => focus(c, 'invoice', v.id, at(v.id))); return { did: `${line(c, v.id)}${c.store().invoices.find((x) => x.id === v.id)?.status !== 'draft' ? ', went out with a button to pay' : ''}`, point: 'payments.sheet' }; } },
   { name: 'invoice.change', does: 'changes the amount, the day, or puts something more on it', needs: { who: 'name', 'amount?': 'new amount, also "10% more"', 'what?': 'new words, or what comes on top', 'more?': 'yes, when it comes on top', 'off?': 'what to take off: 200, or 10%', 'due?': 'another day to pay' }, screen: '/payments',
     async run(a, c) {
@@ -219,9 +221,11 @@ export const commands: Command[] = [
       s.updateProduct(p.id, { ...(price !== undefined ? { price } : {}), ...(a.name ? { name: Up(str(a.name)) } : {}), ...(minutes ? { minutes } : {}), updatedAt: new Date().toISOString() }); return show(p.id);
     } },
 
-  { name: 'link.make', does: 'a link where anybody can pay for one thing from the price list. With a name it goes out to that customer', needs: { what: 'which service or product', 'price?': 'when it isn\'t on the list yet', 'who?': 'who gets the link, a name', 'how?': 'text, email or whatsapp' }, screen: '/payments',
+  { name: 'link.make', does: 'a link where anybody can pay for one thing from the price list, or for several on one page. With a name it goes out to that customer', needs: { what: 'which service or product; several with ; between: "2 lamps; a chair"', 'price?': 'when it isn\'t on the list yet', 'who?': 'who gets the link, a name', 'how?': 'text, email or whatsapp' }, screen: '/payments',
     async run(a, c) {
       const s = c.store(), w = str(a.what).toLowerCase(), price = num(a.price), to = a.who ? c.find(str(a.who)) : undefined; if (!w) throw new Problem('A link for what?'); if (to) mayGet(c, to.id);
+      const own = s.products.some((x) => x.name.toLowerCase() === w), several = own || price !== undefined || !/[;,]| and /.test(w) ? [] : items(c, { ...a, who: '', what: '', lines: str(a.what).includes(';') ? str(a.what) : str(a.what).replace(/,? and /gi, '; ').replace(/, /g, '; ') }).filter((x) => x.productId);
+      if (several.length > 1) { const every = several.map((x) => s.products.find((p) => p.id === x.productId)!).find((p) => !canGo(p)); if (every) throw new Problem(`${every.name} ${every.price ? 'is paid again and again, so it has a link of its own' : 'has no price yet'}. Should the others go on one page?`); const b = makeBundle({ name: several.map((x) => x.name).slice(0, 2).join(' and ') + (several.length > 2 ? ` and ${several.length - 2} more` : ''), items: several.map((x) => ({ productId: x.productId!, qty: x.qty ?? 1 })) }), sum = sumBundle(b, s.products), link = linkOfMany(s.account, b); if (to) s.write(to.id, `Hi ${to.firstName || to.lastName}, here's the link for ${b.name}, ${dollars(sum)}. You can pay right there: ${link}`, { channel: by(a.how), ref: { kind: 'product', id: b.id } }); await c.go('/payments?tab=links'); return { did: `one link for ${several.map((x) => ((x.qty ?? 1) > 1 ? `${x.qty} x ${x.name}` : x.name)).join(', ')}, together ${dollars(sum)}: ${link}. The customer can change how many${to ? `. It went to ${fullName(to)}` : ''}`, point: at(b.id) }; }
       const hit = s.products.find((x) => x.name.toLowerCase() === w) ?? s.products.find((x) => x.name.toLowerCase().includes(w) || w.includes(x.name.toLowerCase())); if (!hit && price === undefined) throw new Problem(`${str(a.what)} isn't on the price list. What does it cost?`); if (hit && !hit.price && !price) throw new Problem(`${hit.name} has no price yet. What does it cost?`);
       const id = hit?.id ?? s.addProduct({ name: Up(str(a.what)), price: price!, minutes: 60 }).id; s.updateProduct(id, { link: true, ...(price !== undefined && price !== hit?.price ? { price, updatedAt: new Date().toISOString() } : {}) }); const p = c.store().products.find((x) => x.id === id)!, link = linkOf(s.account, p);
       if (to) s.write(to.id, `Hi ${to.firstName || to.lastName}, here's the link for ${p.name}, ${dollars(p.price)}. You can pay right there: ${link}`, { channel: by(a.how), ref: { kind: 'product', id } });

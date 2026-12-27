@@ -48,3 +48,14 @@ export function readBills(text: string): { rows: BillRow[]; bad: string[] } {
   });
   return { rows, bad };
 }
+
+export interface PayRow { who: string; name: string; amount: number; at: Date; how: 'card' | 'check' | 'cash' | 'bank' }
+/** Payments: "customer, amount, day, how, what for", in any order after the name. */
+export function readPays(text: string): { rows: PayRow[]; bad: string[] } {
+  const rows: PayRow[] = [], bad: string[] = []; text.replace(/(\d),(\d{3})(?=\D|$)/g, '$1$2').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line, i) => {
+    const cells = split(line).filter(Boolean), n = cells.findIndex((c, k) => k > 0 && /^\$?\s*\d[\d,]*(\.\d+)?$/.test(c)); if (n < 1 || !(Number(cells[n].replace(/[^\d.]/g, '')) > 0)) { if (i || !/customer|name|amount|date/i.test(line)) bad.push(line); return; }
+    const rest = cells.filter((_, k) => k && k !== n), day = rest.find((c) => /[-/]|\b[a-z]{3,9} \d/i.test(c) && /\d/.test(c) && !Number.isNaN(+new Date(c))), word = rest.find((c) => /^(credit |debit )?(card|check|cheque|cash|bank|bank transfer|zelle|wire|ach)$/i.test(c)), at = day ? new Date(/^\d{4}-\d\d-\d\d$/.test(day) ? `${day}T12:00:00` : day) : new Date(); if (day && !/\d:\d/.test(day)) at.setHours(12, 0, 0, 0);
+    rows.push({ who: cells[0], amount: Number(cells[n].replace(/[^\d.]/g, '')), at: +at > Date.now() ? new Date() : at, how: /che/i.test(word ?? '') ? 'check' : /cash/i.test(word ?? '') ? 'cash' : /bank|zelle|wire|ach/i.test(word ?? '') ? 'bank' : 'card', name: rest.filter((c) => c !== day && c !== word).join(', ') || 'Payment' });
+  });
+  return { rows, bad };
+}

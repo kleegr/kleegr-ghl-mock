@@ -13,12 +13,14 @@ import { DeleteInvoice } from './InvoiceRecord';
 import { thingsOf } from './OrdersPage';
 import { AREA, Box, Dots, FIELD, Label, Pill } from './parts';
 import { downloadSlip } from '../lib/paperPdf';
+import { printsIn } from '../lib/printed';
 import { RefundWindow } from './RefundWindow';
 import { CustomerBox, Happened, RecordTop, Two } from './Record';
 
 /** One order: what was bought, what it came to, and whether it went out. */
 export function OrderRecord({ id, onBack, onInvoice, onSend }: { id: ID; onBack: () => void; onInvoice: () => void; /** Asks for the money again. */ onSend: () => void }) {
   const v = useStore((s) => s.invoices.find((x) => x.id === id)), products = useStore((s) => s.products), contact = useStore((s) => s.contacts.find((c) => c.id === v?.contactId)), account = useStore((s) => s.account), origin = useStore((s) => s.commerce.origin), pickup = useStore((s) => pickupWords(s.commerce, s.account, s.invoices.find((x) => x.id === id)?.order?.place)), [ready, setReady] = useState(false), [gone, setGone] = useState(false), [back, setBack] = useState(false);
+  const maker = useStore((s) => (v && printsIn(s, v).length ? printsIn(s, v)[0].by : ''));
   if (!v) return null; const things = thingsOf(v), rest = v.lineItems.filter((l) => !things.includes(l)), from = orderFrom(v) ?? 'shop', done = v.order?.done, way = v.order?.way, pays = paymentsOf(v), start = [origin.name || account.name, origin.street || account.street, [origin.town || account.town, origin.zip || account.zip].filter(Boolean).join(' ')].filter(Boolean);
   const Line = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => <div className={strong ? 'flex justify-between border-t border-line pt-3 text-base font-semibold text-ink' : 'flex justify-between text-sm text-ink-muted'}><dt>{a}</dt><dd className={strong ? undefined : 'text-ink'}>{b}</dd></div>;
   return (
@@ -40,7 +42,7 @@ export function OrderRecord({ id, onBack, onInvoice, onSend }: { id: ID; onBack:
         </div>}
         side={<>
           <Box title="Order">
-            <dl className="space-y-2.5"><Line a="Source" b={FROM[from]} /><Line a="Order date" b={day(v.issuedAt)} />{way && <Line a="Delivery" b={way === 'ship' ? 'Shipping' : 'Pickup'} />}{v.order?.track && <Line a={v.order.carrier ? `Tracking, ${v.order.carrier}` : 'Tracking number'} b={v.order.track} />}</dl>
+            <dl className="space-y-2.5"><Line a="Source" b={FROM[from]} /><Line a="Order date" b={day(v.issuedAt)} />{way && <Line a="Delivery" b={way === 'ship' ? 'Shipping' : 'Pickup'} />}{maker && <Line a="Printed and sent by" b={maker} />}{v.order?.track && <Line a={v.order.carrier ? `Tracking, ${v.order.carrier}` : 'Tracking number'} b={v.order.track} />}</dl>
             {way === 'ship' && <div className="mt-4 space-y-3 border-t border-line pt-4 text-sm"><div><p className="text-xs font-medium text-ink-gray">Ships from</p><p className="text-ink">{start.join(', ')}</p></div><div><p className="text-xs font-medium text-ink-gray">Ships to</p><p className="text-ink">{contact?.street ? [contact.street, [contact.town, contact.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') : 'No address yet'}</p></div></div>}
             {way === 'pickup' && <p className="mt-4 border-t border-line pt-4 text-sm text-ink-muted">{pickup}</p>}
           </Box>

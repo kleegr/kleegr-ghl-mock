@@ -33,7 +33,7 @@ export const planAgain = (p?: PayPlan): PayPlan | undefined => p && { ...p, part
 export function taxBase(l: Pick<InvoiceLineItem, 'qty' | 'unitPrice' | 'noTax'>[]): number { let all = 0, on = 0, off = 0; for (const x of l) { const n = x.qty * x.unitPrice; if (n < 0) off += n; else { all += n; if (!x.noTax) on += n; } } return cents(on + (all ? (off * on) / all : 0)); }
 
 /* ── what repeats ── */
-const UNIT = { weekly: 'week', monthly: 'month', yearly: 'year' } as const, NTH = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+const UNIT = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' } as const, NTH = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth'];
 /** "Every month", "Every second week", "Every 8 weeks" */
 export const everyWords = (v: Pick<Invoice, 'recurring' | 'repeat'>): string => { if (!v.recurring) return ''; const n = v.repeat?.every ?? 1, u = UNIT[v.recurring]; return n < 2 ? `Every ${u}` : NTH[n] ? `Every ${NTH[n]} ${u}` : `Every ${n} ${u}s`; };
 /** "ends after 12", "until March 1", nothing when it goes on. */

@@ -50,14 +50,14 @@ const TABS = [
 const TAB: Record<BillKind, string> = { invoice: 'invoices', estimate: 'estimates', paper: 'documents' };
 /** What stands in the page now: a record, a form, or neither (then it's the list of the part). */
 type Shown = { record: BillKind; id: ID } | { order: ID } | { form: FormStart } | { paper: { id?: ID; start?: string } } | null;
-const recordKind = (id?: ID | null): BillKind | undefined => { const k = phoneKind(id ?? undefined); return k === 'link' || k === 'cart' || k === 'open' ? undefined : k; };
+const recordKind = (id?: ID | null): BillKind | undefined => { const k = phoneKind(id ?? undefined); return k === 'link' || k === 'cart' || k === 'open' || k === 'many' ? undefined : k; };
 
 function fromAddress(search: string, papers: boolean) {
   const q = new URLSearchParams(search), phone = q.get('phone'), id = q.get('open') ?? phone, kind = recordKind(id), fresh = q.get('new'), tab = q.get('tab');
   const shown: Shown = kind && id ? { record: kind, id } : fresh === 'invoice' || fresh === 'estimate' ? { form: { kind: fresh } } : fresh === 'parts' ? { form: { kind: 'invoice', parts: true } } : fresh === 'paper' ? { paper: {} } : null;
   const product = fresh === 'product' ? 'new' as const : useStore.getState().products.find((p) => p.id === q.get('open'))?.id;
   const what = phoneKind(phone ?? undefined), item = fresh === 'coupon' || fresh === 'gift' ? 'new' as const : undefined, part = q.get('part');
-  return { pages: isPaperPart(part) ? part : (what === 'open' ? 'public' : 'list') as PaperPart, shelf: isShelf(part) ? part : 'list' as ShelfPart, shown, product, item, part: isPart(part) ? part! : 'receipts', phone: what ? { kind: what, id: phone! } : null, tab: kind ? TAB[kind] : fresh === 'coupon' ? 'coupons' : fresh === 'gift' ? 'gift-cards' : what === 'link' ? 'links' : what === 'cart' ? 'abandoned' : what === 'open' ? 'documents' : product ? 'products' : tab && TABS.some((t) => t.id === tab) ? tab : papers ? 'documents' : 'invoices' };
+  return { pages: isPaperPart(part) ? part : (what === 'open' ? 'public' : 'list') as PaperPart, shelf: isShelf(part) ? part : 'list' as ShelfPart, shown, product, item, part: isPart(part) ? part! : 'receipts', phone: what ? { kind: what, id: phone! } : null, tab: kind ? TAB[kind] : fresh === 'coupon' ? 'coupons' : fresh === 'gift' ? 'gift-cards' : what === 'link' || what === 'many' ? 'links' : what === 'cart' ? 'abandoned' : what === 'open' ? 'documents' : product ? 'products' : tab && TABS.some((t) => t.id === tab) ? tab : papers ? 'documents' : 'invoices' };
 }
 
 export function Payments() {
@@ -93,7 +93,7 @@ export function Payments() {
     if (kind === 'invoice' && (!id || id === 'owing')) { setTab('invoices'); if (id) { if (!(keptNow('invoices') as { only?: unknown } | undefined)?.only) keep('invoices', OWING); setOwing((n) => n + 1); } return; }
     if (kind === 'product') { setTab('products'); setShelf('list'); if (id?.startsWith('list:')) setInList((was) => ({ id: id.slice(5), n: (was?.n ?? 0) + 1 })); else if (id) setProduct(id); return; }      // "list:<id>" = its line in the list
     const what = recordKind(id); if (id && what) { if (kind === 'phone') asCustomer(what, id); else open(what, id); return; }
-    const page = kind === 'phone' ? phoneKind(id) : undefined; if (page === 'link' || page === 'cart' || page === 'open') { setTab(page === 'link' ? 'links' : page === 'open' ? 'documents' : 'abandoned'); if (page === 'open') setPages('public'); setPhone({ kind: page, id: id! }); return; }
+    const page = kind === 'phone' ? phoneKind(id) : undefined; if (page === 'link' || page === 'cart' || page === 'open' || page === 'many') { setTab(page === 'link' || page === 'many' ? 'links' : page === 'open' ? 'documents' : 'abandoned'); if (page === 'open') setPages('public'); setPhone({ kind: page, id: id! }); return; }
     setTab(kind === 'estimate' ? 'estimates' : kind === 'document' ? 'documents' : 'invoices');
   });
 
@@ -123,7 +123,7 @@ export function Payments() {
         : tab === 'integrations' ? <IntegrationsPage />
         : tab === 'recurring' ? <RecurringPage onOpen={(id) => open('invoice', id)} onNew={() => setShown({ form: { kind: 'invoice', every: 'monthly' } })} onEdit={(id) => setShown({ form: { kind: 'invoice', id } })} onSettings={() => { setTab('settings'); setPart('subscriptions'); }} />
         : tab === 'subscriptions' ? <SubscriptionsPage onOpen={(id) => open('invoice', id)} />
-        : tab === 'links' ? <LinksPage narrow={narrow} onPhone={(id) => setPhone({ kind: 'link', id })} onProduct={(id) => { setTab('products'); setProduct(id); }} />
+        : tab === 'links' ? <LinksPage narrow={narrow} onPhone={(id) => setPhone({ kind: phoneKind(id) === 'many' ? 'many' : 'link', id })} onProduct={(id) => { setTab('products'); setProduct(id); }} />
         : tab === 'transactions' ? <TransactionsPage onOpen={(id) => open('invoice', id)} />
         : tab === 'products' && shelf !== 'list' ? ((tabs) => (shelf === 'collections' ? <Collections tabs={tabs} /> : shelf === 'stock' ? <Stock tabs={tabs} /> : <Reviews tabs={tabs} />))(<ShelfTabs at={shelf} set={setShelf} />)
         : tab === 'products' ? <ProductsPage tabs={<ShelfTabs at={shelf} set={setShelf} />} key={`list${inList?.n ?? 0}`} show={inList?.id} open={product} onOpen={setProduct} onLink={(id) => { setTab('links'); setPhone({ kind: 'link', id }); }} />

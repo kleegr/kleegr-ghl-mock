@@ -1,6 +1,7 @@
 /** Client Portal > Branded Mobile App: his customers get an app with his name on it. The phone beside it is the app itself, with a customer's real records in it. */
 import { useState, type ReactNode } from 'react';
 import { CalendarDays, Check, CreditCard, FileSignature, Home, Phone, Wrench } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { create } from 'zustand';
 import { Button } from '@/components/ui/primitives';
 import { usePagePath } from '@/components/shell/useShell';
@@ -9,6 +10,8 @@ import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { cx, fullName } from '@/utils';
 import { perVisitor } from '@/utils/perVisitor';
+import { Head, LogoArt, LogoLine } from '../media/Logo';
+import { usePref } from '../settings/usePref';
 import { AREA, Box, day, dayTime, Field, INPUT, onColor, Pill, say, usd } from '../office/kit';
 
 /** What he changed. Empty: it goes by the account. */
@@ -17,7 +20,7 @@ const SWATCHES = ['#155eef', '#0e7090', '#146c43', '#b54708', '#c01048', '#5925d
 const TABS = [{ id: 'overview', label: 'Overview' }, { id: 'branding', label: 'Branding' }, { id: 'setup', label: 'App setup' }];
 
 export function MobileApp() {
-  const [tab, setTab_] = useState('overview'), app = useApp(), setTab = (t: string) => setTab_(t === 'overview' || useApp.getState().begun ? t : 'overview'); usePagePath('Branded Mobile App', TABS, tab, setTab);
+  const nav = useNavigate(), [tab, setTab_] = useState('overview'), app = useApp(), setTab = (t: string) => setTab_(t === 'overview' || useApp.getState().begun ? t : 'overview'); usePagePath('Branded Mobile App', TABS, tab, setTab);
   const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), portal = useStore((s) => s.portal), write = useStore((s) => s.write);
   const name = app.name || account.name, color = app.color || account.color, people = portal.map((p) => contacts.find((c) => c.id === p.contactId)).filter((c) => c !== undefined);
   const tell = () => { people.forEach((c) => write(c.id, `Hi ${c.firstName}, ${account.name} has an app now. Your bills, papers and appointments are in it: ${account.website}/app`, { channel: 'sms' })); say(`${people.length} customers got the link`); };
@@ -31,7 +34,7 @@ export function MobileApp() {
   ];
   return (
     <div data-tour="mobile-app.page" className="min-h-full bg-surface px-6 pb-10 pt-9">
-      <h1 className="text-2xl font-semibold leading-8 text-ink">Branded Mobile App Builder</h1><p className="text-[15px] leading-6 text-ink-muted">Customize your mobile app's icon, and onboarding experience for a fully branded user journey.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><h1 className="text-2xl font-semibold leading-8 text-ink">Branded Mobile App Builder</h1><p className="text-[15px] leading-6 text-ink-muted">Customize your mobile app's icon, and onboarding experience for a fully branded user journey.</p></div><Button variant="secondary" data-tour="mobile-app.call" onClick={() => nav('/free-demo')}><CalendarDays size={16} />Book a call with our team</Button></div>
       <div role="tablist" aria-label="Branded Mobile App" className="mt-7 flex gap-8 border-b border-line">{TABS.map((t) => { const off = t.id !== 'overview' && !app.begun; return <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} disabled={off} title={off ? 'Press Get started first' : undefined} onClick={() => setTab(t.id)} className={cx('-mb-px h-10 border-b-2 text-sm font-semibold', tab === t.id ? 'border-brand text-brand-link' : off ? 'border-transparent text-ink-subtle' : 'border-transparent text-ink-muted hover:text-ink')}>{t.label}</button>; })}</div>
       {tab === 'overview' && (
         <div className="grid gap-10 pt-6 lg:grid-cols-[330px_minmax(0,1fr)]">
@@ -63,12 +66,12 @@ export function MobileApp() {
 
 /** The icon, the name and the colors, with the app itself beside them. */
 function Branding({ name, color, people, next }: { name: string; color: string; people: ID[]; next: () => void }) {
-  const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), app = useApp(), [who, setWho] = useState<ID>('');
+  const account = useStore((s) => s.account), contacts = useStore((s) => s.contacts), invoices = useStore((s) => s.invoices), app = useApp(), [icon] = usePref<string>('portal.icon', ''), [who, setWho] = useState<ID>('');
   const owes = (id: ID) => invoices.filter((v) => v.contactId === id && v.status !== 'draft' && v.status !== 'paid').length, id = people.includes(who) ? who : [...people].sort((a, b) => owes(b) - owes(a))[0], l = people.map((x) => contacts.find((c) => c.id === x)!);
   return (
     <div className="grid items-start gap-8 pt-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-5">
-        <Box title="App icon"><div className="flex flex-wrap items-center gap-6 p-5"><span className="grid h-[88px] w-[88px] place-items-center rounded-[22px] text-[28px] font-bold shadow-card" style={{ background: color, color: onColor(color) }}>{account.logoText}</span><div className="min-w-[240px] flex-1"><Field label="App name" hint="30 letters at most, it stands under the icon"><input className={INPUT} maxLength={30} value={name} onChange={(e) => useApp.setState({ name: e.target.value })} /></Field></div></div></Box>
+        <Box title="App icon"><div className="border-b border-line p-5"><LogoLine id="portal.icon" title="Icon" line="The same one as in the client portal" /></div><div className="flex flex-wrap items-center gap-6 p-5">{icon ? <LogoArt v={icon} size={88} className="!rounded-[22px]" /> : <span className="grid h-[88px] w-[88px] place-items-center rounded-[22px] text-[28px] font-bold shadow-card" style={{ background: color, color: onColor(color) }}>{account.logoText}</span>}<div className="min-w-[240px] flex-1"><Field label="App name" hint="30 letters at most, it stands under the icon"><input className={INPUT} maxLength={30} value={name} onChange={(e) => useApp.setState({ name: e.target.value })} /></Field></div></div></Box>
         <Box title="Colors"><div className="flex flex-wrap gap-3 p-5">{Array.from(new Set([account.color, ...SWATCHES])).map((c) => <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={c === color} onClick={() => useApp.setState({ color: c })} className={cx('h-10 w-10 rounded-full border-2 border-white', c === color && 'ring-2 ring-brand')} style={{ background: c }} />)}</div></Box>
         <Box title="First screen"><div className="p-5"><Field label="First line in the app"><input className={INPUT} value={app.hello} placeholder="Good to see you" onChange={(e) => useApp.setState({ hello: e.target.value })} /></Field></div></Box>
         <div className="flex justify-end"><Button size="lg" onClick={next}>Next</Button></div>
@@ -83,7 +86,7 @@ function Branding({ name, color, people, next }: { name: string; color: string; 
 
 /** The app on a phone. Pressing works: a paid bill is paid. */
 function AppPhone({ id, name, color, hello }: { id: ID; name: string; color: string; hello: string }) {
-  const s = useStore(), [tab, setTab] = useState<'home' | 'bills' | 'times' | 'papers'>('home'), on = onColor(color), c = s.contacts.find((x) => x.id === id);
+  const s = useStore(), [tab, setTab] = useState<'home' | 'bills' | 'times' | 'papers'>('home'), on = onColor(color), c = s.contacts.find((x) => x.id === id), [icon] = usePref<string>('portal.icon', '');
   if (!c) return null;
   const bills = s.invoices.filter((v) => v.contactId === id && v.status !== 'draft').sort((a, b) => Number(a.status === 'paid') - Number(b.status === 'paid')), open = bills.filter((v) => v.status !== 'paid'), papers = s.papers.filter((p) => p.contactId === id && p.status !== 'draft');
   const times = s.appointments.filter((x) => x.contactId === id && x.status !== 'cancelled' && +new Date(x.startTime) > Date.now()).sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime)), button = 'h-9 shrink-0 rounded-lg px-3.5 text-13 font-semibold';
@@ -94,7 +97,7 @@ function AppPhone({ id, name, color, hello }: { id: ID; name: string; color: str
   const NAV = [['home', Home, 'Home'], ['bills', CreditCard, 'Bills'], ['times', CalendarDays, 'Times'], ['papers', FileSignature, 'Papers']] as const;
   return (
     <div data-tour="mobile-app.phone" className="mx-auto flex h-[600px] w-[300px] flex-col overflow-hidden rounded-[42px] border-[9px] border-[#101828] bg-[#f2f4f7] shadow-pop">
-      <header className="shrink-0 px-5 pb-5 pt-6" style={{ background: color, color: on }}><p className="flex items-center gap-2.5 text-sm font-semibold"><span className="grid h-7 w-7 place-items-center rounded-lg bg-white/20 text-[11px] font-bold">{s.account.logoText}</span><span className="truncate">{name}</span></p><p className="mt-4 text-13 opacity-80">{hello}</p><p className="text-xl font-semibold leading-7">{c.firstName || c.lastName}</p></header>
+      <header className="shrink-0 px-5 pb-5 pt-6" style={{ background: color, color: on }}><p className="flex items-center gap-2.5 text-sm font-semibold"><Head v={icon} size={28} /><span className="truncate">{name}</span></p><p className="mt-4 text-13 opacity-80">{hello}</p><p className="text-xl font-semibold leading-7">{c.firstName || c.lastName}</p></header>
       <main className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
         {tab === 'home' && <>
           <button type="button" onClick={() => setTab('bills')} className="w-full rounded-xl bg-white p-3.5 text-left shadow-card"><span className="block text-xs text-ink-gray">To pay</span><b className="text-2xl font-semibold text-ink">{usd(open.reduce((n, v) => n + v.total, 0))}</b></button>

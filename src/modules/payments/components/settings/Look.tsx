@@ -6,6 +6,8 @@ import { cx } from '@/utils';
 import { connectedOf, processorOf, PROCESSORS } from '../../lib/billing';
 import { AREA, Box, FIELD, Label } from '../parts';
 import { LateFields } from '../BillForm';
+import { usePref } from '@/modules/settings/usePref';
+import { COUNTRIES } from '../BusinessWindow';
 import { Customize } from '../Customize';
 import { fieldsOn } from '@/store/moneyDeep';
 import { Sheet } from '../Sheet';
@@ -15,15 +17,15 @@ export const COLORS = ['#1f6f54', '#155eef', '#1b2a5c', '#6e54a4', '#b54708', '#
 
 /** How the papers look and how the billing goes. Each field counts the moment it's changed. */
 export function Look() {
-  const account = useStore((s) => s.account), set = useStore((s) => s.setAccount), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), billFields = useStore((s) => s.billFields), [making, setMaking] = useState<'invoice' | 'estimate' | null>(null);
+  const account = useStore((s) => s.account), set = useStore((s) => s.setAccount), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), billFields = useStore((s) => s.billFields), [country, setCountry] = usePref<string>('country', 'United States'), [making, setMaking] = useState<'invoice' | 'estimate' | null>(null);
   const v = invoices.find((x) => x.status === 'sent') ?? invoices[0], bill = account.billing ?? {}, put = (p: Account['billing']) => set({ billing: { ...bill, ...p } });
-  const text = (label: string, key: 'name' | 'phone' | 'email' | 'street' | 'town' | 'zip', className?: string) => <Label text={label} className={className}><input value={account[key]} onChange={(e) => set({ [key]: e.target.value })} className={FIELD} /></Label>;
+  const text = (label: string, key: 'name' | 'phone' | 'email' | 'street' | 'town' | 'state' | 'zip', className?: string) => <Label text={label} className={className}><input value={account[key]} onChange={(e) => set({ [key]: e.target.value })} className={FIELD} /></Label>;
   return (
       <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(400px,50%)]">
         <div className="space-y-5">
           <LogoBox />
           <Box title="On your papers">
-            <div className="grid gap-4 md:grid-cols-2">{text('Business name', 'name', 'md:col-span-2')}{text('Phone', 'phone')}{text('Email', 'email')}{text('Street', 'street', 'md:col-span-2')}{text('Town', 'town')}{text('ZIP', 'zip')}</div>
+            <div className="grid gap-4 md:grid-cols-2">{text('Business name', 'name', 'md:col-span-2')}{text('Phone', 'phone')}{text('Email', 'email')}{text('Street', 'street', 'md:col-span-2')}{text('City', 'town')}{text('State', 'state')}{text('ZIP', 'zip')}<Label text="Country"><select value={country} onChange={(e) => setCountry(e.target.value)} className={FIELD}>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</select></Label></div>
             <p className="mb-2 mt-4 text-sm font-medium text-ink">Your color</p>
             <div className="flex flex-wrap items-center gap-2.5" data-tour="payments.color">{COLORS.map((c) => <button key={c} type="button" aria-label={`Color ${c}`} aria-pressed={account.color.toLowerCase() === c} onClick={() => set({ color: c })} className={cx('h-9 w-9 rounded-full border-2 border-white', account.color.toLowerCase() === c ? 'ring-2 ring-brand' : 'ring-1 ring-line')} style={{ background: c }} />)}<label className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface px-2.5 text-sm font-medium text-ink-strong">Other<input type="color" value={account.color} onChange={(e) => set({ color: e.target.value })} className="h-6 w-7 cursor-pointer border-0 bg-transparent p-0" /></label></div>
           </Box>

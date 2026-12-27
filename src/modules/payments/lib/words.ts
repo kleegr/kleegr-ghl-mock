@@ -18,10 +18,10 @@ export const daysTo = (iso: string | number) => Math.round((startOfDay(+new Date
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
 export const HOW: Record<Payment['how'], string> = { card: 'Card', check: 'Check', cash: 'Cash', bank: 'Bank transfer', gift: 'Gift card' };
-export const EVERY: Record<NonNullable<Invoice['recurring']>, string> = { weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
+export const EVERY: Record<NonNullable<Invoice['recurring']>, string> = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
 
 /** "$40 a month" */
-export const PER: Record<NonNullable<Invoice['recurring']>, string> = { weekly: 'week', monthly: 'month', yearly: 'year' };
+export const PER: Record<NonNullable<Invoice['recurring']>, string> = { daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' };
 
 export const isOpen = (v: Invoice) => (v.status === 'sent' || v.status === 'overdue') && v.total > 0;
 /** The day it has to be paid decides, also when that day was changed. */

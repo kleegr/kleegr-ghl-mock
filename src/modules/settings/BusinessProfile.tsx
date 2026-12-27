@@ -7,6 +7,7 @@ import { usePagePath } from '@/components/shell/useShell';
 import { Button } from '@/components/ui/primitives';
 import { phoneWords } from '@/components/talk/channels';
 import { BOX, Card, Choose, Flip, Head, Line, Sheet, Tick } from './ui';
+import { LogoLine } from '@/modules/media/Logo';
 import { usePref } from './usePref';
 
 const STATES = 'Connecticut Florida Maryland Michigan New-Jersey New-York Ohio Pennsylvania Other'.split(' ').map((x) => x.replace('-', ' '));
@@ -14,21 +15,9 @@ const SHORT: Record<string, string> = { CT: 'Connecticut', FL: 'Florida', MD: 'M
 const ZONES: [string, string][] = [['America/New_York', 'GMT-05:00 America/New_York (EST)'], ['America/Chicago', 'GMT-06:00 America/Chicago (CST)'], ['America/Denver', 'GMT-07:00 America/Denver (MST)'], ['America/Los_Angeles', 'GMT-08:00 America/Los_Angeles (PST)'], ['Europe/London', 'GMT+00:00 Europe/London'], ['Asia/Jerusalem', 'GMT+02:00 Asia/Jerusalem']];
 const Q = ({ words }: { words: string }) => <Info size={14} className="ml-1.5 inline text-ink-gray" aria-label={words} />;
 
-function Logo({ id, name, line, size, wide }: { id: string; name: string; line: string; size: string; wide?: boolean }) {
-  const [pic, setPic] = usePref<string>(`logo.${id}`, ''), pick = useRef<HTMLInputElement>(null), say = useStore((s) => s.pushToast);
-  const take = (f?: File) => {
-    if (!f) return; if (!f.type.startsWith('image/') || f.size > 2.5e6) return say({ title: 'Take a picture up to 2.5 MB', variant: 'info' });
-    const r = new FileReader(); r.onload = () => { setPic(String(r.result)); say({ title: `${name} is in`, variant: 'success' }); }; r.readAsDataURL(f);
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-4 border-b border-line py-5 first:pt-0">
-      <span className={cxBox(wide)}>{pic ? <img src={pic} alt={name} className="max-h-full max-w-full object-contain" /> : <ImagePlus size={18} className="text-ink-gray" />}</span>
-      <span className="min-w-[180px] flex-1 text-sm"><b className="block font-medium text-ink">{name}</b><span className="block text-ink-muted">{line}</span><span className="mt-0.5 block text-xs text-ink-gray">{size}</span></span>
-      <span className="flex gap-2"><input ref={pick} type="file" accept="image/*" hidden aria-label={`File for ${name}`} onChange={(e) => { take(e.target.files?.[0]); e.target.value = ''; }} /><Button variant="secondary" size="lg" className="!border-brand !text-brand-link" onClick={() => pick.current?.click()}>Upload</Button><Button variant="secondary" size="lg" disabled={!pic} onClick={() => setPic('')}>Remove</Button></span>
-    </div>
-  );
+function Logo({ id, name, line, size }: { id: string; name: string; line: string; size: string; wide?: boolean }) {
+  return <div className="border-b border-line py-5 first:pt-0"><LogoLine id={`logo.${id}`} title={name} line={`${line} ${size}`} /></div>;
 }
-const cxBox = (wide?: boolean) => `grid shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-surface ${wide ? 'h-20 w-[120px]' : 'mx-5 h-20 w-20'}`;
 
 export function BusinessProfile() {
   usePagePath('Business Profile');

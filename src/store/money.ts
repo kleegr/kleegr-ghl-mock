@@ -102,7 +102,7 @@ export function repeating(l: Invoice[]): Invoice[] {
 /** When the next one goes out: in the morning, never at midnight, never on a Friday afternoon or a Saturday. */
 export function nextBill(v: Invoice): number {
   if (v.status === 'draft' && v.repeat?.from) return +new Date(v.repeat.from);
-  const d = new Date(v.issuedAt), n = Math.max(1, v.repeat?.every ?? 1); if (v.recurring === 'weekly') d.setDate(d.getDate() + 7 * n); else if (v.recurring === 'yearly') d.setFullYear(d.getFullYear() + n); else { const day = d.getDate(); d.setMonth(d.getMonth() + n); if (d.getDate() !== day) d.setDate(0); }
+  const d = new Date(v.issuedAt), n = Math.max(1, v.repeat?.every ?? 1); if (v.recurring === 'daily') d.setDate(d.getDate() + n); else if (v.recurring === 'weekly') d.setDate(d.getDate() + 7 * n); else if (v.recurring === 'yearly') d.setFullYear(d.getFullYear() + n); else { const day = d.getDate(); d.setMonth(d.getMonth() + n); if (d.getDate() !== day) d.setDate(0); }
   const t = weekday(+d); return minuteOf(t) < 480 ? at(startOfDay(t), 540) : t;
 }
 /** Repeating bills that fall due between two moments, for the clock (automations.ts, `clocked`). */

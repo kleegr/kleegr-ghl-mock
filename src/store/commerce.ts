@@ -1,6 +1,7 @@
 /** The shop's side of money: orders, carts left behind, coupons, gift cards, and what stands under Commerce Settings. Bills and payments themselves: money.ts, which takes this in. */
 import type { Account, Checkout, CommerceSettings, Coupon, GiftCard, ID, Invoice, InvoiceLineItem, OrderFrom, Payment, Product } from '@/types';
 import { hourWords } from '@/data/settings';
+import { printGoes } from '@/modules/payments/lib/printed';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { cameIn, dueOf, taxOf, type NewInvoice, type SendBy } from './money';
 import { deepSlice, hisWords, orderVars, type DeepSlice } from './moneyDeep';
@@ -171,7 +172,7 @@ export const commerceSlice = (set: Set, get: Get): CommerceSlice => {
       const c = get().commerce, sum = x.items.reduce((t, l) => t + (l.qty ?? 1) * l.unitPrice, 0), rate = x.way && !isPickup(x.way) ? c.shipping.rates.find((r) => r.id === x.way) : undefined, ship = rate && { name: `Shipping, ${rate.name}`, unitPrice: shipPrice(rate, shipBase(c, sum)) };
       const v = get().addInvoice({ contactId: x.contactId, name: x.name ?? orderName(x.items), items: [...x.items, ...(ship ? [ship] : [])], status: 'sent', dueInDays: 0, link: x.link, recurring: x.recurring, repeat: x.repeat, ...(x.state && c.taxZones?.length ? { tax: taxNow(c, x.state) ?? null } : {}), order: { from: x.from, way: isPickup(x.way) ? 'pickup' : rate ? 'ship' : undefined, place: placeOf(c, x.way)?.name } });
       if (x.code) get().takeCoupon(v.id, x.code); if (x.gift) get().payWithGift(x.gift, v.id); { const b = bill(v.id); get().payInvoice(v.id, 'card', undefined, undefined, { fee: b ? cardFeeOf(c, x.from === 'link' ? 'link' : 'store', dueOf(b)) : 0 }); } const now = bill(v.id) ?? v;
-      if (c.notify.thanks && may(x.contactId)) { const is = orderVars(get().contacts.find((y) => y.id === x.contactId), now, get()), own = hisWords(get(), 'thanks', is); get().write(x.contactId, own.words ?? `Hi ${is.first}, thank you! Your order is in: ${is.items}, ${is.amount}. We write you when it's ready.`, { auto: 'Order confirmation', ref: { kind: 'invoice', id: v.id } }); } return now;
+      if (c.notify.thanks && may(x.contactId)) { const is = orderVars(get().contacts.find((y) => y.id === x.contactId), now, get()), own = hisWords(get(), 'thanks', is); get().write(x.contactId, own.words ?? `Hi ${is.first}, thank you! Your order is in: ${is.items}, ${is.amount}. We write you when it's ready.`, { auto: 'Order confirmation', ref: { kind: 'invoice', id: v.id } }); } printGoes(get, v.id); return now;
     },
     finishOrder: (id, words, o) => {
       const v = bill(id); if (!v) return; const s = get(); set((x) => ({ invoices: replace(x.invoices, id, { order: { from: orderFrom(v) ?? 'shop', ...v.order, ...(o?.track ? { track: o.track, carrier: o.carrier } : {}), done: nowIso() } }) }));

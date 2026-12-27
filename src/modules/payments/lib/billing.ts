@@ -11,6 +11,9 @@ export const ABOUT: Record<string, { line: string; color: string; sign: string }
   Adyen: { line: 'Cards and local ways to pay, for bigger businesses.', color: '#0a8a42', sign: 'Ad' },
   'Mercado Pago': { line: 'Cards and cash payments for customers in Latin America.', color: '#0284c7', sign: 'M' },
 };
+/** What stands behind "Search For More": less usual, but they can be tied in. */
+export const MORE: { name: string; line: string; color: string; sign: string }[] = [{ name: 'Razorpay', line: 'Cards and bank payments for customers in India.', color: '#0c2451', sign: 'R' }, { name: 'Mollie', line: 'Cards and local ways to pay in Europe.', color: '#101828', sign: 'Mo' }, { name: 'GoCardless', line: 'Straight from the bank account, for bills that come every month.', color: '#14532d', sign: 'G' }, { name: 'Paystack', line: 'Cards and bank payments in Africa.', color: '#0891b2', sign: 'Ps' }, { name: 'Elavon', line: 'Cards over the merchant account at your bank.', color: '#1d4ed8', sign: 'E' }];
+MORE.forEach((x) => { ABOUT[x.name] = x; });
 export const connectedOf = (a: Account): string[] => a.billing?.connected ?? [a.billing?.processor ?? PROCESSORS[0]];
 /** The one new card payments go to. */
 export const processorOf = (a: Account) => { const l = connectedOf(a); return a.billing?.processor && l.includes(a.billing.processor) ? a.billing.processor : l[0] ?? ''; };

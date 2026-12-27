@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ReceiptText, FileText, Undo2, UserRound } from 'lucide-react';
+import { ReceiptText, FileText, Undo2, Upload, UserRound } from 'lucide-react';
 import { useGo } from '@/components/shell/useGo';
 import { paymentsOf } from '@/store/money';
 import { useStore } from '@/store/useStore';
+import { Button } from '@/components/ui/primitives';
+import { PaysWindow } from './Bring';
 import { RefundWindow } from './RefundWindow';
 import { payState, TransactionDrawer } from './TransactionDrawer';
 import type { ID, Payment } from '@/types';
@@ -14,7 +16,7 @@ import { Bar, CELL, Dates, Dots, Filters, Find, inside, Nothing, PageTop, Person
 
 /** Every payment that came in, read out of the invoices. */
 export function TransactionsPage({ onOpen }: { onOpen: (invoice: ID) => void }) {
-  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), [find, setFind] = useKept('transactions', ''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [how, setHow] = useState<Payment['how'][]>([]), [sort, setSort] = useState<Sort>({ key: 'at', down: true }), [open, setOpen] = useState<{ invoice: ID; id: ID }>(), [back, setBack] = useState<{ invoice: ID; id: ID }>();
+  const go = useGo(), invoices = useStore((s) => s.invoices), contacts = useStore((s) => s.contacts), account = useStore((s) => s.account), [find, setFind] = useKept('transactions', ''), [span, setSpan] = useState<Span>({ from: '', to: '' }), [how, setHow] = useState<Payment['how'][]>([]), [sort, setSort] = useState<Sort>({ key: 'at', down: true }), [open, setOpen] = useState<{ invoice: ID; id: ID }>(), [bring, setBring] = useState(false), [back, setBack] = useState<{ invoice: ID; id: ID }>();
   const all = useMemo(() => invoices.flatMap((v) => paymentsOf(v).map((p) => ({ ...p, invoice: v.id, number: v.number, name: v.name ?? '', link: !!v.link, who: nameOf(contacts, v.contactId), contact: v.contactId }))), [invoices, contacts]);
   const rows = useMemo(() => {
     const q = find.trim().toLowerCase(), by = (p: (typeof all)[number]) => (sort.key === 'amount' ? p.amount : sort.key === 'who' ? p.who.toLowerCase() : +new Date(p.at));
@@ -23,7 +25,7 @@ export function TransactionsPage({ onOpen }: { onOpen: (invoice: ID) => void }) 
   const pages = usePages(rows), th = { sort, onSort: setSort };
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <PageTop title="Transactions" line="Track customer payments at a single place" />
+      <PageTop title="Transactions" line="Track customer payments at a single place"><Button variant="secondary" size="lg" data-tour="payments.importPays" onClick={() => setBring(true)}><Upload size={16} />Import as CSV</Button></PageTop>
       <TableCard data-tour="payments.transactionList">
         <Bar><Dates value={span} onChange={(v) => { setSpan(v); pages.toFirst(); }} /><div className="ml-auto flex w-full flex-wrap items-center gap-3 sm:w-auto"><Find value={find} onChange={(v) => { setFind(v); pages.toFirst(); }} label="Search transactions" /><Filters count={how.length ? 1 : 0} onClear={() => setHow([])}><Ticks title="Paid by" options={(Object.keys(HOW) as Payment['how'][]).map((id) => ({ id, label: HOW[id] }))} value={how} onChange={(v) => { setHow(v); pages.toFirst(); }} /></Filters><SaveList name="transactions" rows={() => [['Customer', 'Provider', 'Source', 'Invoice', 'Date', 'Amount', 'Status'], ...rows.map((p) => [p.who, HOW[p.how], p.name, p.number, day(p.at), cash(p.amount), 'Succeeded'])]} /></div></Bar>
         <Table>
@@ -45,7 +47,7 @@ export function TransactionsPage({ onOpen }: { onOpen: (invoice: ID) => void }) 
         </Table>
         {pages.foot}
       </TableCard>
-      {open && <TransactionDrawer {...open} onOpen={() => onOpen(open.invoice)} onClose={() => setOpen(undefined)} />}{back && <RefundWindow invoice={back.invoice} payment={back.id} onClose={() => setBack(undefined)} />}
+      {bring && <PaysWindow onClose={() => setBring(false)} />}{open && <TransactionDrawer {...open} onOpen={() => onOpen(open.invoice)} onClose={() => setOpen(undefined)} />}{back && <RefundWindow invoice={back.invoice} payment={back.id} onClose={() => setBack(undefined)} />}
     </div>
   );
 }

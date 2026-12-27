@@ -1,31 +1,23 @@
 /** The pages of the invoice settings: how bills go out, what comes along from the price list, reminders, his own fields, the logo. */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Images, Plus, Trash2, Upload } from 'lucide-react';
+import { ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import type { BillField, BillReminder, Side } from '@/data/more/money';
-import { useFrame } from '@/frame/parts';
-import { usePref } from '@/modules/settings/usePref';
+import { LogoLine } from '@/modules/media/Logo';
 import { billVars, fieldsOn, fillIn, remindOn, sideWords } from '@/store/moneyDeep';
 import { estimateWords, invoiceWords, type SendBy } from '@/store/money';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import { day, isOpen, nameOf } from '../../lib/words';
 import { Values } from '../../more/Values';
-import { PickFiles } from '../Extras';
 import { AREA, Box, FIELD, Label, Toggle } from '../parts';
-import { Mark } from '../Sheet';
 import { Card, Long } from './Receipts';
 import { CUT } from './Taxes';
 
 /** Stands on every bill, estimate and paper. The same one as in the business profile. */
 export function LogoBox() {
-  const a = useStore((s) => s.account), say = useStore((s) => s.pushToast), [pic, setPic] = usePref<string>('logo.full', ''), booth = useFrame((s) => s.on), [pick, setPick] = useState(false), input = useRef<HTMLInputElement>(null);
-  const take = (f?: File) => { if (!f) return; if (!f.type.startsWith('image/') || f.size > 2.5e6) return say({ title: 'Take a picture up to 2.5 MB', variant: 'info' }); const r = new FileReader(); r.onload = () => setPic(String(r.result)); r.readAsDataURL(f); };
-  return (
-    <Box title="Business Logo"><div className="flex flex-wrap items-center gap-4" data-tour="payments.logo"><Mark account={a} size={72} /><div className="min-w-0 flex-1"><p className="text-sm text-ink-muted">{pic ? 'This one stands on your bills, estimates and papers.' : 'Your letters on your color, until you put in a picture.'}</p><div className="mt-2.5 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setPick(true)}><Images size={16} />From your pictures</Button>{!booth && <><input ref={input} type="file" accept="image/*" hidden aria-label="File for the logo" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ''; }} /><Button variant="secondary" onClick={() => input.current?.click()}><Upload size={16} />Upload</Button></>}{pic && <Button variant="ghost" onClick={() => setPic('')}>Take it out</Button>}</div></div></div>
-      {pick && <PickFiles title="Your logo" pictures taken={pic ? [pic] : []} onPick={(f) => { setPic(f.id); setPick(false); }} onClose={() => setPick(false)} />}</Box>
-  );
+  return <Box title="Business Logo"><div data-tour="payments.logo"><LogoLine id="logo.full" title="Logo" line="Stands on your bills, estimates and papers." /></div></Box>;
 }
 
 const TOKENS = ['first', 'amount', 'number', 'for', 'day', 'business'];

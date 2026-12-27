@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, Banknote, Bell, CalendarClock, CirclePlay, CirclePlus, Copy, CreditCard, Download, Eye, Gift, LayoutTemplate, Pencil, Send, Smartphone, TicketPercent, Trash2, Undo2, X } from 'lucide-react';
+import { Ban, Banknote, Bell, CalendarClock, CirclePlay, CirclePlus, Copy, CreditCard, Download, Eye, Gift, LayoutTemplate, Nfc, Pencil, Send, Smartphone, TicketPercent, Trash2, Undo2, X } from 'lucide-react';
 import { Own } from '@/parts/Own';
 import { Button } from '@/components/ui/primitives';
 import { couponState, giftLeft, giftState, offWords, withoutCoupon } from '@/store/commerce';
@@ -15,6 +15,8 @@ import { cash, day, HOW, invoiceState, isLate, daysTo } from '../lib/words';
 import { keep } from '../more/Open';
 import { Box, Cents, Dots, Pill, Sure } from './parts';
 import { CustomerBox, Happened, RecordTop, Two, useSentBy } from './Record';
+import { openReader, useReaderName } from '../lib/reader';
+import { ReaderWindow } from './Reader';
 import { RefundWindow } from './RefundWindow';
 import { Sheet } from './Sheet';
 
@@ -35,7 +37,7 @@ export function DeleteInvoice({ invoice, onDone, onNo }: { invoice: Invoice; onD
 export interface RecordProps { id: ID; narrow: boolean; onBack: () => void; onOpen: (id: ID) => void; onEdit: () => void; onSend: () => void; onPhone: () => void }
 
 export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPay, onPhone }: RecordProps & { onPay: () => void }) {
-  const invoices = useStore((s) => s.invoices), v = invoices.find((x) => x.id === id), account = useStore((s) => s.account), contact = useStore((s) => s.contacts.find((c) => c.id === v?.contactId)), sentBy = useSentBy(id), billFields = useStore((s) => s.billFields), [gone, setGone] = useState(false), [ask, setAsk] = useState<'void' | 'refund'>(), update = useStore((s) => s.updateInvoice);
+  const hasReader = useReaderName() !== '', invoices = useStore((s) => s.invoices), v = invoices.find((x) => x.id === id), account = useStore((s) => s.account), contact = useStore((s) => s.contacts.find((c) => c.id === v?.contactId)), sentBy = useSentBy(id), billFields = useStore((s) => s.billFields), [gone, setGone] = useState(false), [ask, setAsk] = useState<'void' | 'refund'>(), update = useStore((s) => s.updateInvoice);
   if (!v) return null;
   const due = dueOf(v), came = cameIn(v), open = v.status !== 'paid' && !v.voidAt, plan = partsOf(v), waits = v.status === 'draft' && !!v.repeat?.from && +new Date(v.repeat.from) > Date.now(), sheet = invoiceSheet(v, contact, billFields), pays = paymentsOf(v), parts = v.part ? invoices.filter((x) => x.part?.of === v.part!.of).sort((a, b) => a.part!.no - b.part!.no) : [];
   return (
@@ -46,7 +48,8 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
         {open && waits && <Button data-tour="payments.startRepeat" onClick={() => update(id, { repeat: { ...v.repeat, set: v.repeat?.set ? undefined : true } })}>{v.repeat?.set ? <Ban size={15} /> : <CirclePlay size={15} />}{v.repeat?.set ? 'Don\'t start it' : 'Schedule'}</Button>}
         {open && !waits && <Button variant={v.status === 'draft' ? 'primary' : 'secondary'} data-tour="payments.send" onClick={onSend}>{v.status === 'draft' ? <Send size={15} /> : <Bell size={15} />}{v.status === 'draft' ? 'Send' : 'Remind'}</Button>}
         {open && <Button variant={v.status === 'draft' ? 'secondary' : 'primary'} data-tour="payments.recordPayment" onClick={onPay}><Banknote size={16} />Record a payment</Button>}
-        <Dots items={[{ label: 'Download PDF', icon: Download, onPress: () => downloadBill(account, sheet) }, { label: 'Copy', icon: Copy, onPress: () => onOpen(copyInvoice(v).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('invoice', id) }, pays.some((p) => p.amount > (p.back?.amount ?? 0)) && { label: 'Refund', icon: Undo2, onPress: () => setAsk('refund') }, open && v.status !== 'draft' && { label: 'Void', icon: Ban, bad: true, onPress: () => setAsk('void') }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
+        {open && !waits && hasReader && <Button variant="secondary" data-tour="payments.takeCard" onClick={() => openReader(v)}><Nfc size={16} />Take a card with the reader</Button>}
+        <Dots items={[open && !waits && !hasReader && { label: 'Take a card with a reader', icon: Nfc, onPress: () => openReader(v) }, { label: 'Download PDF', icon: Download, onPress: () => downloadBill(account, sheet) }, { label: 'Copy', icon: Copy, onPress: () => onOpen(copyInvoice(v).id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('invoice', id) }, pays.some((p) => p.amount > (p.back?.amount ?? 0)) && { label: 'Refund', icon: Undo2, onPress: () => setAsk('refund') }, open && v.status !== 'draft' && { label: 'Void', icon: Ban, bad: true, onPress: () => setAsk('void') }, { label: 'Delete', icon: Trash2, bad: true, onPress: () => setGone(true) }]} />
       </RecordTop>
       <Two
         narrow={narrow}
@@ -80,6 +83,7 @@ export function InvoiceRecord({ id, narrow, onBack, onOpen, onEdit, onSend, onPa
           <CustomerBox id={v.contactId} />
         </>}
       />
+      <ReaderWindow id={v.id} />
       {gone && <DeleteInvoice invoice={v} onNo={() => setGone(false)} onDone={onBack} />}
       {ask === 'void' && <VoidInvoice invoice={v} onClose={() => setAsk(undefined)} />}{ask === 'refund' && <RefundWindow invoice={v.id} onClose={() => setAsk(undefined)} />}
     </div>

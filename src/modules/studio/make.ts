@@ -4,8 +4,10 @@ import { useStore, type StoreState } from '@/store/useStore';
 import type { ID } from '@/types';
 
 export type Size = 'post' | 'story' | 'flyer' | 'wide' | 'slide';
-export interface Design { id: ID; name: string; size: Size; look: number; head: string; sub: string; button: string; badge: string; color: string; art: string; /** His own picture, small. */ photo?: string; /** The letters of his business, like a logo, in the place of a drawing: a post shows a real photo or none (main chat, Dec 27, 2:39 PM). */ mark?: string; moves?: boolean; /** On a phone's own page (a Reel, a Story, a Status): nothing important where the name on top, the buttons at the right and the words at the foot stand. */ safe?: boolean; star?: boolean; at: string; talk?: { who: 'you' | 'it'; text: string }[] }
+export interface Design { id: ID; name: string; size: Size; look: number; head: string; sub: string; button: string; badge: string; color: string; art: string; /** His own width and height. */ own?: { w: number; h: number }; /** His own picture, small. */ photo?: string; /** The letters of his business, like a logo, in the place of a drawing: a post shows a real photo or none (main chat, Dec 27, 2:39 PM). */ mark?: string; moves?: boolean; /** On a phone's own page (a Reel, a Story, a Status): nothing important where the name on top, the buttons at the right and the words at the foot stand. */ safe?: boolean; star?: boolean; at: string; talk?: { who: 'you' | 'it'; text: string }[] }
 export const SIZES: Record<Size, { name: string; w: number; h: number }> = { post: { name: 'Post', w: 1080, h: 1080 }, story: { name: 'Story', w: 1080, h: 1920 }, flyer: { name: 'Flyer', w: 1080, h: 1400 }, wide: { name: 'Banner', w: 1200, h: 628 }, slide: { name: 'Slide', w: 1280, h: 720 } };
+/** How big it is: one of the sizes, or his own. */
+export const dims = (d: Pick<Design, 'size' | 'own'>): { w: number; h: number } => d.own ?? SIZES[d.size];
 export const COLORS: Record<string, string> = { blue: '#155eef', navy: '#1e3a8a', green: '#067647', teal: '#0e7490', purple: '#6938ef', red: '#c01048', orange: '#e04f16', gold: '#b54708', yellow: '#ca8504', pink: '#dd2590', black: '#101828', gray: '#475467', brown: '#7a2e0e' };
 export const LOOKS = 6;
 
@@ -60,7 +62,7 @@ export function fromWords(ask: string, kind?: { moves?: boolean; size?: Size }):
 export function tell(d: Design, words: string): { change: Partial<Design>; answer: string } {
   const s = S(), w = words.toLowerCase(), c = colorIn(w), size = sizeIn(w), badge = priceIn(words), x: Partial<Design> = {}, did: string[] = [], said = words.match(/["“](.+?)["”]/)?.[1] ?? words.match(/\b(?:to|say|says|read|reads|with|:)\s+(.+)$/i)?.[1];
   if (c) { x.color = COLORS[c]; did.push(`it's ${c} now`); }
-  if (size && size !== d.size && !/headline|button/.test(w)) { x.size = size; did.push(`it's a ${SIZES[size].name.toLowerCase()} now`); }
+  if (size && size !== d.size && !/headline|button/.test(w)) { x.size = size; x.own = undefined; did.push(`it's a ${SIZES[size].name.toLowerCase()} now`); }
   if (/\b(no|without|remove|take (off|out)|drop)\b.*\b(price|badge|bubble|percent|circle)\b/.test(w)) { x.badge = ''; did.push('the price is off'); } else if (badge) { x.badge = badge; did.push(`it says ${badge}`); }
   if (/\bbutton\b/.test(w) && said) { x.button = Big(small(said)); did.push(`the button says "${x.button}"`); }
   else if (/\b(under|below|second line|small (words|line))\b/.test(w) && said) { x.sub = Big(small(said)); did.push('the line under it is new'); }

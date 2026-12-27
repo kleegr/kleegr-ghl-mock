@@ -17,6 +17,7 @@ import { knownAs, usd } from '@/store/base';
 import type { ID, InvoiceLineItem } from '@/types';
 import { cardsOn, PROCESSORS, processorOf } from '../lib/billing';
 import { linkLook } from '../lib/linkLook';
+import { bundlesOf, onBundle, useBundles } from '../lib/bundles';
 import { goodsOf } from '../lib/made';
 import { cx } from '@/utils';
 import { cash as money, day, dayTime, HOW, host, isLate, nameOf, onColor, paperOver, PER, slug } from '../lib/words';
@@ -31,11 +32,11 @@ import { SignPad } from './SignPad';
 import { useLive } from '@/people/live';
 import { usePhonesOff } from '@/people/phones';
 
-export type PhoneKind = 'invoice' | 'estimate' | 'paper' | 'link' | 'cart' | 'open';
+export type PhoneKind = 'invoice' | 'estimate' | 'paper' | 'link' | 'cart' | 'open' | 'many';
 /** Which of the customer's pages belongs to this record? */
 export function phoneKind(id: ID | undefined): PhoneKind | undefined {
   const s = useStore.getState(), has = (l: { id: ID }[]) => l.some((x) => x.id === id);
-  return has(s.invoices) ? 'invoice' : has(s.estimates) ? 'estimate' : has(s.papers) ? 'paper' : has(s.products) ? 'link' : has(s.checkouts) ? 'cart' : has(s.publicPapers) ? 'open' : undefined;
+  return has(s.invoices) ? 'invoice' : has(s.estimates) ? 'estimate' : has(s.papers) ? 'paper' : has(s.products) ? 'link' : has(s.checkouts) ? 'cart' : has(s.publicPapers) ? 'open' : has(bundlesOf(s)) ? 'many' : undefined;
 }
 /** Big and alone on the empty screen nobody reads ".00". */
 const cash = (n: number) => (document.documentElement.classList.contains('kl-build') ? usd(n) : money(n));
@@ -48,12 +49,12 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
   const account = useStore((s) => s.account), seen = useStore((s) => s.seen), contacts = useStore((s) => s.contacts);
   const record = useStore((s) => (at.kind === 'invoice' ? s.invoices : at.kind === 'estimate' ? s.estimates : at.kind === 'paper' ? s.papers : at.kind === 'cart' ? s.checkouts : [] as typeof s.checkouts).find((x) => x.id === at.id));
   const sentAt = record && 'sentAt' in record ? record.sentAt : undefined;
-  useEffect(() => { if (at.kind !== 'link' && at.kind !== 'cart' && at.kind !== 'open') seen(at.kind, at.id); }, [at, seen, sentAt]);
+  useEffect(() => { if (at.kind !== 'link' && at.kind !== 'cart' && at.kind !== 'open' && at.kind !== 'many') seen(at.kind, at.id); }, [at, seen, sentAt]);
   // the customer's own phone (his texts) steps aside meanwhile
   useEffect(() => { useLive.setState({ stage: true }); return () => useLive.setState({ stage: false }); }, []);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [onClose]);
 
-  const thing = useStore((s) => (at.kind === 'link' ? s.products.find((x) => x.id === at.id)?.name : undefined));
+  const thing = useStore((s) => (at.kind === 'link' ? s.products.find((x) => x.id === at.id)?.name : at.kind === 'many' ? bundlesOf(s).find((x) => x.id === at.id)?.name : undefined));
   const who = record ? nameOf(contacts, record.contactId) : '';
   return out(
     <aside role="dialog" aria-label="What the customer sees" data-tour="payments.phone" className="animate-side fixed inset-2 z-40 flex flex-col sm:inset-auto sm:bottom-3 sm:right-3 sm:h-[min(800px,calc(100%-84px))] sm:w-[372px]">
@@ -64,12 +65,13 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
       <div className={cx('flex min-h-0 flex-1 flex-col', plain ? 'rounded-b-xl border border-t-0 border-line bg-surface shadow-pop' : 'rounded-[44px] bg-[#101828] p-[9px] shadow-[0_24px_48px_-12px_rgb(16_24_40/0.35)]')}>
         <div className={cx('flex min-h-0 flex-1 flex-col overflow-hidden bg-surface', plain ? 'rounded-b-xl pt-3' : 'rounded-[36px]')}>
           {!plain && <div className="relative flex h-10 shrink-0 items-center justify-between px-6 text-xs font-semibold text-ink"><span>{new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ [AP]M/, '')}</span><span className="absolute left-1/2 top-2 h-6 w-24 -translate-x-1/2 rounded-full bg-[#101828]" /><span className="flex items-center gap-1"><Signal size={13} /><Wifi size={13} /><BatteryFull size={16} /></span></div>}
-          <div className="mx-4 mb-2 flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#f2f4f7] px-3 text-xs text-ink-muted"><Lock size={11} /><span className="truncate">{host(account.website)}/{thing ? `buy/${slug(thing)}` : at.kind === 'cart' ? 'checkout' : at.kind === 'open' ? 'sign' : at.kind}</span></div>
+          <div className="mx-4 mb-2 flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#f2f4f7] px-3 text-xs text-ink-muted"><Lock size={11} /><span className="truncate">{host(account.website)}/{thing ? `${at.kind === 'many' ? 'pay' : 'buy'}/${slug(thing)}` : at.kind === 'cart' ? 'checkout' : at.kind === 'open' ? 'sign' : at.kind}</span></div>
           {at.kind === 'invoice' && <PayPage key={at.id} id={at.id} />}
           {at.kind === 'estimate' && <AnswerPage key={at.id} id={at.id} toInvoice={(v) => setAt({ kind: 'invoice', id: v })} />}
           {at.kind === 'paper' && <SignPage key={at.id} id={at.id} toInvoice={(v) => setAt({ kind: 'invoice', id: v })} />}
           {at.kind === 'link' && <BuyPage key={at.id} id={at.id} />}
           {at.kind === 'cart' && <CartPage key={at.id} id={at.id} />}
+          {at.kind === 'many' && <ManyPage key={at.id} id={at.id} />}
           {at.kind === 'open' && <OpenPaper key={at.id} id={at.id} />}
         </div>
       </div>
@@ -79,7 +81,7 @@ export function CustomerPhone({ kind, id, onClose }: { kind: PhoneKind; id: ID; 
 /** The same page alone, without a phone around it: he is the customer, and it's under his own finger. */
 export function Theirs({ kind, id }: { kind: PhoneKind; id: ID }) {
   const [at, setAt] = useState<{ kind: PhoneKind; id: ID }>({ kind, id }); useEffect(() => setAt({ kind, id }), [kind, id]); const to = (v: ID) => setAt({ kind: 'invoice', id: v });
-  return <div className="flex h-full flex-col bg-surface pt-4" data-tour="payments.phone">{at.kind === 'invoice' ? <PayPage key={at.id} id={at.id} /> : at.kind === 'estimate' ? <AnswerPage key={at.id} id={at.id} toInvoice={to} /> : at.kind === 'link' ? <BuyPage key={at.id} id={at.id} /> : at.kind === 'cart' ? <CartPage key={at.id} id={at.id} /> : at.kind === 'open' ? <OpenPaper key={at.id} id={at.id} /> : <SignPage key={at.id} id={at.id} toInvoice={to} />}</div>;
+  return <div className="flex h-full flex-col bg-surface pt-4" data-tour="payments.phone">{at.kind === 'invoice' ? <PayPage key={at.id} id={at.id} /> : at.kind === 'estimate' ? <AnswerPage key={at.id} id={at.id} toInvoice={to} /> : at.kind === 'link' ? <BuyPage key={at.id} id={at.id} /> : at.kind === 'cart' ? <CartPage key={at.id} id={at.id} /> : at.kind === 'open' ? <OpenPaper key={at.id} id={at.id} /> : at.kind === 'many' ? <ManyPage key={at.id} id={at.id} /> : <SignPage key={at.id} id={at.id} toInvoice={to} />}</div>;
 }
 
 /** The color of the button on a page where one buys. */
@@ -206,6 +208,32 @@ function CartPage({ id }: { id: ID }) {
       <Top />
       <p className="mt-6 text-xl font-semibold text-ink">Your cart</p><p className="mt-0.5 text-sm text-ink-muted">It's all still here.</p>
       <Lines items={x.items} />
+      {bits}
+    </Page></Dress>
+  );
+}
+
+/** One link, several things: he says how many of each, and the total counts along. */
+function ManyPage({ id }: { id: ID }) {
+  const b = useBundles().find((x) => x.id === id), products = useStore((s) => s.products), contacts = useStore((s) => s.contacts), first = contacts[12] ?? contacts[0], [name, setName] = useState(first ? `${first.firstName} ${first.lastName}`.trim() : ''), [phone, setPhone] = useState(first?.phone ?? ''), [counts, setCounts] = useState<Record<ID, number>>({}), [card, setCard] = useState(false), [bill, setBill] = useState<ID>();
+  const v = useStore((s) => s.invoices.find((x) => x.id === bill)), place = useStore((s) => s.placeOrder), addContact = useStore((s) => s.addContact), toast = useStore((s) => s.pushToast), words = useStore((s) => s.commerce.link), money = useStore((s) => s.commerce), can = useStore((s) => cardsOn(s.account)), who = knownAs(contacts, name, phone)?.id, on = b ? onBundle(b, products).map((x) => ({ p: x.p, n: counts[x.p.id] ?? x.qty })) : [];
+  const { q, o, bits, short, nowhere } = useQuote(on.filter((x) => x.n > 0).map(({ p, n }) => ({ productId: p.id, name: p.name, qty: n, unitPrice: p.price })), who, 'link'), any = on.some((x) => x.n > 0), put = (p: ID, n: number) => setCounts({ ...counts, [p]: n });
+  if (!b || !on.length) return <Page><Result good={false} title="This page isn't there any more" line="Ask the office." /></Page>;
+  const paid = () => {
+    const w = name.trim().split(/\s+/), c = knownAs(contacts, name, phone) ?? addContact({ firstName: w.length > 1 ? w.slice(0, -1).join(' ') : '', lastName: w[w.length - 1], phone, email: '', source: 'Payment link', tags: ['new'] }), made = place({ contactId: c.id, from: 'link', link: b.id, name: b.name, items: on.filter((x) => x.n > 0).map(({ p, n }) => ({ productId: p.id, name: p.name, qty: n, unitPrice: p.price })), ...o });
+    setCard(false); setBill(made.id); toast({ title: 'Payment came in', description: `${name.trim()} paid ${cash(made.total)}, ${b.name}`, variant: 'success' });
+  };
+  if (card) return <Dress><CardStep amount={q.due} name={name} onBack={() => setCard(false)} onPaid={paid} /></Dress>;
+  if (v) return <Dress><Page><Top /><Result good title={words.thanks || 'Paid, thank you!'} line={`${v.name}, ${cash(v.total)}`} /><Lines items={v.lineItems} /><div className="mt-4 space-y-2">{v.tax > 0 && <Row a={taxWords(v.taxed)} b={cash(v.tax)} />}<Row a="Total" b={cash(v.total)} strong /><Row a="Receipt" b={v.number} /></div></Page></Dress>;
+  const step = 'grid h-11 w-11 place-items-center disabled:opacity-40';
+  return (
+    <Dress><Page foot={b.off ? <p className="text-center text-sm text-ink-muted">This page is switched off.</p> : !any ? <p className="text-center text-sm text-ink-muted">Pick at least one.</p> : short ? <Gone what={short.product.name} left={short.left} /> : nowhere ? <Far /> : !can && q.due > 0 ? <NoCards /> : <Press tour="payments.phoneBuy" off={!name.trim() || !phone.trim()} onPress={() => (q.due > 0 ? setCard(true) : paid())}>{q.due > 0 ? `${words.button.trim() || 'Buy for'} ${cash(q.due)}` : 'Place the order'}</Press>}>
+      <Top />
+      <p className="mt-5 text-lg font-semibold text-ink">{b.name}</p>
+      <ul className="mt-3 divide-y divide-line rounded-xl border border-line px-3.5" data-tour="payments.phoneMany">{on.map(({ p, n }) => <li key={p.id} data-id={p.id} className="flex items-center gap-3 py-3">{p.photo ? <Pic id={p.photo} size={44} words={p.name} /> : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-base font-semibold" style={{ background: `${p.color ?? '#155eef'}1a`, color: p.color ?? '#155eef' }}>{p.name[0]}</span>}<span className="min-w-0 flex-1"><span className="block text-sm font-medium leading-5 text-ink">{p.name}</span><span className="block text-13 text-ink-gray">{cash(priceSeen(money, p.price, o.state))}{n > 1 ? ` each, ${cash(p.price * n)}` : ''}</span></span>{b.fixed ? <span className="text-sm font-semibold text-ink">× {n}</span> : <span className="flex shrink-0 items-center rounded-lg border border-line-strong"><button type="button" aria-label={`One less, ${p.name}`} disabled={n < 1} onClick={() => put(p.id, n - 1)} className={step}><Minus size={16} /></button><span className="w-6 text-center text-sm font-semibold" aria-label={`How many, ${p.name}`}>{n}</span><button type="button" aria-label={`One more, ${p.name}`} disabled={n >= Math.min(99, canBuy(p))} onClick={() => put(p.id, n + 1)} className={step}><Plus size={16} /></button></span>}</li>)}</ul>
+      <div className="mt-4" data-tour="payments.phoneManyTotal"><Row a="All together" b={cash(q.sum)} strong /></div>
+      <label className="mt-5 block text-sm font-medium text-ink">Your name<input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
+      <label className="mt-3 block text-sm font-medium text-ink">Your phone<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" className="mt-1 h-11 w-full rounded-lg border border-line-strong px-3 text-base font-normal outline-none focus:border-brand" /></label>
       {bits}
     </Page></Dress>
   );

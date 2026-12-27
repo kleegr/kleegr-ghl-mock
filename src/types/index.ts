@@ -768,7 +768,7 @@ export interface Product {
   /** Small, medium, large: each with its own price and length. */
   sizes?: { id: ID; name: string; price: number; minutes?: number }[];
   /** A subscription: how often it's paid. Nothing said: every month. */
-  every?: 'weekly' | 'monthly' | 'yearly';
+  every?: 'daily' | 'weekly' | 'monthly' | 'yearly';
   /** So many free days before the first payment, a fee once at the start, and after how many payments it ends. */
   trial?: number; setup?: number; times?: number;
   /** What it costs him. Customers never see it. */
@@ -824,7 +824,7 @@ export interface Invoice {
   /** Only a part of its job, the job isn't billed yet with it. */
   jobPart?: boolean;
   jobId?: ID;
-  recurring?: 'weekly' | 'monthly' | 'yearly';
+  recurring?: 'daily' | 'weekly' | 'monthly' | 'yearly';
   repeat?: Repeat;
   /** Paid in parts, inside this one bill. Then `dueAt` is always the day of the next open part. */
   plan?: PayPlan;

@@ -9,6 +9,7 @@ import type { Account, Contact, InvoiceLineItem, Invoice, LateFee } from '@/type
 import { cx } from '@/utils';
 import { cash as dollars, lateWords, longDay, onColor } from '../lib/words';
 import { HEAD, showsOn, wordOf } from '../lib/paper';
+import { Letters } from '@/modules/media/Logo';
 import { Pic } from './Extras';
 
 export interface SheetData {
@@ -19,7 +20,7 @@ export interface SheetData {
 
 /** The small square mark every business has: its letters on its color. */
 export function Mark({ account, size = 48 }: { account: Account; size?: number }) {
-  const logo = useStore((s) => s.prefs.find((p) => p.id === 'logo.full')?.value); if (logo) return <span data-logo className="grid shrink-0 place-items-center overflow-hidden rounded-lg" style={{ width: size, height: size }}>{String(logo).startsWith('data:') ? <img src={String(logo)} alt={account.name} className="max-h-full max-w-full object-contain" /> : <Pic id={String(logo)} size={size} />}</span>;
+  const logo = useStore((s) => s.prefs.find((p) => p.id === 'logo.full')?.value); if (String(logo ?? '').startsWith('letters:')) return <span data-logo className="shrink-0"><Letters spec={String(logo)} size={size} /></span>; if (logo) return <span data-logo className="grid shrink-0 place-items-center overflow-hidden rounded-lg" style={{ width: size, height: size }}>{String(logo).startsWith('data:') ? <img src={String(logo)} alt={account.name} className="max-h-full max-w-full object-contain" /> : <Pic id={String(logo)} size={size} />}</span>;
   return <span className="grid shrink-0 place-items-center rounded-lg font-semibold" style={{ width: size, height: size, fontSize: size * 0.36, background: account.color, color: onColor(account.color) }}>{account.logoText}</span>;
 }
 
@@ -53,6 +54,7 @@ export function Sheet({ account, bill, className, narrow, live, round }: { accou
   const cash = round ? (n: number) => dollars(n).replace(/\.00$/, '') : dollars;
   const c = bill.contact, invoice = bill.kind === 'invoice', due = Math.max(0, bill.total - (bill.came ?? 0)), paid = bill.stamp === 'Paid', items = bill.items.filter((l) => !isOff(l)), off = bill.items.filter(isOff), before = items.reduce((t, l) => t + l.qty * l.unitPrice, 0);
   const look = account.billing?.papers?.[bill.kind], on = (k: string) => showsOn(look, k) && !(narrow && k === 'tax'), says = (k: keyof typeof HEAD) => wordOf(look, k, bill.kind), own = (k: string, usual?: string) => look?.words?.[k]?.trim() || usual, color = look?.line ?? account.color;
+  const country = String(useStore((s) => s.prefs.find((p) => p.id === 'country')?.value) ?? '').replace(/^undefined$/, '');
   const lines = useLeaving(items, bill.number, live);
   const head = 'py-3 text-xs font-bold uppercase tracking-wide text-ink', sum = 'flex items-baseline justify-between gap-6 border-b border-line py-2.5 last:border-0';
   return (
@@ -60,7 +62,7 @@ export function Sheet({ account, bill, className, narrow, live, round }: { accou
       <header className="border-b border-[#9ca3af] pb-1.5 text-right"><p className="text-[28px] font-bold leading-9 tracking-tight text-black">{says(bill.kind)}</p></header>
       <div data-sheet-from className="flex items-start justify-between gap-5 border-b border-line pb-3 pt-4">
         {on('logo') ? <Mark account={account} size={56} /> : <span />}
-        <div className="min-w-0 text-right">{on('name') && <p className="text-lg leading-7 text-black">{own('name', account.name)}</p>}{on('phone') && <p>{own('phone', account.phone)}</p>}{on('address') && (own('address') ? [own('address')] : addressOf(account)).map((l) => <p key={l}>{l}</p>)}{on('email') && <p className="break-all">{own('email', account.email)}</p>}{on('website') && <p className="break-all text-brand-link">{own('website', account.website)}</p>}{look?.more?.filter((x) => x.trim()).map((x, i) => <p key={i}>{x}</p>)}</div>
+        <div className="min-w-0 text-right">{on('name') && <p className="text-lg leading-7 text-black">{own('name', account.name)}</p>}{on('phone') && <p>{own('phone', account.phone)}</p>}{on('address') && (own('address') ? [own('address')] : [...addressOf(account), ...(country ? [country] : [])]).map((l) => <p key={l}>{l}</p>)}{on('email') && <p className="break-all">{own('email', account.email)}</p>}{on('website') && <p className="break-all text-brand-link">{own('website', account.website)}</p>}{look?.more?.filter((x) => x.trim()).map((x, i) => <p key={i}>{x}</p>)}</div>
       </div>
       <div data-sheet-facts className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:grid-cols-[minmax(190px,1.4fr)_repeat(auto-fit,minmax(126px,1fr))] gap-x-4 gap-y-4 pt-5">
         <div className="min-w-0"><p className="font-semibold text-ink">{says('billed')}</p>{c ? <><p>{`${c.firstName} ${c.lastName}`.trim()}</p>{c.phone && <p>{c.phone}</p>}{c.email && <p className="break-all">{c.email}</p>}{c.street && <p>{c.street}</p>}{c.town && <p>{[c.town, c.zip].filter(Boolean).join(' ')}</p>}</> : <p>No customer chosen yet</p>}</div>
@@ -70,7 +72,7 @@ export function Sheet({ account, bill, className, narrow, live, round }: { accou
       </div>
       <table className="mt-7 w-full">
         <thead><tr className="border-b-2 text-left" style={{ borderColor: color }}><th className={head}>{says('item')}</th>{on('price') && <th className={cx(head, 'w-[72px] text-right sm:w-24')}>{says('price')}</th>}{on('qty') && <th className={cx(head, invoice ? 'w-20 text-center' : 'w-16 text-center')}>{says('qty')}</th>}{on('tax') && <th className={cx(head, 'hidden w-14 text-center sm:table-cell')}>{says('tax')}</th>}{on('sub') && <th className={cx(head, 'w-20 text-right sm:w-28')}>{says('sub')}</th>}</tr></thead>
-        <tbody>{lines.map(({ l, goes }, i) => { const row = (ref?: React.RefObject<HTMLTableRowElement>) => <tr key={i} ref={ref} data-piece={`line${i}`} className="align-top"><td className="py-2.5 pr-2 text-ink sm:pr-3">{l.name || <span className="text-ink-subtle">New line</span>}{l.about && <span className="mt-0.5 block whitespace-pre-line text-13 leading-[18px] text-ink-gray">{l.about}</span>}{!!l.photos?.length && <span className="mt-2 flex flex-wrap gap-1.5">{l.photos.map((p, k) => <Pic key={k} id={p} size={52} words={l.name} />)}</span>}</td>{on('price') && <td className="py-2.5 text-right">{cash(l.unitPrice)}</td>}{on('qty') && <td className="py-2.5 text-center">{l.qty}</td>}{on('tax') && <td data-line-tax className="hidden py-2.5 text-center sm:table-cell">{bill.taxed && !l.noTax ? `${bill.taxed.rate}%` : '-'}</td>}{on('sub') && <td data-line-sum className="py-2.5 text-right"><Runs n={l.qty * l.unitPrice} /></td>}</tr>; return goes ? <Leaves key={`goes${i}`}>{row}</Leaves> : row(); })}</tbody>
+        <tbody>{lines.map(({ l, goes }, i) => { const row = (ref?: React.RefObject<HTMLTableRowElement>) => <tr key={i} ref={ref} data-piece={`line${i}`} className="align-top"><td className="py-2.5 pr-2 text-ink sm:pr-3">{l.name || <span className="text-ink-subtle">New line</span>}{l.qty !== 1 && <span data-times-line className="hidden text-base text-ink-muted">{l.qty} × {cash(l.unitPrice)}</span>}{l.about && <span className="mt-0.5 block whitespace-pre-line text-13 leading-[18px] text-ink-gray">{l.about}</span>}{!!l.photos?.length && <span className="mt-2 flex flex-wrap gap-1.5">{l.photos.map((p, k) => <Pic key={k} id={p} size={52} words={l.name} />)}</span>}</td>{on('price') && <td className="py-2.5 text-right">{l.qty !== 1 && on('qty') && <span data-times className="hidden whitespace-nowrap [html.kl-small_&]:inline">{l.qty} × </span>}{cash(l.unitPrice)}</td>}{on('qty') && <td className="py-2.5 text-center">{l.qty}</td>}{on('tax') && <td data-line-tax className="hidden py-2.5 text-center sm:table-cell">{bill.taxed && !l.noTax ? `${bill.taxed.rate}%` : '-'}</td>}{on('sub') && <td data-line-sum className="py-2.5 text-right"><Runs n={l.qty * l.unitPrice} /></td>}</tr>; return goes ? <Leaves key={`goes${i}`}>{row}</Leaves> : row(); })}</tbody>
       </table>
       <div className="mt-3 flex justify-end border-t border-line-strong">
         <dl className="w-full max-w-[300px]">
