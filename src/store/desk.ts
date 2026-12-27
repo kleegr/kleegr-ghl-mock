@@ -50,7 +50,7 @@ export const deskSlice = (set: Set, get: Get): DeskSlice => {
     updateProject: (id, patch) => set((s) => ({ projects: replace(s.projects, id, patch) })),
     removeProject: (id) => set((s) => ({ projects: s.projects.filter((p) => p.id !== id), tasks: s.tasks.map((t) => (t.projectId === id ? { ...t, projectId: undefined } : t)) })),
 
-    addList: (x) => { if (get().lists.length >= 10) return undefined; const fields = x.fields.map((f) => ({ ...f, id: newId('lf') })), l: OwnList = { id: newId('list'), one: x.one, many: x.many ?? `${x.one}s`, icon: x.icon ?? 'list', fields, rows: (x.rows ?? []).map((r) => ({ id: newId('lr'), createdAt: nowIso(), values: Object.fromEntries(fields.map((f, i) => [f.id, r[i] ?? ''])) })), createdAt: nowIso() }; set((s) => ({ lists: [...s.lists, l] })); return l; },
+    addList: (x) => { if (get().lists.length >= 14) return undefined; /* a big company comes with ten of its own here, and he still has to be able to say "every file has nine papers" */ const fields = x.fields.map((f) => ({ ...f, id: newId('lf') })), l: OwnList = { id: newId('list'), one: x.one, many: x.many ?? `${x.one}s`, icon: x.icon ?? 'list', fields, rows: (x.rows ?? []).map((r) => ({ id: newId('lr'), createdAt: nowIso(), values: Object.fromEntries(fields.map((f, i) => [f.id, r[i] ?? ''])) })), createdAt: nowIso() }; set((s) => ({ lists: [...s.lists, l] })); return l; },
     updateList: (id, patch) => list(id, () => patch),
     removeList: (id) => set((s) => ({ lists: s.lists.filter((l) => l.id !== id) })),
     addListField: (listId, f, at) => { const n = { ...f, id: newId('lf') }; list(listId, (l) => ({ fields: put(l.fields, n, at) })); return n; },

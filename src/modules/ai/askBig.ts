@@ -13,13 +13,13 @@ const stem = (w: string) => w.toLowerCase().replace(/ies$/, 'y').replace(/(?<=[a
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'], num = (n: number) => COUNT[n] ?? String(n), and = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
 /** One name for the same thing: he builds "buildings", his list says "projects". */
 const PLACE = /^(?:building|project|house|job|site|place|property|development)$/;
-const isMoney = (l: OwnList, f: ListField) => f.type === 'money' || (f.type === 'sum' && l.fields.some((x) => x.type === 'money' && f.sum?.includes(`[${x.name}]`)));
-const moneyOf = (l: OwnList) => l.fields.filter((f) => isMoney(l, f)), first = (l: OwnList) => l.fields.find((f) => f.type === 'text') ?? l.fields[0], v = (l: OwnList, r: ListRow, f: ListField) => Number(valueOf(l, r, f)) || 0;
+export const isMoney = (l: OwnList, f: ListField) => f.type === 'money' || (f.type === 'sum' && l.fields.some((x) => x.type === 'money' && f.sum?.includes(`[${x.name}]`)));
+export const moneyOf = (l: OwnList) => l.fields.filter((f) => isMoney(l, f)), first = (l: OwnList) => l.fields.find((f) => f.type === 'text') ?? l.fields[0], v = (l: OwnList, r: ListRow, f: ListField) => Number(valueOf(l, r, f)) || 0;
 const nameIn = (l: OwnList, r: ListRow) => String(r.values[first(l).id] ?? ''), short = (w: string) => w.split(',')[0].trim();
 /** "Buying", "Coming in", "All repairs": how one says so many of them. */
 const plural = (l: OwnList, n: number) => (n === 1 ? low(l.one) : /ing(?: in)?$/i.test(l.many) ? 'orders' : low(l.many.replace(/^All /, '').replace(/^./, (x) => x.toUpperCase())));
 /** The list where one line is one of them, with the most kinds of money. */
-function listOf(noun: string, s: State): OwnList | undefined {
+export function listOf(noun: string, s: Pick<State, 'lists'>): OwnList | undefined {
   const w = stem(noun), fits = s.lists.filter((l) => moneyOf(l).length >= 2 && l.rows.length > 1 && (stem(l.one) === w || stem(l.many) === w || stem(l.one.split(' ').pop()!) === w || stem(first(l).name) === w || (PLACE.test(w) && (PLACE.test(stem(l.one)) || PLACE.test(stem(l.one.split(' ').pop()!)) || (PLACE.test(stem(first(l).name)) && new Set(l.rows.map((r) => nameIn(l, r))).size === l.rows.length)))));
   return fits.sort((a, b) => moneyOf(b).length - moneyOf(a).length)[0];
 }
