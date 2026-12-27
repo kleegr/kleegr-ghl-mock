@@ -5,7 +5,8 @@ import { Low as Two } from '@/low/two/Low';
 import { Low as Three } from '@/low/three/Low';
 import { Low as Four } from '@/low/four/Low';
 import { Low as Who } from '@/low/who/Low';
+import { See } from '@/see/See';
 import { Safe } from '@/utils/Safe';
 
 const Idea = { 1: One, 2: Two, 3: Three, 4: Four, 5: Who }[idea];
-export const Low = () => <Safe name="below" small><Idea /></Safe>;
+export const Low = () => <><Safe name="below" small><Idea /></Safe><Safe name="eyes" small><See /></Safe></>;

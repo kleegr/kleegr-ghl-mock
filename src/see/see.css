@@ -1,0 +1,22 @@
+/* What the camera shows of itself (See.tsx). Units: 1080 is the whole width of the glass. */
+html.kl-picture .w5-asks{visibility:hidden}
+.se{z-index:6}.se svg{width:1.05em;height:1.05em;flex:none;stroke-width:2.4}
+.se-sign{position:absolute;left:0;right:0;margin:0;display:flex;justify-content:center;align-items:center;gap:.4em;font-size:24px;font-weight:600;letter-spacing:-.01em;color:#62748e}html.kl-phone .se-sign{font-size:38px}
+.se .se-btn{height:88px;padding:0 1em;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:.42em;background:#fff;box-shadow:0 0 0 2.5px #e3d6fa,0 14px 30px -14px rgb(88 48 200/.34);font-weight:700;font-size:36px;letter-spacing:-.022em;white-space:nowrap;color:var(--k-ink)}
+.se .se-btn:active{transform:translateY(4px);background:var(--k-mark)}.se .se-yes{color:#fff;background:linear-gradient(150deg,#9a3bf5,#5d4df6);box-shadow:0 0 0 2.5px #7a3cf0,0 18px 36px -14px rgb(88 48 200/.6)}.se .se-yes:active{background:linear-gradient(150deg,#8a2be6,#4f40e6)}
+html.kl-phone .se .se-btn{height:124px;font-size:48px}
+html.kl-inhand .se-phone:not([data-is=shows]):not([data-is=snap]){display:none}
+/* the question */
+.se-asks{position:absolute;right:44px;top:0;width:470px;display:flex;flex-direction:column;justify-content:center;gap:20px;animation:se-in .35s var(--k-land) both}.se-asks p{margin:0 0 8px;font-weight:750;font-size:56px;line-height:1.04;letter-spacing:-.035em;text-wrap:balance;color:var(--k-ink)}.se-asks small{font-size:25px;font-weight:600;color:#62748e;text-align:center}
+html.kl-phone .se-asks{width:560px}html.kl-phone .se-asks p{font-size:78px}html.kl-phone .se-asks small{font-size:38px}@keyframes se-in{from{opacity:0;transform:translateX(50px)}}
+/* his phone */
+.se-phone{position:absolute;box-sizing:border-box;padding:26px;border-radius:54px;background:#12131a;box-shadow:inset 0 0 0 3px #3b3d4a,0 50px 90px -34px rgb(30 20 80/.6);transform-origin:20% 100%;animation:se-out .7s var(--k-land) both;transition:left .4s var(--k-land),top .4s var(--k-land),width .4s var(--k-land),height .4s var(--k-land)}@keyframes se-out{from{opacity:0;transform:translate(-160px,420px) rotate(-38deg) scale(.35)}}
+.se-phone :is(canvas,img){position:absolute;left:26px;top:26px;width:calc(100% - 52px);height:calc(100% - 52px);border-radius:32px;object-fit:cover;background:#2a2c38}.se-phone img{animation:se-shot .5s var(--k-land) both}@keyframes se-shot{from{filter:brightness(2.4);transform:scale(.97)}}
+.se-lens{position:absolute;left:50%;top:8px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#3a3f58}
+.se-n{position:absolute;inset:0;display:grid;place-items:center;font-size:330px;font-weight:800;letter-spacing:-.05em;color:#fff;text-shadow:0 8px 50px rgb(0 0 0/.55);animation:se-n .9s var(--k-land) both;z-index:1}@keyframes se-n{from{opacity:0;transform:scale(1.7)}25%{opacity:1}to{transform:scale(.9)}}
+.se-row{position:absolute;display:flex;justify-content:flex-end;gap:16px}
+/* where the camera is: they look there and not at the glass. The whole glass lights up for the picture */
+.se-up{position:fixed;inset:0;z-index:2147483000;pointer-events:none}.se-up i{position:absolute;left:50%;top:-30px;width:60px;height:60px;margin-left:-30px;border-radius:50%;background:#fff;box-shadow:0 0 0 10px rgb(154 59 245/.9),0 0 90px 60px rgb(154 59 245/.55);animation:se-up .8s ease-in-out infinite alternate}@keyframes se-up{to{box-shadow:0 0 0 18px rgb(154 59 245/.9),0 0 130px 90px rgb(154 59 245/.6)}}
+.se-up span{position:absolute;left:0;right:0;top:calc(58px*var(--fr-k,1));text-align:center;font:750 calc(44px*var(--fr-k,1))/1 var(--k-big);letter-spacing:-.03em;color:#6d28d9;text-shadow:0 0 18px #fff,0 0 18px #fff}
+.se-up[data-flash]{background:#fff}.se-up[data-flash]>*{display:none}
+@media (prefers-reduced-motion:reduce){.se *{animation:none!important;transition:none!important}}
