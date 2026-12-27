@@ -1,0 +1,30 @@
+import * as T from 'three';
+export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{t=clamp(t);return t*t*(3-2*t)};
+/** unpacks what sdf.py saved */
+export function unpack(buf){ const n=new DataView(buf).getUint32(0,true), head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))), base=4+n, out={};
+  for(const k in head){ const h=head[k]; let o=base+h.o; const q=new Uint16Array(buf.slice(o,o+=h.nv*6)), t=new Uint16Array(buf.slice(o,o+=h.nt*6)), nn=new Int8Array(buf.slice(o,o+=h.nv*3)), a=new Uint8Array(buf.slice(o,o+=h.nv)), p=new Float32Array(h.nv*3), N=new Float32Array(h.nv*3), A=new Float32Array(h.nv);
+    for(let i=0;i<h.nv;i++){ for(let j=0;j<3;j++){ p[i*3+j]=h.lo[j]+q[i*3+j]/65535*h.s; N[i*3+j]=nn[i*3+j]/127; } A[i]=a[i]/255; }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(p,3)); g.setAttribute('normal',new T.BufferAttribute(N,3)); g.setAttribute('ao',new T.BufferAttribute(A,1)); g.setIndex(new T.BufferAttribute(t,1)); out[k]=g; }
+  return out; }
+export function mirror(g){ const m=g.clone(), p=m.attributes.position, n=m.attributes.normal, i=m.index; for(let k=0;k<p.count;k++){ p.setX(k,-p.getX(k)); n.setX(k,-n.getX(k)); } for(let k=0;k<i.count;k+=3){ const a=i.getX(k); i.setX(k,i.getX(k+1)); i.setX(k+1,a); } return m; }
+export function withAO(g,v=1){ if(!g.attributes.ao) g.setAttribute('ao',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v),1)); return g; }
+const vert=`attribute float ao; varying vec3 vN; varying vec3 vP; varying float vA; varying vec3 vL;
+void main(){ vA=ao; vL=position; vec4 p=modelViewMatrix*vec4(position,1.); vP=p.xyz; vN=normalMatrix*normal; gl_Position=projectionMatrix*p; }`;
+/** all light lies in one small picture of a ball (made in Blender), so a weak screen has nothing to work out */
+export function cloth(cap,{ao=[.35,.28,.42],tint=[1,1,1],lift=0,double=false}={}){ return new T.ShaderMaterial({ uniforms:{ cap:{value:cap}, aoC:{value:new T.Color(...ao)}, tint:{value:new T.Color(...tint)}, lift:{value:lift} }, side:double?T.DoubleSide:T.FrontSide, vertexShader:vert,
+  fragmentShader:`uniform sampler2D cap; uniform vec3 aoC; uniform vec3 tint; uniform float lift; varying vec3 vN; varying vec3 vP; varying float vA;
+  void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 v=normalize(-vP); vec3 x=normalize(vec3(v.z,0.,-v.x)); vec3 y=cross(v,x); vec2 uv=vec2(dot(x,n),dot(y,n))*.485+.5; vec3 c=texture2D(cap,uv).rgb*tint+lift; c*=mix(aoC,vec3(1.),vA); gl_FragColor=vec4(c,1.); }` }); }
+/** an eyeball, all of it worked out: white, ring, iris, pupil */
+export function eyeMat(iris=[.36,.19,.09],size=.62){ return new T.ShaderMaterial({ uniforms:{ iris:{value:new T.Color(...iris)}, size:{value:size}, big:{value:.5} }, vertexShader:vert.replace('attribute float ao;','').replace('vA=ao;','vA=1.;'),
+  fragmentShader:`uniform vec3 iris; uniform float size; uniform float big; varying vec3 vN; varying vec3 vP; varying vec3 vL;
+  void main(){ vec3 l=normalize(vL); float a=acos(clamp(l.z,-1.,1.))/size; vec3 n=normalize(vN); float w=.80+.20*n.y+.10*n.z; vec3 c=vec3(.985,.975,.99)*min(w+.06,1.);
+   vec3 ir=mix(iris*1.9,iris*.75,smoothstep(.45,1.,a)); ir*=.72+.55*smoothstep(.5,-.8,l.y/sin(size)); ir=mix(ir,iris*.22,smoothstep(.80,.98,a)); ir=mix(vec3(.025,.018,.03),ir,smoothstep(big-.04,big+.05,a)); c=mix(ir,c,smoothstep(.97,1.05,a)); gl_FragColor=vec4(c,1.); }` }); }
+export const flat=(r,g,b,a=1)=>new T.ShaderMaterial({ transparent:a<1, depthWrite:a>=1, uniforms:{c:{value:new T.Vector4(r,g,b,a)}}, vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader:'uniform vec4 c; void main(){gl_FragColor=c;}' });
+/** a soft arm or leg between two points, bent like a sleeve */
+export class Limb extends T.Mesh{ constructor(mat,r=[.08,.07],len=[.3,.3],{rings=16,sides=14,folds=.0,cap=true}={}){ const g=new T.BufferGeometry(), n=(rings+1)*(sides+1), ix=[]; g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3)); g.setAttribute('normal',new T.BufferAttribute(new Float32Array(n*3),3)); g.setAttribute('ao',new T.BufferAttribute(new Float32Array(n).fill(1),1));
+    for(let i=0;i<rings;i++) for(let j=0;j<sides;j++){ const a=i*(sides+1)+j,b=a+sides+1; ix.push(a,b,a+1,b,b+1,a+1); } g.setIndex(ix); super(g,mat); Object.assign(this,{r,len,rings,sides,folds}); this.frustumCulled=false; this.elbow=V(); }
+  set(a,b,pole){ const [l1,l2]=this.len, d=V().subVectors(b,a), D=Math.max(.02,Math.min(d.length(),(l1+l2)*.998)), dir=d.clone().normalize(), x=(l1*l1-l2*l2+D*D)/(2*D), h=Math.sqrt(Math.max(0,l1*l1-x*x)), p=pole.clone().addScaledVector(dir,-pole.dot(dir)).normalize(), e=a.clone().addScaledVector(dir,x).addScaledVector(p,h); this.elbow.copy(e);
+    const c=e.clone().multiplyScalar(1.62).addScaledVector(a,-.31).addScaledVector(b,-.31), {rings,sides,folds}=this, P=this.geometry.attributes.position, N=this.geometry.attributes.normal, bend=clamp(h/(l1*.9)); let up=p.clone();
+    for(let i=0;i<=rings;i++){ const t=i/rings,u=1-t, q=V().addScaledVector(a,u*u).addScaledVector(c,2*u*t).addScaledVector(b,t*t), tg=V().addScaledVector(a,-2*u).addScaledVector(c,2*(u-t)).addScaledVector(b,2*t).normalize(); up.addScaledVector(tg,-up.dot(tg)).normalize(); const s=V().crossVectors(tg,up), r0=mix(this.r[0],this.r[1],t)+folds*(Math.sin(t*31)*.35+Math.sin(t*57+1)*.2)*(.35+bend)*Math.sin(t*3.14)+folds*1.3*Math.exp(-((t-.5)**2)/.02)*bend;
+      for(let j=0;j<=sides;j++){ const w=j/sides*Math.PI*2, n=V().addScaledVector(up,Math.cos(w)).addScaledVector(s,Math.sin(w)), k=i*(sides+1)+j; P.setXYZ(k,q.x+n.x*r0,q.y+n.y*r0,q.z+n.z*r0); N.setXYZ(k,n.x,n.y,n.z); } } P.needsUpdate=N.needsUpdate=true; } }
+export class Spring{ constructor(x=0,k=120,z=.8){ this.x=x;this.v=0;this.t=x;this.k=k;this.z=z; } step(dt){ const n=Math.ceil(dt/.008), h=dt/n, c=2*this.z*Math.sqrt(this.k); for(let i=0;i<n;i++){ this.v+=((this.t-this.x)*this.k-this.v*c)*h; this.x+=this.v*h; } return this.x; } set(x){ this.x=this.t=x;this.v=0; } }
