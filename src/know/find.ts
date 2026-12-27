@@ -17,17 +17,17 @@ const stem = (w: string) => { if (ONE.has(w)) return ONE.get(w)!; let x = w.leng
 export const bits = (t: string): string[] => (t.toLowerCase().replace(/[’`]/g, "'").replace(/yom\s?tov/g, 'yomtov').replace(/e-mail/g, 'email').replace(/spread sheet/g, 'spreadsheet').replace(/web site/g, 'website').replace(/whats\s?app/g, 'whatsapp').replace(/quick\s?books/g, 'quickbooks').replace(/'(?:s|re|ve|ll|d|m)\b/g, '').replace(/n't\b/g, 'nt').match(/[\p{L}\p{N}$]+/gu) ?? []).filter((w) => !STOP.has(w) && !STOP.has(w.replace(/'/g, ''))).map(stem).filter((w) => w.length > 1 || /\d/.test(w));
 
 interface Laid { c: Card; ways: Set<string>[]; asks: Set<string>; name: Set<string>; main: Set<string>; rest: Set<string> }
-export interface Finder { find(words: string, n?: number): { c: Card; s: number }[]; card(id: string): Card | undefined; all: Card[] }
+export interface Finder { /** near = the kind of business he has (trade.ts): its own cards count a little more, never enough alone. */ find(words: string, n?: number, near?: string): { c: Card; s: number }[]; card(id: string): Card | undefined; all: Card[] }
 /** Lays all cards out once; every question after that is only counting. */
 export function finder(all: Card[]): Finder {
   const l: Laid[] = all.map((c) => ({ c, ways: c.ask.split(',').map((x) => new Set(bits(x))).filter((x) => x.size), asks: new Set(bits(c.ask)), name: new Set([...bits(c.name), ...bits(c.page)]), main: new Set([...bits(c.say), ...bits(c.what)]), rest: new Set([...bits(c.good), ...bits(c.limits), ...bits(c.how)]) })), n = new Map<string, number>();
   for (const x of l) for (const w of new Set([...x.ways.flatMap((y) => [...y]), ...x.name, ...x.main])) n.set(w, (n.get(w) ?? 0) + 1);
   const rare = (w: string) => Math.log(1 + all.length / ((n.get(w) ?? 0) + 0.5)), sum = (x: Iterable<string>) => { let s = 0; for (const w of x) s += rare(w); return s; };
   const by = new Map(all.map((c) => [c.id, c]));
-  return { all, card: (id) => by.get(id), find(words, k = 5) {
+  return { all, card: (id) => by.get(id), find(words, k = 5, near = '') {
     const q = [...new Set(bits(words))].filter((w) => n.has(w)), push = about(words); if (THEIRS.test(words)) { push.set('program.unknown', 1.6); push.set('kleegr.move-over', Math.max(push.get('kleegr.move-over') ?? 0, 1.1)); }
     if (!q.length && !push.size) return []; const cap = Math.max(7, Math.min(sum(q), 18)); // a long story: only a part of it can be about the thing
     const has = (set: Set<string>) => Math.min(1, sum(q.filter((w) => set.has(w))) / cap);
     return l.map((x) => { let way = 0; for (const y of x.ways) { const s = sum(q.filter((w) => y.has(w))); if (s) way = Math.max(way, s / sum(y) * Math.min(1, s / 6)); }
-      return { c: x.c, s: way * 0.3 + has(x.asks) * 0.9 + has(x.name) * 0.45 + has(x.main) * 0.4 + has(x.rest) * 0.12 + (push.get(x.c.id) ?? 0) }; }).filter((x) => x.s > 0.28).sort((a, b) => b.s - a.s).slice(0, k); } };
+      const s = way * 0.3 + has(x.asks) * 0.9 + has(x.name) * 0.45 + has(x.main) * 0.4 + has(x.rest) * 0.12 + (push.get(x.c.id) ?? 0); return { c: x.c, s: s > 0.28 && near && near.split(' ').includes(x.c.id.split('.')[0]) ? s + 0.3 : s }; }).filter((x) => x.s > 0.28).sort((a, b) => b.s - a.s).slice(0, k); } };
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // What he knows about Kleegr (src/know): every card is whole, every order on it is a real one, no word a visitor may not read, and how owners really ask brings the right card, in a few milliseconds. SHOW=1 prints what came.
-import { load } from './lib/load.mjs'; import { app } from './lib/app.mjs'; import { readFileSync } from 'node:fs';
+import { load } from './lib/load.mjs'; import { app } from './lib/app.mjs'; import { readFileSync } from 'node:fs'; import { BIG } from './lib/know-big.mjs';
 const all = JSON.parse(readFileSync(new URL('../src/know/cards.json', import.meta.url), 'utf8')), k = await load(`export { ready, ids, cards, card, count, hears, fits } from '@/know'; export { cards as talk } from '@/assistant/cards';`); await k.ready; let right = 0, wrong = 0; const ok = (w, yes, more = '') => { if (yes) right++; else { wrong++; console.log(`  WRONG ${w}: ${String(more).slice(0, 240)}`); } };
 const HAS = ['yes', 'first', 'switch', 'plan', 'soon', 'build', 'no'], NO = new RegExp(['high ?level', '\\bg' + 'hl\\b', 'lead ?connector', 'openai', '(?<!chat)gpt', 'gemini', 'eleven ?labs', 'evolution'].join('|'), 'i');
 const m = await app({}, { all: true }), names = m.work.commands; ok('all of them are in', k.count() === all.length && all.length > 500, `${k.count()} of ${all.length}`); ok('no name twice', new Set(all.map((c) => c.id)).size === all.length);
@@ -19,6 +19,7 @@ const ASK = [
   ['Forget the monthly, what do I pay to get started', 'kleegr.setup-price'], ['Two months free and then you take a percentage, no?', 'kleegr.offer'], ['Is that the ChatGPT reading my papers, does it learn from it', 'ai.privacy'],
   ['They all say same as last year, he should just answer yes', 'auto.same-again'], ['From a certain day the number is locked', 'form.open-close'], ['I sit in the truck and press one thing, and all of them get a text', 'text.many-app'], ['The designer takes samples and never brings them back, who has what', 'list.own'],
   ['The suit is ready, he should get a text by itself', 'auto.deal-moved'], ['A lady cancels, I have a list of people who want to come in sooner', 'calendar.waitlist'],
+  ...BIG,
 ];
 let ms = 0; for (const [q, id] of ASK) { const t = performance.now(), l = k.ids(q, 5), t2 = performance.now(); k.ids(q, 5); ms = Math.max(ms, Math.min(t2 - t, performance.now() - t2)); /* twice: the other checks run beside it */ ok(`"${q}"`, l.includes(id), `${id} isn't among ${l.join(', ')}`); if (process.env.SHOW) console.log(q, '->', l.join(', ')); }
 /** What the voice gets while he still speaks: right, short, without steps, and never a guess. What it gets for the questions above is the wanted card nearly always. */
