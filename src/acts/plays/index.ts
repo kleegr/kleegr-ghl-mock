@@ -57,13 +57,13 @@ const team: Moment = { id: 'team', line: 'Everybody knows where to go', page: '/
 
 // ── by itself ──
 const RULE = 'estimate.accepted', rule = () => { const l = S().workflows.filter((w) => w.status === 'published'); return l.find((w) => w.triggers?.some((t) => t.kind === RULE)) ?? [...l].sort((a, b) => (b.steps?.length ?? 0) - (a.steps?.length ?? 0))[0]; };
-const boxes = () => [...all(`${MAIN} [data-tour="automations.triggerNode"]`), ...all(`${MAIN} [data-tour="automations.actionNode"]`)].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+const boxes = () => [...all('[data-shell] [data-tour="automations.triggerNode"]'), ...all('[data-shell] [data-tour="automations.actionNode"]')].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
 const alone: Moment = { id: 'alone', line: 'The rest runs by itself', whole: 900, stays: 1500, page: () => { const w = rule(); return w ? `/automations/workflow/${w.id}` : '/automations'; }, up: () => boxes().length > 2,
   /* the glass walks down with it, from one step to the next */
   async goes(c) { const l = boxes().slice(0, 6); for (let i = 0; i < l.length; i++) { if (i) glide.to(l.slice(Math.max(0, i - 1), i + 1), { most: 3, ms: 700 }); else glide.to(l.slice(0, 2), { most: 3 }); await c.wait(i ? 350 : 1300); glow(l[i], 0, '109 61 245', 1300); await c.wait(750); } } };
 // ── the money ──
 const paid: Moment = { id: 'paid', line: 'Sent today. Paid today.', page: '/payments', before(c) { const k = guest(c); sends(k); S().setFocus('invoice', billed(k)); }, up: () => one(`${MAIN} [data-tour="payments.invoiceDetail"]`),
-  async goes(c) { const k = guest(c), bill = one(`${MAIN} [data-tour="payments.paperSheet"]`) ?? one(`${MAIN} [data-tour="payments.invoiceDetail"]`); await close(c, [bill], { most: 2, high: 0.55 }); await c.wait(1500); glide.to([bill], { most: 2, high: 0.55, low: true, ms: 900 }); await c.wait(700); pays(k); await c.wait(120); } };
+  async goes(c) { const k = guest(c), bill = one(`${MAIN} [data-tour="payments.sheet"]`) ?? one(`${MAIN} [data-tour="payments.invoiceDetail"]`); await close(c, [bill], { high: 0.4 }); await c.wait(1400); pays(k); await c.wait(120); glide.to([bill], { high: 0.4, low: true, ms: 900 }); await c.wait(900); } };
 const stars: Moment = { id: 'stars', line: 'Good reviews come in', page: '/reputation?tab=reviews', up: () => one(`${MAIN} [data-tour="reputation.reviews"]`) ?? one(`${MAIN} article[data-id]`),
   async goes(c) { const k = guest(c), r = thanks(k); await stands(c, () => id(r)); await close(c, [id(r)], { most: 2, wide: 0.66 }); const e = id(r); if (e) glow(e, 0, '245 166 35'); await c.wait(1800); S().answerReview(r, 'Thank you, Brian! See you at the next building.'); } };
 
