@@ -20,7 +20,7 @@ const S = useStore.getState;
 export interface Kept { visitor: number; id: ID; way: Way; at: number; calendar: ID; visit?: ID; card?: ID; bill?: ID; review?: ID; rule?: ID; said: string[] }
 /** Without what his automations would do with it, and without the small notes at the edge: they'd stand in the way. */
 function quietly<T>(f: () => T): T { const { emit, pushToast, ticketHears } = S(); useStore.setState({ emit: () => undefined, pushToast: () => undefined, ticketHears: () => undefined }); try { return f(); } finally { useStore.setState({ emit, pushToast, ticketHears }); } }
-const wayOf = (): Way => { const s = S(), w = WAYS[s.plan.kit ?? '']; if (w) return w; const p = s.products.find((x) => x.kind === 'service') ?? s.products[0]; return anyWay(p?.name ?? s.plan.work?.one ?? 'An appointment', p?.price ?? 0); };
+const wayOf = (): Way => { const s = S(), w = WAYS[s.plan.kit ?? '']; if (w) return w; const p = s.products.find((x) => x.kind === 'service') ?? s.products[0]; return anyWay(p?.name ?? s.plan.work?.one ?? 'An appointment', p?.price ?? 0, s.plan.asks); };
 
 /** The customer, new in his Kleegr. */
 export function her(c: Pick<Ctx, 'keep'>): Kept {
