@@ -3,7 +3,7 @@
  * Import and Add, saved views, Filters, Sort, Search, Manage fields, the table. A press on a
  * line opens its own page, with everything that belongs to it.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, BellRing, ChevronsUpDown, Download, EllipsisVertical, List as ListIcon, ListFilter, Mail, Plus, Search, Settings, Trash2, Workflow, X } from 'lucide-react';
 import { useStore } from '@/store/useStore';
@@ -31,6 +31,7 @@ import { choices, nameOf, show, source, titleOf, type Rec, type Source, type Val
 const KIND: { kind: MadePart['kind']; name: string }[] = [{ kind: 'list', name: 'List' }, { kind: 'board', name: 'Board' }, { kind: 'days', name: 'Calendar' }, { kind: 'chart', name: 'Chart' }, { kind: 'table', name: 'Sum' }, { kind: 'check', name: 'Checklist' }];
 export const TYPE_NAMES: Record<FieldType, string> = { text: 'Text', choice: 'Choices', date: 'Date', money: 'Money', number: 'Number', yesno: 'Yes or no', customer: 'Customer', link: 'Another list', picture: 'Photo', signature: 'Signature', sum: 'Counted' };
 
+/** As many lines as fill the tall glass, and a few more. */ const FIRST = 45, LAZY = typeof IntersectionObserver !== 'undefined';
 export function OwnListPage() {
   const { id = '' } = useParams(), [params, setParams] = useSearchParams(), s = useStore(), list = s.lists.find((l) => l.id === id), src = useMemo(() => source(s, id), [s, id]);
   usePagePath(list?.many ?? 'List');
@@ -49,6 +50,9 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
     let l = choose(s, src, [...(now?.only ?? []), ...only]); if (asked) l = asked.flatMap((id) => l.filter((x) => x.id === id)); const w = q.trim().toLowerCase(); if (w) l = l.filter((r) => src.fields.some((f) => show(s, f, r.get(f.id)).toLowerCase().includes(w)));
     const by = sort && src.fields.find((f) => f.id === sort.f); if (by) l = [...l].sort((a, b) => { const x = by.type === 'customer' || by.type === 'link' ? show(s, by, a.get(by.id)) : a.get(by.id), y = by.type === 'customer' || by.type === 'link' ? show(s, by, b.get(by.id)) : b.get(by.id); return (x === y ? 0 : x === '' ? 1 : y === '' ? -1 : x > y ? 1 : -1) * (sort!.down ? -1 : 1); }); return l;
   }, [s, src, now, only, q, sort, asked]);
+  /* a list of three hundred lines comes in a blink on a slow tablet too: the first ones at once, more as he scrolls, and whatever is new or changed since the page opened stands there always */
+  const [much, setMuch] = useState(LAZY ? FIRST : Infinity), was = useRef<Map<string, unknown>>(), raw = useMemo(() => new Map(list.rows.map((r) => [r.id, r.values])), [list.rows]); was.current ??= raw; useEffect(() => { if (LAZY) setMuch(FIRST); }, [view, q, sort, only]);
+  const there = rows.length > much ? rows.filter((r, i) => i < much || sel.includes(r.id) || raw.get(r.id) !== was.current!.get(r.id)) : rows;
   const own = useOwn(`list:${list.id}`), pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', table = !now || now.kind === 'list';
   const people = [...new Set(src.rows.filter((r) => sel.includes(r.id)).map((r) => r.contactId).filter((x): x is string => !!x))], out = (l: Rec[]) => { saveTable(list.many.toLowerCase().replace(/[^a-z0-9]+/g, '-'), [src.fields.map((f) => f.name), ...l.map((r) => src.fields.map((f) => show(s, f, r.get(f.id))))]); s.pushToast({ title: `${l.length} ${l.length === 1 ? list.one : list.many} saved as a table`, variant: 'success' }); };
   const many = (a: 'flow' | 'email') => (people.length ? setAct(a) : s.pushToast({ title: `No customer stands on ${sel.length === 1 ? 'this one' : 'these'}`, description: 'Tie a contact to it first.', variant: 'info' }));
@@ -86,7 +90,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
         <label className="ml-auto flex h-9 w-[273px] min-w-[140px] items-center gap-2 rounded-lg border border-line px-3 text-ink-gray focus-within:border-brand"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-gray" /></label>
         <button onClick={() => setOpen('fields')} className="flex h-8 items-center gap-1.5 px-1 text-sm font-semibold text-ink-strong hover:text-brand"><Settings size={16} />Manage fields</button>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-6 pb-6">
+      <div className="min-h-0 flex-1 overflow-auto px-6 pb-6" onScroll={(e) => { const x = e.currentTarget; if (rows.length > much && x.scrollTop + x.clientHeight > x.scrollHeight - 900) setMuch(much + 60); }}>
         {sel.length > 0 && <div data-tour="lists.bulkBar" className="sticky left-0 mb-2 flex min-h-[38px] flex-wrap items-center gap-2.5 rounded-lg border border-[#b2ddff] bg-[#eff8ff] px-3 py-1"><span className="text-13 font-semibold text-[#175cd3]">{sel.length} {sel.length === 1 ? list.one : list.many} selected</span>{sel.length < rows.length && <button type="button" onClick={() => setSel(rows.map((r) => r.id))} className="text-13 font-medium text-[#175cd3] underline">Select all: {rows.length}</button>}
           {([['Export', Download, () => out(src.rows.filter((r) => sel.includes(r.id)))], ['Trigger automation', Workflow, () => many('flow')], ['Send email', Mail, () => many('email')], ['Delete', Trash2, () => { const n = sel.length; sel.forEach((r) => s.removeRow(list.id, r)); logBulk(list.id, 'Delete', n); s.pushToast({ title: `${n} ${n === 1 ? list.one : list.many} deleted`, variant: 'success' }); setSel([]); }]] as const).map(([w, I, f]) => <button key={w} type="button" onClick={f} className={cx('flex h-7 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-2.5 text-13 font-medium hover:bg-surface-sunken', w === 'Delete' ? 'text-bad' : 'text-ink-strong')}><I size={14} />{w}</button>)}
           <button type="button" onClick={() => setSel([])} aria-label="Untick all" title="Untick all" className="ml-auto grid h-7 w-7 place-items-center rounded-md text-[#175cd3] hover:bg-[#d1e9ff]"><X size={16} /></button></div>}
@@ -97,7 +101,7 @@ function Table({ src, list, onOpen }: { src: Source; list: Own_; onOpen: (id: st
               {src.fields.map((f) => <th key={f.id} data-id={f.id} className="h-[41px] border-b border-r border-line px-3 text-left text-13 font-semibold text-[#475467]"><button onClick={() => setSort({ f: f.id, down: sort?.f === f.id ? !sort.down : false })} className="flex w-full items-center justify-between gap-3"><span>{f.name}</span>{sort?.f === f.id ? (sort.down ? <ArrowDown size={13} className="text-brand" /> : <ArrowUp size={13} className="text-brand" />) : <ChevronsUpDown size={13} className="text-ink-subtle" />}</button></th>)}
             </tr></thead>
             <tbody>
-              {rows.map((r) => (
+              {there.map((r) => (
                 <tr key={r.id} data-id={r.id} onClick={() => onOpen(r.id)} className="cursor-pointer hover:bg-surface-sunken [&>td]:border-b [&>td]:border-line">
                   <td className="pl-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label="Choose" className="tick" checked={sel.includes(r.id)} onChange={() => setSel(sel.includes(r.id) ? sel.filter((x) => x !== r.id) : [...sel, r.id])} /></td>
                   {src.fields.map((f, i) => <td key={f.id} className={cx('h-[43px] max-w-[260px] border-r px-3', i === 0 && 'font-medium text-ink')}><Cell src={src} f={f} r={r} /></td>)}
@@ -126,7 +130,7 @@ function Filter({ src, only, onChange }: { src: Source; only: Only[]; onChange: 
     <div className="space-y-2.5 p-3">
       <select aria-label="Which field" value={f} onChange={(e) => setF(e.target.value)} className="field">{src.fields.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
       {picks.length > 0 ? <div className="flex flex-wrap gap-1.5">{picks.map((p) => <button key={p} onClick={() => put(p)} className="rounded-full border border-line-strong px-2.5 py-1 text-13 text-ink-strong hover:border-brand-line hover:bg-brand-soft hover:text-brand-link">{p} <span className="text-ink-subtle">{src.rows.filter((r) => fits(s, field, r.get(f), p)).length}</span></button>)}</div>
-        : <form onSubmit={(e) => { e.preventDefault(); if (words.trim()) put(words.trim()); }} className="flex gap-2"><input autoFocus value={words} onChange={(e) => setWords(e.target.value)} placeholder={field.type === 'money' || field.type === 'number' ? 'over 500' : 'has these words'} className="field" /><Button size="sm" type="submit">Show</Button></form>}
+        : <form onSubmit={(e) => { e.preventDefault(); if (words.trim()) put(words.trim()); }} className="flex gap-2"><input autoFocus value={words} onChange={(e) => setWords(e.target.value)} placeholder={field.type === 'money' || field.type === 'number' ? 'over 500' : 'has these words'} className="field" /><Button size="sm" type="submit" disabled={!words.trim()}>Show</Button></form>}
     </div>
   );
 }

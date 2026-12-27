@@ -20,6 +20,7 @@ import { Does } from '@/people/Corner';
 import type { Sheet } from '@/people/live';
 import { PaperAsk, PaperPicture } from '@/people/Paper';
 import { Face, clock, day, dayYear } from './channels';
+import { PostShot } from '@/channels/film';
 
 type Item = { id: ID; at: string } & ({ kind: 'message'; m: Message } | { kind: 'note'; n: Note });
 
@@ -88,13 +89,14 @@ export function Thread({ contact, messages, newFrom, find, typing, does, notes =
   );
 }
 
+const usePostOf = (id?: ID) => useStore((s) => (id ? s.posts.find((x) => x.id === id) : undefined));
 const useStatus = (id?: ID) => useStore((s) => (id ? s.statuses.find((x) => x.id === id) : undefined));
 
 function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: Message[] }) {
   const users = useStore((s) => s.users);
   const account = useStore((s) => s.account.name);
   const call = useStore((s) => (m.callId ? s.calls.find((c) => c.id === m.callId) : undefined));
-  const status = useStatus(m.status_);
+  const status = useStatus(m.status_), under = usePostOf(m.comment_?.post);
   if (m.event) return <Happened m={m} />;
   if (m.draft) return <Draft m={m} contact={contact} />;
   if (call) return <CallLine call={call} contact={contact} />;
@@ -110,6 +112,7 @@ function MessageLine({ m, contact, all }: { m: Message; contact: Contact; all: M
         <div className={cx('rounded px-3 py-2 text-sm text-ink shadow-xs', ours ? 'rounded-tr-none bg-[#eaeffc]' : 'rounded-tl-none bg-surface-behind')}>
           {m.from && !ours && <p className="mb-0.5 text-xs font-semibold text-[#0e7090]">{m.from}</p>}
           {m.forwarded && <p className="mb-0.5 flex items-center gap-1 text-xs italic text-ink-gray"><Forward size={12} />Forwarded</p>}
+          {under && <p className="mb-1.5 flex max-w-[320px] items-center gap-2 overflow-hidden rounded border-l-4 border-[#d62976] bg-white/70 pl-2 text-13 text-ink-muted"><span className="min-w-0 flex-1 py-1"><span className="block text-xs font-medium text-[#b3206a]">{ours ? 'Answer under your' : 'Comment under your'} {under.kind === 'reel' ? 'Reel' : 'post'}</span><span className="block truncate">{under.text}</span></span>{under.picture && <span className="h-10 w-10 shrink-0 overflow-hidden"><PostShot src={under.picture} text={under.text} shape="post" still /></span>}</p>}
           {status && <p className="mb-1.5 flex max-w-[320px] items-center gap-2 overflow-hidden rounded border-l-4 border-[#1faf55] bg-white/70 pl-2 text-13 text-ink-muted"><span className="min-w-0 flex-1 py-1"><span className="block text-xs font-medium text-[#1a8f47]">Your Status</span><span className="block truncate">{status.words}</span></span><span className="h-10 w-10 shrink-0" style={{ background: status.color }} /></p>}
           {quoted && <button type="button" onClick={jump} className="mb-1.5 block max-w-[320px] truncate rounded border-l-4 border-[#1faf55] bg-white/70 px-2 py-1 text-left text-13 text-ink-muted"><span className="block text-xs font-medium text-[#1a8f47]">{quoted.direction === 'outbound' ? 'You' : quoted.from ?? contact.firstName}</span>{quoted.body || 'Voice note'}</button>}
           {m.voice ? <VoiceNote seconds={m.voice} words={m.body} /> : <p className="whitespace-pre-wrap break-words">{m.body}</p>}

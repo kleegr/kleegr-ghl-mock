@@ -32,13 +32,13 @@ const COLORS: [RegExp, string, string][] = [
   [/\b(maroon|burgundy|dark red|wine)\b/, '#7a1f35', 'Dark red'], [/\bred\b/, '#c8322b', 'Red'], [/\b(orange)\b/, '#d9600f', 'Orange'], [/\b(gold|golden)\b/, '#a67c1e', 'Gold'], [/\byellow\b/, '#f2c230', 'Yellow'], [/\b(purple|violet)\b/, '#6938ef', 'Purple'],
   [/\b(pink|rose)\b/, '#c2407a', 'Pink'], [/\bbrown\b/, '#7a4a24', 'Brown'], [/\b(gr[ae]y|silver)\b/, '#475467', 'Gray'], [/\bbeige|cream|sand\b/, '#a58a63', 'Sand'], [/\bblack\b/, '#101828', 'Black'],
 ];
-const colorIn = (w: string) => COLORS.find(([re]) => re.test(w));
+export const colorIn = (w: string) => COLORS.find(([re]) => re.test(w));
 const partsIn = (w: string) => PARTS.filter(([, re]) => re.test(w)).map(([k]) => k);
 
 // ── a clock that runs out ─────────────────────────────────────────────────
-const CLOCK = /\bcount(?:ing)?[- ]?downs?\b|\b(?:ticking |running )clock\b|\bclock (?:that|which) (?:runs|counts|ticks)\b|\b(?:a|the|with) (?:clock|timer)\b/;
+export const CLOCK = /\bcount(?:ing)?[- ]?downs?\b|\b(?:ticking |running )clock\b|\bclock (?:that|which) (?:runs|counts|ticks)\b|\b(?:a|the|with) (?:clock|timer)\b/;
 /** When it's over: the day he says, so many hours or days from now, tonight, or else four working days on. */
-function overAt(w: string): number {
+export function overAt(w: string): number {
   const n = w.match(/\b(\d{1,3}) ?(hours?|days?)\b(?! ?(?:a|per) )/); if (/\b(tonight|midnight|today)\b/.test(w)) { const d = new Date(); d.setHours(23, 59, 0, 0); return +d; } if (n) return Date.now() + Number(n[1]) * (n[2][0] === 'h' ? 36e5 : 864e5);
   const part = w.match(/\b(?:until|till|through|ends?|over|by|before|to)\b (?:on )?(.+)/)?.[1], d = readDay(part ?? w) ?? readDay(w); return dayEnd(d && +d > Date.now() ? +d : workday(4));
 }

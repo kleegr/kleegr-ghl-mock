@@ -46,7 +46,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setText(''); setSubject(''); setFiles([]); setNote(false); setOpen(false); setTool(null); setTo(null); setRec(null); }, [contact.id]);
-  useEffect(() => { setChannel(first); }, [contact.id, first]);
+  const with_ = useRef(contact.id); useEffect(() => { if (with_.current === contact.id && open) return; with_.current = contact.id; setChannel(first); }, [contact.id, first]); // eslint-disable-line react-hooks/exhaustive-deps -- somebody writes another way while he's writing: his own way stays
   useEffect(() => { if (open) field.current?.focus(); }, [open, note, channel]);
   useEffect(() => {
     const answer = (e: Event) => { const d = (e as CustomEvent<{ channel?: Channel; subject?: string; /** A new one, no answer. */ fresh?: boolean; replyTo?: string }>).detail; setOpen(true); setNote(false); if (d?.channel) setChannel(d.channel); setTo(d?.replyTo ?? null); if (d?.subject) setSubject(d.fresh ? d.subject : /^re:/i.test(d.subject) ? d.subject : `Re: ${d.subject}`); };
@@ -128,7 +128,7 @@ export function MessageBox({ contact, channel: usual, onSent, onNote }: {
           <div className={cx('animate-in rounded border', note ? 'border-[#fdc71c] bg-[#fffbe0]' : 'border-[#84adff] bg-surface')}>
             <div className={cx('flex h-10 items-center gap-1 rounded-t px-3', note ? 'border-b border-[#fdc71c] bg-[#fef7c3]' : 'bg-[#eff4ff]')}>
               <span data-pop className="relative">
-                <button onClick={() => (note ? setNote(false) : setMenu(menu === 'channel' ? null : 'channel'))} aria-label={note ? C.label : `Channel: ${C.label}`} className={cx('flex h-7 items-center gap-1.5 rounded px-2 text-sm font-medium', note ? 'text-ink-strong' : 'bg-surface text-brand-link')}><C.icon size={16} style={{ color: note ? undefined : C.color }} />{C.label}{!note && <ChevronDown size={14} />}</button>
+                <button data-tour="conversations.channel" onClick={() => (note ? setNote(false) : setMenu(menu === 'channel' ? null : 'channel'))} aria-label={note ? C.label : `Channel: ${C.label}`} className={cx('flex h-7 items-center gap-1.5 rounded px-2 text-sm font-medium', note ? 'text-ink-strong' : 'bg-surface text-brand-link')}><C.icon size={16} style={{ color: note ? undefined : C.color }} />{C.label}{!note && <ChevronDown size={14} />}</button>
                 {channelMenu}
               </span>
               <span className="mx-2 h-5 w-px bg-line-strong" />

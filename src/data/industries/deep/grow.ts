@@ -73,7 +73,7 @@ export const sumOf = (r: Record<string, unknown>[], f: string) => add(r, (q) => 
 /** Everything in these lists that waits for his yes. */
 export const waiting = (d: Rows, lists: string[]) => lists.flatMap((l) => d.rows(l)).filter((r) => r['Stands at'] === 'Needs your yes');
 export const wrongBills = (d: Rows) => d.rows('Bills from makers').filter((b) => b['Stands at'] === "Doesn't match").map((b) => ({ facts: `The bill ${b.Number} from ${b.Maker} doesn't match the order ${b['Our order']}: ${String(b['Good to know']).charAt(0).toLowerCase()}${String(b['Good to know']).slice(1)}.`, records: [{ kind: 'row' as const, id: String(b.id) }] }));
-export const about = (t: { people?: number; places?: number; jobs?: number }, places: string, jobs = 'jobs at once') => [t.places && t.places > 1 ? `${COUNT[t.places] ?? t.places} ${places}` : '', t.people ? `${t.people} people` : '', t.jobs ? `${t.jobs} ${jobs}` : ''].filter(Boolean).join(' and ').replace(/^./, (c) => c.toUpperCase());
+export const about = (t: { people?: number; places?: number; jobs?: number }, places: string, jobs = 'jobs at once') => [t.places && t.places > 1 ? `${COUNT[t.places] ?? t.places} ${places}` : '', t.people ? `${t.people} people` : '', t.jobs && t.jobs !== t.people ? `${t.jobs} ${jobs}` : ''].filter(Boolean).join(' and ').replace(/^./, (c) => c.toUpperCase());
 export type Big = (x: Industry) => Industry;
 
 // ── fields, shorter to write ──
@@ -103,7 +103,7 @@ export function contracts(t: When, o: { key: string; first: number; firms: Buyer
 }
 /** In the order in which they got their numbers. */
 export const monthlyBills = (l: Contract[]): Kit['bills'] => l.flatMap((c) => c.bills.map((b) => ({ c, b }))).sort((p, q) => Number(p.b.no.slice(4)) - Number(q.b.no.slice(4))).map(({ c, b }) => [c.who, [[c.what, 1, b.amount]], b.stands === 'Paid' ? 'paid' : b.stands === 'Late' ? 'overdue' : 'sent', b.ago, { name: `${b.label}, ${c.firm}` }]);
-export const contractList = (l: Contract[], many: string, unit: string, units: string[]): KitList => list(many.replace(/s$/, ''), many, 'building', [F.t('Firm'), F.who('Who'), F.t('Town'), F.t('What'), F.one(unit, units), F.$('Every month'), F.$('Billed in 3 months'), F.$('Open'), F.$('Late'), F.d('Runs until'), F.d('With us since')], l.map((c) => [c.firm, P(c.who), c.town, c.what, c.unit, c.amount, c.billed, c.open, c.late, c.renews, c.since]));
+export const contractList = (l: Contract[], many: string, unit: string, units: string[], firm = 'Firm'): KitList => list(many.replace(/s$/, ''), many, 'building', [F.t(firm), F.who('Who'), F.t('Town'), F.t('What'), F.one(unit, units), F.$('Every month'), F.$('Billed in 3 months'), F.$('Open'), F.$('Late'), F.d('Runs until'), F.d('With us since')], l.map((c) => [c.firm, P(c.who), c.town, c.what, c.unit, c.amount, c.billed, c.open, c.late, c.renews, c.since]));
 
 // ── one part of the company beside the other: branches, offices, teams ──
 export interface Unit { name: string; runs: string; people: number; weeks: { from: number; done: number; billed: number; came: number }[]; now: number; came: number; before: number; goal: number; done: number }
@@ -124,4 +124,4 @@ export const buyLists = (b: ReturnType<typeof buying>, to: string[]): KitList[] 
 ];
 export const buyBoard = (b: ReturnType<typeof buying>): Kit['boards'][0] => ({ name: 'Buying', steps: ['We plan it', YES, 'Sent to the maker', 'On the way', 'Here', 'Called off'], cards: b.pos.map((p) => [p.who, `${p.firm}, ${p.no}`, p.amount, PO_STEP[p.stands], p.stands === 'Here' ? Math.max(0, -p.comes) : 2, `Buying/${p.no}`]) });
 export const makers = (role: string): Kit['people'] => Object.fromEntries(FIRMS.map(([who, firm]) => [who, [role, firm, {}, []]]));
-export const newFirms = (what: string): Kit['boards'][0] => ({ name: what, steps: ['Asked', 'We talked', 'Price is out', 'Tries it', 'With us', 'Not now'], cards: NEW_BUYERS.map(([who, firm, step, worth], i) => [who, firm, worth, step, i * 3]) });
+export const newFirms = (what: string, who: typeof NEW_BUYERS = NEW_BUYERS): Kit['boards'][0] => ({ name: what, steps: ['Asked', 'We talked', 'Price is out', 'Tries it', 'With us', 'Not now'], cards: who.map(([who, firm, step, worth], i) => [who, firm, worth, step, i * 3]) });

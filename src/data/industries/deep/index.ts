@@ -25,7 +25,7 @@ export function bigOf(x: Industry): (x: Industry) => Industry {
   if (x.how) return { makes: bigFactory, cases: bigWholesale, drives: bigLogistics }[x.how];
   if (OWN[x.key]) return OWN[x.key]; if (DESK(x.key)) return bigDesk; for (const [w, f] of KINDS) if (w.test(x.key)) return f;
   const m = madeOf(x.key); if (!m) return bigCompany; const said = m.said, kind = m.pack.kind;
-  return /\b(?:factor(?:y|ies)|manufactur\w*|fabricat\w*|we make|we produce)\b/i.test(said) ? bigFactory : /\b(?:wholesal\w*|distribut\w*|import\w*)\b/i.test(said) ? bigWholesale : kind === 'rides' ? bigLogistics : kind === 'shop' ? bigStores : kind === 'order' ? bigFactory : bigCompany;
+  return /\b(?:factor(?:y|ies)|manufactur\w*|fabricat\w*|we make|we produce)\b/i.test(said) ? bigFactory : /\b(?:wholesal\w*|distribut\w*|import\w*)\b/i.test(said) ? bigWholesale : kind === 'rides' ? bigLogistics : kind === 'shop' ? bigStores : kind === 'order' && !((x.places ?? 0) > 1) ? bigFactory : bigCompany; /* four laundromats are four places, and no factory */
 }
 const kept = new WeakMap<Industry, Map<string, Industry>>();
 export function deepOf(x: Industry, size: Size, places?: number, how?: Industry['how']): Industry {

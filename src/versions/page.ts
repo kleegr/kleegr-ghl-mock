@@ -9,9 +9,10 @@ import { useView } from '@/director/view';
 import { SYS, useFrame } from '@/frame/parts';
 import type { Is } from '@/light/ball';
 import { begin, say, talks } from '@/low/shared';
-import { asksOf } from '@/low/light/asks';
+import { asksOf, QUESTIONS } from '@/low/light/asks';
 import { see } from '@/see';
 import { useStage } from '@/shows/stage';
+import { once } from './once';
 
 /** Units: 1080 is the whole width of the glass. */
 export interface Room { W: 1080; H: number; /** Where Kleegr stands, or would stand. */ kleegr: { x: number; y: number; w: number; h: number }; /** Nothing to press lower than this. */ last: number; phone: boolean; /** A computer. */ wide: boolean; /** One unit in pixels, and where unit 0 is. For what's drawn over the whole glass in pixels. */ k: number; x: number }
@@ -46,23 +47,28 @@ export function useTurns<T>(l: T[], ms = 3800): { now: T | undefined; n: number;
 const bare = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 /** Which sentence of the act's is the one that's just told: without a voice the last ones stand there one behind the other. */
 const tells = (at: string, whole: string): string => { const a = bare(at); return a ? whole.split(/(?<=[.!?]["\u201d]?)\s+/).reverse().find((x) => bare(x).length > 2 && a.endsWith(bare(x))) ?? '' : ''; };
+/** What can be pressed when it can't talk: what he may want next, short enough for a button, else what every owner asks. */
+const next = (l: Ask[], n: number): Ask[] => [...l, ...QUESTIONS].filter((a, i, all) => a.text.length < 25 && all.findIndex((b) => b.text === a.text) === i).slice(0, n);
 export function usePage(): Page {
   const [at, setAt] = useState(him.at); useEffect(() => { setAt(him.at); return him.on(setAt); }, []);
   const r = useRoom(), view = useView((s) => s.v), show = useDirector(), shows = useStage((s) => s.on), signs = useFrame((s) => s.signs), talking = at.is !== 'rest' && at.is !== 'greets', mute = at.is === 'mute';
   // what a pressed button is for, and why it can't talk or hear: for a while
   const [tap, setTap] = useState(''); useEffect(() => { if (!tap) return; const t = setTimeout(() => setTap(''), 8000); return () => clearTimeout(t); }, [tap]); useEffect(() => { setTap(''); }, [at.line, show.line]);
-  const [why, setWhy] = useState(''); useEffect(() => { setWhy(at.note); if (!at.note || /^(?:mic|loud|device)$/.test(at.why)) return; const t = setTimeout(() => setWhy(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
+  const [why, setWhy] = useState(''); useEffect(() => { setWhy(at.note); if (!at.note || /^(?:mic|loud)$/.test(at.why)) return; const t = setTimeout(() => setWhy(''), 9000); return () => clearTimeout(t); }, [at.note, at.why]);
   /* a long one of an act is read sentence by sentence: the one that's on */ const told = show.line.length > 120 ? tells(at.line, show.line) : show.line;
   const said = useRef(''); if (show.line) said.current = show.line; /* what the act said is no answer */
   const quiet = mute || !talking || (!!at.why && at.is !== 'talks'), words = (quiet && (tap || told || show.ask?.q)) || (quiet && talking && show.state !== 'plays' && at.line !== why && !tells(at.line, said.current) ? at.line : '');
-  const line = words || (signs ? 'Take your time. I\u2019m right here.' : show.state === 'off' && !talking ? 'Hi! What do you want to see?' : show.state !== 'plays' ? why : '');
+  const line = once(words) || (signs ? 'Take your time. I\u2019m right here.' : show.state === 'off' && !talking ? (view === 'light' && !at.heard && !director.seen('tour') ? 'Hi! What do you want to see?' : 'What do you want to see next?') : show.state !== 'plays' ? why : '');
   // nobody hears it: it moves as long as one reads
   const spoke = useRef(0), [reads, setReads] = useState(false); useEffect(() => { const ms = words ? 500 + words.split(/\s+/).length * 230 : 0; spoke.current = performance.now() + ms; setReads(!!ms); if (!ms) return; const t = setTimeout(() => setReads(false), ms); return () => clearTimeout(t); }, [words]);
   const is: Is = reads && (mute || !talking) ? 'talks' : IS[at.is] ?? 'rest', act = show.act ? director.act(show.act) : undefined, up = at.is === 'listens' || at.is === 'hears' || at.is === 'talks';
   const fixed = useMemo(() => ({
-    answer: (w: string) => director.answer(w), press: (a: Ask) => { if (a.does) a.does(); else asks(a.says ?? a.text); }, begin: () => { if (!talks()) begin(); }, write: (w: string) => { const t = w.trim(); if (t) asks(t); }, note: setTap,
+    answer: (w: string) => { const l = useDirector.getState(), a = l.ask ?? (l.state === 'plays' ? l.late : null); if (a) { director.answer(w); return; } const x = [...him.at.asks, ...QUESTIONS].find((y) => y.text === w); if (x?.does) x.does(); else asks(x?.says ?? w); }, press: (a: Ask) => { if (a.does) a.does(); else asks(a.says ?? a.text); }, begin: () => { if (!talks()) begin(); }, write: (w: string) => { const t = w.trim(); if (t) asks(t); }, note: setTap,
     loud: () => { const m = him.mouth(), t = performance.now(); return m > 0.02 ? m : t < spoke.current ? 0.24 + 0.3 * Math.abs(Math.sin(t / 95) * Math.sin(t / 210 + 1)) : 0; }, hears: () => { const e = Ear.now(); return e.blocks ? Math.max(0, Math.min(1, (e.level - e.floor - 6) / 30)) : 0; }, eyes: () => see.eyes(),
   }), []);
-  return { room: r, view, act: show.act, stop: show.stop, done: show.done, state: show.state, nobody: show.act === 'idle', is, voice: at.is, line, heard: at.heard, knows: director.knows, ask: show.state === 'asks' && show.ask && !signs ? { q: show.ask.q, answers: (show.ask.answers ?? []).slice(0, 4), drawn: !!act?.picks } : undefined,
+  /* its question; a question nobody answered yet, while it goes on; and without a voice always something to press: what he asked last lies over the one that turns */
+  const late = show.state === 'plays' && show.late && !director.knows[show.late.key] ? show.late : null, press = mute && !signs && !shows && !!(at.line || at.heard) && show.act !== 'idle' && (show.state === 'held' || show.state === 'off') ? next(at.asks, view === 'light' ? 3 : 2) : [];
+  const ask = signs ? undefined : show.state === 'asks' && show.ask ? { q: show.ask.q, answers: (show.ask.answers ?? []).slice(0, 4), drawn: !!act?.picks } : late ? { q: '', answers: (late.answers ?? []).slice(0, 4), drawn: false } : press.length ? { q: '', answers: press.map((x) => x.text), drawn: false } : undefined;
+  return { room: r, view, act: show.act, stop: show.stop, done: show.done, state: show.state, nobody: show.act === 'idle', is, voice: at.is, line, heard: at.heard, knows: director.knows, ask,
     questions: signs || shows || show.act === 'idle' || show.state === 'asks' ? [] : asksOf(at.asks, talking, !!show.act), up, soon: at.is === 'opens' || at.is === 'greets', mute, signs, ...fixed };
 }

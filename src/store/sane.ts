@@ -49,7 +49,7 @@ const top = () => Math.max(1500, high.deal ?? 0, high.bill ?? 0, high.paper ?? 0
 
 /** [asked back above this, never above this] */
 function bounds(kind: string): [number, number] {
-  const h = kind === 'paper' ? Math.max(high.paper ?? 0, high.deal ?? 0, high.bill ?? 0) : kind === 'job' ? Math.max(high.job ?? 0, high.bill ?? 0) : high[kind] ?? 0; // a contract is as big as the price or the deal it's for, a job as the price he said yes to
+  const h = kind === 'paper' ? Math.max(high.paper ?? 0, high.deal ?? 0, high.bill ?? 0) : kind === 'job' || kind === 'bill' ? Math.max(high.job ?? 0, high.bill ?? 0, high.deal ?? 0) : high[kind] ?? 0; // a contract is as big as the price or the deal it's for, a price and a bill as the deal, a job as the price he said yes to
   if (kind === 'hours') return [Math.max(12, h * 1.5), Math.max(14, h * 1.5)];
   if (kind.startsWith('count:')) return h ? [Math.max(12, h * 3), Math.max(40, h * 8)] : [1e5, 1e5]; // a list he made himself has no usual number yet
   if (kind === 'ad') return [Math.max(150, h * 3), Math.max(1000, h * 10)];
@@ -100,11 +100,11 @@ export function tooMuch(prev: Partial<DemoData>, next: Partial<DemoData>): No | 
 }
 
 /** While a command of the AI runs, what's refused goes to it, and it asks him. Otherwise it stands on the screen for a moment. */
-export const Sane = { into: null as No[] | null, tell: (_no: No): void => undefined };
+export const Sane = { /** The tour's own customer comes with an amount that was written for him. */ free: false, into: null as No[] | null, tell: (_no: No): void => undefined };
 
 /** Around the store's own set: true = it stays as it was. */
 export function refuse(prev: Partial<DemoData>, next: unknown): boolean {
-  if (!next || typeof next !== 'object') return false;
+  if (Sane.free || !next || typeof next !== 'object') return false;
   const no = tooMuch(prev, next as Partial<DemoData>); if (!no) return false;
   if (Sane.into) Sane.into.push(no); else setTimeout(() => Sane.tell(no));
   return true;
