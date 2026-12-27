@@ -13,7 +13,7 @@ import { Flag } from '@/components/shell/icons';
 import { useGo } from '@/components/shell/useGo';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { source, titleOf } from '@/parts/source';
-import { COUNTRIES, domainOf, stateByZip, USA } from '@/data/where';
+import { COUNTRIES, domainOf, hostOf, stateByZip, USA } from '@/data/where';
 import { cx, fullName } from '@/utils';
 import { saveTable } from '@/utils/saveFile';
 import { useContactsModule } from '../context';
@@ -36,8 +36,8 @@ const pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm';
 function useCompanies() {
   const companies = useStore((s) => s.companies), contacts = useStore((s) => s.contacts), users = useStore((s) => s.users);
   return useMemo(() => companies.map((c) => {
-    const first = contacts.find((p) => p.companyId === c.id), host = c.website?.replace(/^https?:\/\//, ''), zip = c.zip ?? first?.zip, state = c.state ?? stateByZip(zip), who = c.createdBy ?? (users.find((u) => u.id === first?.ownerId) ?? users.find((u) => u.isCurrentUser))?.name;
-    return { ...c, website: host, email: c.email ?? (host ? `office@${host}` : ''), street: c.street ?? first?.street, town: c.town ?? first?.town, zip, state, country: c.country ?? (state ? USA : undefined), domain: domainOf({ ...c, email: c.email ?? first?.email }), createdBy: who, updatedAt: c.updatedAt ?? first?.lastActivityAt ?? c.createdAt } as Company;
+    const first = contacts.find((p) => p.companyId === c.id), host = c.website?.replace(/^https?:\/\//, ''), site = hostOf(c.website), zip = c.zip ?? first?.zip, state = c.state ?? stateByZip(zip), who = c.createdBy ?? (users.find((u) => u.id === first?.ownerId) ?? users.find((u) => u.isCurrentUser))?.name;
+    return { ...c, website: host, email: c.email ?? (site ? `office@${site}` : ''), street: c.street ?? first?.street, town: c.town ?? first?.town, zip, state, country: c.country ?? (state ? USA : undefined), domain: domainOf({ ...c, email: c.email ?? first?.email }), createdBy: who, updatedAt: c.updatedAt ?? first?.lastActivityAt ?? c.createdAt } as Company;
   }), [companies, contacts, users]);
 }
 

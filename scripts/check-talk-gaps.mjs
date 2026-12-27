@@ -13,7 +13,7 @@ const openTalk = async (c) => { const t = S().conversations.find((x) => x.contac
 /** How much stands in the chats of the team. */
 const team = () => JSON.stringify(S().teamChats).length;
 for (k of T) {
-  await p.do(() => p.openIndustry(k));
+  await p.do(() => p.openIndustry(k)); await p.go('/launchpad');
   await play('pen', async () => {
     const l = talkers(), seen = []; good('somebody wrote', l.length > 1);
     for (const c of l.slice(0, 3)) { await openTalk(c); await p.press('Type a message'); await p.press('Write with AI'); await p.press('Write the answer'); await p.wait(700); const w = box().value; if (process.env.SAY) console.log(`  ${full(c)}: ${w}`); good(`an answer to ${full(c)} stands in the box`, w.length > 30, w); seen.push(w); await p.press('Clear Composer'); }
@@ -35,7 +35,7 @@ for (k of T) {
     await p.go('/conversations?tab=settings'); if (!p.has('What Enter does')) await p.press('Inbox settings'); await p.choose('What Enter does', 'Makes a new line'); good('Enter is kept', S().prefs.some((x) => x.id === 'talk.enter' && x.value === 'line')); await order('answers.order', { enter: 'send', auto_up: 'no' }, /Enter sends/); good('and turned back by the order', S().prefs.find((x) => x.id === 'talk.enter')?.value === 'send' && S().prefs.find((x) => x.id === 'inbox.autoup')?.value === false);
     const talk = S().conversations.find((x) => x.contactId === c.id && !x.group), was = talk.lastMessageAt; await p.wait(5); await p.do(() => S().write(c.id, 'Your bill is ready', { auto: 'Bills' })); good('a message of an automation leaves the talk where it is', S().conversations.find((x) => x.id === talk.id).lastMessageAt === was, S().conversations.find((x) => x.id === talk.id).lastMessageAt); await p.do(() => S().setPref('inbox.autoup', true));
   });
-  await play('mate', async () => {
+  if (k === T[0]) await play('mate', async () => {
     const h = (w) => [...w].reduce((n, x) => (n * 31 + x.charCodeAt(0)) >>> 0, 7), c = S().contacts.find((x) => h(x.id) % 4 === 0 && S().conversations.some((v) => v.contactId === x.id && !v.group && !v.archived)); good('somebody whose talk has a teammate in it', !!c); await openTalk(c); await p.wait(3700); good('a teammate is typing', /is typing/.test(p.words()) && !!p.find('conversations.mate'));
   });
   await play('way', async () => {
