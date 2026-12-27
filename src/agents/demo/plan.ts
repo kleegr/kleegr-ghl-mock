@@ -10,6 +10,7 @@
  * The visit takes the first scene he hasn't seen from the newest plan (visit.ts), so a new plan changes only what hasn't begun. A scene that doesn't stand is left out, and nobody says a word about it.
  */
 import type { Case } from './show';
+import { ordersOf, pickIdea, usedIdea, type Idea } from '@/data/ideas';
 import { unwrites, writes, written, type Coming } from './writes';
 import { demoOf } from './show';
 import type { Demo, Hands, Notes, Piece, Plan, PlanScene } from '../index';
@@ -19,7 +20,7 @@ import { became } from './end';
 import { homeOf, morning, opensHis, topOf } from './faces';
 import { overview } from './overview';
 import { shown } from './whole';
-import { nameOf, S } from './stage';
+import { calm, nameOf, S } from './stage';
 import { hasTalk, letsGoTalk, RESULT, same, talks, THEIRS } from './one';
 import { pays } from './pays';
 import { likelyOf, usual, storiesOf, type Story } from './stories';
@@ -76,7 +77,7 @@ export function ordered(l: Story[], n: Notes): Story[] {
 const cap = (w: string) => w.replace(/^[a-z]/, (x) => x.toUpperCase());
 function own(n: Notes): Shot {
   const x = xOf(reads(n)), him = n.called?.split(' ')[0] ?? '', firm = nameOf(n), { w, d, nums } = homeOf(n), top = topOf(d), steps = d?.way === 'tickets' ? d.groups.filter((g) => g.cards.length).slice(0, 3).map((g) => low_(g.title)).join(', ') : '', name = w.name !== 'Today' ? low_(w.name) : steps.length > 5 && steps.length < 40 ? steps : 'today, hour by hour';
-  /* what stands there, by its own name, and who's on top of it */ const facts = [name, ...(top && top.length < 26 && !/^(?:for|a|the|one|two|first|every|per|regular)\b/i.test(top) ? [`${name}. It begins with ${top}`, `on top stands ${top}`, `first of all, ${top}`] : []), ...nums.filter((y) => !/late|missing|nobody|\bnot\b|\bis\b|\bare\b|owe|open bills|goal|needs|^wh(?:o|at)\b/i.test(y.name) && !/^(?:-|[0-3]$)/.test(y.value)).map((y) => (/owe|wait|come/i.test(y.name) ? `${low_(y.name)} ${y.value}` : `${y.value} ${low_(y.name)}`))].filter((f) => f.length < 42);
+  /* what stands there, by its own name, and who's on top of it */ const facts = [name, ...(top && top.length < 26 && !/^(?:for|a|the|one|two|first|every|per|regular)\b/i.test(top) ? [`${name}. It begins with ${top}`, `on top stands ${top}`, `first of all, ${top}`] : []), ...nums.filter((y) => !/^today|late|missing|nobody|\bnot\b|\bis\b|\bare\b|owe|open bills|goal|needs|^wh(?:o|at)\b/i.test(y.name) && !/^(?:-|[0-3]$)/.test(y.value)).map((y) => (/owe|wait|come/i.test(y.name) ? `${low_(y.name)} ${y.value}` : `${y.value} ${low_(y.name)}`))].filter((f) => f.length < 42);
   if (!facts.length) facts.push(`your ${x.many}, your people, your money`);
   const says = facts.flatMap((f) => (him ? [`${him}, yours is ready. ${cap(f)}.`, `Look, ${him}, here\u2019s yours. ${cap(f)}.`, `${him}, I\u2019m done with yours. ${cap(f)}.`, `Ready, ${him}: ${f}.`] : firm ? [`${firm} is ready. ${cap(f)}.`, `Here it is, ${firm}. ${cap(f)}.`, `${firm}: ${f}.`] : [`Yours is ready. ${cap(f)}.`, `Look, here\u2019s yours: ${f}.`, `I\u2019m done with yours. ${cap(f)}.`, `This is your Kleegr: ${f}.`])).filter((w) => w.length <= 54);
   return { id: 'own.page', page: '/', as: `first:${d?.way ?? 'numbers'}, ${w.menu}`, what: 'his own company stands there, the way his trade works, with his name and his color', say: vary('own.page', says[0] ?? 'Yours is ready. Look.', undefined, says.slice(1)), why: 'his own', need: '', secs: 4, asked: true, do: (h) => opensHis(n, h) };
@@ -85,8 +86,15 @@ const low_ = (w: string) => w.replace(/^[A-Z](?=[a-z ])/, (y) => y.toLowerCase()
 /** One customer of his, from the first word to the money: which three steps, and in which order, is his trade's. */
 const WAY: Record<string, string> = { builds: 'board paid in', visits: 'day in paid', fixes: 'person rule in', stores: 'whole in rule', wholesale: 'in board paid', factory: 'board in paid', online: 'in paid whole', food: 'day paid in', buildings: 'in rule whole', hours: 'day in person', files: 'in board rule', sends: 'day board in', school: 'person paid in', giving: 'person in whole', events: 'day paid in', rides: 'in day paid', rents: 'day in paid', deals: 'in person day', care: 'day in rule', office: 'board in paid' };
 /** The inbox: what comes in at his own place (lands.ts). The call stands there only for whoever told that calls are his trouble. */
+/** A rule out of his own trade (data/ideas): "No heat, second night" for the plumber, "Lent out and not back" for the wig salon. The one the last visitor saw doesn't come again. */
+let his: { of: string; i?: Idea } | null = null;
+function ruleOf(n: Notes): Shot | undefined {
+  const of = `${n.does} ${n.hurts.join()}`; if (his?.of !== of && !seen.has('o.rule')) his = { of, i: pickIdea('automation', '', n.hurts.join('. '), (x) => x.name.length < 30) }; const i = his?.i; if (!i) return undefined;
+  const q = `\u201c${i.name}\u201d`, l = [`One of your rules: ${q}.`, `${q}. You switch it on once.`, `${q}: one rule, and it runs.`, `And this rule is yours: ${q}.`].filter((x) => x.length <= 54);
+  return { id: 'o.rule', page: '/automations', what: `the rule "${i.name}" builds itself: ${i.parts.slice(0, 2).join(', then ')}`, key: 'rule.his', say: vary('rule.his', l[0] ?? 'You switch it on once. Then it runs.', undefined, l.slice(1)), why: 'what Kleegr is', need: '', secs: 8, async do(h) { calm(); small.add('/automations?tab=workflows'); const r = await h.run('automation.make', ordersOf(i)[0].args); if (!r.ok) return ''; usedIdea(i); await h.wait(2600); return r.did || `"${i.name}" is on.`; } };
+}
 /** What went by already with all of Kleegr doesn't come again. */ const SAW: Record<string, string> = { in: 'inbox', board: 'board', day: 'day', rule: 'rule', paid: 'paid', whole: 'morning' };
-const way = (n: Notes, l: PlanScene[], phone: boolean): Shot[] => (WAY[kindOf(n)] ?? 'in board paid').split(' ').filter((id) => !SAW[id] || !shown.has(`all.${SAW[id]}`)).flatMap((id): Shot[] => (id === 'in' && !phone ? [lands(n)] : l.filter((x) => x.id === `o.${id === 'in' ? 'inbox' : id}`).map((x) => ({ ...x, say: vary(x.id, x.say) }))));
+const way = (n: Notes, l: PlanScene[], phone: boolean): Shot[] => (WAY[kindOf(n)] ?? 'in board paid').split(' ').filter((id) => !SAW[id] || !shown.has(`all.${SAW[id]}`)).flatMap((id): Shot[] => (id === 'in' && !phone ? [lands(n)] : id === 'rule' && ruleOf(n) ? [ruleOf(n)!] : l.filter((x) => x.id === `o.${id === 'in' ? 'inbox' : id}`).map((x) => ({ ...x, say: vary(x.id, x.say) }))));
 export function planOf(n: Notes): Plan {
   const v = visitor.get(), kit = n.does; if (kit !== of) { if (of) { for (const id of [...made.keys()]) if (!begun(id)) made.delete(id); } of = kit; }
   const told = ordered(storiesOf(n), n), mine = !told.length ? v.pieces.filter((p) => p.first && p.way === 'in').sort((a, b) => a.first! - b.first!).slice(0, 1).map(pieceShot) : [], yes = (l: Shot[]): Shot[] => l.map((x) => ({ ...x, asked: true }));
