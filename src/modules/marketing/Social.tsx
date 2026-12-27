@@ -26,7 +26,7 @@ export function Logo({ p, size = 20 }: { p: Place; size?: number }) { const x = 
 export const likes = (p: SocialPost) => numbersOf(p).likes;
 export type View = 'calendar' | 'list' | 'comments' | 'stats' | 'accounts';
 /** The post that's open to be written. */
-export const usePost = perVisitor(create<{ at: Partial<SocialPost> | null; /** Where he was, for when he comes back. */ view: View; by: 'month' | 'week' }>(() => ({ at: null, view: 'calendar', by: 'month' })), 'postRoom');
+export const usePost = perVisitor(create<{ at: Partial<SocialPost> | null; /** Where he was, for when he comes back. */ view: View; by: 'month' | 'week'; /** Laid into the open window by the AI. */ feed: Partial<SocialPost> | null }>(() => ({ at: null, view: 'calendar', by: 'month', feed: null })), 'postRoom');
 const edit = (p: Partial<SocialPost>) => usePost.setState({ at: p });
 
 const STATES = [['all', 'All posts'], ['out', 'Published'], ['planned', 'Scheduled'], ['waits', 'In approval'], ['draft', 'Drafts'], ['failed', 'Failed']] as const;

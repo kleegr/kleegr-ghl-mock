@@ -1,4 +1,5 @@
 /** Small pieces of the Status Planner. Green and gray of WhatsApp, as in the real planner. */
+import { PostShot } from '@/channels/film';
 import { AlignLeft, CheckCheck, Clock, FileText, Image, Mic, Video, X } from 'lucide-react';
 import type { WaStatus } from '@/types';
 import { statusState } from '@/store/phone';
@@ -22,7 +23,7 @@ export function Badge({ s }: { s: WaStatus }) {
 }
 export function Thumb({ s, size = 44 }: { s: WaStatus; size?: number }) {
   const I = { photo: Image, video: Video, voice: Mic }[s.kind ?? 'photo'], pic = s.file ?? s.photo;
-  return <span className="grid shrink-0 place-items-center overflow-hidden rounded-lg text-white" style={{ width: size, height: size, background: s.color }}>{s.kind === 'photo' && pic ? <img src={pic} alt="" className="h-full w-full object-cover" /> : s.kind ? <I size={18} /> : <AlignLeft size={18} />}</span>;
+  return <span className="grid shrink-0 place-items-center overflow-hidden rounded-lg text-white" style={{ width: size, height: size, background: s.color }}>{(s.kind === 'photo' || s.kind === 'video') && pic ? <PostShot src={pic} text={s.words} shape="post" still /> : s.kind ? <I size={18} /> : <AlignLeft size={18} />}</span>;
 }
 /** A page that slides in from the right, over the planner. */
 export function Side({ title, sub, onClose, children, foot, wide }: { title: string; sub?: string; onClose: () => void; children: React.ReactNode; foot?: React.ReactNode; wide?: boolean }) {
