@@ -42,6 +42,7 @@ export class LiveLine implements Line {
 
   async open(before: { role: string; content: string }[], ev: LineEvents, as?: Role, led = false, how: { him?: boolean; sleeps?: boolean; /** another ear than the microphone */ ear?: MediaStream } = {}): Promise<string> {
     if (this.shut) await this.shut; if (this.pc) await this.close(); this.ev = ev; this.seconds = 0; this.since = 0;
+    /* no voice for this device, or no server of ours at all (the page on the web): then nobody is asked for his microphone for nothing */ const no = Server.count && !Server.count.ok ? Server.count.why ?? '' : ''; if (/^(?:device|none|off)$/.test(no) && !(await Server.look())) return Server.count?.why || no;
     const ear = how.ear ?? (await Ear.open()); if (!ear) return 'mic'; this.ear = ear; this.own = !!how.ear;
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
     pc.ontrack = (e) => { out.srcObject = e.streams[0] || new MediaStream([e.track]); void out.play().catch(() => undefined); this.listen(out.srcObject as MediaStream); if (!how.ear) Ear.mouth(out.srcObject as MediaStream); };

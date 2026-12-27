@@ -8,6 +8,7 @@
  */
 import { nowIndustry } from '@/store/industry';
 import { bestOf } from '@/visit/best';
+import { fits } from '@/shows/list';
 import { answers, asksTrade } from './quick';
 import { Paper } from './paper';
 import { Server } from './server';
@@ -126,6 +127,8 @@ class Him {
   private async local(w: string): Promise<void> {
     const t = this.t; if (!t) return; if (!t.memory.turns.some((x) => x.who === 'he' && x.text === w)) t.memory.turns.push({ who: 'he', text: w }); const tell = (s: string) => { this.paper.tell(s); this.draw(); }; if (this.trade(w)) { tell('Look up, that\u2019s your business now. What do you want to see?'); return; } const quick = t.lead?.quick?.(w); if (quick) { tell((await quick().catch(() => '')) || 'Look up.'); return; }
     const need = needs(w); if (need) { tell((await t.lead?.brings?.(need, w, '').catch(() => '')) || 'Look up.'); return; }
+    // "how do I send a broadcast": he shows it on the page by himself, without the thinking part (BUILD, for the page on the web)
+    const how = /\b(?:how|shows?|demonstrate|explain)\b/i.test(w) ? fits(w) : undefined; if (how) { tell(`${how.title}: look up, I do it once.`); const r = await t.work.run('show.how', { what: how.key }, new AbortController().signal); tell(r.ok ? 'That was it. What else do you want to see?' : 'I couldn\u2019t show that one to the end. What else do you want to see?'); return; }
     const l = t.work.order(w); if (l && t.lead?.sure?.(w, l)) { for (const x of l) { const r = await t.work.run(x.name, x.args, new AbortController().signal); tell(r.did || r.say); if (!r.ok) return; } return; }
     tell('That one needs my voice. Press one of these, and I\u2019ll show you.');
   }
