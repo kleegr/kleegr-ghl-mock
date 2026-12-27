@@ -1,10 +1,10 @@
 /**
- * His Kleegr becomes as big as he is, the moment he said how big that is (size.ts asks and counts, store/sized.ts has the deep ones). Only when it changes something: a trade that has a big one, and he is big.
+ * His Kleegr becomes as big as he is, the moment he said how big that is (size.ts asks and counts, store/sized.ts has the deep ones). Only when it changes something: a trade that has a big one, and he is big; or he's so small that most of it isn't for him.
  * It starts his Kleegr new, so never in the middle of a show: `him` does it in an open talk, act 3 before its first part.
  */
 import { industryOf } from '@/data/industries';
 import { nowIndustry } from '@/store/industry';
-import { openSized, partsNow } from '@/store/sized';
+import { openSized, partsNow, sizedAs, type Told } from '@/store/sized';
 import { useStore } from '@/store/useStore';
 import type { Part } from './plan';
 import { sizeOf } from './size';
@@ -19,11 +19,12 @@ function comesAlong<R>(run: () => R): R {
   const w = his(s.workflows), l = his(s.lists), p = his(s.pipelines), r = his(s.reports), d = s.opportunities.filter((x) => p.some((y) => y.id === x.pipelineId)), out = run(); if (!out || !(w.length + l.length + p.length + r.length)) return out;
   useStore.setState((y) => ({ workflows: over(w, y.workflows), lists: [...y.lists.filter((x) => !l.some((z) => z.id === x.id)), ...l], pipelines: [...y.pipelines.filter((x) => !p.some((z) => z.id === x.id)), ...p], reports: over(r, y.reports), opportunities: over(d, y.opportunities) })); return out;
 }
-/** What came of it, in one sentence for the voice. undefined = nothing changed. */
+/** What came of it, in one sentence for the voice. undefined = nothing changed. A man alone loses what he'd never open, a wholesaler with fifteen people is no store with a counter (store/sized.ts, sizedAs). */
 export function makesSize(knows: Record<string, string>): string | undefined {
-  const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || s.size === 'middle' || x.deep) return undefined; const small = s.size === 'small'; if (small ? !(s.people <= 5) || useStore.getState().plan.size === 'small' : !industryOf(x.key, 'big')?.deep) return undefined;
-  const t = told(knows); if (!small && (t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
-  return comesAlong(() => openSized({ ...t, ...(knows.does ? { trade: knows.does } : {}), ...(knows.name ? { name: knows.name } : {}), runs: knows.runs, sees: knows.sees, said: (knows.hurts ?? '').replace(/ \/ /g, '. ') }))?.why;
+  const x = nowIndustry(), s = sizeOf(knows); if (!x || !s.sure || x.deep) return undefined; const small = useStore.getState().plan.size === 'small';
+  const t: Told = { ...told(knows), trade: knows.does, size: s.size }; if (s.size !== 'small' && (t.people ?? 99) <= 5) delete t.people; /* fourteen projects count more than "me and my brother" */
+  const as = sizedAs(t); if (as.size === 'middle' || (as.size === 'small' ? small : !industryOf(x.key, 'big')?.deep)) return undefined;
+  return comesAlong(() => openSized({ ...t, ...(knows.name ? { name: knows.name } : {}), runs: knows.runs, sees: knows.sees, said: (knows.hurts ?? '').replace(/ \/ /g, '. ') }))?.why;
 }
 /** Why it looks like this, when the big one stands there. */
 export const deepWhy = (knows: Record<string, string>): string => nowIndustry()?.deep?.why(told(knows)) ?? '';

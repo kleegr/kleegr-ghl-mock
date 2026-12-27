@@ -12,7 +12,7 @@ import { industryOf } from '@/data/industries';
 import { haveTeam, nowIndustry, openIndustry } from './industry';
 import { useStore } from './useStore';
 
-export interface Told { /** His trade, by key or in his words. Nothing: the one that's open. */ does?: string; /** How he said what he does, when the trade is open already: "we manufacture closets" makes it a factory. */ trade?: string; name?: string; people?: number; /** Stores, offices, buildings. */ places?: number; /** Projects, orders or loans at once. */ jobs?: number; /** What he runs it on today. */ runs?: string; /** Who has to see what, or who says yes. */ sees?: string; /** Whatever else he said, what gets lost first of all. */ said?: string }
+export interface Told { /** His trade, by key or in his words. Nothing: the one that's open. */ does?: string; /** How he said what he does, when the trade is open already: "we manufacture closets" makes it a factory. */ trade?: string; name?: string; people?: number; /** Stores, offices, buildings. */ places?: number; /** Projects, orders or loans at once. */ jobs?: number; /** What he runs it on today. */ runs?: string; /** Who has to see what, or who says yes. */ sees?: string; /** Whatever else he said, what gets lost first of all. */ said?: string; /** Somebody else counted already (assistant/size.ts knows what's many in which trade). */ size?: Size }
 export interface SizedPart extends DeepPart { /** The page it stands on. */ page: string; /** The list, the board, the automation or the dashboard it is. */ from?: ID; /** Its columns, fields or steps, six at most. */ words: string[]; /** His own words it answers. */ because?: string }
 export interface Sized { size: Size; /** One sentence: why it looks like this. */ why: string; /** One sentence: what isn't there, and why. */ left: string; parts: SizedPart[]; label: string }
 
@@ -22,6 +22,13 @@ export function sizeOf(t: Told): Size {
   if (p >= 20 || places >= 3 || (jobs >= 8 && (!p || p > 5))) return 'big';
   return p && p <= 5 && places <= 1 ? 'small' : !p && places <= 1 && jobs && jobs <= 3 ? 'small' : 'middle';
 }
+
+/** An office of files where everybody has his own: nine loan officers are no small office, whatever the count of people says. */
+const FILES = /^(?:mortgage|insurance|real-estate|law-firm|travel-agency|own-business-loans|own-title-company|own-public-adjuster|own-energy-broker|own-card-processing)$/;
+/** Who sells by the case, runs machines or trucks is never a store with a counter, from six people on he gets the deep one. */
+const goesDeep = (t: Told, key: string, how?: Industry['how']) => (t.people ?? 0) > 5 && (!!how || (FILES.test(key) && (t.people ?? 0) > 6));
+/** "We deliver to three hundred stores": those buy from him, they aren't his. */
+const ownPlaces = (t: Told, how?: Industry['how']): Told => ((t.places ?? 0) > 12 && how ? { ...t, places: undefined } : t);
 
 const S = () => useStore.getState(), BOSS = 'dash_boss';
 /** The page with the numbers for the boss: a dashboard of its own beside the usual one, every card out of his lists. */
@@ -58,18 +65,22 @@ function keyOf(t: Told, now?: Industry): { key: string; how?: Industry['how'] } 
 }
 
 /** Only what a small one opens: his page with its lists, one or two boards, and as many people as he said. */
-function smaller(x: Industry, o: ReturnType<typeof little>, people: number) {
+function smaller(x: Industry, o: ReturnType<typeof little>, people?: number) {
   const keep = new Set(S().pipelines.slice(0, o.boards).map((p) => p.id)), staff = S().users.filter((u) => !u.isCurrentUser).map((u) => u.name);
   useStore.setState((s) => ({ pipelines: s.pipelines.filter((p) => keep.has(p.id)), opportunities: s.opportunities.filter((q) => keep.has(q.pipelineId)), lists: s.lists.filter((l) => o.lists.includes(l.many)), plan: { ...s.plan, size: 'small', told: { ...s.plan.told, people } } }));
-  haveTeam(people <= 2 ? 1 : people - 1, people === 2 ? { names: staff.slice(0, 1) } : {});
+  if (people) haveTeam(people <= 2 ? 1 : people - 1, people === 2 ? { names: staff.slice(0, 1) } : {});
 }
 
-/** His Kleegr as big as he is. Nothing of the business before stays, only the name he gave. */
-export function openSized(t: Told): Sized | undefined {
-  const s = S(), size = sizeOf(t), now = nowIndustry(), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, { key, how } = keyOf(t, now), x = openIndustry(key, given, size, size === 'big' ? t.places : undefined, size === 'big' ? how : undefined);
+/** How big his gets, and which kind of one: what `openSized` would open. */
+export function sizedAs(t: Told): { size: Size; key: string; how?: Industry['how'] } {
+  const { key, how } = keyOf(t, nowIndustry()), size = t.size ?? sizeOf(ownPlaces(t, how)); return { key, how, size: size !== 'small' && goesDeep(t, key, how) ? 'big' : size };
+}
+/** His Kleegr as big as he is. Nothing of the business before stays, only the name he gave. A small one that's open already only loses what he wouldn't open, so nothing jumps while he looks. */
+export function openSized(told: Told): Sized | undefined {
+  const s = S(), now = nowIndustry(), { size, key, how } = sizedAs(told), t = ownPlaces(told, how), given = { ...(t.name ? { name: t.name } : now && s.account.name && !t.does ? { name: s.account.name } : {}) }, stays = size === 'small' && !t.does && !!now && !now.deep && now.key === key, x = stays ? now : openIndustry(key, given, size, size === 'big' ? t.places : undefined, size === 'big' ? how : undefined);
   if (!x) { if (!now) return undefined; useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); /* made out of his own words a minute ago: it stands there, and only what he said about it is new */ return { size, why: 'Every job gets a name on it and stands on one board, so nobody has to ask where it is.', left: 'Everything else is there the day you need it, and until then it\'s not in your way.', parts: partsNow([t.said, t.runs, t.sees].filter(Boolean).join('. ')), label: now.label }; }
   if (x.deep) { bossPage(); useStore.setState((y) => ({ plan: { ...y.plan, told: { ...y.plan.told, people: t.people, jobs: t.jobs } } })); }
-  const small = size === 'small' ? little(x, t.people ?? 1) : undefined; if (small) smaller(x, small, t.people ?? 1);
+  const small = size === 'small' ? little(x, t.people) : undefined; if (small && !(stays && s.plan.size === 'small')) smaller(x, small, t.people);
   const why = x.deep ? x.deep.why(t) : small ? small.why : 'Every job gets a name on it and stands on one board, so nobody has to ask where it is.';
   return { size, why, left: x.deep?.left ?? 'Everything else is there the day you need it, and until then it\'s not in your way.', parts: partsNow([t.said, t.runs, t.sees].filter(Boolean).join('. ')), label: x.label };
 }

@@ -32,7 +32,7 @@ export const buys = (k: Kit, not: First[] = []): First[] => ALL_PEOPLE.map(([n])
 
 export const TOWNS = ['Monsey', 'Spring Valley', 'Monroe', 'Lakewood', 'Brooklyn', 'Passaic'], RUNS = ['Mindy Frankel', 'Ruchy Wieder', 'Shea Grossman', 'Dovi Lerner', 'Chaya Adler', 'Sruly Roth'];
 export const FIRMS: [First, string][] = [['Nathan', 'Northfield Supply'], ['Stuart', 'Harbor Goods Co.'], ['Alan', 'Eastway Makers'], ['Elena', 'Silver Creek Trading'], ['Brian', 'Hudson Bay Imports'], ['Derek', 'Westfield Factory']];
-export const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 export const big = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 export const short = (n: string) => n.split(',')[0];
 
