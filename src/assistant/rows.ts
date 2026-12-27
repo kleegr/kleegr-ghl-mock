@@ -25,6 +25,8 @@ export interface Rows<T extends { id: string }> {
   /** Without it there's no copy. */ copy?: (c: Ctx, x: T, name: string) => T;
   open?: FocusKind; /** Another word instead of "change", where that one is taken. */ change?: string; /** Behind "gone". */ gone?: string;
 }
+/** "On Facebook too", right after he made it: that one, he doesn't have to name it. */
+function justNow<T extends { id: string }>(k: Kind<T>): T[] | undefined { const l = k.pool.map((x) => ({ x, at: x.id.match(/new_(\d{12,})_(\d+)/) })).filter((y) => y.at && Date.now() - Number(y.at[1]) < 6e5).sort((p, q) => Number(q.at![1]) - Number(p.at![1]) || Number(q.at![2]) - Number(p.at![2])); return l.length ? [l[0].x] : undefined; }
 export function rows<T extends { id: string }>(r: Rows<T>): Command[] {
   area<T>(r.area, { kind: r.kind, fact: (x, s) => r.line(x, s).replace(/^"[^"]*"[,:]? ?/, ''), screen: typeof r.screen === 'function' ? r.screen({}) : r.screen ?? '/', alone: r.alone });
   const K = (c: Ctx) => r.kind(c.store()), probe = { one: '', many: '' }, now = (c: Ctx, x: T) => K(c).pool.find((y) => y.id === x.id) ?? x, ALL = `one, some or all, in his words${/^by /.test(r.like) ? '' : `, also ${r.like}`}`; Object.assign(probe, WORDS[r.area] ?? { one: r.area, many: `${r.area}s` });
@@ -32,7 +34,7 @@ export function rows<T extends { id: string }>(r: Rows<T>): Command[] {
   return [
     { name: `${r.area}.${r.change ?? 'change'}`, alter: `${probe.many}${/^by /.test(r.like) || !r.like ? '' : `; ${r.like}`}`, does: `changes ${probe.many}`, needs: { which: ALL, ...Object.fromEntries(Object.entries(r.set).map(([k, [says]]) => [`${k}?`, says])) }, screen: r.screen,
       async run(a, c) {
-        const l = which(K(c), a.which), f = Object.entries(r.set).filter(([k]) => str(a[k])); if (!f.length) throw new Problem(`What should change on ${l.length === 1 ? 'it' : 'them'}?`); if (l.length === 1) await show(c, l[0]);
+        const l = str(a.which) ? which(K(c), a.which) : justNow(K(c)) ?? which(K(c), a.which), f = Object.entries(r.set).filter(([k]) => str(a[k])); if (!f.length) throw new Problem(`What should change on ${l.length === 1 ? 'it' : 'them'}?`); if (l.length === 1) await show(c, l[0]);
         const pool = K(c).pool, stood = new Map(pool.map((x, i) => [x.id, i])), new_ = (x: T): T => { const p = K(c).pool; return p.find((y) => y.id === x.id) ?? (p.length === pool.length ? p[stood.get(x.id)!] : undefined) ?? x; }, was = new Map(l.map((x) => [x.id, JSON.stringify(now(c, x))])); await each(l, (x) => { for (const [k, [, to]] of f) r.put(c, x.id, to(str(a[k]), now(c, x), c, a)); }); const n = l.filter((x) => JSON.stringify(new_(x)) !== was.get(x.id)); if (!n.length) throw new Problem(l.length === 1 ? 'It stands like that already.' : 'They all stand like that already.');
         return { did: n.length === 1 ? r.line(new_(n[0]), c.store()) : `${counted(n.length, K(c))} changed. The first: ${r.line(new_(n[0]), c.store())}`, point: { id: new_(n[0]).id, text: K(c).name(new_(n[0])) } };
       } },

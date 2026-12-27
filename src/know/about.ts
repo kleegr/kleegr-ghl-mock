@@ -12,8 +12,8 @@ export const ABOUT: [RegExp, string][] = [
   // who, real, leaving, help
   [/\bwho are you\b|\bnever heard of\b|\bwho'?s behind\b|\bhow long are you around\b|\bhow many (?:companies|people work|customers do you)\b|\bbuilt on\b|\bdifferent logo\b|\bwhat is this thing\b|\bfrom around here\b|\bwho do i sit (?:down )?with\b/i, 'kleegr.who kleegr.support'],
   [/\b(?:leave|cancel|quit|stop paying|get out|had enough)\b.{0,50}\b(?:you|kleegr|month|months|year|come back|customers out)\b|\bif i (?:leave|cancel|stop)\b|\byou close up\b|\bwhole year for nothing\b|\bsign for a year\b/i, 'kleegr.leave set.export'],
-  [/\bwho (?:picks up|do i call|fixes it|helps)\b|\bat that hour\b|\bactual person\b|\bsupport\b.{0,20}\b(?:people|hours|number)\b|\bsomething breaks\b/i, 'kleegr.support'],
-  [/\bhow long\b.{0,40}\b(?:running|run|ready|start|take|set up)\b|\bis it running by\b|\bsign today\b/i, 'kleegr.start kleegr.training'],
+  [/^(?!.*\b(?:machines?|trucks?|cars?|compressor|boiler|elevator|pump|fridge|oven|press|line|broke down|died|tenants?|drivers?|workers?)\b).*(?:\bwho (?:picks up|do i call|fixes it|helps)\b|\bdo i call\b)|\bat that hour\b|\bactual person\b|\bsupport\b.{0,20}\b(?:people|hours|number)\b|\bsomething breaks\b/i, 'kleegr.support'],
+  [/^(?!.*\b(?:by us|takes? us|take us to|fix(?:es)?|repairs?|orders?|deliver\w*|answers?|does (?:an?|one|the) (?!setup|whole)\w+ (?:take|sit))\b).*\bhow long\b.{0,40}\b(?:running|run|ready|start|take|set up)\b|\bis it running by\b|\bsign today\b/i, 'kleegr.start kleegr.training'],
   [/\bnot (?:a )?(?:computer|technical)\b|\bnobody used it\b|\bnot computer people\b|\bwho teaches\b|\blearn (?:it|this)\b/i, 'kleegr.training kleegr.start'],
   [/\bi want out\b|\bnot happy\b.{0,20}\bout\b|\bby the neck\b|\b(?:get|take) my stuff\b/i, 'kleegr.leave set.export phone.take-along'],
   [/\bis (?:the|my) (?:phone )?number (?:mine|that'?s mine)\b|\bnumber,? that'?s mine\b|\bnumber (?:come|go)(?:es)? with (?:me|it)\b|\bcomes with me\b/i, 'phone.take-along phone.port kleegr.leave'],
@@ -84,6 +84,17 @@ export const ABOUT: [RegExp, string][] = [
   [/\bshow(?:s)? up on time\b|\bno.?shows?\b.{0,20}\bkill/i, 'calendar.reminders calendar.deposit auto.no-show'],
   [/\bbad reviews?\b|\breviews? comes? in\b|\b(?:one|two|three) stars?\b/i, 'review.bad review.answer review.by-itself'],
   [/\b(?:pay(?:s|ing)?|paid)\b.{0,20}\b(?:cash|check)\b.{0,40}\b(?:remind\w*|text|bother)\b|\bpaid already\b/i, 'money.cash-check money.reminders'],
+  // the second round of the night
+  [/\bhow long\b.{0,60}\b(?:us|we|our|my (?:guys|people|girls)|fix\w*|repairs?|orders?|jobs?|customers?|sit|stand|wait)\b|\baverage time\b|\bturn ?around\b/i, 'report.how-long deal.card-fields klticket.clock'],
+  [/\bwhat (?:did |do |does |are |is |has )?(?:my |the |each |every )?(?:girls?|guys?|people|workers?|office|secretar(?:y|ies)|they|she|he|everybody)\b.{0,20}\b(?:did|do|does|doing|done)\b.{0,20}\b(?:all day|today|yesterday|this week|day)\b|\bare they (?:really )?working\b/i, 'report.who-did report.team set.log'],
+  [/\b(?:machine|compressor|boiler|elevator|pump|fridge|oven|unit|ac|equipment)s?\b.{0,30}\b(?:breaks?|broke|died|stops?|stopped|down|out)\b/i, 'auto.their-things prop.repairs auto.next-person'],
+  [/\bwithout my (?:own )?(?:phone )?number\b|\b(?:need|get|use|have) (?:a|another) (?:new|separate|different|second|business) number\b|\b(?:not|don'?t want to) (?:use|give out) my (?:own )?number\b/i, 'phone.number phone.use-mine phone.port'],
+  [/\b(?:stop|keep|prevent|not let|nobody (?:should|can|may)|can'?t|shouldn'?t)\b.{0,40}\bdelet\w*\b/i, 'set.permissions set.trash set.log'],
+  [/\b(?:they|he|she|customers?|stores?|people) (?:can |should )?(?:send|write|text)s? (?:me|us|it)\b.{0,40}\bwhat'?s ?app\b|\b(?:can|could) (?:they|he|she|customers?|stores?) (?:send|write|text)\b.{0,40}\bwhat'?s ?app\b/i, 'whole.orders whatsapp.inbox whatsapp.voice-notes'],
+  [/\bsplit\b.{0,30}\b(?:payments?|bill|price|it)\b|\bin (?:two|three|four|five|six|ten|\d+) (?:payments|parts|times)\b|\binstallments?\b/i, 'money.parts money.pay-later money.repeating'],
+  [/\b(?:own|its own|their own|special) (?:page|site|store)\b.{0,50}\bprices?\b/i, 'shops.two-prices site.sale-page store.shop'],
+  [/\bwho (?:signed up|filled (?:it |the form )?(?:in|out)|registered|answered (?:the|my) form)\b/i, 'form.answers contact.source event.door'],
+  [/\b(?:in|speaks?|only speaks?|writes?) (?:me )?(?:in )?(?:only )?(?:spanish|russian|french|portuguese|creole|polish|ukrainian)\b/i, 'ai.languages auto.ai-step inbox.translate'],
   // construction
   [/\b(?:projects?|houses|jobs|sites) (?:going|running|open|at once|at the same time|right now)\b|\b(?:\d+|ten|twelve|fourteen|twenty|thirty) (?:projects|sites|houses|jobs)\b|\bwhere (?:does|do|is|are) (?:every|each|all (?:the|my)|the) (?:projects?|sites?|jobs?)\b.{0,20}\b(?:stand|holding)?|\bgeneral contractor\b|\bground up\b/i, 'build.projects deal.board build.schedule'],
   [/\bchange orders?\b|\bextras?\b.{0,50}\b(?:sign|signed|agreed|pay|never|contract|project)\b|\b(?:added|wants) (?:a|another|an extra) (?:window|bathroom|door|wall|closet|room)\b/i, 'build.change-order paper.extra paper.sign'],
