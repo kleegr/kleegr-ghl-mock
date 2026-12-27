@@ -10,6 +10,7 @@ type Say = (m: RegExpMatchArray) => string;
 const DAY = '(?:today|tomorrow|(?:next )?(?:sun|mon|tues|wednes|thurs|fri|satur)day|[a-z]{3,9} \\d{1,2})(?:,? \\d{4})?(?: at [\\d:]+ [ap]m)?', on = (d: string) => (/^(?:today|tomorrow|next)\b/i.test(d) ? d : `on ${d}`), r = (s: string) => new RegExp(s, 'i'), of = (n: string) => `${n}\u2019s`;
 const L: [RegExp, Say][] = [
   /* what the thinking part reads off a page is nothing for him (PLAYED.md 33) */ [/^it's open now\b|\bheadings:|\bbuttons and tabs:/i, () => opens()],
+  /* the report is about him, and here he reads it himself */ [/^his (?:whole )?kleegr stands there/i, () => 'There it is: your Kleegr, the size of your company.'],
   [r('^it\'s ringing at (.+?)\\. (?:he|she|they) talks? (?:himself|herself|themselves) now'), (m) => `Calling ${m[1]}.`],
   [r('^it\'s ringing at (.+?)\\.'), (m) => `Calling ${m[1]}.`],
   [r('^the call is over\\b'), () => 'The call is over.'],
@@ -21,6 +22,8 @@ const L: [RegExp, Say][] = [
   [r('^(.+?) is away (.+?), nobody gets booked there'), (m) => `${m[1]} is away ${m[2]}. Nobody gets booked there.`],
   [r(`^([^,:"]+), (${DAY}), ([^,]+)$`), (m) => `${m[1]} is on your calendar for ${m[2]}.`],
   [r('^(.+?) is in, [\\d() -]{7,}'), (m) => `${m[1]} is added to your customers.`],
+  [r('^(.+?) is in, wants: (.+?)\\.?$'), (m) => `${m[1]} is one of your customers now. ${m[2]}.`],
+  [r('^REQ-\\d+, ([^:]+): (.+?)\\. New$'), (m) => `A new request from ${m[1]}: ${m[2]}.`],
   [r('^(.+?) is in, (.+?)\\. No money'), (m) => `${m[1]} is in, ${m[2]}.`],
   [r('^([^.]+?) is open\\. (?:Came from[^.]*\\. )?(?:.*?\\b(Next: [^.]+)\\.)?'), (m) => `Here\u2019s ${m[1]}.${m[2] ? ` ${m[2]}.` : ''}`],
   [r('^it stands on (.+?) now: "([\\s\\S]*)"$'), (m) => `It\u2019s on ${of(m[1])} page now: \u201c${m[2]}\u201d`],
@@ -31,6 +34,8 @@ const L: [RegExp, Say][] = [
   [r('^(\\d+|all) (.+?) moved to ([^.:]+?)(?:: ([^.]+))?\\.(?: (.+?) stood there already\\.)?'), (m) => { const n = m[5] ? m[5].split(/,| and /).filter((x) => x.trim()).length : 0; return `${m[1]} ${m[2]} moved to \u201c${m[3]}\u201d${m[4] ? `: ${m[4]}` : ''}.${n ? ` ${/^\d+\b/.test(m[5]) ? m[5].match(/^\d+/)![0] : n} stood there already.` : ''}`; }],
   [r('^(.+), (\\$[\\d,.]+), [^,]+, won$'), (m) => `Won: ${m[1]}, ${m[2]}.`],
   [r('^(.+), (\\$[\\d,.]+), [^,]+, lost$'), (m) => `Marked as lost: ${m[1]}, ${m[2]}.`],
+  [r('^INV-\\d+, ([^,]+), .+?, (\\$[\\d,.]+) came in, (\\$[\\d,.]+) still open'), (m) => `${of(m[1])} ${m[2]} is in. ${m[3]} is still open.`],
+  [r('^changed: ([^."]+?)(?: now)?\\.'), (m) => `Changed: ${m[1]}.`],
   [r('^INV-\\d+, ([^,]+), (.+), (\\$[\\d,.]+), paid\\b'), (m) => `${of(m[1])} bill for ${m[3]} is paid.`],
   [r('^INV-\\d+, ([^,]+), (.+), (\\$[\\d,.]+), sent\\b'), (m) => `${m[1]} has your bill for ${m[3]}, with a button to pay.`],
   [r('^INV-\\d+, ([^,]+), (.+), (\\$[\\d,.]+), a draft'), (m) => `The bill for ${m[1]} is ready: ${m[2]}, ${m[3]}. It isn\u2019t sent yet.`],
@@ -60,7 +65,9 @@ const L: [RegExp, Say][] = [
   [r('^open: (.+)$'), (m) => `Your hours now: ${m[1]}.`],
 ];
 /** 9:00 AM is 9 AM, and it's a whole sentence. */
-const tidy = (t: string) => { const x = t.trim().replace(/\b(\d{1,2}):00 ([AP]M)\b/g, '$1 $2').replace(/ Say "[^"]*" (?:to|and) [^.]*\.$/i, '').replace(/([.?!])\.$/, '$1').replace(/^[a-z]/, (c) => c.toUpperCase()); return !x || /[.!?\u201d"]$/.test(x) ? x : `${x}.`; };
+const tidy = (t: string) => { const x = t.trim().replace(/\bhis (?=(?:whole |own )?(?:kleegr|company|business|office|phone number)\b)/gi, (m) => (m[0] === 'H' ? 'Your ' : 'your ')).replace(/\b(\d{1,2}):00 ([AP]M)\b/g, '$1 $2').replace(/ Say "[^"]*" (?:to|and) [^.]*\.$/i, '').replace(/([.?!])\.$/, '$1').replace(/^[a-z]/, (c) => c.toUpperCase()); return !x || /[.!?\u201d"]$/.test(x) ? x : `${x}.`; };
 export function written(did: string, name = ''): string { const d = did.trim().replace(/\s+/g, ' ');
   if (name === 'deal.change') { const m = d.match(/^(.+), (\$[\d,.]+), [^$]+$/); if (m) return tidy(`${m[1]}: ${m[2]} now.`); }
   for (const [q, say] of L) { const m = d.match(q); if (m) return tidy(say(m)); } return tidy(d); }
+/** Several of them, one behind the other: "is ready, it isn't sent yet" and then "has your price" is one thing, and no sentence ends twice. */
+export function allOf(did: string[]): string { return did.filter((x, i) => !(/isn\u2019t sent yet\.?$/.test(x) && did.slice(i + 1).some((y) => /\bhas your (?:price|bill)\b/.test(y)))).map((x) => x.trim().replace(/([.?!\u201d"])\.$/, '$1')).map((x) => (/[.!?\u201d"]$/.test(x) ? x : `${x}.`)).join(' '); }

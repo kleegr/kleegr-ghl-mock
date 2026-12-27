@@ -319,6 +319,11 @@ export class Leads implements Lead {
   }
   /** An order he gives: whom, which, when and how much stand in what it will do, and every other word belongs to orders. "Put Klein by Yossi instead" with Luis in it isn't his order. */
   sure(words: string, l: { name: string; args: Record<string, unknown> }[]): boolean { const a = !!(this.whom ?? this.shown ?? this.man), l_ = orderLeft(words, l, { it: a || last.ids[last.key]?.length === 1, them: them().length > 0 || (last.ids[last.key]?.length ?? 0) > 1 }); if (this.twoOf(words)) l_.push('he or the other one'); if (l_.length && this.led) this.log('not sure', `order: ${l_.join(', ')}`); return !this.led || !l_.length; }
+  /** Whoever he names is his "him" and "her" from then on, also when nothing came of it: "book a visit with Moskowitz", she had one already, and then "move her to Friday" moved Feldman (written, Dec 27, 2:41 PM). */
+  names(w: string): void {
+    const has = (n: string, flags = '') => !!n && n.length > 2 && new RegExp(`\\b${n.replace(/[^A-Za-z' -]/g, '')}\\b`, flags).test(w), small = (n: string) => !/^(?:green|price|brown|black|white|young|long|gold|stern|rich|little|rose|field|cook|baker|wise|gross|good|best|day|may|august|bills?|street|stone|wood|park|hill|king|small|sharp|short|grant|mark|will|weiss?man)$/i.test(n) && new RegExp(`\\b(?:with|to|for|by|from|of|about|tell|text|call|remind|ask|and|mr\\.?|mrs\\.?|bill|charge|email|move|book|show|open|find) (?:\\w+ )?${n.replace(/[^A-Za-z' -]/g, '')}\\b`, 'i').test(w);
+    const l = S().contacts.filter((c) => has(c.lastName) || (c.lastName && small(c.lastName))), f = l.length > 1 ? l.filter((c) => has(c.firstName, 'i')) : l; if (f.length !== 1) return; this.whom = this.shown = f[0].id; this.man = '';
+  }
   /** "Send her the bill", "mark it paid", "call him": whoever it was about last, by name, so no order takes the place's own example. */
   byName(w: string): string {
     const id = this.whom ?? this.shown, c = id && S().contacts.find((x) => x.id === id); if (!c || S().contacts.some((x) => x.lastName && x.lastName.length > 2 && new RegExp(`\\b${x.lastName.replace(/[^A-Za-z' -]/g, '')}\\b`).test(w))) return w; const who = `${c.firstName} ${c.lastName}`.trim();

@@ -154,9 +154,12 @@ class Him {
    */
   private async inWriting(w: string): Promise<void> {
     const t = this.t!; { const c = useCall.getState().call; if (c && c.state !== 'over' && !onlyShown(c)) { if (/^\W*(?:(?:ok(?:ay)?|now|please)[, ]+)*(?:stop|enough|hang up|end (?:the|this) call|bye|goodbye)(?: (?:it|this|the call|now|please))*\W*$/i.test(w)) { hangUp(); return; } if (c.state === 'talks') { const to = c.guest ? (forHelper(w) ? '' : typed(w)) : c.by === 'you' ? forCall(typed(w)) : ''; if (to) { void onPhone(to); return; } } } }
+    t.lead?.names?.(typed(w));
     this.helloAt = Math.max(this.helloAt, 0); if (!Server.count) await Server.look(); if (this.t !== t) return;
     if (!t.line.on && !t.get().call && !this.busy) { t.line = this.paper; await t.opens({ back: true }); this.opened = this.said = now(); }
     /* "Show me", and then what he does: nothing to think about, it begins */ { const s = visitor.get(), first = !s.notes.does && /^(?:plays|asks|talks)$/.test(s.step); if (first && SHOWME.test(w.replace(/[\u2018\u2019]/g, "'"))) { t.answered(w, WHOSE); this.draw(); return; } if (first && this.starts && now() - this.starts < 240_000 && !ASKS_BACK.test(w) && !VERB.test(w) && !saysNothing(w)) { this.trade(w); t.answered(w, 'Watch.'); this.draw(); return; } }
+    /* "Build it for me", "go on", a yes to a piece, whose screen he wants, a hello: the page does that by itself, with the thinking part there or not */
+    if (this.wantsIt(w)) { t.answered(w, 'Watch.'); this.draw(); return; } { const v = visitor.get(); if ((v.held && ON.test(w)) || this.team(w) !== undefined || saidYesNo(w, /\?\s*$/.test(t.asked_())) || (Hands.offer && Date.now() - Hands.offer.at < 60_000 && onlyYes(w)) || (saysNothing(w) && !isAsked(w) && !v.notes.does && !/\?\s*$/.test(w) && !onlyYes(w) && w.split(/\s+/).length < 5 && /^(?:plays|asks|talks)$/.test(v.step))) { void this.local(w); this.draw(); return; } }
     if (await this.interviewed(w)) { this.draw(); return; }
     if (this.thinks) { this.trade(w); t.writes(w); } else void this.local(w); this.draw();
   }

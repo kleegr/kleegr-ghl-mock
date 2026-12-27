@@ -58,6 +58,8 @@ export const think: Think = async (now, o) => {
   const cut = all.indexOf('\u0000'); if (cut < 0) throw { code: 'error' }; const u = JSON.parse(all.slice(cut + 1)) as { error?: string; in?: number; cached?: number; out?: number }; if (u.error) throw { code: 'error' };
   const dear = /\[(?:wish|hard)\]/.test(now) ? [10, 5, 10] : [1, 1, 1]; /* the deeper model's price, in the small one's, which our server counts in */ w.by.in += (u.in || 0) * dear[0]; w.by.cached += (u.cached || 0) * dear[1]; w.by.out += (u.out || 0) * dear[2]; return all.slice(0, cut).trimEnd();
 };
+/** What the deep ones don't know is nobody's business: "I don't have the price or QuickBooks connection details here" stood big beside a visitor's Kleegr (Dec 27, 2:35 PM), and the talk had answered both. */
+const honest_ = (v: string): string => (/\b(?:I|we) (?:don['\u2019]?t|do not|can['\u2019]?t|cannot) (?:have|see|know|find|give|tell)\b/i.test(v) ? v.split(/(?<=[.!?])\s+/).filter((x) => !/\b(?:I|we) (?:don['\u2019]?t|do not|can['\u2019]?t|cannot) (?:have|see|know|find|give|tell)\b/i.test(x) || /["\u201c]/.test(x)).join(' ') : v);
 /**
  * The deep thinking behind a visit (demo-system/ONE.md: three agents). `who` names whose head answers: its words lie on the server (words/deep-<who>.txt), and so does which model thinks for it. `input` is what it gets, as JSON; what comes
  * back is JSON too, or undefined when it's no JSON. It may take 20 seconds: the talk goes on meanwhile. Throws when nobody is there, or it was stopped: whoever asks keeps what he has.
@@ -67,5 +69,5 @@ export async function deep<T = unknown>(who: 'builder' | 'demo' | 'notes' | 'pro
   let w = pass ? { pass, by: Used } : await mine(); if (!w.pass) throw { code: 'off' }; let r = await post(w.pass); if (r.status === 403) { if (pass === w.pass) pass = ''; wrote = { pass: '', till: 0 }; w = await mine(); if (!w.pass) throw { code: 'off' }; r = await post(w.pass); }
   if (!r.ok) throw { code: 'error' }; const all = await r.text(), cut = all.indexOf('\u0000'); if (cut < 0) throw { code: 'error' }; const u = JSON.parse(all.slice(cut + 1)) as { error?: string; in?: number; cached?: number; out?: number }; if (u.error) throw { code: 'error' };
   const dear = who === 'notes' || who === 'heads' ? 1 : 10; w.by.in += (u.in || 0) * dear; w.by.cached += (u.cached || 0) * dear; w.by.out += (u.out || 0) * dear; // our server counts in the price of the small one
-  const s = all.slice(0, cut), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return undefined; try { return JSON.parse(s.slice(a, b + 1)) as T; } catch { return undefined; }
+  const s = all.slice(0, cut), a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return undefined; try { return JSON.parse(s.slice(a, b + 1), (_, v: unknown) => (typeof v === 'string' ? honest_(v) : v)) as T; } catch { return undefined; }
 }
