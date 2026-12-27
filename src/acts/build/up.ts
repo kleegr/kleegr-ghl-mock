@@ -129,7 +129,7 @@ function bills(): Up {
 function people(p: Part): Up {
   const ROW = '[data-tour="settings.staff"] tbody tr', of = (yes: (u: User) => boolean) => { const l = S().users; return all(ROW).filter((e) => { const u = l.find((x) => x.id === e.dataset.id); return !!u && yes(u); }); };
   const own = (u: User) => !!u.field || u.sees === 'own', boss = (u: User) => !!u.isCurrentUser || u.role === 'admin', plain = [boss, (u: User) => !boss(u) && !own(u) && u.sees !== 'no-money', (u: User) => !boss(u) && own(u), (u: User) => !boss(u) && u.sees === 'no-money'];
-  const deep = !p.from, one = () => S().users.find((u) => u.id === p.from && !boss(u)) ?? S().users.find((u) => !boss(u) && (u.sees === 'own' || !!u.field)) ?? S().users.find((u) => !boss(u));
+  const deep = !p.from, one = () => S().users.find((u) => u.id === p.from && !boss(u)) ?? [...S().users].filter((u) => !boss(u)).sort((a, b) => rightsOf(S(), b).off.length - rightsOf(S(), a).off.length)[0];
   return sheet({ veil: 'people', page: () => '/settings/staff', of: (i) => of(deep ? (u) => (u.title ?? '').split(',')[0] === p.words[i] : plain[i] ?? (() => false)), how(e, at) { rise(e, at, 16); glow(e, at + 80, '124 58 237', 800); }, all: () => all(ROW), gap: 70,
     async last(c) { const u = one(); if (!u) return; await c.go(`/settings/staff/${u.id}?tab=rights`); calm(); const s = S(), shut = rightsOf(s, u).off, l = all('[data-tour="settings.toggles"] div[data-id]').slice(0, 14); l.forEach((e, i) => { rise(e, i * 70, 14); if (shut.includes(e.dataset.id!)) glow(e, 900 + i * 70, '124 58 237', 1000); }); await c.wait(Math.min(2600, 1100 + l.length * 70)); } });
 }
