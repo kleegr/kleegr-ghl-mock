@@ -3,7 +3,7 @@
 import { gateFor, type Heard } from './gate';
 
 export interface Mic { id: string; label: string; /** he holds it, close to his mouth */ hand: boolean; /** a word into it starts the talk, without a press */ wake: boolean; /** how loud a voice was when the team tried it, in dB */ voice?: number }
-const KEY = 'kl.mic', HAND = /hand|wireless|lavalier|usb audio|usb pnp|shure|rode|røde|samson|fifine|tonor|behringer|karaoke|receiver|dynamic|focusrite|scarlett|yeti|audio-technica|sennheiser/i, OWN = /built|internal|array|realtek|display|webcam|camera|hdmi|monitor|touch|default/i;
+const KEY = 'kl.mic', HAND = /hand|wireless|lavalier|usb audio|usb pnp|shure|rode|røde|samson|fifine|tonor|behringer|karaoke|receiver|dynamic|focusrite|scarlett|yeti|audio-technica|sennheiser/i, OWN = /video ?mic|shotgun|built|internal|array|realtek|display|webcam|camera|hdmi|monitor|touch|default/i;
 export const isHand = (label: string) => HAND.test(label) && !OWN.test(label);
 const read = (): Mic | null => { try { const x = JSON.parse(localStorage.getItem(KEY) || 'null') as Mic | null; return x && typeof x.id === 'string' ? x : null; } catch { return null; } };
 
