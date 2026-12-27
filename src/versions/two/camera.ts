@@ -5,6 +5,7 @@
 import { useNear } from '@/canvas/near';
 import { real } from '@/frame/eyes';
 import { SYS } from '@/frame/parts';
+import { low as foot0 } from './desk';
 
 export interface Box { x: number; y: number; w: number; h: number }
 /** Stays at least so long, and goes back so long after nothing is shown any more (ms). */
@@ -19,8 +20,8 @@ export const home = (): void => put(1, 0, 0);
 /** Where the whole page stands, and what can be seen of it: from the strip on top down to what stands at the foot. All of it in pixels. */
 const stands = () => { const k = num('--fr-k') || 1, X = (num('--fr-bx')) * k, Y = num('--fr-page-y') * k, W = num('--fr-w') * k, H = num('--fr-wh') * k; return { X, Y, W, H, foot: Math.min(innerHeight, low * k || innerHeight) }; };
 function look(): void {
-  const h = root().classList, t = performance.now(); if (SYS.wide || h.contains('kl-in') || h.contains('kl-real')) { if (!gone) gone = t; if (t - gone > 420) { home(); last = null; } return; } /* it goes where it stands, and is back at its place before one sees it again */ gone = 0;
-  const s = useNear.getState(), l = document.querySelector<HTMLElement>('.sy-light[data-on]'); if (!l || !s.e || s.hand) { if (!off) off = t; if (t - off > BACK && t - at > STAYS) { home(); last = null; } return; }
+  const h = root().classList, t = performance.now(); if (SYS.wide || foot0.on || h.contains('kl-in') || h.contains('kl-real')) { if (!gone) gone = t; if (t - gone > 420) { home(); last = null; } return; } /* it goes where it stands, and is back at its place before one sees it again */ gone = 0;
+  const s = useNear.getState(); if (s.hand && t - s.at < 6000) { off = 0; return; } const l = document.querySelector<HTMLElement>('.sy-light[data-on]'); if (!l || !s.e || s.hand) { if (!off) off = t; if (t - off > BACK && t - at > STAYS) { home(); last = null; } return; }
   off = 0; if (s.e === last && t - at < 6000) return; if (t - at < STAYS && last) return;
   const B = real.rect(document.body), r = real.rect(l), { X, Y, W, H, foot } = stands(); if (B.width < 10 || r.width < 3) return; const f = { x: (r.left - B.left) / B.width, y: (r.top - B.top) / B.height, w: r.width / B.width, h: r.height / B.height };
   // a word gets big, a whole list hardly

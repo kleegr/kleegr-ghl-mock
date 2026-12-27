@@ -26,12 +26,28 @@ const PROOF = {
     cards('Where each project stands', 'Projects', 'All together'); cards('Changes', 'Changes', 'Price'); cards('Bills from subs', 'Bills from subs', 'To pay');
     for (const d of S().papers.filter((x) => /^Change CO-/.test(x.title))) { const c = rows('Changes').find((r) => d.title.includes(r.Number)); ok(`${d.title}: its change`, !!c && c.Customer === d.contactId); if (c) eq(d.title, d.value, c.Price); }
   },
+  stores(places = 4) {
+    const st = rows('Stores'), day = by(rows('Day by day'), 'Store'), dep = by(rows('Departments'), 'Store'), lines = by(rows('Lines of the wholesale orders'), 'Order'), o = rows('Wholesale orders'), acc = rows('Wholesale accounts'), buy = rows('Buying'), mb = rows('Bills from makers'), all = by(rows('Everybody who works here'), 'Store'); ok(`${places} stores`, st.length === places, st.length);
+    for (const x of st) { const d = day.get(x.Store) ?? []; ok(`${x.Store}: 24 days`, d.length === 24, d.length); eq(`${x.Store}: its days are its four weeks`, sum(d, 'All together'), x['Last 4 weeks']); eq(`${x.Store}: its departments are its four weeks`, sum(dep.get(x.Store) ?? [], 'Last 4 weeks'), x['Last 4 weeks']); eq(`${x.Store}: given back`, sum(d, 'Given back'), x['Given back']); ok(`${x.Store}: everybody is written down`, (all.get(x.Store) ?? []).length === x.People, `${(all.get(x.Store) ?? []).length} ${x.People}`); for (const q of d) ok(`${x.Store}: no Saturday`, new Date(q.Day).getUTCDay() !== 6, q.Day); }
+    wholesale(o, acc, lines);
+    for (const b of rows('What we may still buy')) { const mine = buy.filter((x) => x.Department === b.Department), waits = mine.filter((x) => /^(?:We plan it|Needs your yes)$/.test(x['Stands at'])); eq(`${b.Department}: ordered`, sum(mine.filter((x) => !waits.includes(x)), 'Amount'), b.Ordered); eq(`${b.Department}: waits`, sum(waits, 'Amount'), b.Waits); }
+    for (const b of mb) { const p = buy.find((x) => x.Number === b['Our order']); ok(`${b.Number}: its order is here`, p?.['Stands at'] === 'Here' && p.Who === b.Who); if (p && b['Stands at'] !== "Doesn't match") eq(`${b.Number}: what was left to pay`, cent(p.Amount - p['Paid down']), b.Amount); }
+    for (const r of rows('Returns')) if (['Money back', 'Store credit', 'Another one'].includes(r['Stands at']) && (r.Worth > 150 || r['Good to know'])) ok(`${r.Number}: the boss said yes`, r['Who decided'] === S().users[0].name.split(' ')[0], r['Who decided']);
+    for (const m of rows('Between the stores')) ok(`${m.What}: goes somewhere else`, m.From !== m.To); cards('Returns', 'Returns', 'Worth'); cards('Buying', 'Buying', 'Amount');
+  },
 };
+/** A wholesale order is its lines, its bill, and what the shop owes. */
+function wholesale(o, acc, lines) {
+  for (const x of o) { eq(`${x.Order}: its lines`, sum(lines.get(x.Order) ?? [], 'Together'), x.Worth); ok(`${x.Order}: lines counted`, (lines.get(x.Order) ?? []).length === x.Lines); const done = x['Stands at'] === 'Delivered' || x['Stands at'] === 'Paid', v = x.Bill && bill(x.Bill); ok(`${x.Order}: a bill only when it's there`, done === !!x.Bill); if (done) { ok(`${x.Order}: a real bill`, !!v && v.contactId === x.Who, x.Bill); if (v) { eq(`${x.Order}: the bill`, v.total, x.Worth); ok(`${x.Order}: stands the same`, (v.status === 'paid') === (x['Stands at'] === 'Paid'), `${v.status} ${x['Stands at']}`); } } }
+  for (const a of acc) { const mine = o.filter((x) => x.Shop === a.Shop), open = mine.filter((x) => x['Stands at'] === 'Delivered'); eq(`${a.Shop}: owes`, sum(open, 'Worth'), a['Owes now']); eq(`${a.Shop}: late`, sum(open.filter((x) => bill(x.Bill)?.status === 'overdue'), 'Worth'), a.Late); eq(`${a.Shop}: bought`, sum(mine.filter((x) => x.Bill), 'Worth'), a['Bought in half a year']); eq(`${a.Shop}: orders`, mine.length, a.Orders); for (const x of mine.filter((q) => q['Stands at'] === 'Being packed' || q['Stands at'] === 'Came in')) ok(`${a.Shop}: ${x.Order} is allowed`, !a.Late && (a['Pays in'] === 'Pays first' || a['Owes now'] + x.Worth <= a['May owe'] + 0.005)); }
+  cards('Wholesale orders', 'Wholesale orders', 'Worth');
+}
+const SAME = { retail: 'stores', 'own-hardware-store': 'stores', 'own-grocery': 'stores', 'own-furniture': 'stores' };
 const want = process.env.ONLY?.split(',');
 ok('one man', sizeOf({ people: 1 }) === 'small'); ok('five people, one store', sizeOf({ people: 5, places: 1 }) === 'small'); ok('twelve people', sizeOf({ people: 12 }) === 'middle'); ok('sixty people', sizeOf({ people: 60 }) === 'big'); ok('four stores', sizeOf({ places: 4 }) === 'big'); ok('fourteen projects', sizeOf({ jobs: 14 }) === 'big'); ok('nothing said', sizeOf({}) === 'middle'); ok('one man, ten small jobs', sizeOf({ people: 1, jobs: 10 }) === 'small');
-for (const key of Object.keys(PROOF).filter((k) => !want || want.includes(k))) {
+for (const key of [...Object.keys(PROOF).filter((k) => k !== 'stores'), ...Object.keys(SAME)].filter((k) => !want || want.includes(k))) {
   const r = openSized({ does: key, people: 60, places: 4, jobs: 14, runs: 'spreadsheets', said: 'I never know where each job stands. The changes get lost.' }), s = S();
-  ok(`${key}: opens big`, r?.size === 'big' && nowIndustry().size === 'big' && nowIndustry().key === key); if (!r) continue; PROOF[key]();
+  ok(`${key}: opens big`, r?.size === 'big' && nowIndustry().size === 'big' && nowIndustry().key === key); if (!r) continue; PROOF[SAME[key] ?? key]();
   // every part he hears about really stands there
   const parts = partsNow(), deep = nowIndustry().deep; ok(`${key}: all its parts stand there`, parts.length === deep.parts.length, deep.parts.filter((p) => !parts.some((q) => q.id === p.id)).map((p) => p.name).join(', ')); ok(`${key}: his words bring it up first`, !!r.parts[0].because, r.parts[0].name); for (const p of parts) ok(`${key}: ${p.name} has words`, p.words.length > 1, p.words.join());
   for (const m of deep.boss) { const l = s.lists.find((x) => x.many === m.list); ok(`${key}: boss, ${m.name}`, !!l && (!m.field || l.fields.some((f) => f.name === m.field)) && (!m.by || l.fields.some((f) => f.name === m.by))); }
