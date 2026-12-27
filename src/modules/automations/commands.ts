@@ -5,16 +5,17 @@ import { REST, REST_DAYS, restsOf, type Rest } from '@/data/rests';
 import { allSteps, minutesIn, spell, stepFromWords, STEP_LABEL } from '@/data/rules';
 import { testLabel } from '@/data/spoken';
 import { useLive } from '@/people/live';
-import type { Step, Workflow, Trigger } from '@/types';
+import type { Cond, Step, Workflow, Trigger } from '@/types';
 import { newId } from '@/store/base';
 import { fullName } from '@/utils';
 import { readDay, readTime } from '@/assistant/time';
 import { Problem, type Args, type Command, type Ctx, type Done } from '@/assistant/types';
 import { useCanvas } from '@/canvas/state';
 import { build } from './BuildWithAi';
+import { condsLine } from './branches';
 import { hoursLine } from './hours';
 import { answers, dayWord, fitting, momentFor, nextOnes, opens, takenAsSo } from './cast';
-import { adjust, reshape, restart } from './change';
+import { adjust, movedWords, reshape, restart } from './change';
 import { calledFor, row, START, WRITTEN } from './outline';
 import { writtenOut } from './writeOut';
 import { buildSlowly, endTrial, lookAt, playThrough, stands, usePlay } from './play';
@@ -61,6 +62,14 @@ function change(a: Args, c: Ctx, w: Workflow): { did: string; at?: string; remar
   if (back || /remove|delete|take|out/.test(str(a.do).toLowerCase())) {
     const say = back?.which || str(a.step).replace(/^(?:the|that|this) /i, '').replace(/\s*\b(?:if|condition|question|part|thing|exception|case|branch|check)$/i, ''), ifs = every(w.steps ?? []).filter((x) => x.kind === 'if'), named = (x: Step) => { const l = `${x.label} ${x.test?.value ?? ''}`.toLowerCase(); return say.toLowerCase().split(/\W+/).filter((y) => y.length > 2 && !/^(?:the|and|for|that|with|not|who|his|her)$/.test(y)).map((y) => l.includes(y.replace(/(?:ies|s)$/, ''))).filter(Boolean).length; };
     const hit = ifs.length && say ? [...ifs].sort((x, y) => named(y) - named(x))[0] : /\b(?:if|condition|question|exception)\b/i.test(str(a.step)) && ifs.length === 1 ? ifs[0] : undefined, asks = /\b(?:if|condition|question|exception|part|thing|case)\b/i.test(`${str(a.step)} ${str(a.words)}`) || !findSteps(w, str(a.step) || back?.which || '').length;
+    // one of two things said in the same box: "Tuesday or Wednesday, and not my wife". Only that one goes, a day out of the days too
+    const wants = say.toLowerCase().split(/\W+/).filter((y) => y.length > 2 && !/^(?:the|and|for|that|with|not|who|his|her)$/.test(y)), parts = (x: Step) => [x.test, ...(x.tests ?? [])].filter((y): y is Cond => !!y), spoken1 = (y: Cond) => `${condsLine([y])} ${y.value ?? ''}`.toLowerCase(), days = wants.filter((y) => /^(?:sun|mon|tues|wednes|thurs|fri)days?$/.test(y)).map((y) => y.replace(/s$/, ''));
+    if (days.length) { const lessDay = (y: Cond): Cond => { const l1 = (y.value ?? '').split(/,\s*/), l2 = l1.filter((d) => !days.includes(d.toLowerCase())); return y.of === 'day' && l2.length && l2.length < l1.length ? { ...y, value: l2.join(', ') } : y; }, x = ifs.find((y) => parts(y).some((z) => lessDay(z) !== z)), t0 = w.triggers?.[0], tf = t0?.filters?.map(lessDay);
+      const had = [...ifs.flatMap(parts), ...(t0?.filters ?? [])].find((y) => y.of === 'day' && lessDay(y) !== y)?.value?.split(/,\s*/) ?? [], words1 = () => { for (const y of every(w.steps ?? [])) if (y.text) { const t1 = movedWords(y.text, had, had.filter((d) => !days.includes(d.toLowerCase()))); if (t1 !== y.text) put.updateStep(id, y.id, { text: t1 }); } };
+      if (x) { words1(); const l1 = parts(x).map(lessDay); put.updateStep(id, x.id, { test: l1[0], tests: l1.length > 1 ? l1.slice(1) : undefined, label: condsLine(l1, x.any) }); return { did: `took out ${days.map((d) => d[0].toUpperCase() + d.slice(1)).join(' and ')}, the rest stays as it was`, at: x.id }; }
+      if (t0 && tf && JSON.stringify(tf) !== JSON.stringify(t0.filters)) { words1(); const left = tf.find((y) => y.of === 'day')!.value!.split(/,\s*/).join(' or '), was = t0.filters!.find((y) => y.of === 'day')!.value!.split(/,\s*/), re = new RegExp(`\\b(?:${was.join('|')})(?:s)?(?:(?:,| and| or|, or)\\s*(?:on )?(?:${was.join('|')})s?)*`, 'i'); put.updateWorkflow(id, { triggers: [{ ...t0, filters: tf, label: t0.label.replace(re, left) }, ...(w.triggers ?? []).slice(1)] }); return { did: `took out ${days.map((d) => d[0].toUpperCase() + d.slice(1)).join(' and ')}, it's ${left} now`, at: t0.id }; } }
+    const both = wants.length ? ifs.find((x) => { const l1 = parts(x); return l1.length > 1 && l1.some((y) => wants.some((z) => spoken1(y).includes(z))) && !l1.every((y) => wants.some((z) => spoken1(y).includes(z))); }) : undefined;
+    if (both) { const l1 = parts(both).filter((y) => !wants.some((z) => spoken1(y).includes(z))); put.updateStep(id, both.id, { test: l1[0], tests: l1.length > 1 ? l1.slice(1) : undefined, label: condsLine(l1, both.any) }); return { did: `took that out, the rest stays: ${condsLine(l1, both.any)}`, at: both.id }; }
     if (hit && (named(hit) || !say) && (asks || findSteps(w, str(a.step) || back!.which).some((x) => x.id === hit.id))) { const r = unasked(w.steps ?? [], hit.id)!; if (!every(r.steps).some((x) => x.kind !== 'if' && !x.kind.startsWith('wait') && x.kind !== 'stop')) return { did: '', why: `Without that there's nothing left in it. Should the whole rule go? Then it's automation.delete.` }; put.updateWorkflow(id, { steps: r.steps }); return { did: `took out "${hit.label}", ${r.stays.length ? 'everybody goes the same way now' : 'the rest stays as it was'}`, at: r.stays[0]?.id }; }
     { const l0 = findSteps(w, str(a.step) || back?.which || ''), about = say.toLowerCase().split(/\W+/).filter((y) => y.length > 2 && !/^(?:the|and|for|that|with|not|who|his|her|if|all|every|first|second|third|last|one|step|text|texts|wait|waits|email|call|task|tag|note|message|both|yes|no|before|after|\d+)$/.test(y)); if (l0.length && l0.every((x) => x.kind === 'if') && about.length && !named(l0[0])) return { did: '', why: `There's no "${say}" in it, so nothing was taken out. ${LIKE(w)} It stands like this: ${writtenOut(w)}` }; }
     if (back && !findSteps(w, back.which || str(a.step)).length) return { did: '', why: `There's nothing like "${back.which || str(a.step)}" in it. ${LIKE(w)} Nothing was changed.` };
