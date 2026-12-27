@@ -1,5 +1,7 @@
 /** Mail and web addresses for made-up people and businesses. They look like ordinary ones; nothing is ever sent to them, and no page opens them. */
 const POST = ['ramapopost.com', 'hillsidemail.net', 'tappanmail.com', 'valleyinbox.net'];
+/** Where private people have their mail: no business is behind these. */
+export const MAILBOXES = POST;
 const plain = (s: string, dot = '') => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /g, dot);
 const NEAR = ['ramapo', 'tappan', 'hudson'];
 /** "Maple Hill Home Services" is maplehillhomeservices-tappan.com, the same one every time. The word behind it keeps it from being the address of a real company with that name. */

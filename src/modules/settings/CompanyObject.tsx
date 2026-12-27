@@ -4,13 +4,20 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building2, CodeXml, ExternalLink } from 'lucide-react';
 import { useStore } from '@/store/useStore';
 import { Button } from '@/components/ui/primitives';
+import { firmBy } from '@/data/where';
 import { cx } from '@/utils';
 import { usePref } from './usePref';
 import { Associations } from '../objects/Associations';
 
 const TABS = ['Details', 'Associations'] as const, FIELD = 'h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink shadow-xs outline-none focus:border-brand';
-function Tick({ id, usual, title, line, children }: { id: string; usual: boolean; title: string; line: string; children?: React.ReactNode }) {
-  const [on, set] = usePref(id, usual); return <div className="py-3"><label className="flex cursor-pointer items-start gap-2.5"><input type="checkbox" className="tick mt-0.5" checked={on} onChange={(e) => set(e.target.checked)} /><span><span className="block text-sm text-ink-strong">{title}</span><span className="mt-1 block text-13 text-ink-gray">{line}</span></span></label>{children && <div className="pl-[26px] pt-1.5">{children}</div>}</div>;
+function Tick({ id, usual, title, line, onTurn, children }: { id: string; usual: boolean; title: string; line: string; onTurn?: () => void; children?: React.ReactNode }) {
+  const [on, set] = usePref(id, usual); return <div className="py-3"><label className="flex cursor-pointer items-start gap-2.5"><input type="checkbox" className="tick mt-0.5" checked={on} onChange={(e) => { set(e.target.checked); if (e.target.checked) onTurn?.(); }} /><span><span className="block text-sm text-ink-strong">{title}</span><span className="mt-1 block text-13 text-ink-gray">{line}</span></span></label>{children && <div className="pl-[26px] pt-1.5">{children}</div>}</div>;
+}
+/** Whoever is there already is put with his company too, by his email. */
+function tieAll() {
+  const s = useStore.getState; let n = 0;
+  for (const c of s().contacts.filter((x) => !x.companyId)) { const f = firmBy(s(), c.email); if (!f) continue; s().updateContact(c.id, { companyId: f.id ?? s().addCompany({ name: f.name, domain: f.domain, createdBy: 'Kleegr, by the email' }).id }); n++; }
+  if (n) s().pushToast({ title: `${n} ${n === 1 ? 'contact is' : 'contacts are'} with their company now`, variant: 'success' });
 }
 export function CompanyObject({ onBack }: { onBack: () => void }) {
   const go = useNavigate(), { pushToast: say, callIt } = useStore.getState(), [tab, setTab] = useState<(typeof TABS)[number]>('Details'), [one, setOne] = usePref('company.one', 'Company'), [many, setMany] = usePref('company.many', 'Companies'), [a, setA] = useState(one), [b, setB] = useState(many), [code, setCode] = useState(false), [but, setBut] = usePref('company.not', 'gmail.com, yahoo.com, outlook.com'), [open, setOpen] = useState(false), changed = a.trim() !== one || b.trim() !== many;
@@ -26,7 +33,7 @@ export function CompanyObject({ onBack }: { onBack: () => void }) {
         <h2 className="mt-9 text-sm font-semibold text-ink-strong">Automations</h2>
         <Tick id="company.auto" usual={false} title="Automatically create and associate companies from contact business names" line={'Creates or links a company from a contact\'s business name, including existing contacts with business names. For contacts you add from now on, use "Create companies from contact\'s email domain."'} />
         <Tick id="company.enrich" usual title="Enrich companies automatically" line="Automatically fill in company name and logo from the email domain when a company is created." />
-        <Tick id="company.domain" usual={false} title="Create companies from contact's email domain" line="Automatically create and link companies using the contact's email domain. Existing contacts are included."><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-13 font-semibold text-brand-link">Exclude domains from automatic association</button>{open && <input aria-label="Domains to leave out" className={cx(FIELD, 'mt-2')} value={but} onChange={(e) => setBut(e.target.value)} />}</Tick>
+        <Tick id="company.domain" usual={false} title="Create companies from contact's email domain" line="Automatically create and link companies using the contact's email domain. Existing contacts are included." onTurn={tieAll}><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-13 font-semibold text-brand-link">Exclude domains from automatic association</button>{open && <input aria-label="Domains to leave out" className={cx(FIELD, 'mt-2')} value={but} onChange={(e) => setBut(e.target.value)} />}</Tick>
         <Tick id="company.double" usual title="Automatically prevent duplicate companies" line="Merge or avoid creating duplicate companies that share the same domain" />
         <div className="mt-4 flex items-center justify-between border-t border-line pt-4"><button type="button" onClick={() => go('/settings/fields?of=companies')} className="flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-ink-strong hover:text-brand-link">Add custom fields<ExternalLink size={14} /></button><Button disabled={!changed || !a.trim() || !b.trim()} onClick={save}>Save changes</Button></div>
       </div> : <Associations object="companies" />}

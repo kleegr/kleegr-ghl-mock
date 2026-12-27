@@ -19,6 +19,8 @@ import { StatusPick } from './StatusPick';
 import { NOTES, notesAhead, sendNote, sameSeries } from '@/store/calNotes';
 import { spoken } from '@/store/base';
 import { EndWindow } from './EndWindow';
+import { ConsentWindow } from './ConsentWindow';
+import { consentOf } from '../consent';
 
 const SIGNS: [string, string, LucideIcon][] = [['info', 'Details', Info], ['contact', 'Contact', Users], ['notes', 'Notes', NotepadText], ['payments', 'Payments', CircleDollarSign], ['talk', 'Messages', MessageSquareMore], ['tasks', 'Tasks', SquareCheck]];
 
@@ -27,7 +29,7 @@ export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit
   const go = useGo();
   const a = s.appointments.find((x) => x.id === id);
   const contact = s.contacts.find((c) => c.id === a?.contactId);
-  const [part, setPart] = useState('info');
+  const [part, setPart] = useState('info'), [consent, setConsent] = useState(false);
   const [menu, setMenu] = useState(false), [ending, setEnding] = useState<'cancel' | 'delete'>();
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [onClose]);
   if (!a) return null;
@@ -45,7 +47,7 @@ export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit
       <div data-tour="calendars.appointmentDetail" className="animate-side relative flex h-full w-full max-w-[500px] flex-col bg-surface shadow-pop">
         <header className="flex h-[58px] shrink-0 items-center gap-2 border-b border-line pl-5 pr-3.5 text-base font-semibold text-ink"><span className="flex-1">View details</span>
           <button onClick={onEdit} aria-label="Edit" title="Edit" className={tool}><Pencil size={19} strokeWidth={1.7} /></button>
-          <span className="relative"><button onClick={() => setMenu(!menu)} aria-label="More" className={tool}><EllipsisVertical size={19} /></button>{menu && <span className="animate-pop absolute right-0 top-full z-10 w-52 rounded-lg border border-line bg-surface py-1 font-normal shadow-pop" onClick={() => setMenu(false)}>{calendar?.change && !a.blocked && a.status !== 'cancelled' && <button className={row} data-tour="calendars.changePage" onClick={() => go(`${pageOf(calendar)}?change=${a.id}`)}>Open what the customer can change</button>}{contact && <button className={row} onClick={() => { s.write(contact.id, `Hi ${contact.firstName}, a reminder: ${a.title}, ${new Date(a.startTime).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at ${rangeWords(a).split(' \u2013 ')[0]}.`); s.pushToast({ title: `Reminder sent to ${contact.firstName}`, variant: 'success' }); }}>Send a reminder now</button>}<button className={row} onClick={() => { if (calendar) void navigator.clipboard?.writeText(`${window.location.origin}${pageOf(calendar)}?change=${a.id}`).catch(() => {}); s.pushToast({ title: 'Reschedule link copied', description: 'Whoever has it can pick another hour.', variant: 'success' }); }}>Generate reschedule link</button><button className={row} onClick={onEdit}>Move to another time</button><button className={row} onClick={() => s.updateAppointment(a.id, { status: 'cancelled' })}>Cancel the appointment</button></span>}</span>
+          <span className="relative"><button onClick={() => setMenu(!menu)} aria-label="More" className={tool}><EllipsisVertical size={19} /></button>{menu && <span className="animate-pop absolute right-0 top-full z-10 w-52 rounded-lg border border-line bg-surface py-1 font-normal shadow-pop" onClick={() => setMenu(false)}>{calendar?.change && !a.blocked && a.status !== 'cancelled' && <button className={row} data-tour="calendars.changePage" onClick={() => go(`${pageOf(calendar)}?change=${a.id}`)}>Open what the customer can change</button>}{contact && !!consentOf(s, a) && <button className={row} data-tour="calendars.viewConsent" onClick={() => setConsent(true)}>View consent</button>}{contact && <button className={row} onClick={() => { s.write(contact.id, `Hi ${contact.firstName}, a reminder: ${a.title}, ${new Date(a.startTime).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} at ${rangeWords(a).split(' \u2013 ')[0]}.`); s.pushToast({ title: `Reminder sent to ${contact.firstName}`, variant: 'success' }); }}>Send a reminder now</button>}<button className={row} onClick={() => { if (calendar) void navigator.clipboard?.writeText(`${window.location.origin}${pageOf(calendar)}?change=${a.id}`).catch(() => {}); s.pushToast({ title: 'Reschedule link copied', description: 'Whoever has it can pick another hour.', variant: 'success' }); }}>Generate reschedule link</button><button className={row} onClick={onEdit}>Move to another time</button><button className={row} onClick={() => s.updateAppointment(a.id, { status: 'cancelled' })}>Cancel the appointment</button></span>}</span>
           <button onClick={() => setEnding('delete')} data-tour="calendars.delete" aria-label="Delete" title="Delete" className={tool}><Trash2 size={19} strokeWidth={1.7} /></button>
           <button onClick={onClose} aria-label="Close" className={tool}><X size={19} /></button>
         </header>
@@ -81,6 +83,7 @@ export function Details({ id, onEdit, onClose, onOpen, onAdd }: { id: ID; onEdit
           <nav aria-label="About this appointment" className="flex w-[50px] shrink-0 flex-col items-center gap-3 border-l border-line pt-1">{SIGNS.filter(([k]) => contact || k === 'info').map(([k, label, Icon]) => <button key={k} title={label} aria-label={label} aria-pressed={part === k} onClick={() => setPart(k)} className={cx('-ml-px grid h-10 w-full place-items-center border-l-2', part === k ? 'border-brand text-brand' : 'border-transparent text-ink-gray hover:text-ink')}><Icon size={22} strokeWidth={1.6} /></button>)}</nav>
         </div>
       </div>
+      {consent && <ConsentWindow id={a.id} onClose={() => setConsent(false)} />}
       {ending && <EndWindow id={a.id} how={ending} onClose={() => setEnding(undefined)} onDone={() => { setEnding(undefined); if (ending === 'delete') onClose(); }} />}
     </div>);
 }

@@ -7,7 +7,7 @@ import { cx } from '@/utils';
 import { countRules, listFields, lookNow, useList, type ListField } from '../list';
 
 const PILL = 'flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-13 font-medium';
-const GROUPS = ['type', 'source', 'owner', 'company', 'town', 'tags', 'timezone', 'dnd'];
+const GROUPS = ['type', 'source', 'owner', 'company', 'town', 'state', 'country', 'tags', 'timezone', 'dnd'];
 export const canGroup = (f: ListField) => GROUPS.includes(f.id) || (f.kind === 'choice' && f.group === 'Additional info') || (f.kind === 'yesno' && f.id !== 'dnd');
 
 /** A list of fields with a search on top. */

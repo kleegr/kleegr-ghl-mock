@@ -11,10 +11,11 @@ import { asksFor } from '../more/boxes';
 import { cx } from '@/utils';
 import { Drawer, Field, INPUT_CLS } from '@/components/ui/Drawer';
 import { TIMEZONES } from '../data';
+import { INBOUND } from '@/data/shut';
 
 const TYPES = ['Lead', 'Customer', 'Supplier', 'Partner'];
 const DND = [['Email', Mail], ['Text messages', MessageSquareText], ['Calls & voicemail', Smartphone]] as const;
-const IN = 'Inbound calls and SMS';
+const IN = 'Inbound calls and texts', KEY: Record<string, string> = { 'Calls & voicemail': 'dnd Calls and voicemail', [IN]: INBOUND };
 const EMPTY = { first: '', last: '', emails: [''], phones: [''], kinds: [''], type: '', zone: '', off: [] as string[], all: false };
 
 /** "Add Contact", from the right. Save wakes up as soon as there's a name. */
@@ -35,7 +36,7 @@ export function AddContactDrawer({ open, onClose, onCreated }: { open: boolean; 
     const [phone, ...morePhones] = f.phones.map((x) => x.trim()).filter(Boolean);
     const made = addContact({
       firstName: f.first.trim(), lastName: f.last.trim(), email: email ?? '', phone: phone ?? '', source: 'Added by hand', tags: ['new'], dnd: f.all,
-      customFields: { ...(f.type && { type: f.type }), ...(f.zone && { timezone: f.zone }), ...(f.kinds[0] && { phone_type: f.kinds[0] }), ...(moreEmails.length && { second_email: moreEmails.join(', ') }), ...(morePhones.length && { second_phone: morePhones.join(', ') }), ...Object.fromEntries(f.off.map((c) => [`dnd ${c}`, true])) },
+      customFields: { ...(f.type && { type: f.type }), ...(f.zone && { timezone: f.zone }), ...(f.kinds[0] && { phone_type: f.kinds[0] }), ...(moreEmails.length && { second_email: moreEmails.join(', ') }), ...(morePhones.length && { second_phone: morePhones.join(', ') }), ...Object.fromEntries(f.off.map((c) => [KEY[c] ?? `dnd ${c}`, true])) },
     });
     pushToast({ title: `${f.first.trim()} added`, variant: 'success' });
     if (another) { setF(EMPTY); setPicture(null); first.current?.focus(); } else { onClose(); onCreated(made); }
@@ -80,7 +81,7 @@ export function AddContactDrawer({ open, onClose, onCreated }: { open: boolean; 
           <div className="flex h-7 items-center gap-2"><BellOff size={15} />DND all channels<span className="ml-auto"><Switch label="DND all channels" on={f.all} onFlip={() => set({ all: !f.all })} /></span></div>
           {DND.map(([c, Icon]) => <label key={c} className="flex h-6 cursor-pointer items-center gap-2 pl-6"><Icon size={15} />{c}{box(c)}</label>)}
           <p className="my-1.5 flex items-center gap-3 text-xs text-ink-gray before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">OR</p>
-          <label className="flex h-6 cursor-pointer items-center gap-2"><ArrowDownLeft size={15} />{IN}<Info size={14} aria-label="Calls and texts from this contact won't come in" />{box(IN)}</label>
+          <label className="flex h-6 cursor-pointer items-center gap-2"><ArrowDownLeft size={15} />{IN}<Info size={14} aria-label="Calls and texts from this contact won't come in" /><input type="checkbox" aria-label={IN} className="tick ml-auto" checked={f.off.includes(IN)} onChange={() => set({ off: f.off.includes(IN) ? f.off.filter((x) => x !== IN) : [...f.off, IN] })} /></label>
         </div>
       </div>
     </Drawer>

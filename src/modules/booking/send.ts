@@ -35,7 +35,7 @@ function charge(c: Contact, service: Product, jobId?: ID): Sent['invoice'] {
 }
 
 /** Nothing comes back when somebody else took that time a moment ago. `paid`: he pressed Pay on the page. */
-export function sendBooking(x: { contact: Contact; thing: Thing; offer?: Offer; userId?: ID; answers: { id: ID; label: string; value: string }[]; request: boolean; paid?: boolean; /** Where, in the customer's words. */ place?: string; again?: Again }): Sent | undefined {
+export function sendBooking(x: { contact: Contact; thing: Thing; offer?: Offer; userId?: ID; answers: { id: ID; label: string; value: string }[]; request: boolean; paid?: boolean; /** Where, in the customer's words. */ place?: string; again?: Again; /** The words of the box he ticked. */ agreed?: string }): Sent | undefined {
   const { contact: c, thing, offer } = x, { service, calendar } = thing, what = titleOf(thing), r = rulesOf(S()), said = x.answers.filter((a) => a.value.trim()), from = S().messages.length, when = offer ? whenWords(offer, thing.own) : '', where = said.find((a) => a.id === 'q_address'), rest = said.filter((a) => a.id !== 'q_address'), note = rest.map((a) => (a.id === 'q_about' ? a.value.trim() : `${a.label.replace(/[?:]$/, '')}: ${a.value.trim()}`)); if (where) address(c, where.value);
   if (x.request) {
     const q = S().addRequest({ contactId: c.id, title: thing.name, about: [...note, when && `Would like ${when}`].filter(Boolean).join('. '), serviceIds: service ? [service.id] : [], from: 'Booking page' });
@@ -51,7 +51,7 @@ export function sendBooking(x: { contact: Contact; thing: Thing; offer?: Offer; 
     S().tell({ type: 'job', title: 'Booked online', body: `${what}, ${c.firstName} ${c.lastName}`.trim(), link: '/field-services/schedule' }); return { kind: 'visit', id: v.id, contactId: c.id, jobId: j.id, when, who: worker, invoice: charge(c, service, j.id) };
   }
   if (!calendar) return undefined; const due = x.paid ? dueNow(S(), calendar, service?.id) : undefined;
-  const a = S().bookOn({ calendarId: calendar.id, contactId: c.id, start: offer.start, minutes: thing.minutes, title: what, serviceId: service?.id, userId: x.userId, location: whereOf(S(), calendar, x.place, c) ?? (x.place === undefined && !calendar.place ? `${S().account.street}, ${S().account.town}` : undefined), again: x.again, notes: note.join('\n') || undefined, online: true, paid: !!due }); if (!a) return undefined;
+  const a = S().bookOn({ calendarId: calendar.id, contactId: c.id, start: offer.start, minutes: thing.minutes, title: what, serviceId: service?.id, userId: x.userId, location: whereOf(S(), calendar, x.place, c) ?? (x.place === undefined && !calendar.place ? `${S().account.street}, ${S().account.town}` : undefined), again: x.again, notes: note.join('\n') || undefined, online: true, paid: !!due }); if (!a) return undefined; if (x.agreed) S().updateAppointment(a.id, { agreed: { words: x.agreed, at: new Date().toISOString() } }, { quiet: true });
   const paid = due && a.invoiceId ? { invoiceId: a.invoiceId, now: due.now, left: due.left, deposit: due.part === 'deposit' } : undefined;
   S().tell({ type: 'appointment', title: 'Booked online', body: `${what}, ${`${c.firstName} ${c.lastName}`.trim()}, ${spoken(a.startTime)}`, link: '/calendars' });
   if (a.status === 'unconfirmed') later(c.id, from, `Hi ${c.firstName}, we got it: ${what}, ${when}. We write you as soon as it's confirmed. ${S().account.name}`);

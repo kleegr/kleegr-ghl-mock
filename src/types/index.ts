@@ -54,6 +54,11 @@ export interface Company {
   town?: string;
   state?: string;
   zip?: string;
+  country?: string;
+  /** Their web address, when it isn't the one of the website or the email. */
+  domain?: string;
+  /** Who put it in: somebody of the team, a file, or Kleegr by itself. */
+  createdBy?: string;
   /** What they do, in a line. */
   about?: string;
   contactIds: ID[];
@@ -351,6 +356,8 @@ export interface Appointment {
   left?: number;
   /** The customer picked it himself on the booking page. */
   online?: boolean;
+  /** The box he ticked there, with its words. */
+  agreed?: { words: string; at: string };
   /** When it stood before, each time it was moved, the newest last. */
   moved?: { from: string; at: string }[];
   /** The rooms and the equipment it has. */

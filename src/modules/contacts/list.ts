@@ -12,6 +12,7 @@ import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { dueOf, takings } from '@/store/money';
 import { perVisitor } from '@/utils/perVisitor';
+import { countryOf, stateOf } from '@/data/where';
 import { fullName } from '@/utils';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { aiKey } from './more/key';
@@ -34,7 +35,7 @@ const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits
 const big = (s: string) => s.replace(/[_-]+/g, ' ').replace(/^./, (x) => x.toUpperCase());
 const sums = <T,>(l: T[], who: (x: T) => string | undefined, n: (x: T) => number) => { const m = new Map<string, number>(); for (const x of l) { const w = who(x); if (w) m.set(w, (m.get(w) ?? 0) + n(x)); } return m; };
 /** Has a field of its own already, or is only a mark. */
-const OWN = /^(dob|type|timezone|followers|phone_type|second_email|second_phone|leadScore|dnd .*)$/;
+const OWN = /^(dob|type|state|country|timezone|followers|phone_type|second_email|second_phone|leadScore|dnd .*)$/;
 export const typeOf = (c: Contact) => String(c.customFields.type || (c.tags.includes('new') ? 'Lead' : 'Customer'));
 
 function look(s: Store): ListField[] {
@@ -54,7 +55,7 @@ function look(s: Store): ListField[] {
     F(A, 'followers', 'Followers', Users, 'text', 170, own('followers')), F(A, 'tags', 'Tags', Tag, 'tags', 220, (c) => c.tags),
     F(A, 'dob', 'Date of birth', CalendarDays, 'date', 150, (c) => own('dob')(c) ?? own('Birthday')(c)), F(A, 'dnd', 'DND', BellOff, 'yesno', 100, (c) => c.dnd),
     F(B, 'company', 'Primary Company', Building2, 'choice', 204, (c) => (c.companyId ? firms.get(c.companyId) : undefined), { fixed: true, options: () => uniq(s.companies.map((x) => x.name)).map((x) => [x, x]) }),
-    F(B, 'street', 'Street address', MapPin, 'text', 200, (c) => c.street), F(B, 'town', 'City', MapPin, 'choice', 150, (c) => c.town), F(B, 'zip', 'Postal code', MapPin, 'text', 120, (c) => c.zip),
+    F(B, 'street', 'Street address', MapPin, 'text', 200, (c) => c.street), F(B, 'town', 'City', MapPin, 'choice', 150, (c) => c.town), F(B, 'state', 'State', MapPin, 'choice', 120, stateOf), F(B, 'country', 'Country', Globe, 'choice', 150, countryOf), F(B, 'zip', 'Postal code', MapPin, 'text', 120, (c) => c.zip),
     F(B, 'timezone', 'Timezone', Globe, 'text', 180, (c) => own('timezone')(c) ?? 'GMT-05:00 New York'), F(B, 'second_phone', 'Second phone', Phone, 'text', 178, own('second_phone')), F(B, 'second_email', 'Second email', AtSign, 'text', 230, own('second_email')),
     F(A, 'created', 'Created', CalendarDays, 'date', 186, (c) => c.createdAt, { fixed: true }), F(C, 'lastActivity', 'Last activity', Clock, 'date', 186, (c) => c.lastActivityAt, { fixed: true }),
     F(C, 'next', 'Next appointment', CalendarClock, 'date', 188, (c) => next.get(c.id), { fixed: true }),

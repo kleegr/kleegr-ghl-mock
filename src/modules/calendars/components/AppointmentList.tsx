@@ -13,6 +13,8 @@ import { useGo } from '@/components/shell/useGo';
 import { cx, fullName } from '@/utils';
 import { rangeWords, titled } from '../time';
 import { COLUMNS, FIELDS, firstRule, ownersOf, read, rowsOf, seesOf, usual, whole, type Look, type Rule, type Saved, type Tab } from '../list';
+import { consentOf } from '../consent';
+import { ConsentWindow } from './ConsentWindow';
 import { StatusPick } from './StatusPick';
 
 const DOTS = ['#7a6fbe', '#5fb3a8', '#b5656b', '#7f7fd5', '#c08a5a', '#c05fa8'], same = (a: Look, b: Look) => JSON.stringify([a.rules, a.sort, a.up, a.columns]) === JSON.stringify([b.rules, b.sort, b.up, b.columns]);
@@ -23,7 +25,7 @@ export function AppointmentList({ onOpen, onNew, onEdit }: { onOpen: (id: ID) =>
   const [tab, setTab] = useState<Tab | string>('upcoming'), [kind, setKind] = useState('meetings'), [q, setQ] = useState('');
   const [kept, keep] = usePref('visits.list', ''), [mine, keepMine] = usePref('visits.lists', '');
   const lists = useMemo(() => read<Saved[]>(mine, []), [mine]), own = lists.find((l) => l.id === tab), look = useMemo(() => read<Look>(kept, usual()), [kept]), base: Look = own ?? usual(), changed = !same(look, base);
-  const [side, setSide] = useState<'filters' | 'sort' | 'columns' | 'list' | null>(null), [menu, setMenu] = useState<ID | null>(null), [ask, setAsk] = useState<ID | null>(null), [page, setPage] = useState(1);
+  const [side, setSide] = useState<'filters' | 'sort' | 'columns' | 'list' | null>(null), [menu, setMenu] = useState<ID | null>(null), [consent, setConsent] = useState<ID | null>(null), [ask, setAsk] = useState<ID | null>(null), [page, setPage] = useState(1);
   const setLook = (l: Look) => { keep(same(l, usual()) ? '' : JSON.stringify({ rules: l.rules, sort: l.sort, up: l.up, columns: l.columns })); setPage(1); };
   const turn = (t: string) => { setTab(t); setLook(lists.find((l) => l.id === t) ?? usual()); };
   useEffect(() => { if (!menu) return; const shut = (e: PointerEvent) => { if (!(e.target as Element).closest('[data-pop]')) setMenu(null); }; window.addEventListener('pointerdown', shut); return () => window.removeEventListener('pointerdown', shut); }, [menu]);
@@ -59,7 +61,7 @@ export function AppointmentList({ onOpen, onNew, onEdit }: { onOpen: (id: ID) =>
                 : id === 'status' ? <StatusPick value={a.status} label={a.label} onPick={(status, label) => s.updateAppointment(a.id, { status, label })} />
                 : id === 'time' ? `${new Date(a.startTime).toLocaleDateString('en-US', { month: 'long', day: '2-digit', year: 'numeric' })}, ${rangeWords(a).split(' – ')[0].padStart(8, '0')} (EST)`
                 : id === 'owner' && ownersOf(a, k).length > 2 ? `${ownersOf(a, k)[0].name} and ${ownersOf(a, k).length - 1} more` : words(a, k)}</td>)}
-              <td data-pop className={cx('sticky right-0 bg-surface', menu === a.id && 'z-10')}><button onClick={() => setMenu(menu === a.id ? null : a.id)} aria-label={`More for ${a.title}`} aria-expanded={menu === a.id} className="mx-auto grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-behind"><EllipsisVertical size={17} /></button>{menu === a.id && <OldMenu className={cx('right-6 w-44', i > 3 && i > l.length - 4 ? 'bottom-14' : 'top-14')}><div onClick={() => setMenu(null)}><OldRow onClick={() => onOpen(a.id)}>View details</OldRow><OldRow off onClick={() => {}}>View consent</OldRow><OldRow onClick={() => onEdit(a.id)}>Edit</OldRow><OldRow onClick={() => onEdit(a.id)}>Reschedule</OldRow><OldRow onClick={() => setAsk(a.id)}>Delete</OldRow></div></OldMenu>}</td>
+              <td data-pop className={cx('sticky right-0 bg-surface', menu === a.id && 'z-10')}><button onClick={() => setMenu(menu === a.id ? null : a.id)} aria-label={`More for ${a.title}`} aria-expanded={menu === a.id} className="mx-auto grid h-8 w-8 place-items-center rounded text-ink-strong hover:bg-surface-behind"><EllipsisVertical size={17} /></button>{menu === a.id && <OldMenu className={cx('right-6 w-44', i > 3 && i > l.length - 4 ? 'bottom-14' : 'top-14')}><div onClick={() => setMenu(null)}><OldRow onClick={() => onOpen(a.id)}>View details</OldRow><OldRow off={!consentOf(s, a)} onClick={() => setConsent(a.id)}>View consent</OldRow><OldRow onClick={() => onEdit(a.id)}>Edit</OldRow><OldRow onClick={() => onEdit(a.id)}>Reschedule</OldRow><OldRow onClick={() => setAsk(a.id)}>Delete</OldRow></div></OldMenu>}</td>
             </tr>); })}</tbody>
         </table>
         {rows.length === 0 && <div className="flex flex-col items-center py-16 text-center"><span className="grid h-12 w-12 place-items-center rounded-full bg-[#f2f4f7] text-ink-gray"><Calendar size={22} /></span><p className="mt-3 text-base font-medium text-ink">No appointments found</p><p className="mt-1 text-sm text-ink-muted">{q || whole(look.rules).length ? 'Try other words, or take a filter off.' : 'Appointments you book stand here.'}</p>{(q || whole(look.rules).length > 0) && <button onClick={() => { setQ(''); setLook({ ...look, rules: [] }); }} className="mt-3 text-sm font-semibold text-brand-link">Clear all</button>}</div>}
@@ -70,6 +72,7 @@ export function AppointmentList({ onOpen, onNew, onEdit }: { onOpen: (id: ID) =>
       {side === 'columns' && <Columns look={look} onClose={() => setSide(null)} onApply={(columns) => { setLook({ ...look, columns }); setSide(null); }} />}
       {side === 'list' && <List name={own?.name ?? ''} look={look} changed={changed} onClose={() => setSide(null)} onGo={setSide} onDiscard={() => setLook(base)} onSave={save}
         onKeep={own && ((name) => { keepMine(JSON.stringify(lists.map((l) => (l.id === own.id ? { ...own, ...look, name } : l)))); setSide(null); })} onDrop={own && (() => { keepMine(lists.length > 1 ? JSON.stringify(lists.filter((l) => l.id !== own.id)) : ''); setTab('upcoming'); setLook(usual()); setSide(null); })} />}
+      {consent && <ConsentWindow id={consent} onClose={() => setConsent(null)} />}
       {gone && <Sure what={titled(gone, k.contacts.get(gone.contactId))} onClose={() => setAsk(null)} onYes={() => { s.removeAppointment(gone.id); s.pushToast({ title: 'Appointment deleted', variant: 'success' }); setAsk(null); }} />}
     </div>
   );

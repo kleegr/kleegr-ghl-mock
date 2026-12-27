@@ -23,7 +23,7 @@ const OURS: Record<string, [folder: string, fields: [string, FieldType][]][]> = 
   tickets: [['Ticket', [['Title', 'text'], ['Status', 'choice'], ['Priority', 'choice'], ['Owner', 'choice']]]],
 };
 const madeAt = (id: string, usual: string) => { const t = Number(id.match(/_new_(\d{12,})_/)?.[1]); return t ? new Date(t).toISOString() : usual; };
-const HIDDEN = ['dob', 'type', 'timezone', 'followers', 'phone_type', 'second_email', 'second_phone'];
+const HIDDEN = ['dob', 'type', 'state', 'country', 'timezone', 'followers', 'phone_type', 'second_email', 'second_phone'];
 const words = (k: string) => k.replace(/[_-]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 export function allFields(s: StoreState): FieldRow[] {

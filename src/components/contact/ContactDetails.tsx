@@ -4,7 +4,8 @@
  * fold. A press on a value changes it right there.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CirclePlus, ExternalLink, ListFilter, Plus, Search, Trash2, User, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeft, Building2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CirclePlus, ExternalLink, ListFilter, Plus, Search, Trash2, User, X } from 'lucide-react';
+import { INBOUND, shutIn } from '@/data/shut';
 import type { Contact, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { Flag } from '@/components/shell/icons';
@@ -12,6 +13,7 @@ import { Avatar, Button } from '@/components/ui/primitives';
 import { Modal } from '@/components/ui/Modal';
 import { SelectField } from '@/components/ui/SelectField';
 import { useGo } from '@/components/shell/useGo';
+import { COUNTRIES, countryOf, stateOf } from '@/data/where';
 import { cx, fullName } from '@/utils';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { Own } from '@/parts/Own';
@@ -40,7 +42,7 @@ export function ContactDetails({ contact, onClose, page }: {
   const set = (key: keyof Contact) => (v: string) => s.updateContact(contact.id, { [key]: v });
 
   const groups = useMemo(() => {
-    const own = Object.keys(contact.customFields).filter((k) => !['dob', 'type', 'timezone', 'followers', 'phone_type', 'ai_off', 'wa_calls', 'leadScore'].includes(k));
+    const own = Object.keys(contact.customFields).filter((k) => !['dob', 'type', 'state', 'country', 'timezone', 'followers', 'phone_type', 'ai_off', 'wa_calls', 'leadScore'].includes(k));
     const list: { id: string; label: string; fields: Field[] }[] = [
       { id: 'contact', label: 'Contact', fields: [
         { key: 'firstName', label: 'First name', value: contact.firstName, save: set('firstName') },
@@ -54,7 +56,9 @@ export function ContactDetails({ contact, onClose, page }: {
       { id: 'general', label: 'General Info', fields: [
         { key: 'street', label: 'Street address', value: contact.street ?? '', save: set('street') },
         { key: 'town', label: 'City', value: contact.town ?? '', save: set('town') },
+        { key: 'state', label: 'State', value: stateOf(contact) ?? '', save: setCustom('state') },
         { key: 'zip', label: 'Postal code', value: contact.zip ?? '', save: set('zip') },
+        { key: 'country', label: 'Country', value: countryOf(contact) ?? '', save: setCustom('country'), pick: COUNTRIES },
         { key: 'timezone', label: 'Time zone', value: custom('timezone') || 'GMT-05:00 New York', save: setCustom('timezone') },
       ] },
       { id: 'more', label: 'Additional Info', fields: [
@@ -124,6 +128,8 @@ export function ContactDetails({ contact, onClose, page }: {
             <label className="flex h-12 cursor-pointer items-center justify-between border-b border-line px-4 text-sm font-medium text-ink">DND all channels<Switch on={contact.dnd} onFlip={() => s.updateContact(contact.id, { dnd: !contact.dnd })} label="DND all channels" /></label>
             {['Email', 'Text messages', 'Calls and voicemail', 'WhatsApp'].map((c) => { const key = `dnd ${c}`; const on = contact.dnd || contact.customFields[key] === true; return <label key={c} className="flex h-11 cursor-pointer items-center justify-between px-4 text-sm text-ink-strong">{c}<Switch on={on} disabled={contact.dnd} label={c} onFlip={() => s.updateContact(contact.id, { customFields: { ...contact.customFields, [key]: !on } })} /></label>; })}
             <p className="border-t border-line px-4 py-3 text-13 text-ink-gray">What's on here gets nothing from the system: no campaign, no reminder.</p>
+            <label data-tour="contacts.dndIn" className="flex min-h-[48px] cursor-pointer items-center justify-between gap-3 border-t border-line px-4 text-sm text-ink-strong"><span className="flex items-center gap-2"><ArrowDownLeft size={15} className="text-ink-gray" />Inbound calls and texts</span><Switch on={shutIn(contact)} label="Inbound calls and texts" onFlip={() => s.updateContact(contact.id, { customFields: { ...contact.customFields, [INBOUND]: !shutIn(contact) } })} /></label>
+            <p className="px-4 pb-3 text-13 text-ink-gray">{shutIn(contact) ? `Blocked. What ${contact.firstName || 'this contact'} calls or texts doesn't come in.` : 'On: calls and texts from this contact don\'t come in any more.'}</p>
           </div>
         )}
 

@@ -16,7 +16,8 @@ import { stepSince } from '@/store/cardRules';
 import { closeOf, closeOn } from '@/store/closes';
 import { at, dayKey } from '@/data/hours';
 import { STATUSES } from '../deals';
-import { Own } from '@/parts/Own';
+import { Own, useOwn } from '@/parts/Own';
+import { Input } from '@/parts/blocks';
 import { BIG, Box, Pick, Window } from './Window';
 
 export type Part = 'details' | 'tags' | Extract<RailKey, 'appointments' | 'tasks' | 'notes' | 'payments' | 'documents'>;
@@ -35,6 +36,8 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
     status: (deal?.status ?? 'open') as Opportunity['status'], value: deal ? String(deal.monetaryValue) : '', ownerId: deal?.ownerId ?? s.users.find((u) => u.isCurrentUser)?.id ?? '', followers: deal?.followers ?? [],
     businessName: deal?.businessName ?? '', source: deal?.source ?? '', tags: deal?.tags ?? [], close: deal?.status === 'open' && closeOf(deal) ? dayKey(closeOf(deal)!) : '', more: String(deal?.customFields?.contacts ?? '').split(',').filter(Boolean),
   }));
+  /** His own fields for opportunities (Settings > Custom fields): filled here, saved with the rest. */
+  const mine = useOwn('deals').fields, [own, setOwn] = useState<Record<ID, string | number | boolean>>(() => Object.fromEntries(s.ownValues.filter((v) => v.recordId === deal?.id).map((v) => [v.partId, v.value]))), keepOwn = (to: ID) => mine.forEach((m) => { const was = s.ownValues.find((v) => v.partId === m.id && v.recordId === to)?.value; if (own[m.id] !== undefined && own[m.id] !== was) s.setOwnValue(m.id, to, own[m.id]); });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const contact = s.contacts.find((c) => c.id === f.contactId);
   const [reach, setReach] = useState({ email: contact?.email ?? '', phone: contact ? phoneWords(contact.phone) : '' });
@@ -49,11 +52,11 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
     if (contact && reach.phone !== phoneWords(contact.phone)) s.updateContact(contact.id, { phone: reach.phone });
     const rest = { name: f.name.trim(), contactId: f.contactId, monetaryValue: value, ownerId: f.ownerId, followers: f.followers, businessName: f.businessName.trim() || undefined, source: f.source.trim() || undefined, tags: f.tags };
     const noon = f.close ? new Date(at(+new Date(`${f.close}T12:00`), 720)).toISOString() : '';
-    if (!deal) { const o = s.addOpportunity({ ...rest, pipelineId: pipeline.id, stageId: f.stageId, status: f.status }); if (noon && !s.opportunities.some((x) => x.id === o.id)) s.updateOpportunity(o.id, { closeAt: noon }); onClose(); return; }
+    if (!deal) { const o = s.addOpportunity({ ...rest, pipelineId: pipeline.id, stageId: f.stageId, status: f.status }); if (noon && !s.opportunities.some((x) => x.id === o.id)) s.updateOpportunity(o.id, { closeAt: noon }); keepOwn(o.id); onClose(); return; }
     // The stage decides the status by itself; a status that was picked by hand goes last.
     const stage = f.stageId !== deal.stageId, status = f.status !== deal.status;
     s.updateOpportunity(deal.id, { ...rest, ...(f.close !== (deal.status === 'open' && closeOf(deal) ? dayKey(closeOf(deal)!) : '') ? closeOn(deal, noon) : {}), customFields: { ...deal.customFields, ...(f.more.length && { contacts: f.more.join(',') }) } });
-    if (stage) s.moveOpportunity(deal.id, f.stageId);
+    keepOwn(deal.id); if (stage) s.moveOpportunity(deal.id, f.stageId);
     if (status) s.updateOpportunity(deal.id, { status: f.status });
     s.pushToast({ title: 'Opportunity updated', variant: 'success' });
     onClose();
@@ -108,7 +111,8 @@ export function DealWindow({ id, pipelineId, who, start = 'details', onClose, on
               {show(f.close) && <Box label="Expected close date"><input type="date" aria-label="Expected close date" className={BIG} value={f.close} onChange={(e) => set({ close: e.target.value })} /></Box>}
               {show(f.tags.length) && <Box label="Tags" wide><span className="flex gap-2"><input ref={tagBox} autoFocus={start === 'tags'} className={BIG} placeholder="Add tags" onKeyDown={(e) => { const x = e.currentTarget.value.trim().toLowerCase(); if (e.key === 'Enter' && x) { set({ tags: [...new Set([...f.tags, x])] }); e.currentTarget.value = ''; } }} /><Button variant="secondary" className="!h-10" aria-label="Add this tag" onClick={(e) => { e.preventDefault(); const x = tagBox.current?.value.trim().toLowerCase(); if (x) { set({ tags: [...new Set([...f.tags, x])] }); tagBox.current!.value = ''; } else if (tagBox.current) tagBox.current.placeholder = 'Write the tag first'; tagBox.current?.focus(); }}><Plus size={16} /></Button></span>{chips(f.tags, (x) => x, (x) => set({ tags: f.tags.filter((y) => y !== x) }))}</Box>}
             </div>
-            {deal && <Own on="deals" id={deal.id} mine className="mt-5" />}
+            {mine.length > 0 && <div data-tour="opportunities.ownFields"><p className="mt-5 flex h-11 items-center border-b border-line text-base font-medium text-ink-gray">My fields</p><div className="grid gap-x-2.5 gap-y-6 pt-3 sm:grid-cols-2">{mine.filter((m) => !hide || (own[m.id] !== undefined && own[m.id] !== '')).map((m) => <div key={m.id} data-id={m.id} data-part={`own/${m.id}`}><Input f={{ id: m.id, name: m.name, type: m.field?.type ?? 'text', options: m.field?.options }} value={own[m.id] ?? ''} onChange={(v) => setOwn((x) => ({ ...x, [m.id]: v }))} /></div>)}</div></div>}
+            {deal && <Own on="deals" id={deal.id} mine fields={false} className="mt-5" />}
           </div>
         )}
       </div>

@@ -23,6 +23,7 @@ import { partsSlice, plainParts, type PartsSlice } from './parts';
 import { plainSettings, settingsSlice, type SettingsSlice } from './settings';
 import { watchStarts } from './starts';
 import { talkSlice, type TalkSlice } from './talk';
+import { firmBy } from '@/data/where';
 import { waSlice, type WaSlice } from './wa';
 import { watchSlice, type WatchSlice } from './watch';
 import type {
@@ -359,7 +360,8 @@ export const useStore = create<StoreState>((write, get, api) => {
   },
 
   addContact: (input) => {
-    const id = makeId('c_new');
+    const id = makeId('c_new'), firm = input.companyId ? undefined : firmBy(get(), input.email); /* by the email, when that switch is on */
+    if (firm) input = { ...input, companyId: firm.id ?? get().addCompany({ name: firm.name, domain: firm.domain, createdBy: 'Kleegr, by the email' }).id };
     const contact: Contact = {
       id,
       firstName: input.firstName,
@@ -484,6 +486,7 @@ export const useStore = create<StoreState>((write, get, api) => {
       industry: input.industry?.trim() || undefined,
       website: input.website?.trim() || undefined,
       phone: input.phone?.trim() || undefined,
+      createdBy: input.createdBy ?? get().users.find((u) => u.isCurrentUser)?.name,
       contactIds: [],
       createdAt: new Date().toISOString(),
     };

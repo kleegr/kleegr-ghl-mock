@@ -13,18 +13,20 @@ import { Flag } from '@/components/shell/icons';
 import { useGo } from '@/components/shell/useGo';
 import { clock, dayYear, phoneWords } from '@/components/talk/channels';
 import { source, titleOf } from '@/parts/source';
+import { COUNTRIES, domainOf, stateByZip, USA } from '@/data/where';
 import { cx, fullName } from '@/utils';
 import { saveTable } from '@/utils/saveFile';
 import { useContactsModule } from '../context';
 
-type Key = 'name' | 'phone' | 'email' | 'website' | 'street' | 'state' | 'town' | 'about' | 'zip' | 'industry' | 'createdAt' | 'updatedAt';
+type Key = 'country' | 'domain' | 'createdBy' | 'name' | 'phone' | 'email' | 'website' | 'street' | 'state' | 'town' | 'about' | 'zip' | 'industry' | 'createdAt' | 'updatedAt';
 const FIELDS: { id: Key; label: string; width: number }[] = [
   { id: 'name', label: 'Company Name', width: 230 }, { id: 'phone', label: 'Phone', width: 140 }, { id: 'email', label: 'Email', width: 210 }, { id: 'website', label: 'Website', width: 210 },
   { id: 'street', label: 'Address', width: 160 }, { id: 'state', label: 'State', width: 90 }, { id: 'town', label: 'City', width: 130 }, { id: 'industry', label: 'Industry', width: 160 }, { id: 'about', label: 'Description', width: 180 }, { id: 'zip', label: 'Postal Code', width: 120 },
+  { id: 'country', label: 'Country', width: 130 }, { id: 'domain', label: 'Domain Name', width: 210 }, { id: 'createdBy', label: 'Created By', width: 170 },
   { id: 'createdAt', label: 'Created At ( EST )', width: 130 }, { id: 'updatedAt', label: 'Updated At ( EST )', width: 130 },
 ];
-const FORM: { id: Exclude<Key, 'createdAt' | 'updatedAt'>; label: string; long?: boolean }[] = [
-  { id: 'name', label: 'Company Name' }, { id: 'phone', label: 'Phone' }, { id: 'email', label: 'Email' }, { id: 'website', label: 'Website' }, { id: 'street', label: 'Address' }, { id: 'state', label: 'State' }, { id: 'town', label: 'City' }, { id: 'about', label: 'Description', long: true }, { id: 'zip', label: 'Postal Code' }, { id: 'industry', label: 'Industry' },
+const FORM: { id: Exclude<Key, 'createdAt' | 'updatedAt' | 'createdBy'>; label: string; long?: boolean }[] = [
+  { id: 'name', label: 'Company Name' }, { id: 'phone', label: 'Phone' }, { id: 'email', label: 'Email' }, { id: 'website', label: 'Website' }, { id: 'street', label: 'Address' }, { id: 'state', label: 'State' }, { id: 'town', label: 'City' }, { id: 'about', label: 'Description', long: true }, { id: 'zip', label: 'Postal Code' }, { id: 'country', label: 'Country' }, { id: 'domain', label: 'Domain Name' }, { id: 'industry', label: 'Industry' },
 ];
 const isDay = (id: Key) => id === 'createdAt' || id === 'updatedAt';
 type Only = { field: Key; has: string };
@@ -32,11 +34,11 @@ const pill = 'flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm';
 
 /** A company as it stands: what isn't written down comes from its first person. */
 function useCompanies() {
-  const companies = useStore((s) => s.companies), contacts = useStore((s) => s.contacts);
+  const companies = useStore((s) => s.companies), contacts = useStore((s) => s.contacts), users = useStore((s) => s.users);
   return useMemo(() => companies.map((c) => {
-    const first = contacts.find((p) => p.companyId === c.id), host = c.website?.replace(/^https?:\/\//, '');
-    return { ...c, website: host, email: c.email ?? (host ? `office@${host}` : ''), street: c.street ?? first?.street, town: c.town ?? first?.town, zip: c.zip ?? first?.zip, updatedAt: c.updatedAt ?? first?.lastActivityAt ?? c.createdAt } as Company;
-  }), [companies, contacts]);
+    const first = contacts.find((p) => p.companyId === c.id), host = c.website?.replace(/^https?:\/\//, ''), zip = c.zip ?? first?.zip, state = c.state ?? stateByZip(zip), who = c.createdBy ?? (users.find((u) => u.id === first?.ownerId) ?? users.find((u) => u.isCurrentUser))?.name;
+    return { ...c, website: host, email: c.email ?? (host ? `office@${host}` : ''), street: c.street ?? first?.street, town: c.town ?? first?.town, zip, state, country: c.country ?? (state ? USA : undefined), domain: domainOf({ ...c, email: c.email ?? first?.email }), createdBy: who, updatedAt: c.updatedAt ?? first?.lastActivityAt ?? c.createdAt } as Company;
+  }), [companies, contacts, users]);
 }
 
 export function CompaniesView() {
@@ -128,8 +130,8 @@ const lab = 'mb-1.5 block text-sm font-medium text-ink-strong';
 function Fields({ value, set, hide }: { value: Partial<Company>; set: (f: string, v: string) => void; hide?: boolean }) {
   return <>{FORM.filter((f) => !hide || value[f.id]).map((f) => (
     <label key={f.id} className="block"><span className={lab}>{f.label}{f.id === 'name' && <b className="ml-1.5 font-normal text-bad">*</b>}</span>
-      {f.long ? <textarea rows={4} value={value[f.id] ?? ''} onChange={(e) => set(f.id, e.target.value)} placeholder="Please input" className="field !h-auto py-2" />
-        : <span className="field flex !h-[38px] items-center gap-2 focus-within:border-brand">{f.id === 'phone' ? <span className="flex items-center gap-1 text-ink-strong"><Flag size={18} /><ChevronDown size={14} /></span> : f.id === 'email' ? <Mail size={17} className="text-ink-strong" /> : null}<input value={value[f.id] ?? ''} onChange={(e) => set(f.id, e.target.value)} placeholder={f.id === 'name' ? 'Please input company name' : f.id === 'phone' ? '(201) 555-0123' : 'Please input'} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-gray" /></span>}
+      {f.id === 'country' ? <select value={value.country ?? ''} onChange={(e) => set(f.id, e.target.value)} className="field !h-[38px]"><option value="">Please select</option>{[...new Set([...(value.country ? [value.country] : []), ...COUNTRIES])].map((x) => <option key={x}>{x}</option>)}</select> : f.long ? <textarea rows={4} value={value[f.id] ?? ''} onChange={(e) => set(f.id, e.target.value)} placeholder="Please input" className="field !h-auto py-2" />
+        : <span className="field flex !h-[38px] items-center gap-2 focus-within:border-brand">{f.id === 'phone' ? <span className="flex items-center gap-1 text-ink-strong"><Flag size={18} /><ChevronDown size={14} /></span> : f.id === 'email' ? <Mail size={17} className="text-ink-strong" /> : null}<input value={value[f.id] ?? ''} onChange={(e) => set(f.id, e.target.value)} placeholder={f.id === 'domain' ? domainOf({ website: value.website, email: value.email }) ?? 'Out of the website or the email' : f.id === 'name' ? 'Please input company name' : f.id === 'phone' ? '(201) 555-0123' : 'Please input'} className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-gray" /></span>}
     </label>))}</>;
 }
 
@@ -183,7 +185,7 @@ function OneCompany({ company, onClose }: { company: Company; onClose: () => voi
               <div className="mx-6 mt-4 border-b border-line"><span className="-mb-px inline-block border-b-2 border-brand px-0.5 pb-2.5 text-sm font-semibold text-brand-link">All fields</span></div>
               <label className="flex items-center gap-2 px-7 py-6 text-sm text-ink-gray"><input type="checkbox" className="tick" checked={hide} onChange={() => setHide(!hide)} />Hide empty fields & folders</label>
               <p className="flex h-12 items-center gap-2 bg-surface-behind px-6 text-sm font-semibold text-ink-strong"><ChevronDown size={16} />Company Info</p>
-              <div className="space-y-5 px-5 pt-5"><Fields value={v} set={(f, x) => setV({ ...v, [f]: x })} hide={hide} /></div>
+              <div className="space-y-5 px-5 pt-5"><Fields value={v} set={(f, x) => setV({ ...v, [f]: x })} hide={hide} />{company.createdBy && <p data-tour="contacts.companyBy" className="text-13 text-ink-gray">Created by {company.createdBy} on {dayYear(company.createdAt)}</p>}</div>
             </>}
             {at === 'with' && <>
               <p className="px-5 py-4 text-base font-semibold text-ink-strong">Related objects</p>
