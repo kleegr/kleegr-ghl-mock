@@ -154,6 +154,7 @@ class Him {
   write(words: string): void {
     const w = words.trim(); Sounds.wake(); this.touched = true; if (!w) return; this.used.add(w.toLowerCase()); const t = this.t; if (!t) { this.wants = w; return; } this.step = 0; Sounds.stop(); if (one) { const b = this.finds(w); if (b) { void this.comes(w, b); return; } } setTimeout(() => { if (this.t === t) this.learns(w); }, 80);
     if (ON.test(w) && !player.left && useDirector.getState().state === 'held') { this.settles(true); director.goes(); return; }
+    /* somebody writes: he's there, also when nobody touched the glass before */ if (one) (globalThis as { kleegrAlone?: { here(): void } }).kleegrAlone?.here();
     if (one && NEXT_.test(typed(w)) && this.anew(w)) return; if (one) { void this.inWriting(w); return; } if (this.busy) { this.wants = w; return; } if (!t.line.on) { void this.hello('press', w); return; } if (t.line.paper && !this.thinks) { void this.local(w); return; }
     if (t.line.sleeps) { t.memory.turns.push({ who: 'he', text: w }); this.trade(w); void this.wakes(); return; } void t.type(w);
   }
@@ -163,7 +164,7 @@ class Him {
    */
   private async inWriting(w: string): Promise<void> {
     const t = this.t!; { const c = useCall.getState().call; if (c && c.state !== 'over' && !onlyShown(c)) { if (/^\W*(?:(?:ok(?:ay)?|now|please)[, ]+)*(?:stop|enough|hang up|end (?:the|this) call|bye|goodbye)(?: (?:it|this|the call|now|please))*\W*$/i.test(w)) { hangUp(); return; } if (c.state === 'talks') { const to = c.guest ? (forHelper(w) ? '' : typed(w)) : c.by === 'you' ? forCall(typed(w)) : ''; if (to) { void onPhone(to); return; } } } }
-    t.lead?.names?.(typed(w));
+    t.lead?.names?.(typed(w)); const new_ = !visitor.get().notes.does;
     this.helloAt = Math.max(this.helloAt, 0); if (!Server.count) await Server.look(); if (this.t !== t) return;
     if (!t.line.on && !t.get().call && !this.busy) { t.line = this.paper; await t.opens({ back: true }); this.opened = this.said = now(); }
     { const cam = there().klSnap?.answers(w); if (cam) { t.answered(w, cam); this.draw(); return; } }
@@ -174,7 +175,14 @@ class Him {
     if (GUYS.test(typed(w)) && visitor.get().notes.does && visit() && /^(?:plays|asks|talks)$/.test(visitor.get().step)) { this.log('he wants to see his people use it'); t.answered(w, 'Watch.'); void visit()!.builds(); this.draw(); return; }
     { const d = typed(w).match(DAY_)?.[1]; if (d) { t.answered(w, (await this.day(d)) || opens()); this.draw(); return; } }
     if (await this.interviewed(w)) { this.draw(); return; }
-    if (this.thinks) { this.trade(w); t.writes(w); } else void this.local(w); this.draw();
+    if (this.thinks && new_ && (await this.told(w))) { this.draw(); return; } if (this.thinks) { this.trade(w); t.writes(w); } else void this.local(w); this.draw();
+  }
+  /** He says what he does, and nothing else: it takes that up in its own words and asks one thing, with the reason why, while all of Kleegr turns into his above (Chaim, 1:34 PM and answer 44). "Your dashboard: how the business stands today." stood there instead (Dec 27, 4:41 PM). */
+  private async told(w: string): Promise<boolean> {
+    const t = this.t!, b = isAsked(w) || VERB.test(w) || saysNothing(w) ? undefined : t.lead?.hisTrade?.(typed(w)); if (!b?.all) return false; await pause(110); /* how many they are stood in the same sentence: the notes know it by then */ if (this.t !== t) return true;
+    { const n = num(facts([{ who: 'he', text: w }]).team) || num(w.match(/\b([\w-]+) (?:of us|people|guys|men|workers|employees)\b/i)?.[1] ?? ''); if (n && !visitor.get().notes.size.people) visitor.note({ size: { people: n } }); }
+    const q = b.ask ?? this.nextAsk(), key = this.asked_?.q === q ? this.asked_.key : '', line = `${oh(w)} ${q}`.trim();
+    return this.itself(w, 'he just told you what he does, and all of Kleegr above him turned into his business this very second. Take it up in a few words like somebody who knows that work: one thing that happens there every day. Not a word about what stands on the screen, and no list of what Kleegr can.', line, b.ask ? `which kind it is: ${b.ask}` : key === 'people' ? 'how many people work there, because a few need a small Kleegr and many need another one' : key === 'hurts' ? 'what bothers him most in his week, because that one gets fixed first, right here in front of him. Best you guess it out of how it goes in his trade, and ask whether you are right' : '');
   }
   /**
    * He interviews Kleegr: what it surely knows is answered in the same second, and what shows it happens above (proof.ts, HANDS' feature.show). The same thing asked twice goes to the thinking part: the first answer missed it. What the price is
