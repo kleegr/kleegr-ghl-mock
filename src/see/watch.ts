@@ -7,14 +7,14 @@ import type { Face } from './engine/net';
 export type Sight = { is: 'passing' } | { is: 'came'; many: boolean } | { is: 'stays' } | { is: 'left' };
 export interface Eyes { /** -1 the left edge of the glass, 1 the right. */ x: number; /** -1 high, 1 low. */ y: number; /** 0 far, 1 right in front. */ near: number }
 /** One person as long as they're in the picture. Places in parts of the picture's width, times in ms. */
-export interface One { id: number; x: number; y: number; w: number; h: number; m: number; score: number; front: number; vx: number; trail: { t: number; x: number; y: number; w: number }[]; born: number; seen: number; looks: number; stood: number; waved: boolean; greeted: boolean; old: boolean }
+export interface One { id: number; x: number; y: number; w: number; h: number; m: number; score: number; front: number; vx: number; trail: { t: number; x: number; y: number; w: number }[]; born: number; seen: number; looks: number; stood: number; waved: boolean; greeted: boolean; old: boolean; /** He talks with it right now: the pictures are of him (snaps.ts). It goes along with the spot, never with a face: whoever is away longer than a moment has it no more, until he says or touches something again. */ his?: boolean }
 
 /** How wide a face is, in parts of the picture's longer side, one meter away. 0.1 = an ordinary camera; a wide one has less. It learns that from fingers on the glass: then his face is an arm away. */
 const ARM = 0.62, USUAL = 0.095;
-const NEAR = 2.3, HERE = 2.9, FAR = 4.6, STILL = 0.9;
+const NEAR = 2.3, HERE = 2.9, FAR = 4.6, STILL = 0.9, /** So long he stands there before anybody says hello (SHOW and VOICE, Dec 27: two seconds). */ STOPS = 2000;
 export class Watch {
   all: One[] = []; k: number; mirror = false; /** Somebody he greeted, or who touched it, stands there. */ here = false;
-  private id = 0; private t = 0; private wave = -1e9; private spoke = -1e9; private last = 0; private gap = 12e3; private asked = 0; private did = false; private busy_ = false; private fits: number[] = []; private spots: { x: number; y: number; w: number; t: number; old: boolean; greeted: boolean; stood: number }[] = [];
+  private id = 0; private t = 0; private wave = -1e9; private spoke = -1e9; private last = 0; private gap = 12e3; private asked = 0; private did = false; private busy_ = false; private fits: number[] = []; private spots: { x: number; y: number; w: number; t: number; old: boolean; greeted: boolean; stood: number; his?: boolean }[] = []; /** How high the heads of those stood who stopped here today (`high`), the last forty. */ private tall: number[] = []; private ratio = 0.6;
   constructor(k = USUAL) { this.k = k; }
   /** He's in a talk: no waving, no greeting. They can still leave. Said again and again is as good as once. */
   busy(on: boolean): void { if (on === this.busy_) return; this.busy_ = on; if (on) { this.did = true; this.here = true; this.last = Math.max(this.last, this.t); this.gap = 12e3; } }
@@ -25,7 +25,7 @@ export class Watch {
   }
   /** ratio: how high the picture is for its width. */
   look(faces: Face[], t: number, ratio = 0.6): Sight[] {
-    const dt = Math.min(2, Math.max(0.02, (t - this.t) / 1000)), out: Sight[] = [], left = faces.filter((f) => f.score > 0.4), long = Math.max(1, ratio); this.t = t;
+    const dt = Math.min(2, Math.max(0.02, (t - this.t) / 1000)), out: Sight[] = [], left = faces.filter((f) => f.score > 0.4), long = Math.max(1, ratio); this.t = t; this.ratio = ratio;
     // whose is which: those who stand first, each to the spot where they must be by now
     for (const p of [...this.all].sort((a, b) => (b.stood ? 1 : 0) - (a.stood ? 1 : 0) || b.looks - a.looks)) {
       const ago = (t - p.seen) / 1000, px = p.x + p.vx * Math.min(ago, 0.8), reach = p.stood ? 1 : p.looks < 2 ? 3.4 : 2.2; let best = -1, cost = 1e9;
@@ -40,7 +40,7 @@ export class Watch {
     for (const f of left) if (f.score > 0.5) this.all.push({ id: ++this.id, x: f.x, y: f.y, w: f.w, h: f.h, m: 9, score: f.score, front: Math.abs(f.yaw) < 0.62 ? 0.5 : 0, vx: 0, trail: [{ t, x: f.x, y: f.y, w: f.w }], born: t, seen: t, looks: 1, stood: 0, waved: false, greeted: false, old: false });
     this.all = this.all.filter((p) => { const stays = t - p.seen < (p.stood ? 2600 : 900); if (!stays && p.stood) this.keep(p); return stays; }); this.spots = this.spots.filter((s) => t - s.t < 20e3);
     // he only turned away, or somebody walked through between them: it's still the one who was standing on that spot
-    for (const p of this.all) if (p.stood && !p.greeted && !p.old) { const s = this.spots.find((s) => Math.hypot(s.x - p.x, s.y - p.y) < p.w && Math.abs(Math.log(s.w / p.w)) < 0.3); if (s) { p.old = s.old; p.greeted = s.greeted; p.stood = Math.min(p.stood, s.stood); } }
+    for (const p of this.all) if (p.stood && !p.greeted && !p.old) { const s = this.spots.find((s) => Math.hypot(s.x - p.x, s.y - p.y) < p.w && Math.abs(Math.log(s.w / p.w)) < 0.3); if (s) { p.old = s.old; p.greeted = s.greeted; p.stood = Math.min(p.stood, s.stood); if (s.his && t - s.t < 6000) { p.his = true; s.his = false; } } }
     for (const p of this.all) p.m = this.k / (p.w / long);
     const now = this.all.filter((p) => p.looks > 1 && p.score > 0.5), close = now.filter((p) => p.m < HERE && !p.old), look = (p: One) => p.score > 0.62 && p.front > 0.55;
     // somebody of the booth who stands there for minutes and wants nothing: he's no visitor, and nobody waits for him to leave
@@ -48,14 +48,25 @@ export class Watch {
     if (close.some((p) => p.stood)) this.last = Math.max(this.last, t);
     if (this.here && t - this.last > (this.busy_ ? 9000 : 5000)) { this.here = false; out.push({ is: 'left' }); if (!this.did) this.gap = Math.min(24e3, this.gap * 1.3); this.did = false; }
     if (this.busy_) { for (const p of close) p.greeted = true; if (close.some((p) => p.stood)) { this.here = true; this.did = true; } return out; }
-    const stopped = close.filter((p) => p.stood && t - p.stood > 1000 && p.m < NEAR && look(p));
+    const stopped = close.filter((p) => p.stood && t - p.stood > STOPS && p.m < NEAR && look(p));
     if (!this.here && stopped.some((p) => !p.greeted) && t - this.spoke > this.gap) { this.here = true; this.did = false; this.spoke = this.last = t; this.asked = 0; for (const p of close) p.greeted = p.waved = true; out.push({ is: 'came', many: close.filter((p) => p.stood || (p.front > 0.5 && this.slow(p))).length > 1 }); return out; }
     if (this.here) { for (const p of stopped) p.greeted = true; if (!this.did && !this.asked && t - this.spoke > 8000 && stopped.length) { this.asked = t; out.push({ is: 'stays' }); } return out; }
     const by = now.find((p) => !p.waved && !p.old && t - p.born > 250 && ((p.m < FAR && look(p) && t - this.wave > 8000) || (p.m < 3.2 && !p.stood && p.score > 0.55 && t - this.wave > 15000)));
     if (by && t - this.spoke > 5000) { by.waved = true; this.wave = t; out.push({ is: 'passing' }); }
     return out;
   }
-  private keep(p: One) { const a = p.trail[0]; this.spots.push({ x: a.x, y: a.y, w: a.w, t: this.t, old: p.old, greeted: p.greeted, stood: p.stood }); }
+  private keep(p: One) { const a = p.trail[0]; this.spots.push({ x: a.x, y: a.y, w: a.w, t: this.t, old: p.old, greeted: p.greeted, stood: p.stood, his: p.his }); }
+  // ── for the pictures (snaps.ts) ──
+  /** How high a head is over the middle of the camera's picture, counted in face widths (one is about 6 inches): it's the same near and far. */
+  private high(p: One): number { return ((0.5 - p.y) * this.ratio) / p.w; }
+  /** Much lower than the others: most likely a child. Nobody looks at the face for it, only at how high it is: a good foot under whoever stands beside him, or under those who stopped here before. */
+  low(p: One): boolean { const h = this.high(p), near = this.all.filter((o) => o !== p && o.score > 0.5 && o.m < FAR && Math.abs(o.m - p.m) < 1 + p.m * 0.3); if (near.some((o) => this.high(o) - h > 1.9)) return true; const l = [...this.tall].sort((a, b) => a - b); return l.length > 5 && l[l.length >> 1] - h > 2.5; }
+  /** Somebody stopped here: how high he is, for `low`. */ counts(): void { for (const p of this.all) if (p.stood && p.m < NEAR && !this.low(p)) { this.tall.push(this.high(p)); if (this.tall.length > 40) this.tall.shift(); } }
+  /** He said, wrote or touched something: that's whoever stands nearest and looks. A child is never the one: then it's the grown one with him. false: nobody like that. */
+  marks(): boolean { const p = this.all.filter((x) => this.t - x.seen < 1500 && x.score > 0.5 && !x.old && x.m < HERE && (x.front > 0.3 || x.stood) && !this.low(x)).sort((a, b) => a.m - b.m)[0]; if (!p) return false; p.his = true; return true; }
+  clears(): void { for (const p of this.all) p.his = false; for (const s of this.spots) s.his = false; }
+  /** Whoever talks with it and is seen right now, and everybody else in the picture. */
+  sides(): { his: One[]; others: One[] } { const l = this.all.filter((p) => this.t - p.seen < 700); return { his: l.filter((p) => p.his && !this.low(p)), others: l.filter((p) => !p.his || this.low(p)) }; }
   /** Not walking any more, in the last half second. */
   private slow(p: One) { const l = p.trail.filter((q) => this.t - q.t < 700); return l.length > 1 && Math.abs(l[0].x - l[l.length - 1].x) < 0.8 * p.w; }
   /** The one he looks at: who was greeted and stands nearest, else whoever looks over. */

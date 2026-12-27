@@ -23,10 +23,13 @@ let pics: Pic[] = [], badge: Badge | undefined, held: Held | undefined;
 const no = () => !!(globalThis as { klNoKeep?: boolean }).klNoKeep, text = (x: unknown, n: number) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, n) : ''), MOST = 500_000, /** The server takes about four megabytes at once. */ ALL = 3_200_000;
 const read = async (b: Blob): Promise<string> => { const a = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
 /** Whose picture is it? One that comes too late, when he's gone already, belongs to nobody. */ let who = 0;
+const known = new WeakMap<Blob, string>(); let hands = 0;
 const drop = () => { who++; pics = []; badge = undefined; held = undefined; };
 
 export const After = {
   async picture(b: Blob, kind: Kind): Promise<void> { const mine = who; if (no() || !b || b.size > MOST || !/^image\/jpeg$/.test(b.type)) return; const data = await read(b); if (mine !== who || no()) return; pics.push({ kind, at: Date.now(), data }); const badges = pics.filter((p) => p.kind === 'badge').slice(-2), him = pics.filter((p) => p.kind !== 'badge').slice(-4); pics = [...him, ...badges]; },
+  /** The camera's side (src/see/snap-talk.ts) hands over the best there is right now, five of him at most and one of his badge, all of it each time: what isn't in it any more is gone. Nothing in it: all of his are gone. */
+  async camera(l: { blob: Blob; kind: Kind }[], b?: Badge): Promise<void> { const mine = who, my = ++hands; if (no()) return; const got: Pic[] = []; for (const { blob, kind } of l) if (blob.size <= MOST && /^image\/jpeg$/.test(blob.type)) got.push({ kind, at: Date.now(), data: known.get(blob) ?? (await read(blob).then((d) => { known.set(blob, d); return d; })) }); if (mine !== who || my !== hands || no()) return; pics = got; badge = undefined; if (b) After.badge(b); },
   badge(b: Badge): void { if (no() || !b) return; const l = { name: text(b.name, 60), company: text(b.company, 80), words: text(b.words, 240) }; if (l.name || l.company || l.words) badge = l; },
   /** What lies here right now, for a look. */ now: () => ({ pics: pics.map((p) => p.kind), badge, his: held?.s.account.name ?? '' }),
 };

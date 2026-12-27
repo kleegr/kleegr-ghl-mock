@@ -67,9 +67,9 @@ import { nav } from '@/canvas/state';
 export type Is = 'rest' | 'greets' | 'opens' | 'listens' | 'hears' | 'thinks' | 'talks' | 'mute';
 export interface Ask { /** What stands on it, four words at most. */ text: string; /** What it's as if he had said. */ says?: string; /** Or something the page does by itself. */ does?: () => void }
 export interface At { is: Is; /** What he says right now. */ line: string; /** What he heard. */ heard: string; /** One plain sentence for the page: why he can't talk or hear, and what to do. '' = everything is fine. */ note: string; /** The same in one word, for us: mic, device, day, money, off, voice, net. */ why: string; /** Whom or what his finger is for right now: the man in front of him, or Kleegr above him (the very spot: shows/stage.ts, `spot()`). '' = neither. Chaim, Dec 27: "point to the people, try to be curious, talk to him, point to the screen. That's the main thing." */ aims: '' | 'you' | 'screen'; /** At most four small prompts, each one something somebody may really want next. */ asks: Ask[] }
-interface Seen { on(f: (e: { is: string; many?: boolean; /** what he says with it */ say?: string }) => void): () => void; /** Somebody pressed that he wants a picture: that's his yes. */ wanted?(): unknown; eyes(): { near: number } | null; camera: string; busy(on: boolean): void }
+interface Seen { on(f: (e: { is: string; many?: boolean; /** what he says with it */ say?: string }) => void): () => void; /** Somebody pressed that he wants a picture: that's his yes. */ wanted?(): unknown; eyes(): { near: number } | null; camera: string; /** What he may know about the camera, for his line (src/see). */ tells?(): string; busy(on: boolean): void }
 interface Stage { voice(v: { say: (line: string) => Promise<void>; hush: () => void }): void; stop(): void; heard?(): void; on?: boolean }
-type There = { klSee?: Seen; klStage?: Stage; klAsks?: { set(l: Ask[] | null): void } };
+type There = { klSee?: Seen; klStage?: Stage; klAsks?: { set(l: Ask[] | null): void }; /** No pictures of him, and the truth when he asks about a camera (src/see/snap-talk.ts). */ klSnap?: { answers(w: string): string } };
 const there = (): There => globalThis as There, now = () => performance.now(), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** What he says when no sound of his lies there and no voice can come: it stands in his bubble. */
@@ -89,7 +89,7 @@ const NOTE: Record<string, string> = {
 /** These come back by themselves in a moment, the others only when somebody of ours does something: they're looked at once a minute. */
 const SOON = /^(?:voice|net|gone|error|closed|expired|content|connection_lost|remote_hangup)$/, WAITS = [3000, 10_000, 30_000, 60_000];
 const ASKED = /\?["\u201d\u2019']?\s*$/, /** They answer one question, and no other. */ ANSWER = /^(?:yes|no|nope|sure|not now|go on)\b/i;
-const PHOTO = /^(?:asks|phone|shows|putaway)$/, SEES = '[camera] You can see now that somebody stands in front of you. More than that you don\'t see, so never say how anybody looks. Your phone can take a real picture of them, when they want one.';
+const PHOTO = /^(?:asks|phone|shows|putaway)$/, SEES = '[camera] You can see now that somebody stands in front of you. More than that you don\'t see, so never say how anybody looks.';
 /** Words get lost in a hall. He knows when it's one, so that he asks for a name instead of guessing it (Dec 27: the real voice heard Moishy for Malky). */
 const NOISE = '[page] It is loud around you two right now, so a word gets lost easily. A name, a number or a day you aren\u2019t sure of: ask once, only for that one word, \u201cMalky, right?\u201d, before you hand it over. What you heard well you just say back in your sentence, and go on. Never a word about the noise itself.';
 const BYE = /\b(?:bye|good ?bye|see you|(?:gotta|got to|have to|need to|must) (?:go|run)|take care|good night|zei gezunt|a gutn)\b/i;
@@ -163,6 +163,7 @@ class Him {
     t.lead?.names?.(typed(w));
     this.helloAt = Math.max(this.helloAt, 0); if (!Server.count) await Server.look(); if (this.t !== t) return;
     if (!t.line.on && !t.get().call && !this.busy) { t.line = this.paper; await t.opens({ back: true }); this.opened = this.said = now(); }
+    { const cam = there().klSnap?.answers(w); if (cam) { t.answered(w, cam); this.draw(); return; } }
     /* "Show me", and then what he does: nothing to think about, it begins */ { const s = visitor.get(), first = !s.notes.does && /^(?:plays|asks|talks)$/.test(s.step); if (first && SHOWME.test(w.replace(/[\u2018\u2019]/g, "'"))) { t.answered(w, WHOSE); this.draw(); return; } if (first && this.starts && now() - this.starts < 240_000 && !ASKS_BACK.test(w) && !VERB.test(w) && !saysNothing(w)) { this.trade(w); t.answered(w, 'Watch.'); this.draw(); return; } }
     /* "Build it for me", "go on", a yes to a piece, whose screen he wants, a hello: the page does that by itself, with the thinking part there or not */
     if (wantsNothing(w)) { t.answered(w, 'OK. Nothing of this talk is saved.'); this.draw(); return; }
@@ -238,7 +239,7 @@ class Him {
       const why = await t.opens({ said, sleeps: !!said && this.standby }); this.log('line', why || 'open'); if (this.t !== t) return; if (!why) { this.up(); if (!said && !(one && !words && (knows || t.memory.does))) this.minds(words); return; } if (why === 'gone' || why === 'busy') return; await this.noVoice(why, said, words);
     } finally { this.busy = false; this.draw(); const w = this.wants; if (w) { this.wants = null; this.write(w); } }
   }
-  private up(): void { this.opened = this.said = now(); const l = this.t?.line; if (l?.on && there().klSee?.camera === 'on') l.know(SEES); if (l?.on && Sounds.playing) { l.mic(false); const t0 = now(), end = () => { if (Sounds.playing && now() - t0 < 6000) { setTimeout(end, 60); return; } setTimeout(() => { if (l.on && !this.t?.get().loud) l.mic(true); }, 120); }; end(); /* his own hello out of the loudspeaker is nobody's answer */ } this.why = this.note = ''; this.tries = 0; clearTimeout(this.again); if (!Sounds.playing) this.line = ''; if (this.t?.get().loud) this.note = NOTE.loud; this.draw(); }
+  private up(): void { this.opened = this.said = now(); const l = this.t?.line; if (l?.on && there().klSee?.camera === 'on') l.know(there().klSee?.tells?.() ?? SEES); if (l?.on && Sounds.playing) { l.mic(false); const t0 = now(), end = () => { if (Sounds.playing && now() - t0 < 6000) { setTimeout(end, 60); return; } setTimeout(() => { if (l.on && !this.t?.get().loud) l.mic(true); }, 120); }; end(); /* his own hello out of the loudspeaker is nobody's answer */ } this.why = this.note = ''; this.tries = 0; clearTimeout(this.again); if (!Sounds.playing) this.line = ''; if (this.t?.get().loud) this.note = NOTE.loud; this.draw(); }
   /** The line is open and he owes a word: it doesn't come by itself in a moment, then he's told. Nobody waits in front of somebody mute. */
   private minds(words: string): void { const l = this.t!.line, at = now(); setTimeout(() => { const t = this.t; if (!t || t.line !== l || !l.on || l.paper || t.times.you > at || t.times.he > at || t.line.level() > 0.04) return; this.log('nothing came by itself'); if (words) t.think(); l.rule(words ? `He pressed or wrote this instead of saying it. Answer it right away as if he had said it: "${words}"` : `[page] Say this right now, word for word, and nothing else: "${HELLO}"`); }, 2600 * this.pace); }
   /** It stands by and doesn't hear a finger: a new line in its place, wide awake, with his words in it. */
