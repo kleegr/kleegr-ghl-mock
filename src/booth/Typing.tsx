@@ -35,6 +35,9 @@ function type(k: string): void {
   if (k === 'enter' && sends(e)) { e.blur(); shut(); return; } look();
 }
 
+/** He presses Done twice, as people do: the keys are gone after the first, and the second mustn't hit what lay behind them (it closed the window with everything he had written). So their place stays taken for half a second more. */
+function shield(k: HTMLElement | null): void { if (!k?.parentElement) return; const c = k.cloneNode(false) as HTMLElement; c.style.height = `${k.offsetHeight}px`; c.style.opacity = '0'; c.setAttribute('aria-hidden', 'true'); c.setAttribute('data-shield', ''); k.parentElement.append(c); setTimeout(() => c.remove(), 500); }
+
 const active = () => fieldOf(document.activeElement);
 /** The last few letters before the cursor, and what stands behind it: the line above the keys is only that long. */
 const piece = (s: string, at: number) => { const a = s.slice(0, at).split('\n').pop() ?? '', b = s.slice(at).split('\n')[0]; return [a.length > 44 ? `…${a.slice(-43)}` : a, b.slice(0, 24)]; };
@@ -57,7 +60,7 @@ export function Typing() {
   }, [on]);
   useEffect(() => { setSigns(false); }, [field]);
   useEffect(() => { setBig(kind === 'text' && (!words.slice(0, at).trim() || /[.?!]\s$/.test(words.slice(0, at)) || words[at - 1] === '\n')); }, [field, kind, words, at]);
-  if (!on || !field) return null; const [a, b] = piece(words, at), done = () => { field.blur(); shut(); };
+  if (!on || !field) return null; const [a, b] = piece(words, at), done = () => { shield(document.querySelector<HTMLElement>('.fr-keys:not([data-shield])')); field.blur(); shut(); };
   return (
     <Place part="low" className="fr-keys">
       {/* data-pop: a list under the field stays open while he writes */}
