@@ -24,8 +24,9 @@ import { CourseBoard, CourseSettings, News, Offers, Progress, Talk, useCourseLis
 const TABS = [{ id: 'portal', label: 'Client Portal' }, { id: 'courses', label: 'Courses' }, { id: 'communities', label: 'Communities' }, { id: 'events', label: 'Events' }, { id: 'credentials', label: 'Credentials' }, { id: 'room', label: 'My room' }, { id: 'rooms', label: 'Team rooms' }, { id: 'room-settings', label: 'Meeting Room' }, { id: 'builder', label: 'Client App Builder' }];
 export function Memberships() {
   const [tab, setTab] = useTab(TABS, 'portal'), [open, setOpen] = useState<ID | null>(null);
-  useFocus(['course', 'login', 'event'], (id, kind) => { setTab(kind === 'course' ? 'courses' : kind === 'event' ? 'events' : 'portal'); setOpen(kind !== 'login' || useStore.getState().contacts.some((c) => c.id === id) ? id ?? null : null); });
+  // the address first, then what somebody asked to see: the other way around his page closed again
   usePagePath('Client Apps', TABS, tab, (t) => { setTab(t); setOpen(null); });
+  useFocus(['course', 'login', 'event'], (id, kind) => { setTab(kind === 'course' ? 'courses' : kind === 'event' ? 'events' : 'portal'); setOpen(kind !== 'login' || useStore.getState().contacts.some((c) => c.id === id) ? id ?? null : null); });
   return <Page title={TABS.find((t) => t.id === tab)?.label ?? ''} fill={tab === 'courses'}><div className={tab === 'courses' ? 'flex min-w-0 flex-col [&>*]:flex-1' : undefined}>{tab === 'portal' && <Portal open={open} setOpen={setOpen} />}{tab === 'courses' && <Courses key={open ?? ''} first={open} />}{tab === 'communities' && <Groups />}{tab === 'events' && <Events key={open ?? ''} first={open} />}{tab === 'credentials' && <Credentials />}{tab === 'room' && <MyRoom />}{tab === 'rooms' && <TeamRooms />}{tab === 'room-settings' && <RoomSettings />}{tab === 'builder' && <AppBuilder />}</div></Page>;
 }
 
