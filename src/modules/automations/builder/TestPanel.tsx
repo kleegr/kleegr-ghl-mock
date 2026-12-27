@@ -6,9 +6,10 @@ import { allSteps } from '@/data/rules';
 import { ANGRY, GLAD, URGENT } from '@/data/spoken';
 import { spoken } from '@/store/base';
 import { useStore } from '@/store/useStore';
-import type { Contact, ID, Message, Run, Workflow } from '@/types';
+import type { Cond, Contact, ID, Message, Run, Workflow } from '@/types';
 import { cx, fullName } from '@/utils';
 import { answer, does, endTrial, jump, startTrial, usePlay } from '../play';
+import { chainOf } from '../branches';
 import { AREA, LABEL, Panel } from '../shared';
 import { wentOut } from '../words';
 import { answerTo } from '../weekPlan';
@@ -27,19 +28,34 @@ function first(w: Workflow): string[] {
   const usual = useStore.getState().sampleFor(w), fork = allSteps(w.steps).find((x) => x.kind === 'if' && x.test?.of === 'says')?.test?.value ?? '';
   return fork === URGENT ? [usual, "There's water everywhere, it's an emergency!"] : fork && !/^(yes|no)$/.test(fork) && fork !== ANGRY && fork !== GLAD && w.triggers?.[0]?.kind === 'message.in' && w.steps?.[0]?.kind === 'if' ? [usual, `Hi, I have a question about ${fork.split(',')[0]}.`] : [usual];
 }
+const GOAL: Partial<Record<string, Cond['of']>> = { 'appointment.booked': 'booked', 'invoice.paid': 'paid', 'tag.added': 'tag', 'link.clicked': 'link', 'message.in': 'answered' };
+/** How one of these comes true with this customer: what stands on the button, and what it does. */
+function happen(t: Cond, c: Contact): [string, () => void] | undefined {
+  const s = useStore.getState(), name = c.firstName || c.lastName, v = t.value ?? '';
+  if (t.of === 'tag') { const tag = v || 'VIP'; return c.tags.some((x) => x.toLowerCase() === tag.toLowerCase()) ? undefined : [`${name} gets the tag "${tag}"`, () => s.addTagToContacts([c.id], tag)]; }
+  if (t.of === 'booked') { const at = s.freeTimes(undefined, 1)[0], cal = s.calendars[0]; return at && cal ? [`${name} books ${spoken(at)}`, () => { s.addAppointment({ calendarId: cal.id, contactId: c.id, title: cal.name, startTime: new Date(at).toISOString(), endTime: new Date(at + 27e5).toISOString() }); }] : undefined; }
+  if (t.of === 'paid') { const bill = s.invoices.find((x) => x.contactId === c.id && (x.status === 'sent' || x.status === 'overdue')); return bill && [`${name} pays $${bill.total.toLocaleString('en-US')}`, () => s.payInvoice(bill.id)]; }
+  if (t.of === 'link') { const l = s.links.find((x) => !v || x.name === v); return l && [`${name} clicks "${l.name}"`, () => s.changeIn('links', l.id, { clicks: [{ contactId: c.id, at: new Date().toISOString() }, ...l.clicks] })]; }
+  if (t.of === 'opened') { const v1 = new Set(s.conversations.filter((x) => x.contactId === c.id).map((x) => x.id)), m = [...s.messages].reverse().find((x) => v1.has(x.conversationId) && x.channel === 'email' && x.direction === 'outbound' && !x.draft && x.status !== 'read'); return m && [`${name} opens the email`, () => useStore.setState((x) => ({ messages: x.messages.map((y) => (y.id === m.id ? { ...y, status: 'read' as const } : y)) }))]; }
+  if (t.of === 'stage') { const o = s.opportunities.find((x) => x.contactId === c.id && x.status === 'open'), to = s.pipelines.find((p) => p.id === o?.pipelineId)?.stages.find((x) => x.name === v); return o && to && [`The opportunity moves to ${v}`, () => s.moveOpportunity(o.id, to.id)]; }
+  if (t.of === 'us') return [`Somebody of us writes back to ${name}`, () => { s.write(c.id, `Hi ${name}, I'm looking into it right now.`); }];
+  return undefined;
+}
 /** What can happen now, one button each: it waits for his word, his stars, his money, or for one of us. */
 function chances(w: Workflow, run: Run | undefined, c: Contact): { label: string; run: () => void }[] {
-  const s = useStore.getState(), name = c.firstName || c.lastName, next = run?.left.slice(0, 2).find((x) => x.kind === 'if')?.test, say = (t: string) => ({ label: `${name} writes: "${t}"`, run: () => void answer(t) }), stars = (n: number, text: string) => ({ label: `${name} gives ${n} stars`, run: () => void does(() => { s.addReview({ contactId: c.id, rating: n, text }); }) });
+  const s = useStore.getState(), name = c.firstName || c.lastName, ahead = run?.left.slice(0, 2).find((x) => x.kind === 'if' || (x.kind === 'wait' && x.test)), next = ahead?.test, say = (t: string) => ({ label: `${name} writes: "${t}"`, run: () => void answer(t) }), stars = (n: number, text: string) => ({ label: `${name} gives ${n} stars`, run: () => void does(() => { s.addReview({ contactId: c.id, rating: n, text }); }) });
   if (next?.of === 'stars') return [stars(5, 'Quick, friendly, and they did what they said.'), stars(2, 'They came two hours late, and nobody called.')];
   if (next?.of === 'says') return next.value === ANGRY || next.value === GLAD ? [say('Everything is great, thank you!'), say("I'm not happy with it. Can you come again?")] : [say('Yes'), say("No, I can't")];
   if (next?.of === 'us') return [{ label: `Somebody of us writes back to ${name}`, run: () => void does(() => { s.write(c.id, `Hi ${name}, I'm looking into it right now.`); }) }];
   const bill = next?.of === 'paid' && (s.invoices.find((v) => v.id === run?.ref?.id && v.status !== 'paid') ?? s.invoices.find((v) => v.contactId === c.id && (v.status === 'sent' || v.status === 'overdue'))); if (bill) return [{ label: `${name} pays $${bill.total.toLocaleString('en-US')}`, run: () => void does(() => { s.payInvoice(bill.id); }) }];
-  return run?.waitsForReply ? [say(answerTo(w.triggers?.[0]?.kind, 0))] : [];
+  // what the wait or the next branches look at: one press makes it so
+  const l = ahead ? chainOf(ahead).flatMap((x) => [x.test, ...(x.tests ?? [])]).filter((x): x is Cond => !!x && !x.not).flatMap((t) => { const f = happen(t, c); return f ? [{ label: f[0], run: () => void does(f[1]) }] : []; }) : [], goal = run?.left.find((x) => x.kind === 'goal'), g = goal && happen(GOAL[goal.what ?? ''] ? { of: GOAL[goal.what!]!, value: goal.only } : { of: 'half' }, c), all = [...l, ...(g ? [{ label: g[0], run: () => void does(g[1]) }] : [])];
+  return [...(run?.waitsForReply || (next && ['answered', 'says'].includes(next.of)) ? [say(answerTo(w.triggers?.[0]?.kind, 0))] : []), ...all.filter((x, i) => all.findIndex((y) => y.label === x.label) === i)].slice(0, 4);
 }
 
 export function TestPanel({ workflow, onClose }: { workflow: Workflow; onClose: () => void }) {
   const trial = usePlay((p) => (p.trial?.workflowId === workflow.id ? p.trial : null)), people = useFitting(workflow), [words, setWords] = useState(''), [who, setWho] = useState<ID | null>(null), writes = workflow.triggers?.[0]?.kind === 'message.in', begins = useMemo(() => first(workflow), [workflow]), [said, setSaid] = useState(begins[0]);
-  const rows = people.filter((p) => `${fullName(p.c)} ${p.c.phone}`.toLowerCase().includes(words.trim().toLowerCase())).slice(0, 7), picked = who ?? rows[0]?.c.id;
+  const rows = people.filter((p) => `${fullName(p.c)} ${p.c.phone}`.toLowerCase().includes(words.trim().toLowerCase())).slice(0, 7), picked = who ?? rows[0]?.c.id, why = picked ? useStore.getState().keptOut(workflow.id, picked) : undefined, out = why ? { who: people.find((x) => x.c.id === picked)?.c.firstName ?? 'this customer', why } : undefined;
   if (trial) return <Running workflow={workflow} onClose={onClose} />;
   return (
     <Panel title="Test workflow" onClose={onClose} tour="automations.testPanel" foot={<Button className="w-full" disabled={!picked || !workflow.steps?.length} onClick={() => picked && void startTrial(workflow.id, picked, undefined, writes ? said.trim() || begins[0] : undefined, true)}><Play size={15} />Start the test</Button>}>
@@ -51,6 +67,7 @@ export function TestPanel({ workflow, onClose }: { workflow: Workflow; onClose: 
           {!rows.length && <p className="py-6 text-center text-sm text-ink-gray">Nobody is called "{words}".</p>}
         </div>
         {writes && <div className="mt-4"><label htmlFor="test-said" className={LABEL}>What the customer writes</label><textarea id="test-said" rows={2} value={said} onChange={(e) => setSaid(e.target.value)} className={AREA} />{begins.length > 1 && <div className="mt-2 flex flex-wrap gap-1.5">{begins.map((x) => <button key={x} type="button" aria-pressed={x === said} onClick={() => setSaid(x)} className={cx('rounded-lg border px-2.5 py-1.5 text-left text-[13px]', x === said ? 'border-brand-line bg-brand-soft text-brand-link' : 'border-line text-ink-muted hover:bg-surface-sunken')}>{x}</button>)}</div>}</div>}
+        {out && <p role="status" className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn">By itself it wouldn't start for {out.who}. {out.why}. The test runs all the same.</p>}
         {!workflow.steps?.length && <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-[13px] text-warn">There's no step in it yet. Put one in with the + first.</p>}
       </div>
     </Panel>

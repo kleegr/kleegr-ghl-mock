@@ -1,9 +1,9 @@
 /** The whole demo inside node, without a browser: draws any page, runs any command on the real store. */
 import { build } from 'esbuild';
-import { mkdtempSync, existsSync, readdirSync } from 'node:fs';
+import { mkdtempSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 if (process.env.NEW) globalThis.kleegrNew = true;      // with the new Tasks and Help desk, see lib/page.mjs
 
@@ -29,7 +29,7 @@ module.exports = { ${Object.keys(more).map((k) => `${k.split(' as ').pop()}, `).
   run: (name, args = {}) => { const c = work.commands.get(name); if (c) { const r = c.run; if (!c.bare) { c.bare = true; c.run = (a, x) => r(a, { ...x, hand: none }); } } return work.run(name, args, new AbortController().signal); } };`;
   const el = () => ({ style: { setProperty() {}, removeProperty() {} }, dataset: {}, classList: { add() {}, remove() {}, contains: () => false, toggle() {} }, appendChild() {}, append() {}, remove() {}, setAttribute() {}, getAttribute: () => null, addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ x: 0, y: 0, top: 0, left: 0, width: 1400, height: 800, right: 1400, bottom: 800 }) });
   await build({
-    stdin: { contents: entry, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'node', format: 'cjs', outfile: out, jsx: 'automatic', logLevel: 'error', alias: { '@': join(root, 'src') }, loader: { '.ttf': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.css': 'empty' },
+    stdin: { contents: entry, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'node', format: 'cjs', outfile: out, jsx: 'automatic', logLevel: 'error', alias: { '@': join(root, 'src') }, loader: { '.ttf': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl', '.css': 'empty' },
     plugins: [{ name: 'as-vite', setup(b) {
       b.onResolve({ filter: /^react-dom$/ }, () => ({ path: 'dom', namespace: 'dom' }));
       b.onLoad({ filter: /.*/, namespace: 'dom' }, () => ({ contents: 'export const createPortal = (c) => c; export const unstable_batchedUpdates = (f, ...a) => f(...a); export const flushSync = (f) => f(); export default { createPortal, unstable_batchedUpdates, flushSync };' }));
@@ -40,5 +40,5 @@ module.exports = { ${Object.keys(more).map((k) => `${k.split(' as ').pop()}, `).
   });
   const mem = new Map(), keep = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
   Object.assign(globalThis, { kleegrWide: false, cancelAnimationFrame: clearTimeout, location: { pathname: '/', search: '', hash: '', href: 'http://localhost/', origin: 'http://localhost' }, CSS: { escape: (x) => x }, HTMLElement: class {}, document: { ...el(), body: el(), head: el(), documentElement: el(), createElement: el, createTextNode: el, createTreeWalker: () => ({ nextNode: () => null }), getElementById: () => null }, window: globalThis, localStorage: keep, sessionStorage: keep, innerWidth: 1692, innerHeight: 872, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} });
-  const m = await import(pathToFileURL(out).href); return m.default ?? m;
+  const m = await import(pathToFileURL(out).href); rmSync(dirname(out), { recursive: true, force: true }); /* 17 MB each time: they filled the disk */ return m.default ?? m;
 }

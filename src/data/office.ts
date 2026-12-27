@@ -22,18 +22,22 @@ export interface Goal { id: ID; name: string; dueAt: string; projectIds: ID[]; t
 export type Place = 'facebook' | 'instagram' | 'linkedin' | 'google' | 'youtube' | 'pinterest' | 'threads' | 'tiktok';
 /** What somebody wrote under a post, and what he answered. */
 export interface PostTalk { id: ID; who: string; words: string; at: string; answer?: string; hidden?: boolean }
-export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number; /** The first line under it, by himself. */ first?: string; /** Comes again by itself. */ again?: 'week' | 'month'; /** Somebody has to say yes before it goes out. */ waits?: boolean; /** Out of the queue that never runs empty. */ queue?: boolean; /** What people wrote under it, once he answered or hid something. */ talk?: PostTalk[] }
+export interface SocialPost { id: ID; text: string; to: Place[]; at: string; status: 'draft' | 'planned'; picture?: string; likes: number; answers: number; /** The first line under it, by himself. */ first?: string; /** Comes again by itself. */ again?: 'day' | 'week' | 'month'; /** Somebody has to say yes before it goes out. */ waits?: boolean; /** Out of the queue that never runs empty. */ queue?: boolean; /** What people wrote under it, once he answered or hid something. */ talk?: PostTalk[]; /** Other words for one place. */ own?: Partial<Record<Place, string>>; /** More pictures than the first. */ pics?: string[]; video?: boolean; kind?: 'post' | 'story' | 'reel'; /** Who has to say yes, and what was said to him; what he wrote when he said no. */ by?: ID; note?: string; denied?: string; /** All that belong to one repeating post. */ series?: ID; /** Where it couldn't go out. */ failed?: Place[]; /** The button on the Google listing. */ button?: string }
 export interface TriggerLink { id: ID; name: string; to: string; clicks: { contactId: ID; at: string }[] }
 export interface MediaFile { id: ID; name: string; folder: string; kind: 'picture' | 'pdf' | 'sheet' | 'video'; kb: number; at: string; contactId?: ID; /** What it shows, when it was made in Creator Studio. */ look?: string }
 export interface Quiz { q: string; options: string[]; right: number }
-export interface Course { id: ID; name: string; about: string; price: number; published: boolean; lessons: { id: ID; title: string; minutes: number; text: string; quiz?: Quiz[]; homework?: string }[]; students: { contactId: ID; at: string; done: ID[] }[]; createdAt: string }
-export interface Group { id: ID; name: string; about: string; members: ID[]; posts: { id: ID; by: ID; text: string; at: string; likes: number; answers: { id: ID; by: ID; text: string; at: string }[] }[] }
+export interface Lesson { id: ID; title: string; minutes: number; text: string; quiz?: Quiz[]; homework?: string; /** The chapter it's in. */ mod?: ID; video?: string; pic?: string; files?: { name: string; src?: string }[]; /** Nobody sees it yet. */ off?: boolean; /** How much of the quiz has to be right, in percent. */ pass?: number }
+/** A learner: what's done, how the quizzes went, what he sent in, and when he was there last. */
+export interface Learner { contactId: ID; at: string; done: ID[]; last?: string; marks?: Record<ID, number>; wrote?: Record<ID, { text: string; at: string; ok?: boolean; back?: string }>; nudged?: string }
+export interface Course { id: ID; name: string; about: string; price: number; published: boolean; lessons: Lesson[]; students: Learner[]; createdAt: string; cover?: string; /** Chapters. A chapter can open some days after somebody joined. */ mods?: { id: ID; name: string; days?: number; off?: boolean }[]; teacher?: { name?: string; about?: string } }
+export interface GroupPost { id: ID; by: ID; text: string; at: string; likes: number; answers: { id: ID; by: ID; text: string; at: string }[]; title?: string; pic?: string; /** In which channel. None: the first one. */ in?: ID; pinned?: boolean; /** Who pressed the heart since it's here. */ hearts?: ID[] }
+export interface Group { id: ID; name: string; about: string; members: ID[]; posts: GroupPost[]; cover?: string; channels?: { id: ID; name: string; /** Only the office writes there. */ only?: boolean }[]; /** Asks first, and is let in by hand. */ closed?: boolean; asks?: ID[]; /** Who helps to keep order. */ heads?: ID[]; courses?: ID[]; seen?: number }
 export interface OfficeEvent { id: ID; name: string; about: string; place: string; at: string; places: number; price: number; guests: { contactId: ID; at: string; here?: boolean }[] }
 export interface PortalLogin { id: ID; contactId: ID; invitedAt: string; lastAt?: string }
 export interface SavedReport { id: ID; name: string; parts: string[]; createdAt: string }
-export interface QrCode { id: ID; name: string; to: string; scans: number }
-export interface BlogPost { id: ID; title: string; body: string; published: boolean; at: string; authorId?: ID; kindId?: ID; /** What stands under it in Google. */ line?: string }
-export interface Ad { id: ID; name: string; place: 'google' | 'facebook'; budget: number; on: boolean; spent: number; seen: number; clicks: number; leads: number; words: string }
+export interface QrCode { id: ID; name: string; to: string; scans: number; /** How it looks. */ look?: { color?: string; back?: string; logo?: boolean; frame?: 'none' | 'line' | 'box'; words?: string }; /** Every scan since it's here, the newest first. */ hits?: { at: string; by?: ID }[]; /** The words a text or an email starts with. */ says?: string }
+export interface BlogPost { id: ID; title: string; body: string; published: boolean; at: string; authorId?: ID; kindId?: ID; /** What stands under it in Google. */ line?: string; /** Built out of parts. */ rows?: import('./bits').Row[]; cover?: string; tags?: string[]; seen?: number; /** The day it goes online by itself. */ plan?: string }
+export interface Ad { id: ID; name: string; place: 'google' | 'facebook'; budget: number; on: boolean; spent: number; seen: number; clicks: number; leads: number; words: string; head?: string; pic?: string; button?: string; goal?: 'leads' | 'visits' | 'messages'; /** Where a press leads: a form, a page, the booking. */ to?: string; /** Miles around the town, and who sees it. */ near?: number; ages?: [number, number]; from?: string; until?: string; /** Google and Facebook look at it first. */ review?: boolean; at?: string; /** Who came by it, the newest first. */ who?: { contactId: ID; at: string }[] }
 export interface Clip { id: ID; contactId: ID; at: string; status: 'sent' | 'came'; seconds?: number; words?: string; onSite?: boolean }
 /** The same name, address and number everywhere, or not. */
 export interface Listing { id: ID; place: string; /** Only when another one stands there. */ phone: string; right: boolean; what?: string }
@@ -43,14 +47,14 @@ export interface Redirect { id: ID; from: string; to: string; used: number; at?:
 export interface Domain { id: ID; name: string; for: string; ok: boolean }
 /** Given to whoever finished. */
 export interface Certificate { id: ID; name: string; courseId: ID; words: string; given: { contactId: ID; at: string }[] }
-export interface Timer { id: ID; name: string; ends: string; color: string }
+export interface Timer { id: ID; name: string; ends: string; color: string; /** It runs from the moment each one opens it, so many minutes. */ minutes?: number; ink?: string; /** Which parts stand on it. */ units?: ('days' | 'hours' | 'minutes' | 'seconds')[]; round?: number; /** What stands there when it's over. None: zeros. */ after?: string; /** Words over it. */ top?: string }
 
 
 export interface OfficeData extends OfficeMore, MoneyMore, BookMore, AiMore, PeopleMore {
   docs: Doc[]; goals: Goal[]; posts: SocialPost[]; links: TriggerLink[]; files: MediaFile[]; courses: Course[]; groups: Group[]; events: OfficeEvent[];
   portal: PortalLogin[]; reports: SavedReport[]; qrCodes: QrCode[]; blog: BlogPost[]; ads: Ad[]; timers: Timer[]; clips: Clip[]; listings: Listing[]; google: GoogleStep[]; redirects: Redirect[]; domains: Domain[]; certificates: Certificate[]; surveys: FormDef[]; quizzes: FormDef[];
   /** What the shop shows on the website, and the box to write in. */
-  shop: { open: boolean; hidden: ID[]; note: string; /** These stand in it, and what he adds himself. */ show?: ID[] }; chatBox: { on: boolean; greeting: string; color: string; side: 'left' | 'right'; asks: string[] };
+  shop: { open: boolean; hidden: ID[]; note: string; /** These stand in it, and what he adds himself. */ show?: ID[]; /** How it looks and how often it was opened. */ look?: { title?: string; color?: string; cols?: 2 | 3 | 4; picture?: string; button?: string; sort?: 'name' | 'price' | 'new' }; seen?: number }; chatBox: { on: boolean; greeting: string; color: string; side: 'left' | 'right'; asks: string[] };
 }
 
 const low = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);

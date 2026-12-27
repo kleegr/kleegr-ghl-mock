@@ -3,9 +3,12 @@
  * opens: the contact, what hangs on it, opportunities, tasks, notes, appointments, documents,
  * payments, tickets. Everything here is read from the store and changed in it.
  */
+import { invoiceState } from '@/modules/payments/lib/words';
+import { dueOf, takings } from '@/store/money';
+import { cardOnFile } from '@/store/payplan';
 import { num } from '@/assistant/num';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowDownUp, CalendarDays, Check, CircleDollarSign, CircleUserRound, ClipboardCheck, FileText, Keyboard, PenLine, Plus, RefreshCw, Search, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, Check, CircleDollarSign, CreditCard, CircleUserRound, ClipboardCheck, FileText, Keyboard, PenLine, Plus, RefreshCw, Search, Ticket, Trash2, X, type LucideIcon } from 'lucide-react';
 import type { Contact } from '@/types';
 import { useStore } from '@/store/useStore';
 import { minutesOf } from '@/store/calendars';
@@ -54,6 +57,11 @@ export function ContactRail({ active, onPick, withContact }: { active: RailKey |
 }
 
 const CARD = 'rounded border border-line bg-surface p-3';
+/** The card that's kept for the next bill: put there by the office, or since he paid with it. */
+function CardLine({ contact, onDone }: { contact: Contact; onDone: (words: string) => void }) {
+  const file = useStore((s) => cardOnFile(s, contact.id)?.last), s = useStore.getState();
+  return <div data-tour="contact.card" className={cx(CARD, 'flex items-center gap-2.5 text-sm text-ink-strong')}><CreditCard size={17} className="shrink-0 text-ink-gray" />{file ? <><span className="min-w-0 flex-1">Card on file, ending in {file}</span><Button size="xs" variant="secondary" onClick={() => { s.updateContact(contact.id, { card: 'none' }); onDone('Card removed'); }}>Remove</Button></> : <><span className="min-w-0 flex-1 text-ink-gray">No card on file</span><Button size="xs" variant="secondary" onClick={() => { s.updateContact(contact.id, { card: 'kept' }); onDone('Card kept, ending in 4242'); }}>Add Card on File</Button></>}</div>;
+}
 const TONE: Record<string, string> = { won: 'text-good', paid: 'text-good', completed: 'text-good', confirmed: 'text-good', resolved: 'text-good', showed: 'text-good', lost: 'text-bad', overdue: 'text-bad', cancelled: 'text-bad', no_show: 'text-bad' };
 const Said = ({ word }: { word: string }) => <span className={cx('capitalize', TONE[word] ?? 'text-ink-strong')}>{word.replace('_', ' ')}</span>;
 
@@ -119,10 +127,10 @@ function Panel({ contact, active, label, onClose, wide }: { contact: Contact; ac
   }
   if (active === 'payments') {
     const bills = mine(s.invoices);
-    const open = bills.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((n, i) => n + i.total, 0);
+    const open = bills.filter((i) => i.status === 'sent' || i.status === 'overdue').reduce((n, i) => n + dueOf(i), 0);
     rows = [
-      ...(bills.length ? [<p key="sum" className={cx(CARD, 'flex justify-between text-sm text-ink-strong')}><span>Paid <b className="font-medium text-good">{moneyCents(bills.filter((i) => i.status === 'paid').reduce((n, i) => n + i.total, 0))}</b></span><span>Open <b className={cx('font-medium', open ? 'text-bad' : 'text-ink')}>{moneyCents(open)}</b></span></p>] : []),
-      ...bills.map((i) => <div key={i.id} data-id={i.id} className={cx(CARD, 'text-sm')}><div className="flex justify-between gap-2"><button onClick={() => go('/payments?tab=invoices', ['invoice', i.id])} className="truncate font-medium text-ink hover:text-brand">{i.name ?? i.number}</button><span className="font-medium text-ink">{moneyCents(i.total)}</span></div><p className="mt-0.5 flex justify-between text-13 text-ink-gray"><span>{i.number}, {dayYear(i.issuedAt)}</span><Said word={i.status} /></p>{i.status !== 'paid' && <p className="mt-2.5 flex gap-2">{i.status === 'draft' && <Button size="xs" onClick={() => { s.sendInvoice(i.id); saved('Invoice sent'); }}>Send</Button>}<Button size="xs" variant="secondary" onClick={() => { s.payInvoice(i.id, 'check'); saved('Marked as paid'); }}>Paid by check</Button></p>}</div>),
+      ...(bills.length ? [<p key="sum" className={cx(CARD, 'flex justify-between text-sm text-ink-strong')}><span>Paid <b className="font-medium text-good">{moneyCents(takings(bills).reduce((n, i) => n + i.total, 0))}</b></span><span>Open <b className={cx('font-medium', open ? 'text-bad' : 'text-ink')}>{moneyCents(open)}</b></span></p>] : []),
+      ...bills.map((i) => <div key={i.id} data-id={i.id} className={cx(CARD, 'text-sm')}><div className="flex justify-between gap-2"><button onClick={() => go('/payments?tab=invoices', ['invoice', i.id])} className="truncate font-medium text-ink hover:text-brand">{i.name ?? i.number}</button><span className="font-medium text-ink">{moneyCents(i.total)}</span></div><p className="mt-0.5 flex justify-between text-13 text-ink-gray"><span>{i.number}, {dayYear(i.issuedAt)}</span><span>{invoiceState(i).text}</span></p>{i.status !== 'paid' && !i.voidAt && <p className="mt-2.5 flex gap-2">{i.status === 'draft' && <Button size="xs" onClick={() => { s.sendInvoice(i.id); saved('Invoice sent'); }}>Send</Button>}<Button size="xs" variant="secondary" onClick={() => { s.payInvoice(i.id, 'check'); saved('Marked as paid'); }}>Paid by check</Button></p>}</div>),
     ];
     form = <Quick fields={[['name', 'What for', ''], ['value', 'Amount', '']]} save="Send the invoice" onCancel={() => setAdding(false)} onSave={(v) => { const n = (num(v.value) ?? 0); if (!(n > 0)) return; const inv = s.addInvoice({ contactId: contact.id, name: v.name || 'Payment', items: [{ name: v.name || 'Payment', unitPrice: n }] }); s.sendInvoice(inv.id); saved(`${contact.firstName} has the invoice`); }} />;
   }
@@ -143,6 +151,7 @@ function Panel({ contact, active, label, onClose, wide }: { contact: Contact; ac
       {bar && !adding && <button onClick={() => setAdding(true)} className="mx-4 mt-3 flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#eff4ff] text-sm font-medium text-brand-link hover:bg-brand-soft"><Plus size={16} />{active === 'notes' ? 'Add note' : 'Add task'}</button>}
       <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3.5">
         {adding && <div className={CARD}>{form}</div>}
+        {active === 'payments' && !adding && <CardLine contact={contact} onDone={saved} />}
         {turned ? [...rows].reverse() : rows}
         {rows.length === 0 && !adding && (() => { const [Icon, title, line, button] = NOTHING[active]!; return <div className="mx-auto max-w-[330px] px-2 py-10 text-center"><span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-[#eff4ff] text-brand"><Icon size={20} /></span><p className="mt-3 text-sm font-medium text-ink">{q ? 'Nothing found' : title}</p><p className="mt-1 text-13 text-ink-gray">{q ? 'Your search does not match anything. Clear it or add a new one.' : line}</p>{!q && !bar && <Button size="sm" className="mt-4" onClick={() => setAdding(true)}><Plus size={15} />{button}</Button>}</div>; })()}
       </div>

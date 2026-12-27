@@ -1,5 +1,6 @@
 import { dayName, clock } from './time';
 import { knows, lists } from './knows';
+import { names } from '@/shows/names';
 import { fullName } from './people';
 import type { Command, Store } from './types';
 
@@ -46,9 +47,12 @@ export function listing(all: Command[]): string {
     ...(c.some(late) ? ['More, asked for less often:', ...c.filter(late).map(line)] : [])].join('\n');
 }
 
-export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string; /** who "him" and "it" are, by id */ means?: (string | undefined)[] }
+export interface Now { memory: Memory; store: Store; path: string; screen: string; trade?: string; /** the ready trade that's open: offers, orders, what sticks out */ ready?: string; more?: boolean; under: string[]; why?: string; /** what counts in a visit: he steers */ steer?: string; /** only what he said since his last answer */ last?: string; /** what Kleegr really can about this (src/know) */ cards?: string; /** who "him" and "it" are, by id */ means?: (string | undefined)[] }
 /** All that stands about whoever and whatever his last words name: the answer is there, and nobody has to look first. */
 const named = (last: string, o: Now) => { const k = knows(last, o.store, o.means); return k ? `WHAT HIS WORDS NAME, all that stands about it:\n${k}\n` : ''; };
+/** He asks how, or wants something set up: the buttons of the pages it's about, so the steps of show.steps and screen.do can be written at once (shows/names.ts). */
+const HOWS = /\b(?:how|where|show|teach|demonstrate|explain|set ?up|settings?|configure|turn (?:on|off)|switch|connect|build|create|make|add|import|export|change|customi[sz]e|can (?:it|i|you|we|kleegr))\b/i;
+const buttons = (last: string) => { const t = HOWS.test(last) ? names(last) : ''; return t ? `WHAT ONE CAN PRESS THERE (exactly these names, for show.steps and screen.do):\n${t}\n` : ''; };
 export function now(o: Now): string {
   const m = o.memory, last = o.last || [...m.turns].reverse().find((t) => t.who === 'he')?.text || '', talk = m.turns.slice(-30).map((t) => (t.who === 'he' ? 'He: ' : t.who === 'you' ? 'The voice: ' : '[screen] ') + t.text).join('\n');
   return `THIS MOMENT
@@ -62,12 +66,12 @@ UNDER WAY: ${o.under.join(' | ') || 'nothing'}
 THE TALK
 ${talk || '(nothing yet)'}
 
-${o.steer ? o.steer + '\n' + named(last, o) + '\n' : ''}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
+${o.cards ? `WHAT IS TRUE ABOUT KLEEGR, the parts nearest to his words:\n${o.cards}\n\n` : ''}${o.steer ? o.steer + '\n' + named(last, o) + buttons(last) + '\n' : buttons(last)}${o.why ? o.why + '\n' : ''}${o.more ? 'You asked to look first. It stands above now. Go on with' : 'What has to happen now? His last words'}: """${last}"""`;
 }
 
-type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK';
+type Word = 'ASK' | 'TELL' | 'KNOW' | 'LOOK' | 'STOP' | 'NOTHING' | 'PICK' | /** what he may want next: the small prompts */ 'NEXT';
 export type Line = { [K in Word]: { kind: K; text: string } }[Word] | { kind: 'DO'; name: string; args: Record<string, unknown>; text: string } | { /** "Want me to text her?", what the button says, and what happens after his yes */ kind: 'OFFER'; text: string; yes: string; name: string; args: Record<string, unknown>; /** one that stands ready (data/sell.ts) */ key?: string };
-const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING|PICK|OFFER)\**\s*:?\**\s*(.*)$/i;
+const LINE = /^[\s*#>-]*(DO|ASK|TELL|KNOW|LOOK|STOP|NOTHING|PICK|NEXT|OFFER)\**\s*:?\**\s*(.*)$/i;
 /** Reads the lines that are finished. `done` = the answer is complete, so the last one counts too. */
 export function read(text: string, from: number, done: boolean): { lines: Line[]; next: number } {
   const all = text.split('\n'), end = done ? all.length : all.length - 1, out: Line[] = [];
@@ -78,7 +82,7 @@ export function read(text: string, from: number, done: boolean): { lines: Line[]
     if (kind === 'DO') { const d = rest.match(/^([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d) out.push({ kind: 'DO', name: d[1].toLowerCase(), args: json(d[2]), text: rest }); else if (/^[\s*#>-]*DO\**\s*:/.test(l) && !/^(nothing|none|no)\b/i.test(rest)) { const n = rest.split('{')[0].trim().toLowerCase().replace(/[^a-z]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 60); if (n) out.push({ kind: 'DO', name: n, args: json(rest.slice(rest.indexOf('{') < 0 ? rest.length : rest.indexOf('{'))), text: rest }); } }      // "DO: undo {}" is an order too, only not one that exists: it has to come back as not done, never get lost while the words before it go out
     else if (kind === 'OFFER' && /^[a-z][\w-]*$/i.test(rest)) out.push({ kind: 'OFFER', text: '', yes: '', name: '', args: {}, key: rest.toLowerCase() });
     else if (kind === 'OFFER') { const [q, y, c] = rest.split(/\s*\|\s*(?![^{]*\})/), d = (c ?? y ?? '').match(/^(?:DO:\s*)?([a-z]+(?:[.-][a-z]+)+)\s*:?\s*(\{.*)?$/i); if (d && q) out.push({ kind: 'OFFER', text: clean(q), yes: c ? clean(y, 26) : 'Yes, show me', name: d[1].toLowerCase(), args: json(d[2]) }); }
-    else out.push({ kind: kind as 'ASK', text: clean(rest) });
+    else out.push({ kind: kind as 'ASK', text: kind === 'NEXT' ? rest.split('|').map((x) => clean(x, 40)).join(' | ') : clean(rest) });
   }
   return { lines: out, next: Math.max(from, end) };
 }

@@ -30,6 +30,10 @@ export interface User {
   photo?: string;
   /** Off that day: "2026-12-31". */
   daysOff?: string[];
+  /** Closed in the middle of a working day, by the day of the week: lunch, or a morning and an evening. */
+  breaks?: Record<string, [number, number][]>;
+  /** Other hours on one single day ('2026-12-29'), whatever the week says. */
+  dayHours?: Record<string, [number, number][]>;
   /** When this one works. None = like the business. */
   hours?: Hours;
   /** What this person may open. None = everything. */
@@ -59,6 +63,8 @@ export interface Company {
 
 export interface Contact {
   id: ID;
+  /** A card on file that the office put there, or took off. Nothing said: he has one once he paid by card. */
+  card?: 'kept' | 'none';
   firstName: string;
   lastName: string;
   email: string;
@@ -283,8 +289,36 @@ export interface Calendar {
   most?: number;
   /** So many at the same hour: the tables of a restaurant, the chairs of a shop. None = one for each person on it. */
   together?: number;
+  /** Kept free before each one. */
+  gapBefore?: number;
+  /** Minutes between two starts on its page. */
+  step?: number;
+  /** So many days ahead it can be booked. */
+  ahead?: number;
+  /** Look Busy: so many percent of the open hours aren't shown to customers. */
+  lookBusy?: number;
+  /** Round robin: whoever has the fewest, or the higher rank first (3 high, 2 medium, 1 low). */
+  turn?: 'even' | 'rank';
+  ranks?: Record<ID, 1 | 2 | 3>;
+  /** Where it happens: one of the meeting places by its id, or 'ask' = the customer says it. */
+  place?: ID;
+  /** What stands on the calendar: "{service} with {name}". */
+  titled?: string;
+  /** false = what's booked online waits until somebody confirms it. */
+  sure?: boolean;
+  /** Its own questions on the booking page. */
+  asks?: { id: ID; label: string; must?: boolean; long?: boolean; options?: string[] }[];
+  /** After booking. */
+  thanks?: string;
+  /** What the customer may do himself, until so many minutes before. */
+  change?: { move: boolean; cancel: boolean; until: number };
+  /** The customer may take it every day, week or month, up to so many. */
+  again?: { unit: 'day' | 'week' | 'month'; most: number };
+  notes?: CalendarNote[];
   updatedAt?: string;
 }
+/** A word that goes out by itself about the appointments of a calendar. `team`: the bell rings for whoever takes it. */
+export interface CalendarNote { id: ID; kind: 'booked' | 'moved' | 'cancelled' | 'reminder' | 'after'; on: boolean; by: 'sms' | 'email' | 'whatsapp'; words: string; minutes?: number; team?: boolean }
 export interface Appointment {
   id: ID;
   calendarId: ID;
@@ -293,6 +327,8 @@ export interface Appointment {
   startTime: string;
   endTime: string;
   status: 'unconfirmed' | 'confirmed' | 'showed' | 'no_show' | 'cancelled';
+  /** His own word for that status (Calendar Settings > Preferences). */
+  label?: ID;
   location?: string;
   notes?: string;
   /** Who takes it. */
@@ -309,6 +345,12 @@ export interface Appointment {
   moved?: { from: string; at: string }[];
   /** The rooms and the equipment it has. */
   roomIds?: ID[];
+  /** One of several that repeat. */
+  series?: { id: ID; no: number; of: number; words: string };
+  /** Why it was cancelled, in the customer's words. */
+  why?: string;
+  /** Which of the calendar's words went out already. */
+  told?: ID[];
   /** A closed hour, not a customer. */
   blocked?: boolean;
   createdAt?: string;
@@ -350,6 +392,9 @@ export interface Trigger {
   fresh?: boolean;
   /** Only while the office is closed: "when a customer writes at night". */
   closed?: boolean;
+  /** "Add filters": all of these have to be so (`any`: one of them). */
+  filters?: Cond[];
+  any?: boolean;
   /** "Scheduler": which customers it runs for on that day, "Everybody", "Tag: VIP". None = once, for the team. */
   who?: string;
 }
@@ -367,6 +412,9 @@ export type MoreStepKind =
   | 'appointment.status' | 'appointment.note' | 'deal.find' | 'deal.remove' | 'deal.owner' | 'charge' | 'invoice.every' | 'stock'
   | 'ads' | 'audit' | 'partner' | 'course' | 'course.off' | 'certificate' | 'portal' | 'group' | 'group.off' | 'points' | 'company';
 
+/** One thing that's so or not: of an If / else, a filter on a start, or what a wait waits for. */
+export interface Cond { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about' | /** What stands in one field of his card: `field` and `op`. */ 'field' | /** Where his opportunity stands. */ 'stage' | 'deal' | 'owner' | 'appointment' | 'calendar' | 'day' | 'link' | 'opened' | /** Which start brought him in. */ 'start'; value?: string; not?: boolean; field?: string; op?: 'is' | 'not' | 'has' | 'hasnt' | 'empty' | 'filled' | 'more' | 'less'; /** "Split": how much of what's left goes this way, 0 to 1. */ share?: number }
+
 export interface Step {
   id: ID;
   kind: StepKind;
@@ -378,8 +426,27 @@ export interface Step {
   minutes?: number;
   /** "Wait": until so long before the appointment, instead of so long from now. */
   before?: boolean;
-  /** For "if": answered, a tag, paid, a word in the last message, family. */
-  test?: { of: 'answered' | 'tag' | 'paid' | 'says' | 'source' | 'custom' | /** Every second one: "Split", "A/B test". */ 'half' | /** The AI looks at his last words and decides: value = the question. */ 'ai' | /** "<4", ">=4": the review he left since this began. */ 'stars' | /** ">500": the bill, the price or the deal it's about. */ 'amount' | 'booked' | 'signed' | 'closed' | 'new' | /** The ticket is solved, the job is done. */ 'done' | /** One of us wrote back to him. */ 'us' | /** Where he lives. */ 'town' | /** What he wants: his card, his note, his words. */ 'about'; value?: string; not?: boolean };
+  /** For "if": answered, a tag, paid, a word in the last message, family. On a wait: it waits until this is so. */
+  test?: Cond;
+  /** The conditions after the first one, all of them or (`any`) one of them. */
+  tests?: Cond[];
+  any?: boolean;
+  /** "If / else" with more than one branch: the name of this one, and of the one for everybody else. The next branch is an if by itself, alone in `no`, with `elseIf`. */
+  way?: string;
+  other?: string;
+  elseIf?: boolean;
+  /** "Wait": until this day and hour ("2026-12-30T09:00"), or so long after the appointment. */
+  until?: string;
+  after?: boolean;
+  /** It only goes on inside these hours. */
+  window?: Hours;
+  /** "Goal": who gets here without it goes on, stops, or waits until it happens. `only`: which tag, which link. */
+  miss?: 'on' | 'end' | 'wait';
+  only?: string;
+  /** An email's subject, what stands on top of a word to the team. */
+  subject?: string;
+  /** Goes along: names of files. */
+  files?: string[];
   yes?: Step[];
   no?: Step[];
   /** Paused: it stands there, the run goes past it. */
@@ -428,7 +495,11 @@ export interface Run {
   /** Stops here until the customer answers or the time is up. */
   waitsForReply?: boolean;
   /** id = the step, ref = the record it made or changed. */
-  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID } }[];
+  log: { at: string; step: string; did: string; id?: ID; ref?: { kind: FocusKind; id: ID }; /** What a condition found: "Tags: VIP". */ why?: string }[];
+  /** What brought him in: the name of the start, "Added by hand", "Test". */
+  from?: string;
+  /** Stands at this step until something is so, or the time is up. */
+  waitsAt?: ID;
   ref?: { kind: FocusKind; id: ID };
   /** Which line of a list it's about, by list: also when he no longer stands on it. */
   rows?: Record<ID, ID>;
@@ -502,6 +573,12 @@ export interface Campaign {
   batch?: number;
   /** Put away: not in the list any more, still there. */
   away?: boolean;
+  /** Built out of parts (data/bits.ts); `content.body` holds the same as plain words. */
+  rows?: import('@/data/bits').Row[]; look?: import('@/data/bits').MailLook;
+  /** An A/B test, and going out in portions (store/mailing.ts). */
+  test?: import('@/store/mailing').MailTest; pace?: import('@/store/mailing').Pace;
+  /** What became of it for everybody it went to. `paused`: the rest waits. `again`: this one was sent once more to who didn't open it. `of`: it is that second one. */
+  hits?: import('@/store/mailing').Hit[]; paused?: boolean; again?: ID; of?: ID; /** Answers go here. */ reply?: string;
 }
 
 export interface Task {
@@ -527,6 +604,8 @@ export interface Task {
   /** Comes back by itself when it's done. */
   repeats?: 'daily' | 'weekly' | 'monthly';
   dealId?: ID;
+  /** The line of one of his own lists it's about. */
+  rowId?: ID;
   /** What happened to it, newest last. */
   log?: { at: string; words: string }[];
   tags?: string[];
@@ -596,9 +675,11 @@ export interface Review {
   contactId?: ID;
   /** Written by the AI, not posted yet. */
   suggested?: string;
+  /** The AI posts it then, by itself. */
+  due?: number;
 }
 
-export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed' }
+export interface ReviewRequest { id: ID; contactId: ID; channel: 'sms' | 'email'; at: string; auto?: string; status: 'sent' | 'opened' | 'reviewed'; /** How often he was asked, and when last. */ asked?: number; lastAt?: string }
 
 export interface Call {
   id: ID;
@@ -664,11 +745,17 @@ export interface Product {
   photo?: string;
   /** Small, medium, large: each with its own price and length. */
   sizes?: { id: ID; name: string; price: number; minutes?: number }[];
+  /** A subscription: how often it's paid. Nothing said: every month. */
+  every?: 'weekly' | 'monthly' | 'yearly';
+  /** So many free days before the first payment, a fee once at the start, and after how many payments it ends. */
+  trial?: number; setup?: number; times?: number;
+  /** What it costs him. Customers never see it. */
+  cost?: number;
   /** No tax goes on it. */
   noTax?: boolean;
 }
 /** Money that came in. A bill can have several. */
-export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
+export interface Payment { id: ID; amount: number; how: 'card' | 'check' | 'cash' | 'bank' | 'gift'; at: string; /** What the office wrote next to it: the number of the check, who brought it. */ note?: string; /** Nobody pressed Pay: the card on file was charged. */ onFile?: boolean; /** Went back to the customer: all of it or a part. */ back?: { amount: number; at: string; why?: string }; /** The number of the receipt that went out for it. */ receipt?: string }
 export interface InvoiceLineItem {
   productId: ID;
   name: string;
@@ -678,7 +765,19 @@ export interface InvoiceLineItem {
   about?: string;
   /** Pictures of it: from Media Storage (their id) or put in here. */
   photos?: string[];
+  /** The tax of the bill isn't counted on this line. */
+  noTax?: boolean;
+  /** On a paper to sign: he may choose it, and it counts only once he did (`picked`). */
+  pick?: boolean; picked?: boolean;
+  /** Only on the first bill of what repeats: the setup fee. */
+  once?: boolean;
+  /** Which of its prices: small, large. */
+  sizeId?: ID;
 }
+/** One price paid in parts, each on its own day: percent of it, or dollars. The last one takes what's over. */
+export interface PayPlan { by: 'percent' | 'fixed'; parts: { id: ID; name?: string; share: number; dueAt: string }[] }
+/** How a repeating bill goes on: every second week, so many times, until a day, the card by itself. */
+export interface Repeat { /** Every so many weeks, months, years. */ every?: number; /** The first one goes out then, once somebody pressed Start (`set`). */ from?: string; set?: boolean; until?: string; times?: number; /** Which one of them this is, 1 for the first. */ no?: number; /** So many days before it's due. */ ahead?: number; /** The card on file is charged by itself. */ card?: boolean; /** It came to its end, nobody cancelled it. */ over?: boolean; /** It began with so many free days, with his card left there. */ trial?: number; /** On hold until somebody presses Resume. */ pausedAt?: string }
 /** What goes on top when it isn't paid so many days after the due date. */
 export interface LateFee { amount: number; percent: boolean; days: number }
 export interface Invoice {
@@ -698,8 +797,13 @@ export interface Invoice {
   sentAt?: string;
   /** One of several bills for the same price. */
   part?: { of: ID; no: number; all: number; label?: string };
+  /** Only the deposit, asked for when this estimate got its yes. The bill for all of it grows out of this one, so nobody is billed twice. */
+  depositOf?: ID;
   jobId?: ID;
   recurring?: 'weekly' | 'monthly' | 'yearly';
+  repeat?: Repeat;
+  /** Paid in parts, inside this one bill. Then `dueAt` is always the day of the next open part. */
+  plan?: PayPlan;
   /** It doesn't count any more (void). Its number stays. */
   voidAt?: string;
   /** A repeating one that doesn't go on. */
@@ -717,12 +821,14 @@ export interface Invoice {
   tips?: boolean;
   /** What he added. It's in the total. */
   tip?: number;
+  /** What the card cost, on top, when he passes that on (Commerce Settings > Miscellaneous Charges). */
+  cardFee?: number;
   /** Names of what goes along with it. */
   files?: string[];
   /** Bought on the page of this product, not billed by hand. */
   link?: ID;
   /** It came as an order: from where, how it gets to the customer, and when it went out. */
-  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string; /** Which of his places it's picked up at. */ place?: string };
+  order?: { from: OrderFrom; way?: 'ship' | 'pickup'; done?: string; /** Which of his places it's picked up at. */ place?: string; /** The number the carrier gave it. */ track?: string; carrier?: string };
   /** The rate that `tax` was counted with. It's counted again when the items change. */
   taxed?: { name: string; rate: number };
   /** The coupon that was taken off. Its amount stands as a line of its own. */
@@ -770,6 +876,8 @@ export interface CommerceSettings {
   origin: { name: string; street: string; town: string; zip: string };
   repeats: { by: 'chat' | 'sms' | 'email' | 'whatsapp'; /** None = like every other invoice. */ dueDays?: number; stop: boolean; /** The card didn't go through: tried again so many days later, each time. */ tries: { id: ID; days: number }[]; /** None of them worked: it's cancelled. */ giveUp: boolean; /** A bill of its own goes out for what didn't come in. */ bill: boolean };
   charges: { id: ID; name: string; amount: number; percent: boolean }[];
+  /** One percent on top for whoever pays by card, there where it's ticked. */
+  processing?: { on: boolean; name: string; percent: number; where: ('invoice' | 'link' | 'store')[] };
   link: { button: string; thanks: string; qty: boolean; code: boolean; theme: 'plain' | 'soft' | 'dark' | 'bold'; /** Colors out of this look of the business. */ brand?: ID; ground?: string; color?: string };
   /** How his bills go out, and what comes along from the price list. Empty words = the usual ones. */
   bills: { fromName: string; fromEmail: string; subject: string; invoice: string; estimate: string; /** What stands about a product comes on the line. */ about: boolean; /** Its number too. */ sku: boolean; /** Something new on a bill comes into the price list. */ keep: boolean };
@@ -795,6 +903,7 @@ export interface Estimate {
   files?: string[];
   /** The invoice goes out by itself after a yes. */
   thenBill?: boolean;
+  plan?: PayPlan;
   invoiceId?: ID;
   jobId?: ID;
   requestId?: ID;
@@ -833,6 +942,8 @@ export interface Paper {
   values?: { name: string; value: string }[];
   /** The bill that came out of it by itself. */
   invoiceId?: ID;
+  /** Nobody can sign it after this day. */
+  until?: string;
   /** It came out of this public one, signed by whoever opened the link. */
   open?: ID;
   /** Nobody signed it on the phone: the office marked it as completed. */
@@ -953,14 +1064,21 @@ export interface AskTalk { id: ID; title: string; at: string; turns: AskTurn[]; 
 
 /* ── the account's own lists ─────────────────────────────────────────── */
 export type FieldType = 'text' | 'choice' | 'date' | 'money' | 'number' | 'yesno' | 'picture' | 'signature' | 'customer' | 'sum' | 'link';
-export interface ListField { id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean; /** For "link": which list it points into, one of his own by id, or "jobs", "deals", "staff"... (src/parts/source.ts) */ of?: string }
-export interface ListRow { id: ID; values: Record<ID, string | number | boolean>; createdAt: string }
-export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string }
+/** On a form, survey or quiz: how a question looks and what it does there. */
+export type AskLook = 'email' | 'phone' | 'long' | 'many' | 'file' | 'rating' | 'address' | 'head' | 'words' | 'picture' | 'terms' | 'hidden';
+export interface AskRule { of: ID; is: 'is' | 'not' | 'has' | 'filled' | 'empty'; value?: string }
+export interface ListField { /** Forms only, all of them. */ look?: AskLook; hint?: string; help?: string; half?: boolean; /** Shows only then. */ when?: AskRule; /** Which slide of a survey it stands on. */ page?: number; /** An answer leads to another slide, to the end, or out. */ jump?: { value: string; to: number | 'end' | 'out' }[]; /** Quiz: what each answer is worth. */ points?: Record<string, number>; /** The answer also stands on the contact, under this name. */ keep?: boolean; /** What it starts with. */ start?: string; id: ID; name: string; type: FieldType; options?: string[]; /** For "sum": other fields with + - * / , like "[people] / [at a table]", rounded up. */ sum?: string; must?: boolean; /** For "link": which list it points into, one of his own by id, or "jobs", "deals", "staff"... (src/parts/source.ts) */ of?: string }
+export interface ListRow { id: ID; values: Record<ID, string | number | boolean>; createdAt: string; /** Who takes care of it, who follows it, and what was written about it. */ ownerId?: ID; followers?: ID[]; notes?: Note[] }
+export interface OwnList { id: ID; one: string; many: string; icon: string; fields: ListField[]; rows: ListRow[]; /** Tell the customer or the office so many days before that date. */ tell?: { fieldId: ID; days: number; to: 'customer' | 'office'; text: string }; formOpen?: boolean; createdAt?: string; /** A sentence about it. */ about?: string; /** Two with the same name don't go in. */ unique?: boolean; /** What the window for a new one asks, in this order: fields, and associations as "tie:id". Missing: every field. */ ask?: ID[] }
 
 /* ── pages and forms ─────────────────────────────────────────────────── */
-export interface FormDef { id: ID; name: string; fields: ListField[]; thanks: string; /** Words on the button. */ button?: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string> }[]; createdAt: string; updatedAt?: string }
-export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot'; title?: string; text?: string; button?: string; formId?: ID; /** A number that stands big: a special price. */ price?: number; /** Letters bigger than usual. */ size?: 'big' | 'huge'; /** Services with or without their prices, and which ones. */ prices?: boolean; serviceIds?: ID[]; /** The price stands over the title. */ priceUp?: boolean; /** What the form asks. */ fields?: ListField[]; /** The picture he picked. */ src?: string; /** The button's own color, when he said one for the button. */ buttonColor?: string }
-export interface SitePage { id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string; starred?: boolean; /** The talk that made it. */ talk?: { who: 'you' | 'ai'; text: string }[] }
+/** The look of a form: its colors, letters, corners, where the names of the questions stand. */
+export interface FormLook { color?: string; paper?: string; ink?: string; font?: string; round?: number; width?: number; labels?: 'top' | 'left' | 'inside'; wide?: boolean; shadow?: boolean; line?: string }
+export interface FormDef { look?: FormLook; /** After it's sent: the words, a page, or the next step of the funnel. */ after?: 'words' | 'link' | 'next'; to?: string; /** Tags for whoever fills it in. */ tags?: string[]; /** Tell the office. */ quiet?: boolean; /** What stands there for whoever is sent out by an answer. */ out?: string; /** One line over the slides that says how far he is. */ bar?: boolean; /** Opened during the visit. */ seen?: number; /** Quiz: from so many points on he sees this. */ results?: { from: number; title: string; text: string }[]; id: ID; name: string; fields: ListField[]; thanks: string; /** Words on the button. */ button?: string; rows: { id: ID; at: string; contactId?: ID; values: Record<ID, string>; /** The page he filled it in on. */ page?: ID }[]; createdAt: string; updatedAt?: string }
+export interface PageBlock { id: ID; kind: 'top' | 'text' | 'services' | 'photo' | 'hours' | 'reviews' | 'form' | 'booking' | 'button' | 'foot' | /** Built out of single parts (data/bits.ts). */ 'rows'; rows?: import('@/data/bits').Row[]; /** Its own ground, the space inside, the side it stands on, and where it isn't shown. */ bg?: string; pad?: number; align?: 'left' | 'center' | 'right'; hide?: 'phone' | 'computer'; title?: string; text?: string; button?: string; formId?: ID; /** A number that stands big: a special price. */ price?: number; /** Letters bigger than usual. */ size?: 'big' | 'huge'; /** Services with or without their prices, and which ones. */ prices?: boolean; serviceIds?: ID[]; /** The price stands over the title. */ priceUp?: boolean; /** What the form asks. */ fields?: ListField[]; /** The picture he picked. */ src?: string; /** The button's own color, when he said one for the button. */ buttonColor?: string }
+/** Comes over the page: right away, after so many seconds, after so much of the page, when he wants to leave, or from a button. */
+export interface PagePopup { on: boolean; when: 'after' | 'scroll' | 'leave' | 'button'; n: number; width: number; rows: import('@/data/bits').Row[] }
+export interface SitePage { popup?: PagePopup; font?: string; ground?: string; seo?: { title?: string; about?: string }; /** Opened during the visit. */ seen?: number; id: ID; name: string; slug: string; published: boolean; color: string; dark?: boolean; blocks: PageBlock[]; versions: { at: string; words: string; blocks: PageBlock[]; color: string; dark?: boolean }[]; updatedAt: string; starred?: boolean; /** The talk that made it. */ talk?: { who: 'you' | 'ai'; text: string }[] }
 
 /* ── the account itself ──────────────────────────────────────────────── */
 export interface Account {

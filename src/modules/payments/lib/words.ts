@@ -2,7 +2,7 @@ import { moneyCents } from '@/utils';
 import type { Channel, Contact, Coupon, Estimate, GiftCard, ID, Invoice, OrderFrom, Paper, Payment } from '@/types';
 import { DAY, startOfDay } from '@/data/hours';
 import { couponState, giftLeft, giftState } from '@/store/commerce';
-import { cameIn } from '@/store/money';
+import { cameIn, wentBack } from '@/store/money';
 
 export type Tone = 'gray' | 'blue' | 'green' | 'orange' | 'red';
 export interface State { text: string; tone: Tone }
@@ -20,15 +20,20 @@ const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 export const HOW: Record<Payment['how'], string> = { card: 'Card', check: 'Check', cash: 'Cash', bank: 'Bank transfer', gift: 'Gift card' };
 export const EVERY: Record<NonNullable<Invoice['recurring']>, string> = { weekly: 'Every week', monthly: 'Every month', yearly: 'Every year' };
 
+/** "$40 a month" */
+export const PER: Record<NonNullable<Invoice['recurring']>, string> = { weekly: 'week', monthly: 'month', yearly: 'year' };
+
 export const isOpen = (v: Invoice) => (v.status === 'sent' || v.status === 'overdue') && v.total > 0;
 /** The day it has to be paid decides, also when that day was changed. */
 export const isLate = (v: Invoice) => isOpen(v) && +new Date(v.dueAt) < Date.now();
 export const isPart = (v: Invoice) => v.status !== 'paid' && cameIn(v) > 0;
+/** All that came in went back. */
+export const isBack = (v: Invoice) => wentBack(v) > 0 && wentBack(v) >= cameIn(v);
 
 export function invoiceState(v: Invoice): State {
   if (v.voidAt) return { text: 'Void', tone: 'gray' };
-  if (v.status === 'draft') return { text: 'Draft', tone: 'gray' };
-  if (v.status === 'paid') return { text: 'Paid', tone: 'green' };
+  if (v.status === 'draft') return v.repeat?.set ? { text: 'Scheduled', tone: 'blue' } : { text: 'Draft', tone: 'gray' };
+  if (v.status === 'paid') return isBack(v) ? { text: 'Refunded', tone: 'gray' } : { text: 'Paid', tone: 'green' };
   const n = daysTo(v.dueAt);
   if (isLate(v)) return { text: n < 0 ? `${days(-n)} overdue` : 'Overdue', tone: 'red' };
   if (isPart(v)) return { text: 'Partially paid', tone: 'orange' };
@@ -38,10 +43,12 @@ export function estimateState(e: Estimate): State {
   if (e.status === 'sent' && +new Date(e.validUntil) < Date.now()) return { text: 'Expired', tone: 'orange' };
   return ({ draft: { text: 'Draft', tone: 'orange' }, sent: { text: 'Sent', tone: 'blue' }, accepted: { text: 'Accepted', tone: 'green' }, declined: { text: 'Declined', tone: 'red' }, invoiced: { text: 'Invoiced', tone: 'green' } } as Record<Estimate['status'], State>)[e.status];
 }
-export const paperState = (d: Paper): State => ({ draft: { text: 'Draft', tone: 'gray' }, waiting: { text: 'Waiting for others', tone: 'blue' }, completed: { text: 'Completed', tone: 'green' }, archived: { text: 'Archived', tone: 'gray' } } as Record<Paper['status'], State>)[d.status];
+/** Its last day went by and nobody signed. */
+export const paperOver = (d: Paper) => !!d.until && !d.signedAt && d.status !== 'archived' && +new Date(d.until) < Date.now();
+export const paperState = (d: Paper): State => (paperOver(d) ? { text: 'Expired', tone: 'orange' } : ({ draft: { text: 'Draft', tone: 'gray' }, waiting: { text: 'Waiting for others', tone: 'blue' }, completed: { text: 'Completed', tone: 'green' }, archived: { text: 'Archived', tone: 'gray' } } as Record<Paper['status'], State>)[d.status]);
 
 export const FROM: Record<OrderFrom, string> = { shop: 'Store', link: 'Payment Link', gift: 'Gift Card' };
-export const orderState = (v: Invoice): State => (v.status === 'paid' ? { text: 'Paid', tone: 'green' } : isPart(v) ? { text: 'Partially paid', tone: 'orange' } : { text: 'Pending', tone: 'orange' });
+export const orderState = (v: Invoice): State => (isBack(v) ? { text: 'Refunded', tone: 'gray' } : v.status === 'paid' ? { text: 'Paid', tone: 'green' } : isPart(v) ? { text: 'Partially paid', tone: 'orange' } : { text: 'Pending', tone: 'orange' });
 export const couponPill = (c: Coupon, l: Invoice[]): State => ({ active: { text: 'Active', tone: 'green' }, scheduled: { text: 'Scheduled', tone: 'blue' }, expired: { text: 'Expired', tone: 'gray' }, off: { text: 'Off', tone: 'gray' } } as Record<string, State>)[couponState(c, l)];
 export const giftPill = (g: GiftCard): State => ({ active: giftLeft(g) < g.amount ? { text: 'Partly used', tone: 'blue' } : { text: 'Active', tone: 'green' }, used: { text: 'Used up', tone: 'gray' }, expired: { text: 'Expired', tone: 'gray' }, off: { text: 'Off', tone: 'gray' } } as Record<string, State>)[giftState(g)];
 /** "20.00%" or "$20.00", as in the list. */

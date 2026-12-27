@@ -4,6 +4,7 @@
  * SWEEP=1/4 … 4/4 also presses every single button of every page and window. LOUD=1 tells what it is doing.
  */
 import { build } from 'esbuild';
+globalThis.kleegrNoTalk = true; // the pages alone, without the talk
 import { mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -40,7 +41,7 @@ globalThis.document = new Document(); document.documentElement = document.append
 
 /* ── the real app in it ───────────────────────────────────────────────── */
 const root = resolve(import.meta.dirname, '..'), out = join(mkdtempSync(join(tmpdir(), 'kleegr-')), 'press.cjs');
-await build({ stdin: { contents: `import React from 'react'; import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom'; import App from '@/App'; import { useStore } from '@/store/useStore'; import { useShell } from '@/components/shell/useShell'; export { React, createRoot, flushSync, App, useStore, useShell };`, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'node', format: 'cjs', outfile: out, jsx: 'automatic', logLevel: 'error', alias: { '@': join(root, 'src') }, loader: { '.ttf': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"development"' },
+await build({ stdin: { contents: `import React from 'react'; import { createRoot } from 'react-dom/client'; import { flushSync } from 'react-dom'; import App from '@/App'; import { useStore } from '@/store/useStore'; import { useShell } from '@/components/shell/useShell'; export { React, createRoot, flushSync, App, useStore, useShell };`, resolveDir: root, loader: 'tsx' }, bundle: true, platform: 'node', format: 'cjs', outfile: out, jsx: 'automatic', logLevel: 'error', alias: { '@': join(root, 'src') }, loader: { '.ttf': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"development"' },
   plugins: [{ name: 'as-vite', setup(b) { b.onLoad({ filter: /src[\\/].*\.tsx?$/ }, async (f) => ({ contents: (await readFile(f.path, 'utf8')).replace(/import\.meta\.glob\([^)]*\)/g, '({})').replace(/import\.meta\.env\.VITE_PAGE/g, 'true').replace(/import\.meta\.env\.BASE_URL/g, '"./"').replace(/import\.meta\.env/g, '({})'), loader: f.path.endsWith('x') ? 'tsx' : 'ts' })); } }] });
 const errors = []; console.error = (...l) => { const t = l.map(String).join(' '); if (!/act\(|useLayoutEffect does nothing|no net|Future Flag|<nav> html/.test(t)) errors.push(t.slice(0, 400)); }; console.warn = () => {}; console.info = () => {}; Error.stackTraceLimit = 80; process.on('uncaughtException', (e) => { if (/check-field-press/.test(e?.stack)) { console.log('  FAIL  stopped:', e.stack); process.exit(1); } errors.push(`${e?.stack ?? e}`.slice(0, 500)); });
 const m = createRequire(import.meta.url)(out), S = () => m.useStore.getState(), wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));

@@ -19,6 +19,7 @@ import { closing } from '@/modules/close';
 import { openIndustry } from '@/store/industry';
 import { useStore } from '@/store/useStore';
 import { idea } from './idea';
+import { him } from '@/assistant/him';
 import './shared.css';
 
 export { byPress, useFresh } from '@/frame/steady';
@@ -58,8 +59,8 @@ export function useHears(v: ReturnType<typeof useVoice>): string {
   useEffect(() => { if (!on) return; const off = () => set(''), t = setTimeout(off, on === 'why' ? 5000 : 8000), w = setTimeout(() => addEventListener('pointerdown', off, true), 400); return () => { clearTimeout(t); clearTimeout(w); removeEventListener('pointerdown', off, true); }; }, [on]);
   return on === 'why' ? note : on && up && !v.heard ? (came.current ? 'I\u2019m listening.' : 'one second.') : '';
 }
-export const begin = () => begins(), talks = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
-export const say = (words: string) => { const t = talk(); if (t) void t.type(words); };
+export const begin = () => (idea === 5 ? him.press() : begins()), talks = () => { const v = talk()?.get(); return !!v && v.state !== 'rest'; };
+export const say = (words: string) => { if (idea === 5) { him.write(words); return; } const t = talk(); if (t) void t.type(words); };
 export const business = (key: string) => { openIndustry(key); void canvas.system('/'); };
 export const useTrade = (): string | undefined => useStore((s) => (s.plan === HOME_PLAN ? undefined : s.plan.kit));
 export const page = (path: string) => void canvas.system(path);

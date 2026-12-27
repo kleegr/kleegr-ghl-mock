@@ -64,7 +64,7 @@ export function thingsOn(s: StoreState, c?: Calendar, service?: string | null): 
 function starts(s: StoreState, t: Thing, userId?: ID): Offer[] {
   const r = rulesOf(s), when = bookSpan(r);
   if (!t.calendar) { const seen = new Map<number, Offer>(); for (const x of findTimes(s, { minutes: t.minutes, serviceIds: t.service ? [t.service.id] : [], from: when.from, days: Math.min(when.days, Math.ceil((when.to - when.from) / 864e5)) })) if (x.start <= when.to && !seen.has(x.start)) seen.set(x.start, { start: x.start, userId: x.userId }); return [...seen.values()]; }
-  return openings(s, t.calendar, { minutes: t.minutes, serviceId: t.service?.id, userId, days: t.own ? r.bookAhead : when.days, step: r.step, lead: r.lead, full: true }).filter((o) => t.own || !r.bookDates || (o.start >= when.from && o.start <= when.to)).map((o) => ({ start: o.start, userId: o.userId, left: o.left, of: o.of }));
+  return openings(s, t.calendar, { minutes: t.minutes, serviceId: t.service?.id, userId, days: t.own ? t.calendar.ahead ?? r.bookAhead : when.days, step: r.step, lead: r.lead, full: true, shown: true }).filter((o) => t.own || !r.bookDates || (o.start >= when.from && o.start <= when.to)).map((o) => ({ start: o.start, userId: o.userId, left: o.left, of: o.of }));
 }
 /** What he can pick: a time, a window with room in it, or a day. */
 export function offers(t: Thing, userId?: ID): Offer[] {
