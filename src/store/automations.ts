@@ -12,7 +12,7 @@ import type { Cond, Opportunity, Contact, FocusKind, Hours, ID, Invoice, Message
 import { clockOffset, setClock } from '@/data/clock';
 import { abouts, givenTo, isLead, noted, whoseTurn, zipOf } from './leads';
 import { resting } from '@/data/rests';
-import { ANY, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, openLine, overRest, remindAt } from '@/data/hours';
+import { ANY, behind, DAY, HOUR, isOpen, MIN, nextOpen, OPEN, openLine, overRest, remindAt, theirs } from '@/data/hours';
 import { allSteps, mapSteps, spell, STEP_LABEL, stepsFromWords, triggerFromWords } from '@/data/rules';
 import { testLabel } from '@/data/spoken';
 import { trade } from '@/data/industries/fits';
@@ -137,7 +137,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
   }
   /** One step. True when there may be more to do right now. */
   function one(id: ID): boolean {
-    const s = get(), was = s.runs.find((x) => x.id === id), w = was && s.workflows.find((x) => x.id === was.workflowId), c = was && s.contacts.find((x) => x.id === was.contactId);
+    const s = get(), was = s.runs.find((x) => x.id === id), w0 = was && s.workflows.find((x) => x.id === was.workflowId), c = was && s.contacts.find((x) => x.id === was.contactId), w = w0 && c && w0.zone === 'contact' && behind(c.phone) ? { ...w0, hours: theirs(w0.hours ?? s.account.hours ?? OPEN, c.phone) } : w0;
     if (!was || was.endedAt) return false; if (!w || !c) { finish(was, 'Gone'); return false; } if (was.at > Date.now()) return false;
     const r = caughtUp(w, was);
     const step = r.left[0], byHand = s.held === id, rush = r.rush && !byHand, mins = step?.minutes ?? 1440, log = (did: string, name?: string, ref?: Run['ref'], why?: string) => [...r.log, { at: nowIso(), step: name ?? step.label, did, id: step.id, ref, ...(why ? { why } : {}) }]; if (!step) { finish(r); return false; }
