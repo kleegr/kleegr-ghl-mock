@@ -1,11 +1,12 @@
-import type { Account, CommerceSettings, Contact, Estimate, ID, Invoice, InvoiceLineItem, LateFee, Paper, Payment } from '@/types';
+import type { Account, CommerceSettings, Contact, Estimate, ID, Invoice, InvoiceLineItem, LateFee, Paper, Payment, PayPlan } from '@/types';
 import { at, DAY, minuteOf, overRest, startOfDay, weekday } from '@/data/hours';
 import { answered } from '@/modules/payments/lib/pieces';
 import { newId, nowIso, replace, usd, type Get, type Set } from './base';
 import { commerceSlice, COUPON, orderFrom, stateIn, taxNow, withoutCoupon, type CommerceSlice, type NewOrder } from './commerce';
 import { billVars, deepDue, fillIn, takenOff } from './moneyDeep';
+import { cardOnFile, isLast, nowDue, planAgain, planDay, repeatState, taxBase } from './payplan';
 
-export interface NewInvoice { contactId: ID; items: { name: string; qty?: number; unitPrice: number; productId?: ID; about?: string; photos?: string[] }[]; name?: string; status?: Invoice['status']; dueInDays?: number; jobId?: ID; recurring?: Invoice['recurring']; part?: Invoice['part']; note?: string; link?: ID; order?: Invoice['order']; /** Nothing said: what Commerce Settings puts on every new one. null = none. */ tax?: Invoice['taxed'] | null }
+export interface NewInvoice { contactId: ID; items: { name: string; qty?: number; unitPrice: number; productId?: ID; about?: string; photos?: string[]; noTax?: boolean; sizeId?: ID }[]; name?: string; status?: Invoice['status']; dueInDays?: number; jobId?: ID; recurring?: Invoice['recurring']; repeat?: Invoice['repeat']; /** Paid in parts, inside this one bill. */ plan?: PayPlan; part?: Invoice['part']; note?: string; link?: ID; order?: Invoice['order']; /** Nothing said: what Commerce Settings puts on every new one. null = none. */ tax?: Invoice['taxed'] | null }
 /** The name of a service in the middle of a sentence. "Somebody comes and looks" is one, too. */
 const low = (x = '') => (/^(somebody|someone) /i.test(x) ? 'the visit' : /^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x);
 export type SendBy = 'sms' | 'email' | 'whatsapp';
@@ -18,17 +19,21 @@ export interface MoneySlice extends CommerceSlice {
   sendInvoice: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
   /** Without an amount: the whole rest. With less than the rest it stays open for what's missing. */
   /** Gives money back: all that came in, or so much of it, the last payment first. How much really went back. */
-  refundInvoice: (id: ID, o?: { amount?: number; why?: string; tell?: boolean }) => number;
-  payInvoice: (id: ID, how?: Invoice['paidBy'], amount?: number, tip?: number) => void;
+  refundInvoice: (id: ID, o?: { amount?: number; why?: string; tell?: boolean; /** Only out of this payment. */ payment?: ID }) => number;
+  payInvoice: (id: ID, how?: Invoice['paidBy'], amount?: number, tip?: number, /** What the office wrote down: a note, the day it came. */ o?: { note?: string; at?: string; onFile?: boolean }) => void;
+  /** It doesn't count any more, its number stays. The reason when it can't be: money came in on it. */
+  voidInvoice: (id: ID) => string | undefined;
+  /** On hold, and on again: nothing goes out meanwhile. */
+  pauseRepeat: (id: ID, on: boolean) => void;
   /** The late fee he set goes on top, once. */
   chargeLate: (id: ID) => void;
   /** The next one of a repeating invoice, made and sent. */
   billAgain: (id: ID) => Invoice | undefined;
   /** Somebody buys a service or a product on its own page: a paid bill. */
-  payByLink: (productId: ID, contactId: ID, qty?: number, o?: Pick<NewOrder, 'code' | 'gift' | 'way' | 'state'>) => Invoice | undefined;
+  payByLink: (productId: ID, contactId: ID, qty?: number, o?: Pick<NewOrder, 'code' | 'gift' | 'way' | 'state'> & { /** Which of its prices. */ size?: ID }) => Invoice | undefined;
   removeInvoice: (id: ID) => void;
 
-  addEstimate: (input: Pick<NewInvoice, 'contactId' | 'items' | 'name' | 'note' | 'tax'> & { requestId?: ID; jobId?: ID }) => Estimate;
+  addEstimate: (input: Pick<NewInvoice, 'contactId' | 'items' | 'name' | 'note' | 'tax' | 'plan'> & { requestId?: ID; jobId?: ID }) => Estimate;
   updateEstimate: (id: ID, patch: Partial<Omit<Estimate, 'lineItems' | 'tax'>> & Pick<NewInvoice, 'tax'> & { items?: NewInvoice['items'] }) => void;
   sendEstimate: (id: ID, o?: { words?: string; channel?: SendBy; auto?: string }) => void;
   /** The customer says yes or no on the phone. */
@@ -47,11 +52,11 @@ export interface MoneySlice extends CommerceSlice {
 }
 
 const cents = (n: number) => Math.round(n * 100) / 100;
-export const lines = (items: NewInvoice['items']): InvoiceLineItem[] => items.map((x) => ({ productId: x.productId ?? '', name: x.name, qty: x.qty ?? 1, unitPrice: cents(x.unitPrice), ...(x.about?.trim() ? { about: x.about.trim() } : {}), ...(x.photos?.length ? { photos: x.photos } : {}) }));
+export const lines = (items: NewInvoice['items']): InvoiceLineItem[] => items.map((x) => ({ productId: x.productId ?? '', name: x.name, qty: x.qty ?? 1, unitPrice: cents(x.unitPrice), ...(x.about?.trim() ? { about: x.about.trim() } : {}), ...(x.photos?.length ? { photos: x.photos } : {}), ...(x.noTax ? { noTax: true } : {}), ...(x.sizeId ? { sizeId: x.sizeId } : {}) }));
 export const total = (l: InvoiceLineItem[]) => cents(l.reduce((t, x) => t + x.qty * x.unitPrice, 0));
 const sums = (l: InvoiceLineItem[], tax = 0) => ({ lineItems: l, subtotal: total(l), tax, total: cents(total(l) + tax) });
 export const taxOf = (sum: number, t?: Invoice['taxed'] | null) => (t ? Math.max(0, cents((sum * t.rate) / 100)) : 0);
-const taxed = (l: InvoiceLineItem[], t?: Invoice['taxed'] | null) => ({ ...sums(l, taxOf(total(l), t)), taxed: t ?? undefined });
+const taxed = (l: InvoiceLineItem[], t?: Invoice['taxed'] | null) => ({ ...sums(l, taxOf(taxBase(l), t)), taxed: t ?? undefined });
 /** A bill or an estimate with other items or another tax. One whose tax was written in by hand keeps it. */
 const again = (v: { lineItems: InvoiceLineItem[]; tax: number; taxed?: Invoice['taxed'] }, items?: NewInvoice['items'], tax?: Invoice['taxed'] | null) => { const l = items ? lines(items) : v.lineItems; return tax !== undefined || v.taxed ? taxed(l, tax === undefined ? v.taxed : tax) : sums(l, v.tax); };
 
@@ -85,23 +90,24 @@ export const plainName = (v: Pick<Invoice, 'name' | 'lineItems'>) => (v.name ?? 
 /** The newest bill of everything that repeats, one line for each customer and thing. */
 export function repeating(l: Invoice[]): Invoice[] {
   const newest = new Map<string, Invoice>();
-  for (const v of l) if (v.recurring) { const key = `${v.contactId}|${plainName(v)}`, was = newest.get(key); if (!was || +new Date(v.issuedAt) > +new Date(was.issuedAt)) newest.set(key, v); }
+  for (const v of l) if (v.recurring && !v.voidAt) { const key = `${v.contactId}|${plainName(v)}`, was = newest.get(key); if (!was || +new Date(v.issuedAt) > +new Date(was.issuedAt)) newest.set(key, v); }
   return [...newest.values()];
 }
 /** When the next one goes out: in the morning, never at midnight, never on a Friday afternoon or a Saturday. */
 export function nextBill(v: Invoice): number {
-  const d = new Date(v.issuedAt); if (v.recurring === 'weekly') d.setDate(d.getDate() + 7); else if (v.recurring === 'yearly') d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1);
+  if (v.status === 'draft' && v.repeat?.from) return +new Date(v.repeat.from);
+  const d = new Date(v.issuedAt), n = Math.max(1, v.repeat?.every ?? 1); if (v.recurring === 'weekly') d.setDate(d.getDate() + 7 * n); else if (v.recurring === 'yearly') d.setFullYear(d.getFullYear() + n); else { const day = d.getDate(); d.setMonth(d.getMonth() + n); if (d.getDate() !== day) d.setDate(0); }
   const t = weekday(+d); return minuteOf(t) < 480 ? at(startOfDay(t), 540) : t;
 }
 /** Repeating bills that fall due between two moments, for the clock (automations.ts, `clocked`). */
 export function* repeatsDue(get: Get, from: number, to: number): Generator<{ at: number; run: () => void }> {
-  for (const v of repeating(get().invoices)) { const at = nextBill(v); if (!v.stoppedAt && !(v.fail && !v.fail.over && v.status !== 'paid') && v.status !== 'draft' && at > from && at <= to) yield { at, run: () => { get().billAgain(v.id); } }; }
+  for (const v of repeating(get().invoices)) { const at = nextBill(v); if (at > from && at <= to && !(v.fail && !v.fail.over && v.status !== 'paid')) { const how = repeatState(v); if (how === 'on') yield { at, run: () => { get().billAgain(v.id); } }; else if (how === 'scheduled') yield { at, run: () => { get().sendInvoice(v.id); } }; } }
   yield* deepDue(get, from, to);
 }
 
 type Named = { firstName: string } | undefined;
 /** What goes along when nobody writes something else. */
-export const invoiceWords = (c: Named, v: Invoice) => (v.status === 'draft' ? `Hi ${c?.firstName || 'there'}, here's your invoice for ${low(v.name)}, ${usd(v.total)}. You can pay right from your phone.` : `Hi ${c?.firstName || 'there'}, a reminder about ${usd(dueOf(v))} for ${low(v.name)}. You can pay right from your phone.`);
+export const invoiceWords = (c: Named, v: Invoice) => (v.status === 'draft' ? `Hi ${c?.firstName || 'there'}, here's your invoice for ${low(v.name)}, ${usd(v.total)}${v.plan ? ` in ${v.plan.parts.length} payments, ${usd(nowDue(v))} of it now` : ''}. You can pay right from your phone.` : `Hi ${c?.firstName || 'there'}, a reminder about ${usd(nowDue(v))} for ${low(v.name)}. You can pay right from your phone.`);
 export const estimateWords = (c: Named, e: Estimate) => `Hi ${c?.firstName || 'there'}, here's the price for ${low(e.name)}: ${usd(e.total)}. Look it over and say yes right on your phone.`;
 export const paperWords = (c: Named, d: Paper) => `Hi ${c?.firstName || 'there'}, here's the paper: ${d.title}. You can read and sign it right on your phone.`;
 
@@ -117,8 +123,10 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
   const subject = (o: { channel?: SendBy } | undefined, words: string, v?: Invoice | Estimate) => (o?.channel === 'email' ? (v && get().commerce.bills.subject.trim() ? fillIn(get().commerce.bills.subject, billVars(person(v.contactId), v, get().account), get()) : `${words}, ${get().account.name}`) : undefined);
   /** By email it says who it's from, when he put that in. */
   const signed = (words: string, o?: { channel?: SendBy }) => { const b = get().commerce.bills; return o?.channel === 'email' && (b.fromName || b.fromEmail) ? `${words}\n\n${[b.fromName || get().account.name, b.fromEmail || get().account.email].join('\n')}` : words; };
+  /** What has no tax in the price list has none on a bill. */
+  const untaxed = (items: NewInvoice['items']) => { const l = get().products.filter((p) => p.noTax); return l.length ? items.map((q) => (q.noTax === undefined && l.some((p) => (q.productId ? p.id === q.productId : p.name === q.name)) ? { ...q, noTax: true } : q)) : items; };
   /** What stands about a product, and its number, come along on the line. A new thing comes into the price list. */
-  const dressed = (x: NewInvoice): NewInvoice['items'] => { const b = get().commerce.bills, bought = x.link || x.order; if (bought || x.part || !(b.about || b.sku || b.keep)) return x.items; const l = get().products; return x.items.map((q) => { const p = l.find((y) => y.id === q.productId) ?? l.find((y) => y.name.toLowerCase() === q.name.toLowerCase()); if (!p) return b.keep && q.unitPrice > 0 ? { ...q, productId: get().addProduct({ name: q.name, price: q.unitPrice }).id } : q; const w = [b.about && p.about, b.sku && p.sku && `No. ${p.sku}`].filter(Boolean).join('\n'); return w && !q.about ? { ...q, about: w } : q; }); };
+  const dressed = (x0: NewInvoice): NewInvoice['items'] => { const x = { ...x0, items: untaxed(x0.items) }, b = get().commerce.bills, bought = x.link || x.order; if (bought || x.part || !(b.about || b.sku || b.keep)) return x.items; const l = get().products; return x.items.map((q) => { const p = l.find((y) => y.id === q.productId) ?? l.find((y) => y.name.toLowerCase() === q.name.toLowerCase()); if (!p) return b.keep && q.unitPrice > 0 ? { ...q, productId: get().addProduct({ name: q.name, price: q.unitPrice }).id } : q; const w = [b.about && p.about, b.sku && p.sku && `No. ${p.sku}`].filter(Boolean).join('\n'); return w && !q.about ? { ...q, about: w } : q; }); };
   const person = (id: ID) => get().contacts.find((x) => x.id === id);
   /** Signed, and it says what happens with the money: the bill is made and goes out by itself. */
   const billOf = (id: ID) => {
@@ -137,30 +145,36 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
   return {
     ...commerceSlice(set, get),
     addInvoice: (x) => {
-      const now = Date.now(), v: Invoice = { id: newId('inv'), number: nextInvoice(get().invoices), name: x.name ?? x.items[0]?.name ?? 'Invoice', contactId: x.contactId, status: x.status ?? 'draft', issuedAt: nowIso(), dueAt: new Date(weekday(now + (x.dueInDays ?? get().account.billing?.dueDays ?? 14) * DAY)).toISOString(), ...taxed(lines(dressed(x)), x.tax === undefined ? taxNow(get().commerce, stateIn(get().contacts.find((c) => c.id === x.contactId)?.town)) : x.tax), jobId: x.jobId, recurring: x.recurring, part: x.part, note: x.note, link: x.link, order: x.order, ...(x.link || x.order ? {} : { late: get().account.billing?.late, tips: get().account.billing?.tips }) };
-      if (v.status === 'sent' && v.total <= 0 && !x.order) Object.assign(v, { status: 'paid', paidAt: nowIso() });      // nothing to pay is never open, and never late
+      const now = Date.now(), v: Invoice = { id: newId('inv'), number: nextInvoice(get().invoices), name: x.name ?? x.items[0]?.name ?? 'Invoice', contactId: x.contactId, status: x.status ?? 'draft', issuedAt: nowIso(), dueAt: new Date(weekday(now + (x.dueInDays ?? get().account.billing?.dueDays ?? 14) * DAY)).toISOString(), ...taxed(lines(dressed(x)), x.tax === undefined ? taxNow(get().commerce, stateIn(get().contacts.find((c) => c.id === x.contactId)?.town)) : x.tax), jobId: x.jobId, recurring: x.recurring, repeat: x.recurring ? { ...(x.link || x.order ? { card: true } : {}), ...x.repeat, no: x.repeat?.no ?? 1 } : undefined, plan: x.plan, part: x.part, note: x.note, link: x.link, order: x.order, ...(x.link || x.order ? {} : { late: get().account.billing?.late, tips: get().account.billing?.tips }) };
+      if (v.status === 'sent' && v.total <= 0 && !x.order) Object.assign(v, { status: 'paid', paidAt: nowIso() }); Object.assign(v, planDay(v));      // nothing to pay is never open, and never late
       set((s) => ({ invoices: [v, ...s.invoices], ...(orderFrom(v) && v.order?.from !== 'gift' && x.status !== 'paid' ? ((products) => (products === s.products ? {} : { products }))(takenOff(s.products, v.lineItems)) : {}), jobs: x.jobId ? s.jobs.map((j) => (j.id === x.jobId ? { ...j, invoiceIds: [...j.invoiceIds, v.id] } : j)) : s.jobs })); return v;
     },
-    updateInvoice: (id, { items, tax, ...patch }) => set((s) => ({ invoices: s.invoices.map((v) => (v.id === id ? { ...v, ...(items && v.coupon && !items.some((l) => COUPON.test(l.name)) ? { coupon: undefined } : {}), ...patch, ...(items || tax !== undefined ? ((n) => ({ ...n, total: cents(n.total + onTop({ ...v, ...patch })) }))(again(v, items, tax)) : {}), id: v.id } : v)).map((v) => (v.id === id && (v.status === 'sent' || v.status === 'overdue') && v.total <= 0 ? { ...v, status: 'paid' as const, paidAt: nowIso() } : v)) })),
+    updateInvoice: (id, { items, tax, ...patch }) => set((s) => ({ invoices: s.invoices.map((v) => (v.id === id ? { ...v, ...(items && v.coupon && !items.some((l) => COUPON.test(l.name)) ? { coupon: undefined } : {}), ...patch, ...(items || tax !== undefined ? ((n) => ({ ...n, total: cents(n.total + onTop({ ...v, ...patch })) }))(again(v, items, tax)) : {}), id: v.id } : v)).map((v) => (v.id === id && (v.status === 'sent' || v.status === 'overdue') && v.total <= 0 ? { ...v, status: 'paid' as const, paidAt: nowIso() } : v)).map((v) => (v.id === id && v.plan ? { ...v, ...planDay(v) } : v)) })),
     splitInvoice: ({ contactId, name, total: all, parts, jobId }) => {
       const part = cut(all, parts.map((p) => p.share)), of = newId('split');
       const made = part.map((c, i) => get().addInvoice({ contactId, name: `${name}, ${parts[i].label ?? `part ${i + 1} of ${part.length}`}`, items: [{ name: `${name}, ${parts[i].label ?? `part ${i + 1} of ${part.length}`}`, unitPrice: c }], dueInDays: parts[i].inDays ?? (i + 1) * 14, jobId, part: { of, no: i + 1, all: part.length, label: parts[i].label } }));
       set((s) => ({ invoices: [...made, ...s.invoices.filter((v) => !made.some((m) => m.id === v.id))] })); return made;
     },
     sendInvoice: (id, o) => {
-      const v = get().invoices.find((x) => x.id === id); if (!v) return; const first = v.status === 'draft', own = get().commerce.bills.invoice, words = signed(o?.words ?? (first && own.trim() ? fillIn(own, billVars(person(v.contactId), v, get().account), get()) : invoiceWords(person(v.contactId), v)), o);
-      set((s) => ({ invoices: replace(s.invoices, id, first ? (v.total > 0 ? { status: 'sent', sentAt: nowIso() } : { status: 'paid', sentAt: nowIso(), paidAt: nowIso() }) : { reminders: [...(v.reminders ?? []), nowIso()] }) }));
+      const v = get().invoices.find((x) => x.id === id); if (!v || v.voidAt) return; const first = v.status === 'draft', own = get().commerce.bills.invoice, words = signed(o?.words ?? (first && own.trim() ? fillIn(own, billVars(person(v.contactId), v, get().account), get()) : invoiceWords(person(v.contactId), v)), o);
+      set((s) => ({ invoices: replace(s.invoices, id, first ? (v.total > 0 ? { status: 'sent', sentAt: nowIso(), ...(v.repeat?.from ? { issuedAt: nowIso(), repeat: { ...v.repeat, from: undefined, set: undefined } } : {}) } : { status: 'paid', sentAt: nowIso(), paidAt: nowIso() }) : { reminders: [...(v.reminders ?? []), nowIso()] }) }));
       get().write(v.contactId, words, { channel: o?.channel, auto: o?.auto, subject: subject(o, `Invoice ${v.number}`, v), ref: { kind: 'invoice', id } });
       if (first) get().emit('invoice.sent', { contactId: v.contactId, ref: { kind: 'invoice', id }, vars: { amount: usd(v.total) } });
+      if (first && v.recurring && v.repeat?.card && v.total > 0 && cardOnFile(get().invoices, v.contactId)) get().payInvoice(id, 'card', undefined, undefined, { onFile: true });
     },
     chargeLate: (id) => {
       const v = get().invoices.find((x) => x.id === id); if (!v?.late || v.lateFee || v.status === 'paid' || v.status === 'draft') return; const fee = lateFeeOf(v.subtotal, v.late); if (fee <= 0) return;
       set((s) => ({ invoices: replace(s.invoices, id, { lateFee: fee, total: cents(v.total + fee), status: 'overdue' }) })); get().happened(v.contactId, 'invoice', `Late fee of ${usd(fee)} added to ${v.number}`, { kind: 'invoice', id });
     },
-    payInvoice: (id, how = 'card', amount, tip) => {
-      const was = get().invoices.find((x) => x.id === id); if (!was || was.status === 'paid') return; const v = tip && tip > 0 ? { ...was, tip: cents((was.tip ?? 0) + tip), total: cents(was.total + tip) } : was; if (v !== was) set((s) => ({ invoices: replace(s.invoices, id, { tip: v.tip, total: v.total }) })); const open = dueOf(v), got = Math.min(open, amount === undefined ? open : cents(amount)); if (got <= 0 && open > 0) return;
-      const all = got >= open, note = get().commerce.notify, receipt = got > 0 ? receiptNo() : undefined, payments = [...paymentsOf(v), ...(got > 0 || !open ? [{ id: newId('pay'), amount: got, how, at: nowIso(), ...(receipt ? { receipt } : {}) }] : [])], ref = { kind: 'invoice' as const, id };
-      set((s) => ({ invoices: replace(s.invoices, id, { payments, ...(all ? { status: 'paid', paidAt: nowIso(), paidBy: how, ...(v.fail && !v.fail.over ? { fail: { ...v.fail, over: 'paid' as const } } : {}) } : v.status === 'draft' ? { status: 'sent' } : {}) }) }));
+    voidInvoice: (id) => {
+      const v = get().invoices.find((x) => x.id === id); if (!v || v.voidAt) return undefined; if (cents(cameIn(v) - wentBack(v)) > 0) return `${usd(cents(cameIn(v) - wentBack(v)))} came in on it. Give that back first.`;
+      set((s) => ({ invoices: replace(s.invoices, id, { status: 'draft', voidAt: nowIso() }) })); get().happened(v.contactId, 'invoice', `Invoice ${v.number} was voided`, { kind: 'invoice', id }); return undefined;
+    },
+    pauseRepeat: (id, on) => { const v = get().invoices.find((x) => x.id === id); if (!v?.recurring) return; set((s) => ({ invoices: replace(s.invoices, id, { repeat: { ...v.repeat, pausedAt: on ? nowIso() : undefined }, ...(on || nextBill({ ...v, repeat: { ...v.repeat, pausedAt: undefined } }) > Date.now() ? {} : { issuedAt: nowIso() }) }) })); get().happened(v.contactId, 'invoice', `${plainName(v)} ${on ? 'is on hold' : 'goes on'}`, { kind: 'invoice', id }); },
+    payInvoice: (id, how = 'card', amount, tip, o) => {
+      const was = get().invoices.find((x) => x.id === id); if (!was || was.status === 'paid' || was.voidAt) return; const v = tip && tip > 0 ? { ...was, tip: cents((was.tip ?? 0) + tip), total: cents(was.total + tip) } : was; if (v !== was) set((s) => ({ invoices: replace(s.invoices, id, { tip: v.tip, total: v.total }) })); const open = dueOf(v), got = Math.min(open, amount === undefined ? open : cents(amount)); if (got <= 0 && open > 0) return;
+      const all = got >= open, note = get().commerce.notify, receipt = got > 0 ? receiptNo() : undefined, payments = [...paymentsOf(v), ...(got > 0 || !open ? [{ id: newId('pay'), amount: got, how, at: o?.at ?? nowIso(), ...(receipt ? { receipt } : {}), ...(o?.note?.trim() ? { note: o.note.trim() } : {}), ...(o?.onFile ? { onFile: true } : {}) }] : [])], ref = { kind: 'invoice' as const, id };
+      set((s) => ({ invoices: replace(s.invoices, id, { payments, ...(all ? { status: 'paid', paidAt: nowIso(), paidBy: how, ...(v.fail && !v.fail.over ? { fail: { ...v.fail, over: 'paid' as const } } : {}) } : v.status === 'draft' ? { status: 'sent' } : {}) }) })); if (!all && v.plan) { const n = get().invoices.find((x) => x.id === id)!, day = planDay(n); if (day) set((s) => ({ invoices: replace(s.invoices, id, { ...day, status: +new Date(day.dueAt) > Date.now() ? 'sent' : n.status }) })); }
       get().happened(v.contactId, 'invoice', `Paid ${usd(got)}${all ? '' : ` of ${usd(v.total)}`}, ${v.number}`, ref); 
       if (all && note.order && orderFrom(v)) get().tell({ type: 'payment', title: 'New order', body: `${who(v.contactId)}, ${v.name}, ${usd(v.total)}. Paid.`, link: '/payments?tab=orders' });
       else if (note.payment) get().tell({ type: 'payment', title: 'Payment came in', body: `${who(v.contactId)} paid ${usd(got)}${all ? '' : ` of ${usd(v.total)}`}.`, link: '/payments' });
@@ -170,8 +184,8 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       const from = all ? get().partners.find((p) => !p.off && p.brought.some((b) => b.contactId === v.contactId)) : undefined; if (from) get().emit('partner.sale', { contactId: from.contactId ?? v.contactId, ref, vars: { amount: usd(got), partner: from.name } }); if (from?.contactId && get().prefs.find((p) => p.id === 'partner.tell')?.value === true) get().write(from.contactId, `Good news, ${from.name.split(' ')[0]}: ${who(v.contactId)}, who you sent us, just paid. Your part is on its way.`, { auto: 'Affiliate Manager' });
     },
     refundInvoice: (id, o) => {
-      const v = get().invoices.find((x) => x.id === id); if (!v) return 0; const l = paymentsOf(v).map((p) => ({ ...p })), can = cents(l.reduce((t, p) => t + p.amount - (p.back?.amount ?? 0), 0)); let left = Math.min(can, o?.amount ?? can); const all = left; if (all <= 0) return 0;
-      for (const p of [...l].reverse()) { const n = Math.min(left, cents(p.amount - (p.back?.amount ?? 0))); if (n <= 0) continue; p.back = { amount: cents((p.back?.amount ?? 0) + n), at: nowIso(), why: o?.why }; left = cents(left - n); if (left <= 0) break; }
+      const v = get().invoices.find((x) => x.id === id); if (!v) return 0; const l = paymentsOf(v).map((p) => ({ ...p })), mine = l.filter((p) => !o?.payment || p.id === o.payment), can = cents(mine.reduce((t, p) => t + p.amount - (p.back?.amount ?? 0), 0)); let left = Math.min(can, o?.amount ?? can); const all = left; if (all <= 0) return 0;
+      for (const p of [...mine].reverse()) { const n = Math.min(left, cents(p.amount - (p.back?.amount ?? 0))); if (n <= 0) continue; p.back = { amount: cents((p.back?.amount ?? 0) + n), at: nowIso(), why: o?.why }; left = cents(left - n); if (left <= 0) break; }
       set((s) => ({ invoices: replace(s.invoices, id, { payments: l }) })); get().happened(v.contactId, 'invoice', `${usd(all)} went back, ${v.number}`, { kind: 'invoice', id });
       if (o?.tell !== false && !person(v.contactId)?.dnd) get().write(v.contactId, `Hi ${person(v.contactId)?.firstName || 'there'}, we sent ${usd(all)} back to you for ${low(v.name)}. It's there in a few days.`, { ref: { kind: 'invoice', id } });
       get().emit('refund', { contactId: v.contactId, ref: { kind: 'invoice', id }, vars: { amount: usd(all) } }); return all;
@@ -179,16 +193,18 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
     billAgain: (id) => {
       const v = get().invoices.find((x) => x.id === id); if (!v?.recurring) return undefined; const name = plainName(v), month = new Date().toLocaleDateString('en-US', { month: 'long' });
       const how = get().commerce.repeats;
-      const next = get().addInvoice({ contactId: v.contactId, name: name === v.name ? name : `${name}, ${month}`, items: withoutCoupon(v), recurring: v.recurring, note: v.note, dueInDays: how.dueDays, tax: v.taxed }); if (v.late || v.tips || v.files || v.fields || v.quiet) get().updateInvoice(next.id, { late: v.late, tips: v.tips, files: v.files, fields: v.fields, quiet: v.quiet }); get().sendInvoice(next.id, { channel: how.by === 'chat' ? undefined : how.by }); return next;
+      const next = get().addInvoice({ contactId: v.contactId, name: name === v.name ? name : `${name}, ${month}`, items: withoutCoupon(v), recurring: v.recurring, repeat: { ...v.repeat, no: (v.repeat?.no ?? 1) + 1, from: undefined, set: undefined, pausedAt: undefined, over: undefined }, note: v.note, dueInDays: v.repeat?.ahead ?? how.dueDays, tax: v.taxed }); if (v.late || v.tips || v.files || v.fields || v.quiet) get().updateInvoice(next.id, { late: v.late, tips: v.tips, files: v.files, fields: v.fields, quiet: v.quiet }); get().sendInvoice(next.id, { channel: how.by === 'chat' ? undefined : how.by });
+      const last = get().invoices.find((x) => x.id === next.id); if (last && isLast(last, nextBill(last))) set((s) => ({ invoices: replace(s.invoices, next.id, { stoppedAt: nowIso(), repeat: { ...last.repeat, over: true } }) })); return next;
     },
     payByLink: (productId, contactId, qty = 1, o) => {
       const p = get().products.find((x) => x.id === productId); if (!p) return undefined;
-      return get().placeOrder({ contactId, from: 'link', name: p.name, items: [{ productId, name: p.name, qty, unitPrice: p.price }], link: productId, recurring: p.type === 'recurring' ? 'monthly' : undefined, ...o });
+      const { size, ...rest } = o ?? {}, z = p.sizes?.find((x) => x.id === size) ?? p.sizes?.[0], name = z ? `${p.name}, ${z.name}` : p.name;
+      return get().placeOrder({ contactId, from: 'link', name, items: [{ productId, name, qty, unitPrice: z?.price ?? p.price, sizeId: z?.id }], link: productId, recurring: p.type === 'recurring' ? p.every ?? 'monthly' : undefined, ...rest });
     },
     removeInvoice: (id) => set((s) => ({ invoices: s.invoices.filter((v) => v.id !== id), estimates: s.estimates.map((e) => (e.invoiceId === id ? { ...e, status: 'accepted' as const, invoiceId: undefined } : e)), jobs: s.jobs.map((j) => (j.invoiceIds.includes(id) ? { ...j, invoiceIds: j.invoiceIds.filter((x) => x !== id) } : j)) })),
 
     addEstimate: (x) => {
-      const e: Estimate = { id: newId('est'), number: nextEstimate(get().estimates), name: x.name ?? x.items[0]?.name ?? 'Estimate', contactId: x.contactId, status: 'draft', issuedAt: nowIso(), validUntil: new Date(overRest(Date.now() + 30 * DAY)).toISOString(), ...taxed(lines(x.items), x.tax === undefined ? taxNow(get().commerce, stateIn(get().contacts.find((c) => c.id === x.contactId)?.town)) : x.tax), requestId: x.requestId, jobId: x.jobId, note: x.note, by: get().users.find((u) => u.isCurrentUser)?.id };
+      const e: Estimate = { id: newId('est'), number: nextEstimate(get().estimates), name: x.name ?? x.items[0]?.name ?? 'Estimate', contactId: x.contactId, status: 'draft', issuedAt: nowIso(), validUntil: new Date(overRest(Date.now() + 30 * DAY)).toISOString(), ...taxed(lines(untaxed(x.items)), x.tax === undefined ? taxNow(get().commerce, stateIn(get().contacts.find((c) => c.id === x.contactId)?.town)) : x.tax), requestId: x.requestId, jobId: x.jobId, note: x.note, plan: x.plan, by: get().users.find((u) => u.isCurrentUser)?.id };
       set((s) => ({ estimates: [e, ...s.estimates], requests: x.requestId ? replace(s.requests, x.requestId, { estimateId: e.id, status: 'converted' }) : s.requests })); return e;
     },
     updateEstimate: (id, { items, tax, ...patch }) => set((s) => ({ estimates: s.estimates.map((v) => (v.id === id ? { ...v, ...patch, ...(items || tax !== undefined ? again(v, items, tax) : {}), id: v.id } : v)) })),
@@ -198,9 +214,9 @@ export const moneySlice = (set: Set, get: Get): MoneySlice => {
       const bell = get().commerce.notify.estimate;
       if (yes) { if (bell) get().tell({ type: 'payment', title: 'Estimate accepted', body: `${who(e.contactId)} said yes to ${usd(e.total)}.`, link: '/payments' }); get().emit('estimate.accepted', { contactId: e.contactId, ref: { kind: 'estimate', id }, vars: { amount: usd(e.total) } }); } else if (bell) get().tell({ type: 'payment', title: 'Estimate declined', body: `${who(e.contactId)} said no to ${usd(e.total)}.`, link: '/payments' });
       // the invoice goes out by itself, unless an automation has made it already
-      if (yes && e.thenBill && !get().estimates.find((x) => x.id === id)?.invoiceId) { const v = get().invoiceFromEstimate(id); if (v) get().sendInvoice(v.id); }
+      if (yes && (e.thenBill || e.plan) && !get().estimates.find((x) => x.id === id)?.invoiceId) { const v = get().invoiceFromEstimate(id); if (v) get().sendInvoice(v.id); }
     },
-    invoiceFromEstimate: (id) => { const e = get().estimates.find((x) => x.id === id); if (!e) return undefined; const v = get().addInvoice({ contactId: e.contactId, name: e.name, items: e.lineItems, jobId: e.jobId, note: e.note, tax: e.taxed ?? (e.tax ? undefined : null) }); if (e.files?.length || e.fields) get().updateInvoice(v.id, { files: e.files, fields: e.fields }); set((s) => ({ estimates: replace(s.estimates, id, { status: 'invoiced', invoiceId: v.id }) })); return v; },
+    invoiceFromEstimate: (id) => { const e = get().estimates.find((x) => x.id === id); if (!e) return undefined; const v = get().addInvoice({ contactId: e.contactId, name: e.name, items: e.lineItems, jobId: e.jobId, note: e.note, plan: planAgain(e.plan), tax: e.taxed ?? (e.tax ? undefined : null) }); if (e.files?.length || e.fields) get().updateInvoice(v.id, { files: e.files, fields: e.fields }); set((s) => ({ estimates: replace(s.estimates, id, { status: 'invoiced', invoiceId: v.id }) })); return v; },
     removeEstimate: (id) => set((s) => ({ estimates: s.estimates.filter((e) => e.id !== id) })),
 
     addPaper: (x) => { const d: Paper = { ...x, id: newId('doc'), status: 'draft', createdAt: nowIso(), updatedAt: nowIso() }; set((s) => ({ papers: [d, ...s.papers] })); return d; },
