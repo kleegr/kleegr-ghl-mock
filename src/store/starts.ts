@@ -30,6 +30,8 @@ export function watchStarts(s: StoreState, was: StoreState): void {
   const say = (kind: TriggerKind, contactId: ID | undefined, o: Omit<Happening, 'contactId'> & { of?: [FocusKind, ID] } = {}) => { const { of, ...rest } = o; if (contactId && wants.has(kind) && isMore(kind)) s.emit(kind, { contactId, ...rest, ...(of ? { ref: { kind: of[0], id: of[1] } } : {}) }); };
 
   for (const { x, old } of moved(s.contacts, was.contacts)) {
+    // "Number validation": looked at when it comes in or changes
+    if (x.phone && x.phone !== old?.phone && !/^1?\d{10}$/.test(x.phone.replace(/\D/g, ''))) say('number.bad', x.id);
     if (!old) continue; const own = (c: Contact) => Object.entries(c.customFields).filter(([k]) => !QUIET.has(k)).map(([k, v]) => `${k}=${v}`).join('|');
     if (CARD.some((k) => x[k] !== old[k]) || own(x) !== own(old)) say('contact.changed', x.id);
     if (x.dnd !== old.dnd) say('contact.dnd', x.id, { only: x.dnd ? 'on' : 'off' });
@@ -69,5 +71,6 @@ export function watchStarts(s: StoreState, was: StoreState): void {
   for (const { x, old } of moved(s.events, was.events)) if (old && x.guests.length > old.guests.length) x.guests.forEach((y) => { if (!old.guests.some((z) => z.contactId === y.contactId)) say('event.joined', y.contactId, { only: x.name }); });
   for (const { x, old } of moved(s.certificates, was.certificates)) if (old && x.given.length > old.given.length) x.given.forEach((y) => { if (!old.given.some((z) => z.contactId === y.contactId && z.at === y.at)) say('certificate', y.contactId, { only: x.name }); });
   for (const { x, old } of moved(s.portal, was.portal)) if (x.lastAt && x.lastAt !== old?.lastAt) say(old?.lastAt ? 'portal.login' : 'portal.signup', x.contactId);
+  for (const { x, old } of moved(s.rowTies, was.rowTies)) if (!old) for (const id of [x.a, x.b]) if (s.contacts.some((c) => c.id === id)) say('link.made', id);
   for (const { x, old } of moved(s.files, was.files)) if (!old && x.contactId) say('portal.file', x.contactId, { only: x.name });
 }

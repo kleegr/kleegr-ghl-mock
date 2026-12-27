@@ -168,6 +168,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
     }
     // what this step sets off (a deal that moves, a new order) is part of the same answer and goes out with it
     made = undefined; const before = within; within = w.hours && !r.vars?.with ? '' : w.id; const did = act(step, r, w, c); within = before; patchRun(id, { left: r.left.slice(1), log: log(did, STEP_LABEL[step.kind], made) });
+    // it couldn't get out: the workflow wants to be looked at, and the admins hear about it
+    if (/so nothing went out$/.test(did) && !r.rush && w.status === 'published') { const first = !w.needsReview, why = `${`${c.firstName} ${c.lastName}`.trim()}: ${did[0].toLowerCase()}${did.slice(1)}`; set((x) => ({ workflows: replace(x.workflows, w.id, { needsReview: true, lastError: why }) })); if (first && get().prefs.find((p) => p.id === 'automation.tell')?.value !== false) get().tell({ type: 'task', title: `"${w.name}" needs a look`, body: why, link: `/automations/workflow/${w.id}` }); }
     if (paced(r) && !byHand) { later(id, get().pace.ms); return false; } return true;
   }
   /** "Only go on inside these hours": the next moment that lies in them. */
@@ -261,8 +263,8 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
         }
         if (!person) return `Nobody called ${text}`; { const g = givenTo(s, c.id), u = g !== person.id && Date.now() - +new Date(c.createdAt) < 36e5 ? s.users.find((x) => x.id === g) : undefined; if (u) return `Stays with ${u.name}, who got it by the rule for new ones`; }
         s.updateContact(c.id, { ownerId: person.id }); set((x) => ({ conversations: x.conversations.map((v) => (v.contactId === c.id ? { ...v, assignedTo: person.id } : v)) })); on('contact', c); return `Goes to ${person.name}`;
-      case 'tag': s.addTagToContacts([c.id], text); on('contact', c); return `Tag "${text}"`;
-      case 'untag': s.removeTagFromContacts([c.id], text); on('contact', c); return `Took off "${text}"`;
+      case 'tag': { const l = text.split(/\s*,\s*/).filter(Boolean); if (!l.length) return 'No tag is chosen yet'; l.forEach((x) => get().addTagToContacts([c.id], x)); on('contact', c); return `Tag "${l.join('", "')}"`; }
+      case 'untag': { const l = text.split(/\s*,\s*/).filter(Boolean), has = l.filter((x) => c.tags.some((y) => same(x, y))); has.forEach((x) => get().removeTagFromContacts([c.id], x)); on('contact', c); return has.length ? `Took off "${has.join('", "')}"` : `Nothing to take off, "${l.join('", "')}" isn't on the card`; }
       case 'note': s.addContactNote(c.id, text); on('contact', c); return text;
       case 'deal.add': { const p = s.pipelines.find((x) => same(x.name, step.what)) ?? s.pipelines[0], o = s.addOpportunity({ name: `${`${c.firstName} ${c.lastName}`.trim()}${text ? `, ${text}` : ''}`, contactId: c.id, pipelineId: p.id, stageId: (p.stages.find((x) => same(x.name, step.set?.Stage)) ?? p.stages[0]).id, source: c.source, ownerId: givenTo(s, c.id), monetaryValue: num(step.set?.Value) || Number(r.vars?.worth) || s.products.find((x) => text && x.price && !/\bper (hour|day|month)\b|\ba (day|month)\b/i.test(x.about ?? '') && text.toLowerCase().includes(x.name.toLowerCase()))?.price }); on('opportunity', o); if (step.set?.Status && step.set.Status !== 'open') s.updateOpportunity(o.id, { status: step.set.Status as Opportunity['status'] }); return `${o.name}${step.set?.Stage ? `, in ${step.set.Stage}` : ''}${step.set?.Value ? `, ${usd(o.monetaryValue)}` : ''}`; }
       case 'deal.move': {
@@ -302,7 +304,7 @@ export const automationSlice = (set: Set, get: Get): AutomationSlice => {
         const crowd = { id: newId('crowd'), runId: r.id, by: w.name, stepId: step.id, contactId: c.id, text: fill((step.text || ASK).replace(/\{first\}/g, '\u0001'), r, c).replace(/\u0001/g, '{first}') /* the name is another one for each of them */, at: nowIso(), asked: to.map((x) => x.id), then: step.then, others: step.others, ...(l && row ? { rowRef: { listId: l.id, rowId: row.id } } : {}) }; set((x) => ({ crowds: [crowd, ...x.crowds] }));
         to.forEach((x) => s.write(x.id, fill(step.text || ASK, r, x), { channel: 'sms', auto, ref: { kind: 'crowd', id: crowd.id } })); on('crowd', crowd); return `${to.length} asked: ${to.map((x) => x.firstName || x.lastName).join(', ')}`;
       }
-      default: { const f = ACTS[step.kind as keyof typeof ACTS]; return f ? f({ s, set, get, step, text, what: fill(step.what ?? '', r, c), run: r, w, c, person: step.userId ? person : undefined, on }) : ''; }
+      default: { const f = ACTS[step.kind as keyof typeof ACTS]; return f ? f({ s, set, get, step, text, what: fill(step.what ?? '', r, c), run: r, w, c, person: step.userId ? person : undefined, on, give: (v) => { if (r.id) patchRun(r.id, { vars: { ...get().runs.find((x) => x.id === r.id)?.vars, result: v } }); } }) : ''; }
     }
   }
   /** Not new: he wrote before, or we wrote to him first. */

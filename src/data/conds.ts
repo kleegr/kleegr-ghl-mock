@@ -21,7 +21,7 @@ export function condWords(t: Cond): string | undefined {
   switch (t.of) {
     case 'field': { const f = fieldName(t.field) || 'A field', op = t.op ?? 'is', says = op === 'empty' ? 'is empty' : op === 'filled' ? 'is not empty' : `${OPS.find(([x]) => x === op)![1].toLowerCase()} ${q}`; return n ? `Not: ${f} ${says}` : `${f} ${says}`; }
     case 'stage': return `The opportunity ${n ? "isn't" : 'is'} in ${v || '...'}`; case 'deal': return `The opportunity ${n ? "isn't" : 'is'} ${(DEAL.find(([x]) => x === v)?.[1] ?? '...').toLowerCase()}`; case 'owner': return `${n ? 'Not assigned' : 'Assigned'} to ${v || '...'}`;
-    case 'appointment': return `The appointment ${n ? "isn't" : 'is'} ${(COMES.find(([x]) => x === v)?.[1] ?? '...').toLowerCase()}`; case 'day': return `${n ? "Isn't" : "It's"} ${v || '...'}`; case 'link': return `${n ? "Didn't click" : 'Clicked'} ${v ? q : 'a link'}`; case 'opened': return n ? "Didn't open the email" : 'Opened the email'; case 'start': return `${n ? "Didn't start" : 'Started'} with ${q}`;
+    case 'appointment': return `The appointment ${n ? "isn't" : 'is'} ${(COMES.find(([x]) => x === v)?.[1] ?? '...').toLowerCase()}`; case 'calendar': return `${n ? 'Not on' : 'On'} the calendar ${q}`; case 'day': return `${n ? "Isn't" : "It's"} ${v || '...'}`; case 'link': return `${n ? "Didn't click" : 'Clicked'} ${v ? q : 'a link'}`; case 'opened': return n ? "Didn't open the email" : 'Opened the email'; case 'start': return `${n ? "Didn't start" : 'Started'} with ${q}`;
     case 'tag': return `${n ? "Isn't" : 'Is'} tagged ${q}`; default: return undefined;
   }
 }

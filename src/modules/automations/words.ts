@@ -9,7 +9,7 @@ import { TALKS } from './kinds';
 
 /** What can be put into a message, and what it's called on the screen. */
 export const PILLS: [key: string, label: string][] = [
-  ['first', 'First name'], ['name', 'Full name'], ['when', 'Date and time'], ['service', 'What it\'s about'], ['amount', 'Amount'], ['pay', 'Link to pay'], ['worker', 'Who comes'], ['business', 'Your business'], ['owner', 'Your name'], ['address', 'Your address'], ['hours', 'When you\'re open'], ['phone', 'Your number'],
+  ['first', 'First name'], ['name', 'Full name'], ['when', 'Date and time'], ['service', 'What it\'s about'], ['amount', 'Amount'], ['pay', 'Link to pay'], ['worker', 'Who comes'], ['business', 'Your business'], ['owner', 'Your name'], ['address', 'Your address'], ['hours', 'When you\'re open'], ['phone', 'Your number'], ['result', 'What a step before gave'],
 ];
 
 /** What only the run itself puts in. */

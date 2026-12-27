@@ -8,7 +8,7 @@ import { allSteps, mapSteps, STEP_LABEL, triggerFromWords } from '@/data/rules';
 import type { Where } from '@/store/automations';
 import { moreStep, realName } from '@/data/moreSteps';
 import { useStore } from '@/store/useStore';
-import type { ID, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
+import type { ID, Run, Step, StepKind, Trigger, TriggerKind, Workflow } from '@/types';
 import { cx, initials } from '@/utils';
 import { again, backOf as talesBack, takeBack, useTale } from '../history';
 import { endTrial, lookAt, usePlay } from '../play';
@@ -33,6 +33,7 @@ type Tab = 'builder' | 'settings' | 'history' | 'logs';
 type Side = { kind: 'step' | 'trigger'; id: ID } | { kind: 'add'; where: Where } | { kind: 'add-trigger'; instead?: ID } | { kind: 'test' } | { kind: 'versions' } | null;
 const TABS: [Tab, string][] = [['builder', 'Builder'], ['settings', 'Settings'], ['history', 'Enrollment history'], ['logs', 'Execution logs']];
 let made = 0;
+const NONE: Run[] = [];
 
 /** The row a box stands in. */
 const rowOf = (l: Step[], id: ID): Step[] => { if (l.some((x) => x.id === id)) return l; for (const x of l) for (const b of [x.yes, x.no]) { const r = b && rowOf(b, id); if (r?.length) return r; } return []; };
@@ -72,6 +73,9 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
   }), [w.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const putHeld = (where: Where) => { const l = w.steps ?? [], n = held && putThere(l, held, where); setHeld(null); if (!n || n === l) return; s.updateWorkflow(w.id, { steps: n }); const old = new Set(allSteps(l).map((x) => x.id)), x = held.what === 'move' ? held.ids[0] : allSteps(n).find((y) => !old.has(y.id))?.id; if (x) lookAt(x); };
   useEffect(() => { if (!held) return; const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setHeld(null); }; document.addEventListener('keydown', key); return () => document.removeEventListener('keydown', key); }, [held]);
+  /** The box right before this one, in its row. */
+  const at1 = (id: ID) => { const row = rowOf(w.steps ?? [], id); return row[row.findIndex((x) => x.id === id) - 1]?.id; }, dropAt = (id: ID, where: Where) => { const l = w.steps ?? [], n = putThere(l, { what: 'move', ids: [id], title: '' }, where); if (n !== l && JSON.stringify(n) !== JSON.stringify(l)) { s.updateWorkflow(w.id, { steps: n }); lookAt(id); } };
+  const [stats, setStats] = useState(false), runs = useStore((x) => (stats ? x.runs : NONE)), numbers = useMemo(() => { if (!stats) return undefined; const m = new Map(allSteps(w.steps).map((x) => [x.id, { all: 0, now: 0 }])); for (const r of runs) if (r.workflowId === w.id) { const seen = new Set(r.log.map((l) => l.id ?? '')); for (const id of seen) { const n = m.get(id); if (n) n.all++; } const wait = r.endedAt ? undefined : r.waitsForReply || r.waitsAt ? r.left[0]?.id : [...r.log].reverse().find((l) => l.id)?.id, n = wait ? m.get(wait) : undefined; if (n) { if (!seen.has(wait!)) n.all++; n.now++; } } return m; }, [stats, runs, w.id, w.steps]);
   const add = (kind: StepKind, where: Where, fill?: Partial<Step>) => { const x = s.addStep(w.id, newStep(kind, fill), where); lookAt(x.id); setSide({ kind: 'step', id: x.id }); };
   const addTrigger = (kind: TriggerKind, instead?: ID, only?: string) => { const t: Trigger = { ...triggerFromWords(''), id: `trg_new_${Math.round(performance.now())}_${++made}`, kind, only }; if (kind === 'clock') t.minutes = 540; if (kind === 'appointment.before') t.minutes = 1440; if (kind === 'deal.still') t.minutes = 10080; if (kind === 'list.date') t.minutes = 43200; t.label = triggerLine(t); s.updateWorkflow(w.id, { triggers: instead ? w.triggers!.map((x) => (x.id === instead ? t : x)) : [...(w.triggers ?? []), t] }); setSide({ kind: 'trigger', id: t.id }); };
   const rename = () => { if (naming?.trim() && naming.trim() !== w.name) s.updateWorkflow(w.id, { name: naming.trim() }); setNaming(null); };
@@ -118,11 +122,11 @@ export function Builder({ workflow: w, first, onBack, onMaps }: { workflow: Work
       </div>
       {tab === 'builder' ? (
         <div className="flex min-h-0 flex-1 gap-2.5 py-2.5 pr-2.5">
-          <Rail workflow={w} open={rail} ai={ai} off={!!week || building || empty} onOpen={(o) => { setAi(false); setRail(o); if (narrow && !trial) setSide(null); }} onAi={() => { setRail(null); setAi(!ai); if (narrow && !trial) setSide(null); }} onNumbers={() => setTab('history')} onWeek={() => { close(); setAi(false); setRail(null); void startWeek(w.id); }} onWatch={() => navigate(`/watch?run=${w.id}`)} />
-          {rail && !ai && <RailPanel workflow={w} open={rail} onClose={() => setRail(null)} onPick={(id) => pick(id, 'step')} />}
-          {ai && <AiPanel workflow={w} onClose={() => { setAi(false); usePlay.setState({ remarks: null }); }} onPick={(id) => pick(id, 'step')} />}
+          <Rail workflow={w} open={rail} ai={ai} off={!!week || building || empty} onOpen={(o) => { setAi(false); setRail(o); if (narrow && !trial) setSide(null); }} onAi={() => { setRail(null); setAi(!ai); if (narrow && !trial) setSide(null); }} stats={stats} onNumbers={() => { setTab('builder'); setStats(!stats); }} onWeek={() => { close(); setAi(false); setRail(null); void startWeek(w.id); }} onWatch={() => navigate(`/watch?run=${w.id}`)} />
+          {rail && !ai && <RailPanel workflow={w} open={rail} onClose={() => setRail(null)} onPick={(id, kind = 'step') => pick(id, kind)} />}
+          {ai && <AiPanel workflow={w} onClose={() => { setAi(false); usePlay.setState({ remarks: null }); }} onPick={(id, kind = 'step') => pick(id, kind)} />}
           <div className="relative min-w-0 flex-1">
-            <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (held) putHeld(where); else if (!trial) setSide({ kind: 'add', where }); }} held={held ? (where) => !nowhere(w.steps ?? [], held, where) : undefined} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setTab('history')} deeds={deeds} />
+            <Ground workflow={w} picked={step?.id ?? trigger?.id ?? null} adding={side?.kind === 'add' ? side.where : side?.kind === 'add-trigger' ? 'trigger' : null} came={came} onPick={pick} onAdd={(where) => { if (held) putHeld(where); else if (!trial) setSide({ kind: 'add', where }); }} held={held ? (where) => !nowhere(w.steps ?? [], held, where) : undefined} onAddTrigger={() => { if (!trial) setSide({ kind: 'add-trigger' }); }} onStats={() => setStats(!stats)} mayDrop={(id, where) => !nowhere(w.steps ?? [], { what: 'move', ids: [id], title: '' }, where) && !(where.after && at1(id) === where.after)} onDrop={dropAt} numbers={numbers} deeds={deeds} />
             {held && <p role="status" className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-lg bg-ink py-1.5 pl-4 pr-1.5 text-sm text-white shadow-pop">{held.title}: press where it goes<button type="button" onClick={() => setHeld(null)} className="h-7 rounded-md px-2.5 font-semibold hover:bg-white/15">Cancel</button></p>}
             {!trial && !week && <Button variant="secondary" size="sm" className="absolute right-3 top-3 !h-10 w-[88px] rounded-lg !px-0" disabled={building} data-tour="automations.add" onClick={() => setSide(w.triggers?.length ? { kind: 'add', where: endOf(w) } : { kind: 'add-trigger' })}><Plus size={16} />Add</Button>}
           </div>

@@ -62,6 +62,8 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
         {kind === 'draft' && <LineField label="Who gets it" value={step.who ?? ''} options={onLists(s.lists)} placeholder="The customer" onChange={(who) => change({ who: who || undefined })} />}
         {more && <MoreFields more={more} step={step} change={change} />}
         {kind === 'goal' && <GoalFields step={step} change={change} />}
+        {(kind === 'format' || kind === 'webhook') && HOW[kind === 'webhook' ? 'webhook' : step.what ?? 'date'] && <div><span className={LABEL}>{kind === 'webhook' ? 'Method' : 'To format'}</span><SelectField label={kind === 'webhook' ? 'Method' : 'To format'} tall value={step.only ?? HOW[kind === 'webhook' ? 'webhook' : step.what ?? 'date'][0][0]} options={HOW[kind === 'webhook' ? 'webhook' : step.what ?? 'date'].map(([value, label]) => ({ value, label }))} onChange={(only) => change({ only })} className="w-full" /></div>}
+        {GIVES.has(kind) && <p className="rounded-lg bg-surface-sunken px-3 py-2 text-13 text-ink-muted">What comes out can stand in the steps after it: press "What a step before gave" under their message.</p>}
         {kind === 'ai' && <p className="text-sm text-ink-muted">The AI reads the last message, looks into what it knows about {s.account.name} and writes an answer. It waits in the chat until one of your people sends it.</p>}
         {kind === 'stop' && <p className="text-sm text-ink-muted">Here it ends for this customer. Nothing more goes out.</p>}
         <LineField label="Notes" value={step.remark ?? ''} placeholder="Only your team sees it" onChange={(v) => change({ remark: v || undefined })} />
@@ -70,6 +72,9 @@ export function StepPanel({ workflow, step, first, last, deeds, onClose }: { wor
   );
 }
 
+const HOW: Record<string, [string, string][]> = { webhook: [['POST', 'POST'], ['GET', 'GET'], ['PUT', 'PUT'], ['DELETE', 'DELETE']], date: [['long', 'Tuesday, January 5, 3:00 PM'], ['short', '1/5/2027'], ['day', 'Tuesday'], ['time', '3:00 PM']], number: [['money', '$1,250'], ['comma', '1,250'], ['round', '1250, without cents']], text: [['title', 'First Letters Big'], ['upper', 'ALL BIG'], ['lower', 'all small'], ['first', 'Only the first word']] };
+/** Steps that hand something on. */
+const GIVES = new Set<Step['kind']>(['ai.write', 'ai.sum', 'ai.wants', 'ai.translate', 'format', 'math', 'code']);
 const STATUS: [string, string][] = [['open', 'Open'], ['won', 'Won'], ['lost', 'Lost'], ['abandoned', 'Abandoned']];
 /** "Create opportunity", "Update opportunity": pipeline, stage, name, value and status. */
 function DealFields({ step, change }: { step: Step; change: (patch: Partial<Step>) => void }) {
