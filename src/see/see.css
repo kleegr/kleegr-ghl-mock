@@ -1,0 +1,33 @@
+/* What the camera shows of itself (See.tsx). Units: 1080 is the whole width of the glass. */
+html.kl-picture .w5-asks{visibility:hidden}
+.se{z-index:6}.se svg{width:1.05em;height:1.05em;flex:none;stroke-width:2.4}
+.se-sign{position:absolute;left:0;right:0;margin:0;display:flex;justify-content:center;align-items:center;gap:.4em;font-size:24px;font-weight:600;letter-spacing:-.01em;color:#62748e}html.kl-phone .se-sign{font-size:38px}
+.se .se-btn{height:88px;padding:0 1em;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:.42em;background:#fff;box-shadow:0 0 0 2.5px #e3d6fa,0 14px 30px -14px rgb(88 48 200/.34);font-weight:700;font-size:36px;letter-spacing:-.022em;white-space:nowrap;color:var(--k-ink)}
+.se .se-btn:active{transform:translateY(4px);background:var(--k-mark)}.se .se-yes{color:#fff;background:linear-gradient(150deg,#9a3bf5,#5d4df6);box-shadow:0 0 0 2.5px #7a3cf0,0 18px 36px -14px rgb(88 48 200/.6)}.se .se-yes:active{background:linear-gradient(150deg,#8a2be6,#4f40e6)}
+html.kl-phone .se .se-btn{height:124px;font-size:48px}
+html.kl-inhand .se-phone:not([data-is=shows]):not([data-is=snap]){display:none}
+/* the question */
+.se-asks{position:absolute;right:44px;top:0;width:470px;display:flex;flex-direction:column;justify-content:center;gap:20px;animation:se-in .35s var(--k-land) both}.se-asks p{margin:0 0 8px;font-weight:750;font-size:56px;line-height:1.04;letter-spacing:-.035em;text-wrap:balance;color:var(--k-ink)}.se-asks small{font-size:25px;font-weight:600;color:#62748e;text-align:center}
+html.kl-phone .se-asks{width:560px}html.kl-phone .se-asks p{font-size:78px}html.kl-phone .se-asks small{font-size:38px}@keyframes se-in{from{opacity:0;transform:translateX(50px)}}
+/* whom it's for. The two lines stand high: the keys come up under them */
+.se .se-drop{height:64px;padding:0 .6em;background:none;font:inherit;font-size:28px;font-weight:650;color:#4b5a72;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px}html.kl-phone .se .se-drop{height:100px;font-size:42px}
+.se-who{position:absolute;right:44px;top:0;box-sizing:border-box;padding-top:30px;width:560px;display:flex;flex-direction:column;gap:14px;animation:se-in .35s var(--k-land) both}.se-who header{display:flex;align-items:center;gap:22px;min-height:120px}.se-who header img{height:112px;width:84px;object-fit:cover;border-radius:8px;background:#fff;box-shadow:0 0 0 6px #fff,0 0 0 7px #e8e3f3,0 14px 26px -10px rgb(30 20 80/.5);transform:rotate(-3deg)}.se-who header img[data-wide]{width:140px;height:105px}
+.se-who header p{flex:1;margin:0;font-weight:750;font-size:42px;line-height:1.05;letter-spacing:-.03em;text-wrap:balance;color:var(--k-ink)}
+.se-who input{box-sizing:border-box;width:100%;height:84px;padding:0 24px;border:0;border-radius:20px;background:#fff;box-shadow:0 0 0 2.5px #d9cdf3;font:inherit;font-size:32px;font-weight:600;color:var(--k-ink);outline:none}.se-who input::placeholder{color:#7a86a0;font-weight:500}.se-who input:focus{box-shadow:0 0 0 4px #7a3cf0}
+.se-who b{font-size:26px;font-weight:700;color:#b42318}.se-who h3{margin:10px 0 0;font-size:32px;font-weight:750;letter-spacing:-.02em;color:var(--k-ink)}.se .se-who .se-btn{height:84px;font-size:33px}
+html.kl-phone .se-who{width:720px;gap:20px}html.kl-phone .se-who header p{font-size:62px}html.kl-phone .se-who input{height:128px;font-size:48px}html.kl-phone .se-who h3{font-size:50px}html.kl-phone .se-who b{font-size:40px}html.kl-phone .se .se-who .se-btn{height:124px;font-size:44px}
+.se-kept{align-items:flex-start}.se-kept>i{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:#079455;color:#fff;font-size:60px}
+/* his phone */
+.se-phone{position:absolute;box-sizing:border-box;padding:26px;border-radius:54px;background:#12131a;box-shadow:inset 0 0 0 3px #3b3d4a,0 50px 90px -34px rgb(30 20 80/.6);transform-origin:20% 100%;animation:se-out .7s var(--k-land) both;transition:left .4s var(--k-land),top .4s var(--k-land),width .4s var(--k-land),height .4s var(--k-land)}@keyframes se-out{from{opacity:0;transform:translate(-160px,420px) rotate(-38deg) scale(.35)}}
+.se-phone>img,.se-mirror canvas{position:absolute;left:26px;top:26px;width:calc(100% - 52px);height:calc(100% - 122px);border-radius:30px;object-fit:cover;background:#2a2c38}.se-phone>img{animation:se-shot .5s var(--k-land) both}@keyframes se-shot{from{filter:brightness(2.4);transform:scale(.97)}}
+.se-foot{position:absolute;left:0;right:0;bottom:0;height:96px;display:grid;place-items:center}.se-foot>i{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px #12131a,0 0 0 10px #fff}.se-foot img{height:50px;width:auto}
+/* taken: a print with a white edge, a little crooked, the way one holds it up */
+.se-phone[data-is=shows]{background:#fff;border-radius:16px;transform:rotate(-1.6deg);box-shadow:0 0 0 1px #e8e3f3,0 50px 90px -30px rgb(30 20 80/.55);animation:none}.se-phone[data-is=shows]>img{border-radius:6px}
+.se-n{position:absolute;inset:0 0 96px;display:grid;place-items:center;font-weight:800;letter-spacing:-.05em;color:#fff;text-shadow:0 8px 50px rgb(0 0 0/.55);animation:se-n .9s var(--k-land) both;z-index:1}@keyframes se-n{from{opacity:0;transform:scale(1.7)}25%{opacity:1}to{transform:scale(.9)}}
+.se-row{position:absolute;display:flex;justify-content:flex-end;gap:16px}.se-under{margin:0}
+/* where the camera is: they look there and not at the glass. The whole glass lights up for the picture */
+.se-up{position:fixed;inset:0;z-index:2147483000;pointer-events:none}.se-up i{position:absolute;left:50%;top:-30px;width:60px;height:60px;margin-left:-30px;border-radius:50%;background:#fff;box-shadow:0 0 0 10px rgb(154 59 245/.9),0 0 90px 60px rgb(154 59 245/.55);animation:se-up .8s ease-in-out infinite alternate}@keyframes se-up{to{box-shadow:0 0 0 18px rgb(154 59 245/.9),0 0 130px 90px rgb(154 59 245/.6)}}
+.se-up span{position:absolute;left:0;right:0;top:calc(58px*var(--fr-k,1));text-align:center;font:750 calc(44px*var(--fr-k,1))/1 var(--k-big);letter-spacing:-.03em;color:#6d28d9;text-shadow:0 0 18px #fff,0 0 18px #fff}
+.se-up[data-flash]{background:#fff}.se-up[data-flash]>*{display:none}
+html.up-fr-keys .se-who>:is(h3,.se-btn,.se-drop),html.up-fr-keys .se-sign{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.se *{animation:none!important;transition:none!important}}
