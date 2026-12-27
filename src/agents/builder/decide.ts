@@ -12,11 +12,13 @@ import { useStore } from '@/store/useStore';
 import type { ID, OwnList } from '@/types';
 import type { Notes } from '../index';
 import { lessOf, menuOf } from './less';
+import { runsOut } from './make';
 import { and, called, doesOf, end, ideaOf, low, RULES, sentence, spell, up } from './words';
 
 export type Kind = Usual | 'inbox';
+/** An order of the assistant's that makes something, and how one sees that it's there. */ export interface Make { run: string; args: Record<string, unknown>; kind: 'object' | 'automation' | 'pipeline'; name: string; /** For a board: "what | how much", one for each card. */ cards?: string[] }
 /** One piece as it was decided. `from`: which board, list, rule or form of his Kleegr it is. */
-export interface Choice { id: string; kind: Kind; name: string; /** What it's worth to him, one or two short sentences. */ say: string; /** His own words it answers. */ because?: string; page: string; /** The addresses it puts into his menu. */ menu: string[]; from?: ID; words: string[]; /** As a line of "We can also do this". */ idea: { name: string; why: string }; hears?: RegExp }
+export interface Choice { id: string; kind: Kind; name: string; /** What it's worth to him, one or two short sentences. */ say: string; /** His own words it answers. */ because?: string; page: string; /** The addresses it puts into his menu. */ menu: string[]; from?: ID; words: string[]; /** Nobody has it ready: this makes it, one order after the other (make.ts). */ make?: Make[]; /** Said word for word, out of the deep model. */ whole?: boolean; /** As a line of "We can also do this". */ idea: { name: string; why: string }; hears?: RegExp }
 export interface Decision { less: { out: string[]; names: string[]; say: string }; in: Choice[]; ideas: Choice[]; /** One sentence: how he was understood. */ why: string }
 
 const S = () => useStore.getState(), his = (n: Notes) => n.said.filter((x) => x.who === 'he').map((x) => x.text);
@@ -36,7 +38,7 @@ const kindOf = (p: SizedPart): Kind => (p.kind === 'people' ? 'sees' : p.kind ==
 function big(n: Notes): Choice[] { return partsNow().map((p) => choice({ kind: kindOf(p), name: p.name, words: p.words, page: p.page, from: p.from, say: p.say, hears: p.hears })); }
 function small(n: Notes): Choice[] {
   const x = nowIndustry(), p = n.size.people, f: Facts = { ...facts([], n.name), trade: x?.key ?? '', label: x?.label ?? '', name: n.name, team: p ? (p < 2 ? 'just me' : String(p)) : '', reach: [], hurts: [], asked: [], size: undefined }, kinds: Usual[] = ['pipeline', 'object', 'automation', 'agent', 'bill', 'calendar', 'form'], had = new Map<Usual, Part>(); for (const place of ['', 'night', 'owe', 'day', 'paper']) for (const q of plan({ ...f, hurts: place ? [{ place, words: 'x' }] : [] })) if (!had.has(q.kind)) had.set(q.kind, q);
-  const with_ = (c: Choice, say: string): Choice => ({ ...c, say, idea: ideaOf({ ...c, say }) }); return kinds.flatMap((k) => { const q = had.get(k); if (!q) return []; const c = choice(q); return [k === 'object' ? with_(c, fieldsOf(S().lists.find((l) => l.id === q.from))) : k === 'pipeline' ? with_(c, 'Every one is a card. One look, and you know where each one stands.') : k === 'automation' && q.from ? ruleOf({ id: q.from, name: q.name }) : c]; });
+  const with_ = (c: Choice, say: string): Choice => ({ ...c, say, idea: ideaOf({ ...c, say }) }); return kinds.flatMap((k) => { const q = had.get(k); if (!q) return []; const c = choice(q); return [k === 'object' ? { ...with_(c, fieldsOf(S().lists.find((l) => l.id === q.from))), idea: { name: c.name, why: 'All of them on one page, and nobody has to look.' } } : k === 'pipeline' ? with_(c, 'Every one is a card. One look, and you know where each one stands.') : k === 'automation' && q.from ? ruleOf({ id: q.from, name: q.name }) : c]; });
 }
 
 // ── which piece answers what he said ──
@@ -68,11 +70,24 @@ export function answers(hurt: string, c: Choice): number { const w = stems(hurt)
 const WORDS: Partial<Record<Kind, RegExp>> = { calendar: /calendar|appointment|schedul|booking/i, bill: /\bbills?\b|invoic|payments?\b/i, agent: /phone|robot|answer(?:s|ing)? (?:the )?calls/i, form: /\bforms?\b/i, sees: /who sees|permission|rights/i, report: /report|numbers|dashboard/i, inbox: /inbox|messages/i };
 export const meant = (c: Choice, w: string): boolean => w === c.id || (WORDS[c.kind]?.test(w) ?? false) || (w.length > 3 && (w.toLowerCase().includes(c.name.toLowerCase()) || c.name.toLowerCase().includes(w.toLowerCase()) || c.idea.name.toLowerCase() === w.toLowerCase()));
 
+/** Everything he could get: the inbox, what a business like his has, whoever answers the phone, the bills, all his rules. */
+export function everyOf(n: Notes): Choice[] {
+  const deep = !!nowIndustry()?.deep, usual = small(n), seen = new Set<string>();
+  return [inbox(n), ...ownOf(n, usual), ...(deep ? usual.filter((c) => /^(?:agent|bill|calendar|form)$/.test(c.kind)) : []), ...S().workflows.map(ruleOf)].filter((c) => !seen.has(c.id) && !!seen.add(c.id) && may(c.name, n));
+}
+/** What only a business like his has. */
+function ownOf(n: Notes, usual = small(n)): Choice[] {
+  const x = nowIndustry(), deep = !!x?.deep, wide = deep && x!.deep!.parts.some((p) => p.id === 'units' || p.id === 'runs') /* a big one nobody made a Kleegr of its own for: his trade's own board and list come first */, its = big(n);
+  return deep ? [...(wide ? usual.filter((c) => (c.kind === 'pipeline' || c.kind === 'object') && !its.some((y) => y.id === c.id)) : []), ...its] : usual.filter((c) => c.kind !== 'object' || !usual.some((y) => y.kind === 'pipeline' && y.name === c.name));
+}
+
 export function decide(n: Notes): Decision {
-  const x = nowIndustry(), deep = !!x?.deep, s = S(), alone = n.size.people === 1, usual = small(n), wide = deep && x!.deep!.parts.some((p) => p.id === 'units' || p.id === 'runs') /* a big one nobody made a Kleegr of its own for: his trade's own board and list come first */, its = big(n), own = deep ? [...(wide ? usual.filter((c) => (c.kind === 'pipeline' || c.kind === 'object') && !its.some((y) => y.id === c.id)) : []), ...its] : usual.filter((c) => c.kind !== 'object' || !usual.some((y) => y.kind === 'pipeline' && y.name === c.name)), seen = new Set<string>();
-  const every = [inbox(n), ...own, ...(deep ? usual.filter((c) => /^(?:agent|bill|calendar|form)$/.test(c.kind)) : []), ...s.workflows.map(ruleOf)].filter((c) => !seen.has(c.id) && !!seen.add(c.id) && may(c.name, n)), has = every.filter((c) => !n.no.some((w) => meant(c, w)));
+  const deep = !!nowIndustry()?.deep, alone = n.size.people === 1, ids_ = new Set(ownOf(n).map((c) => c.id));
+  const has = everyOf(n).filter((c) => !n.no.some((w) => meant(c, w))), own = has.filter((c) => ids_.has(c.id));
   // his own sentences first: each one gets the piece that answers it best, and each piece answers only one of them
   const taken = new Map<Choice, string>(); for (const h of n.hurts) { const best = has.filter((c) => !taken.has(c)).map((c) => ({ c, p: answers(h, c) })).sort((a, b) => b.p - a.p)[0]; if (best && best.p >= 3) taken.set(best.c, h); }
+  // something runs out and nobody hears it, and his Kleegr has no place for that: it gets one
+  const due = n.hurts.find((h) => ![...taken.values()].includes(h)), fresh = due ? runsOut(due) : undefined; if (fresh && !n.no.some((w) => meant(fresh, w))) { has.push(fresh); taken.set(fresh, due!); }
   const back = has.find((c) => own.includes(c) && (c.kind === 'object' || c.kind === 'pipeline')), room = alone ? 3 : deep ? 6 : (n.size.people ?? 9) < 4 ? 4 : 5, first = has.filter((c) => c.kind === 'inbox'), last = deep ? has.filter((c) => c.kind === 'report') : [], wants = has.filter((c) => n.yes.some((w) => meant(c, w)));
   const middle = [...new Set([...(back ? [back] : []), ...[...taken.keys()].filter((c) => !first.includes(c) && !last.includes(c)).slice(0, 3), ...own.filter((c) => has.includes(c) && c.kind !== 'sees' && c.kind !== 'report').map((c, i) => ({ c, i, p: Math.max(0, ...n.hurts.map((h) => answers(h, c))) })).sort((a, b) => Number(b.p > 3) * b.p - Number(a.p > 3) * a.p || a.i - b.i).map((y) => y.c)])], cap = Math.max(1, room - first.length - last.length), pick = middle.slice(0, cap), rule = own.find((c) => c.kind === 'automation' && has.includes(c));
   if (rule && !pick.some((c) => c.kind === 'automation') && pick.length > 1) { const i = [...pick].reverse().findIndex((c) => !taken.has(c) && c !== back); if (i >= 0) pick[pick.length - 1 - i] = rule; else pick.push(rule); }
@@ -83,7 +98,7 @@ export function decide(n: Notes): Decision {
 /** Not four of one kind. */
 function mix(l: Choice[]): Choice[] { const out: Choice[] = [], n: Partial<Record<Kind, number>> = {}; for (const most of [1, 2, 9]) for (const c of l) { if (out.length > 5 || out.includes(c) || (n[c.kind] ?? 0) >= most) continue; n[c.kind] = (n[c.kind] ?? 0) + 1; out.push(c); } return out; }
 /** All the sentences of the pieces, in their order. */
-export const saysOf = (l: Choice[], n: Notes): string[] => { let q = 0; return l.map((c, i) => sentence(c, i, c.because ? q++ : 0, n)); };
+export const saysOf = (l: Choice[], n: Notes): string[] => { let q = 0; return l.map((c, i) => (c.whole ? c.say : sentence(c, i, c.because ? q++ : 0, n))); };
 
 /** One sentence that shows he was understood. Nothing he didn't say. */
 export function whyOf(n: Notes): string {

@@ -18,14 +18,14 @@ const real = (): Piece[] => visitor.get().pieces.filter((p) => p.state === 'stan
 
 /** What he said no to, and it stands there already: that one goes out again. */
 const goesOut = (n: Notes): Omit<Piece, 'state' | 'did'>[] => { const here = real(), stay = here.filter((p) => p.way === 'in' && !n.no.some((w) => { const c = known.get(p.id); return c && meant(c, w); })).flatMap((p) => known.get(p.id)?.menu ?? []); return here.flatMap((p) => { const c = known.get(p.id); return c && p.way === 'in' && n.no.some((w) => meant(c, w)) && !here.some((x) => x.id === `out:${c.id}`) ? [outPiece(c, stay, n)] : []; }); };
-/** Writes it down: what stands already stays, and what he asked for comes next. */
+/** Writes it down: what stands already stays, and what he asked for comes next. Once all of it stands only what he says yes to is built; anything else is one more idea. */
 function writes(d: Decision, n: Notes): void {
-  keeps(d); const here = real().map((p) => p.id), wants = d.in.filter((c) => n.yes.some((w) => meant(c, w)) && !here.includes(c.id)), more = here.length > 1 && wants.length ? wants.map((c) => pieceOf(c, `${c.idea.name}: here it comes. ${c.say}`)) : [], ids = new Set(more.map((p) => p.id));
-  visitor.pieces([...goesOut(n), ...more, ...piecesOf(d, n).filter((p) => !ids.has(p.id))]); visitor.ideas(d.ideas.filter((c) => !here.includes(c.id)).map((c) => ({ id: c.id, ...c.idea })));
+  keeps(d); const here = real().map((p) => p.id), done = /^(?:his|demo)$/.test(visitor.get().step), wants = d.in.filter((c) => n.yes.some((w) => meant(c, w)) && !here.includes(c.id)), more = here.length > 1 && wants.length ? wants.map((c) => pieceOf(c, `${c.idea.name}: here it comes. ${c.whole ? '' : c.say}`.trim())) : [], ids = new Set(more.map((p) => p.id));
+  visitor.pieces([...goesOut(n), ...more, ...(done ? [] : piecesOf(d, n).filter((p) => !ids.has(p.id)))]); visitor.ideas([...(done ? d.in.filter((c) => !ids.has(c.id)) : []), ...d.ideas].filter((c) => !here.includes(c.id)).map((c) => ({ id: c.id, ...c.idea })));
 }
 async function builds(n: Notes, signal: AbortSignal): Promise<void> {
   if (opens(n)) { known.clear(); if (visitor.get().pieces.length) useVisitor.setState({ pieces: [], ideas: [] }); } if (!useStore.getState().lists.length && !useStore.getState().pipelines.length) return;
-  const d = decide(n); writes(d, n); const better = await deeper(n, d, signal); if (better && !signal.aborted) writes(better, n);
+  const d = decide(n); writes(d, n); const better = await deeper(n, d, real(), signal); if (better && !signal.aborted) writes(better, n);
 }
 /** Runs as long as the page is there. */
 export function start(): () => void { const off = agent(builds, 350), gone = useVisitor.subscribe((s, was) => { if (!s.rev && was.rev) { shuts(); last = undefined; known.clear(); } }); return () => { off(); gone(); }; }
