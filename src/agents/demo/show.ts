@@ -60,4 +60,5 @@ export const play = {
   },
 };
 /** The form the three agents share: people and scenes, the presses inside. */
-export const demoOf = (c: Case): Demo & { its: Case } => ({ title: c.title, people: c.people.map(({ id: i, name, role, screen }) => ({ id: i, name, role, screen })), scenes: c.acts.map((a) => ({ id: a.id, who: a.who, sees: a.sees, say: a.say, do: (h: Hands) => { play.begin(c); return play.go(a.id, h); } })), its: c });
+export const demoOf = (c: Case): Demo & { its: Case } => ({ title: c.title, people: c.people.map(({ id: i, name, role, screen }) => ({ id: i, name, role, screen })), scenes: [...c.acts.map((a) => ({ id: a.id, who: a.who, sees: a.sees, say: a.say, do: (h: Hands) => { play.begin(c); return play.go(a.id, h); } })),
+  /* then it's his to play with: it stays open. A press of his holds it for as long as he likes, and "Go on" brings him to his Kleegr */ { id: 'yours', who: 'boss', sees: [], say: 'Now you. Press on anybody up there, and try it yourself.', do: async (h: Hands) => { if (!h.again) await h.wait(22000); return 'He tried it himself.'; } }], its: c });
