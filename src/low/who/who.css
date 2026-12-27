@@ -23,3 +23,5 @@
 .w5-in[data-wide] .w5-sign{transform:none}.w5-in[data-wide] .w5-talk:active{transform:translateY(4px)}.w5-in[data-wide] .w5-write{width:420px}.w5-in[data-wide] .w5-row{left:300px;right:600px;flex-wrap:nowrap;justify-content:flex-start}.w5-in[data-wide]:has(.w5-write) .w5-row{left:464px}.w5-in[data-wide] .w5-ask{white-space:nowrap}
 .w5-in[data-wide] .w5-note{left:auto;right:560px;max-width:760px;transform:none;bottom:calc(100% + 60px);font-size:27px;text-align:left}
 @media (prefers-reduced-motion:reduce){.w5 *{animation:none!important}}
+
+/* he's close: the sign goes down to the edge, so his hands stay free */.w5-in[data-near]:not([data-wide]) .w5-talk{top:auto;bottom:26px;height:calc(var(--w5-sign)*.82);font-size:calc(var(--w5-sign-font)*.86)}

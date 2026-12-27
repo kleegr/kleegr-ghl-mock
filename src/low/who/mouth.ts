@@ -12,8 +12,8 @@ export class Mouth {
   constructor(private p: Face, private i: CanvasImageSource) {}
   draw(g: CanvasRenderingContext2D, t: number, v: Says, dt = 1 / 30, k = 1): boolean {
     const p = this.p, n = p.pts.length, x = n < 2 ? 0 : clamp(t * p.fps, 0, n - 1.001), i = Math.floor(x), f = x - i, A = p.pts[i], B = p.pts[Math.min(n - 1, i + 1)], q = A.map((a, j) => (a + (B[j] - a) * f) * k);
-    this.hold = v.on ? 0 : this.hold + dt; const want = this.hold < 0.7 && p.ok[i] ? 1 : 0; this.a += Math.max(-dt / 0.22, Math.min(dt / 0.1, want - this.a)); if (this.a <= 0.004) { this.a = 0; return false; }
-    const c = Math.round(clamp(v.open * 1.55) * (p.cols - 1)), r = Math.round(clamp(((p.rows - 1) / 2) * (1 - Math.max(0, v.wide) * 1.15 + v.round * 1.4), 0, p.rows - 1));
+    this.hold = v.on ? 0 : this.hold + dt; const want = this.hold < 0.7 && p.ok[i] ? 1 : 0; if (!p.ok[i]) this.a = 0; /* a hand or a flash is in front */ this.a += Math.max(-dt / 0.22, Math.min(dt / 0.1, want - this.a)); if (this.a <= 0.004) { this.a = 0; return false; }
+    const c = Math.round(clamp(v.open * 1.85) * (p.cols - 1)), r = Math.round(clamp(((p.rows - 1) / 2) * (1 - Math.max(0, v.wide) * 0.8 + v.round * 1.4), 0, p.rows - 1));
     g.save(); g.globalAlpha = this.a; const cx = Math.round(p.top[0]);
     for (const [s, d, x0, x1] of [[p.left, 4, 0, cx], [p.right, 6, cx, p.w]] as [number[], number, number, number][]) { // two halves that meet under his nose
       const [ax, ay] = p.top, [bx, by] = p.bottom, [sx, sy] = s, ux = bx - ax, uy = by - ay, wx = sx - ax, wy = sy - ay, D = ux * wy - uy * wx, U = [q[2] - q[0], q[3] - q[1]], W = [q[d] - q[0], q[d + 1] - q[1]];
