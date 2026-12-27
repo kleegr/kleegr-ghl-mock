@@ -1,0 +1,7 @@
+// one talk for all four ideas, by the stand-in voice, at his phone's size. Called with S (look commit). After it: window.R has the lines
+const raw = (x) => fetch(`https://raw.githubusercontent.com/kleegr/kleegr-ghl-mock/${S}/built/${x}`).then((r) => r.text()), F = Object.getPrototypeOf(async function () {}).constructor;
+window.nap = (ms) => new Promise((r) => setTimeout(r, ms)); await new F('SHA', (await raw('go.js')).replace('1080, 1920', SIZE))(S); await nap(1500); setInterval(() => window.kleegrAlone?.here?.(), 4000);
+window.R = []; const head = () => (document.querySelector('[data-idea]')?.innerText || '').replace(/\s+/g, ' ').slice(0, 110);
+window.says = async (words, ms = 6000) => { const n = klLog.length; for (const x of words.split(/(?<= )/)) { P.ev.heard(x); await nap(45); } await nap(300); P.ev.done?.(); await nap(ms); const l = klLog.slice(n).filter((x) => /^(tell|do|brain failed)$/.test(x[0])).map((x) => (x[0] === 'do' ? `DOES ${x[1].name} ${x[1].ok ? 'ok' : 'NO ' + (x[1].why || '')}` : String(typeof x[1] === 'string' ? x[1] : JSON.stringify(x[1])).slice(0, 150))); R.push(`HE: ${words}`, ...l.map((x) => '   ' + x), `   above ${klTalk.host.path()} (${window.kleegrStore.getState().plan?.kit}) | below: ${head()}`); };
+window.show = () => (R.join('\n') + '\nerrors ' + errs.join()).replace(/[=&?;]/g, ' ').slice(0, 6000);
+klTalk.start(); await nap(2500); R.push(`START ${klTalk.get().state} | ${klLog.filter((x) => x[0] === 'tell').map((x) => String(x[1]).slice(0, 160)).join(' / ')} | below: ${head()}`); return 'ready';
