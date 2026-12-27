@@ -67,12 +67,19 @@ export function mine(n: Notes): string {
   let w = n.does.replace(/\u2019/g, "'").replace(/\s+/g, ' ').trim().replace(/^(?:(?:hi|hello|hey|yes|yeah|so|well|ok(?:ay)?|um+|uh+)\b[\s,.!]*)+/i, ''); if (w.length > 78) w = w.slice(0, 78).replace(/[,.;]?\s+\S*$/, '').replace(/[,.;]?\s+(?:and|or|with|but|so|we|i|the|a|in|of|for|to)$/i, '');
   w = w.replace(/^(?:i|we)(?:'m| am| are|'re)?(?: (?:have|own|run|got|do|sell|make|work|work in|in|a part of))+(?= )\s*/i, '').replace(/^(?:i|we)(?:'m| am| are|'re)\s+/i, '').replace(/^(?:i|we)\b/i, 'You').replace(/^it's\s+/i, '').replace(/\b(?:my|our)\b/gi, 'your').replace(/\b(?:we|I)\b/g, 'you').replace(/[\s.!,;]+$/, ''); return w ? `${w[0].toUpperCase()}${w.slice(1)}.` : '';
 }
+/** His point 2 of Dec 27, 9:02 AM ("He should explain everything, how Kleegr works"): one plain sentence, before anything gets built, and one of his customers opens with all of it on one page. */
+const WORKS = 'This is how Kleegr works: everything about a customer is in one place, and it does the rest by itself.';
+async function shows(h: Hands): Promise<string> {
+  const s = useStore.getState(), n = (id: string) => Math.min(3, s.conversations.find((c) => c.contactId === id)?.messageIds.length ?? 0) + (s.opportunities.some((o) => o.contactId === id) ? 2 : 0) + (s.appointments.some((a) => a.contactId === id) ? 2 : 0) + (s.invoices.some((v) => v.contactId === id) ? 1 : 0), c = [...s.contacts].map((x) => ({ x, n: n(x.id) })).sort((a, b) => b.n - a.n)[0]?.x;
+  if (c) await h.run('contact.open', { who: `${c.firstName} ${c.lastName}`.trim() }); return 'told';
+}
 /** Runs right now, by this file. */ let on = false;
 /** When it began or went on. His "Yes, build it" and his "go on" are what started it: they don't stop it again. */ let began = -9999; const GRACE = 1200;
 export const visit = {
   /** Step 3, and step 4 behind it. */
   async builds(): Promise<void> {
     if (on) { visit.goes(); return; } on = true; began = performance.now(); const my = ++turn, more = visitor.get().step === 'his'; visitor.step('builds');
+    if (!more && (await through(my, 'How Kleegr works', WORKS, shows, true)) === null) return;
     for (;;) {
       const p = visitor.get().pieces.find((x) => x.state === 'waits'); if (!p) break; visitor.state(p.id, 'builds'); if (p.way === 'in') (p.menu ?? [p.page]).forEach(small.add); const did = await through(my, p.name, p.say, (h) => p.do(h)); if (did === null) return; if (p.way === 'out') (p.menu ?? [p.page]).forEach(small.out); visitor.state(p.id, did ? 'stands' : 'failed', did);
     }
