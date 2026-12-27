@@ -1,2 +1,4 @@
 /** Without a voice two of its sentences can come together ("Hi! Hello! What do you do? Hi! What do you do?"): each one once, and one greeting. */
 export const once = (t: string): string => { const l = t.match(/\S.*?(?:[.!?\u2026]+["\u201d]?(?=\s|$)|$)/g) ?? [t], hi = /^(?:hi|hello|hey)[!.,]*$/i; const last = l.filter((x, i) => l.lastIndexOf(x) === i), greets = last.filter((x) => hi.test(x)).length; let n = 0; return last.filter((x) => !hi.test(x) || ++n === greets).join(' '); };
+/** As big as it may be, and all of it in its place: a long answer gets smaller letters, never a cut line and never one that grows over the page. In the units of the page. */
+export const fits = (t: string, font: number, high: number, wide = 960): number => { let f = font; while (high && f > 24 && Math.ceil((t.length * f * 0.5) / wide + 0.25) * f * 1.18 > high) f -= 1; return f; };

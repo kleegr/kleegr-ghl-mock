@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { ears } from '@/director/ears';
 import { byPress, page } from '@/low/shared';
 import { useStore } from '@/store/useStore';
-import { once } from '../once';
+import { fits, once } from '../once';
 import { useTurns, type Page as P } from '../page';
 import { Stage } from '../Stage';
 import type { Desk, Glass } from '@/frame/parts';
@@ -25,8 +25,6 @@ import './three.css';
 export const desk = (g: Glass): Desk => { const x = g.phone ? 14 : 28, y = g.top + 4; return { x, y, w: 1080 - 2 * x, h: g.H - y - (g.phone ? 776 : 664), W: g.phone ? 1120 : 1160 }; };
 
 interface Where { /** The ring's middle where it's alone, and how big. */ ring: { x: number; y: number; r: number }; /** The ground it stands on. */ ground: number; /** The one sentence. */ words: { y: number; font: number; h: number }; bar: { y: number; h: number; font: number }; sign: { y: number; font: number }; from: number; step: number; most: number; label: number; font: number }
-/** As big as it may be, and all of it on the glass: a long answer gets smaller letters, never a cut line. */
-export const fits = (t: string, font: number, high: number): number => { let f = font; while (high && f > 24 && Math.ceil((t.length * f * 0.5) / 960 + 0.25) * f * 1.18 > high) f -= 1; return f; };
 /** Where everything is, in units, from the top of the glass. */
 export function whereOf(p: Pick<P, 'room' | 'view' | 'nobody'>): Where {
   const { H, last, phone, wide, kleegr, k } = p.room, foot = kleegr.y + kleegr.h, full = innerWidth / k; if (wide) { const r = Math.min(52, (H - foot) * 0.3), g = foot + (H - foot) / 2 + r; return p.view === 'light' ? { ring: { x: 540, y: H * 0.36, r: 190 }, ground: H * 0.36 + 190, words: { y: H * 0.36 + 240, font: 64, h: 160 }, bar: { y: H - 170, h: 96, font: 36 }, sign: { y: H - 62, font: 28 }, from: 120, step: 160, most: 5, label: 0, font: 26 } : { ring: { x: -full / 2 + 540 + 90, y: g - r, r }, ground: g, words: { y: foot - 70, font: 28, h: 60 }, bar: { y: g - 88, h: 80, font: 28 }, sign: { y: H, font: 1 }, from: -full / 2 + 540 + 90, step: 150, most: 0, label: 0, font: 22 }; }
