@@ -7,11 +7,13 @@
  */
 import { load, ok, end } from './lib/load.mjs';
 import { page } from './lib/page.mjs';
+import { seeker } from './lib/parts.mjs';
 
 globalThis.MutationObserver ??= class { observe() {} disconnect() {} takeRecords() { return []; } }; globalThis.Document ??= class {};
 const started = page('/'); // this stand-in for a browser needs a little more: the row of businesses on top is drawn onto <html>, the calendar measures itself
 Object.assign(HTMLElement.prototype, { append(...l) { l.forEach((x) => this.appendChild(x)); } }); Object.defineProperty(HTMLElement.prototype, 'clientHeight', { get: () => 800 }); { const send = globalThis.dispatchEvent; globalThis.dispatchEvent = (e) => (e instanceof Event ? true : send(e)); }
 const p = await started, S = p.useStore.getState, show = !!process.env.SHOW, D = (t) => new Date(t), MIN = 60_000;
+seeker(p);
 const step = async (name, f) => { try { await f(); } catch (e) { ok(name, false, e.message.slice(0, 1500)); } const bad = p.mistakes.splice(0).filter((m) => !/<nav> +html|<DayBoard>/.test(m)); /* the board of the schedule can't be measured here, check-field-press.mjs presses that one */ if (bad.length) ok(`${name}: no complaint from React`, false, bad.join(' | ')); if (show) console.log(`\n— ${name}\n${p.words().slice(0, 2500)}`); };
 const has = (what, ...w) => w.forEach((x) => ok(`${what}: "${x}" stands there`, p.has(x), p.words().slice(-1600)));
 /** Tuesday, 10:40 in the morning: every kind has something open. */
@@ -25,7 +27,7 @@ const rests = (a) => { const s = D(a.startTime), e = D(a.endTime); return s.getD
 const box = (words) => p.all('label').find((l) => p.words(l).startsWith(words) && l.querySelector('input'))?.querySelector('input');
 let Click; document.addEventListener('mousedown', (e) => { Click = e.constructor; }, true); await p.press('Search'); await p.press('Close').catch(() => {});
 /** A box is ticked behind React's back, as a browser does it. */
-const flip = (b) => p.do(async () => { b.on = !b.on; b.dispatchEvent(new Click('click', { button: 0 })); }), tick = async (name, want) => { const b = box(name); if (!b) throw new Error(`no box for ${name}`); if (b.checked !== want) await flip(b); };
+const flip = (b) => p.do(async () => { b.on = !b.on; b.dispatchEvent(new Click('click', { button: 0 })); }), tick = async (name, want) => { if (!box(name) && p.find('calendars.form.part.staff')) await p.press('calendars.form.part.staff'); const b = box(name); if (!b) throw new Error(`no box for ${name}`); if (b.checked !== want) await flip(b); };
 
 async function make(kind, name, more) {
   await p.go('/calendars?tab=settings'); await p.press('calendars.newCalendar'); ok(`${kind}: without a name it can't be made`, 'disabled' in p.find('calendars.form.save').attrs); await p.type('calendars.form.name', name); await p.press(`calendars.kind.${kind}`); ok(`${kind}: it's the one chosen`, pressed(p.find(`calendars.kind.${kind}`)));
