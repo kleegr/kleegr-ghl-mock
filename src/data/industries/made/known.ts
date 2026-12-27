@@ -59,6 +59,8 @@ const PLACES: Line[] = [
 export const placeOf = (h: Said): Line | undefined => (/^(?:do|sell|buy|person)$/.test(h.verb) || (h.verb === 'fix' && /^credit$/i.test(h.thing)) || (h.verb === 'put in' && /^elevators?$/i.test(h.thing)) ? PLACES.find(([re]) => { const m = h.thing.match(re); return !!m && m[0].length > h.thing.length * 0.55; }) : undefined);
 
 const SELL: Line[] = [
+  [w('(?:kitchen )?cabinets?|vanit(?:y|ies)'), 'Kitchen, twelve cabinets 7800; Vanity for a bathroom 640; Closet, one wall 2900; 24 kitchens for a builder 142000; Doors and drawers only 2400; Sample door 45'],
+  [w('windows?'), 'Window, made to size 390; Ten windows, one house 4100; Glass door to the yard 1850; Windows for 24 apartments 46000; New glass in the frame 160; Screens, six of them 210'],
   [w('electronics?|computers?|laptops?|cameras?(?= store)'), 'Camera with a lens 1250; Laptop 780; Speaker 180; Headphones 85; Printer 240; Five phones for an office 520'],
   [w('discount|variety|dollar'), 'Pan 16; Everything for a new kitchen 145; School things for one child 38; Prizes, 100 pieces 145; Folding chairs, ten 190; Towels, six 32'],
   [w('pets?|aquariums?'), 'Fish tank with a light 180; Dog food, a big bag 58; Bird with a cage 145; Filter 46; Bed for a dog 48; Food, brought every month 65'],
