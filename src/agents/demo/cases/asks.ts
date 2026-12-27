@@ -53,14 +53,14 @@ retail: shop | pleated dress | Do you have the pleated dress in a 9? In navy, fo
 childrens-clothing: shop | dress for | Hi, do you have the navy dress in a size 7? | stock | Navy dress, size 7
 bikes: shop | kids' bike | Hi, do you have a 20 inch bike for a boy of eight? | bike | Kids' bike, 20 inch
 furniture: shop | dining table | Hi, do you have the dining table with ten chairs? How fast can we have it? | warehouse | Dining table, ten chairs
-grocery: shop | fruit platter | Hi, can I have a large fruit platter for {1}? | pick | Large fruit platter
+grocery: make | fruit platter | Hi, can I have a large fruit platter for {4}? | pick | Large fruit platter
 hardware-store: shop | mixed paint | Hi, I need one more gallon of the gray that I had last time | paint | One gallon of paint
 judaica-books: shop | siddurim for a class | Hi, do you have 25 of the same book for a class? | order | Books for a class
 lighting: shop | three pendants | Hi, do you have three lights that hang over a kitchen island? | stock | Three lights for an island
 pharmacy: shop | first aid | Hi, we're a school and need first aid boxes. Do you have them? | pack | First aid boxes for a school
 sofer: shop | mezuzah, 12 | Hi, do you have a mezuzah, 12 centimeters? | . | Mezuzah, 12 centimeters
 toys: shop | wooden kitchen | Hi, do you have the wooden kitchen with the pots? | wrap
-used-cars: shop | deposit | Hi, is the gray minivan still there? I can come on {2} | ready|lot | Hold the gray minivan
+used-cars: make | family minivan | Hi, I want to take the gray minivan. Can it be ready by {4}? | ready | Gray minivan, washed, with plates
 e-commerce: shop | soap, three | Hi, do you have the three kinds of soap, wrapped as a present? | pack | Three kinds of soap
 
 auto-repair: make | front brakes | I dropped my key in your box. It shakes when I brake | brake | Front brakes
