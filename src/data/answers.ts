@@ -137,7 +137,7 @@ function plainly(words: string, k: Known, before: string[] = []): Reply {
   const needs = /\b(need|want|looking for|would like|'?d like|interested|have to get|schedule|set (it|me) up|put me (in|down)|sign me up|fix|install|replace|broke|leak|clogged|stuck|not working|doesn'?t work|stopped)\b/i.test(w);
   if ((service && (needs || visit)) || visit || (needs && !people && /\b(come|help|today|tomorrow|this week|asap|soon)\b/i.test(w))) return offer ? { text: `Sure. ${k.free[0][0].toUpperCase()}${either(k.free).slice(1)}, which is better?`, offers: true } : { text: visit ? 'Sure. What day is good for you?' : 'Got it, we\'re on it. You hear from us today.' };
   if (/^((ok(ay)?|great|perfect|good|alright|all right|wonderful)[,.! ]*)?(thanks|thank you|bye)|^(no|nope|that'?s (it|all))/i.test(w) && !/\?/.test(w)) return { text: 'Have a good day!' };
-  if (/^(hi|hello|hey|good (morning|afternoon))\b/i.test(w) && w.length < 25) { const own = k.rules.map((r) => r.match(/\bsays? ["“]?(.+?)["”]?,? (?:not|instead of) (?:hello|hi)\b/i)?.[1]).find(Boolean); return { text: own ? `${own}! What can we do for you?` : 'Hi! What can we do for you?' }; }
+  if (/^((hi|hello|hey|good (morning|afternoon|evening))\b[\s!.,]*)+(\w+)?[\s!.,?]*$/i.test(w) && w.length < 25) { const own = k.rules.map((r) => r.match(/\bsays? ["“]?(.+?)["”]?,? (?:not|instead of) (?:hello|hi)\b/i)?.[1]).find(Boolean); return { text: own ? `${own}! What can we do for you?` : 'Hi! What can we do for you?' }; }
   const more = fit.length ? everyday(words, { ...k, noPrice }, before[before.length - 1]) : undefined; if (more) return more;
   return { text: 'Let me ask the office. You hear back from us today.', gap: words.trim() };
 }

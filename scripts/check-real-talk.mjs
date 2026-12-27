@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Whole talks in the test chat of a chat agent, as an owner tries it: he plays a customer of his trade, and it keeps the thread. SHOW=1 prints them. */
 import { load, ok, end } from './lib/load.mjs';
-const m = await load(`export {useStore} from './src/store/useStore.ts'; export {openIndustry} from './src/store/industry.ts'; import './src/modules/ai/more/talk.ts';`);
+const m = await load(`export {useStore} from './src/store/useStore.ts'; export {openIndustry} from './src/store/industry.ts'; export {PhoneTalk} from './src/modules/ai/call.ts'; import './src/modules/ai/more/talk.ts';`);
 const S = () => m.useStore.getState(), GAP = /^Let me ask the office/;
 /** What he says, and what has to stand in the answer. b: it books. */
 const TALKS = [
@@ -29,4 +29,12 @@ for (const trade of ['staffing', 'construction', 'home-services', 'property-mana
 }
 // his own settings lead
 m.openIndustry('home-services'); { const id = S().chatAgents[0].id; S().updateChatAgent(id, { rules: ['Ask for the address first', 'Never say a price'] }); const t = (q, h = []) => S().tryAgent(id, q, h).text; ok('his question first', /What's the address\?$/.test(t('I have no heat')), t('I have no heat')); ok('a plain question is answered and then asked', /open.*What's the address\?$/.test(t('Are you open on Sunday?')), t('Are you open on Sunday?')); ok('an emergency goes on at once', /^I'm passing/.test(t('It\'s an emergency, water is pouring')), t('It\'s an emergency, water is pouring')); S().updateChatAgent(id, { rules: ['Never say a price'] }); ok('no price', !/\$/.test(t('How much is it?') + t('how much is that?', ['I have no heat', 'What street is it?'])), t('How much is it?')); }
+// the same on the phone, where it ends in the calendar and on a list
+const CALLS = [
+  ['home-services', [['Hi, I have no heat since last night', /red switch/], ['yes it is on', /street/], ['12 Maple Lane', /name/], ['Shimon Katz', /or.*better/], ['the second one', /You're in for/], ['Is Yossi there?', /Yossi calls you back/], ['no thanks', /Thank you for calling/]], (r, c) => c.lastName === 'Katz' && c.street === '12 Maple Lane' && S().appointments.some((a) => a.contactId === c.id) && S().tasks.some((t) => t.contactId === c.id && S().users.find((u) => u.id === t.assigneeId)?.name.startsWith('Yossi'))],
+  ['medical-dental', [['Hi, my daughter broke a tooth', /Since when/], ['since an hour', /name/], ['Leah Roth', /or.*better/], ['the first', /You're in for/], ['Do you take insurance?', /Most/], ['no thats all', /Thank you/]], (r, c) => c.lastName === 'Roth' && S().appointments.some((a) => a.contactId === c.id)],
+  ['retail', [['Do you have the pleated dress in a size 8?', /aside/], ['yes please', /put aside.*name/], ['Chany Gold', /waits here/]], (r, c) => S().tasks.some((t) => t.contactId === c.id && /^Put aside for Chany/.test(t.title))],
+  ['law-firm', [['Can you give me a discount on the closing?', /asking.*name/], ['for my brother', /name/], ['Moshe Stern', /calls you back/]], (r, c) => c.lastName === 'Stern' && S().tasks.some((t) => t.contactId === c.id)],
+];
+for (const [trade, l, right] of CALLS) { m.openIndustry(trade); const c = new m.PhoneTalk(S, S().voiceAgents[0].id, 'self'); for (const [q, want] of l) { const a = c.hear(q); if (process.env.SHOW) console.log(`  ${q}\n     ${a}`); ok(`on the phone, ${trade}: ${q}`, want.test(a), a); } const r = c.finish(); ok(`on the phone, ${trade}: it stands in the books`, right(r, S().contacts.find((x) => x.id === r.contactId)), JSON.stringify(r)); }
 end('a whole talk in the test chat');
