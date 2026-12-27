@@ -3,6 +3,8 @@
 globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); const { app } = await import('./lib/app.mjs');
 const { kindOf } = await app({ kindOf: '@/assistant/kind' });
 const L = [
+  // "can it?", in any words (Dec 27, 5 AM)
+  ['Can a customer sign the change order on his phone?', 'c'], ['Can my salesmen see only their own stores?', 'cr'], ['And a reel?', 'c'], ['Can people pay from a text?', 'c'], ['What about gift cards?', '-'], ['Could the tenants pay the rent here?', 'c'], ['Can Klein come on Monday?', 'q'],
   // wishes
   ['When a job is over four thousand I have to approve it', 'w'], ['Every boiler I put in, a year later he gets a call for service', 'w'], ['No draw goes out unless the pictures are in', 'w'], ["If a super doesn't answer in an hour go to the next one", 'w'], ["I don't want calls Tuesday, Tuesday I measure", 'wp'], ['In March nobody gets through to me before noon', 'wp'], ['The family wants to know she came', 'w'], ['Somebody complains, it should never go to the aide', 'w'], ['Follow up after two days, then a week, then leave them alone', 'w'], ["Text them the day before, and if they don't confirm call them", 'w'], ["When it's below twenty degrees put two more on the emergency phone", 'w'], ['If the same guy calls twice in one hour put him in front', 'w'], ['When it rains nobody comes, send a coupon', 'w'], ["Every customer that didn't buy in half a year, ask if we did something wrong", 'w'], ["A bad review comes in, I want to hear it before anybody answers", 'w'],
   // the same kinds, new ones

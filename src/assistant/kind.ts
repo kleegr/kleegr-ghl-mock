@@ -18,7 +18,9 @@ export interface Kind {
 const flat = (s: string) => s.replace(/[\u2019`]/g, "'").replace(/\s+/g, ' ').trim();
 const LEAD = /^\W*(?:(?:ok(?:ay)?|so|and|now|please|yeah|yes|no|hey|but|well|look|listen|wait|also|um+|uh+|tell me|let me ask you)[, .]+)*/i;
 /** "Can it", "could Kleegr", "is there a way": what it can. */
-const CAN = /^(?:can|could|would|will|does|do) (?:it|this|you|he|she|kleegr|the (?:system|ai|phone|robot|thing)|that thing|i|we|they|somebody)\b|^is (?:there a way|it possible|it able)\b|^(?:what if|how about) (?:i|we) (?:want|don'?t want|do not want|need)\b/i;
+const CAN = /^(?:can|could|would|will|does|do) (?:it|this|you|he|she|kleegr|the (?:system|ai|phone|robot|thing)|that thing|i|we|they|somebody)\b|^(?:can|could) (?:a|an|my|our|your|the|people|parents|patients|customers|clients|tenants|workers|drivers|stores|someone|everybody|anybody) |^is (?:there a way|it possible|it able)\b|^(?:what if|how about) (?:i|we) (?:want|don'?t want|do not want|need)\b/i;
+/** "And a reel?": the same question about the next thing. */
+const ALSO = /^(?:also )?(?:what about |how about )?(?:an?|also) [a-z-]+(?: [a-z-]+){0,3}\?$/i;
 const ASKS = /^(?:who|whose|whom|what|where|why|which|how)\b|^when(?:'s| (?:is|are|was|were|did|does|do|will|can|am|should|could)\b)|^(?:is|are|was|were|did|has|have|am) (?:i|it|he|she|they|we|you|there|my|the|that|this|any|somebody|all|\w+)\b|\?\s*$/i;
 /** What starts it, or holds it back. */
 const COND = /\b(?:when(?:ever)?|if|unless|until|till|before|after|once|as soon as|as long as|the (?:minute|moment|second) (?:a|an|the|he|she|they|it|somebody|i|we)|every(?:body who|one who|body that|one that)?|each|any ?(?:body|one|time)|always|never|only|nobody|no one|no \w+ (?:goes|gets|comes|leaves|starts)|except|otherwise|whoever|without|any \w+ (?:that|with|over|from)|automatic(?:ally)?|by itself|by themselves|on its own|from now on|in (?:january|february|march|april|may|june|july|august|september|october|november|december)|on (?:sun|mon|tues|wednes|thurs|fri|satur)days?|(?:sun|mon|tues|wednes|thurs|fri|satur)days?|at night|in the (?:morning|evening)|over (?:\$|\d|a |one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|fifty)|under (?:\$|\d|a |one|two|three|four|five|ten)|less than|more than|(?:minutes?|hours?|days?|weeks?|months?|years?) (?:later|before|after|ahead|early)|below|above|days? in a row|twice)\b/i;
@@ -57,7 +59,7 @@ const isAway = (w: string) => DAY.test(w) && !CAL.test(w) && (GONE.test(w) && (P
 const n_ = (w: string) => w.split(/\s+/).length;
 
 export function kindOf(said: string, built: boolean | string = false): Kind {
-  const all = flat(said), w = all.replace(LEAD, ''), can = CAN.test(w), asks = !can && ASKS.test(w), phone = PHONE.test(w) && !OUT.test(w);
+  const all = flat(said), w = all.replace(LEAD, ''), can = CAN.test(w) || (!built && ALSO.test(w)), asks = !can && ASKS.test(w), phone = PHONE.test(w) && !OUT.test(w);
   const right = !asks && RIGHT.test(w), hurts = HURTS.test(w) && !WANTS.test(w), habit = !asks && !can && !hurts && !WANTS.test(w) && !COND2.test(w) && HABIT.test(w);
   const wants_ = /\b(?:i|we) (?:don'?t|do not) want (?:any |the |to (?:get|take|have|receive|hear) )?(?:any |the )?(?:phone )?(?:calls?|people|customers?|anybody|anyone|somebody|texts?|messages?)\b|\bwants? to know\b|\bfollow up\b|\bno (?:phone )?calls?\b(?! back)/i.test(w);
   const reaches = !asks && REACHES.test(w) && HOURS.test(w) && /\b(?:only|nobody|nothing|no one|don'?t|do not|can'?t|shouldn'?t|except|unless)\b/i.test(w);
