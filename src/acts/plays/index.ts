@@ -81,5 +81,5 @@ export const act: Act = { id: 'idle', title: 'Nobody there', loop: true,
   /** Somebody is there, in the middle of it: what stands on the page stays, it's his now. */
   ends() {
     const e = typeof event === 'object' && event?.type === 'pointerdown' ? event : undefined; /* his finger is on the call: it's a real one from now on, and what he pressed on it happens */ if ((e?.target as Element | undefined)?.closest?.('[data-tour="phone.call"]')) useCall.setState((s) => (s.call ? { call: { ...s.call, id: `call_${Date.now()}` } } : {}));
-    letGo(); bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); pane.goes(); glide.leaves(!!e, pane.off);
+    letGo(); bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); pane.goes(); glide.leaves((e?.target as Element | undefined) ?? null, pane.off);
   } };

@@ -1,6 +1,6 @@
 /* Kleegr plays by itself, nobody is there (index.ts, pane.ts) */
 html.kl-idle.kl-frame.kl-frame.kl-frame.kl-frame body{transform:translate(var(--id-x,0px),var(--id-y,0px)) scale(calc(var(--fr-k)*var(--fr-z)*var(--id-z,1)));transition:transform var(--id-ms,0ms) cubic-bezier(.45,.05,.15,1)!important;border-radius:0;box-shadow:none}
-.id{position:fixed;inset:0;z-index:2147482400;pointer-events:none;overflow:hidden;contain:strict;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.id{position:fixed;inset:0;z-index:2147482400;pointer-events:none;contain:layout style;font-family:Inter,"Segoe UI",system-ui,sans-serif}
 .id>div{position:absolute;box-sizing:border-box}
 .id-frame{box-shadow:0 0 0 4000px #fff}
 .id-cover{background:#fff;opacity:0;transition:opacity .34s ease}.id-cover[data-on]{opacity:1;transition:opacity .26s ease}
