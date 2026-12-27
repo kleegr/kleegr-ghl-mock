@@ -11,7 +11,7 @@ export interface Sequence { id: ID; name: string; on: boolean; /** Who gets in b
 export type FolderOf = 'snippets' | 'links' | 'campaigns' | 'forms' | 'surveys' | 'quizzes' | 'pages' | 'funnels' | 'webinars' | 'blog' | 'voiceAgents' | 'chatAgents' | 'templates';
 export interface Folder { id: ID; name: string; of: FolderOf; ids: ID[] }
 /** What people pay to get into one or more courses. */
-export interface Offer { id: ID; name: string; courseIds: ID[]; kind: 'free' | 'once' | 'monthly' | 'parts'; price: number; parts?: number; on: boolean; sold: { contactId: ID; at: string }[] }
+export interface Offer { id: ID; name: string; /** It isn't shown under Discover in the portal, only by its link. */ hide?: boolean; courseIds: ID[]; kind: 'free' | 'once' | 'monthly' | 'parts'; price: number; parts?: number; on: boolean; sold: { contactId: ID; at: string }[] }
 export interface CourseNews { id: ID; courseId: ID; title: string; body: string; at: string; to: number }
 export interface CourseComment { id: ID; courseId: ID; lessonId: ID; by: ID; text: string; at: string; answer?: string; hidden?: boolean }
 export interface Author { id: ID; name: string; about: string }
