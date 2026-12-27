@@ -22,6 +22,7 @@ import { buildSlowly, endTrial, lookAt, playThrough, stands, usePlay } from './p
 import { changeByWords, findPlace, findSteps, hearParts, hearSteps, type Remark } from './understand';
 import { oneOnly, those } from './many';
 import { ask, eachOf, more, names } from './more.commands';
+import { asked } from './asked.commands';
 import { count, endWeek, startWeek, stopWeek, useWeek } from './week';
 import { inWords, plain } from './words';
 import { write } from './write';
@@ -139,6 +140,7 @@ export const commands: Command[] = [
       const s = c.store(), old = restsOf(s); if (yes(a.over) && !str(a.to)) { s.setPref(REST, ''); return { did: old.length ? 'the pause is out, everything runs again' : 'nothing was paused' }; }
       const at = (v: unknown, end: boolean) => { if (/^(?:right )?(?:now|away|today)$/i.test(str(v)) && !end) return new Date(new Date().setSeconds(0, 0)); const so = str(v).match(/^(?:for |in )?(a|an|one|two|three|four|\d+|the (?:whole|next)|next) (day|week|month)s?(?: from now| later| long)?$/i); if (so) { const n = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 }[so[1].toLowerCase()] ?? (Number(so[1]) || 1); return new Date(+new Date().setSeconds(0, 0) + n * { day: 1, week: 7, month: 30 }[so[2].toLowerCase() as 'day'] * 864e5); } const d = readDay(str(v)), m = readTime(str(v)); if (!d && m === undefined) return undefined; const x = new Date(d ?? Date.now()); if (m === undefined) x.setHours(end ? 24 : 0, 0, 0, 0); else x.setHours(0, m, 0, 0); return x; };
       const from = at(a.from, false) ?? (a.to ? new Date(new Date().setSeconds(0, 0)) : undefined); if (!from) throw new Problem('From which day until which day should they rest?'); const to = at(a.to || a.from, (!!a.to && !!a.from) || (!a.to && readTime(str(a.from)) === undefined)) ?? new Date(+from + 864e5); if (!a.to && +to <= +from) to.setTime(+from + 864e5);
+      if (+to <= +from && /\b(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri)(?:day)?\b/i.test(str(a.to))) to.setDate(to.getDate() + 7); // said on a Wednesday: "from Monday to Thursday" is the Thursday after that Monday, not tomorrow
       if (+to <= +from) throw new Problem('That ends before it begins. Until which day?'); if (+to - +from > REST_DAYS * 864e5) throw new Problem(`At most ${REST_DAYS} days in one go. Until which day?`);
       const w = a.name ? which(c, a.name) : undefined, local = (d: Date) => `${dayKey(d)}T${d.toTimeString().slice(0, 5)}`, say = (d: Date) => d.toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
       s.setPref(REST, JSON.stringify([...old.filter((r) => !(+new Date(r.from) < +to && +new Date(r.to) > +from)), { id: newId('rest'), from: local(from), to: local(to), which: w ? [w.id] : [] } satisfies Rest])); return { did: `${w ? `"${w.name}" rests` : 'all the rules rest'} from ${say(from)} until ${say(to)}` };
@@ -151,4 +153,5 @@ export const commands: Command[] = [
       return { did: `${week.state === 'over' ? 'a week went by' : 'stopped in the middle of the week'}: ${many(n.out, 'message', 'messages')} went out by ${n.out === 1 ? 'itself' : 'themselves'}, ${many(n.answered, 'customer', 'customers')} answered and there it stopped${p ? ` (${fullName(p)}: ${line.text.replace(/^Answered: | So it stopped\.$/g, '')})` : ''}, ${many(n.team, 'thing', 'things')} went to his people, ${many(n.waited + week.held, 'message', 'messages')} waited until it was open again. Nothing on Friday afternoon and Saturday. Say back when he wants today again` };
     } },
   ...more,
+  ...asked,
 ];
