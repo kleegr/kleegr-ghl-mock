@@ -38,7 +38,7 @@ export interface Stop {
   /** The thought. The voice says it in its own words, without a voice it stands there as it is: one sentence, 14 words at most, for his trade. '' = it only happens. */ say?: Now<string>;
   /** What happens on the page while it's said. Has to bear being cut and being called again (`c.again`). */ do?: (c: Ctx) => Promise<void> | void;
   /** What the light turns into on the way: 'phone', 'message', 'calendar', 'coin', 'star', 'person', 'gear' ... (light/index.ts has the list). */ light?: Now<string | undefined>;
-  /** One small question behind it. His answer goes into `knows[key]`. Nobody answers in 7 seconds: it goes on. */ ask?: Now<{ key: string; q: string; answers?: string[] } | undefined>;
+  /** One small question behind it. His answer goes into `knows[key]`. Nobody answers in 8 seconds (14 when somebody stands there and moves): it goes on, and the buttons stay a while. */ ask?: Now<{ key: string; q: string; answers?: string[] } | undefined>;
   /** Nothing to show here for him: the next one. */ skip?: (c: Ctx) => boolean;
   /** Which one comes next by its id. Nothing said: the one behind it. '' = the act is over. */ next?: (c: Ctx) => string | undefined;
   /** It stays at least so long, in ms (900). */ least?: number;
