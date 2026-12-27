@@ -284,6 +284,8 @@ export interface Calendar {
   off?: boolean;
   group?: string;
   about?: string;
+  /** On its own page: the end of its address, a picture on top, what has to be ticked, the words on the button. */
+  slug?: string; photo?: string; consent?: string; button?: string;
   /** When it can be booked: its own hours (none = the ones of the business), minutes kept free after each one, how many minutes before at the latest, the most in a day. */
   hours?: Hours;
   gap?: number;
