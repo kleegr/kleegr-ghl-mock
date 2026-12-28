@@ -103,6 +103,9 @@ async function run() {
   out('END ', `$${k.klMind.line.usd}, first sounds ${m.join(' ')}, pitch ${p.length ? [0.1, 0.5, 0.9].map((q) => Math.round(p[Math.floor(p.length * q)])).join('/') : '-'} Hz`);
   if (!('keep' in o)) k.klMind.stop();
 }
+/* a prompt to be tried stands in its own box: it is taken with the next line that opens, and stays in this browser until the box is emptied */
+let promptAt = 0; $('p').value = localStorage.getItem('klTryPrompt') || '';
+$('p').addEventListener('input', () => { if ($('p').value.trim()) localStorage.setItem('klTryPrompt', $('p').value); else localStorage.removeItem('klTryPrompt'); clearTimeout(promptAt); promptAt = setTimeout(() => { $('st').textContent = 'loading'; void load(); }, 700); });
 $('load').onclick = () => { $('st').textContent = 'loading'; void load(); };
 $('go').onclick = async () => { $('go').disabled = true; try { await run(); } catch (e) { out('BROKE', String(e.stack || e)); } $('go').disabled = false; out('DONE', ''); };
 $('s').addEventListener('input', () => { if (/\nGO$/.test($('s').value)) { $('s').value = $('s').value.slice(0, -3); $('go').click(); } });

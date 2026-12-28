@@ -7,7 +7,7 @@
 const crypto = require("crypto"), fs = require("fs"), path = require("path"), KEY = () => process.env.OPENAI_API_KEY;
 const word = (f) => { try { return fs.readFileSync(path.join(process.cwd(), f), "utf8").trim(); } catch { return ""; } };
 /* Its words lie locked beside it (vw/words.lock): the code of this page is open to everybody, what the AI is told isn't. */
-const words = (() => { try { const b = Buffer.from(word("vw/words.lock"), "base64"), d = crypto.createDecipheriv("aes-256-gcm", Buffer.from(process.env.V_WORDS || "", "base64"), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")); } catch (e) { console.log(JSON.stringify({ door: "v", words: String(e).slice(0, 120) })); return { A: "", B: "", FACTS: "", PERSON: "" }; } })(), { A, B, FACTS, PERSON } = words;
+const words = (() => { try { const b = Buffer.from(word("vw/words.lock"), "base64"), d = crypto.createDecipheriv("aes-256-gcm", Buffer.from(process.env.V_WORDS || "", "base64"), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")); } catch (e) { console.log(JSON.stringify({ door: "v", words: String(e).slice(0, 120) })); return { PROMPT: "", PERSON: "" }; } })(), { PROMPT, PERSON } = words;
 const VOICES = ["alloy", "ash", "ballad", "cedar", "coral", "echo", "marin", "sage", "shimmer", "verse"], one = (x, l, or) => (l.includes(x) ? x : or), num = (x, a, b, or) => (Number.isFinite(Number(x)) && x !== undefined && x !== "" ? Math.min(b, Math.max(a, Number(x))) : or);
 const json = (res, code, o) => { res.statusCode = code; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(o)); };
 async function opens(sdp, session, way) {
@@ -24,10 +24,10 @@ module.exports = async (req, res) => {
   let b; try { b = req.body; } catch { b = null; } if (!b && req.method === "POST") { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
   const site = req.headers["sec-fetch-site"]; if (!b || req.method !== "POST" || (site && site !== "same-origin")) return json(res, 404, { ok: false }); if (!KEY()) return json(res, 200, { ok: false, why: "off" });
   try {
-    if (b.do === "look") return json(res, 200, { ok: !!A, a: A.length, b: B.length, facts: FACTS.length, hands: word("nw/hands.txt").length, key: !!KEY() });
+    if (b.do === "look") return json(res, 200, { ok: !!PROMPT, prompt: PROMPT.length, hands: word("nw/hands.txt").length, key: !!KEY() });
     if (b.do === "start") {
-      const s = b.set || {}, tools = (Array.isArray(b.tools) ? b.tools : []).slice(0, 14).map((t) => ({ type: "function", name: String(t.name), description: String(t.description || "").slice(0, 2500), parameters: t.parameters || { type: "object", properties: {} } }));
-      const text = typeof s.text === "string" && s.text.trim() ? s.text.slice(0, 30000) : `${s.p === "b" ? B : A}\n\n${FACTS}`;
+      const s = b.set || {}, tools = (Array.isArray(b.tools) ? b.tools : []).slice(0, 40).map((t) => ({ type: "function", name: String(t.name), description: String(t.description || "").slice(0, 2500), parameters: t.parameters || { type: "object", properties: {} } }));
+      const text = typeof s.text === "string" && s.text.trim() ? s.text.slice(0, 60000) : PROMPT;
       return json(res, 200, await opens(String(b.sdp), { type: "realtime", model: one(s.model, ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"], "gpt-realtime-2.1"), instructions: text, tools, tool_choice: "auto", reasoning: { effort: one(s.effort, ["minimal", "low", "medium"], "minimal") }, output_modalities: ["audio"],
         audio: { input: { noise_reduction: s.noise === "off" ? null : { type: one(s.noise, ["far_field", "near_field"], "far_field") }, transcription: { model: "gpt-live-transcribe", language: "en" }, turn_detection: null }, output: { voice: one(s.voice, VOICES, "verse"), speed: num(s.speed, 0.8, 1.3, 1.12) } }, truncation: { type: "retention_ratio", retention_ratio: 0.8 } }, b.way));
     }
