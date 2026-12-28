@@ -22,7 +22,9 @@ export async function open(path: string, at: Place['at'], found: Found | undefin
   const s = useStore.getState(), from = nav.path(), again = from === path && !found?.kind;
   await clear(); if (!still(my)) return undefined;
   if (again || (plain(from) === plain(path) && !found?.kind && s.focus)) { /* the same address with something open inside: it starts anew */ s.setFocus(fresh ?? 'list'); }
-  nav.go(path); if (found?.kind && found.id) useStore.getState().setFocus(found.kind, found.id);
+  const other = plain(from) === plain(path) && /[?]/.test(path) && !found?.kind, was = other ? (document.querySelector('main')?.textContent ?? '') : '';
+  nav.go(path); if (other) { /* another part of the page that's open: what stands there now is still the part before */ const end = now() + 350; while (now() < end && (document.querySelector('main')?.textContent ?? '') === was) await frame(); }
+  if (found?.kind && found.id) useStore.getState().setFocus(found.kind, found.id);
   const want = found?.at ?? at ?? [], end = now() + ms; let e = await lands(path, want, ms); if (!still(my)) return undefined;
   if (want.length && !e && now() < end + 50) e = await lands(path, want, 150);
   // something that was open before may lie over it still, or came up meanwhile
@@ -40,7 +42,7 @@ export const show: Tool<{ place: string; who?: string }> = {
     const gone = MISSING.find(([r]) => r.test(words)); if (gone && !place) { missed('team'); return { ok: false, why: `Kleegr doesn't have ${gone[1]} today, our team can look at building it`, now: see() }; }
     const whole = words.replace(/\b(?:show|open|see|me|the|my|our|his|a|an|please|page|screen|tab)\b/gi, ' ').replace(/\s+/g, ' ').trim() || words;
     // a page of its own by its own name comes before one word of it: "gift cards" isn't the board with its cards
-    if (!place) { const hits = PAGES.map((p) => ({ p, n: whole.match(p.words)?.[0].length ?? 0 })).filter((x) => x.n).sort((x, y) => y.n - x.n)[0], own = s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === whole.toLowerCase())), quick = placeOf(whole), q = quick ? whole.match(quick.words)?.[0].length ?? whole.length : 0; if (own) { path = `/lists/${own.id}`; is = `his list ${own.many}`; } else if (quick && q >= (hits?.n ?? 0)) place = quick; else if (hits) { path = hits.p.path; is = hits.p.is; } }
+    if (!place) { const hits = PAGES.map((p) => ({ p, n: Math.max(whole.match(p.words)?.[0].length ?? 0, words.match(p.words)?.[0].length ?? 0) })).filter((x) => x.n).sort((x, y) => y.n - x.n)[0], own = s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === whole.toLowerCase())), quick = placeOf(whole), q = quick ? whole.match(quick.words)?.[0].length ?? whole.length : 0; if (own) { path = `/lists/${own.id}`; is = `his list ${own.many}`; } else if (quick && q >= (hits?.n ?? 0)) place = quick; else if (hits) { path = hits.p.path; is = hits.p.is; } }
     try {
       if (place) { found = place.one?.(s, who); path = found?.path ?? (typeof place.path === 'function' ? place.path(s) : place.path); is = found?.name ?? place.is; }
       else if (!path) { // something of his by its name: "the Honda", "3B", "Weiss"
