@@ -3,6 +3,8 @@
  */
 import { visitor, type Notes } from '../index';
 import { opens, whoIs } from '../builder/opens';
+import { tradeOf } from '@/assistant/ready';
+import { sizedAs } from '@/store/sized';
 import { forget, S, settle } from './glass';
 import { beatsOf, comesNew, letGo, type Made } from './his';
 import { builtOf } from './built';
@@ -19,14 +21,16 @@ const ALL = /\ball (?:of )?(?:kleegr|it|this|the system)\b|\beverything\b|what (
 const FROM: [RegExp, string][] = [[/\bget(?:s|ting)? paid\b|\bbills?\b|invoice|payment/i, 'bill'], [/review|google/i, 'end'], [/\bwho (?:gets|has|does) (?:it|the job)|send (?:a|my) (?:man|guy|worker)|schedul/i, 'has'], [/\bboard\b|where (?:is it|does it go|it goes) (?:then|after)/i, 'card']];
 const notes = (): Notes => visitor.get().notes, no = (why: string): Told => ({ ok: false, did: '', why, beat: { n: 0, of: 0 } }), gone = (m?: Made) => !!m && !S().contacts.some((c) => c.id === m.id);
 
+/** His Kleegr stands there already, since he said what he does, or since it was built: nothing gets turned over once more. */
+const isHis = (n: Notes): void => { if (S().plan.kit !== sizedAs({ does: tradeOf(n.does)?.key ?? n.does }).key) opens(n); };
 function begins(row: Row, about: string): On | string {
   const n = notes(); forget();
   if (row === 'ride') { const was = on.ride; return (on.ride = was ? { ...was, does: n.does } : { row, list: [], i: -1, does: n.does, seen: new Set(), asked: new Set() }); }
   if (!whoIs(n)) return 'nobody knows yet what he does'; if (row === 'built') { const l = builtOf(n); return l ? (on.built = { row, list: l, i: -1, does: n.does, seen: new Set(), asked: new Set() }) : 'nobody knows yet what he does'; }
-  if (on.his?.made) letGo(on.his.made); opens(n); const made = comesNew(taleOf(n, about)), asked = new Set(on.ride?.asked ?? []), list = beatsOf(made, n, asked), id = about.split(/\s+/).length < 12 ? FROM.find(([r]) => r.test(about))?.[1] : undefined; return (on.his = { row, list, i: Math.max(0, list.findIndex((x) => x.id === id)) - 1, made, does: n.does, seen: new Set(), asked, about });
+  if (on.his?.made) letGo(on.his.made); isHis(n); const made = comesNew(taleOf(n, about)), asked = new Set(on.ride?.asked ?? []), list = beatsOf(made, n, asked), id = about.split(/\s+/).length < 12 ? FROM.find(([r]) => r.test(about))?.[1] : undefined; return (on.his = { row, list, i: Math.max(0, list.findIndex((x) => x.id === id)) - 1, made, does: n.does, seen: new Set(), asked, about });
 }
 /** His Kleegr became another one in the middle of it (he said what he does): the same step, with a customer of his real trade. */
-function still(x: On): On { if (x.row !== 'his' || !gone(x.made)) return x; const n = notes(); opens(n); const made = comesNew(taleOf(n, x.about ?? '')); return (on.his = { ...x, made, list: beatsOf(made, n, x.asked), does: n.does, seen: new Set(), asked: new Set() }); }
+function still(x: On): On { if (x.row !== 'his' || !gone(x.made)) return x; const n = notes(); isHis(n); const made = comesNew(taleOf(n, x.about ?? '')); return (on.his = { ...x, made, list: beatsOf(made, n, x.asked), does: n.does, seen: new Set(), asked: new Set() }); }
 const ofAll = (x: On) => (x.row === 'ride' ? MOST : x.list.length);
 
 async function plays(x: On, c: Ctx, part: Part, back: boolean): Promise<Told> {
@@ -40,7 +44,7 @@ export async function story(move: Move, c: Ctx, o: { row?: Row; about?: string }
   const about = o.about ?? '', row = o.row ?? (move === 'start' ? (ALL.test(about) && !/\b(?:job|customer|order|call)\b/i.test(about) ? 'ride' : whoIs(notes()) ? 'his' : 'ride') : now);
   if (move === 'stop') { settle(); forget(); const x = on[now]; if (now === 'his' && x?.made) letGo(x.made); return { ok: true, did: 'it stopped, the page stays as it is', beat: { n: (x?.i ?? -1) + 1, of: x ? ofAll(x) : 0 } }; }
   settle(); let x = move === 'start' ? undefined : on[row]; if (move !== 'start' && !x) move = 'start'; if (!x) { const y = begins(row, about); if (typeof y === 'string') return no(y); x = y; } now = row; x = still(x);
-  if (move === 'back') x.i = Math.max(0, x.i - 1); else { if (row === 'ride' && x.i >= x.list.length - 1) { if (whoIs(notes())) opens(notes()); const b = nextOf(notes(), x.list.map((y) => y.id), x.asked); if (!b) return no('all of it went by already: build his now'); x.list.push(b); } if (x.i >= x.list.length - 1) return no(row === 'his' ? 'that was the last one, the story is over' : 'that was the last one, his Kleegr stands there'); x.i++; }
+  if (move === 'back') x.i = Math.max(0, x.i - 1); else { if (row === 'ride' && x.i >= x.list.length - 1) { const b = nextOf(notes(), x.list.map((y) => y.id), x.asked); if (!b) return no('all of it went by already: build his now'); x.list.push(b); } if (x.i >= x.list.length - 1) return no(row === 'his' ? 'that was the last one, the story is over' : 'that was the last one, his Kleegr stands there'); x.i++; }
   cut.abort(); cut = new AbortController(); const mine = { ...c, signal: cut.signal }, it = x, p = busy.catch(() => undefined).then(() => plays(it, mine, { words: o.words, who: o.who, amount: o.amount }, move === 'back')); busy = p; return p;
 }
 /** What runs right now, for whoever asks (the checks, the log). */ export const spot = (): { row: Row; n: number; of: number; id?: string } => { const x = on[now]; return { row: now, n: (x?.i ?? -1) + 1, of: x ? ofAll(x) : 0, id: x?.list[x.i]?.id }; };

@@ -11,8 +11,9 @@ const page = () => typeof document !== 'undefined' && typeof document.createTree
 /** Without a page (the checks) only what was made counts. */ export const BOOT_OK = (id: string): boolean => !!id && (!page() || !!pageOf(id));
 
 /** A second thing in the same beat: they write back, the card moves on. */
+/** Till when something of this beat still comes. */ let until = 0; export const comesFor = (): number => Math.max(0, until - performance.now());
 let later: { t: ReturnType<typeof setTimeout>; f: () => void }[] = [];
-export function after(ms: number, f: () => void): void { const x = { f, t: setTimeout(() => { later = later.filter((y) => y !== x); f(); }, ms) }; later.push(x); }
+export function after(ms: number, f: () => void): void { const x = { f, t: setTimeout(() => { later = later.filter((y) => y !== x); f(); }, ms) }; later.push(x); until = Math.max(until, performance.now() + ms + 300); }
 /** The next beat begins: whatever was still to come has happened. */ export const settle = (): void => { const l = later; later = []; for (const x of l) { clearTimeout(x.t); try { x.f(); } catch (e) { console.warn('story', e); } } };
 /** He leaves the story: nothing comes any more. */ export const forget = (): void => { later.forEach((x) => clearTimeout(x.t)); later = []; };
 
