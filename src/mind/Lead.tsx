@@ -15,7 +15,7 @@ import { useStore } from '@/store/useStore';
 import { gate } from './gate';
 import { log } from './line';
 import { mind, useMind } from './mind';
-import { useWork } from './hands';
+import { ctxFor, useWork } from './hands';
 import { clear, lands, light, see, stands } from './see';
 import type { Him, Tool, ToolCtx } from './types';
 
@@ -33,7 +33,7 @@ export function Lead() {
     const ctx = (signal: AbortSignal, him: Him): ToolCtx => ({
       signal, him, stands, see: () => see(), clear: async () => { await clear(); }, light: async (x) => { const e = await lands(undefined, [x], 700); light(e); return !!e; },
       go: async (p) => { p = realPath(p); if (full.current !== p) { nav.current(p); for (let i = 0; i < 40 && full.current !== p && path.current !== p.split('?')[0]; i++) await wait(16); } await stands(600); },
-      run: async (name, args = {}) => { const r = await work.run(name, args as Record<string, string>, signal); return { ok: r.ok, did: r.did, say: r.say }; },
+      /* at once, then the page where it stands with the light on it and nothing over it (hands.ts) */ run: (name, args = {}) => ctxFor(work, signal).run(name, args),
     });
     // a page may change as long as a tool runs, and only then (gate.tsx)
     mind.use({ see: () => see(), fresh: () => useStore.getState().resetDemo(), ctx }, tools.map((t) => ({ ...t, run: async (a: unknown, c: ToolCtx) => { const over = gate.opens(); try { return await t.run(a, c); } finally { over(); } } })));

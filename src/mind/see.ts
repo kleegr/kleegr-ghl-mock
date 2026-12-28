@@ -12,6 +12,7 @@ import { useStore } from '@/store/useStore';
 import type { Seen } from './types';
 
 
+/** His company comes onto the page with a wipe of its colour (agents/home/Turn.tsx): it's gone in a moment, and nothing is read or lit behind it. */ const TURN = '.hm-turn', turns = () => typeof document !== 'undefined' && !!document.querySelector?.(TURN);
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), now = () => performance.now(), OURS = '#kl-ai,#kl-hand,#kl-tab,[data-mind-page]';
 /** The next picture on the glass, also when the tab rests. */
 export const frame = () => Promise.race([new Promise<void>((r) => (typeof requestAnimationFrame === 'undefined' ? setTimeout(r, 16) : requestAnimationFrame(() => r()))), wait(60)]);
@@ -29,7 +30,7 @@ const floats = (e: Element, m: Element | null): boolean => { const menu = e.matc
 export const windows = (): HTMLElement[] => { if (typeof document === 'undefined' || !document.querySelectorAll) return []; const m = main(); return [...document.querySelectorAll<HTMLElement>(WINDOW)].filter((e) => !e.closest(OURS) && shows(e) && floats(e, m) && !(m && e.contains(m)) && !e.parentElement?.closest(WINDOW)); };
 /** The top one of whatever lies over a point of the page. The frame around his Kleegr (the face, the big button) isn't over it, it's beside it. */
 const over = (m: Element, x: number, y: number): Element | null => {
-  const e = real.at(x, y); if (!e || e.contains(m) || e.closest(OURS)) return null; let w = e.closest(WINDOW); for (let up = w?.parentElement?.closest(WINDOW); up && !up.contains(m); up = up.parentElement?.closest(WINDOW)) w = up; if (w && !w.contains(m) && floats(w, m)) return w; if (m.contains(e)) return null;
+  const e = real.at(x, y); if (!e || e.contains(m) || e.closest(OURS) || e.closest(TURN)) return null; let w = e.closest(WINDOW); for (let up = w?.parentElement?.closest(WINDOW); up && !up.contains(m); up = up.parentElement?.closest(WINDOW)) w = up; if (w && !w.contains(m) && floats(w, m)) return w; if (m.contains(e)) return null;
   const l = m.closest(SHELL); if (l && !l.contains(e) && !e.closest('[data-open-page]')) return null; let top: Element = e; while (top.parentElement && !top.parentElement.contains(m)) top = top.parentElement; return top;
 };
 interface Cover { e: Element; share: number }
@@ -82,7 +83,7 @@ const seek = (at: At): HTMLElement | null => { if (typeof at === 'function') { c
 /** Waits until the page and the thing on it really stand there and rest, and brings it into sight. null: it didn't come in time. */
 export async function lands(path: string | undefined, at: At[], ms = 1000): Promise<HTMLElement | null> {
   const end = now() + ms, there = () => !path || nav.path().split(/[?#]/)[0].replace(/\/$/, '') === path.split(/[?#]/)[0].replace(/\/$/, ''); let e: HTMLElement | null = null;
-  while (now() < end) { if (there()) { for (const t of at) if ((e = seek(t))) break; if (e || (!at.length && one(main()).length > 12)) break; } await frame(); }
+  while (now() < end) { if (there() && !turns()) { for (const t of at) if ((e = seek(t))) break; if (e || (!at.length && one(main()).length > 12)) break; } await frame(); }
   if (!at.length) { await frame(); return main(); } if (!e) return null; reveal(e); let was = ''; for (let i = 0; i < 12 && now() < end + 200; i++) { const p = place(e); if (p === was) break; was = p; await frame(); }
   if (!visible(e)) { e.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' as ScrollBehavior }); await frame(); } return e;
 }
@@ -114,6 +115,6 @@ export function see(light?: Element | null, most = 10, about?: Element | null): 
   return { page, title: title.slice(0, 70), ...(l && l.isConnected && visible(l) ? { light: wordsOf(l) } : {}), sees: [...new Set([...(call ? [call] : []), ...first, ...units(read, a, most + 1)])].filter((x) => x !== title).slice(0, most), ...(w && !inIt && l ? { over: nameOf(w) } : top ? { over: nameOf(top.e) } : {}) };
 }
 /** Waits until nothing moves any more, at most so long, and reads it. */
-export async function stands(ms = 700): Promise<Seen> { const end = now() + ms; let was = '', same = 0; while (now() < end && same < 3) { const m = main(), p = `${nav.path()} ${(m?.innerText ?? '').length} ${m ? place(m) : ''} ${windows().map(place).join()}`; same = p === was ? same + 1 : 0; was = p; await frame(); } return see(); }
+export async function stands(ms = 700): Promise<Seen> { const end = now() + ms; let was = '', same = 0; while (now() < end && (same < 3 || turns())) { const m = main(), p = `${nav.path()} ${(m?.innerText ?? '').length} ${m ? place(m) : ''} ${windows().map(place).join()}`; same = p === was ? same + 1 : 0; was = p; await frame(); } return see(); }
 /** The light goes on exactly this thing, and stays. */
 export const light = (e: Element | null | undefined): void => { if (e instanceof HTMLElement) near.mark(e); else near.rest(); };

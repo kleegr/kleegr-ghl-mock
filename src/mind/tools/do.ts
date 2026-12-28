@@ -102,7 +102,7 @@ const DO: Record<OrderName, (x: X) => Promise<Did>> = {
     const r = fill(await x.run('deal.move', { which, step: x.what.replace(/\ball(?: of them| the cards)?\b/i, '').trim() || (all ? 'one' : x.words) || 'next' })); const o = x.s().opportunities.find((y) => y.id === r.at), to = o && x.s().pipelines.flatMap((y) => y.stages).find((y) => y.id === o.stageId)?.name; return { did: o && to && !all ? `moved the card ${o.name} to “${to}”` : short(r.did.replace(/ Say ".*$/, ''), 140), say: 'whoever works on it sees the same board, on every phone', path, at: all ? [] : [...byId(r.at), { text: which }] };
   },
   async book(x) {
-    if (useCall.getState().call?.guest && useCall.getState().call?.state === 'talks') { const b = bookIn(x.when || x.words, x.who); return { did: b.did, say: b.say, at: ['phone.did', 'phone.call'] }; }
+    if (useCall.getState().call?.guest && useCall.getState().call?.state === 'talks') { const b = bookIn(x.when || x.words, x.who, x.what); return { did: b.did, say: b.say, at: ['phone.did', 'phone.call'] }; }
     const s = x.s(), p = person(x.who || (justNow().length ? 'last' : ''), 'Phone call'), times = x.when ? [x.when] : [...s.freeTimes(s.calendars[0]?.id, 9, 60, 3).map(spoken), 'tomorrow at ten'], what = x.what || x.words || thing(x); await x.first('/calendars?tab=calendar'); let r: Ran | undefined; for (const when of times) { r = await x.run('calendar.book', { who: fullName(p), when, what }); if (r.ok) break; } /* he named no hour: then it's one that's really free */ if (!r?.ok) return fail(r?.say || 'No hour is free.');
     return { did: `on the calendar: ${short(r.did, 110)}`, say: 'the reminder the day before goes out by itself', path: '/calendars?tab=calendar', kind: 'appointment', id: r.at, at: byId(r.at) };
   },
