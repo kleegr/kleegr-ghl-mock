@@ -28,7 +28,7 @@
   /* ---------- one visit ---------- */
   var V = null, last = now(), version = '', known = null, brains = {};
   function fresh(why) {
-    V = { id: Math.random().toString(36).slice(2, 8), began: Date.now(), t0: now(), part: 0, n: 0, rows: [], snd: [], pics: [], dirty: false, acts: 0 };
+    V = { id: Math.random().toString(36).slice(2, 8), began: Date.now(), t0: now(), part: 0, n: 0, rows: [], snd: [], pics: [], dirty: false, acts: 0, lead: null, heard: '', booked: '', said: [] };
     row({ k: 'open', why: why, page: location.pathname + location.search, version: version || versionOf(), size: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright', ratio: devicePixelRatio, agent: navigator.userAgent, touch: navigator.maxTouchPoints, net: navigator.onLine, model: model });
     if (known) row({ k: 'knows', what: known });
     if (rec) sound.again();
@@ -43,7 +43,7 @@
   function row(r, at) { if (!V) return null; if (r.k !== 'brain') { r.text = bare(r.text); r.what = bare(r.what); r.args = bare(r.args); r.out = bare(r.out); } r.i = V.n++; r.t = at === undefined ? T() : Math.max(0, Math.round(at - V.t0)); V.rows.push(r); V.dirty = true; later(); for (var i = 0; i < ears.length; i++) try { ears[i](r); } catch (e) { /* only our tests listen */ } return r; }
   function fault(what) { row({ k: 'err', what: flat(what) }); }
   /* Somebody is there. Nobody for a while, then the next touch or word is a new visit. */
-  function alive() { var gap = now() - last, long = me.who === 'visitor' ? 90000 : 300000; if (V && V.acts && gap > long && !talks() && !tape.on) { row({ k: 'end', why: 'walked away', quiet: Math.round(gap / 1000) }, last); close(); fresh('somebody new'); } else if (!V) fresh('opened'); V.acts++; last = now(); }
+  function alive() { var gap = now() - last, long = me.who === 'visitor' ? 90000 : 300000; if (V && V.acts && gap > long && !talks() && !tape.on) { row({ k: 'end', why: 'walked away', quiet: Math.round(gap / 1000) }, last); close(); known = null; fresh('somebody new'); } else if (!V) fresh('opened'); V.acts++; last = now(); }
   /* He himself: a finger, a key, his voice. (The line to the AI opens before anybody is there.) */
   function him() { alive(); V.his = true; talkAt = now(); }
 
@@ -51,12 +51,18 @@
   var saveT = 0, sending = false, bad = 0;
   function later() { if (saveT) return; saveT = setTimeout(function () { saveT = 0; safe(save)(); }, 400); }
   function nameOf(v, p) { return v.began + '-' + v.id + '-' + String(p).padStart(4, '0'); }
-  function pack(v) { return { v: 1, wrote: Date.now(), visit: v.id, began: v.began, part: v.part, who: me.who, device: me.device, name: me.name || '', test: ours, zone: new Date().getTimezoneOffset(), rows: v.rows, snd: v.snd, pics: v.pics }; }
+  function pack(v) { return { v: 1, wrote: Date.now(), visit: v.id, began: v.began, part: v.part, who: me.who, device: me.device, name: me.name || '', test: ours, zone: new Date().getTimezoneOffset(), lead: leadOf(v), rows: v.rows, snd: v.snd, pics: v.pics }; }
+  /* He left his number or his email, on the last page or out loud: all we know of him goes along with every part from then on, for the list on /log/team/. */
+  function leadOf(v) { return v.lead || v.heard || v.booked ? { knows: v.lead || known || {}, heard: v.heard, booked: v.booked, said: v.said.slice(-40) } : undefined; }
+  var DIGIT = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+  /* a number in his own words, also when the AI didn't take it: ten digits in a row, said or written */
+  function numberIn(x) { var m = x.toLowerCase().replace(/\b(zero|oh|one|two|three|four|five|six|seven|eight|nine)\b/g, function (w) { return DIGIT[w]; }).match(/(?:\d[\s().,-]*){10,11}/g) || []; for (var i = 0; i < m.length; i++) { var d = m[i].replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); if (d.length === 10 && /^[2-9]/.test(d)) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6); } return ''; }
+  function says(x) { if (!V) return; V.said.push(bare(x).slice(0, 300)); V.heard = numberIn(x) || V.heard; }
   function save() { if (V && V.dirty) { V.dirty = false; put('~' + nameOf(V, V.part), pack(V)); } }
   /* What's open now gets closed and goes on its way ('~' = still being written, by this page or by one that was closed in the middle). */
   function close() { if (!V || (!V.rows.length && !V.snd.length)) return Promise.resolve(); var p = pack(V), n = nameOf(V, V.part); V.part++; V.rows = []; V.snd = []; V.pics = []; V.dirty = false; return put(n, p).then(function () { return drop('~' + n); }); }
   function zip(o) { var b = new Blob([JSON.stringify(o)]); return typeof CompressionStream === 'undefined' ? Promise.resolve(b) : new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob(); }
-  function up(k, body, o) { return zip(body).then(function (b) { return fetch(DOOR + '?part=' + encodeURIComponent(k.replace('~', '')) + '&who=' + encodeURIComponent(o.who) + (o.test ? '&test=1' : ''), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: b, signal: AbortSignal.timeout(20000) }); }); }
+  function up(k, body, o) { return zip(body).then(function (b) { return fetch(DOOR + '?part=' + encodeURIComponent(k.replace('~', '')) + '&who=' + encodeURIComponent(o.who) + (o.test ? '&test=1' : '') + (glass() ? '&glass=1' : ''), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: b, signal: AbortSignal.timeout(20000) }); }); }
   function send(all) {
     if (sending) return Promise.resolve(); sending = true;
     return keys().then(function (ks) {
@@ -65,9 +71,15 @@
         return up(k, words, o).then(function (r) { return r.ok && words.media ? up(k + 'm', many, o) : r; }).then(function (r) { if (r.ok) { bad = 0; return drop(k).then(function () { return true; }); } bad++; if (r.status === 413 || r.status === 400) { return put('!' + k, o).then(function () { return drop(k); }).then(function () { return true; }); } return false; }); }); }).catch(function () { bad++; return false; }); }, Promise.resolve(true));
     }).then(function () { sending = false; }, function () { sending = false; });
   }
+  /* ---------- the sign that the show's screen is alive: once a minute, and at once when the voice stops. Read on /log/ and /log/team/ ---------- */
+  function glass() { return Math.min(innerWidth, innerHeight) >= 700; }
+  var beatAt = -1e9, beatWas = '', beatId = keep('kl.log.screen'); if (!beatId) { beatId = Math.random().toString(36).slice(2, 10); keep('kl.log.screen', beatId); }
+  function voice() { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g) return 'the page has no voice'; if (g.why) return 'the voice stopped: ' + g.why; if (!g.paused && heAt > aiAt && now() - heAt > 20000 && now() - heAt < 600000) return 'he talked and got no answer'; return ''; }
+  function beat() { if ((ours && !Q.has('beat')) || !glass()) return; var bad = voice(); if (now() - beatAt < 60000 && bad === beatWas) return; beatAt = now(); beatWas = bad; fetch(DOOR + '?beat=' + beatId + '&glass=1' + (ours ? '&test=1' : ''), { method: 'POST', body: JSON.stringify({ bad: bad, page: location.pathname, size: innerWidth + 'x' + innerHeight, up: Math.round(now() / 1000), hidden: document.hidden, talked: heAt ? Date.now() - Math.round(now() - heAt) : 0 }), signal: AbortSignal.timeout(15000) }).catch(function () { beatAt = now() - 50000; }); }
+  setInterval(safe(beat), 5000);
   setInterval(safe(function () { close().then(function () { return send(bad === 0); }); }), EVERY);
   addEventListener('online', safe(function () { row({ k: 'net', what: 'internet is back' }); send(true); })); addEventListener('offline', safe(function () { row({ k: 'net', what: 'no internet' }); }));
-  addEventListener('pagehide', safe(function () { if (!V) return; row({ k: 'end', why: 'closed' }); /* left on purpose: the next page may send it at once */ V.dirty = false; put('~' + nameOf(V, V.part), Object.assign(pack(V), { wrote: 0 })); var p = pack(V); p.snd = []; p.pics = []; if (p.rows.length) navigator.sendBeacon(DOOR + '?part=' + nameOf(V, V.part) + 'b&who=' + encodeURIComponent(me.who) + (ours ? '&test=1' : ''), new Blob([JSON.stringify(p).slice(0, 60000)])); }));
+  addEventListener('pagehide', safe(function () { if (!V) return; row({ k: 'end', why: 'closed' }); /* left on purpose: the next page may send it at once */ V.dirty = false; put('~' + nameOf(V, V.part), Object.assign(pack(V), { wrote: 0 })); var p = pack(V); p.snd = []; p.pics = []; if (JSON.stringify(p).length > 60000) p.rows = p.rows.filter(function (x) { return x.k !== 'brain' && x.k !== 'told'; }).slice(-60); if (p.rows.length) navigator.sendBeacon(DOOR + '?part=' + nameOf(V, V.part) + 'b&who=' + encodeURIComponent(me.who) + (ours ? '&test=1' : ''), new Blob([JSON.stringify(p).slice(0, 60000)])); }));
   document.addEventListener('visibilitychange', safe(function () { row({ k: 'look', what: document.hidden ? 'looks away' : 'is back' }); if (document.hidden) { save(); } }));
 
   /* ---------- the windows: the glass and the Kleegr in the middle ---------- */
@@ -114,7 +126,7 @@
   addEventListener('resize', safe(function () { clearTimeout(look.z); look.z = setTimeout(safe(function () { row({ k: 'size', what: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright' }); }), 600); }));
 
   /* ---------- the talk: every word that goes over the line, both ways, by itself ---------- */
-  var busy = 0, toolAt = -1e9, line = 0, calls = {}, heOn = 0, heEnd = 0, aiOn = 0;
+  var busy = 0, toolAt = -1e9, heAt = 0, aiAt = 0, line = 0, calls = {}, heOn = 0, heEnd = 0, aiOn = 0;
   function talks() { return line > 0; }
   function brain(s) { if (!s || !s.instructions) return; var h = hash(s.instructions + str(s.tools)); if (brains[h]) { if (V.brain !== h) { V.brain = h; row({ k: 'brain', hash: h }); } } else { brains[h] = 1; V.brain = h; row({ k: 'brain', hash: h, text: s.instructions, tools: s.tools, model: s.model, voice: s.audio && s.audio.output && s.audio.output.voice }); } }
   function hash(s) { var h = 5381, i = s.length; while (i) h = (h * 33) ^ s.charCodeAt(--i); return (h >>> 0).toString(36); }
@@ -125,14 +137,14 @@
     else if (t === 'input_audio_buffer.speech_started') { him(); heOn = now(); row({ k: 'he on', id: e.item_id }); }
     else if (t === 'input_audio_buffer.speech_stopped') { heEnd = now(); row({ k: 'he off', id: e.item_id }); }
     else if (t === 'input_audio_buffer.committed') row({ k: 'heard', id: e.item_id });
-    else if (t === 'conversation.item.input_audio_transcription.completed') { him(); if (flat(e.transcript)) { row({ k: 'he', id: e.item_id, text: flat(e.transcript) }); pic('he said something'); } }
+    else if (t === 'conversation.item.input_audio_transcription.completed') { him(); if (flat(e.transcript)) { says(flat(e.transcript)); heAt = now(); row({ k: 'he', id: e.item_id, text: flat(e.transcript) }); pic('he said something'); } }
     else if (t === 'conversation.item.input_audio_transcription.failed') row({ k: 'err', what: 'his words could not be written down: ' + str(e.error && e.error.message) });
     else if (t === 'response.created') { thinks = now(); row({ k: 'thinks', id: e.response && e.response.id }); }
-    else if (t === 'output_audio_buffer.started') { aiOn = talkAt = now(); row({ k: 'ai on', id: e.response_id }); }
+    else if (t === 'output_audio_buffer.started') { aiOn = aiAt = talkAt = now(); row({ k: 'ai on', id: e.response_id }); }
     else if (t === 'output_audio_buffer.stopped') { aiOn = 0; talkAt = last = now(); row({ k: 'ai off', id: e.response_id }); }
     else if (t === 'output_audio_buffer.cleared') { aiOn = 0; row({ k: 'cut', id: e.response_id }); }
     else if (t === 'conversation.item.truncated') row({ k: 'cut', item: e.item_id, ms: e.audio_end_ms });
-    else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done' || t === 'response.output_text.done' || t === 'response.text.done') { var w = flat(e.transcript || e.text); if (w) row({ k: 'ai', id: e.response_id, item: e.item_id, text: w, quiet: /text\.done$/.test(t) || undefined }); }
+    else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done' || t === 'response.output_text.done' || t === 'response.text.done') { var w = flat(e.transcript || e.text); aiAt = now(); if (w) row({ k: 'ai', id: e.response_id, item: e.item_id, text: w, quiet: /text\.done$/.test(t) || undefined }); }
     else if (t === 'response.function_call_arguments.done') { calls[e.call_id] = { at: now(), name: e.name }; busy++; toolAt = now(); row({ k: 'tool', id: e.call_id, of: e.response_id, name: e.name, args: str(e.arguments) }); }
     else if (t === 'response.done') { thinks = 0; var r = e.response || {}; if (r.status && r.status !== 'completed') row({ k: r.status === 'cancelled' ? 'cut' : 'err', id: r.id, what: 'the answer ended: ' + r.status + ' ' + str(r.status_details && (r.status_details.reason || r.status_details.error)) }); if (r.usage) row({ k: 'used', id: r.id, usage: r.usage }); }
     else if (t === 'error') row({ k: 'err', what: 'AI: ' + str(e.error && (e.error.message || e.error)) });
@@ -148,7 +160,7 @@
     if (o.type !== 'conversation.item.create') return; var i = o.item || {};
     if (i.type === 'function_call_output') { var c = calls[i.call_id]; delete calls[i.call_id]; busy = Math.max(0, busy - 1); toolAt = now(); row({ k: 'back', id: i.call_id, name: c && c.name, ms: c ? Math.round(now() - c.at) : undefined, out: str(i.output) }); setTimeout(function () { pic('after the AI did something'); }, 350); return; }
     if (i.type !== 'message') return; var w = flat((i.content || []).map(function (x) { return str(x.text || x.transcript); }).join(' ')); if (!w) return;
-    if (i.role === 'user' && !/^\[/.test(w)) { him(); heEnd = now(); row({ k: 'he', id: i.id || 'w' + V.n, text: w, typed: true }); pic('he wrote something'); } else row({ k: 'told', text: w });
+    if (i.role === 'user' && !/^\[/.test(w)) { him(); heEnd = heAt = now(); says(w); row({ k: 'he', id: i.id || 'w' + V.n, text: w, typed: true }); pic('he wrote something'); } else row({ k: 'told', text: w });
   }
   /* Looks into the browser's own line (WebRTC), so nobody has to pass anything on. */
   function early(win) {
@@ -269,12 +281,12 @@
   /* ---------- what a page or the AI's side may say by itself ---------- */
   window.klTry = {
     /** The version that stands here, once at the start. */ version: safe(function (v) { version = str(v); if (V) row({ k: 'version', what: version }); }),
-    /** What it knows about him now (any object), at every change. */ knows: safe(function (o) { known = o; row({ k: 'knows', what: o }); }),
+    /** What it knows about him now (any object), at every change. */ knows: safe(function (o) { known = o; if (o && (o.phone || o.email)) V.lead = o; else if (V.lead) V.lead = Object.assign({}, V.lead, o); row({ k: 'knows', what: o }); }),
     /** What the AI took his last sentence for, if it isn't in a tool. */ meant: safe(function (w) { row({ k: 'meant', text: flat(w) }); }),
     /** Anything worth keeping: klTry.note('call rings', 'Maria Novak'). */ note: safe(function (what, more) { row({ k: 'note', what: flat(what), more: more }); }),
     /** An error the page caught itself. */ error: safe(function (what) { fault(what); }),
-    /** He booked, or left his number. */ booked: safe(function (how) { row({ k: 'booked', what: flat(how) }); }),
-    /** The screen goes back to the start for somebody new. */ next: safe(function () { if (tape.on) { row({ k: 'note', what: 'the page went back to the start, the recording goes on' }); return; } if (V && V.acts) { row({ k: 'end', why: 'the screen went back to the start' }); close(); } fresh('back to the start'); last = now(); }),
+    /** He booked, or left his number. */ booked: safe(function (how) { V.booked = flat(how); row({ k: 'booked', what: flat(how) }); }),
+    /** The screen goes back to the start for somebody new. */ next: safe(function () { if (tape.on) { row({ k: 'note', what: 'the page went back to the start, the recording goes on' }); return; } if (V && V.acts) { row({ k: 'end', why: 'the screen went back to the start' }); close(); } known = null; fresh('back to the start'); last = now(); }),
     /** Only if the talk doesn't go over WebRTC: every event from the AI, and every one to it. */ took: safe(took), sent: safe(sent),
     /** The record button. record.can: show the button at all? record.start() and record.stop() on its press. record.listen(f): f(state, why) at every change and once at once, states: off, starting, on, saving, waiting, saved, failed.
         record.secs: how long it runs, record.level: how loud he is (0 to 1). Red only at 'on', the tick only at 'saved'. */

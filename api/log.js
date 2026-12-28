@@ -43,6 +43,19 @@ async function body(req) { if (Buffer.isBuffer(req.body)) return req.body; if (t
 
 /* The sound of a visit, piece by piece, put together again. */
 async function sound(v, only) { const by = {}; for (let i = 0; i < v.media.length; i += 12) for (const o of await Promise.all(v.media.slice(i, i + 12).map((f) => get(f.path).then(open).catch(() => null)))) for (const s of (o && o.snd) || []) if (!only || s.id === only) (by[s.id] = by[s.id] || [])[s.n] = s.b; return by; }
+/* Everybody who left a number or an email, the newest first. The same number twice is one person. */
+async function leads(test) {
+  const last = new Map(); for (const f of await list('lead/')) { const m = /^lead\/(\d{13}-\w+)\/(\d{4}b?)-(\w)$/.exec(f.path); if (!m || (m[3] === 'o') !== !!test) continue; const h = last.get(m[1]); if (!h || h.n < m[2]) last.set(m[1], { n: m[2], path: f.path, who: WHO[m[3]] }); }
+  const all = [...last], out = []; for (let i = 0; i < all.length; i += 12) out.push(...(await Promise.all(all.slice(i, i + 12).map(async ([key, x]) => { const o = open(await get(x.path).catch(() => null)); if (!o) return { key, who: x.who, broken: true }; const k = o.knows || {}; return { key, at: o.began, who: x.who, name: k.name || '', phone: k.phone || o.heard || '', heard: !k.phone && !!o.heard, email: k.email || '', company: k.company || '', does: k.does || '', size: k.size || '', town: k.town || '', troubles: k.troubles || [], uses: k.uses || [], booked: o.booked || '', said: o.said || [] }; }))));
+  const by = new Map(); for (const x of out.filter((y) => y.broken || y.phone || y.email)) { const id = String(x.phone || '').replace(/\D/g, '') || x.email || x.key, h = by.get(id); if (!h) by.set(id, x); else for (const k of ['name', 'email', 'company', 'does', 'size', 'town', 'booked']) h[k] = h[k] || x[k]; }
+  return [...by.values()];
+}
+/* Is the show's screen alive? It gives a sign once a minute. */
+async function signs(test) {
+  const out = []; for (const f of await list('beat/')) { const m = /^beat\/\w+-(\w)$/.exec(f.path); if (!m || (m[1] === 'o') !== !!test || Date.now() - f.at > 864e5) continue; const o = open(await get(f.path).catch(() => null)) || { at: f.at }, ago = Date.now() - o.at; out.push({ name: o.name || '', size: o.size || '', page: o.page || '', at: o.at, talked: o.talked || 0, quiet: ago > 180000, bad: ago > 180000 ? '' : o.bad || '' }); }
+  return { screens: out.sort((a, b) => b.at - a.at) };
+}
+
 /* The sound in words, for the one who goes through a recording: written down once per sound by the AI account the demo has already, then kept. His recordings when there are any, else the whole visit. */
 async function inWords(v, all, again) {
   const b = await read(v, all), ids = b.tapes.length ? b.tapes.map((x) => x.id) : Object.keys(b.rec), by = await sound(v), out = [], says = b.items.filter((x) => x.k === 'ai' && !x.quiet).map((x) => [x.t, x.end || x.t + 4000]);
@@ -61,10 +74,13 @@ module.exports = async (req, res) => {
   try {
     if (q.ping) return end(200, 'open');
     if (!TOKEN) return end(500, 'no store');
-    const id = device(h), me = who(id, q.test);
+    const id = device(h), me = who(id, q.test), stands = /(?:^|;\s*)__Host-kl-glass=1/.test(String(h.cookie || ''));
+    /* A big screen that shows the demo stands in front of visitors and is signed in: from then on it gives nothing of the log out, whoever types the address there. His own devices are free again after the show. */
+    if (req.method === 'POST' && q.glass && own(h) && /^(?:visitor|tester)$/.test(me.who) && !(KNOWN[id] && KNOWN[id][1] === 'phone')) res.setHeader('Set-Cookie', `__Host-kl-glass=1; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${KNOWN[id] ? Math.max(60, Math.round((SHOW[1] - Date.now()) / 1000)) : 2592000}`);
     if (q.me) return end(200, { ...me, device: id });
     if (req.method === 'POST') {
       if (!own(h)) return end(403, 'site'); const b = await body(req); if (!b.length || b.length > 4.4e6) return end(400, 'size');
+      if (q.beat) { if (!/^\w{4,12}$/.test(q.beat) || b.length > 2000) return end(400, 'beat'); await put(`beat/${q.beat}-${CODE[me.who]}`, Buffer.from(JSON.stringify({ ...(open(b) || {}), at: Date.now(), name: me.name }))); return end(200, { ok: true }); }
       if (q.css) { if (!/^[\w./-]{3,200}$/.test(q.css) || q.css.includes('..')) return end(400, 'name'); await put(`css/${q.css}`, b); return end(200, { ok: true }); }
       /* his old sentences, played again before every new version: the list, the sound of each one (made once), and how it went */
       if (q.tests) { await put('tests/list.json', b); return end(200, { ok: true }); }
@@ -75,10 +91,16 @@ module.exports = async (req, res) => {
       if (q.old && Number(m[1]) < Date.parse('2026-12-28T05:00:00Z')) { await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}-c`, b); return end(200, { ok: true }); }
       const said = WHO[CODE[q.who]] || 'visitor', real = me.who === 'visitor' && Number(m[1]) < SHOW[0] && KNOWN[id] ? KNOWN[id][0] : me.who, w = real === 'our own test' ? real : said === 'visitor' && real !== 'Chaim' ? 'visitor' : real;
       let out = b; if (m[4] === 'm' && w === 'visitor') { const o = open(b); if (o) { o.snd = []; out = zlib.gzipSync(JSON.stringify(o)); } }
-      await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, out); return end(200, { ok: true });
+      await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, out);
+      /* he left his number: a short card of its own, so the team's list needs no reading of whole visits */
+      const o = m[4] === 'm' ? null : open(b); if (o && o.lead) await put(`lead/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, Buffer.from(JSON.stringify({ ...o.lead, began: Number(m[1]) })));
+      return end(200, { ok: true });
     }
     if (req.method !== 'GET') return end(405, 'no');
     if (!(await locked())) return end(403, 'The sign-in in front of this page is off, so the log stays closed.');
+    if (stands && !q.tape) return end(403, 'glass');
+    if (q.sign) return end(200, await signs(q.test));
+    if (q.leads) return end(200, { now: Date.now(), leads: await leads(q.test), ...(await signs(q.test)) });
     if (q.file) { if (!/^(?:try|css|tests)\/[\w./-]+$/.test(q.file) || q.file.includes('..')) return end(400, 'name'); const b = await get(q.file); return b ? end(200, b, 'application/octet-stream') : end(404, 'not there'); }
     if (q.tests) { const last = new Map(); for (const f of await list('tests/run/')) { const m = /^tests\/run\/([\w-]+)\/(\d+)$/.exec(f.path); if (m) last.set(m[1], [...(last.get(m[1]) || []), f.path]); } const l = open(await get('tests/list.json')) || [], runs = {}; await Promise.all([...last].map(async ([k, p]) => { runs[k] = (await Promise.all(p.sort().slice(0, 2).map((x) => get(x).then(open)))).filter(Boolean); })); return end(200, { list: l, runs }); }
     const all = visits(await list('try/'));

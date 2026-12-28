@@ -24,7 +24,7 @@ audio{width:100%;margin-top:10px}
 .two{grid-template-columns:18px 1fr}.two span{display:block}.good{font-size:14px;color:var(--green)}.note{color:var(--soft);margin:4px}.fold{display:block;margin:4px 14px 14px}.back{color:var(--blue);font-weight:600}.empty{color:var(--soft);padding:30px 4px}.warn{background:#fef3f2;border:1px solid #fecdca;color:#912018;border-radius:8px;padding:10px 14px;margin-bottom:12px}
 @media(max-width:700px){.row{grid-template-columns:16px 82px 1fr 56px}.row .why{grid-column:2/-1}.say{max-width:88%}}
 </style></head>
-<body><header><button class="back" id="back" hidden>All tries</button><h1 id="h">Every try</h1><span class="bsd" lang="he">בס"ד</span></header><main id="m"><p class="empty">One moment.</p></main>
+<body><header><button class="back" id="back" hidden>All tries</button><h1 id="h">Every try</h1><a href="/log/team/" style="color:var(--blue);font-weight:600;text-decoration:none">Left a number</a><span id="sign" role="status" style="font-size:14px"></span><span class="bsd" lang="he">בס"ד</span></header><main id="m"><p class="empty">One moment.</p></main>
 <script src="rules.js"></script>
 <script>
 (function(){
@@ -95,4 +95,4 @@ var k=location.hash.slice(1);
 if(k==='bring'){k='';/* the tries from before this log, out of one file, once */H.textContent='Bring old tries in';var F=el('input');F.type='file';F.setAttribute('aria-label','File with old tries');F.onchange=function(){F.files[0].text().then(function(t){var l=JSON.parse(t),n=0;return l.reduce(function(p,o){return p.then(function(){return fetch(DOOR+'?part='+o.began+'-'+o.visit+'-0000&who=Chaim&old=1',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:JSON.stringify(o)})}).then(function(r){if(r.ok)n++;M.replaceChildren(el('p','',n+' of '+l.length+' are in'))})},Promise.resolve())})};M.replaceChildren(F);return}
 home();if(k)load().then(function(){var v=(list||[]).filter(function(x){return x.key===k})[0];if(v)show(v)});
 })();
-</script></body></html>
+</script><script>(function(){var e=document.getElementById('sign');function go(){fetch('/api/log?sign=1',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j)return;var b=j.screens.filter(function(x){return x.quiet||x.bad});e.textContent=!j.screens.length?'':b.length?'The screen '+(b[0].quiet?'went quiet at '+new Date(b[0].at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'is on, but '+b[0].bad):'The screen is alive';e.style.color=b.length?'var(--red)':'var(--green)';e.style.fontWeight=b.length?'700':'400'}).catch(function(){})}go();setInterval(go,30000)})()</script></body></html>
