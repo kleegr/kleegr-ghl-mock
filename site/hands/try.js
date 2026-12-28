@@ -10,7 +10,7 @@ const logs = () => { const l = W().klLog || []; for (; at < l.length; at++) { co
 /* talk=1: the same page with the one who talks, in writing. Each block is a sentence of his, "@6" on top of it = so many seconds after the one before (else 14) */
 async function talks() {
   if (!/head=new/.test(f.src)) { f.src = './k.html?head=new&test'; at = 0; await wait(1500); await ready(); await wait(2500); } W().klLog ??= []; t0 = performance.now(); $('st').textContent = 'works'; const iv = setInterval(logs, 200);
-  for (const b of $('s').value.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) { const m = /^@(\d+)\n?/.exec(b), w = b.replace(/^@\d+\s*/, ''); if (m) await wait(m[1] * 1000); say('=== HE:', w); W().klTalk.type(w); if (!m || Number(m[1]) > 13) await wait(14000); }
+  for (const b of $('s').value.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) { const m = /^@(\d+)\n?/.exec(b), w = b.replace(/^@\d+\s*/, ''); if (m) await wait(m[1] * 1000); say('=== HE:', w); W().klTalk.type(w); const next_ = 14000; if (!/@\d+/.test($('s').value.split(b)[1]?.trim().slice(0, 4) ?? '')) await wait(next_); }
   for (let i = 0; i < 40 && W().klHead.get().busy; i++) await wait(500); await wait(5000); clearInterval(iv); logs(); say('page', W().klPath()); $('st').textContent = 'through';
 }
 async function run() {
