@@ -12,7 +12,7 @@ let one: Hero | undefined; const S = () => useStore.getState();
 export const hero = (): Contact | undefined => (one && one.account === S().account.name ? S().contacts.find((c) => c.id === one!.id) : undefined);
 export const wants = (): string => (hero() ? one!.what : '');
 /** What he's there for, without the little word in front: his card, else what somebody like him asks for. */
-const wish = (p: Contact): string => { const w = personOf(p).wants.replace(/^(?:an?|the|some|to have|to get)\s+/i, '').replace(/\s+/g, ' ').trim(); return w.length > 3 && w.length < 46 ? w : ''; };
+const wish = (p: Contact): string => { /* "we have no heat" wants no "heat" on the card */ const ids = new Set(S().conversations.filter((c) => c.contactId === p.id).map((c) => c.id)), none = S().messages.filter((m) => ids.has(m.conversationId) && m.direction === 'inbound').map((m) => /\bno (heat|hot water|water|power|lights?|air|internet|sound|signal)\b/i.exec(m.body ?? '')?.[1]).find(Boolean); if (none) return `no ${none.toLowerCase()}`; const w = personOf(p).wants.replace(/^somebody (?:for|to (?:look at|fix|check)) (?:the |my |our )?/i, '').replace(/^(?:an?|the|some|to have|to get)\s+/i, '').replace(/\s+/g, ' ').trim(); return w.length > 3 && w.length < 46 ? w : ''; };
 /** It's about this one from now on. */
 export function about1(p: Contact, what = ''): Contact { const a = S().account.name; if (one?.id !== p.id || one.account !== a) one = { id: p.id, account: a, what: what || wish(p), wrote: 0 }; else if (what) one.what = what; return p; }
 /** Each time he writes he says the next thing, never the same words twice. */

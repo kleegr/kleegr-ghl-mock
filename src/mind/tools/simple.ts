@@ -3,6 +3,7 @@
  * It ends by itself with the next `show`, `do`, `story` or `build`, or with `full()`.
  */
 import { near, useNear } from '@/canvas/near';
+import { pageSize } from '@/frame/eyes';
 import { about, again, clear, frame, main, nameOf, one_, see, shows, wordsOf } from '../see';
 import type { Result, Tool } from '../types';
 import { newest } from './show';
@@ -16,8 +17,8 @@ const CSS = `[${ROOT}] [data-shell] *{transition:none!important}[${ROOT}] [data-
 interface Room { l: number; t: number; w: number; h: number; /** Whole of the page one sees. */ W: number; H: number }
 /** Where it may stand: all of the page one sees, under his name. */
 function room(m: HTMLElement): Room {
-  const s = m.closest<HTMLElement>('[data-shell]') ?? m, r = s.getBoundingClientRect(); let l = Math.max(0, r.left), t = Math.max(0, r.top), R = Math.min(innerWidth, r.right), b = Math.min(innerHeight, r.bottom);
-  for (let p = s.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const x = p.getBoundingClientRect(); if (x.width < 9 || x.height < 9) continue; l = Math.max(l, x.left); t = Math.max(t, x.top); R = Math.min(R, x.right); b = Math.min(b, x.bottom); }
+  const s = m.closest<HTMLElement>('[data-shell]') ?? m, r = s.getBoundingClientRect(), c = s.closest<HTMLElement>('[data-cut]'), g = c ? { W: c.offsetWidth, H: c.offsetHeight } : pageSize(); /* in the page's own points, also where it stands smaller on the glass (frame/eyes.ts) */ let l = Math.max(0, r.left), t = Math.max(0, r.top), R = Math.min(g.W, r.right), b = Math.min(g.H, r.bottom);
+  for (let p = s.parentElement; p && p !== document.body && p !== c; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const x = p.getBoundingClientRect(); if (x.width < 9 || x.height < 9) continue; l = Math.max(l, x.left); t = Math.max(t, x.top); R = Math.min(R, x.right); b = Math.min(b, x.bottom); }
   const n = s.querySelector('.hm-who')?.getBoundingClientRect(), top = n && n.height && n.bottom < t + (b - t) * 0.25 ? n.bottom : t, W = R - l, H = b - top; return { l, t: top, w: W * 0.88, h: H * 0.86, W, H };
 }
 const rect = (e: Element) => e.getBoundingClientRect(), fits = (e: Element, a: Room) => { const r = rect(e); return Math.min(a.w / (r.width || 1), a.h / (r.height || 1)); };
@@ -36,7 +37,7 @@ export function oneThing(m: HTMLElement, a = room(m)): HTMLElement | null {
   const from: HTMLElement = e ?? m, t = from.matches('table') ? from : from.querySelector<HTMLElement>('table'); if (t && shows(t) && t.querySelector('tbody tr')) return t;
   const talk = [...from.querySelectorAll<HTMLElement>('[data-mid]')].filter(shows).pop(); if (talk) return inner(talk);
   // the first card, the first block that can stand there whole and bigger than it was; not what only holds several of them
-  const l = [...from.querySelectorAll<HTMLElement>('[data-id],article,[data-widget],section,[data-tour],li')].filter((x) => { const r = rect(x); return shows(x) && r.height > 30 * k && r.width > 110 * k && r.width < a.W * 0.8 && r.top < innerHeight * 0.75 && fits(x, a) >= 1.15 && (x.innerText ?? '').trim().length > 12 && !holds(x) && !draws(x); });
+  const l = [...from.querySelectorAll<HTMLElement>('[data-id],article,[data-widget],section,[data-tour],li')].filter((x) => { const r = rect(x); return shows(x) && r.height > 30 * k && r.width > 110 * k && r.width < a.W * 0.8 && r.top < a.t + a.H * 0.75 && fits(x, a) >= 1.15 && (x.innerText ?? '').trim().length > 12 && !holds(x) && !draws(x); });
   const own = l.some((x) => x.matches('[data-id]')); const top = l.filter((x) => !own || x.matches('[data-id]')).filter((x) => !l.some((y) => y !== x && y.contains(x))), at = (x: Element) => { const r = rect(x); return Math.round(r.top / (60 * k)) * 1e4 + r.left; }; return top.sort((x, y) => at(x) - at(y) || size(y) - size(x))[0] ?? (e && fits(e, a) >= 0.45 && size(e) < whole * 4 ? e : null);
 }
 /** Of a list as many columns and lines as can be read big, each one whole. */
