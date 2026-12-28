@@ -1,4 +1,4 @@
-/** Plays film.webm as if it were the camera and compares where the robot looks with where the painted man really was. ?at=page/ which page · w, h its size · turn=90 the camera lies on its side · cut=1 it is pulled out at 17 s · none=1 no camera · from, to seconds of the film */
+/** Plays film.webm as if it were the camera and compares where the robot looks with where the painted man really was. ?at=page/ which page · w, h its size · turn=90 the camera lies on its side · cut=1 it is pulled out at 17 s · none=1 no camera · from, to seconds of the film · hide=1 the page isn't drawn, only the eyes work */
 const S = Math.sin, P = Math.PI * 2, ramp = (s, a, b, x, y) => (s <= a ? x : s >= b ? y : x + (y - x) * (0.5 - 0.5 * Math.cos(((s - a) / (b - a)) * Math.PI)));
 const him = (s) => {
   if (s < 2 || s > 33) return null; const x = s < 5 ? ramp(s, 2, 5, 1.9, 0) : s < 9 ? ramp(s, 7, 8, 0, -0.45) : s < 11.5 ? ramp(s, 9.2, 10.4, -0.45, 0.45) : s < 30 ? ramp(s, 11.6, 12.4, 0.45, 0) : ramp(s, 30, 33, 0, -2.4);
@@ -15,6 +15,7 @@ f.onload = () => { w = f.contentWindow; if (!q.has('none')) w.klCamera = () => {
 f.src = (q.get('at') ?? 'page/') + '?test'; const load = now(); let cut = q.has('cut'), done = false;
 const step = (t) => { if (!done) requestAnimationFrame(step); if (last && now() - load > 1500) (began ? gaps.with : gaps.before).push(t - last); last = t; if (!began || !w?.klCam) return; const s = film.currentTime, g = w.klCam.gaze(), b = w.klStage?.ball?.body, p = him(s); lot.push({ s, p, g: g && { ...g }, lx: b?.lx.x, ly: b?.ly.x, tilt: b?.tilt.x });
   if (cut && s > 17) { cut = false; given.getTracks().forEach((k) => k.stop()); } if (lot.length % 30 === 0) out.textContent = `film ${s.toFixed(1)} s   gaze ${g ? `${g.x.toFixed(2)} ${g.y.toFixed(2)} near ${g.near.toFixed(2)} ${g.says}` : 'nobody'}\n${signs.join(' · ')}`; if (s >= to || film.ended) { done = true; ends(); } };
+if (q.has('hide')) setTimeout(() => { f.style.display = 'none'; }, 6000);
 requestAnimationFrame(step);
 /** How alike two lines are, and how much later the second one is. */
 const like = (a, b, from, till) => { const l = lot.filter((q) => q.s > from && q.s < till), B = l.map(b); if (B.some((v) => v == null)) return 'lost him'; let best = [-1, 0]; for (let d = 0; d <= 0.9; d += 0.02) { const A = l.map((q) => a(him(q.s - d) ?? him(q.s))), ma = A.reduce((x, y) => x + y, 0) / A.length, mb = B.reduce((x, y) => x + y, 0) / B.length; let u = 0, v = 0, k = 0; A.forEach((n, i) => { u += (n - ma) ** 2; v += (B[i] - mb) ** 2; k += (n - ma) * (B[i] - mb); }); const r = k / Math.sqrt(u * v || 1); if (r > best[0]) best = [r, d]; } return `${best[0].toFixed(3)}, ${Math.round(best[1] * 1000)} ms later, from ${Math.min(...B).toFixed(2)} to ${Math.max(...B).toFixed(2)}`; };
