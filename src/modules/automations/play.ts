@@ -75,8 +75,8 @@ export async function buildSlowly(workflowId: ID, steps: Step[], pace = 480, sig
 
 /** A new one opens: what starts it comes first. */
 export function startCame(workflowId: ID): void { const t = store().workflows.find((w) => w.id === workflowId)?.triggers?.[0]; if (!t) return; if (framed()) lookAt(t.id, 1.3); justCame(t.id); }
-/** The last box is in: all of it, and when it's on, a light runs through it once. */
-export async function stands(workflowId: ID, on: boolean, signal?: AbortSignal): Promise<void> { const close = framed(); seeAll(workflowId, close ? 0.42 : undefined); if (close && !signal?.aborted) await rest(700); if (on) store().switchWorkflow(workflowId, true); if (close && on && !signal?.aborted) flowDown(workflowId); }
+/** The last box is in: all of it when one can still read it on the tall glass, else from the top; and when it's on, a light runs through it once. */
+export async function stands(workflowId: ID, on: boolean, signal?: AbortSignal): Promise<void> { const close = framed(); seeAll(workflowId, close ? 0.95 : undefined); if (close && !signal?.aborted) await rest(700); if (on) store().switchWorkflow(workflowId, true); if (close && on && !signal?.aborted) flowDown(workflowId); }
 
 /* ── a test with one customer ─────────────────────────────────────────── */
 let turn = 0;
