@@ -26,7 +26,7 @@ export function Grid({ columns, list, onOpen, onNew, onPulled, wide }: { columns
   const [fits, setHour] = useState(HOUR), offered = useLit((x) => x.hours), here = offered.filter((t) => columns.some((c) => sameDay(c.day, t))), mins = here.map(minuteOf);
   // two hours he's offered far apart, ten and four: the day gets as tight as it has to, so both are there
   const hour = mins.length > 1 && box.current ? Math.max(36, Math.min(fits, (box.current.clientHeight - 76 - 190) / ((Math.max(...mins) - Math.min(...mins) + 75) / 60))) : fits, perMin = hour / 60;
-  useLayoutEffect(() => { const b = box.current; if (!b) return; const fit = () => setHour(Math.max(HOUR, Math.floor((b.clientHeight - 76) / 14))); fit(); const o = new ResizeObserver(fit); o.observe(b); return () => o.disconnect(); }, []);
+  useLayoutEffect(() => { const b = box.current; if (!b) return; const fit = () => setHour(Math.min(240, Math.max(HOUR, Math.floor((b.clientHeight - 76) / 14)))); fit(); const o = new ResizeObserver(fit); o.observe(b); return () => o.disconnect(); }, []);
   const [now, setNow] = useState(() => Date.now()), slim = useShell((x) => x.slim) && columns.length > 3;
   const [pull, setPull] = useState<Pull | null>(null);
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(t); }, []);

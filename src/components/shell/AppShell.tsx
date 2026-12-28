@@ -74,7 +74,7 @@ export function AppShell() {
     <Home.Provider value={sys ? layer : null}><div data-stage>{/* the glass it stands on: canvas/camera.ts brings a part of it closer */}<div ref={frame} data-shell data-top={(small && !foot && !full && top) || undefined} data-his={his ? true : undefined} data-cut={sys ? 'system' : undefined} onPointerDownCapture={sys ? pressed : undefined} className="relative flex h-full overflow-clip bg-sidebar">{/* clip, not hidden: nothing that brings a card into sight can push the whole app up */}
       <Safe small name="his own"><Turn /></Safe>
       {!full && <Safe name="menu">{small ? !foot && <SmallMenu /> : his ? <HisMenu /> : <Sidebar />}</Safe>}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{/* never taller than the glass: where the menu stands on top this one grew with the page, and the calendar's hours with it, without an end */}
         <HomeBar />
         {!full && !own && !his && <Safe name="top bar"><TopBar /></Safe>}
         <SeenAs />
