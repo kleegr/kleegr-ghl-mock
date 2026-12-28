@@ -2,7 +2,7 @@
 go /conversations
 press Talk with Joel Klein
 press Channel:
-press SMS
+press *SMS near Internal Comment
 type message = Tomorrow at nine is good for me
 press Send
 see Tomorrow at nine is good for me
@@ -110,7 +110,7 @@ see Hudson Heating
 go /conversations
 press Talk with Joel Klein
 press Channel:
-press Email
+press *Email near Internal Comment
 type subject = Your water heater
 type message = The new one comes Thursday
 press Send
@@ -150,12 +150,12 @@ press Visit
 press Save trigger
 # inbox.channels Only the WhatsApp chats
 go /conversations
-press Filter
-press Filter Type
-press Last Message Channel
-press Value
-press WhatsApp
-press Apply
+press *Filter
+press *Filter Type
+press *Last Message Channel
+press *Value
+press *WhatsApp near Live Chat
+press *Apply
 # phone.old-system Your old switchboard
 go /settings/phones
 see number
@@ -204,9 +204,9 @@ press Save
 see /sale
 # report.own Your own report
 go /reporting?tab=custom
-type What do you want to see? = Money by month
-press Build it
-see Money that came in
+press New
+press *Money near Blank report
+see money
 # post.plan Plan a post
 go /marketing/email?tab=social
 press New post
@@ -230,7 +230,7 @@ go /settings/phones
 go /field-services/jobs
 press New job
 type customer = Klein
-press JKJoel Klein
+press *JKJoel Klein near Create and find
 type job = New valve
 press Create and find a time
 see New valve
