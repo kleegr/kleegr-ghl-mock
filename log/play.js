@@ -39,13 +39,13 @@
     r.fails.forEach(function (x) { bad.push('something it tried did not work: ' + x); });
     return bad;
   }
-  async function play(id) {
-    var talk = list.filter(function (x) { return x.id === id; })[0]; if (!talk) throw new Error('no such talk'); log = []; t0 = now(); say('Getting ready: ' + talk.name); await room();
+  async function play(id, free) {
+    var talk = free || list.filter(function (x) { return x.id === id; })[0]; if (!talk) throw new Error('no such talk'); log = []; t0 = now(); say('Getting ready: ' + talk.name); await room();
     var snd = await Promise.all(talk.steps.map(function (s) { return /^(say|over)$/.test(s.do) ? speech(s.text) : null; })); await load(); rows = []; T().listen(function (r) { rows.push([now(), r]); }); k.klEar = function () { return dest.stream; };
     var version = '', all = []; try { version = (await (await fetch(AT + 'made.txt')).text()).slice(0, 60); if (/</.test(version)) version = ''; } catch (e) { /* no matter */ }
     for (var i = 0; i < talk.steps.length; i++) {
       var st = talk.steps[i], from = rows.length, end = 0; say(talk.name + ', ' + (i + 1) + ' of ' + talk.steps.length); if (st.do !== 'over') await quiet(st.after || 700); else await wait(st.after || 900); var before = looks(); from = st.do === 'over' ? rows.length : from;
-      out('HE', (st.do === 'press' ? '(presses Talk to me)' : st.text)); if (st.do === 'press') { k.klAi.press(); end = now(); } else if (st.do === 'write') { k.klAi.write(st.text); end = now(); } else { await says(snd[i]); end = now(); }
+      out('HE', (st.do === 'press' ? '(presses Talk to me)' : st.text)); if (st.do === 'press') { k.klAi.press(); end = now(); } else if (st.do === 'write') { k.klAi.write(st.text); end = now(); } else if (st.do === 'wait') { await wait(Number(st.text) * 1000); continue; } else { await says(snd[i]); end = now(); }
       var next = talk.steps[i + 1] && talk.steps[i + 1].do === 'over'; await answered(from, st.do === 'press' ? 15000 : 9000); if (next) await wait(300); else await quiet(1200, 25000);
       
       var mine = rows.slice(from), pick = function (k0) { return mine.filter(function (x) { return x[1].k === k0; }).map(function (x) { return x[1]; }); }, on = mine.filter(function (x) { return x[1].k === 'ai on'; })[0];
@@ -53,7 +53,7 @@
       r.bad = judge(st, r); all.push({ id: st.id, do: st.do, text: st.text, want: st.want, ok: !r.bad.length, bad: r.bad, first: r.first, heard: r.heard.slice(0, 300), ai: r.ai.slice(0, 600), page: r.page, over: r.over, name: r.name, took: r.took.slice(0, 500) });
       out(r.bad.length ? '   WRONG' : '   right', (r.bad.join('; ') || '') + ' | first word ' + r.first + ' ms | written down: ' + r.heard + ' | AI: ' + r.ai + ' | page ' + r.page + (r.over ? ' over: ' + r.over : '') + ' | ' + r.name + ' | did: ' + r.did.slice(0, 260));
     }
-    var key = T().key; try { k.klMind && k.klMind.stop ? k.klMind.stop() : k.klAi.press(); } catch (e) { /* over anyway */ } await T().flush(); await wait(500);
+    var key = T().key; if (free) { await T().flush(); say('KEY ' + key + ' DONE'); if (!free.stay) { try { k.klMind.stop(); } catch (e) { /* over */ } $('f').src = 'about:blank'; } return; } try { k.klMind && k.klMind.stop ? k.klMind.stop() : k.klAi.press(); } catch (e) { /* over anyway */ } await T().flush(); await wait(500);
     var res = { at: Date.now(), of: id, page: AT, version: version, key: key, steps: all }; await fetch(DOOR + '?run=' + id + (AT === '/show/' ? '' : '-' + AT.replace(/\W/g, '')), { method: 'POST', body: JSON.stringify(res) });
     say(talk.name + ': ' + all.filter(function (x) { return x.ok; }).length + ' of ' + all.length + ' right. DONE'); $('f').src = 'about:blank'; return res;
   }
@@ -74,7 +74,10 @@
     var res = { said: 10, kept: he.length, timed: he.filter(function (x) { return x.first !== undefined; }).length, words: he.map(function (x) { return x.text + (x.meant ? ' > ' + x.meant : ''); }), pressed: pressed, presses: pr.length, came: pr.map(function (x) { return x.what + ': ' + x.came; }), pictures: pics, seconds: snds * 2, cut: lost, left: left.filter(function (x) { return x.indexOf(id) >= 0; }).length, key: key };
     out('RESULT', JSON.stringify(res, null, 1)); say('PROOF: ' + JSON.stringify(res) + ' DONE'); $('f').src = 'about:blank';
   }
+  /* any talk of ours, a line each: press / say: ... / over: ... / write: ... / wait: 5 */
+  function free() { var t = $('s').value, l = t.split(/\n|\|/).map(function (x) { return x.trim(); }).filter(Boolean), m = l.map(function (x) { var a = x.match(/^(\w+)\s*:?\s*(.*)$/); return { do: a[1], text: a[2] }; }); return play('', { name: 'Our own talk', steps: m, stay: Q.has('look') }); }
   window.klPlay = play;
+  $('go').onclick = function () { free().catch(function (e) { say('Broke: ' + e.message + ' DONE'); }); };
   fetch(DOOR + '?tests=1').then(function (r) { return r.json(); }).then(async function (d) {
     list = d.list; if (!Q.has('look')) $('f').style.visibility = 'hidden'; if (location.hash === '#bring' || !list.length) { var F = document.createElement('textarea'); F.setAttribute('aria-label', 'List of sentences'); F.onchange = function () { Promise.resolve(F.value).then(function (t) { JSON.parse(t); return fetch(DOOR + '?tests=1', { method: 'POST', body: t }); }).then(function (r) { say(r.ok ? 'The list is in' : 'It did not go in'); }); }; $('b').append(F); }
     list.forEach(function (t) { var b = document.createElement('button'); b.textContent = t.name; b.onclick = function () { play(t.id).catch(function (e) { say('Broke: ' + e.message + ' DONE'); }); }; $('b').append(b); }); var pb = document.createElement('button'); pb.textContent = 'The proof: ten and ten'; pb.onclick = function () { proof().catch(function (e) { say('Broke: ' + e.message + ' DONE'); }); }; $('b').append(pb); say(list.length + ' talks to play');
