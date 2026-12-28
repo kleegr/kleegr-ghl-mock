@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+/** The first screen in index.html (it stands there before a line of the app) and his design (src/look/room.ts): every piece at the same place on every size, and the same code on top as frame/Code.tsx draws. */
+import { readFileSync } from 'node:fs';
+globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); globalThis.kleegrMind = true;
+const { app } = await import('./lib/app.mjs'), m = await app({ roomOf: '@/look/room', desk: '@/look/room', HEAD: '@/look/room', qr: '@/modules/office/QrArt', LINK: '@/modules/close/offer' }); let right = 0, wrong = 0; const ok = (n, y, w = '') => { if (y) right++; else { wrong++; console.log('WRONG', n, w); } };
+const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), klRoom = new Function(`${/function klRoom[\s\S]*?\n      }\n/.exec(page)[0]}; return klRoom;`)(), near = (a, b) => Math.abs(a - b) < 0.6;
+for (const [W, h] of [[345, 883], [345, 690], [360, 740], [412, 915], [820, 1180], [800, 1280], [768, 1024], [1080, 1920], [1180, 820], [1280, 800], [1500, 740], [1692, 816], [1920, 1080], [883, 345]]) {
+  const o = klRoom(W, h), r = m.roomOf(o.H, o.phone, o.wide, o.full), d = m.desk({ H: o.H, top: o.top, phone: o.phone, wide: o.wide, full: o.full }), on = `${W}x${h}`;
+  ok(`${on} foot`, near(o.foot, r.foot), [o.foot, r.foot]); for (const k of ['x', 'y', 'r']) ok(`${on} face ${k}`, near(o.face[k], r.face[k]), [o.face, r.face]); for (const b of ['says', 'talk', 'write']) for (const k of ['x', 'y', 'w', 'h']) ok(`${on} ${b} ${k}`, near(o[b][k], r[b][k]), [o[b], r[b]]);
+  ok(`${on} letters`, o.font === r.font && o.line === r.line); ok(`${on} Kleegr`, near(d.y, o.top) && near(d.y + d.h, o.foot) && near(d.w, o.full), [d, o.top, o.foot, o.full]); ok(`${on} the bottom isn't more than it may be`, o.H - o.foot < o.H * (o.phone && h > 800 ? 0.2 : o.wide && h < 500 ? 0.5 : 0.3), (o.H - o.foot) / o.H);
+}
+{ const g = m.qr(m.LINK, new TextEncoder().encode(m.LINK).length <= 26), n = g.length, svg = readFileSync(new URL('../src/assets/kleegr-show-code.svg', import.meta.url), 'utf8'), dots = new Set([...svg.matchAll(/M([\d.]+) ([\d.]+)a/g)].map((x) => `${Math.round(x[2] - 0.5)} ${Math.round(x[1] - 0.02)}`));
+  ok('the code is the one of the show page', svg.includes(`viewBox="0 0 ${n} ${n}"`) && dots.size > 50 && [...dots].every((p) => { const [a, b] = p.split(' '); return g[a]?.[b]; }) && g.flatMap((l, a) => l.map((x, b) => [x, a, b])).every(([x, a, b]) => !x || dots.has(`${a} ${b}`) || (a < 7 && b < 7) || (a < 7 && b >= n - 7) || (a >= n - 7 && b < 7) || (Math.abs(a - n + 7) < 3 && Math.abs(b - n + 7) < 3)), dots.size); }
+ok('the pieces are there', ['k-page', 'k-foot', 'k-logo', 'k-code', 'k-sign', 'k-face', 'k-say', 'k-talk', 'k-write'].every((c) => page.includes(`class="${c}"`))); const look = readFileSync(new URL('../src/look/Page.tsx', import.meta.url), 'utf8'); ok('the same words', look.includes("'Ask me anything about Kleegr'") && page.includes('Ask me anything about Kleegr'));
+console.log(`first look: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
