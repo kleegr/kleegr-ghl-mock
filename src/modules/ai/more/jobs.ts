@@ -7,7 +7,7 @@ import { mail, post } from '../../office/write';
 import { answer } from '../ask';
 import { nameOf, type State } from '../askRead';
 import { bits } from './mind';
-import { find, hello, KINDS, listOf, reportOf, towns } from '../../marketing/find/prospects';
+import { buyers, find, hello, KINDS, listOf, reportOf, towns } from '../../marketing/find/prospects';
 import { othersOf } from './rivals';
 
 export type MoreJob = 'leads' | 'week' | 'report' | 'find' | 'rivals';
@@ -51,7 +51,7 @@ function report(s: State): { did: string; text?: string; go?: Go } {
 }
 /** Five new ones of the kind he named, else of the kind that's on his list the least. Really on the list under Prospecting. */
 function finder(s: State, a: OfficeAgent): { did: string; text?: string; go?: Go } {
-  const w = a.about.toLowerCase(), list = listOf(s), kind = KINDS.find((k) => w.includes(k.toLowerCase().slice(0, -2))) ?? [...KINDS].sort((x, y) => list.filter((p) => p.kind === x).length - list.filter((p) => p.kind === y).length)[0], town = towns(s).find((t) => w.includes(t.toLowerCase())) ?? towns(s)[a.runs.length % Math.max(1, towns(s).length)] ?? s.account.town, l = find(kind, town, 5).map((p) => ({ p, r: reportOf(p) })).sort((x, y) => x.r.all - y.r.all); if (!l.length) return { did: `Looked for ${kind.toLowerCase()} around ${town}, nobody new` };
+  const w = a.about.toLowerCase(), list = listOf(s), kind = KINDS.find((k) => w.includes(k.toLowerCase().slice(0, -2))) ?? buyers(s).sort((x, y) => list.filter((p) => p.kind === x).length - list.filter((p) => p.kind === y).length)[0], town = towns(s).find((t) => w.includes(t.toLowerCase())) ?? towns(s)[a.runs.length % Math.max(1, towns(s).length)] ?? s.account.town, l = find(kind, town, 5).map((p) => ({ p, r: reportOf(p) })).sort((x, y) => x.r.all - y.r.all); if (!l.length) return { did: `Looked for ${kind.toLowerCase()} around ${town}, nobody new` };
   s.tell({ type: 'new_lead', title: `${l.length} new prospects`, body: `${kind} around ${town}. The first one: ${l[0].p.name}.`, link: '/marketing/prospecting' });
   return { did: `Found ${l.length} ${kind.toLowerCase()} around ${town}, they stand under Prospecting`, text: `${l.map(({ p, r }) => { const weak = [...r.parts].sort((x, y) => x.n - y.n)[0]; return `${p.name}, ${p.phone}. ${r.all} out of 100. ${weak.line}`; }).join('\n')}\n\nWrite to ${l[0].p.name} first: ${hello(useStore.getState(), l[0].p)}`, go: { path: '/marketing/prospecting' } };
 }

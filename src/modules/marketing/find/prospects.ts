@@ -18,6 +18,12 @@ const NAMES: Record<string, string[]> = {
   "Doctors' offices": ['Meadow Family Practice', 'Clear View Eye Care', 'Gentle Smile Dental', 'Parkside Pediatrics', 'Lakeside Therapy', 'Good Step Foot Care'],
 };
 export const KINDS = Object.keys(NAMES), RANGE = 6048e5;
+/** Who buys from somebody like him, the first ones first: a garage door man looks for property managers and builders, not for accountants. */
+export function buyers(s: Pick<StoreState, 'account' | 'products'>): string[] {
+  const of = (w: string): string[] | undefined => (/\b(?:cater|restaurant|bak(?:er|ing)|food|pizza|deli|coffee|lunch)/.test(w) ? ['Schools', "Doctors' offices", 'Real estate offices'] : /\bdent|doctor|therap|clinic|medical|gym|coach|school|tutor|camp|salon|wig/.test(w) ? ['Schools', 'Stores', "Doctors' offices"] : /insur|account|book ?keep|\btax|\blaw|attorney|market|advertis|web ?site|staffing|payroll|computer|\bit\b|phone|print|mortgage|loan|consult|software/.test(w) ? ['Stores', 'Restaurants', 'Builders', "Doctors' offices"]
+    : /door|plumb|heat|cool|electric|roof|clean|lawn|landscap|paint|floor|contractor|construct|remodel|lock|glass|window|pest|snow|elevator|alarm|camera|carpent|mason|handyman|hvac|fence|\bsigns?\b/.test(w) ? ['Property managers', 'Builders', 'Real estate offices'] : /property|apartment|real estate/.test(w) ? ['Real estate offices', 'Builders', 'Stores'] : undefined);
+  return of(`${s.account.trade ?? ''} ${s.account.name}`.toLowerCase()) ?? of(s.products.slice(0, 8).map((p) => p.name).join(' ').toLowerCase()) ?? ['Schools', 'Stores', 'Restaurants'];
+}
 const mix = (w: string) => [...w].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7), pick = (w: string, from: number, to: number) => from + (mix(w) % (to - from + 1));
 
 const NEED: Record<Part['id'], string> = { listings: 'Online Listings', reviews: 'Online Reviews', speed: 'Website Performance', found: 'Website SEO', social: 'Social Presence' };
