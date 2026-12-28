@@ -18,14 +18,14 @@ import { InboxFilter } from './InboxFilter';
 import { ImportTalks, NewMessage } from './NewMessage';
 import { TeamChat } from './TeamChat';
 import { Ways } from './Ways';
-import { inLook, lookNow, setLook } from './more/inbox';
+import { inLook, lookNow, opens, setLook } from './more/inbox';
 import { usePref } from '@/modules/settings/usePref';
 
 export function Conversations() {
   const rows = useRows();
   const tiny = useShell((s) => s.tiny), narrow = useShell((s) => s.narrow);
   const markRead = useStore((s) => s.markConversationRead);
-  const [first] = usePref('inbox.tab', 'all'), [tab, setTab] = useState<Tab>(first as Tab);
+  const [first] = usePref('inbox.tab', 'all'), [tab, setTab] = useState<Tab>((opens.tab ?? first) as Tab);
   const [chosen, setChosen] = useState<ID | null>(null);
   const [small, setSmall] = useState<'list' | 'talk'>('list');
   const [win, setWin] = useState<'new' | 'import' | 'filter' | { view?: ID } | null>(null), [find, setFind] = useState<string | null>(null), [team, setTeam] = useState<ID | null>(null), look = useStore(lookNow), view = (id?: string) => setWin({ view: id });

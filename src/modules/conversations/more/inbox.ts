@@ -46,6 +46,7 @@ export const ruleSaid = (x: InboxRule, s: S) => `${fieldOf(x.field)?.name.toLowe
 const read = (v: unknown): InboxRule[] => { try { const l = JSON.parse(String(v || '[]')); return Array.isArray(l) ? l : []; } catch { return []; } };
 const pref = (s: Pick<StoreState, 'prefs'>, id: string) => s.prefs.find((p) => p.id === id)?.value;
 export const lookNow = (s: Pick<StoreState, 'prefs' | 'inboxViews'>): Look => { const l = (pref(s, 'inbox.look') as Look | undefined) ?? 'team'; return l.startsWith('view:') && !s.inboxViews.some((v) => `view:${v.id}` === l) ? 'team' : l; };
+/** The tab the inbox opens with this once, for an order (mind/tools/places.ts): "unread". */ export const opens: { tab?: string } = {};
 export const setLook = (l: Look) => useStore.getState().setPref('inbox.look', l);
 let kept: { raw: unknown; rules: InboxRule[] } = { raw: undefined, rules: [] };
 export const rulesNow = (s: Pick<StoreState, 'prefs'>): InboxRule[] => { const raw = pref(s, 'inbox.filter'); if (raw !== kept.raw) kept = { raw, rules: read(raw) }; return kept.rules; };

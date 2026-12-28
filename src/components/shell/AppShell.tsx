@@ -84,7 +84,7 @@ export function AppShell() {
         <main className={cx('min-h-0 flex-1 overflow-y-auto border-l border-t border-line bg-surface', !bar && 'rounded-tl-xl', !his && !full && 'ml-1')}>{/* the white sheet starts four points after the menu */}
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Quiet path={pathname} />
-          {!waits && (sys ? layer && <Outlet /> : ownPage ?? <Outlet key={fresh} />)}
+          {!waits && (sys ? layer && <Outlet key={fresh} /> : ownPage ?? <Outlet key={fresh} />)}
         </main>
         <HomeFoot />
         {small && foot && !full && <Safe small name="menu at the foot"><SmallFoot /></Safe>}
