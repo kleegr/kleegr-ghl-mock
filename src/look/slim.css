@@ -19,3 +19,4 @@ html.kl-slim [data-tour="payments.page"]>div{padding-left:14px;padding-right:14p
 html.kl-slim [data-tour="calendars.viewToggle"],html.kl-slim [data-tour="calendars.page"] [data-tour="calendars.viewToggle"]+span{display:none}
 html.kl-slim [data-tour="conversations.list"] [data-id] .text-sm{font-size:17px}html.kl-slim [data-tour="conversations.thread"] .text-sm{font-size:16px;line-height:22px}
 html.kl-slim [data-tour="dashboard.page"] section[data-widget="opportunityValue"]{height:400px!important}
+/* the board never stands between two steps */html.kl-slim [data-tour="opportunities.board"]{scroll-snap-type:x mandatory;scroll-padding:0 14px}html.kl-slim [data-tour="opportunities.stageColumn"]{scroll-snap-align:start}

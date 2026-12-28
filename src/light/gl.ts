@@ -27,6 +27,12 @@ void main(){ float s=sin(turn),k=cos(turn); vec2 p=mat2(k,-s,s,k)*v; float px=1.
  // glad: the eyes are two bows. Shut (below 0): the same bows upside down
  vec2 b=vec2(p.x,p.y*(arc<0.?-1.:1.))-vec2(0.,h.y*(arc<0.?.34:.52)); float bd=abs(length(b/vec2(1.,1.12))-h.x*.98); float ang=smoothstep(.10,-.10,b.y/h.x+.12); vec2 l=vec2(abs(b.x)-h.x*.975,b.y+h.x*.12); float str=mix(length(l),bd,step(b.y,-h.x*.12))-h.x*.27; float ba=smoothstep(px,-px,str), bs=smoothstep(h.x*.5,0.,str)*(1.-ba)*.34; vec4 bow_=vec4(vec3(1.)*ba+sc*bs,ba+bs);
  gl_FragColor=mix(open,bow_,abs(arc))*on; }`;
+/** The mouth: a line of light that smiles, and opens as loud as it talks. `bow`: how much it smiles, `open`: how far it stands open, both in halves of its width. */
+const MOUTH = `${HEAD} uniform float w,open,bow,one,on,turn; uniform vec3 ink;
+void main(){ float s=sin(turn),k=cos(turn); vec2 p=mat2(k,-s,s,k)*v; float px=1.1/one, u=clamp(p.x/w,-1.,1.), c=1.-u*u, m=bow*w*.62*c, up=m-open*w*.30*c, lo=m+open*w*.86*sqrt(max(c,0.)), t=w*.115;
+ float n=1./sqrt(1.+pow(bow*1.24*u,2.)); float d=max((up-p.y),(p.y-lo))*n; d=max(d,(abs(p.x)-w)); float cap=length(vec2(max(abs(p.x)-w,0.),p.y)); float o=(abs(p.x)>w?cap:max(d,0.)+min(d,0.))-t;
+ float a=smoothstep(px,-px,o), i=smoothstep(px,-px,o+t*1.55)*smoothstep(.06,.26,open); vec3 in_=mix(ink,vec3(.62,.36,.98),smoothstep(.30,.95,(p.y-up)/max(lo-up,.001))*.95);
+ float sh=smoothstep(w*.34,0.,o)*(1.-a)*.30; vec3 sc=vec3(.17,.07,.48); gl_FragColor=vec4(mix(vec3(1.),in_,i)*a+sc*sh,a+sh)*on; }`;
 /** A rounded frame that glows softly, with a brighter spot running around it. */
 const FRAME = `${HEAD} uniform vec2 half_; uniform float r,on,run; void main(){ vec2 q=abs(v)-half_+r; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r; float a=exp(-abs(d)*.16)*.30+smoothstep(1.8,.6,abs(d))*.75; a*=smoothstep(26.,10.,abs(d));
  float an=atan(v.y/half_.y,v.x/half_.x)/6.2832; float h=pow(1.-fract(an-run),6.)+pow(1.-fract(an-run+.5),6.); vec3 c=mix(vec3(.545,.24,.94),vec3(.25,.55,.93),.5+.5*sin(an*12.566+1.)); a*=on*(.42+.8*h); a=min(a,1.); gl_FragColor=vec4(c*a,a); }`;
@@ -41,9 +47,10 @@ void main(){ float full=r*2.+w.z+2.; vec2 q=(gl_PointCoord-.5)*full; float s=cla
 
 export interface Ball { x: number; y: number; r: number; on: number; talk: number; hear: number; hot: number; /** It listens, it thinks: 0 to 1 */ ear: number; mind: number; /** where it stretches to, and how much */ sx: number; sy: number; sk: number }
 export interface Eye { x: number; y: number; w: number; h: number; on: number; lid: number; low: number; arc: number; pupil: number; turn: number; lx: number; ly: number }
+export interface Mouth { x: number; y: number; w: number; open: number; bow: number; on: number; turn: number }
 export interface Frame { x: number; y: number; w: number; h: number; r: number; on: number; run: number }
 export interface Pic { cut: Cut; /** Four corners a part: x, y, how far away */ corners: Float32Array; alphas: Float32Array; on: number; wipe: number; shine: number }
-export interface Paint { readonly soft: boolean; readonly name: string; size(w: number, h: number, px: number): void; clear(): void; ball(b: Ball, t: number): void; eye(e: Eye): void; frame(f: Frame): void; pic(p: Pic): void; dots(at: Float32Array, rgb: Uint8Array, from: number, n: number): void; end(): void }
+export interface Paint { readonly soft: boolean; readonly name: string; size(w: number, h: number, px: number): void; clear(): void; ball(b: Ball, t: number): void; eye(e: Eye): void; mouth?(m: Mouth): void; frame(f: Frame): void; pic(p: Pic): void; dots(at: Float32Array, rgb: Uint8Array, from: number, n: number): void; end(): void }
 
 type GL = WebGLRenderingContext;
 export function paintGL(canvas: HTMLCanvasElement, given?: GL): Paint | null {
@@ -55,10 +62,10 @@ export function paintGL(canvas: HTMLCanvasElement, given?: GL): Paint | null {
     const p = g.createProgram()!; g.attachShader(p, mk(g.VERTEX_SHADER, vs)); g.attachShader(p, mk(g.FRAGMENT_SHADER, fs)); g.bindAttribLocation(p, 0, vs.includes('attribute vec4 a;') ? 'a' : 'p'); g.linkProgram(p); const u: Record<string, WebGLUniformLocation | null> = {};
     return { p, u: (n: string) => (n in u ? u[n] : (u[n] = g.getUniformLocation(p, n))) };
   };
-  type P = ReturnType<typeof prog>; let P!: { orb: P; eye: P; frame: P; pic: P; dot: P }, quad: WebGLBuffer, free: WebGLBuffer, bAt: WebGLBuffer, bRgb: WebGLBuffer, most = 64, tex = new Map<Cut, WebGLTexture>(), W = 1, H = 1, px = 1, room = 0;
+  type P = ReturnType<typeof prog>; let P!: { orb: P; eye: P; mouth: P; frame: P; pic: P; dot: P }, quad: WebGLBuffer, free: WebGLBuffer, bAt: WebGLBuffer, bRgb: WebGLBuffer, most = 64, tex = new Map<Cut, WebGLTexture>(), W = 1, H = 1, px = 1, room = 0;
   void fw;
   const start = () => {
-    P = { orb: prog(QUAD, ORB), eye: prog(QUAD, EYE), frame: prog(QUAD, FRAME), pic: prog(PIC_V, PIC), dot: prog(DOT_V, DOT) };
+    P = { orb: prog(QUAD, ORB), eye: prog(QUAD, EYE), mouth: prog(QUAD, MOUTH), frame: prog(QUAD, FRAME), pic: prog(PIC_V, PIC), dot: prog(DOT_V, DOT) };
     quad = g.createBuffer()!; g.bindBuffer(g.ARRAY_BUFFER, quad); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); free = g.createBuffer()!; bAt = g.createBuffer()!; bRgb = g.createBuffer()!; room = 0; tex = new Map();
     most = (g.getParameter(g.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1]; g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.clearColor(0, 0, 0, 0);
   };
@@ -77,6 +84,7 @@ export function paintGL(canvas: HTMLCanvasElement, given?: GL): Paint | null {
     clear() { g.clear(g.COLOR_BUFFER_BIT); },
     ball(b, t) { const k = 2.5; on(P.orb, b.x, b.y, b.r * k, b.r * k); g.uniform1f(P.orb.u('R'), b.r); g.uniform1f(P.orb.u('t'), t); g.uniform1f(P.orb.u('on'), b.on); g.uniform1f(P.orb.u('talk'), b.talk); g.uniform1f(P.orb.u('hear'), b.hear); g.uniform1f(P.orb.u('hot'), b.hot); g.uniform1f(P.orb.u('ear'), b.ear); g.uniform1f(P.orb.u('mind'), b.mind); g.uniform4f(P.orb.u('squash'), b.sx, b.sy, b.sk, 0); strip(); },
     eye(e) { const q = P.eye, k = Math.max(e.w, e.h) * 1.75; on(q, e.x, e.y, k, k); g.uniform2f(q.u('half_'), e.w, e.h); g.uniform2f(q.u('look'), e.lx, e.ly); g.uniform1f(q.u('one'), px); g.uniform1f(q.u('on'), e.on); g.uniform1f(q.u('lid'), e.lid); g.uniform1f(q.u('low'), e.low); g.uniform1f(q.u('arc'), e.arc); g.uniform1f(q.u('pupil'), e.pupil); g.uniform1f(q.u('turn'), e.turn); g.uniform3f(q.u('ink'), .085, .05, .27); strip(); },
+    mouth(m) { const q = P.mouth, k = m.w * 1.9; on(q, m.x, m.y, k, k); g.uniform1f(q.u('w'), m.w); g.uniform1f(q.u('open'), m.open); g.uniform1f(q.u('bow'), m.bow); g.uniform1f(q.u('one'), px); g.uniform1f(q.u('on'), m.on); g.uniform1f(q.u('turn'), m.turn); g.uniform3f(q.u('ink'), .085, .05, .27); strip(); },
     frame(f) { const q = P.frame; on(q, f.x + f.w / 2, f.y + f.h / 2, f.w / 2 + 28, f.h / 2 + 28); g.uniform2f(q.u('half_'), f.w / 2, f.h / 2); g.uniform1f(q.u('r'), Math.min(f.r, f.w / 2, f.h / 2)); g.uniform1f(q.u('on'), f.on); g.uniform1f(q.u('run'), f.run); strip(); },
     pic(p) {
       const q = P.pic, c = p.cut, n = c.thing.parts.length; g.useProgram(q.p); picture(c); g.uniform1i(q.u('s'), 0); g.uniform2f(q.u('view'), W, H); g.uniform1f(q.u('wipe'), p.wipe); g.uniform1f(q.u('shine'), p.shine); g.bindBuffer(g.ARRAY_BUFFER, free); g.enableVertexAttribArray(0); g.disableVertexAttribArray(1); g.disableVertexAttribArray(2);
@@ -100,6 +108,7 @@ export function paint2D(canvas: HTMLCanvasElement): Paint {
     soft: true, name: '2d', size(w, h, p) { W = w; H = h; px = p; const a = Math.round(w * p), b = Math.round(h * p); if (canvas.width !== a || canvas.height !== b) { canvas.width = a; canvas.height = b; } }, clear() { c.setTransform(px, 0, 0, px, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); },
     ball(b) { const g = c.createRadialGradient(b.x - b.r * .3, b.y - b.r * .4, b.r * .1, b.x, b.y, b.r * 1.5); g.addColorStop(0, 'rgba(170,150,255,.45)'); g.addColorStop(.62, 'rgba(110,90,245,.5)'); g.addColorStop(1, 'rgba(110,90,245,0)'); c.globalAlpha = b.on; oval(b.x, b.y, b.r * 1.5, b.r * 1.5, 0, g as unknown as string); },
     eye(e) { c.globalAlpha = e.on; if (Math.abs(e.arc) > .5) { const up = e.arc > 0 ? 1 : -1; c.strokeStyle = '#fff'; c.lineWidth = e.w * .5; c.lineCap = 'round'; c.beginPath(); c.arc(e.x, e.y + e.h * .4 * up, e.w, Math.PI * (up > 0 ? 1.04 : .04), Math.PI * (up > 0 ? 1.96 : .96)); c.stroke(); return; } const k = Math.max(.06, 1 - e.lid - e.low * .7), y = e.y + e.h * (e.lid - e.low * .7); oval(e.x, y, e.w, e.h * k, e.turn, '#fff'); oval(e.x + e.lx * e.w * .36, y + e.ly * e.h * .34 * k, e.w * .6 * e.pupil, e.h * .6 * k * e.pupil, e.turn, '#1c1552'); if (k > .5) oval(e.x + e.lx * e.w * .36 - e.w * .2, y + e.ly * e.h * .34 - e.h * .24, e.w * .2, e.h * .2, 0, '#fff'); },
+    mouth(m) { c.globalAlpha = m.on; const w = m.w, b = m.bow * w * .62; c.beginPath(); c.moveTo(m.x - w, m.y); c.quadraticCurveTo(m.x, m.y + 2 * (b - m.open * w * .3), m.x + w, m.y); c.quadraticCurveTo(m.x, m.y + 2 * (b + m.open * w * .86), m.x - w, m.y); if (m.open > .1) { c.fillStyle = '#1c1552'; c.fill(); } c.strokeStyle = '#fff'; c.lineWidth = w * .23; c.lineCap = c.lineJoin = 'round'; c.stroke(); },
     frame(f) { c.globalAlpha = f.on * .8; c.strokeStyle = '#7a4df2'; c.lineWidth = 2.5; c.strokeRect(f.x, f.y, f.w, f.h); },
     pic(p) { const t = p.cut, w = t.sheet.width / t.cols, h = t.sheet.height / t.rows; t.thing.parts.forEach((_, i) => { const a = p.alphas[i] * p.on, k = p.corners, o = i * 12; if (a < .01) return; c.save(); c.globalAlpha = a; c.transform((k[o + 3] - k[o]) / w, (k[o + 4] - k[o + 1]) / w, (k[o + 6] - k[o]) / h, (k[o + 7] - k[o + 1]) / h, k[o], k[o + 1]); const q = Math.max(0, Math.min(1, p.wipe + .05)); if (q > 0) c.drawImage(t.sheet, (i % t.cols) * w, Math.floor(i / t.cols) * h, w * q, h, 0, 0, w * q, h); c.restore(); }); },
     dots(at, rgb, from, n) { for (let i = from; i < from + n; i++) { const o = i * 6, a = at[o + 3]; if (a < .02) continue; c.globalAlpha = a; c.fillStyle = `rgb(${rgb[i * 4]},${rgb[i * 4 + 1]},${rgb[i * 4 + 2]})`; const s = at[o + 2]; c.fillRect(at[o] - s, at[o + 1] - s, s * 2, s * 2); } }, end() { /* nothing to give back */ },

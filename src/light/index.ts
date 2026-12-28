@@ -45,6 +45,7 @@ export interface Light {
   /** An act moves it itself: to a place and a size, null = back to where the director has it. */ go(p: Place | null): Promise<void>;
   /** It works on this: it leaves its place, stands small at its upper edge, looks at it and stays there until the next one (visit.ts, builder/pieces.ts). null: back to its place. `at`: how far along that edge, 0 to 1. */ by(e: Element | null, at?: number): void;
   /** Falls apart and hangs in the air over the whole glass; home() brings it together. */ air(): Promise<void>;
+  /** With a mouth, or only eyes. */ mouth(on: boolean): void;
   /** For our own tests. */ readonly state: unknown;
 }
 export interface Box { x: number; y: number; w: number; h: number; r?: number }
@@ -67,9 +68,10 @@ function watch(): () => void {
   frame = requestAnimationFrame(step); return () => { cancelAnimationFrame(frame); off(); };
 }
 
+let lips = false;
 const living: Light = {
   mount(b) {
-    box = b; b.replaceChildren(); const c = doc!.createElement('canvas'); b.append(c); zoom = as(); body = new Body({ host: b, canvas: c, rect, line: false, who: () => (finger && performance.now() - finger.t < 2600 ? { x: Math.max(-1, Math.min(1, (finger.x / zoom - spot.x) / (innerWidth * .4))), y: Math.max(-1, Math.min(1, (finger.y / zoom - spot.y) / (innerHeight * .28))) } : who()), size: () => [b.clientWidth || innerWidth, b.clientHeight || innerHeight] });
+    box = b; b.replaceChildren(); const c = doc!.createElement('canvas'); b.append(c); zoom = as(); body = new Body({ host: b, canvas: c, rect, line: false, who: () => (finger && performance.now() - finger.t < 2600 ? { x: Math.max(-1, Math.min(1, (finger.x / zoom - spot.x) / (innerWidth * .4))), y: Math.max(-1, Math.min(1, (finger.y / zoom - spot.y) / (innerHeight * .28))) } : who()), size: () => [b.clientWidth || innerWidth, b.clientHeight || innerHeight] }); body.mouth = lips;
     body.places({ home: () => mine ?? spot, side: () => mine ?? spot }); void body.home(); body.prepare(); stood = !inIt(); const seen = (e: PointerEvent) => { finger = { x: e.clientX, y: e.clientY, t: performance.now() }; }, end = watch(); addEventListener('pointerdown', seen, true); addEventListener('pointermove', seen, true); living.is(now);
     return () => { end(); removeEventListener('pointerdown', seen, true); removeEventListener('pointermove', seen, true); body?.end(); body = null; box = null; b.replaceChildren(); };
   },
@@ -86,7 +88,7 @@ const living: Light = {
   feel(m, s) { body?.feel(m, s); }, wink() { body?.wink(); }, swell(k) { body?.swell(k); }, knock(n) { body?.knock(n); }, hop() { body?.hop(); }, look(at, s) { body?.look(at as At, s); },
   async make(e) { await body?.make(e); }, async send(a, b, c) { await body?.send(a, b, c); }, from(e) { source = e ? { e, t: performance.now() } : null; }, async openAt(e) { turn++; if (body) await sure(body.open(e, { stay: true })); }, async closeAt(e) { turn++; if (body) await sure(body.close(e)); },
   async go(p) { mine = p; if (body) await sure(body.go(null)); },
-  by(e, at = 0.5) { if (!body) return; if (!e) { mine = null; void body.go(null); body.look('you', 2); return; } const b = rect(e), u = spot.r / 44, r = Math.max(15, 27 * u), W = box?.clientWidth || innerWidth; if (b.width < 4) return; mine = { x: Math.max(r * 1.4, Math.min(W - r * 1.4, b.left + b.width * at)), y: Math.max(r * 1.4, b.top - r * 0.55), r }; void body.go(null); body.look(e, 2.6); }, async air() { turn++; if (body) await sure(body.air()); }, get state() { return body?.state ?? null; },
+  by(e, at = 0.5) { if (!body) return; if (!e) { mine = null; void body.go(null); body.look('you', 2); return; } const b = rect(e), u = spot.r / 44, r = Math.max(15, 27 * u), W = box?.clientWidth || innerWidth; if (b.width < 4) return; mine = { x: Math.max(r * 1.4, Math.min(W - r * 1.4, b.left + b.width * at)), y: Math.max(r * 1.4, b.top - r * 0.55), r }; void body.go(null); body.look(e, 2.6); }, async air() { turn++; if (body) await sure(body.air()); }, mouth(on) { lips = on; if (body) body.mouth = on; }, get state() { return body?.state ?? null; },
 };
 /** A version may bring its own guide (src/versions): what it can do itself goes to it, by everybody who calls `light`, the acts too; what it can't, stays without effect. */
 let other: Partial<Light> | null = null;

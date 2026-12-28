@@ -37,3 +37,5 @@ html.lk.lk-nobody [data-stage]{border-radius:30px;box-shadow:0 0 0 2.5px #e3d6fa
 .lk-veil{position:absolute;z-index:40;pointer-events:none;opacity:0;box-shadow:0 0 0 4000px rgb(250 249 255/.64);transition:opacity .35s ease-out,left .42s cubic-bezier(.3,.8,.3,1),top .42s cubic-bezier(.3,.8,.3,1),width .42s cubic-bezier(.3,.8,.3,1),height .42s cubic-bezier(.3,.8,.3,1)}.lk-veil[data-on]{opacity:1}
 html.lk .sy-light{--sy-line:3.5px;background:none;box-shadow:0 0 0 var(--sy-line) #7a45f6,0 18px 44px -14px rgb(76 29 149/.55)}html.lk.kl-phone .sy-light{--sy-line:7px}
 @media (prefers-reduced-motion:reduce){.lk-in *{animation:none!important}}
+/* nothing about recording stands on the glass (Dec 27, 3:41 PM) */html.lk [data-rec]{display:none!important}
+/* on a phone the light around the glass is thin, so nothing one reads gets its color */html.lk.kl-phone .q-glow>i:nth-child(-n+2){width:84px;background-size:84px 100%}html.lk.kl-phone .q-glow>i:nth-child(3){height:110px}

@@ -6,7 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAccount } from '@/components/shell/useMenu';
 import { useStore } from '@/store/useStore';
 import { useVisitor } from '../index';
-import { small, useSmall } from '../small';
+import { MIND } from '@/mind/on';
+import { calm, small, useSmall } from '../small';
 import { hueOf } from './hues';
 import { TURN } from './moment';
 import { own } from './read';
@@ -17,7 +18,7 @@ function fills(): string[] { const s = useStore.getState(), has = useSmall.getSt
 export function Turn() {
   const his = useSmall((s) => s.own), lines = useSmall((s) => !!s.lines), step = useVisitor((s) => s.step), was = useRef(his), box = useRef<HTMLDivElement>(null), [on, setOn] = useState(0), { name, short } = useAccount(), hex = useStore((s) => s.account.color), c = hueOf(hex)?.['--brand'] ?? '21 94 239';
   /* it stands there already without the big scene of it: he pressed "mine", or everything was told */ useEffect(() => { if (!lines || step !== 'his') return; small.mine(); /* and his menu is whole: what he saw first, then what everybody needs and his own two pages. One after the other, not all in one blow */ const more = fills(), l = more.map((p, i) => setTimeout(() => small.add(p), 500 + i * 260)); return () => l.forEach(clearTimeout); }, [lines, step]);
-  useLayoutEffect(() => { const before = was.current; was.current = his; if (his && !before && lines && step !== 'his' && step !== 'plays') setOn(Date.now()); if (!his) setOn(0); }, [his, lines, step]);
+  useLayoutEffect(() => { const before = was.current; was.current = his; if (his && !before && lines && (MIND ? !calm.on /* nobody is there: one business after the other */ : step !== 'his' && step !== 'plays')) setOn(Date.now()); if (!his) setOn(0); }, [his, lines, step]);
   useLayoutEffect(() => {
     const el = box.current; if (!on || !el) return; const shell = el.parentElement!, k = shell.getBoundingClientRect().width / (shell.offsetWidth || 1) || 1, m = shell.querySelector('.hm-mark')?.getBoundingClientRect(), s = shell.getBoundingClientRect(), x = m ? (m.left + m.width / 2 - s.left) / k : 60, y = m ? (m.top + m.height / 2 - s.top) / k : 40, big = (Math.hypot(Math.max(x, shell.offsetWidth - x), Math.max(y, shell.offsetHeight - y)) / 60) * 1.05, drop = el.querySelector<HTMLElement>('i')!, words = el.querySelector<HTMLElement>('div')!; drop.style.left = `${x - 60}px`; drop.style.top = `${y - 60}px`;
     const ease = 'cubic-bezier(.5,.05,.2,1)', a = drop.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: `scale(${big})`, offset: 0.27, easing: 'linear' }, { transform: `scale(${big})`, offset: 0.73, easing: ease }, { transform: 'scale(.3)', opacity: 1 }], { duration: TURN, easing: ease, fill: 'both' });
