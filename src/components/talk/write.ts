@@ -100,8 +100,8 @@ function core(s: StoreState, c: Contact, words: string, before: string[], n: num
   const q = /\?/.test(words) || /^(can|do|does|is|are|when|what|where|how|who|will|would)\b/i.test(words), a = about(words);
   if (q) return a ? pick([`Let me check ${a}. You have my answer ${day}.`, `Good question. I'm finding out ${a}, and I write you back ${day}.`]) : pick([`Good question, I want to give you the right answer. I look it up and write you back ${day}.`, `Let me find out for you. I write you ${day}.`]);
   if (/\b(need|want|before|by|all (two|three|four|five|six|of them)|send)\b/.test(w)) { const by = w.match(/\bbefore (the weekend|shabbos|sunday|monday|tuesday|wednesday|thursday|friday|yom tov)\b/)?.[0]?.replace(/\b(sun|mon|tues|wednes|thurs|fri)day\b/, (x) => cap(x)); return pick([`Got it${/all (two|three|four|five|six)/.test(w) ? `, ${w.match(/all (two|three|four|five|six)/)![0]}` : ''}. I'm taking care of it now${by ? `, so you have it ${by}` : ''}, and I write you ${day} when it's set.`, `Good, I have it. ${by ? `You need it ${by}, I wrote that on it. ` : ''}You hear from me ${day}.`]); }
-  if (/\?\s*$/.test(ours)) return pick([`Thank you, that helps. ${near ? `${v!.who ?? 'Whoever comes'} knows about it before ${when}.` : `I look at it and write you back ${day}.`}`, `Good to know, thank you. I'm writing it down here${near ? `, and we see you ${when}` : ''}.`]);
-  return pick([`Got it, ${noName(c) ? 'thank you' : `thank you, ${c.firstName}`}. If I need anything else for it, I write you here.`, `Got it. I take care of it, and you hear from me ${day}.`]);
+  if (/\?\s*$/.test(ours)) return pick([`Thank you, that helps. ${near ? `${v!.who ?? 'Whoever comes'} knows about it for ${when}.` : `I look at it and write you back ${day}.`}`, `Good to know, thank you. I'm writing it down here${near ? `, and we see you ${when}` : ''}.`]);
+  return pick(['Got it, thank you. If I need anything else for it, I write you here.', `Got it. I take care of it, and you hear from me ${day}.`]);
 }
 /** Nobody wrote yet: something worth a message, out of what stands here. */
 function opener(s: StoreState, c: Contact, n: number): string {
