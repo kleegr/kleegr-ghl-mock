@@ -5,10 +5,16 @@ const $ = (i) => document.getElementById(i), W = () => f.contentWindow, wait = (
 const say = (...x) => { $('log').textContent += `${t0 ? ((performance.now() - t0) / 1000).toFixed(1) : ''} ${x.join(' ')}\n`; $('log').scrollTop = 1e9; };
 const opts = () => Object.fromEntries($('opt').value.split(/\s+/).filter(Boolean).map((x) => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 const ready = async () => { for (let i = 0; i < 200 && !(W().klHead && W().klWork && W().klGo); i++) await wait(100); return !!W().klHead; };
-const logs = () => { const l = W().klLog || []; for (; at < l.length; at++) { const [, w, d] = l[at]; if (/^head/.test(w)) say(w, typeof d === 'string' ? d : JSON.stringify(d, null, 0).replace(/\\n/g, '\n    ')
+const logs = () => { const l = W().klLog || []; for (; at < l.length; at++) { const [, w, d] = l[at]; if (/^head/.test(w) || (opts().talk && /^(?:AI|he|do|mind|hole|report|quiet)\b/.test(w))) say(w, typeof d === 'string' ? d : JSON.stringify(d, null, 0).replace(/\\n/g, '\n    ')
     .slice(0, Number(opts().long) || 420)); } };
+/* talk=1: the same page with the one who talks, in writing. Each block is a sentence of his, "@6" on top of it = so many seconds after the one before (else 14) */
+async function talks() {
+  if (!/head=new/.test(f.src)) { f.src = './k.html?head=new&test'; at = 0; await wait(1500); await ready(); await wait(2500); } W().klLog ??= []; t0 = performance.now(); $('st').textContent = 'works'; const iv = setInterval(logs, 200);
+  for (const b of $('s').value.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) { const m = /^@(\d+)\n?/.exec(b), w = b.replace(/^@\d+\s*/, ''); if (m) await wait(m[1] * 1000); say('=== HE:', w); W().klTalk.type(w); if (!m || Number(m[1]) > 13) await wait(14000); }
+  for (let i = 0; i < 40 && W().klHead.get().busy; i++) await wait(500); await wait(5000); clearInterval(iv); logs(); say('page', W().klPath()); $('st').textContent = 'through';
+}
 async function run() {
-  $('log').textContent = ''; await ready(); const o = opts(); Object.assign(W().klHead.set, { model: o.model || '', effort: o.effort || '', tier: o.tier || '' }); if (o.biz) W().kleegrTrade(o.biz); if (o.go) { W().klGate.finger(); W().klGo(o.go); await wait(900); } W().klLog ??= []; W().onunhandledrejection ??= (e) => say('!!! broke:', String(e.reason?.stack || e.reason).slice(0, 400)); 
+  $('log').textContent = ''; await ready(); const o = opts(); if (o.talk) return talks(); Object.assign(W().klHead.set, { model: o.model || '', effort: o.effort || '', tier: o.tier || '' }); if (o.biz) W().kleegrTrade(o.biz); if (o.go) { W().klGate.finger(); W().klGo(o.go); await wait(900); } W().klLog ??= []; W().onunhandledrejection ??= (e) => say('!!! broke:', String(e.reason?.stack || e.reason).slice(0, 400)); 
   /* a line "@4 wait, what is this?" is what he says 4 seconds later, "@8 +" = on with it */
   for (const all of $('s').value.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)) { const w = all.split('\n').filter((x) => x[0] !== '@').join(' '); for (const [, s, x] of all.matchAll(/^@(\d+) (.+)$/gm)) setTimeout(() => { say('--- HE SAYS:', x); if (x === '+') W().klHead.goOn(); else W().klHead.heard(x); }, s * 1000); t0 = performance.now(); say('=== WISH:', w); $('st').textContent = 'works'; let end; const p = new Promise((r) => (end = r)), off = W().klHead.on((x) => { logs(); if (x.kind !== 'step') { say('>>>', x.kind.toUpperCase(), x.text); end(); } }), iv = setInterval(logs, 200); W().klHead.wish(w, { talk: o.talk ? [{ who: 'he', text: w }] : [] }); await Promise.race([p, wait(90000).then(() => say('!!! 90 s'))]); off(); clearInterval(iv); await wait(400); logs(); say('page', W().klPath()); }
   $('st').textContent = 'through';
