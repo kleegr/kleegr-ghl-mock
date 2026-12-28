@@ -21,8 +21,8 @@ html.kl-phone .lk-beams i:nth-child(n+5){display:none}html.kl-phone .lk-stop{hei
 .lk-prep{flex:none;display:flex;align-items:center;gap:calc(14px*var(--s));margin:0;padding:0 calc(28px*var(--s));height:calc(58px*var(--s));background:#f3eeff;color:#5b2fe0;font-size:calc(29px*var(--s));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:lk-in .3s ease-out both}.lk-prep i{flex:none;width:calc(22px*var(--s));height:calc(22px*var(--s));border-radius:50%;border:calc(4.5px*var(--s)) solid #d3c2fb;border-top-color:#6d3df5;box-sizing:border-box;animation:lk-turns .8s linear infinite}@keyframes lk-turns{to{transform:rotate(1turn)}}
 .lk-lit{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 5px #8b5cf6,inset 0 0 60px rgb(139 92 246/.35);animation:lk-lit 1.5s ease-out both}@keyframes lk-lit{0%{opacity:0}15%{opacity:1}to{opacity:0}}
 /* the answer, only for who writes */
-.lk-says{position:absolute;display:flex;align-items:center;margin:0;font-weight:650;line-height:1.2;text-wrap:balance}.lk-says span{animation:lk-in .25s ease-out both}.lk-says[data-his]{color:#8178a0;font-weight:550}
-[data-side] .lk-says{padding:0 6px;box-sizing:border-box}
+.lk-says{position:absolute;box-sizing:border-box;display:flex;align-items:center;overflow:hidden;margin:0;font-weight:650;line-height:1.2;text-wrap:balance}.lk-says span{animation:lk-in .25s ease-out both}.lk-says[data-his]{color:#8178a0;font-weight:550}
+[data-side] .lk-says{padding:0 6px}.lk-says[data-long]{align-items:flex-start;overflow:hidden auto;pointer-events:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}
 /* on top at the left, when the glass is wider than high */
 .lk-head{position:absolute;left:0;right:0;top:0;height:172px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 36px;font-size:56px;line-height:1}.lk-head img{width:250px;height:auto}.lk-head svg{display:block;width:134px;height:134px}[data-aisle] .lk-head{padding:0 36px}
 /* nobody there */

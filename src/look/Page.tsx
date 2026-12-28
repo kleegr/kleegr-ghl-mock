@@ -13,7 +13,6 @@ import { light } from '@/light';
 import { useDraft } from '@/low/shared';
 import { LINK } from '@/modules/close/offer';
 import { useStore } from '@/store/useStore';
-import { fits } from '@/versions/once';
 import { Stage } from '@/versions/Stage';
 import type { Page as P } from '@/versions/page';
 import { Glow } from '@/versions/quiet/Glow';
@@ -26,6 +25,7 @@ import { useFace } from './face';
 import { hears, loud, press, useNow, whyNot, write } from './mind';
 import { useHeld } from './holds';
 import { now, roomOf, settle, SIDE, WIDE_AISLE, type Box } from './room';
+import { Says } from './Says';
 import { Veil } from './Veil';
 import '@/versions/quiet/quiet.css';
 import './look.css';
@@ -68,7 +68,7 @@ export function Page({ p }: { p: P }) {
     <Stage className="q-stage"><div id="kl-light" className="lk-in" data-is={state} data-side={wide || undefined} data-aisle={aisle || undefined} data-signs={p.signs || undefined} style={{ left, width: wide ? (aisle ? WIDE_AISLE : SIDE) : 1080 }}>
       <button type="button" className="q-face" tabIndex={-1} aria-hidden style={{ left: r.face.x - r.face.r, top: r.face.y - r.face.r, width: 2 * r.face.r, height: 2 * r.face.r }} onClick={() => { setSent({ w: '', n: 0, was: '' }); setTried(true); press(); }} />
       {!aisle && !typing && !(p.signs && writes) && <Card at={r.card} him={him} prep={prep || (building ? `Building ${him.company || 'your Kleegr'}` : '')} phone={phone} />}
-      {writes && <p className="lk-says" role="status" data-his={(!no && !answer) || undefined} style={{ ...at(r.says), fontSize: fits(line, phone ? 62 : wide ? 42 : 50, r.says.h, r.says.w) }}><span key={line}>{line}</span></p>}
+      {writes && <Says line={line} at={r.says} most={phone ? 62 : wide ? 42 : 50} his={!no && !answer} />}
       {!typing && <button type="button" className="lk-talk" data-tour="who.talk" data-on={on || undefined} data-soon={soon || undefined} aria-pressed={on} aria-label={on ? 'Stop listening' : 'Talk to me'} style={{ ...at(r.talk), fontSize: r.font }} onClick={() => { setSent({ w: '', n: 0, was: '' }); setTried(true); press(); }}>{on ? <><Beams level={level} /><span>{'I\u2019m listening'}</span><i className="lk-stop" aria-hidden><Square /></i></> : <>{soon ? null : <Mic aria-hidden />}<span>{soon ? 'One second' : 'Talk to me'}</span></>}</button>}
       <Write b={r.write} font={r.font * 0.84} wrote={(w) => { setSent((s) => ({ w, n: s.n + 1, was: useNow.getState().says })); setTried(true); write(w); }} />
       {wide && <span className="lk-head"><img src={logo} alt="Kleegr" /><Code words={LINK} size={176} color="#0f172b" /></span>}
