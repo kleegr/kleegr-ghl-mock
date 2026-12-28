@@ -44,7 +44,9 @@ export const tool: Tool<{ move: play.Move; about?: string; words?: string; who?:
 };
 /** What he complains about is no answer to his customer: "We forget to order it and then they yell at us" went out to her as his own words (written try, Dec 27, 7:50 PM). Then Kleegr's own answer goes out. */
 const COMPLAINS = /\b(?:they|them|their|nobody|everybody|customers?|my (?:guys?|people|workers?|team|wife|partner))\b|\b(?:i|we)(?:'m| am| are)? (?:always |never |just )?(?:forget|lose|miss|hate|have to|spend|run|chase|don'?t|can'?t|busy)\b/i, NOTHING = /^\W*(?:ok(?:ay)?|yes|yeah|no|sure|hm+|next|go on|continue|nice|wow|cool|i don'?t know|whatever|nothing)\W*$/i;
-const answers = (w?: string): string | undefined => (w && !NOTHING.test(w) && !COMPLAINS.test(w) ? w : undefined);
+/** Out of his own mouth, and just now: it wrote her an answer all by itself while he only listened (by voice, Dec 27, 8:16 PM). Never made up, then Kleegr's own words go out, and those fit his trade. */
+const hisOwn = (w: string): boolean => { const t = mind.visit.talk.filter((x) => x.who === 'he' && Date.now() - x.at < 40_000).slice(-2).map((x) => x.text.toLowerCase()).join(' '), l = w.toLowerCase().match(/[a-z0-9']{2,}/g) ?? []; return !!t && l.filter((x) => t.includes(x)).length >= l.length * 0.5; };
+const answers = (w?: string): string | undefined => (w && !NOTHING.test(w) && !COMPLAINS.test(w) && hisOwn(w) ? w : undefined);
 mind.over(() => { play.leftAlone(); unwrote(); });
 /* a trade nobody prepared: while all of Kleegr goes by, a deeper one writes his customer. A moment after the card, his Kleegr stands there by then */
 let soon: ReturnType<typeof setTimeout> | undefined;
