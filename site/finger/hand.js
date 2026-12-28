@@ -14,6 +14,7 @@ export function hand({ doc, visible = () => true, over = () => '', act = (f) => 
   async function step(s) {
     const [, verb, rest] = s.match(/^(\w+)\s*(.*)$/), [a, b] = rest.split(/ = | > /).map((x) => x?.trim());
     if (verb === 'go') { await go(rest); await wait(700); return ''; }
+    if (verb === 'menus') { const l = await fire.menus(); return l.length ? `CUT ${l.join(' | ')}` : ''; }
     if (verb === 'enter') { await act(() => fire.key('Enter')); await wait(400); return ''; }
     if (verb === 'wait') { await wait(Number(rest)); return ''; }
     if (verb === 'see') { const ok = await till(() => low([...doc().querySelectorAll('body')].map((x) => x.innerText ?? x.textContent).join(' ') + [...doc().querySelectorAll('input,textarea')].map((x) => x.value).join(' ') + [...doc().querySelectorAll('button[aria-label]')].filter(visible).map((x) => x.getAttribute('aria-label')).join(' ')).includes(low(rest)), 5000); return ok ? '' : `not on the screen: ${rest}`; }

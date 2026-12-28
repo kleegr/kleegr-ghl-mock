@@ -4,6 +4,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>.l{font-size:13px;height:7
 const { hand, parse } = window.finger;
 const q = new URLSearchParams(location.search), all = parse(window.finger.list);
 const jobs = q.get('do') ? q.get('do').split('||').map((x, i) => ({ id: 'x' + i, name: '', steps: x.split(/\s*;\s*/) })) : (q.get('go') ?? '').split(',').filter(Boolean).map((id) => all.find((x) => x.id === id) ?? { id, name: 'not in the list', steps: [] });
+if (q.has('sweep')) { const pages = parse(window.finger.list).find((x) => x.id === 'pages').steps, m = Number(q.get('of') ?? 3); jobs.push(...Array.from({ length: m }, (_, i) => ({ id: 's' + i, name: '', sweep: true, steps: pages.filter((_, j) => j % m === i).flatMap((x) => [`go ${x}`, 'menus']) }))); document.head.insertAdjacentHTML('beforeend', '<style>.l{height:420px!important}</style>'); }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), n = Number(q.get('n') ?? 3), W = 1056, H = 1501, k = ((innerWidth - 16) / n - 7) / W, trade = q.get('trade');
 await wait(4000);
 const run = async (job, i) => {
@@ -21,6 +22,15 @@ const run = async (job, i) => {
   const fire = {
     press: async (e) => { into(e); await wait(60); const [x, y] = mid(e), t = doc().elementFromPoint(x, y) ?? e, s = inner.getBoundingClientRect().width / w.innerWidth, r = e.getBoundingClientRect(); if (Math.min(r.width, r.height) * s < 16) small.push(`${(e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 24)} ${Math.round(r.width * s)}x${Math.round(r.height * s)}`); send(t, 'pointerdown', x, y); send(t, 'mousedown', x, y); (t.closest('input,textarea,select,button,a,[tabindex]') ?? doc().body).focus?.({ preventScroll: true }); await wait(70); const u = t.isConnected ? t : doc().elementFromPoint(x, y) ?? t; send(u, 'pointerup', x, y, { buttons: 0 }); send(u, 'mouseup', x, y); if (u.isConnected) send(u, 'click', x, y); },
     value: async (e, v) => { into(e); e.focus({ preventScroll: true }); if (e.isContentEditable) { doc().execCommand('selectAll'); doc().execCommand('insertText', false, v); return; } const P = e.localName === 'select' ? w.HTMLSelectElement : e.localName === 'textarea' ? w.HTMLTextAreaElement : w.HTMLInputElement; Object.getOwnPropertyDescriptor(P.prototype, 'value').set.call(e, v); e.dispatchEvent(new w.Event('input', { bubbles: true })); e.dispatchEvent(new w.Event('change', { bubbles: true })); },
+    /* every kind of small menu on the page: does what opens stand there whole? */
+    menus: async () => {
+      const kinds = new Set(), bad = []; const btns = [...doc().querySelectorAll('button')].filter((e) => { const n = e.getAttribute('aria-label') ?? ''; if (!(/^(more|options|menu|filter|sort|view options)/i.test(n) || e.getAttribute('aria-haspopup')) || e.closest('nav,header[data-shell]')) return false; const k = n.split(' ').slice(0, 2).join(' '), r = e.getBoundingClientRect(); if (kinds.has(k) || r.width < 3) return false; kinds.add(k); return true; });
+      for (const e of btns.slice(0, 6)) {
+        if (!e.isConnected) continue; const was = new Set(doc().querySelectorAll('[class*="shadow-pop"],[role="menu"],[class*="shadow-lg"]')); await fire.press(e); await wait(330);
+        for (const m of [...doc().querySelectorAll('[class*="shadow-pop"],[role="menu"],[class*="shadow-lg"]')].filter((x) => !was.has(x))) { const r = m.getBoundingClientRect(); if (r.width < 20 || r.height < 20) continue; let cut = Math.max(0, r.bottom - w.innerHeight, r.right - w.innerWidth, -r.left), free = w.getComputedStyle(m).position === 'fixed'; for (let p = m.parentElement; p && !free; p = p.parentElement) { const o = w.getComputedStyle(p); if (o.position === 'fixed') free = true; if (/auto|scroll|hidden|clip/.test(o.overflowX + o.overflowY)) { const c = p.getBoundingClientRect(); cut = Math.max(cut, r.bottom - c.bottom, r.right - c.right, c.left - r.left); } } if (cut > 6) { bad.push(`${(e.getAttribute('aria-label') ?? e.textContent).trim().slice(0, 30)} ${Math.round(cut)}px of ${Math.round(r.height)}`); break; } }
+        doc().dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); send(doc().body, 'mousedown', 3, 3); send(doc().body, 'pointerdown', 3, 3); await wait(120); if (doc().querySelector('[role=dialog]')) { doc().querySelector('[role=dialog] button[aria-label="Close"]')?.click(); await wait(150); }
+      } return bad;
+    },
     key: async (key) => { const e = doc().activeElement; for (const t of ['keydown', 'keyup']) e.dispatchEvent(new w.KeyboardEvent(t, { key, bubbles: true, cancelable: true })); },
     /* held a moment, then pulled: what a finger on glass sends (touch events), with the mouse's ones where the browser has no touch */
     drag: async (a, b) => {
@@ -33,7 +43,7 @@ const run = async (job, i) => {
   };
   const h = hand({ doc, visible: (e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && w.getComputedStyle(e).visibility !== 'hidden' && !e.closest('nav[data-tour="nav.sidebar"]'); }, over, wait, fire, act: (g) => g(), go: async (to) => { w.kleegrGo ? w.kleegrGo(to) : (w.location.hash = to); } });
   w.addEventListener('error', (e) => say(` [error ${String(e.message).slice(0, 80)}]`, true));
-  for (const s of job.steps) { if (q.get('slow')) await wait(Number(q.get('slow'))); const why = await h.step(s).catch((e) => `broke: ${e.message ?? e}`); if (why) { say(`✗ ${s} -> ${why}`, true); break; } say(`${s} ✓ · `); }
+  let at = ''; for (const s of job.steps) { if (q.get('slow')) await wait(Number(q.get('slow'))); const why = await h.step(s).catch((e) => `broke: ${e.message ?? e}`); if (job.sweep) { if (why) say(`${at} ${why}\n`, true); if (s.startsWith('go')) at = s.slice(3); continue; } if (why) { say(`✗ ${s} -> ${why}`, true); break; } say(`${s} ✓ · `); }
   await wait(1500); if (!q.has('full')) for (const g of [O, w]) { const st = g.document.createElement('style'); st.textContent = '*,*::before,*::after{animation-play-state:paused!important;transition:none!important}'; g.document.head.append(st); g.requestAnimationFrame = () => 0; } say(`\nEND${small.length ? ' small: ' + small.join(', ') : ''}`); document.title = `${++done} of ${jobs.length} done`;
 };
 let done = 0; const line = [...jobs.entries()], one = async () => { for (let x; (x = line.shift()); ) await run(x[1], 0); }; await Promise.all([one(), wait(2500).then(one)]); document.body.append('all done');
