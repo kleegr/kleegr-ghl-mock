@@ -98,5 +98,6 @@ async function run() {
 }
 $('load').onclick = () => { $('st').textContent = 'loading'; void load(); };
 $('go').onclick = async () => { $('go').disabled = true; try { await run(); } catch (e) { out('BROKE', String(e.stack || e)); } $('go').disabled = false; out('DONE', ''); };
+$('s').addEventListener('input', () => { if (/\nGO$/.test($('s').value)) { $('s').value = $('s').value.slice(0, -3); $('go').click(); } });
 { const q = new URLSearchParams(location.search); if (q.get('o')) $('opt').value = q.get('o'); if (q.get('s')) $('s').value = q.get('s').split('|').join('\n'); }
 void load();
