@@ -113,6 +113,8 @@ module.exports = async (req, res) => {
     if (q.leads) return end(200, { now: Date.now(), leads: await leads(q.test), ...(await signs(q.test)) });
     if (q.file) { if (!/^(?:try|css|tests)\/[\w./-]+$/.test(q.file) || q.file.includes('..')) return end(400, 'name'); const b = await get(q.file); return b ? end(200, b, 'application/octet-stream') : end(404, 'not there'); }
     if (q.tests) { const last = new Map(); for (const f of await list('tests/run/')) { const m = /^tests\/run\/([\w-]+)\/(\d+)$/.exec(f.path); if (m) last.set(m[1], [...(last.get(m[1]) || []), f.path]); } const l = open(await get('tests/list.json')) || [], runs = {}; await Promise.all([...last].map(async ([k, p]) => { runs[k] = (await Promise.all(p.sort().slice(0, 2).map((x) => get(x).then(open)))).filter(Boolean); })); return end(200, { list: l, runs }); }
+    /* has every piece of this recording come in? Only this one visit is looked at: he waits for the tick, and the store grows all day */
+    if (q.tape) { if (!/^\d{13}-\w{4,10}$/.test(q.of || '')) return end(400, 'visit'); const v = visits(await list(`try/${q.of}/`))[0], h = v ? Object.keys((await sound(v, q.tape))[q.tape] || []).map(Number) : []; return end(200, { n: h.length, have: h }); }
     const all = visits(await list('try/'));
     if (q.list) {
       const sums = new Map(); for (const f of await list('sum5/')) { const m = /^sum5\/(\d{13}-\w+)\/(\d+)\.([\w-]+)$/.exec(f.path); if (m && (!sums.has(m[1]) || sums.get(m[1]).n < +m[2])) sums.set(m[1], { n: +m[2], s: m[3] }); }
@@ -122,8 +124,6 @@ module.exports = async (req, res) => {
         out.push({ key: v.key, began: v.began, who: (sum && sum.who) || WHO[v.who], last: v.at, sum }); }
       return end(200, { now: Date.now(), visits: out });
     }
-    /* has every piece of this recording come in? */
-    if (q.tape) { const v = all.find((x) => x.key === q.of); const h = v ? Object.keys((await sound(v, q.tape))[q.tape] || []).map(Number) : []; return end(200, { n: h.length, have: h }); }
     if (q.words) { const v = q.words === 'last' ? all.find((x) => x.who === 'c') : all.find((x) => x.key === q.words || x.key.endsWith(`-${q.words}`)); if (!v) return end(404, 'not there'); if (WHO[v.who] === 'visitor') return end(403, 'visitors are kept without sound'); return end(200, await inWords(v, all, q.again)); }
     if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all); if (q.text) return end(200, text(v, b)); return end(200, { key: v.key, began: v.began, who: whoOf(v, b.head), last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
     return end(404, 'what?');
