@@ -67,7 +67,7 @@ function follows() {
       if (w === 'AI') out('AI  ', d); else if (w === 'he') out('  heard:', d); else if (w === 'aside') out('  (nobody hears)', d);
       else if (w === 'do') out(`  ${d.ok ? 'did' : 'NO '} ${d.name} ${JSON.stringify(d.args).slice(0, 300)}`, `= ${String(d.did).slice(0, 170)} [${d.ms} ms, ${hisEnd ? Math.round(now() - hisEnd) : 0} after him] ${d.page}${d.over ? ' OVER:' + d.over : ''}`);
       else if (/^call:/.test(w)) out(`  ${w}`, d);
-      else if (/open$|ready$|used$|lost|failed|broke|error/.test(w)) out(`  ${w}`, String(JSON.stringify(d)).slice(0, 300));
+      else if (/open$|ready$|used$|^fit|lost|failed|broke|error/.test(w)) out(`  ${w}`, String(JSON.stringify(d)).slice(0, 300));
       else if (w === 'finger') out('  pressed', d);
     }
   }, 50);
