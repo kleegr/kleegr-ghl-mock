@@ -7,11 +7,11 @@
         ?learn=<visit key> | ?sweep=1     reads that talk now, or the ones nobody read yet (ours)
    POST {do:'over', key} from the page when a talk is over; {do:'for', does, said}; {do:'out'|'in', id}; {do:'forget', talk}; {do:'back', to}
    &test=1: our own tests have a book of their own (learnt/), nothing of them ever gets into the real one. */
-const crypto = require("node:crypto"), zlib = require("node:zlib"), fs = require("node:fs"), path = require("node:path"), R = require("../log/rules.js"), CARDS = require("../vw/m-know.json");
+const crypto = require("node:crypto"), zlib = require("node:zlib"), R = require("../log/rules.js"), CARDS = require("../vw/m-know.json");
 const env = process.env, TOKEN = env.BLOB_READ_WRITE_TOKEN || "", STORE = (TOKEN.split("_")[3] || "").toLowerCase(), API = "https://vercel.com/api/blob", FAR = 9999999999999;
-const opened = (f) => { try { const b = Buffer.from(fs.readFileSync(path.join(process.cwd(), f), "utf8"), "base64"), key = crypto.createPrivateKey({ key: Buffer.from(env.M_KEY, "base64"), type: "pkcs8", format: "der" }), pub = crypto.createPublicKey({ key: b.subarray(0, 44), type: "spki", format: "der" }), k = crypto.createHash("sha256").update(crypto.diffieHellman({ privateKey: key, publicKey: pub })).digest(), d = crypto.createDecipheriv("aes-256-gcm", k, b.subarray(44, 56)); d.setAuthTag(b.subarray(56, 72)); return Buffer.concat([d.update(b.subarray(72)), d.final()]).toString("utf8"); } catch { return ""; } };
+const opened = (x) => { try { const b = Buffer.from(x, "base64"), key = crypto.createPrivateKey({ key: Buffer.from(env.M_KEY, "base64"), type: "pkcs8", format: "der" }), pub = crypto.createPublicKey({ key: b.subarray(0, 44), type: "spki", format: "der" }), k = crypto.createHash("sha256").update(crypto.diffieHellman({ privateKey: key, publicKey: pub })).digest(), d = crypto.createDecipheriv("aes-256-gcm", k, b.subarray(44, 56)); d.setAuthTag(b.subarray(56, 72)); return Buffer.concat([d.update(b.subarray(72)), d.final()]).toString("utf8"); } catch { return ""; } };
 /* The words lie locked: ## READ, ## JOIN, ## PICK, ## ANSWER, ## KIND, ## TOLD */
-const WORDS = Object.fromEntries(opened("vw/m-learn.lock").split(/^## /m).slice(1).map((x) => [x.slice(0, x.indexOf("\n")).trim(), x.slice(x.indexOf("\n") + 1).trim()]));
+const WORDS = Object.fromEntries(opened(require("../vw/m-learn.lock.json").lock).split(/^## /m).slice(1).map((x) => [x.slice(0, x.indexOf("\n")).trim(), x.slice(x.indexOf("\n") + 1).trim()]));
 const note = (o) => console.log(JSON.stringify({ door: "learn", ...o }));
 
 /* ---------- the store, the same private one as the log's ---------- */
