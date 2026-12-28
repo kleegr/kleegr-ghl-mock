@@ -33,7 +33,7 @@
 
   /** rows > { head, items, flags, sum } */
   function build(rows, more) {
-    more = more || {}; var head = {}, items = [], byId = {}, heard = {}, on = {}, off = {}, voices = [], ais = {}, press = {}, end = null, lastT = 0, talkOn = false, cuts = {}, rec = {}, saysOn = [];
+    more = more || {}; var head = {}, items = [], byId = {}, heard = {}, on = {}, off = {}, voices = [], ais = {}, press = {}, end = null, lastT = 0, talkOn = false, cuts = {}, rec = {}, saysOn = [], tapes = [];
     rows.forEach(function (r) { lastT = Math.max(lastT, r.t || 0); });
     rows.forEach(function (r) {
       var it; switch (r.k) {
@@ -56,9 +56,9 @@
         case 'brain': items.push({ k: 'brain', t: r.t, hash: r.hash, text: r.text }); break;
         case 'err': items.push({ k: 'err', t: r.t, text: r.what }); break; case 'net': items.push({ k: 'net', t: r.t, text: r.what }); break;
         case 'line': talkOn = r.what === 'opens'; items.push({ k: 'line', t: r.t, open: talkOn }); break;
-        case 'rec': rec[r.id] = r.t; break; case 'pic': items.push({ k: 'pic', t: r.t, i: r.i, why: r.why, ms: r.ms }); break;
+        case 'rec': rec[r.id] = r.t; break; case 'tape': if (r.on) { tapes.push(it = { k: 'tape', t: r.t, on: true, id: r.id, n: tapes.length + 1 }); items.push(it); } else { it = tapes.filter(function (x) { return x.id === r.id; })[0]; if (it) { it.to = r.t; items.push({ k: 'tape', t: r.t, on: false, id: r.id, n: it.n, ms: r.ms, why: r.why }); } } break; case 'pic': items.push({ k: 'pic', t: r.t, i: r.i, why: r.why, ms: r.ms }); break;
         case 'booked': head.booked = r.what || true; items.push({ k: 'other', t: r.t, text: 'He booked: ' + r.what }); break;
-        case 'note': items.push({ k: 'note', t: r.t, text: r.what + (r.more ? ': ' + (typeof r.more === 'string' ? r.more : JSON.stringify(r.more)) : '') }); break;
+        case 'note': if (r.what === 'recording saved') tapes.forEach(function (x) { if (x.id === r.more) x.saved = true; }); items.push({ k: 'note', t: r.t, text: r.what + (r.more ? ': ' + (typeof r.more === 'string' ? r.more : JSON.stringify(r.more)) : '') }); break;
         case 'look': items.push({ k: 'other', t: r.t, text: r.what === 'is back' ? 'The page is in front again' : 'The page is not in front any more' }); break;
         case 'end': end = r; break;
       }
@@ -89,7 +89,7 @@
     ai.forEach(function (a) { if (PROMISE.test(a.text) && !changes.some(function (t) { return t > a.t - 4000 && t < (a.end || a.t) + 4000; })) flag(a, 'red', 'It says “' + PROMISE.exec(a.text)[0].replace(/^[^a-z]+/i, '').trim() + '”, and nothing new came', 'it said “look” and nothing came'); (more.before || []).some(function (b) { if (words(a.text).length > 4 && !/\$|dollar|month|demo/i.test(a.text) && b.set.has(clean(a.text))) { flag(a, 'red', 'The same sentence as in another visit (' + b.name + ')', 'it repeated a sentence from another visit'); return true; } return false; }); });
     pressed.forEach(function (p, i) { if (p.came !== '') return; var q = pressed[i - 1]; if (q && q.came === '' && p.t - q.t < 15000) flag(p, 'red', 'Two presses in a row did nothing', 'he pressed and nothing happened'); else flag(p, p.dead ? 'grey' : 'yellow', 'Nothing changed', 'one press did nothing'); });
     pages.forEach(function (p) { if (p.by === 'nobody') flag(p, 'red', 'The page changed by itself', 'the page changed by itself'); });
-    var lines = items.filter(function (x) { return x.k === 'line'; }); lines.forEach(function (l, i) { if (l.open && i && !lines[i - 1].open && l.t - lines[i - 1].t < 30000 && he.some(function (h) { return h.t < l.t; })) flag(l, 'red', 'He stopped the talk and started it again', 'he started the talk again'); });
+    var lines = items.filter(function (x) { return x.k === 'line'; }); lines.forEach(function (l, i) { if (l.open && i && !lines[i - 1].open && l.t - lines[i - 1].t < 30000 && he.some(function (h) { return h.t < l.t; }) && items.some(function (x) { return x.t >= l.t && x.t < l.t + 10000 && (x.k === 'he' || x.k === 'told' && /^\[Talk\]/.test(x.text)); })) flag(l, 'red', 'He stopped the talk and started it again', 'he started the talk again'); });
     items.filter(function (x) { return x.k === 'err'; }).forEach(function (e) { var second = /line to the AI/.test(e.text) && items.some(function (x) { return x.k === 'line' && x.open && x.t > e.t && x.t - e.t < 15000; }); flag(e, second ? 'yellow' : /microphone|line to the AI|answer ended: (?:failed|incomplete)|api\//i.test(e.text) ? 'red' : 'yellow', second ? 'The first way to the AI did not get through, the second one did' : 'Error: ' + e.text.slice(0, 160), 'there was an error'); });
     var did = he.length + pressed.length, secs = Math.round((end && end.why === 'walked away' ? end.t : lastT) / 1000); if (did && end && end.why !== 'the screen went back to the start' && secs < 60 && !head.booked) flag({ t: lastT }, 'red', 'He left within a minute', 'he left within a minute');
     if (!end && talkOn && more.age > 60000) flag({ t: lastT }, 'red', 'The log stops in the middle of the talk', 'the log stops in the middle');
@@ -97,12 +97,12 @@
     var red = flags.filter(function (f) { return f.level === 'red'; }), yellow = flags.filter(function (f) { return f.level === 'yellow'; }), biz = he.filter(function (h) { return h.claims || h.biz; }).pop(), uniq = function (l) { return l.filter(function (x, i) { return x && l.indexOf(x) === i; }); };
     var ask = he.filter(function (h) { return /\b(?:show|want|can you|how|what|where|move|make|open|send|call|give)\b/i.test(h.text) && words(h.text).length > 2; }), got = uniq(pages.filter(function (p) { return p.by !== 'he'; }).map(function (p) { return p.title || place(p.to); }));
     var most = {}; red.forEach(function (f) { most[f.short] = (most[f.short] || 0) + 1; }); var worst = Object.keys(most).sort(function (a, b) { return most[b] - most[a]; });
-    var sum = { dot: red.length ? 'red' : yellow.length ? 'yellow' : 'green', reds: red.length, yellows: yellow.length, secs: secs, he: he.length, ai: ai.length, presses: pressed.length, biz: biz ? biz.claims || biz.biz : '', end: end ? end.why : '', worst: worst.slice(0, 4),
+    var sum = { dot: red.length ? 'red' : yellow.length ? 'yellow' : 'green', reds: red.length, yellows: yellow.length, secs: secs, he: he.length, ai: ai.length, presses: pressed.length, biz: biz ? biz.claims || biz.biz : '', end: end ? end.why : '', tapes: tapes.length, worst: worst.slice(0, 4),
       wanted: he.length ? 'He wanted: ' + (ask.length ? ask : he).slice(0, 2).map(function (h) { return '“' + h.text.slice(0, 110) + '”'; }).join(' and ') + '.' : pressed.length ? 'He didn’t talk. He pressed ' + pressed.length + (pressed.length === 1 ? ' time.' : ' times.') : 'He opened it and only looked.',
       got: got.length ? 'He got: ' + got.slice(0, 5).join(', ') + '.' : ai.length ? 'He got words, and nothing on the screen.' : pressed.length ? 'He got what he pressed himself.' : 'He got the first page.',
       wrong: worst.length ? 'What went wrong: ' + worst.slice(0, 3).map(function (w) { return w + (most[w] > 1 ? ' (' + most[w] + ' times)' : ''); }).join('; ') + '.' : yellow.length ? 'Nothing big went wrong. ' + yellow.length + (yellow.length === 1 ? ' small thing.' : ' small things.') : 'Nothing went wrong that the log can see.' };
     var fw = he.map(function (h) { return h.first; }).filter(function (x) { return x !== undefined; }).sort(function (a, b) { return a - b; }); sum.wait = fw.length ? fw[fw.length >> 1] : null; sum.waitWorst = fw.length ? fw[fw.length - 1] : null;
-    return { head: head, items: items, flags: flags, sum: sum, rec: rec };
+    return { head: head, items: items, flags: flags, sum: sum, rec: rec, tapes: tapes.map(function (x) { return { id: x.id, n: x.n, from: x.t, to: x.to === undefined ? null : x.to, saved: !!x.saved }; }) };
   }
   var PLACE = { '/': 'Dashboard', '/opportunities': 'Opportunities', '/field-services/schedule': 'the schedule', '/launchpad': 'Launchpad' };
   function place(p) { if (PLACE[p]) return PLACE[p]; var x = String(p || '').split('/').filter(Boolean), l = x[0] === 'lists' ? 'a list' : x[0] === 'automations' && x[1] ? 'an automation' : x[0] || 'a page'; return l === 'phone' ? 'the phone' : /^(?:a|an) /.test(l) ? l : l.charAt(0).toUpperCase() + l.slice(1).replace(/-/g, ' '); }

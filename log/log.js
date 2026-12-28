@@ -43,7 +43,9 @@
   function row(r, at) { if (!V) return null; if (r.k !== 'brain') { r.text = bare(r.text); r.what = bare(r.what); r.args = bare(r.args); r.out = bare(r.out); } r.i = V.n++; r.t = at === undefined ? T() : Math.max(0, Math.round(at - V.t0)); V.rows.push(r); V.dirty = true; later(); for (var i = 0; i < ears.length; i++) try { ears[i](r); } catch (e) { /* only our tests listen */ } return r; }
   function fault(what) { row({ k: 'err', what: flat(what) }); }
   /* Somebody is there. Nobody for a while, then the next touch or word is a new visit. */
-  function alive() { var gap = now() - last, long = me.who === 'visitor' ? 90000 : 300000; if (V && V.acts && gap > long && !talks()) { row({ k: 'end', why: 'walked away', quiet: Math.round(gap / 1000) }, last); close(); fresh('somebody new'); } else if (!V) fresh('opened'); V.acts++; last = now(); }
+  function alive() { var gap = now() - last, long = me.who === 'visitor' ? 90000 : 300000; if (V && V.acts && gap > long && !talks() && !tape.on) { row({ k: 'end', why: 'walked away', quiet: Math.round(gap / 1000) }, last); close(); fresh('somebody new'); } else if (!V) fresh('opened'); V.acts++; last = now(); }
+  /* He himself: a finger, a key, his voice. (The line to the AI opens before anybody is there.) */
+  function him() { alive(); V.his = true; talkAt = now(); }
 
   /* ---------- out of the page, onto the device, up to the server ---------- */
   var saveT = 0, sending = false, bad = 0;
@@ -85,17 +87,17 @@
     var down = null;
     win.addEventListener('pointerdown', safe(function (e) { down = { x: e.clientX, y: e.clientY, at: now(), el: e.target }; }), true);
     win.addEventListener('pointerup', safe(function (e) {
-      if (!down) return; var d = down; down = null; alive(); var far = Math.hypot(e.clientX - d.x, e.clientY - d.y), what = nameEl(d.el, win);
+      if (!down) return; var d = down; down = null; him(); var far = Math.hypot(e.clientX - d.x, e.clientY - d.y), what = nameEl(d.el, win);
       if (far > 24) { var over = doc.elementFromPoint(e.clientX, e.clientY); press(w, { k: 'drag', what: what, to: nameEl(over, win), x: d.x | 0, y: d.y | 0, x2: e.clientX | 0, y2: e.clientY | 0 }, d.at); }
       else press(w, { k: 'press', what: what, dead: !button(d.el, win), x: d.x | 0, y: d.y | 0 }, d.at);
     }), true);
     win.addEventListener('pointercancel', function () { down = null; }, true);
-    var typed = 0; win.addEventListener('input', safe(function (e) { alive(); clearTimeout(typed); var el = e.target; typed = setTimeout(safe(function () { if (/password|tel|email/.test(el.type || '')) row({ k: 'type', in: nameEl(el, win), what: '(not kept)' }); else row({ k: 'type', in: nameEl(el, win), what: str(el.value === undefined ? el.textContent : el.value) }); }), 900); }), true);
+    var typed = 0; win.addEventListener('input', safe(function (e) { him(); clearTimeout(typed); var el = e.target; typed = setTimeout(safe(function () { if (/password|tel|email/.test(el.type || '')) row({ k: 'type', in: nameEl(el, win), what: '(not kept)' }); else row({ k: 'type', in: nameEl(el, win), what: str(el.value === undefined ? el.textContent : el.value) }); }), 900); }), true);
     var sc = 0; win.addEventListener('scroll', safe(function (e) { if (now() - lastPress > 3000 && now() - touch > 1500) return; clearTimeout(sc); var el = e.target; sc = setTimeout(safe(function () { row({ k: 'scroll', in: w.name, to: Math.round(el.scrollTop !== undefined ? el.scrollTop : win.scrollY) }); }), 500); }), true);
     win.addEventListener('touchmove', function () { touch = now(); }, { capture: true, passive: true }); win.addEventListener('wheel', function () { touch = now(); }, { capture: true, passive: true });
     row({ k: 'here', what: name + ' stands there', ms: Math.round(now()) });
   }
-  var lastPress = -1e9, touch = -1e9;
+  var lastPress = -1e9, touch = -1e9, talkAt = -1e9;
   var BUTTON = 'button,a,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[data-press],input,textarea,select,label,summary,[onclick],[draggable=true]';
   function button(el, win) { if (!el || !el.closest) return null; var b = el.closest(BUTTON); if (b) return b; try { return win.getComputedStyle(el).cursor === 'pointer' ? el : null; } catch (e) { return null; } }
   function nameEl(el, win) { if (!el || !el.closest) return 'an empty place'; var b = button(el, win) || el, n = flat(b.getAttribute('aria-label') || b.getAttribute('title') || b.getAttribute('placeholder') || (b.innerText || '').slice(0, 400)); if (n && n.length <= 90) return n; if (n && b !== el) return n.slice(0, 90) + '…'; var h = b.closest('section,[role=dialog],article,li,tr,div'), t = h && flat((h.innerText || '').slice(0, 60)); return n || t ? 'a place at “' + (t || n).slice(0, 60) + '”' : 'an empty place'; }
@@ -108,7 +110,7 @@
     var tick = setInterval(safe(function () { var moved = all.some(function (x, i) { return x.muts > before[i]; }); if (moved && !done) done = now(); if (!done && now() - p0 < 1000) return; if (done && now() - done < 250) return; clearInterval(tick); var m = mid(), a = m && title(m), what = !done ? '' : a && t && a.path !== t.path ? 'now shows ' + (a.title || a.path) : a && t && a.over !== t.over ? (a.over ? 'opened “' + a.over + '”' : 'closed “' + t.over + '”') : 'something on the page changed'; row({ k: 'came', of: id, what: what, ms: done ? Math.round(done - p0) : 0 }); if (done) pic('after a press'); }), 80);
   }
   /* Who turned the page: he, the AI, or nobody? */
-  setInterval(safe(function () { look(window, 'glass'); var m = mid(); if (!m) return; var t = title(m), key = t.path; if (m.path === '') { m.path = key; return; } if (m.path === key) return; m.path = key; var by = now() - lastPress < 1500 ? 'he' : busy || now() - toolAt < 2500 || works(m.win) ? 'the AI' : 'nobody'; if (V && (V.acts || talks())) { row({ k: 'page', to: t.path, title: t.title, over: t.over, by: by }); pic('a new page'); } }), 250);
+  setInterval(safe(function () { look(window, 'glass'); var m = mid(); if (!m) return; var t = title(m), key = t.path; if (m.path === '') { m.path = key; return; } if (m.path === key) return; m.path = key; var by = now() - lastPress < 1500 ? 'he' : busy || now() - toolAt < 2500 || works(m.win) || (line && now() - talkAt < 15000) ? 'the AI' : 'nobody'; if (!V || !(V.his || tape.on)) return; /* nobody there: his Kleegr plays by itself, that is no visit */ { row({ k: 'page', to: t.path, title: t.title, over: t.over, by: by }); pic('a new page'); } }), 250);
   addEventListener('resize', safe(function () { clearTimeout(look.z); look.z = setTimeout(safe(function () { row({ k: 'size', what: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright' }); }), 600); }));
 
   /* ---------- the talk: every word that goes over the line, both ways, by itself ---------- */
@@ -120,14 +122,14 @@
   function took(e) {
     if (typeof e === 'string') try { e = JSON.parse(e); } catch (x) { return; } if (!e || !e.type) return; var t = e.type; if (/\.delta$/.test(t)) return; if (!V) fresh('opened');
     if (t === 'session.created' || t === 'session.updated') brain(e.session);
-    else if (t === 'input_audio_buffer.speech_started') { alive(); heOn = now(); row({ k: 'he on', id: e.item_id }); }
+    else if (t === 'input_audio_buffer.speech_started') { him(); heOn = now(); row({ k: 'he on', id: e.item_id }); }
     else if (t === 'input_audio_buffer.speech_stopped') { heEnd = now(); row({ k: 'he off', id: e.item_id }); }
     else if (t === 'input_audio_buffer.committed') row({ k: 'heard', id: e.item_id });
-    else if (t === 'conversation.item.input_audio_transcription.completed') { alive(); if (flat(e.transcript)) { row({ k: 'he', id: e.item_id, text: flat(e.transcript) }); pic('he said something'); } }
+    else if (t === 'conversation.item.input_audio_transcription.completed') { him(); if (flat(e.transcript)) { row({ k: 'he', id: e.item_id, text: flat(e.transcript) }); pic('he said something'); } }
     else if (t === 'conversation.item.input_audio_transcription.failed') row({ k: 'err', what: 'his words could not be written down: ' + str(e.error && e.error.message) });
     else if (t === 'response.created') { thinks = now(); row({ k: 'thinks', id: e.response && e.response.id }); }
-    else if (t === 'output_audio_buffer.started') { aiOn = now(); row({ k: 'ai on', id: e.response_id }); }
-    else if (t === 'output_audio_buffer.stopped') { aiOn = 0; last = now(); row({ k: 'ai off', id: e.response_id }); }
+    else if (t === 'output_audio_buffer.started') { aiOn = talkAt = now(); row({ k: 'ai on', id: e.response_id }); }
+    else if (t === 'output_audio_buffer.stopped') { aiOn = 0; talkAt = last = now(); row({ k: 'ai off', id: e.response_id }); }
     else if (t === 'output_audio_buffer.cleared') { aiOn = 0; row({ k: 'cut', id: e.response_id }); }
     else if (t === 'conversation.item.truncated') row({ k: 'cut', item: e.item_id, ms: e.audio_end_ms });
     else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done' || t === 'response.output_text.done' || t === 'response.text.done') { var w = flat(e.transcript || e.text); if (w) row({ k: 'ai', id: e.response_id, item: e.item_id, text: w, quiet: /text\.done$/.test(t) || undefined }); }
@@ -146,13 +148,13 @@
     if (o.type !== 'conversation.item.create') return; var i = o.item || {};
     if (i.type === 'function_call_output') { var c = calls[i.call_id]; delete calls[i.call_id]; busy = Math.max(0, busy - 1); toolAt = now(); row({ k: 'back', id: i.call_id, name: c && c.name, ms: c ? Math.round(now() - c.at) : undefined, out: str(i.output) }); setTimeout(function () { pic('after the AI did something'); }, 350); return; }
     if (i.type !== 'message') return; var w = flat((i.content || []).map(function (x) { return str(x.text || x.transcript); }).join(' ')); if (!w) return;
-    if (i.role === 'user' && !/^\[/.test(w)) { alive(); heEnd = now(); row({ k: 'he', id: i.id || 'w' + V.n, text: w, typed: true }); pic('he wrote something'); } else row({ k: 'told', text: w });
+    if (i.role === 'user' && !/^\[/.test(w)) { him(); heEnd = now(); row({ k: 'he', id: i.id || 'w' + V.n, text: w, typed: true }); pic('he wrote something'); } else row({ k: 'told', text: w });
   }
   /* Looks into the browser's own line (WebRTC), so nobody has to pass anything on. */
   function early(win) {
     try {
       var P = win.RTCPeerConnection; if (!P || P.prototype.klLog) return; P.prototype.klLog = true;
-      var chan = P.prototype.createDataChannel; P.prototype.createDataChannel = function () { var c = chan.apply(this, arguments), pc = this; safe(function () { var s = c.send; c.send = function (x) { safe(sent)(x); return s.call(c, x); }; c.addEventListener('message', safe(function (e) { took(e.data); })); var on = false; c.addEventListener('open', safe(function () { on = true; line++; alive(); row({ k: 'line', what: 'opens' }); })); var off = safe(function () { if (!on) return; on = false; line = Math.max(0, line - 1); busy = 0; aiOn = 0; row({ k: 'line', what: 'closes' }); sound.stop(pc); }); c.addEventListener('close', off); pc.klOff = off; })(); return c; };
+      var chan = P.prototype.createDataChannel; P.prototype.createDataChannel = function () { var c = chan.apply(this, arguments), pc = this; safe(function () { var s = c.send; c.send = function (x) { safe(sent)(x); return s.call(c, x); }; c.addEventListener('message', safe(function (e) { took(e.data); })); var on = false; c.addEventListener('open', safe(function () { on = true; line++; if (!V) fresh('opened'); row({ k: 'line', what: 'opens' }); })); var off = safe(function () { if (!on) return; on = false; line = Math.max(0, line - 1); busy = 0; aiOn = 0; row({ k: 'line', what: 'closes' }); sound.stop(pc); }); c.addEventListener('close', off); pc.klOff = off; })(); return c; };
       var add = P.prototype.addTrack; P.prototype.addTrack = function (t) { var s = add.apply(this, arguments), pc = this; safe(function () { if (t && t.kind === 'audio') sound.his(pc, t); var rep = s.replaceTrack; s.replaceTrack = function (x) { safe(function () { if (x) sound.his(pc, x); })(); return rep.call(s, x); }; })(); if (!pc.klT) { pc.klT = 1; pc.addEventListener('track', safe(function (e) { if (e.track.kind === 'audio') sound.its(pc, e.track); })); pc.addEventListener('connectionstatechange', safe(function () { if (/failed|disconnected/.test(pc.connectionState)) row({ k: 'err', what: 'the line to the AI: ' + pc.connectionState }); if (/failed|closed/.test(pc.connectionState) && pc.klOff) pc.klOff(); })); } return s; };
       var end = P.prototype.close; P.prototype.close = function () { if (this.klOff) this.klOff(); return end.apply(this, arguments); };
       /* the second way, over a web socket */
@@ -166,7 +168,7 @@
   function wire(ws) {
     var on = false, till = 0, who = '', z = 0, send = ws.send;
     var quiet = safe(function () { clearTimeout(z); z = 0; if (who) { took({ type: 'output_audio_buffer.stopped', response_id: who }); who = ''; } });
-    ws.addEventListener('open', safe(function () { on = true; line++; alive(); row({ k: 'line', what: 'opens', way: 'web socket' }); }));
+    ws.addEventListener('open', safe(function () { on = true; line++; if (!V) fresh('opened'); row({ k: 'line', what: 'opens', way: 'web socket' }); }));
     ws.addEventListener('message', safe(function (m) {
       var x; try { x = JSON.parse(m.data); } catch (e) { return; }
       if (x.type === 'response.output_audio.delta' || x.type === 'response.audio.delta') { var secs = x.delta.length * 3 / 4 / 48000; if (till < now()) till = now() + 60; if (who !== x.response_id) { who = x.response_id; took({ type: 'output_audio_buffer.started', response_id: who }); } sound.raw(ws, 1, x.delta); till += secs * 1000; clearTimeout(z); z = setTimeout(quiet, till - now() + 40); return; }
@@ -180,28 +182,70 @@
   }
 
   /* ---------- the sound: he on the left ear, the AI on the right. Never for visitors. ---------- */
-  var rec = null, recs = 0;
+  var rec = null, recs = 0, reading = 0;
   /* A loud hall hums all the time: the floor falls at once with every pause and climbs only slowly while something sounds. */
   function hears() { var floor = .02, on = 0, end = 0, begin = 0; return function (e) { floor = e < floor ? floor * .7 + e * .3 : Math.min(.06, floor + (e - floor) * .004); var loud = e > Math.max(.008, floor * 2.5); if (loud) { on++; if (!begin && on > 2) begin = now() - 150; end = now(); } else { on = 0; if (begin && now() - end > 450) { heEnd = end; row({ k: 'voice', from: Math.round(begin - V.t0), to: Math.round(end - V.t0) }, begin); begin = 0; } } }; }
   var sound = {
     ctx: null, pc: null, L: null, R: null, out: null, meter: null,
     ready: function () { if (!me.sound || typeof MediaRecorder === 'undefined') return false; if (!this.ctx) { this.ctx = new AudioContext(); this.out = this.ctx.createMediaStreamDestination(); this.out.channelCount = 2; this.join = this.ctx.createChannelMerger(2); this.join.connect(this.out); this.hum = this.ctx.createConstantSource(); this.hum.offset.value = 0; this.hum.connect(this.join, 0, 0); this.hum.connect(this.join, 0, 1); this.hum.start(); } if (this.ctx.state !== 'running') this.ctx.resume(); return true; },
-    his: function (pc, t) { this.vad(t); if (!this.ready()) return; if (this.L) this.L.disconnect(); this.L = this.ctx.createMediaStreamSource(new MediaStream([t.clone()])); this.L.connect(this.join, 0, 0); this.start(pc); },
+    his: function (pc, t) { this.vad(t); if (!this.ready()) return; if (this.L) this.L.disconnect(); this.L = this.ctx.createMediaStreamSource(new MediaStream([t.clone()])); if (!this.mic) this.L.connect(this.join, 0, 0); this.start(pc); },
     its: function (pc, t) { if (!this.ready()) return; if (this.R) this.R.disconnect(); this.R = this.ctx.createMediaStreamSource(new MediaStream([t])); this.R.connect(this.join, 0, 1); this.start(pc); },
-    start: function (pc) { this.pc = pc; if (rec) return; var r = rec = new MediaRecorder(this.out.stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '', audioBitsPerSecond: 48000 }), n = ++recs, c = 0, name = V ? V.id + n : String(n); r.onstart = safe(function () { row({ k: 'rec', id: name, what: r.mimeType }); }); r.ondataavailable = safe(function (e) { if (!e.data.size) return; var o = { id: name, n: c++, b: '' }; var fr = new FileReader(); fr.onload = safe(function () { o.b = String(fr.result).split(',')[1]; V.snd.push(o); V.dirty = true; later(); }); fr.readAsDataURL(e.data); }); r.start(2000); },
-    stop: function (pc) { if (pc && pc !== this.pc) return; this.unvad(); if (rec) { try { rec.stop(); } catch (e) { /* over already */ } rec = null; } if (this.L) { try { this.L.mediaStream.getTracks().forEach(function (t) { t.stop(); }); this.L.disconnect(); } catch (e) { /* gone */ } this.L = null; } if (this.R) { this.R.disconnect(); this.R = null; } },
+    start: function (pc) { this.pc = pc; if (rec) return this.name; var r = rec = new MediaRecorder(this.out.stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '', audioBitsPerSecond: 48000 }), n = ++recs, c = 0, name = this.name = V ? V.id + n : String(n); r.onstart = safe(function () { row({ k: 'rec', id: name, what: r.mimeType }); }); r.ondataavailable = safe(function (e) { if (!e.data.size) return; var o = { id: name, n: c++, b: '' }; var fr = new FileReader(); reading++; fr.onload = safe(function () { reading--; o.b = String(fr.result).split(',')[1]; V.snd.push(o); V.dirty = true; later(); tape.got(name); }); fr.onerror = function () { reading--; }; fr.readAsDataURL(e.data); }); r.start(tape.on ? 1000 : 2000); return name; },
+    stop: function (pc) { if (pc && pc !== this.pc) return; this.unvad(); if (rec && !tape.on) { try { rec.stop(); } catch (e) { /* over already */ } rec = null; } if (this.L) { try { this.L.mediaStream.getTracks().forEach(function (t) { t.stop(); }); this.L.disconnect(); } catch (e) { /* gone */ } this.L = null; } if (this.R) { this.R.disconnect(); this.R = null; } },
     /* a piece of raw sound (24000 a second), put behind the one before it */
     raw: function (ws, side, b64) {
       var s = atob(b64), n = s.length >> 1, e = 0, i, v, d = new Float32Array(n); for (i = 0; i < n; i++) { v = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); d[i] = (v > 32767 ? v - 65536 : v) / 32768; e += d[i] * d[i]; }
       if (!side) { if (!this.ears) this.ears = hears(); this.ears(Math.sqrt(e / Math.max(1, n))); }
       if (!n || !this.ready()) return; if (!rec || this.pc !== ws) { if (rec) this.stop(this.pc); this.next = [0, 0]; this.start(ws); }
+      if (!side && this.mic) return;
       var c = this.ctx, b = c.createBuffer(1, n, 24000), p = c.createBufferSource(); b.copyToChannel(d, 0); p.buffer = b; p.connect(this.join, 0, side); if (this.next[side] < c.currentTime + .02) this.next[side] = c.currentTime + .06; p.start(this.next[side]); this.next[side] += b.duration; if (side) { var l = this.plays = this.plays || new Set(); l.add(p); p.onended = function () { l.delete(p); }; }
     },
     hush: function () { if (this.plays) { this.plays.forEach(function (p) { try { p.stop(); } catch (e) { /* over */ } }); this.plays.clear(); if (this.next) this.next[1] = 0; } },
-    again: function () { if (rec) { rec.stop(); rec = null; this.start(this.pc); } },
+    again: function () { if (rec && !tape.on) { rec.stop(); rec = null; this.start(this.pc); } },
     /* When does he really talk? Measured in his own microphone, 20 times a second, also for visitors: only the times are kept. */
     vad: function (t) { this.unvad(); try { var c = this.vc || (this.vc = new AudioContext()), a = c.createAnalyser(), k = t.clone(), s = c.createMediaStreamSource(new MediaStream([k])), b = new Float32Array(1024), ear = hears(); if (c.state !== 'running') c.resume(); a.fftSize = 1024; s.connect(a); var i = setInterval(safe(function () { a.getFloatTimeDomainData(b); var e = 0, j; for (j = 0; j < b.length; j++) e += b[j] * b[j]; ear(Math.sqrt(e / b.length)); }), 50); this.off = function () { clearInterval(i); k.stop(); s.disconnect(); }; } catch (e) { /* no times then */ } },
     unvad: function () { if (this.off) { this.off(); this.off = null; } }
+  };
+
+  /* ---------- the record button: he speaks to us. One recording of its own: his microphone on the left (also while the AI is paused or off), the AI on the right, the page every time it changes. ----------
+     Only on a device we know, never for a visitor. `say` goes to whoever draws the button: off, starting, on, saving, waiting (no internet, it's on the device), saved, failed. */
+  var tape = {
+    on: false, state: 'off', why: '', id: '', at: 0, n: 0, ears: [], beat: 0, s: null, key: '',
+    can: function () { return !!(me.sound && me.who !== 'visitor' && me.who !== 'tester' && typeof MediaRecorder !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
+    say: function (state, why) { this.state = state; this.why = why || ''; for (var i = 0; i < this.ears.length; i++) try { this.ears[i](state, this.why); } catch (e) { /* the button's own matter */ } },
+    got: function (name) { if (name !== this.id) return; this.n++; if (this.on && this.state === 'starting') { this.at = now(); this.say('on'); } },
+    start: function () {
+      var me2 = this; if (this.on || this.state === 'starting' || this.state === 'saving') return Promise.resolve(this.on); if (!this.can()) { this.say('failed', 'not on this device'); return Promise.resolve(false); }
+      this.say('starting'); him();
+      return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(safe(function (s) {
+        if (!sound.ready()) { s.getTracks().forEach(function (t) { t.stop(); }); me2.say('failed', 'no sound here'); return false; }
+        if (rec) { try { rec.stop(); } catch (e) { /* over */ } rec = null; }
+        me2.s = s; me2.n = 0; me2.on = true; sound.mic = sound.ctx.createMediaStreamSource(s); sound.meter = sound.ctx.createAnalyser(); sound.meter.fftSize = 1024; sound.mic.connect(sound.join, 0, 0); sound.mic.connect(sound.meter); if (sound.L) sound.L.disconnect();
+        me2.id = sound.start(sound.pc); me2.key = String(9999999999999 - V.began) + '-' + V.id; row({ k: 'tape', on: true, id: me2.id }); pic('recording');
+        me2.beat = setInterval(safe(function () { pic('recording'); }), 3000);
+        s.getAudioTracks()[0].addEventListener('ended', safe(function () { if (me2.on) { row({ k: 'err', what: 'microphone stopped in the middle of the recording' }); me2.stop('the microphone stopped'); } }));
+        setTimeout(function () { if (me2.on && me2.state === 'starting') me2.stop('no sound came'); }, 6000); return true;
+      }), function (e) { me2.say('failed', e && e.name === 'NotAllowedError' ? 'the microphone is not allowed' : 'no microphone'); return false; });
+    },
+    stop: function (why) {
+      var me2 = this; if (!this.on) return Promise.resolve(false); clearInterval(this.beat); var r = rec, id = this.id, key = this.key; row({ k: 'tape', on: false, id: id, ms: Math.round(this.at ? now() - this.at : 0), why: why }); pic('recording'); this.say('saving');
+      return new Promise(function (ok) { if (!r || r.state === 'inactive') return ok(); r.addEventListener('stop', function () { setTimeout(ok, 50); }); try { r.stop(); } catch (e) { ok(); } setTimeout(ok, 3000); }).then(safe(function () {
+        rec = null; me2.on = false; me2.at = 0; if (sound.mic) { sound.mic.disconnect(); sound.mic = null; sound.meter = null; } if (me2.s) { me2.s.getTracks().forEach(function (t) { t.stop(); }); me2.s = null; }
+        if (line && sound.pc) { if (sound.L) sound.L.connect(sound.join, 0, 0); sound.start(sound.pc); }
+      })).then(function () { return me2.sure(key, id, 0); });
+    },
+    /* Saved means: the server has every piece. It counts them there. */
+    sure: function (key, id, tries) {
+      var me2 = this; if (reading) return new Promise(function (ok) { setTimeout(ok, 100); }).then(function () { return me2.sure(key, id, tries); });
+      if (!this.n) { this.say('failed', 'no sound came'); return Promise.resolve(false); }
+      return close().then(function () { return send(true); }).then(function () { return fetch(DOOR + '?tape=' + encodeURIComponent(id) + '&of=' + encodeURIComponent(key)); }).then(function (r) { return r.ok ? r.json() : { n: -1 }; }, function () { return { n: -1 }; }).then(function (o) {
+        if (o.n >= me2.n) { row({ k: 'note', what: 'recording saved', more: id }); me2.say('saved'); return true; }
+        if (tries === 2) me2.say('waiting', navigator.onLine ? 'it is still on its way' : 'no internet, it stays on this device'); if (me2.on || me2.state === 'starting' || tries > 400) return false;
+        return new Promise(function (ok) { setTimeout(ok, tries < 4 ? 1000 : 5000); }).then(function () { return me2.on || me2.id !== id ? false : me2.sure(key, id, tries + 1); });
+      });
+    },
+    /* how loud he is right now, 0 to 1 */
+    level: function () { if (!this.on || !sound.meter) return 0; var b = new Float32Array(1024), e = 0, i; sound.meter.getFloatTimeDomainData(b); for (i = 0; i < b.length; i++) e += b[i] * b[i]; return Math.min(1, Math.sqrt(e / b.length) * 6); }
   };
 
   /* ---------- pictures: the page itself, as it stood, put away small. Drawn again only on /log/ ---------- */
@@ -229,12 +273,15 @@
     /** Anything worth keeping: klTry.note('call rings', 'Maria Novak'). */ note: safe(function (what, more) { row({ k: 'note', what: flat(what), more: more }); }),
     /** An error the page caught itself. */ error: safe(function (what) { fault(what); }),
     /** He booked, or left his number. */ booked: safe(function (how) { row({ k: 'booked', what: flat(how) }); }),
-    /** The screen goes back to the start for somebody new. */ next: safe(function () { if (V && V.acts) { row({ k: 'end', why: 'the screen went back to the start' }); close(); } fresh('back to the start'); last = now(); }),
+    /** The screen goes back to the start for somebody new. */ next: safe(function () { if (tape.on) { row({ k: 'note', what: 'the page went back to the start, the recording goes on' }); return; } if (V && V.acts) { row({ k: 'end', why: 'the screen went back to the start' }); close(); } fresh('back to the start'); last = now(); }),
     /** Only if the talk doesn't go over WebRTC: every event from the AI, and every one to it. */ took: safe(took), sent: safe(sent),
+    /** The record button. record.can: show the button at all? record.start() and record.stop() on its press. record.listen(f): f(state, why) at every change and once at once, states: off, starting, on, saving, waiting, saved, failed.
+        record.secs: how long it runs, record.level: how loud he is (0 to 1). Red only at 'on', the tick only at 'saved'. */
+    record: { get can() { return tape.can(); }, get state() { return tape.state; }, get why() { return tape.why; }, get secs() { return tape.on && tape.at ? Math.round((now() - tape.at) / 1000) : 0; }, get level() { return tape.level(); }, start: function () { return tape.start(); }, stop: function () { return tape.stop(); }, listen: function (f) { tape.ears.push(f); try { f(tape.state, tape.why); } catch (e) { /* its own matter */ } } },
     /** For our own checks. */ get visit() { return V && V.id; }, get rows() { return V ? V.rows.slice() : []; }, get who() { return me.who; }, get key() { return V && String(9999999999999 - V.began) + '-' + V.id; }, get talking() { return !!(aiOn || busy || (thinks && now() - thinks < 20000)); }, get line() { return line; }, listen: function (f) { ears.push(f); }, flush: function () { return close().then(function () { return send(true); }); }, waiting: function () { return keys(); }
   };
   early(window);
   var begin = safe(function () { fresh('opened'); look(window, 'glass'); });
   if (document.body) begin(); else document.addEventListener('DOMContentLoaded', begin);
-  dbOpen.then(function () { return fetch(DOOR + '?me=1' + (ours ? '&test=1' : '')); }).then(function (r) { return r.ok ? r.json() : null; }).then(safe(function (m) { if (m) { me = m; me.day = new Date().toDateString(); if (!ours) keep('kl.log.me', JSON.stringify(me)); row({ k: 'who', what: me.who, device: me.device, name: me.name }); } send(true); }), function () { fault('the log did not reach the server at the start'); });
+  dbOpen.then(function () { return fetch(DOOR + '?me=1' + (ours ? '&test=1' : '')); }).then(function (r) { return r.ok ? r.json() : null; }).then(safe(function (m) { if (m) { me = m; me.day = new Date().toDateString(); if (!ours) keep('kl.log.me', JSON.stringify(me)); row({ k: 'who', what: me.who, device: me.device, name: me.name }); tape.say(tape.state, tape.why); } send(true); }), function () { fault('the log did not reach the server at the start'); });
 })();
