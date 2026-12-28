@@ -1,6 +1,6 @@
 "use strict";
 /* Test door of the CHARACTER lane (Dec 28): asks one model once, for our own comparisons only. The page never calls it. The whole site stands behind Vercel's own sign-in; the key never leaves this file, and no words of the AI stand in here. */
-const KEY = () => process.env.OPENAI_API_KEY, MODELS = /^gpt-(?:5\.4|5\.4-mini|5\.5|5\.6-(?:sol|terra|luna)|6-(?:sol|luna)|6\.1-(?:sol|terra))$/;
+const KEY = () => process.env.OPENAI_API_KEY, MODELS = /^gpt-(?:5\.4|5\.4-mini|5\.5|5\.6-(?:sol|terra|luna)|6-(?:sol|luna)|6\.1-(?:sol|terra)|6\.2-(?:sol|astra)|6\.3-astra)$/;
 const json = (res, code, o) => { res.statusCode = code; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(o)); };
 module.exports = async (req, res) => {
   let b; try { b = req.body; } catch { b = null; } if (!b && req.method === "POST") { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
