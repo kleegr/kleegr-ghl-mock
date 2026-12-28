@@ -15,6 +15,8 @@
   var cloud = false; try { cloud = /Linux x86_64/.test(navigator.userAgent) && !navigator.maxTouchPoints && /^(Etc\/)?(UTC|GMT)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) && Date.now() < Date.parse('2026-12-30T09:30:00-05:00'); } catch (e) { /* no matter */ }
   var ours = keep('kl.log.test') !== '' && !!(keep('kl.log.test') || navigator.webdriver || cloud);
   var me = { who: ours ? 'our own test' : 'visitor', sound: ours, device: '' };
+  /* Is sound kept here right now? On the day of the show never, also on a page that was opened before it began (the server throws it away then too). */
+  function hears() { var t = Date.now(); return !!me.sound && (ours || !(t >= Date.parse('2026-12-30T09:30:00-05:00') && t < Date.parse('2026-12-31T00:00:00-05:00'))); }
   try { var old = JSON.parse(keep('kl.log.me') || 'null'); if (old && !ours && old.day === new Date().toDateString()) me = old; } catch (e) { /* asks again */ }
 
   /* ---------- the device's own store: nothing is lost when the internet is gone or the page is closed ---------- */
@@ -48,13 +50,13 @@
   /* One man goes, the next one comes: his entry is closed for good, and nothing we know of him goes along. */
   /* What somebody says about the robot or the demo itself, and what he wants us to know. The AI's side says that it is one (klTry.report), the log adds what it knows for sure: his words as they were written down, what stood on the screen, what the robot had just said. */
   function report(o) {
-    turn(); if (!V) fresh('opened'); if (typeof o === 'string') o = { wants: o }; o = o || {}; var v = V, kind = /^(?:message|missing)$/.test(o.kind) ? o.kind : 'robot', wants = flat(o.wants).slice(0, 600), given = flat(o.words).slice(0, 1200), at = T(), told = now(), m = mid(), t = m && title(m), old = v.lastRep;
+    turn(); if (!V) fresh('opened'); if (typeof o === 'string') o = { wants: o }; o = o || {}; var v = V, kind = /^(?:message|missing|wrong|wish|praise)$/.test(o.kind) ? o.kind : 'robot', wants = flat(o.wants || o.what).slice(0, 600), given = flat(o.words || o.his).slice(0, 1200), at = T(), told = now(), m = mid(), t = m && title(m), old = v.lastRep;
     /* the same thing twice within a moment is one */ if (old && old.kind === kind && old.wants === wants && told - old.told < 20000) return true;
     if (v.due) v.due(); var g = heLast(told, v.reps + 1); if (!wants && !given && !g.length) return false;
     var r = { k: 'report', rid: ++v.reps, kind: kind, wants: wants, words: given, why: flat(o.why).slice(0, 300) || undefined, from: at, page: t ? flat((t.title || t.path) + (t.over ? ', with ' + t.over + ' open' : '')) : '', name: flat(known && (known.company || known.does)).slice(0, 80), before: aiLast.slice(0, 400) };
     v.lastRep = { kind: kind, wants: wants, told: told }; row(Object.assign({ said: g }, r)); pic('a report');
     /* his last words are often written down a moment after the AI has understood them */
-    var z = setTimeout(function () { if (v.due) v.due(); close().then(function () { return send(true); }); }, 4000); v.due = function () { v.due = null; clearTimeout(z); var g2 = heLast(told, r.rid); if (V === v && g2.join('|') !== g.join('|')) row(Object.assign({ said: g2 }, r)); };
+    var z = setTimeout(function () { if (v.due) v.due(); close().then(function () { return send(true); }); }, 4000); v.due = function () { v.due = null; clearTimeout(z); var more = V !== v ? [] : V.heard2.filter(function (x) { return !x[2] && x[0] > told && x[3] < told; }); if (!more.length) return; more.forEach(function (x) { x[2] = r.rid; }); row(Object.assign({ said: g.concat(more.map(function (x) { return x[1]; })) }, r)); };
     close().then(function () { return send(true); }); return true;
   }
   /* what belongs together: his last sentence and those right before it, never one that stands in an earlier report */
@@ -89,7 +91,7 @@
   var DIGIT = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
   /* a number in his own words, also when the AI didn't take it: ten digits in a row, said or written */
   function numberIn(x) { var m = x.toLowerCase().replace(/\b(zero|oh|one|two|three|four|five|six|seven|eight|nine)\b/g, function (w) { return DIGIT[w]; }).match(/(?:\d[\s().,-]*){10,11}/g) || []; for (var i = 0; i < m.length; i++) { var d = m[i].replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); if (d.length === 10 && /^[2-9]/.test(d)) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6); } return ''; }
-  function says(x) { if (!V) return; V.heard2.push([now(), bare(x).slice(0, 600)]); if (V.heard2.length > 12) V.heard2.shift(); V.said.push(bare(x).slice(0, 300)); V.heard = numberIn(x) || /* said in pieces: eight four five, five five five, ... */ numberIn(V.said.slice(-4).join(' ')) || V.heard; }
+  function says(x, typed) { if (!V) return; V.heard2.push([now(), bare(x).slice(0, 600), 0, typed ? now() : heOn || now()]); if (V.heard2.length > 12) V.heard2.shift(); V.said.push(bare(x).slice(0, 300)); V.heard = numberIn(x) || /* said in pieces: eight four five, five five five, ... */ numberIn(V.said.slice(-4).join(' ')) || V.heard; }
   function save() { if (V && V.dirty) { V.dirty = false; put('~' + nameOf(V, V.part), pack(V)); } }
   /* What's open now gets closed and goes on its way ('~' = still being written, by this page or by one that was closed in the middle). */
   function close() { if (!V || (!V.rows.length && !V.snd.length)) return Promise.resolve(); var p = pack(V), n = nameOf(V, V.part); V.part++; V.rows = []; V.snd = []; V.pics = []; V.dirty = false; return put(n, p).then(function () { return drop('~' + n); }); }
@@ -201,7 +203,7 @@
     if (o.type !== 'conversation.item.create') return; var i = o.item || {};
     if (i.type === 'function_call_output') { var c = calls[i.call_id]; delete calls[i.call_id]; busy = Math.max(0, busy - 1); toolAt = now(); row({ k: 'back', id: i.call_id, name: c && c.name, ms: c ? Math.round(now() - c.at) : undefined, out: str(i.output) }); setTimeout(function () { pic('after the AI did something'); }, 350); return; }
     if (i.type !== 'message') return; var w = flat((i.content || []).map(function (x) { return str(x.text || x.transcript); }).join(' ')); if (!w) return;
-    if (i.role === 'user' && !/^\[/.test(w)) { him(); heEnd = heAt = now(); says(w); row({ k: 'he', id: i.id || 'w' + V.n, text: w, typed: true }); pic('he wrote something'); } else row({ k: 'told', text: w });
+    if (i.role === 'user' && !/^\[/.test(w)) { him(); heEnd = heAt = now(); says(w, true); row({ k: 'he', id: i.id || 'w' + V.n, text: w, typed: true }); pic('he wrote something'); } else row({ k: 'told', text: w });
   }
   /* Looks into the browser's own line (WebRTC), so nobody has to pass anything on. */
   function early(win) {
@@ -240,7 +242,7 @@
   function hears() { var floor = .02, on = 0, end = 0, begin = 0; return function (e) { floor = e < floor ? floor * .7 + e * .3 : Math.min(.06, floor + (e - floor) * .004); var loud = e > Math.max(.008, floor * 2.5); if (loud) { on++; if (!begin && on > 2) begin = now() - 150; end = now(); } else { on = 0; if (begin && now() - end > 450) { heEnd = end; row({ k: 'voice', from: Math.round(begin - V.t0), to: Math.round(end - V.t0) }, begin); begin = 0; } } }; }
   var sound = {
     ctx: null, pc: null, L: null, R: null, out: null, meter: null,
-    ready: function () { if (!me.sound || typeof MediaRecorder === 'undefined') return false; if (!this.ctx) { this.ctx = new AudioContext(); this.out = this.ctx.createMediaStreamDestination(); this.out.channelCount = 2; this.join = this.ctx.createChannelMerger(2); this.join.connect(this.out); this.hum = this.ctx.createConstantSource(); this.hum.offset.value = 0; this.hum.connect(this.join, 0, 0); this.hum.connect(this.join, 0, 1); this.hum.start(); } if (this.ctx.state !== 'running') this.ctx.resume(); return true; },
+    ready: function () { if (!hears() || typeof MediaRecorder === 'undefined') return false; if (!this.ctx) { this.ctx = new AudioContext(); this.out = this.ctx.createMediaStreamDestination(); this.out.channelCount = 2; this.join = this.ctx.createChannelMerger(2); this.join.connect(this.out); this.hum = this.ctx.createConstantSource(); this.hum.offset.value = 0; this.hum.connect(this.join, 0, 0); this.hum.connect(this.join, 0, 1); this.hum.start(); } if (this.ctx.state !== 'running') this.ctx.resume(); return true; },
     his: function (pc, t) { this.vad(t); if (!this.ready()) return; if (this.L) this.L.disconnect(); this.L = this.ctx.createMediaStreamSource(new MediaStream([t.clone()])); if (!this.mic) this.L.connect(this.join, 0, 0); this.start(pc); },
     its: function (pc, t) { if (!this.ready()) return; if (this.R) this.R.disconnect(); this.R = this.ctx.createMediaStreamSource(new MediaStream([t])); this.R.connect(this.join, 0, 1); this.start(pc); },
     start: function (pc) { this.pc = pc; if (rec) return this.name; var r = rec = new MediaRecorder(this.out.stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '', audioBitsPerSecond: 48000 }), n = ++recs, c = 0, name = this.name = V ? V.id + n : String(n); r.onstart = safe(function () { row({ k: 'rec', id: name, what: r.mimeType }); }); r.ondataavailable = safe(function (e) { if (!e.data.size) return; var o = { id: name, n: c++, b: '' }; var fr = new FileReader(); reading++; fr.onload = safe(function () { reading--; o.b = String(fr.result).split(',')[1]; V.snd.push(o); V.dirty = true; later(); tape.got(name, o); }); fr.onerror = function () { reading--; }; fr.readAsDataURL(e.data); }); r.start(tape.on ? 1000 : 2000); return name; },
@@ -254,7 +256,7 @@
       var c = this.ctx, b = c.createBuffer(1, n, 24000), p = c.createBufferSource(); b.copyToChannel(d, 0); p.buffer = b; p.connect(this.join, 0, side); if (this.next[side] < c.currentTime + .02) this.next[side] = c.currentTime + .06; p.start(this.next[side]); this.next[side] += b.duration; if (side) { var l = this.plays = this.plays || new Set(); l.add(p); p.onended = function () { l.delete(p); }; }
     },
     hush: function () { if (this.plays) { this.plays.forEach(function (p) { try { p.stop(); } catch (e) { /* over */ } }); this.plays.clear(); if (this.next) this.next[1] = 0; } },
-    again: function () { if (rec && !tape.on) { rec.stop(); rec = null; this.start(this.pc); } },
+    again: function () { if (rec && !tape.on) { rec.stop(); rec = null; if (hears()) this.start(this.pc); } },
     /* When does he really talk? Measured in his own microphone, 20 times a second, also for visitors: only the times are kept. */
     vad: function (t) { this.unvad(); try { var c = this.vc || (this.vc = new AudioContext()), a = c.createAnalyser(), k = t.clone(), s = c.createMediaStreamSource(new MediaStream([k])), b = new Float32Array(1024), ear = hears(); if (c.state !== 'running') c.resume(); a.fftSize = 1024; s.connect(a); var i = setInterval(safe(function () { a.getFloatTimeDomainData(b); var e = 0, j; for (j = 0; j < b.length; j++) e += b[j] * b[j]; ear(Math.sqrt(e / b.length)); }), 50); this.off = function () { clearInterval(i); k.stop(); s.disconnect(); }; } catch (e) { /* no times then */ } },
     unvad: function () { if (this.off) { this.off(); this.off = null; } }
@@ -264,7 +266,7 @@
      Only on a device we know, never for a visitor. `say` goes to whoever draws the button: off, starting, on, saving, waiting (no internet, it's on the device), saved, failed. */
   var tape = {
     on: false, state: 'off', why: '', id: '', at: 0, n: 0, all: [], v: null, ears: [], beat: 0, s: null, key: '',
-    can: function () { return !!(me.sound && me.who !== 'visitor' && me.who !== 'tester' && typeof MediaRecorder !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
+    can: function () { return !!(hears() && me.who !== 'visitor' && me.who !== 'tester' && typeof MediaRecorder !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
     say: function (state, why) { this.state = state; this.why = why || ''; for (var i = 0; i < this.ears.length; i++) try { this.ears[i](state, this.why); } catch (e) { /* the button's own matter */ } },
     got: function (name, o) { if (name !== this.id) return; this.n++; this.all.push(o); if (this.on && this.state === 'starting') { this.at = now(); this.say('on'); } },
     start: function () {
@@ -327,6 +329,7 @@
     /** Anything worth keeping: klTry.note('call rings', 'Maria Novak'). */ note: safe(function (what, more) { row({ k: 'note', what: flat(what), more: more }); }),
     /** An error the page caught itself. */ error: safe(function (what) { fault(what); }),
     /** Somebody said something about the robot or the demo itself, or wants us to know something. { kind: 'robot' (too much talking, be quiet, that's wrong, I like it) | 'message' (tell them that ...) | 'missing' (he asked for something it couldn't do), wants: one or two plain sentences, words: his message word for word, why }. true = kept. */ report: safe(report),
+    /** What is really kept of the one who stands there, for the robot's straight answer. keeps.sound: his voice, right now (the record button, or a whole talk on Chaim's own devices; never a visitor's). His words always, a camera picture never. */ keeps: { get sound() { return !!(rec && (hears() || tape.on)); }, words: true, picture: false },
     /** He booked, or left his number. */ booked: safe(function (how) { V.booked = flat(how); row({ k: 'booked', what: flat(how) }); }),
     /** The screen goes back to the start for somebody new. */ next: safe(function () { if (tape.on) { row({ k: 'note', what: 'the page went back to the start, the recording goes on' }); return; } if (V && V.acts) parts('the screen went back to the start', 'back to the start'); else { if (known) gone = Object.assign({}, gone, known); known = null; fresh('back to the start'); } last = now(); }),
     /** Only if the talk doesn't go over WebRTC: every event from the AI, and every one to it. */ took: safe(took), sent: safe(sent),
