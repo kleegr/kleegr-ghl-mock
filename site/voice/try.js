@@ -88,6 +88,8 @@ async function run() {
   await Promise.all(lines.filter(([w]) => w === 'say' || w === 'over').map(([, , x]) => speech(x, voice, HOW)));
   for (const [w, n, x] of lines) {
     if (w === 'press') { hisEnd = now(); waitsFirst = true; out('HE  ', 'presses Talk to me'); k.klAi.press(); await wait(400); await idle(700); }
+    /* the real button on the glass, as a finger presses it */ else if (w === 'talk') { hisEnd = now(); waitsFirst = true; out('HE  ', 'presses the button on the glass'); const g = $('f').contentWindow, b = g.document.getElementById('talk'); b.dispatchEvent(new g.PointerEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 500 })); await wait(90); b.click(); await wait(400); }
+    else if (w === 'sees') { k.klAi.sees(x); out('  sees', x); }
     else if (w === 'say') { await idle(Number(n || 0.7) * 1000); out('  screen:', glass()); await says(x, voice); await wait(700); }
     else if (w === 'over') { await wait(Number(n || 1) * 1000); await says(x, voice); await wait(700); }
     else if (w === 'write') { await idle(); out('WRITES', x); hisEnd = now(); waitsFirst = true; k.klAi.write(x); await wait(700); }
