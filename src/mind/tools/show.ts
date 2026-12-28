@@ -14,6 +14,7 @@ import { missed } from '../deeper';
 import { mind } from '../mind';
 import type { Result, Tool } from '../types';
 import { MISSING, PAGES } from './more';
+import { base, redraw } from './base';
 import { byKey, DAY, KEYS, OWED, PLACES, placeOf, type Found, type Place } from './places';
 
 /** The newest wish counts: an older one that's still on its way does nothing more. */
@@ -23,7 +24,7 @@ const now = () => performance.now(), plain = (p: string) => p.split(/[?#]/)[0].r
 /** Opens it and waits until it stands there. `found`: one thing on that page. */
 export async function open(path: string, at: Place['at'], found: Found | undefined, my: number, ms = 1100, fresh?: FocusKind): Promise<HTMLElement | null | undefined> {
   const s = useStore.getState(), from = nav.path(), again = from === path && !found?.kind;
-  await clear(); if (!still(my)) return undefined;
+  await clear(); if (!still(my)) return undefined; redraw(plain(from) === plain(path), found?.anew);
   if (again || (plain(from) === plain(path) && !found?.kind && s.focus)) { /* the same address with something open inside: it starts anew */ s.setFocus(fresh ?? 'list'); }
   const other = plain(from) === plain(path) && /[?]/.test(path) && !found?.kind, was = other ? (document.querySelector('main')?.textContent ?? '') : '';
   nav.go(path); if (other) { /* another part of the page that's open: what stands there now is still the part before */ const end = now() + 350; while (now() < end && (document.querySelector('main')?.textContent ?? '') === was) await frame(); }
@@ -68,7 +69,7 @@ export const show: Tool<{ place: string; who?: string }> = {
     const whole = words.replace(/\b(?:show|open|see|me|the|my|our|his|a|an|please|page|screen|tab)\b/gi, ' ').replace(/\s+/g, ' ').trim() || words;
     // a page of its own by its own name comes before one word of it: "gift cards" isn't the board with its cards
     if (!place) { const hits = PAGES.map((p) => ({ p, n: Math.max(whole.match(p.words)?.[0].length ?? 0, words.match(p.words)?.[0].length ?? 0) })).filter((x) => x.n).sort((x, y) => y.n - x.n)[0], own = s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === whole.toLowerCase())), quick = placeOf(whole), q = quick ? whole.match(quick.words)?.[0].length ?? whole.length : 0; if (own) { path = `/lists/${own.id}`; is = `his list ${own.many}`; } else if (quick && q >= (hits?.n ?? 0)) { place = quick; if (!who && /^(?:documents|form|sign)$/.test(quick.key)) kind = whole.replace(quick.words, ' ').replace(/\b(?:all|new|last|latest|late|open|list|page|of|for|to|with|and|his|customers?|actual|real|one|signed|today)\b/gi, ' ').replace(/\s+/g, ' ').trim(); } else if (hits) { path = hits.p.path; is = hits.p.is; part = hits.p.words; } }
-    try {
+    base(); try {
       if (place) { found = place.one?.(s, who); path = found?.path ?? (typeof place.path === 'function' ? place.path(s) : place.path); is = found?.name ?? place.is; }
       else if (!path) { // something of his by its name: "the Honda", "3B", "Weiss"
         const r = await c.run('screen.open', { where: words }); if (!still(my)) return { ok: false, why: 'something newer came', now: see() }; if (r.ok) { await clear(); const e = await lands(undefined, [], 300); void e; return { ok: true, did: r.did.split('. ')[0].slice(0, 120), now: await stands(300) }; }

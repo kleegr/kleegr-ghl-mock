@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAnew } from './anew';
 import { HisMenu } from './HisMenu';
 import { Sidebar } from './Sidebar';
 import { SmallFoot, SmallMenu } from './SmallMenu';
@@ -49,7 +50,7 @@ export function AppShell() {
   const setColumn = useShell((s) => s.setColumn);
   const full = useShell((s) => s.full), own = useShell((s) => s.own && !s.tiny), foot = useShell((s) => s.tiny) && atHome();
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
-  const { pathname } = useLocation(), go = useNavigate(); nav.go = go; nav.path = () => pathname; // also when the empty middle is gone and all of Kleegr stands there
+  const fresh = useAnew((s) => s.n), { pathname } = useLocation(), go = useNavigate(); nav.go = go; nav.path = () => pathname; // also when the empty middle is gone and all of Kleegr stands there
   const changing = useShell((s) => s.changing), inApp = useBar(), bar = !full && !own ? inApp : null;
   const canvas = useCanvas((s) => s.on), sys = useSystem(), waits = useCanvas((s) => s.on && !s.whole) && !sys, [layer, setLayer] = useState<HTMLDivElement | null>(null), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname), small = useSmall((s) => !!s.lines && !s.whole), way = useWay().menu, top = useSmall((s) => !!s.own) && way === 'top';
 
@@ -83,7 +84,7 @@ export function AppShell() {
         <main className={cx('min-h-0 flex-1 overflow-y-auto border-l border-t border-line bg-surface', !bar && 'rounded-tl-xl', !his && !full && 'ml-1')}>{/* the white sheet starts four points after the menu */}
           <Safe small name="own top"><OwnTop path={pathname} /></Safe>
           <Quiet path={pathname} />
-          {!waits && (sys ? layer && <Outlet /> : ownPage ?? <Outlet />)}
+          {!waits && (sys ? layer && <Outlet /> : ownPage ?? <Outlet key={fresh} />)}
         </main>
         <HomeFoot />
         {small && foot && !full && <Safe small name="menu at the foot"><SmallFoot /></Safe>}

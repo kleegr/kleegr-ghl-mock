@@ -28,6 +28,7 @@ import { about1, cardOnce, hero, says, wants } from '../hero';
 import { endCall, hisCall, bookIn } from './call';
 import { newest, open, still } from './show';
 import { stepNamed } from '@/modules/opportunities/those';
+import { base } from './base';
 import { ANY, hourAt, LAST, LATE, placeOf, whom, type S } from './places';
 
 export const ORDERS = ['customer_calls', 'missed_call', 'customer_writes', 'answer', 'new_customer', 'new_job', 'move_job', 'book', 'give_to_worker', 'worker_done', 'send_price', 'customer_signs', 'send_bill', 'customer_pays', 'ask_review', 'review_comes', 'remind', 'make_rule', 'make_list', 'add_to_list', 'change_price', 'mass_text', 'ai_answers', 'write', 'call_customer', 'post', 'status', 'his_call', 'end_call', 'take_back', 'other'] as const;
@@ -223,7 +224,7 @@ export const doIt: Tool<Given> = {
   async run(a, c): Promise<Result> {
     const my = newest(), name = (ORDERS as readonly string[]).includes(a.order) ? a.order : 'other', late = (): Result => ({ ok: false, why: 'something newer came', now: see() });
     const x: X = { order: name, who: str(a.who), what: str(a.what), amount: str(a.amount), when: str(a.when), words: str(a.words) || (name === 'other' && a.order !== 'other' ? str(a.order).replace(/_/g, ' ') : ''), c, my, s: S_, run: (n, args) => runs(n, args, c.signal), first: async (path, kind, id) => { const at = performance.now(); if (!still(my) || c.signal.aborted) return; await open(path, [], kind && id ? { kind, id, name: '' } : undefined, my, 450); tick('page', at); } };
-    const begun = performance.now(); try {
+    const begun = performance.now(); base(); try {
       if (name !== 'book' && name !== 'answer' && name !== 'end_call') await clear(); let t = tick(`${name}: clear`, begun); const d = await DO[name](x); t = tick('done', t); if (!still(my)) return late(); if (c.signal.aborted && !d.path) return late(); let e: HTMLElement | null | undefined;
       if (d.path) e = await open(d.path, d.at, d.kind && d.id ? { kind: d.kind, id: d.id, name: '', at: d.at } : undefined, my, 800); else if (d.at?.length) e = await lands(undefined, d.at, 700); if (e === undefined && d.path) return late(); about.e = e ?? null; about.at = d.at; light(e ?? null); d.comes?.(); tick('stands', t);
       return { ok: true, did: d.did, ...(d.say ? { say: d.say } : {}), ...(d.later ? { later: d.later } : {}), now: see(e && !e.isConnected ? again() : e) };
