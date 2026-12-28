@@ -12,6 +12,7 @@ import { useVisitor, visitor } from '../index';
 import { himOf, shortDoes, shortTrouble } from './card';
 import { sameWords } from './heard';
 import { saidHurts, tellsMind } from './mind';
+import { namesOther, sameMan, turnsTo } from './whose';
 
 const eq = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /** His words in letters come a moment after the mind heard them. So long nothing falls off the card. */ const LETTERS = 3500;
@@ -24,8 +25,8 @@ export function leads(): () => void {
   const said = mind.said((x) => visitor.said(x.who, x.text));
   const him = useMind.subscribe((s, p) => {
     if (s.visit !== p.visit) { clearTimeout(t); /* after the ones who take the whole visit along (mind.over) */ setTimeout(() => visitor.fresh(), 0); return; }
-    if (s.him === p.him || mine) return; const h = s.him, n = visitor.get().notes, other = !!h.does && !!p.him.does && h.does.toLowerCase() !== p.him.does.toLowerCase() && h.trade !== p.him.trade && n.trade !== h.trade;
-    if (other) /* he's somebody else now: what he told before is about the other one */ useVisitor.setState((v) => ({ rev: v.rev + 1, profile: null, plan: null, pieces: [], ideas: [], notes: { does: h.does, trade: h.trade, name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], said: [] } }));
+    if (s.him === p.him || mine) return; const h = s.him, n = visitor.get().notes, other = !!h.does && !!p.him.does && h.does.toLowerCase() !== p.him.does.toLowerCase() && h.trade !== p.him.trade && n.trade !== h.trade && !sameMan(p.him.does, h.does);
+    if (other) /* he's somebody else now: what he told before is about the other one */ useVisitor.setState((v) => ({ rev: v.rev + 1, profile: null, plan: null, pieces: [], ideas: [], notes: { does: h.does, trade: h.trade, name: '', size: {}, people: [], today: [], hurts: [], yes: [], no: [], /* the sentence that turned it is about this one */ said: ((x) => (x && (turnsTo(x.text, v.notes) || namesOther(x.text, v.notes)) ? [x] : []))([...v.notes.said].reverse().find((x) => x.who === 'he')) } }));
     const was = visitor.get().notes, size = h.size ? sizeOf(h.size) : {}, today = h.uses.filter((x) => !was.today.includes(x)), news = { ...(h.does && (!was.does || was.trade !== h.trade) && h.trade ? { does: was.does && !other && !p.him.does ? was.does : h.does, trade: h.trade } : {}), ...(h.company && h.company !== was.name ? { name: h.company } : {}), ...(h.name && h.name !== was.called ? { called: h.name } : {}), ...(Object.keys(size).length && !eq({ ...was.size, ...size }, was.size) ? { size } : {}), ...(today.length ? { today } : {}) };
     if (Object.keys(news).length) visitor.note(news); else if (h.trade !== p.him.trade) /* his Kleegr is open now: the note that asks for it goes */ useVisitor.setState((v) => ({ notes: { ...v.notes } })); checks();
   });

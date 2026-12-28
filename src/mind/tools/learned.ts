@@ -5,6 +5,7 @@ import { door } from '@/data/industries/made/link';
 import { madeOf } from '@/data/industries/made/now';
 import { useStore } from '@/store/useStore';
 import { atOnce } from '@/utils/atOnce';
+import { mayTurn } from '@/agents/profile/whose';
 import { mind } from '../mind';
 import type { Him, Tool } from '../types';
 
@@ -19,12 +20,13 @@ export const tool: Tool<Args> = {
     does: { type: 'string', description: 'what kind of business, 2 to 5 plain words, as exact as he said it: "cell phone shop", not "retail shop"' }, sells: { type: 'string', description: 'things he named, with commas' }, size: { type: 'string', description: '"3 crew members", "2 stores"' },
     trouble: { type: 'string', description: 'what bothers him, 3 to 6 of his words' }, uses: { type: 'string', description: 'what he works with today' }, name: { type: 'string', description: 'his first name, only when he said it' }, company: { type: 'string', description: 'the name of his business, only when he said it' } } },
   async run(a, c) {
-    const was = mind.him, does = clean(a.does, 60), h: Partial<Him> = {}, anew = !!does && !!was.does && was.does.toLowerCase() !== does.toLowerCase();
+    const was = mind.him, named = clean(a.does, 60), said = () => mind.visit.talk.filter((x) => x.who === 'he').map((x) => x.text); /* a program, his secretary or his brother's store is no other business of his (agents/profile/whose.ts): his words have to say it, and they come in letters a moment after the call */ let turn = named ? mayTurn(named, was, said()) : 'same'; for (let i = 0; i < 10 && turn === 'waits' && !c.signal?.aborted; i++) { await new Promise((r) => setTimeout(r, 100)); turn = mayTurn(named, was, said()); } if (turn === 'waits') turn = mayTurn(named, was, said(), true);
+    const does = turn === 'no' ? '' : turn === 'same' && was.trade ? was.does || named : named, h: Partial<Him> = {}, anew = !!does && !!was.does && was.does.toLowerCase() !== does.toLowerCase(), /** Another one, and not only said better. */ other = anew && turn !== 'finer';
     if (does) h.does = does; if (clean(a.name, 30)) h.name = clean(a.name, 30); if (clean(a.company, 40)) h.company = clean(a.company, 40); if (clean(a.size, 40)) h.size = clean(a.size, 40);
-    const sells = adds(anew ? [] : was.sells, each(a.sells)), t = clean(a.trouble, 60), uses = adds(was.uses, each(a.uses)); h.sells = sells; if (t) h.troubles = adds(was.troubles, [t], true); h.uses = uses; if (anew) { if (!h.size) h.size = ''; if (!t) h.troubles = []; }
-    let did = 'it is on his card';
+    const sells = adds(other ? [] : was.sells, each(a.sells)), t = clean(a.trouble, 60), uses = adds(other ? [] : was.uses, each(a.uses)); h.sells = sells; if (t) h.troubles = adds(was.troubles, [t], true); h.uses = uses; if (other) { h.name ??= ''; h.company ??= ''; if (!h.size) h.size = ''; if (!t) h.troubles = []; }
+    let did = turn === 'no' ? `his business stays ${was.does || 'open, he did not say it yet'}: "${named}" is only something he spoke of` : 'it is on his card';
     if (does && (!was.does || anew || !was.trade)) {
-      const x = tradeFrom(does), made = madeOf(x.key), company = h.company || (anew ? '' : was.company); if (company) door.put(company, x.key); stopFit(); if (made && !made.done) fit(made, { name: company, notes: sells, onDone: (ok) => { if (ok && mind.him.trade === x.key) mind.note(`his own things are written into his Kleegr now: ${first()}`); } });
+      const x = tradeFrom(does), made = madeOf(x.key), company = h.company || (other ? '' : was.company); if (company) door.put(company, x.key); stopFit(); if (made && !made.done) fit(made, { name: company, notes: sells, onDone: (ok) => { if (ok && mind.him.trade === x.key) mind.note(`his own things are written into his Kleegr now: ${first()}`); } });
       atOnce(() => { openTrade(x.key, company); }); h.trade = useStore.getState().plan.kit ?? x.key; await c.stands(500); did = `all of Kleegr is his now, a made-up one of his kind: ${x.label}. In it: ${first()}`;
     } else if (h.company && was.trade && h.company !== was.company) { door.put(h.company, was.trade); atOnce(() => { openTrade(was.trade, h.company); }); did = `his Kleegr is called ${h.company} now`; }
     mind.learn(h); return { ok: true, did, now: c.see() };
