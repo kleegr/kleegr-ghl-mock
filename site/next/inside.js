@@ -4,7 +4,7 @@
 // 3. Signing up: made-up free times, and nothing goes out.
 (function () {
   window.kleegrShow = 'booth'; const DESIGN = (location.pathname.match(/\/([nbc])\/[^/]*$/)?.[1] ?? 'b').toUpperCase();
-  const tell = (m) => { if (parent !== window) parent.postMessage({ kleegr: 1, ...m }, location.origin); };
+  const tell = (m) => { parent.postMessage({ kleegr: 1, ...m }, location.origin); };
   const talk = () => window.klTalk;
 
   /* ── for now by finger only (main chat, Dec 25, 4:41 PM): he judges the four ideas first, the voice comes after. A press on the ball or the microphone starts no talk and costs nothing, one short line answers it.
@@ -62,7 +62,7 @@
   new MutationObserver((l) => { if (l.some((x) => !(x.target instanceof Element ? x.target : x.target.parentElement)?.closest('#kl-ai'))) moves++; }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
   const rolled = new Map(); addEventListener('scroll', (e) => { const el = e.target instanceof Element ? e.target : document.scrollingElement; if (!el || Date.now() - touchedAt > 3000) return; clearTimeout(rolled.get(el)); rolled.set(el, setTimeout(() => { rolled.delete(el); const down = el.scrollHeight - el.clientHeight, side = el.scrollWidth - el.clientWidth; note('scrolls', `${place} ${down > 4 ? `down to ${Math.round((el.scrollTop / down) * 100)}%` : ''}${side > 4 ? ` sideways to ${Math.round((el.scrollLeft / side) * 100)}%` : ''}`); }, 500)); }, true);
   let touchedAt = 0; for (const n of ['pointerdown', 'wheel', 'touchmove']) addEventListener(n, (e) => { if (e.isTrusted) touchedAt = Date.now(); }, { capture: true, passive: true });
-  note('opens', `idea ${/[?&]idea=(\d)/.exec(location.search)?.[1] || 5} | page ${'Dec 27, 8:03 PM ab1952af'} | ${navigator.userAgent.replace(/[^\w .;/()-]/g, '').slice(0, 140)} ${screen.width}x${screen.height}${who() ? ` | name: ${who()}` : ''}`);
+  note('opens', `idea ${/[?&]idea=(\d)/.exec(location.search)?.[1] || 5} | page ${'Dec 27, 8:19 PM bc0fbc64'} | ${navigator.userAgent.replace(/[^\w .;/()-]/g, '').slice(0, 140)} ${screen.width}x${screen.height}${who() ? ` | name: ${who()}` : ''}`);
   void navigator.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion', 'fullVersionList']).then((x) => note('phone', `${x.platform} ${x.platformVersion}, ${x.model || 'no model'}, ${(x.fullVersionList || []).map((y) => `${y.brand} ${y.version}`).filter((y) => /Chrome|Edge|Samsung/.test(y)).join(', ')}`), () => undefined);
   // how long it took until it stood there, and until the voice was there (his talk of Dec 25, 3:33 PM: eleven seconds)
   let marks = 0; const timed = setInterval(() => { const l = performance.getEntriesByType('mark').filter((x) => /^kl-/.test(x.name)); if (!l.some((x) => x.name === 'kl-voice-there') && ++marks < 60) return; clearInterval(timed); const f = performance.getEntriesByType('resource').find((x) => /app\.js/.test(x.name)); note('took', `${f ? `app.js here after ${Math.round(f.responseEnd)} ms (${Math.round((f.transferSize || 0) / 1024)} KB over the line), ` : ''}${l.map((x) => `${x.name.slice(3)} ${Math.round(x.startTime)}`).join(', ')}`); }, 500);
@@ -135,4 +135,70 @@
   addEventListener('click', (e) => { if (slid && e.isTrusted) { slid = false; stop(e); } }, true);
   addEventListener('contextmenu', (e) => e.preventDefault(), true);
   for (const g of ['gesturestart', 'gesturechange']) addEventListener(g, (e) => e.preventDefault(), { passive: false });
+})();
+
+/* ── what stood around the page in a frame of its own until Dec 27, 8:20 PM, now in the page itself: is this device let in, the help for the microphone, a note for the team, the newest version, and the glass stays awake ── */
+(() => {
+  if (window.parent !== window) return; const MADE = 'Dec 27, 8:19 PM', $ = (q) => root.querySelector(q), box = { get(k) { try { return localStorage.getItem('kl.next.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('kl.next.' + k, v); } catch { /* only for now */ } } };
+  const host = document.createElement('div'); host.id = 'kl-cover'; host.setAttribute('data-private', ''); host.style.cssText = 'position:fixed;inset:0;z-index:2147483600;pointer-events:none'; const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>
+:host{font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#f6f4fb}*{box-sizing:border-box}[hidden]{display:none!important}
+button{font:inherit;font-weight:600;color:#f6f4fb;background:#2b2837;border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+.main{background:#7d2df0;color:#fff;width:100%;min-height:52px}
+#low{position:absolute;left:0;right:0;bottom:0;height:19px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:11px;line-height:19px;color:#77718f;white-space:nowrap;overflow:hidden}
+#note{all:unset;pointer-events:auto;cursor:pointer;font-weight:700;color:#6b3fd6;padding:0 8px;margin-left:-8px;height:19px}
+#card,#write{pointer-events:auto;position:absolute;left:10px;right:10px;max-width:460px;margin:auto;padding:18px;border-radius:18px;background:#1c1a24;border:1px solid #454056;box-shadow:0 16px 50px rgb(0 0 0/.5)}#card{top:10px}#write{bottom:24px}
+h1{margin:0;font-size:22px;line-height:28px}ol{margin:12px 0 16px;padding-left:24px;font-size:17px;line-height:25px}li{margin:6px 0}p{margin:10px 0 16px;font-size:17px;line-height:25px}#without{background:none;width:100%;margin-top:6px;color:#c9c4d9}
+label{display:block;font-size:18px;font-weight:600;margin-bottom:8px}textarea{width:100%;font:inherit;font-size:17px;color:#f6f4fb;background:#2b2837;border:1px solid #454056;border-radius:12px;padding:10px;resize:none}#write div{display:flex;gap:8px;margin-top:8px}#write .main{flex:2}#no{flex:1}
+#tell{position:absolute;left:50%;top:10px;transform:translateX(-50%);margin:0;padding:12px 16px;border-radius:14px;background:#1c1a24;box-shadow:0 6px 24px rgb(0 0 0/.35);white-space:nowrap}
+</style><div id="low"><button type="button" id="note">Note</button><span></span></div>
+<section id="card" role="alert" hidden><h1></h1><ol></ol><p></p><button type="button" class="main"></button><button type="button" id="without">Go on by touch</button></section><p id="tell" role="status" hidden></p>
+<form id="write" hidden><label for="words">A note for the team</label><textarea id="words" rows="4" maxlength="500" placeholder="Too small, too slow, missing, wrong..."></textarea><div><button type="button" id="no">Cancel</button><button type="submit" class="main">Keep it</button></div></form>`;
+  const stands = () => { (document.body || document.documentElement).append(host); }; if (document.body) stands(); else addEventListener('DOMContentLoaded', stands);
+  const send = (m) => window.postMessage({ kleegr: 1, ...m }, location.origin), small = innerWidth < 480 && innerHeight > innerWidth; let quiet = 0, old = false;
+  /* the big glass at the show: no button of ours, only the small line */ const big = (innerWidth >= 900 && innerHeight > innerWidth) || /[?&]big\b/.test(location.search), wide = innerWidth > innerHeight; $('#note').hidden = big; if (big) { $('#low').style.cssText = 'font-size:15px;height:26px;line-height:26px;justify-content:center'; }
+  $('#low span').textContent = big ? 'What you say here is kept as text. No sound is kept.' : `Your words are kept as text. ${MADE}`; if (wide) $('#low').style.right = '60%';
+  const tellIt = (t, ms) => { $('#tell').textContent = t; $('#tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('#tell').hidden = true; }, ms); };
+  /** Is somebody in a talk? The one mind, or the old voice. */ const talks = () => { const m = window.klMindNow && window.klMindNow(); return old || !!(m && ((m.state && m.state !== 'off') || (m.him && m.him.does))); };
+
+  /* ── is there a newer page? Whoever comes back to an old one gets the new one by itself, only never in the middle of a visit ── */
+  async function newer() { if (talks() || document.visibilityState !== 'visible') return; const r = await fetch('../made.json?' + Date.now(), { cache: 'no-store' }).then((x) => ((x.headers.get('content-type') || '').includes('json') ? x.json() : null), () => null); if (!r || !r.made || r.made === MADE || talks() || box.get('tried') === r.made) return; box.set('tried', r.made); location.reload(); }
+  document.addEventListener('visibilitychange', () => void newer()); addEventListener('pageshow', (e) => { if (e.persisted) void newer(); }); setInterval(() => void newer(), 60_000); if (box.get('made') !== MADE) { if (box.get('made')) tellIt('New version.', 5000); box.set('made', MADE); }
+
+  /* ── one card for what stands in the way, in big words ── */
+  let doing = null; function card(head, steps, text, button, go) { const c = $('#card'); c.hidden = !head; doing = go; if (!head) return; $('h1').textContent = head; $('ol').hidden = !(steps && steps.length); $('ol').replaceChildren(...(steps || []).map((s) => { const li = document.createElement('li'); li.textContent = s; return li; })); $('#card p').hidden = !text; $('#card p').textContent = text || ''; $('#card .main').textContent = button; $('#without').hidden = !go || go === shut; $('#without').textContent = go === letIn ? 'Look without talking' : 'Go on by touch'; } const shut = () => card();
+  $('#card .main').onclick = () => { if (doing) void doing(); }; $('#without').onclick = shut;
+
+  /* ── a note for us, written. Said out loud works too: "note, this is too small" ── */
+  $('#note').onclick = () => { $('#write').hidden = !$('#write').hidden; if (!$('#write').hidden) $('#words').focus(); }; $('#no').onclick = () => { $('#write').hidden = true; }; $('#write').onsubmit = (e) => { e.preventDefault(); const t = $('#words').value.trim(); if (t) send({ k: 'note', text: t }); $('#words').value = ''; $('#words').blur(); $('#write').hidden = true; };
+  // what he writes there is for us: the page behind it doesn't take the keys
+  for (const n of ['keydown', 'keyup', 'keypress', 'input', 'focusin', 'focusout', 'pointerdown', 'pointerup', 'click', 'touchstart', 'touchmove', 'touchend']) host.addEventListener(n, (e) => e.stopPropagation());
+
+  /* ── the microphone ── */
+  async function ask() { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach((t) => t.stop()); card('It can hear you now.', [], 'Press "Talk to me".', 'Good', shut); } catch (e) { await closed(e.name, e.message, true); } }
+  async function closed(name, message, again) {
+    const state = (await (navigator.permissions ? navigator.permissions.query({ name: 'microphone' }).then((p) => p.state, () => '') : '')) || ''; if (name === 'NotFoundError') return;
+    if (name === 'NotReadableError' || name === 'AbortError') card('The microphone is busy.', ['Close the other app that uses it, a call or a voice note.', 'Press the button here.'], '', 'Try again', ask);
+    else if (/system/i.test(message)) card('Your phone keeps the microphone from Chrome.', ['Open the phone\'s Settings, then Apps, then Chrome.', 'Press Permissions, then Microphone, then Allow.', 'Come back here and press the button.'], '', 'Try again', ask);
+    else if (state === 'denied') card('Chrome keeps your microphone closed.', ['Press the small sign on the left of the address, on top.', 'Press Permissions, then turn Microphone on.', 'Come back here and press the button.'], '', 'Try again', ask);
+    else card('I can\'t hear you yet.', [], again ? 'Chrome asks if this page may use the microphone. Press Allow.' : 'Press the button. Chrome asks for the microphone, press Allow there.', 'Turn on the microphone', ask);
+  }
+
+  /* ── the glass doesn't go dark in the middle of a talk ── */
+  let lock = null; async function awake() { const v = talks(); try { if (v && !lock && document.visibilityState === 'visible' && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } if (!v && lock) { const l = lock; lock = null; await l.release(); } } catch { /* then it does what it always does */ } } setInterval(() => void awake(), 2000);
+  addEventListener('message', (e) => { const m = e.data; if (!m || m.kleegr !== 1 || e.source !== window || e.origin !== location.origin) return; if (m.k === 'mic') { if (m.ok) shut(); else void closed(m.name, String(m.message || '')); } if (m.k === 'talks') old = !!m.on; if (m.k === 'noted') tellIt('Noted.', 2500); });
+
+  /* ── is this device let in? Once is enough. A tablet asks by itself while the door is open; nobody else gets in by just looking ── */
+  const phone = matchMedia('(pointer:coarse)').matches, IT = small ? 'phone' : phone ? (Math.min(screen.width, screen.height) >= 540 ? 'tablet' : 'phone') : 'computer', APP = /; wv\)/.test(navigator.userAgent) || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const call = (what) => fetch('/api/n-him', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what }) }).then((r) => ((r.headers.get('content-type') || '').includes('json') ? r.json() : { ok: false, why: 'net' }), () => ({ ok: false, why: 'net' }));
+  let told = ''; const tellUs = (how) => { if (told === how) return; told = how; void fetch('/api/n-watch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ door: how, it: IT, size: `${innerWidth}x${innerHeight}` }) }).catch(() => undefined); };
+  async function letIn() {
+    if (APP) { tellUs('app'); card('Open this in Chrome to talk.', ['Press the three dots on top.', 'Press "Open in Chrome".'], 'This small window has no microphone.', 'Try again', letIn); return; }
+    let r = await call('look'); if (!r.ok && r.why === 'device' && (IT === 'tablet' || window.klLetIn)) { r = await call('device'); if (r.ok) tellUs('let in'); }
+    if (r.ok) { try { localStorage.setItem('kl.ours', '1'); } catch { /* only for now */ } shut(); return; } tellUs(r.why || 'no');
+    if (r.why === 'net') card('No connection.', [], 'Check the internet, then press the button.', 'Try again', letIn);
+    else if (r.why === 'off') card('The voice is switched off right now.', [], 'Write to Claude in the chat, it turns it on.', 'Try again', letIn);
+    else card(`No voice on this ${IT} yet.`, [], `It has to be let in once. Write "let my ${IT} in" to Claude in the chat, then press the button.`, 'Try again', letIn);
+  }
+  void letIn();
 })();
