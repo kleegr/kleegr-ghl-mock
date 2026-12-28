@@ -180,7 +180,8 @@
 
   /* ---------- the sound: he on the left ear, the AI on the right. Never for visitors. ---------- */
   var rec = null, recs = 0;
-  function hears() { var floor = .004, on = 0, end = 0, begin = 0; return function (e) { var loud = e > Math.max(.008, floor * 3); if (!loud) floor = Math.min(.05, floor * .98 + e * .02); if (loud) { on++; if (!begin && on > 2) begin = now() - 150; end = now(); } else { on = 0; if (begin && now() - end > 450) { heEnd = end; row({ k: 'voice', from: Math.round(begin - V.t0), to: Math.round(end - V.t0) }, begin); begin = 0; } } }; }
+  /* A loud hall hums all the time: the floor falls at once with every pause and climbs only slowly while something sounds. */
+  function hears() { var floor = .02, on = 0, end = 0, begin = 0; return function (e) { floor = e < floor ? floor * .7 + e * .3 : Math.min(.06, floor + (e - floor) * .004); var loud = e > Math.max(.008, floor * 2.5); if (loud) { on++; if (!begin && on > 2) begin = now() - 150; end = now(); } else { on = 0; if (begin && now() - end > 450) { heEnd = end; row({ k: 'voice', from: Math.round(begin - V.t0), to: Math.round(end - V.t0) }, begin); begin = 0; } } }; }
   var sound = {
     ctx: null, pc: null, L: null, R: null, out: null, meter: null,
     ready: function () { if (!me.sound || typeof MediaRecorder === 'undefined') return false; if (!this.ctx) { this.ctx = new AudioContext(); this.out = this.ctx.createMediaStreamDestination(); this.out.channelCount = 2; this.join = this.ctx.createChannelMerger(2); this.join.connect(this.out); this.hum = this.ctx.createConstantSource(); this.hum.offset.value = 0; this.hum.connect(this.join, 0, 0); this.hum.connect(this.join, 0, 1); this.hum.start(); } if (this.ctx.state !== 'running') this.ctx.resume(); return true; },
