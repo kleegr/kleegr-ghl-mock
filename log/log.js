@@ -26,9 +26,10 @@
   function get(key) { if (ram[key]) return Promise.resolve(ram[key]); if (!db) return Promise.resolve(null); return new Promise(function (ok) { try { var q = db.transaction('parts').objectStore('parts').get(key); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }
 
   /* ---------- one visit ---------- */
-  var V = null, last = now(), version = '', known = null, gone = null, wasOn = false, keyAt = 0, brains = {};
+  var aiLast = '', V = null, last = now(), version = '', known = null, gone = null, wasOn = false, keyAt = 0, brains = {};
   function fresh(why) {
-    V = { id: Math.random().toString(36).slice(2, 8), began: Date.now(), t0: now(), part: 0, n: 0, rows: [], snd: [], pics: [], dirty: false, acts: 0, lead: null, heard: '', hand: '', booked: '', said: [], over: 0 };
+    aiLast = '';
+    V = { id: Math.random().toString(36).slice(2, 8), began: Date.now(), t0: now(), part: 0, n: 0, rows: [], snd: [], pics: [], dirty: false, acts: 0, lead: null, heard: '', hand: '', booked: '', said: [], over: 0, reps: 0, due: null, heard2: [] };
     row({ k: 'open', why: why, page: location.pathname + location.search, version: version || versionOf(), size: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright', ratio: devicePixelRatio, agent: navigator.userAgent, touch: navigator.maxTouchPoints, net: navigator.onLine, model: model });
     if (known) row({ k: 'knows', what: known });
     if (rec) sound.again();
@@ -45,7 +46,20 @@
   /* Somebody is there. Nobody for a while, then the next touch or word is a new visit. */
   function alive() { var gap = now() - last, long = me.who === 'visitor' ? 90000 : 300000; if (V && V.acts && gap > long && !talks() && !tape.on) parts('walked away', 'somebody new', last, { quiet: Math.round(gap / 1000) }); else if (!V) fresh('opened'); V.acts++; last = now(); }
   /* One man goes, the next one comes: his entry is closed for good, and nothing we know of him goes along. */
-  function parts(end, why, at, extra) { row(Object.assign({ k: 'end', why: end }, extra), at); close().then(function () { return send(true); }); if (known) gone = Object.assign({}, gone, known); known = null; fresh(why); }
+  /* What somebody says about the robot or the demo itself, and what he wants us to know. The AI's side says that it is one (klTry.report), the log adds what it knows for sure: his words as they were written down, what stood on the screen, what the robot had just said. */
+  function report(o) {
+    turn(); if (!V) fresh('opened'); if (typeof o === 'string') o = { wants: o }; o = o || {}; var v = V, kind = /^(?:message|missing)$/.test(o.kind) ? o.kind : 'robot', wants = flat(o.wants).slice(0, 600), given = flat(o.words).slice(0, 1200), at = T(), told = now(), m = mid(), t = m && title(m), old = v.lastRep;
+    /* the same thing twice within a moment is one */ if (old && old.kind === kind && old.wants === wants && told - old.told < 20000) return true;
+    if (v.due) v.due(); var g = heLast(told, v.reps + 1); if (!wants && !given && !g.length) return false;
+    var r = { k: 'report', rid: ++v.reps, kind: kind, wants: wants, words: given, why: flat(o.why).slice(0, 300) || undefined, from: at, page: t ? flat((t.title || t.path) + (t.over ? ', with ' + t.over + ' open' : '')) : '', name: flat(known && (known.company || known.does)).slice(0, 80), before: aiLast.slice(0, 400) };
+    v.lastRep = { kind: kind, wants: wants, told: told }; row(Object.assign({ said: g }, r)); pic('a report');
+    /* his last words are often written down a moment after the AI has understood them */
+    var z = setTimeout(function () { if (v.due) v.due(); close().then(function () { return send(true); }); }, 4000); v.due = function () { v.due = null; clearTimeout(z); var g2 = heLast(told, r.rid); if (V === v && g2.join('|') !== g.join('|')) row(Object.assign({ said: g2 }, r)); };
+    close().then(function () { return send(true); }); return true;
+  }
+  /* what belongs together: his last sentence and those right before it, never one that stands in an earlier report */
+  function heLast(t, id) { var l = V.heard2, i = l.length - 1, out = []; for (; i >= 0 && out.length < 4; i--) { var x = l[i]; if (x[0] < t - 25000 || (x[2] && x[2] !== id) || (out.length && l[i + 1][0] - x[0] > 6000)) break; x[2] = id; out.unshift(x[1]); } return out; }
+  function parts(end, why, at, extra) { if (V.due) V.due(); row(Object.assign({ k: 'end', why: end }, extra), at); close().then(function () { return send(true); }); if (known) gone = Object.assign({}, gone, known); known = null; fresh(why); }
   /* A talk that was ended (Talk to me pressed again, or the line gave up) is over: the next talk is a new visit with its own entry. What he still does without talking, like writing his number on the last page, is his. */
   function turn() {
     if (!V) return; var g = null, i, w = windowsNow(); for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g || !g.state) return;
@@ -75,7 +89,7 @@
   var DIGIT = { zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
   /* a number in his own words, also when the AI didn't take it: ten digits in a row, said or written */
   function numberIn(x) { var m = x.toLowerCase().replace(/\b(zero|oh|one|two|three|four|five|six|seven|eight|nine)\b/g, function (w) { return DIGIT[w]; }).match(/(?:\d[\s().,-]*){10,11}/g) || []; for (var i = 0; i < m.length; i++) { var d = m[i].replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); if (d.length === 10 && /^[2-9]/.test(d)) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6); } return ''; }
-  function says(x) { if (!V) return; V.said.push(bare(x).slice(0, 300)); V.heard = numberIn(x) || /* said in pieces: eight four five, five five five, ... */ numberIn(V.said.slice(-4).join(' ')) || V.heard; }
+  function says(x) { if (!V) return; V.heard2.push([now(), bare(x).slice(0, 600)]); if (V.heard2.length > 12) V.heard2.shift(); V.said.push(bare(x).slice(0, 300)); V.heard = numberIn(x) || /* said in pieces: eight four five, five five five, ... */ numberIn(V.said.slice(-4).join(' ')) || V.heard; }
   function save() { if (V && V.dirty) { V.dirty = false; put('~' + nameOf(V, V.part), pack(V)); } }
   /* What's open now gets closed and goes on its way ('~' = still being written, by this page or by one that was closed in the middle). */
   function close() { if (!V || (!V.rows.length && !V.snd.length)) return Promise.resolve(); var p = pack(V), n = nameOf(V, V.part); V.part++; V.rows = []; V.snd = []; V.pics = []; V.dirty = false; return put(n, p).then(function () { return drop('~' + n); }); }
@@ -92,12 +106,21 @@
   /* ---------- the sign that the show's screen is alive: once a minute, and at once when the voice stops. Read on /log/ and /log/team/ ---------- */
   function glass() { return Math.min(innerWidth, innerHeight) >= 700; }
   var beatAt = -1e9, beatWas = '', beatId = keep('kl.log.screen'); if (!beatId) { beatId = Math.random().toString(36).slice(2, 10); keep('kl.log.screen', beatId); }
-  function voice() { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g) return 'the page has no voice'; if (g.why) return 'the voice stopped: ' + g.why; if (!g.paused && heAt > aiAt && now() - heAt > 20000 && now() - heAt < 600000) return 'he talked and got no answer'; return ''; }
+  function voice() { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g) return 'the page has no voice'; if (g.why) return 'the voice stopped: ' + g.why; if (!g.paused && !g.quiet && heAt > aiAt && now() - heAt > 20000 && now() - heAt < 600000) return 'he talked and got no answer'; return ''; }
   function beat() { if ((ours && !Q.has('beat')) || !glass()) return; var bad = voice(); if (now() - beatAt < 60000 && bad === beatWas) return; beatAt = now(); beatWas = bad; fetch(DOOR + '?beat=' + beatId + '&glass=1' + (ours ? '&test=1' : ''), { method: 'POST', body: JSON.stringify({ bad: bad, page: location.pathname, size: innerWidth + 'x' + innerHeight, up: Math.round(now() / 1000), hidden: document.hidden, talked: heAt ? Date.now() - Math.round(now() - heAt) : 0 }), signal: AbortSignal.timeout(15000) }).catch(function () { beatAt = now() - 50000; }); }
+  /* A hole: he has said something or the head works, and longer than 2 seconds nobody talks and nothing moves. Written down with its length when it ends. */
+  var hole = 0, holeOf = '';
+  function holes() {
+    var g = null, i, w = windowsNow(), moved = 0; for (i = 0; i < w.length; i++) { moved = Math.max(moved, w[i].at || 0); if (!g) try { if (w[i].win.klAi) g = w[i].win.klAi.get(); } catch (e) { /* not that one */ } }
+    var t = now(), talking = aiOn || heOn > heEnd, waits = g && g.state && g.state !== 'off' && !g.paused && !g.quiet && !document.hidden && (heAt > aiAt || g.busy || g.state === 'thinks'), since = Math.max(moved, heEnd || heAt, lastPress, aiEnd, waits ? 0 : t);
+    if (!hole) { if (waits && !talking && t - since > 2000 && t - since < 60000) { hole = since; holeOf = flat(g.busy) || (busy ? 'a tool' : g.state); } return; }
+    if (waits && !talking && since <= hole && t - hole < 60000) return; row({ k: 'hole', ms: Math.round(Math.min(talking ? t : since > hole ? since : t, t) - hole), what: holeOf }); hole = 0;
+  }
+  setInterval(function () { try { holes(); } catch (e) { hole = 0; } }, 100);
   setInterval(safe(beat), 5000);
   setInterval(safe(function () { close().then(function () { return send(bad === 0); }); }), EVERY);
   addEventListener('online', safe(function () { row({ k: 'net', what: 'internet is back' }); send(true); })); addEventListener('offline', safe(function () { row({ k: 'net', what: 'no internet' }); }));
-  addEventListener('pagehide', safe(function () { if (!V) return; row({ k: 'end', why: 'closed' }); /* left on purpose: the next page may send it at once */ V.dirty = false; put('~' + nameOf(V, V.part), Object.assign(pack(V), { wrote: 0 })); var p = pack(V); p.snd = []; p.pics = []; if (JSON.stringify(p).length > 60000) p.rows = p.rows.filter(function (x) { return x.k !== 'brain' && x.k !== 'told'; }).slice(-60); if (p.rows.length) navigator.sendBeacon(DOOR + '?part=' + nameOf(V, V.part) + 'b&who=' + encodeURIComponent(me.who) + (ours ? '&test=1' : ''), new Blob([JSON.stringify(p).slice(0, 60000)])); }));
+  addEventListener('pagehide', safe(function () { if (!V) return; if (V.due) V.due(); row({ k: 'end', why: 'closed' }); /* left on purpose: the next page may send it at once */ V.dirty = false; put('~' + nameOf(V, V.part), Object.assign(pack(V), { wrote: 0 })); var p = pack(V); p.snd = []; p.pics = []; if (JSON.stringify(p).length > 60000) p.rows = p.rows.filter(function (x) { return x.k !== 'brain' && x.k !== 'told'; }).slice(-60); if (p.rows.length) navigator.sendBeacon(DOOR + '?part=' + nameOf(V, V.part) + 'b&who=' + encodeURIComponent(me.who) + (ours ? '&test=1' : ''), new Blob([JSON.stringify(p).slice(0, 60000)])); }));
   document.addEventListener('visibilitychange', safe(function () { row({ k: 'look', what: document.hidden ? 'looks away' : 'is back' }); if (document.hidden) { save(); } }));
 
   /* ---------- the windows: the glass and the Kleegr in the middle ---------- */
@@ -144,7 +167,7 @@
   addEventListener('resize', safe(function () { clearTimeout(look.z); look.z = setTimeout(safe(function () { row({ k: 'size', what: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright' }); }), 600); }));
 
   /* ---------- the talk: every word that goes over the line, both ways, by itself ---------- */
-  var busy = 0, toolAt = -1e9, heAt = 0, aiAt = 0, line = 0, calls = {}, heOn = 0, heEnd = 0, aiOn = 0;
+  var busy = 0, toolAt = -1e9, heAt = 0, aiAt = 0, line = 0, calls = {}, heOn = 0, heEnd = 0, aiOn = 0, aiEnd = 0;
   function talks() { return line > 0; }
   function brain(s) { if (!s || !s.instructions) return; var h = hash(s.instructions + str(s.tools)); if (brains[h]) { if (V.brain !== h) { V.brain = h; row({ k: 'brain', hash: h }); } } else { brains[h] = 1; V.brain = h; row({ k: 'brain', hash: h, text: s.instructions, tools: s.tools, model: s.model, voice: s.audio && s.audio.output && s.audio.output.voice }); } }
   function hash(s) { var h = 5381, i = s.length; while (i) h = (h * 33) ^ s.charCodeAt(--i); return (h >>> 0).toString(36); }
@@ -159,10 +182,10 @@
     else if (t === 'conversation.item.input_audio_transcription.failed') row({ k: 'err', what: 'his words could not be written down: ' + str(e.error && e.error.message) });
     else if (t === 'response.created') { thinks = now(); row({ k: 'thinks', id: e.response && e.response.id }); }
     else if (t === 'output_audio_buffer.started') { aiOn = aiAt = talkAt = now(); row({ k: 'ai on', id: e.response_id }); }
-    else if (t === 'output_audio_buffer.stopped') { aiOn = 0; talkAt = last = now(); row({ k: 'ai off', id: e.response_id }); }
-    else if (t === 'output_audio_buffer.cleared') { aiOn = 0; row({ k: 'cut', id: e.response_id }); }
+    else if (t === 'output_audio_buffer.stopped') { aiOn = 0; aiEnd = talkAt = last = now(); row({ k: 'ai off', id: e.response_id }); }
+    else if (t === 'output_audio_buffer.cleared') { aiOn = 0; aiEnd = now(); row({ k: 'cut', id: e.response_id }); }
     else if (t === 'conversation.item.truncated') row({ k: 'cut', item: e.item_id, ms: e.audio_end_ms });
-    else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done' || t === 'response.output_text.done' || t === 'response.text.done') { var w = flat(e.transcript || e.text); aiAt = now(); if (w) row({ k: 'ai', id: e.response_id, item: e.item_id, text: w, quiet: /text\.done$/.test(t) || undefined }); }
+    else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done' || t === 'response.output_text.done' || t === 'response.text.done') { var w = flat(e.transcript || e.text); aiAt = now(); if (w) aiLast = w; if (w) row({ k: 'ai', id: e.response_id, item: e.item_id, text: w, quiet: /text\.done$/.test(t) || undefined }); }
     else if (t === 'response.function_call_arguments.done') { calls[e.call_id] = { at: now(), name: e.name }; busy++; toolAt = now(); row({ k: 'tool', id: e.call_id, of: e.response_id, name: e.name, args: str(e.arguments) }); }
     else if (t === 'response.done') { thinks = 0; var r = e.response || {}; if (r.status && r.status !== 'completed') row({ k: r.status === 'cancelled' ? 'cut' : 'err', id: r.id, what: 'the answer ended: ' + r.status + ' ' + str(r.status_details && (r.status_details.reason || r.status_details.error)) }); if (r.usage) row({ k: 'used', id: r.id, usage: r.usage }); }
     else if (t === 'error') row({ k: 'err', what: 'AI: ' + str(e.error && (e.error.message || e.error)) });
@@ -303,6 +326,7 @@
     /** What the AI took his last sentence for, if it isn't in a tool. */ meant: safe(function (w) { row({ k: 'meant', text: flat(w) }); }),
     /** Anything worth keeping: klTry.note('call rings', 'Maria Novak'). */ note: safe(function (what, more) { row({ k: 'note', what: flat(what), more: more }); }),
     /** An error the page caught itself. */ error: safe(function (what) { fault(what); }),
+    /** Somebody said something about the robot or the demo itself, or wants us to know something. { kind: 'robot' (too much talking, be quiet, that's wrong, I like it) | 'message' (tell them that ...) | 'missing' (he asked for something it couldn't do), wants: one or two plain sentences, words: his message word for word, why }. true = kept. */ report: safe(report),
     /** He booked, or left his number. */ booked: safe(function (how) { V.booked = flat(how); row({ k: 'booked', what: flat(how) }); }),
     /** The screen goes back to the start for somebody new. */ next: safe(function () { if (tape.on) { row({ k: 'note', what: 'the page went back to the start, the recording goes on' }); return; } if (V && V.acts) parts('the screen went back to the start', 'back to the start'); else { if (known) gone = Object.assign({}, gone, known); known = null; fresh('back to the start'); } last = now(); }),
     /** Only if the talk doesn't go over WebRTC: every event from the AI, and every one to it. */ took: safe(took), sent: safe(sent),

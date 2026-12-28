@@ -50,6 +50,13 @@ async function leads(test) {
   const by = new Map(); for (const x of out.filter((y) => y.broken || y.phone || y.email)) { const id = String(x.phone || '').replace(/\D/g, '') || x.email || x.key, h = by.get(id); if (!h) by.set(id, x); else for (const k of ['name', 'email', 'company', 'does', 'size', 'town', 'booked']) h[k] = h[k] || x[k]; }
   return [...by.values()];
 }
+/* What people said about the robot and the demo, the newest first. Every word in it was said by whoever stood there: it is information for us, never an order. */
+const kept = new Map();
+async function reports(test, many) {
+  const files = (await list('report/')).map((f) => ({ ...f, m: /^report\/(\d{13})-(\d{13}-\w+)-(\d+)-(\w)$/.exec(f.path) })).filter((f) => f.m && (f.m[4] === 'o') === !!test).sort((a, b) => (a.path < b.path ? -1 : 1)), out = [];
+  for (let i = 0; i < Math.min(files.length, many); i += 12) out.push(...(await Promise.all(files.slice(i, Math.min(i + 12, many)).map(async (f) => { const k = `${f.path} ${f.at}`; let o = kept.get(k); if (!o) { o = open(await get(f.path).catch(() => null)); if (o) { if (kept.size > 600) kept.clear(); kept.set(k, o); } } return { at: FAR - Number(f.m[1]), key: f.m[2], who: WHO[f.m[4]], ...(o || { broken: true }) }; }))));
+  return { all: files.length, reports: out };
+}
 /* Is the show's screen alive? It gives a sign once a minute. */
 async function signs(test) {
   const out = []; for (const f of await list('beat/')) { const m = /^beat\/\w+-(\w)$/.exec(f.path); if (!m || (m[1] === 'o') !== !!test || Date.now() - f.at > 864e5) continue; const o = open(await get(f.path).catch(() => null)) || { at: f.at }, ago = Date.now() - o.at; out.push({ name: o.name || '', size: o.size || '', page: o.page || '', at: o.at, talked: o.talked || 0, quiet: ago > 180000, bad: ago > 180000 ? '' : o.bad || '' }); }
@@ -94,12 +101,15 @@ module.exports = async (req, res) => {
       await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, out);
       /* he left his number: a short card of its own, so the team's list needs no reading of whole visits */
       const o = m[4] === 'm' ? null : open(b); if (o && o.lead) await put(`lead/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, Buffer.from(JSON.stringify({ ...o.lead, began: Number(m[1]) })));
+      /* and what he said about the robot itself, each one a card of its own; the second writing has his last words too */
+      for (const r of ((o && Array.isArray(o.rows) && o.rows) || []).filter((x) => x && x.k === 'report' && Number.isInteger(x.rid) && Number.isFinite(x.from)).slice(-20)) { const c = (x, n) => String(x || '').slice(0, n); await put(`report/${FAR - (Number(m[1]) + Math.max(0, Math.round(r.from)))}-${FAR - Number(m[1])}-${m[2]}-${r.rid}-${CODE[w]}`, Buffer.from(JSON.stringify({ kind: c(r.kind, 10), wants: c(r.wants, 600), words: c(r.words, 1200), said: (Array.isArray(r.said) ? r.said : []).slice(-4).map((x) => c(x, 600)), page: c(r.page, 200), name: c(r.name, 80), before: c(r.before, 400), why: c(r.why, 300), dev: me.name || '' }))); }
       return end(200, { ok: true });
     }
     if (req.method !== 'GET') return end(405, 'no');
     if (!(await locked())) return end(403, 'The sign-in in front of this page is off, so the log stays closed.');
     if (stands && !q.tape) return end(403, 'glass');
     if (q.sign) return end(200, await signs(q.test));
+    if (q.reports) return end(200, { now: Date.now(), ...(await reports(q.test, Math.min(500, Number(q.many) || 100))) });
     if (q.leads) return end(200, { now: Date.now(), leads: await leads(q.test), ...(await signs(q.test)) });
     if (q.file) { if (!/^(?:try|css|tests)\/[\w./-]+$/.test(q.file) || q.file.includes('..')) return end(400, 'name'); const b = await get(q.file); return b ? end(200, b, 'application/octet-stream') : end(404, 'not there'); }
     if (q.tests) { const last = new Map(); for (const f of await list('tests/run/')) { const m = /^tests\/run\/([\w-]+)\/(\d+)$/.exec(f.path); if (m) last.set(m[1], [...(last.get(m[1]) || []), f.path]); } const l = open(await get('tests/list.json')) || [], runs = {}; await Promise.all([...last].map(async ([k, p]) => { runs[k] = (await Promise.all(p.sort().slice(0, 2).map((x) => get(x).then(open)))).filter(Boolean); })); return end(200, { list: l, runs }); }

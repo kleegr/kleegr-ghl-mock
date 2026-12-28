@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Reports</title>
+<style>
+:root{--ink:#101828;--soft:#475467;--line:#e4e7ec;--back:#f9fafb;--red:#b42318;--green:#067647;--violet:#6938ef}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;font:17px/1.45 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--back)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 16px;position:sticky;top:0;z-index:2}header div{max-width:680px;margin:auto;display:flex;align-items:baseline;gap:10px}
+h1{font-size:21px;margin:0;font-weight:650}#n{color:var(--soft)}.bsd{margin-left:auto;font-size:14px;color:var(--soft)}
+main{max-width:680px;margin:auto;padding:14px 16px 90px}
+.sign{border-radius:10px;padding:11px 14px;margin:0 0 12px;background:#ecfdf3;color:var(--green);font-size:15px}.sign.bad{background:#fef3f2;color:var(--red);font-weight:600;font-size:17px}
+.all{display:flex;gap:8px;margin:0 0 14px}button,a.b{font:inherit;font-weight:600;min-height:46px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--violet);outline-offset:2px}button:disabled{opacity:.5}
+.one{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}.one h2{font-size:20px;margin:0;font-weight:650;overflow-wrap:anywhere}.at{float:right;color:var(--soft);font-size:14px;margin:4px 0 0 10px}
+.biz{margin:2px 0 0;color:var(--soft);overflow-wrap:anywhere}.nr{font-size:26px;font-weight:650;letter-spacing:.01em;margin:10px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.nr.mail{font-size:19px}
+.look{color:#93370d;font-size:15px;margin:2px 0 0}.do{display:flex;gap:8px;margin:12px 0 0;flex-wrap:wrap}.do .call{background:var(--violet);border-color:var(--violet);color:#fff}
+.t{font-size:14px;color:var(--soft);margin:14px 0 2px;font-weight:600}ul{margin:0;padding-left:20px}li{margin:3px 0;overflow-wrap:anywhere}details{margin-top:10px}summary{cursor:pointer;color:var(--soft);min-height:32px}
+.empty{padding:44px 10px;text-align:center;color:var(--soft)}.try{display:inline-block;font-size:13px;background:#f2f4f7;border-radius:6px;padding:1px 8px;color:var(--soft)}
+.one.his{border:2px solid var(--violet)}.kind{font-size:14px;font-weight:600;color:var(--soft);margin:0 0 4px}.kind b{color:#fff;background:var(--violet);border-radius:6px;padding:1px 8px;margin-right:8px;font-weight:600}
+.what{font-size:19px;line-height:1.4;margin:0;font-weight:600;overflow-wrap:anywhere}.q{margin:4px 0 0;overflow-wrap:anywhere}.small{font-size:15px;color:var(--soft);margin:3px 0 0;overflow-wrap:anywhere}
+.all button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}a.see{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--violet);font-weight:600;text-decoration:none}
+</style></head>
+<body><header><div><h1>Reports</h1><span id="n"></span><span class="bsd" lang="he">בס"ד</span></div></header>
+<main><div id="s" role="status"></div><div class="all" id="all" hidden><button id="every" aria-pressed="true">All</button><button id="mine" aria-pressed="false">Chaim</button></div><div id="l"><p class="empty">One moment.</p></div></main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (x) { return document.getElementById(x); }, test = new URLSearchParams(location.search).has('test') ? '&test=1' : '', L = null, was = '', mine = false, lost = 0;
+  /* what people said is only ever put in as text, never as page code */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; for (var i = 3; i < arguments.length; i++) if (arguments[i]) e.append(arguments[i]); return e; }
+  function clock(t) { var d = new Date(t), today = d.toDateString() === new Date().toDateString(); return d.toLocaleString('en-US', today ? { hour: 'numeric', minute: '2-digit' } : { weekday: 'short', hour: 'numeric', minute: '2-digit' }); }
+  var KIND = { message: 'A message for us', robot: 'About the robot', missing: 'It could not do this' };
+  function card(x) {
+    var his = x.who === 'Chaim', c = el('article', 'one' + (his ? ' his' : ''), undefined, el('span', 'at', clock(x.at))), k = el('p', 'kind'); if (his) k.append(el('b', '', 'Chaim')); k.append(x.broken ? 'A report' : KIND[x.kind] || KIND.robot); if (x.who === 'our own test') k.append(' ', el('span', 'try', 'our own try')); c.append(k);
+    if (x.broken) { c.append(el('p', 'q', 'It could not be read just now. It is still kept.')); return c; }
+    /* a message stands there word for word, everything else in a sentence, with his own words under it */
+    var said = x.said.join(' '), top = x.kind === 'message' ? x.words || said || x.wants : x.wants || x.words || said; c.append(el('p', 'what', top));
+    if (said && said !== top) c.append(el('p', 't', 'His words'), el('p', 'q', '\u201c' + said + '\u201d')); if (x.why) c.append(el('p', 't', 'Why it did not work'), el('p', 'q', x.why));
+    if (x.page || x.name) c.append(el('p', 't', 'On the screen'), el('p', 'small', [x.page, x.name].filter(Boolean).join(', '))); if (x.before) c.append(el('p', 't', 'The robot had just said'), el('p', 'small', x.before));
+    var a = el('a', 'see', 'See the whole visit'); a.href = '/log/#' + x.key; c.append(a); return c;
+  }
+  function draw() { if (!L) return; var l = $('l'), s = L.filter(function (x) { return !mine || x.who === 'Chaim'; }); $('all').hidden = !L.length; $('n').textContent = s.length || ''; $('every').setAttribute('aria-pressed', String(!mine)); $('mine').setAttribute('aria-pressed', String(mine)); l.textContent = ''; if (!s.length) l.append(el('p', 'empty', L.length ? 'Nothing from Chaim yet.' : 'No reports yet. When somebody says something about the robot, it comes in here by itself.')); s.forEach(function (x) { l.append(card(x)); }); }
+  function fail(w) { $('s').textContent = ''; $('s').append(el('p', 'sign bad', w)); if (!was) $('l').textContent = ''; }
+  function look() {
+    return fetch('/api/log?reports=1' + test, { cache: 'no-store', redirect: 'manual' }).then(function (r) { if (r.type === 'opaqueredirect' || r.status === 401) return fail('The sign-in ran out. Open this page again and sign in.'); if (r.status === 403) return r.text().then(function (t) { was = ''; L = null; $('l').textContent = ''; $('all').hidden = true; fail(t === 'glass' ? 'This screen stands in front of visitors, so the reports do not open here. Open them on your phone.' : t); }); if (!r.ok) throw 0; return r.json().then(function (j) { lost = 0; $('s').textContent = ''; var now = JSON.stringify(j.reports); if (now === was) return; was = now; L = j.reports; draw(); }); }).catch(function () { if (++lost > 1 || !was) fail('No answer from the list just now. It tries again by itself.' + (was ? ' Below is how it stood before.' : '')); });
+  }
+  $('every').onclick = function () { mine = false; draw(); }; $('mine').onclick = function () { mine = true; draw(); };
+  look(); setInterval(function () { if (!document.hidden) look(); }, 30000); document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });
+})();
+</script></body></html>
