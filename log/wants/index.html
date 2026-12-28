@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>What people want</title>
+<style>
+:root{--ink:#101828;--soft:#475467;--line:#e4e7ec;--back:#f9fafb;--red:#b42318;--green:#067647;--violet:#6938ef}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;font:17px/1.45 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--back)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 16px 12px;position:sticky;top:0;z-index:2}header>div{max-width:680px;margin:auto}.h{display:flex;align-items:baseline;gap:10px}
+h1{font-size:21px;margin:0;font-weight:650}#n{color:var(--soft)}.bsd{margin-left:auto;font-size:14px;color:var(--soft)}
+main{max-width:680px;margin:auto;padding:14px 16px 90px}
+label.pick{display:block;margin:10px 0 0;font-size:14px;color:var(--soft)}select{font:inherit;font-size:17px;font-weight:600;color:var(--ink);width:100%;min-height:46px;margin-top:4px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+button{font:inherit;font-weight:600;min-height:46px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid var(--violet);outline-offset:2px}button:disabled{opacity:.5}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px 6px;margin:0 0 12px}h2{font-size:18px;margin:0 0 2px;font-weight:650}
+.one{padding:11px 0;border-top:1px solid var(--line)}.one:first-of-type{border-top:0}.one p{margin:0;overflow-wrap:anywhere}.t{font-weight:500}.m{font-size:14px;color:var(--soft);margin-top:3px!important;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.know{font-size:15px;color:var(--soft);margin-top:4px!important}.know b{color:var(--green);font-weight:600}.out .t,.out .know{text-decoration:line-through;opacity:.55}
+.m button{min-height:36px;padding:4px 12px;font-size:14px;margin-left:auto;color:var(--soft)}.no{color:var(--red);font-weight:600}
+.all{display:flex;gap:8px;margin:16px 0 0;flex-wrap:wrap}.empty{padding:44px 10px;text-align:center;color:var(--soft)}.bad{background:#fef3f2;color:var(--red);font-weight:600;border-radius:10px;padding:11px 14px;margin:0 0 12px}
+</style></head>
+<body><header><div><div class="h"><h1>What people want</h1><span id="n"></span><span class="bsd" lang="he">בס"ד</span></div><label class="pick" id="pick" hidden>Business<select id="k"></select></label></div></header>
+<main><div id="s" role="status"></div><div id="l"><p class="empty">One moment.</p></div><div class="all" id="all" hidden><button id="send">Send this list</button><button id="file">Save all as a file</button></div></main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (x) { return document.getElementById(x); }, test = new URLSearchParams(location.search).has('test') ? '&test=1' : '', B = null, was = '', lost = 0;
+  var HEADS = [['ask', 'They ask'], ['want', 'They want'], ['cannot', 'We couldn’t show it'], ['worry', 'What holds them back'], ['landed', 'What pulls them in'], ['flat', 'What leaves them cold'], ['word', 'How they say it']];
+  /* what came out of talks is only ever put in as text, never as page code */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; for (var i = 3; i < arguments.length; i++) if (arguments[i]) e.append(arguments[i]); return e; }
+  function whos(l) { var v = 0, c = 0, t = 0; l.from.forEach(function (k) { var w = (B.talks[k] || {}).who; if (w === 'v') v++; else if (w === 'c') c++; else t++; }); return { v: v, c: c, t: t }; }
+  function count(l) { var w = whos(l), a = []; if (w.v) a.push(w.v + (w.v === 1 ? ' visitor' : ' visitors')); if (w.c) a.push(w.c === 1 ? 'your try' : w.c + ' of your tries'); if (w.t) a.push(w.t === 1 ? '1 try' : w.t + ' tries'); return a.join(', '); }
+  function score(l) { var w = whos(l); return w.v * 100 + w.c * 2 + w.t; }
+  function label(k) { var x = (B.kinds[k] || {}).label || k; return x.charAt(0).toUpperCase() + x.slice(1); }
+  function lines(k) { return B.lines.filter(function (l) { return k === '*' || l.kind_ === k; }).sort(function (a, b) { return !!a.out - !!b.out || score(b) - score(a) || b.last - a.last; }); }
+  function post(o) { return fetch('/api/m-learn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign(test ? { test: 1 } : {}, o)) }).then(function (r) { return r.json(); }); }
+  function one(l, k) {
+    var d = el('div', 'one' + (l.out ? ' out' : ''), undefined, el('p', 't', l.text)), m = el('p', 'm', undefined, el('span', '', count(l) + (k === '*' && l.kind_ ? ', ' + label(l.kind_).toLowerCase() : k === '*' ? ', any business' : '')));
+    if (l.answer) { var a = el('p', 'know'); a.append(el('b', '', 'He knows now: '), l.answer); d.append(a); } else if (l.kind === 'ask' && l.got === 'no') m.prepend(el('span', 'no', 'No answer yet'));
+    var b = el('button', '', l.out ? 'Put back' : 'Take out'); b.setAttribute('aria-label', (l.out ? 'Put back: ' : 'Take out: ') + l.text); b.onclick = function () { b.disabled = true; b.textContent = 'One moment'; post({ do: l.out ? 'in' : 'out', id: l.id }).then(function (r) { if (!r.ok) throw 0; return look(); }).catch(function () { b.disabled = false; b.textContent = 'Did not work, press again'; }); };
+    m.append(b); d.append(m); return d;
+  }
+  function draw() {
+    var k = $('k').value || '*', L = lines(k), t = Object.keys(B.talks).map(function (x) { return B.talks[x]; }).filter(function (x) { return k === '*' || x.kind === k; }), v = t.filter(function (x) { return x.who === 'v'; }).length, main = $('l'); main.textContent = '';
+    $('n').textContent = v ? v + (v === 1 ? ' visitor' : ' visitors') : t.length + (t.length === 1 ? ' try' : ' tries'); $('all').hidden = !B.lines.length;
+    if (!L.length) { main.append(el('p', 'empty', 'Nothing yet. After each talk it writes down what people asked and wanted, by itself.')); return; }
+    HEADS.forEach(function (h) { var x = L.filter(function (l) { return l.kind === h[0]; }); if (!x.length) return; var s = el('section', '', undefined, el('h2', '', h[1])); x.forEach(function (l) { s.append(one(l, k)); }); main.append(s); });
+  }
+  function picks() {
+    var s = $('k'), at = s.value || '*', n = {}; Object.keys(B.talks).forEach(function (x) { var k = B.talks[x].kind; if (k) n[k] = (n[k] || 0) + 1; }); s.textContent = '';
+    var add = function (v, t) { var o = el('option', '', t); o.value = v; s.append(o); }; add('*', 'All together'); if (B.lines.some(function (l) { return !l.kind_; })) add('', 'Any business');
+    Object.keys(n).sort(function (a, b) { return n[b] - n[a] || label(a).localeCompare(label(b)); }).forEach(function (k) { add(k, label(k) + ' (' + n[k] + ')'); }); s.value = at; if (s.selectedIndex < 0) s.value = '*'; $('pick').hidden = s.options.length < 2;
+  }
+  function fail(w) { $('s').textContent = ''; $('s').append(el('p', 'bad', w)); if (!was) $('l').textContent = ''; }
+  function look() {
+    return fetch('/api/m-learn?page=1' + test, { cache: 'no-store', redirect: 'manual' }).then(function (r) { if (r.type === 'opaqueredirect' || r.status === 401) return fail('The sign-in ran out. Open this page again and sign in.'); if (r.status === 403) { was = ''; $('l').textContent = ''; $('all').hidden = $('pick').hidden = true; return fail('This screen stands in front of visitors, so the list does not open here. Open it on your phone.'); } if (!r.ok) throw 0; return r.json().then(function (j) { if (!j.ok) throw 0; lost = 0; $('s').textContent = ''; var now = JSON.stringify(j.lines) + JSON.stringify(j.talks); if (now === was) return; was = now; B = j; picks(); draw(); }); }).catch(function () { if (++lost > 1 || !was) fail('No answer from the list just now. It tries again by itself.' + (was ? ' Below is how it stood before.' : '')); });
+  }
+  $('k').onchange = draw;
+  $('send').onclick = function () {
+    var b = $('send'), k = $('k').value || '*', L = lines(k).filter(function (l) { return !l.out; }), t = 'What people want, ' + (k === '*' ? 'all together' : k ? label(k) : 'any business') + '\n' + HEADS.map(function (h) { var x = L.filter(function (l) { return l.kind === h[0]; }); return x.length ? '\n' + h[1] + '\n' + x.map(function (l) { return '- ' + l.text + ' (' + count(l) + ')'; }).join('\n') : ''; }).filter(Boolean).join('\n');
+    var done = function (w) { b.textContent = w; setTimeout(function () { b.textContent = 'Send this list'; }, 2500); }; if (navigator.share) navigator.share({ text: t }).catch(function () { /* he closed it */ }); else navigator.clipboard.writeText(t).then(function () { done('Copied'); }, function () { done('That did not work'); });
+  };
+  /* a formula in a cell would run in Excel: such a cell begins with a quote mark */
+  $('file').onclick = function () { var q = function (v) { v = String(v === undefined ? '' : v); return '"' + (/^[=+\-@\t\r]/.test(v) ? "'" : '') + v.replace(/"/g, '""') + '"'; }, name = {}; HEADS.forEach(function (h) { name[h[0]] = h[1]; }); var rows = [['Business', 'What', 'In words', 'Visitors', 'Your tries', 'Other tries', 'What he knows about it now', 'First', 'Last', 'Taken out']].concat(lines('*').map(function (l) { var w = whos(l); return [l.kind_ ? label(l.kind_) : 'Any business', name[l.kind], l.text, w.v, w.c, w.t, l.answer || '', new Date(l.first).toLocaleString('en-US'), new Date(l.last).toLocaleString('en-US'), l.out ? 'yes' : '']; })); var a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv' })); a.download = 'what-people-want.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); };
+  look(); setInterval(function () { if (!document.hidden) look(); }, 30000);
+})();
+</script></body></html>
