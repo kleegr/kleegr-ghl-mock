@@ -4,7 +4,7 @@
  */
 import { anew } from '@/components/shell/anew';
 import { useList } from '@/modules/contacts/list';
-import { rulesNow, setLook, setRules, lookNow } from '@/modules/conversations/more/inbox';
+import { lookNow, opens, rulesNow, setLook, setRules } from '@/modules/conversations/more/inbox';
 import { ALL } from '@/modules/payments/components/InvoicesPage';
 import { keep, keptNow } from '@/modules/payments/lib/useKept';
 import { useStore } from '@/store/useStore';
@@ -18,8 +18,8 @@ if (typeof document !== 'undefined' && document.addEventListener) for (const k o
 export function base(): void {
   const l = useList.getState(); if (l.at !== 'all') l.open('all'); if (Object.keys(useList.getState().now).length) useList.setState({ now: {} });
   const s = S(), b = s.boardView[0], first = s.dealLists[0]; if (b && (b.table || b.words || (first && b.list !== first.id))) { s.showAllDeals(); s.setBoard({ table: false }); }
-  if (lookNow(s) !== 'team') setLook('team'); if (rulesNow(S()).length) setRules([]);
+  opens.tab = undefined; if (lookNow(s) !== 'team') setLook('team'); if (rulesNow(S()).length) setRules([]);
   const v = keptNow('invoices'); if (v && v !== ALL) keep('invoices', ALL);
 }
 /** The page he's on already, and he changed something there: it's drawn anew. */
-export function redraw(same: boolean, must = false): void { if (same && (hand || must)) anew(); hand = false; }
+export function redraw(same: boolean, must = false): void { if (same && (hand || must)) anew(); /* what an order chose there goes with the next one too */ hand = must; }

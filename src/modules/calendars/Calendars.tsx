@@ -80,7 +80,7 @@ export function Calendars() {
     return [...blocksOf(list, s.calendars), ...road];
   }, [s.appointments, s.calendars, s.visits, s.jobs, s.rented, s.rentals, days, shown, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   const people = kind === 'Rentals' ? s.users.filter((u) => u.isCurrentUser) : s.users.filter((u) => (shown.users ? shown.users.includes(u.id) : list.some((a) => isThere(a, u.id)) || u.isCurrentUser));
-  const busy = (id: ID) => list.filter((a) => isThere(a, id)).length + (list.some((a) => a.id === lit.visit && isThere(a, id)) ? 100 : 0), few = cut && people.length > 2 ? [...people].sort((a, b) => busy(b.id) - busy(a.id)).slice(0, 2) : people;
+  const busy = (id: ID) => list.filter((a) => isThere(a, id)).length + (list.some((a) => a.id === lit.visit && isThere(a, id)) ? 100 : 0), /* everybody who has something that day stands there, so "five appointments" are five on the glass: four side by side fit a phone */ has = cut ? people.filter((u) => busy(u.id)) : people, most = tiny ? 4 : 6, few = !has.length ? people.slice(0, 2) : cut && has.length > most ? [...has].sort((a, b) => busy(b.id) - busy(a.id)).slice(0, most) : has;
   const columns: Column[] = view === 'day' ? few.map((user) => ({ id: user.id, day: days[0], user, head: user.name })) : days.slice(0, 7).map((d) => ({ id: d.toDateString(), day: d, head: `${d.getDate()} ${d.toLocaleDateString('en-US', { weekday: 'short' })}` }));
   const step = (n: number) => setAnchor(view === 'day' ? plus(anchor, n) : view === 'week' ? plus(anchor, 7 * n) : new Date(anchor.getFullYear(), anchor.getMonth() + n, 1));
   /** A visit opens on the field schedule, where everything about it stands. */
