@@ -14,7 +14,7 @@ import { missed } from '../deeper';
 import { mind } from '../mind';
 import type { Result, Tool } from '../types';
 import { MISSING, PAGES } from './more';
-import { byKey, KEYS, PLACES, placeOf, type Found, type Place } from './places';
+import { byKey, DAY, KEYS, OWED, PLACES, placeOf, type Found, type Place } from './places';
 
 /** The newest wish counts: an older one that's still on its way does nothing more. */
 let turn = 0;
@@ -45,17 +45,25 @@ const reads = (w: string): HTMLElement | undefined => { const m = main(), has = 
 /** What would show it after all: a paper the customer signs, a list of his own, what is known about it. */
 const instead_ = (w: string, k?: string): string => (/\b(?:papers?|slips?|tickets?|notes?|forms?|sheets?)\b/i.test(w) && k !== 'sign' ? 'do customer_signs' : NAMED.test(w) && nameIn(w) ? `show customer, ${nameIn(w)}` : `know, about "${w}"`);
 /** He asks who still has to pay. */ const OWES = /\b(?:(?:did|do|does|has|have)(?:n'?t| not) (?:pa(?:y|id)|settled?)|unpaid|owes?|owing|overdue|(?:pays?|paying) late|late (?:payers?|rents?|bills?|invoices?))\b/i;
+/** What he said last, not longer than forty seconds ago. */ const lately = (): string => { const t = [...mind.visit.talk].reverse().find((x) => x.who === 'he'); return t && Date.now() - t.at < 40000 ? t.text : ''; };
+const dayIn = (w: string): string => w.match(/\b(?:day after tomorrow|today|tomorrow|(?:next )?(?:sun|mon|tues|wednes|thurs|fri|satur)day)(?: (?:morning|afternoon|evening))?\b/i)?.[0] ?? '', /** Asks what a day looks like. */ GOES = /\b(?:going on|happen\w*|plan\w*|what do (?:i|we) have|who(?:'s| is)? com\w+|coming|look(?:s|ing)? like|my day|the day|have (?:on|for)|got)\b|^\W*(?:day after tomorrow|today|tomorrow|(?:next )?\w+day)\W*$/i;
+/** What he said last decides, whatever the place is called (VOICE, 8:45 PM: "Show me who didn't pay me yet" opened the money that came in, "what's going on tomorrow" lost the day). Nothing: the call is right as it is. */
+export function meant(key: string, words: string, who: string, said: string): { key: string; who: string } | undefined {
+  const owes = /^(?:payments|bill)$/.test(key) ? OWED.test(who) || OWES.test(`${who} ${words}`) : OWES.test(who) || (!key && OWES.test(words) && !/\b(?:remind\w*|texts?|rules?|automat\w*|when|if)\b/i.test(words));
+  if (owes || (/^(?:payments|bill|customers?|numbers|home)$/.test(key) && !who && OWES.test(said) && !/\b(?:he|she|him|her|his|remind\w*|rules?|text)\b/i.test(said))) return { key: 'bill', who: !who || EVERY.test(who) || OWES.test(who) || OWED.test(who) ? 'the late ones' : who };
+  if (/^(?:calendar|crew_day)$/.test(key) && !DAY.test(who) && (!who || dayIn(who))) { const d = dayIn(who) || dayIn(words) || dayIn(said); return d ? { key, who: d } : undefined; }
+  if (key && (key !== 'home' || who || /\btoday\b/i.test(said))) return undefined; const w = key ? said : `${words} ${who}`, d = GOES.test(w) ? dayIn(w) : ''; return d ? { key: 'calendar', who: d } : undefined;
+}
 const near_ = (k: string) => `show ${k}`;
 
 export const show: Tool<{ place: string; who?: string }> = {
   name: 'show',
-  description: `Opens one place or thing on the screen, in front of him, at once. Use it whenever you speak about something he could see. place: one of ${KEYS.join(', ')}. Anything else he asks to see: his own words for it. who: which one, a name, "the last one" or "the late ones"; empty = the one that shows it best.`,
-  parameters: { type: 'object', properties: { place: { type: 'string', description: 'a key from the list, or his own words' }, who: { type: 'string', description: 'whose, or which one' } }, required: ['place'] },
+  description: `Opens one place or thing on the screen, in front of him, at once. Use it whenever you speak about something he could see. place: one of ${KEYS.join(', ')}. Anything else he asks to see: his own words for it. who: which one, a name, a day ("tomorrow", "Monday"), "the last one" or "the late ones" (who did not pay yet); empty = the one that shows it best.`,
+  parameters: { type: 'object', properties: { place: { type: 'string', description: 'a key from the list, or his own words' }, who: { type: 'string', description: 'whose, which one, or which day: "tomorrow"' } }, required: ['place'] },
   async run(a, c): Promise<Result> {
     const my = newest(), s = useStore.getState(), words = String(a.place ?? '').trim(), ask = String(a.who ?? '').trim(); let who = ask, /** "A delivery paper": not any paper. */ kind = '', /** Only a likely page: it has to say the word. */ guess = false, place: Place | undefined = byKey.get(words.toLowerCase().replace(/[\s-]+/g, '_')), found: Found | undefined, path = '', is = '', part: RegExp | undefined;
     if (!words) return { ok: false, why: 'what should I show?', now: see() };
-    // "Who didn't pay the rent?" is about the bills nobody paid, whatever it calls the place (MIND, 8:30 PM: the money that came in opened)
-    if (place?.key === 'payments' && !who && OWES.test([...mind.visit.talk].reverse().find((t) => t.who === 'he' && Date.now() - t.at < 40000)?.text ?? '')) { place = byKey.get('bill'); who = 'the late ones'; }
+    { const m = meant(place?.key ?? '', words, who, lately()); if (m) { place = byKey.get(m.key); who = m.who; } }
     const gone = MISSING.find(([r]) => r.test(words)); if (gone && !place) { missed('team'); return { ok: false, why: `Kleegr doesn't have ${gone[1]} today, our team can look at building it`, now: see() }; }
     const whole = words.replace(/\b(?:show|open|see|me|the|my|our|his|a|an|please|page|screen|tab)\b/gi, ' ').replace(/\s+/g, ' ').trim() || words;
     // a page of its own by its own name comes before one word of it: "gift cards" isn't the board with its cards
@@ -70,9 +78,10 @@ export const show: Tool<{ place: string; who?: string }> = {
     // he asked for one thing by its name, and this page has no way to open it: it has to stand there to be read, else it isn't "there" (PLAYED, 123: "Where's an actual delivery paper? Show me.")
     const asked = who && !EVERY.test(who) ? who : kind.length > 2 ? kind : guess ? whole : ''; if (asked && !found && main()) { const names = [...new Set([asked, ...(NAMED.test(asked) ? [nameIn(asked)] : [])].filter(Boolean))]; let one: HTMLElement | undefined; for (let i = 0; i < 8 && !one && still(my); i++) { one = names.map(reads).find(Boolean); if (!one) await frame(); }
       if (!still(my)) return { ok: false, why: 'something newer came', now: see() }; if (!one) { missed('no'); return { ok: false, why: `there's no “${who || words}” in here`, instead: instead_(who || words, place?.key), now: see(undefined, 10, e) }; } e = one; const top = await lands(undefined, [() => one!], 300); light(top); about.e = top; about.at = [() => one!]; return { ok: true, did: `${wordsOf(one, 90)} stands there, on ${is}`, now: see(top) }; }
-    const there = plain(nav.path()) === plain(path); about.e = e; about.at = found?.at ?? (found?.id ? [{ id: found.id }] : place?.at); light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
+    const there = plain(nav.path()) === plain(path); about.e = e; about.at = found?.at ?? (found?.id ? [{ id: found.id }] : place?.at); light(found?.whole ? null : found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
     if (!there || (found && !e)) return { ok: false, why: there ? `${is} doesn't open right now` : 'that page doesn\'t open right now', instead: near_(place && found ? place.key : 'home'), now: see() };
-    return { ok: true, did: found ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined, 10, e) };
+    if (found?.must) { /* it only says so when it can be read there */ const all = () => found!.must!.every((x) => (main()?.innerText ?? '').includes(x)), end = now() + 700; while (!all() && now() < end && still(my)) await frame(); if (!all()) return { ok: false, why: 'the open bills don\'t come up right now', instead: near_(place!.key), now: see() }; }
+    return { ok: true, did: found && !found.whole ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined, 10, e) };
   },
 };
 export { PLACES };

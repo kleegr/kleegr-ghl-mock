@@ -107,6 +107,8 @@ function units(m: Element, a: ReturnType<typeof area>, most: number): string[] {
 }
 /** The words of one thing: a card, a line, a field. */
 export const wordsOf = (e: Element | null | undefined, most = 160): string => { const t = one(e); return t.length > most ? `${t.slice(0, most).replace(/\s\S*$/, '')}…` : t; };
+/** The day a calendar shows, read off its top: "Thursday, December 31". */
+const DATE = /^(?:[A-Z][a-z]+day,? )?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(?:, \d{4}| \u2013 .{1,16})?$/, dateOn = (m: HTMLElement): string => { const t = [...m.querySelectorAll<HTMLElement>('button,h1,h2,h3,span,p,strong')].map((e) => { const t = (e.textContent ?? '').trim(); return t.length < 34 && DATE.test(t) && shows(e) ? t : ''; }).find(Boolean) ?? ''; if (!t || /\u2013/.test(t)) return t; const d = new Date(/\d{4}/.test(t) ? t : `${t}, ${new Date().getFullYear()}`); return Number.isNaN(+d) ? t : d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); };
 /** Read off the glass in this very moment. */
 /** `about`: the thing this page was opened for, when the light doesn't stand on it because it's the whole page. */
 export function see(light?: Element | null, most = 10, about?: Element | null): Seen {
@@ -114,7 +116,8 @@ export function see(light?: Element | null, most = 10, about?: Element | null): 
   const all = covers(), whole = all.find((x) => x.share > 0.5 && !x.e.matches(WINDOW) && one(m).length < 20)?.e; // a page that stands on the glass by itself, like the builder of the rules
   const w = windows().filter((e) => all.some((x) => x.e === e && x.share > 0.2)).pop(), l = light ?? useNear.getState().e, inIt = !!w && !!l && w.contains(l), read = w ?? whole ?? m, a = area(read), top = all.find((x) => x.share > 0.12 && x.e !== w && x.e !== whole && !(l && x.e.contains(l)));
   const h = [...read.querySelectorAll('h1,h2')].find((e) => shows(e) && one(e)), at = l && l !== read && read.contains(l) && l.isConnected ? l : about && about !== read && about.isConnected && read.contains(about) ? about : null, first = at ? units(at, a, 7) : [], title = w ? nameOf(w) : one(h) || document.querySelector('[data-shell] [aria-current=page]')?.textContent?.trim() || page.split(/[/?]/)[1] || 'Dashboard';
-  return { page, title: title.slice(0, 70), ...(l && l.isConnected && visible(l) ? { light: wordsOf(l) } : {}), sees: [...new Set([...(call ? [call] : []), ...first, ...units(read, a, most + 1)])].filter((x) => x !== title).slice(0, most), ...(w && !inIt && l ? { over: nameOf(w) } : top ? { over: nameOf(top.e) } : {}) };
+  const day = read === m && /^\/(?:calendars|field-services\/schedule)/.test(page) ? dateOn(m) : '';
+  return { page, title: title.slice(0, 70), ...(l && l.isConnected && visible(l) ? { light: wordsOf(l) } : {}), sees: [...new Set([...(day ? [day] : []), ...(call ? [call] : []), ...first, ...units(read, a, most + 1)])].filter((x) => x !== title).slice(0, most), ...(w && !inIt && l ? { over: nameOf(w) } : top ? { over: nameOf(top.e) } : {}) };
 }
 /** Waits until nothing moves any more, at most so long, and reads it. */
 export async function stands(ms = 700): Promise<Seen> { const end = now() + ms; let was = '', same = 0; while (now() < end && (same < 3 || turns())) { const m = main(), p = `${nav.path()} ${(m?.innerText ?? '').length} ${m ? place(m) : ''} ${windows().map(place).join()}`; same = p === was ? same + 1 : 0; was = p; await frame(); } return see(); }
