@@ -62,7 +62,7 @@
   new MutationObserver((l) => { if (l.some((x) => !(x.target instanceof Element ? x.target : x.target.parentElement)?.closest('#kl-ai'))) moves++; }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
   const rolled = new Map(); addEventListener('scroll', (e) => { const el = e.target instanceof Element ? e.target : document.scrollingElement; if (!el || Date.now() - touchedAt > 3000) return; clearTimeout(rolled.get(el)); rolled.set(el, setTimeout(() => { rolled.delete(el); const down = el.scrollHeight - el.clientHeight, side = el.scrollWidth - el.clientWidth; note('scrolls', `${place} ${down > 4 ? `down to ${Math.round((el.scrollTop / down) * 100)}%` : ''}${side > 4 ? ` sideways to ${Math.round((el.scrollLeft / side) * 100)}%` : ''}`); }, 500)); }, true);
   let touchedAt = 0; for (const n of ['pointerdown', 'wheel', 'touchmove']) addEventListener(n, (e) => { if (e.isTrusted) touchedAt = Date.now(); }, { capture: true, passive: true });
-  note('opens', `idea ${/[?&]idea=(\d)/.exec(location.search)?.[1] || 5} | page ${'Dec 27, 9:15 PM a734c961'} | ${navigator.userAgent.replace(/[^\w .;/()-]/g, '').slice(0, 140)} ${screen.width}x${screen.height}${who() ? ` | name: ${who()}` : ''}`);
+  note('opens', `idea ${/[?&]idea=(\d)/.exec(location.search)?.[1] || 5} | page ${'Dec 27, 9:17 PM 6aa42b28'} | ${navigator.userAgent.replace(/[^\w .;/()-]/g, '').slice(0, 140)} ${screen.width}x${screen.height}${who() ? ` | name: ${who()}` : ''}`);
   void navigator.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion', 'fullVersionList']).then((x) => note('phone', `${x.platform} ${x.platformVersion}, ${x.model || 'no model'}, ${(x.fullVersionList || []).map((y) => `${y.brand} ${y.version}`).filter((y) => /Chrome|Edge|Samsung/.test(y)).join(', ')}`), () => undefined);
   // how long it took until it stood there, and until the voice was there (his talk of Dec 25, 3:33 PM: eleven seconds)
   let marks = 0; const timed = setInterval(() => { const l = performance.getEntriesByType('mark').filter((x) => /^kl-/.test(x.name)); if (!l.some((x) => x.name === 'kl-voice-there') && ++marks < 60) return; clearInterval(timed); const f = performance.getEntriesByType('resource').find((x) => /app\.js/.test(x.name)); note('took', `${f ? `app.js here after ${Math.round(f.responseEnd)} ms (${Math.round((f.transferSize || 0) / 1024)} KB over the line), ` : ''}${l.map((x) => `${x.name.slice(3)} ${Math.round(x.startTime)}`).join(', ')}`); }, 500);
@@ -139,7 +139,7 @@
 
 /* ── what stood around the page in a frame of its own until Dec 27, 8:20 PM, now in the page itself: is this device let in, the help for the microphone, a note for the team, the newest version, and the glass stays awake ── */
 (() => {
-  if (window.parent !== window) return; const MADE = 'Dec 27, 9:15 PM', $ = (q) => root.querySelector(q), box = { get(k) { try { return localStorage.getItem('kl.next.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('kl.next.' + k, v); } catch { /* only for now */ } } };
+  if (window.parent !== window) return; const MADE = 'Dec 27, 9:17 PM', $ = (q) => root.querySelector(q), box = { get(k) { try { return localStorage.getItem('kl.next.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('kl.next.' + k, v); } catch { /* only for now */ } } };
   const host = document.createElement('div'); host.id = 'kl-cover'; host.setAttribute('data-private', ''); host.style.cssText = 'position:fixed;inset:0;z-index:2147483600;pointer-events:none'; const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>
 :host{font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#f6f4fb}*{box-sizing:border-box}[hidden]{display:none!important}
@@ -157,7 +157,7 @@ label{display:block;font-size:18px;font-weight:600;margin-bottom:8px}textarea{wi
   document.documentElement.append(host); /* not into the body: the page makes that one smaller and bigger */
   const send = (m) => window.postMessage({ kleegr: 1, ...m }, location.origin), small = innerWidth < 480 && innerHeight > innerWidth; let quiet = 0, old = false;
   /* the big glass at the show: no button of ours, only the small line */ const big = (innerWidth >= 900 && innerHeight > innerWidth) || /[?&]big\b/.test(location.search), wide = innerWidth > innerHeight; $('#note').hidden = big; if (big) { $('#low').style.cssText = 'font-size:15px;height:26px;line-height:26px;justify-content:center'; }
-  $('#low span').textContent = big ? 'What you say here is kept as text. No sound is kept.' : `Your words are kept as text. ${MADE}`; if (wide) $('#low').style.right = '60%';
+  $('#low span').textContent = big ? 'What you say here is kept as text. No sound is kept.' : `Your words are kept as text. ${MADE}`; if (wide) { $('#low').style.left = '60%'; $('#low').style.justifyContent = 'flex-end'; }
   const tellIt = (t, ms) => { $('#tell').textContent = t; $('#tell').hidden = false; clearTimeout(quiet); quiet = setTimeout(() => { $('#tell').hidden = true; }, ms); };
   /** Is somebody in a talk? The one mind, or the old voice. */ const talks = () => { const m = window.klMindNow && window.klMindNow(); return old || !!(m && ((m.state && m.state !== 'off') || (m.him && m.him.does))); };
 
