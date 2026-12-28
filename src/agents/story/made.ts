@@ -1,29 +1,44 @@
 /**
- * WHICH STORY IS HIS. One of the ten that were written for his trade, or, for every other trade, one out of the customer his Kleegr has already (demo/comers.ts, acts/tour/ways.ts): what they want, which board, which calendar, what it costs. When the
+ * WHICH STORY IS HIS. One of the ten that were written for his trade, or, for every other trade, one out of what his Kleegr sells already, asked the way people ask his kind of business. When the
  * deeper AI wrote him one meanwhile, that one (`wrote`). Calls are his trouble: then his customer calls.
  */
 import { S } from './glass';
-import { comer } from '../demo/comers';
-import { knowsOf } from '../demo/stage';
-import { MORE } from './more';
+import { COMES, DESK, MORE, SELLS, type Seven } from './more';
+import { DATES, REST, VISIT } from './rest';
 import { TALES } from './tales';
 import type { Notes, Tale } from './types';
 
 /** Close, and still not the same: a roofer is no basement, a barber washes no wigs. */
-const NOT: Record<string, RegExp> = { contractor: /roof|paint|floor|kitchen|cabinet|window|fence|landscap|pav(?:ing|er)|mason|electric|plumb|hvac|concrete|demolition|steel|tile|insulat/i, wigs: /barber|nail|\bspa\b|brow|lash|tan/i, medical: /dent|orthodon|therap|eye|optic|chiro|physical|speech|vet/i, phones: /answering|repair only/i, property: /insurance|clean/i, electrician: /store|supply|supplies|wholesale/i, plumber: /store|supply|supplies|wholesale/i, caterer: /restaurant supply/i, wholesale: /electric|plumb/i };
+const NOT: Record<string, RegExp> = { contractor: /roof|paint|floor|kitchen|cabinet|window|fence|landscap|pav(?:ing|er)|mason|electric|plumb|hvac|concrete|demolition|steel|tile|insulat/i, wigs: /barber|nail|\bspa\b|brow|lash|tan/i, medical: /dent|orthodon|therap|eye|optic|chiro|physical|speech|vet/i, phones: /answering|repair only/i, property: /insurance|clean/i, electrician: /store|supply|supplies|wholesale/i, plumber: /store|supply|supplies|wholesale/i, caterer: /restaurant supply/i, autorepair: /park(?:ing)?\b/i, trucking: /ice.?cream|food truck/i, cleaning: /chimney|duct|\bvents?\b|carpet store/i, wholesale: /electric|plumb/i };
 const CALLS = /\bcall(?:s|ing|ed)?\b|\bphone\b.*\b(?:ring|nonstop|all day|busy)|voice ?mail|pick(?:s|ing)? up/i;
 /** Written by the deeper AI for a trade nobody prepared. */ export const wrote = new Map<string, Tale>();
 export const keyOf = (n: Notes): string => n.does.trim().toLowerCase();
 
-export function preparedFor(n: Notes): Tale | undefined { const kit = S().plan.kit ?? '', w = n.does, no = (t: Tale) => NOT[t.id]?.test(w); return TALES.find((t) => t.hears?.test(w) && !no(t)) ?? MORE.find((t) => t.hears?.test(w)) ?? TALES.find((t) => t.kits?.includes(kit) && kit !== 'own-wholesale' && !no(t) && !/^(?:contractor|wigs|medical)$/.test(t.id)); }
-/** Out of the customer his Kleegr has: theirs are the words, the board, the day and the sum. */
-function pattern(n: Notes): Tale {
-  const w = comer(n, S().plan.kit ?? '', knowsOf(n)), steps = w.steps.length > 1 ? w.steps : [0, 1], last = steps[steps.length - 1];
-  return { id: 'his', who: [[w.first, w.last], ['Karen', 'Walsh'], ['Shimon', 'Katz']], in: { way: 'whatsapp', says: w.says, about: w.about }, answer: w.smart.replace(/^Hi \w+[!,]?/, 'Hi {first}!'), yes: w.yes, card: w.card, ...(w.board ? { board: new RegExp(`^${w.board.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) } : {}),
-    steps: { new: steps[0], yes: steps[1], says: true, done: steps[Math.max(1, steps.length - 2)], paid: last }, has: { on: 'calendar', calendar: w.day[0], title: w.day[1], hour: 10, minutes: w.day[2] }, done: 'All done', bill: w.sum.map(([a, b, q]) => (q ? [a, b, q] : [a, b])), ...(w.worth ? { worth: w.worth } : {}), end: { stars: w.stars },
-    say: ['they write the way they like, and it does not matter who sits in the office: it lands in one list, and nobody misses it', 'they get an answer in a minute, also when you are in the middle of something, and do not ask the next one', 'nobody has to remember it: it stays on the board until it is done', '{who} sees it on the phone, and you did not have to call anybody', 'the bill is out the same minute, and nobody writes it at night', 'the money comes in without anybody running after it', 'it asks for the good word by itself, right when they are happy'] };
+/** A list ("contractor, kitchens and tile") begins with what he is, and a name ends with it ("real estate lawyer", "medical billing"): the first part anything was written for, and in it the word furthest to the right. */
+const ends = (t: Tale, w: string): number => { let to = 0; if (t.hears) for (const x of w.matchAll(new RegExp(t.hears.source, 'gi'))) { const end = (x.index ?? 0) + x[0].length; to = Math.max(to, end + (/^\w*/.exec(w.slice(end))?.[0].length ?? 0)); } return to; };
+export function preparedFor(n: Notes): Tale | undefined {
+  const kit = S().plan.kit ?? '', w = n.does, no = (t: Tale, x = w) => NOT[t.id]?.test(x), all = [...REST, ...TALES, ...MORE], sells = TALES.find((t) => t.id === 'wholesale')!;
+  if (sells.hears?.test(w) && !no(sells)) return sells;
+  for (const part of [...w.split(/[,;.()\u2013]|\b(?:and|with|for|we|that|who|which|in)\b|&/i), w]) { let best: Tale | undefined, at = 0; for (const t of all) { const to = no(t, part) ? 0 : ends(t, part); if (to > at) { at = to; best = t; } } if (best) return best; }
+  return TALES.find((t) => t.kits?.includes(kit) && kit !== 'own-wholesale' && !no(t) && !/^(?:contractor|wigs|medical)$/.test(t.id));
+}
+/** Somebody drives out, and his Kleegr has no page for that: then it stands in the calendar. */
+const fits = (t: Tale): Tale => (t.has.on === 'crew' && !S().visits.length ? { ...t, has: { ...t.has, on: 'calendar', calendar: t.has.calendar ?? /look|measur|job|goes out|deliver|ride|come|appoint/i } } : t);
+/** Nobody wrote one for his trade. What they ask for is the first thing on his own list, with its own price, and how they ask goes by his board: every answer fits its question, whatever he sells. */
+type Way = Pick<Tale, 'in' | 'answer' | 'yes' | 'has' | 'later' | 'done' | 'end'> & { say: Seven };
+const RENTS = (w: string, p: string): Way => ({ in: { way: 'whatsapp', says: `Hi, is this free next week? ${w}`, about: { Wants: w, When: 'Next week' } }, answer: `It is, ${p}. Should we hold it for you?`, yes: 'Hold it please! I almost asked somebody else', has: { on: 'calendar', calendar: /goes out|come|deliver/i, title: `${w}, for {last}`, hour: 10, minutes: 30 }, later: 'a week later', done: 'It came back, and everything is in order', end: { stars: 'One message, and it was mine for the week.' }, say: DATES });
+const ONEDAY = (w: string, p: string): Way => ({ in: { way: 'whatsapp', says: `Hi, are you free on Sunday, June 6? We would like this: ${w}`, about: { Wants: w, Date: 'Sunday, June 6' } }, answer: `We are free, and it\u2019s ${p}. Can we talk {when} about the rest?`, yes: 'Yes, and please hold the date', has: { on: 'calendar', calendar: /talk|office|meet/i, title: 'Talk with {last} about June 6', hour: 10, minutes: 30 }, later: 'a week later', done: 'All is settled, and the date is held', end: { stars: 'We wrote at night, and by morning the date was ours.' }, say: DATES });
+const GOODS = (w: string, p: string): Way => ({ in: { way: 'whatsapp', says: `Hi, do you have this right now? ${w}`, about: { Wants: w } }, answer: `We do, ${p}. Should we put it away for you?`, yes: 'Yes please! I\u2019m coming after work', has: { on: 'calendar', calendar: /pick|deliver|come/i, title: `${w}, {last} picks it up`, hour: 13, minutes: 15 }, later: 'the same evening', done: 'It\u2019s here, with your name on it', end: { stars: 'I asked, and an hour later it had my name on it.' }, say: SELLS });
+const HOURS = (w: string): Way => ({ in: { way: 'whatsapp', says: `Hi, do you have a time for us this week? ${w}`, about: { For: w } }, answer: 'We do. Is {when} good?', yes: 'That\u2019s good, thank you', has: { on: 'calendar', calendar: /appoint|first|come/i, title: `${w}, {last}`, hour: 10, minutes: 45 }, later: 'after the visit', done: 'They were here, and all is done', end: { stars: 'I had a time in one minute. I didn\u2019t even have to call.' }, say: VISIT });
+const COMING = (w: string, p: string): Way => ({ in: { way: 'whatsapp', says: `Hi, can somebody come to us this week? It\u2019s about this: ${w}`, about: { For: w } }, answer: `Yes, it\u2019s ${p}. {who} can be there {when}. Is somebody home?`, yes: 'Yes, the whole day', has: { on: 'crew', title: `${w}, {last}`, hour: 10, minutes: 60 }, later: 'the same afternoon', done: 'All done, and it\u2019s cleaned up', end: { stars: 'They told me when, and they came when they said.' }, say: COMES });
+const PAPERS = (w: string, p: string): Way => ({ in: { way: 'whatsapp', says: `Hi, we need this, and it\u2019s urgent: ${w}. Can you take it?`, about: { Wants: w } }, answer: `We can, it\u2019s ${p}. Can we talk {when}?`, yes: 'Yes, that\u2019s good. Thank you!', has: { on: 'calendar', calendar: /first|talk|meet/i, title: 'First talk with {last}', hour: 10, minutes: 30 }, later: 'three days later', done: 'It\u2019s done, and it\u2019s in your email', end: { stars: 'I got an answer before I found the next number.' }, say: DESK });
+function pattern(): Tale {
+  const s = S(), b = s.pipelines.find((p) => p.name !== 'Companies') ?? s.pipelines[0], l = [...(b?.stages ?? [])].sort((x, y) => x.order - y.order).map((x) => x.name), all = l.join(', '), at = (r: RegExp, or: number) => { const i = l.slice(0, -1).findIndex((x) => r.test(x)); return i < 0 ? or : i; };
+  const p = s.products.find((x) => x.price > 0 && !/^(?:one hour|first|order it|come and)/i.test(x.name)) ?? s.products.find((x) => x.price > 0), what = p?.name ?? 'The usual', price = p?.price ?? 240, end = Math.max(0, l.length - 2);
+  const how = /asked for a day|is it free/i.test(all) ? RENTS : /asked for a date|deposit/i.test(all) ? ONEDAY : s.visits.length > 5 ? COMING : /stamped|pages/i.test(all) ? PAPERS : /picked up|on the shelf|order is in/i.test(all) ? GOODS : /was here|comes back|has a time/i.test(all) ? HOURS : PAPERS;
+  return { id: 'his', who: [['Shimon', 'Katz'], ['Karen', 'Walsh'], ['Yanky', 'Gross']], card: `${what}, {last}`, steps: { new: 0, yes: at(/\b(?:yes|booked|ordered|order is in|deposit|held|taken|has a day|day is set|has a time|signed|calendar|put away)\b/i, 0), done: at(/\b(?:here|ready|done|finished|was here|came back|cleaned|right|everything set|delivered|in work|stamped|shelf)\b/i, end), paid: end }, bill: [[what, price]], ...how(what, `$${price.toLocaleString('en-US')}`) };
 }
 export function taleOf(n: Notes, about = ''): Tale {
-  const t = wrote.get(keyOf(n)) ?? preparedFor(n) ?? pattern(n), calls = CALLS.test(`${about}. ${n.hurts.join('. ')}`) && !/whats ?app/i.test(about);
+  const t = fits(wrote.get(keyOf(n)) ?? preparedFor(n) ?? pattern()), calls = CALLS.test(`${about}. ${n.hurts.join('. ')}`) && !/whats ?app/i.test(about);
   return calls && t.in.way !== 'call' ? { ...t, in: { ...t.in, way: 'call' }, after: ['Hi {first}, it was good to talk to you. You can write us right here, any time.', 'Thank you!'] } : !calls && t.in.way === 'call' && /whats ?app/i.test(`${about}. ${n.hurts.join('. ')}`) ? { ...t, in: { ...t.in, way: 'whatsapp' } } : t;
 }
