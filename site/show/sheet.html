@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>test</title>
+<style>html,body{margin:0;background:#c06;overflow:hidden}div{position:absolute;width:450px;height:281px;overflow:hidden;background:#fff}iframe{border:0;width:1692px;height:1058px;transform:scale(.266);transform-origin:0 0}b{position:absolute;left:0;bottom:0;background:#000;color:#7f7;font:12px monospace;padding:1px 4px}</style>
+<script>
+// Only for our own checks: nine pages of the middle at once. ?pages=/a|/b (| between them)
+const l=new URLSearchParams(location.search).get('pages').split('|'),wait=(m)=>new Promise(r=>setTimeout(r,m));
+(async()=>{await wait(1200);let done=0;await Promise.all(l.map(async(p,i)=>{const d=document.createElement('div'),f=document.createElement('iframe'),b=document.createElement('b');d.style.left=(i%3)*454+'px';d.style.top=Math.floor(i/3)*284+'px';d.append(f,b);document.body.append(d);await wait(i*150);f.src='k.html';const c=()=>f.contentWindow;for(let k=0;k<300;k++){await wait(80);try{if(c().klGo&&c().document.querySelector('main')?.textContent.length>40)break}catch{}}c().klGo(p);await wait(1500);const m=c().document.querySelector('main');b.textContent=p+' '+(m?.innerText.trim().length??0)+(c().klPath()!==p?' -> '+c().klPath():'')+(m&&m.scrollWidth>m.clientWidth+2?' WIDE':'');done++}));document.title='done'})();
+</script>
