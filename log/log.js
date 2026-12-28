@@ -108,13 +108,13 @@
   /* ---------- the sign that the show's screen is alive: once a minute, and at once when the voice stops. Read on /log/ and /log/team/ ---------- */
   function glass() { return Math.min(innerWidth, innerHeight) >= 700; }
   var beatAt = -1e9, beatWas = '', beatId = keep('kl.log.screen'); if (!beatId) { beatId = Math.random().toString(36).slice(2, 10); keep('kl.log.screen', beatId); }
-  function voice() { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g) return 'the page has no voice'; if (g.why) return 'the voice stopped: ' + g.why; if (!g.paused && !g.quiet && heAt > aiAt && now() - heAt > 20000 && now() - heAt < 600000) return 'he talked and got no answer'; return ''; }
+  function voice() { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g) return 'the page has no voice'; if (g.why) return 'the voice stopped: ' + g.why; if (!g.paused && !g.quiet && heAt > Math.max(aiAt, hush) && now() - heAt > 20000 && now() - heAt < 600000) return 'he talked and got no answer'; return ''; }
   function beat() { if ((ours && !Q.has('beat')) || !glass()) return; var bad = voice(); if (now() - beatAt < 60000 && bad === beatWas) return; beatAt = now(); beatWas = bad; fetch(DOOR + '?beat=' + beatId + '&glass=1' + (ours ? '&test=1' : ''), { method: 'POST', body: JSON.stringify({ bad: bad, page: location.pathname, size: innerWidth + 'x' + innerHeight, up: Math.round(now() / 1000), hidden: document.hidden, talked: heAt ? Date.now() - Math.round(now() - heAt) : 0 }), signal: AbortSignal.timeout(15000) }).catch(function () { beatAt = now() - 50000; }); }
   /* A hole: he has said something or the head works, and longer than 2 seconds nobody talks and nothing moves. Written down with its length when it ends. */
   var hole = 0, holeOf = '';
   function holes() {
     var g = null, i, w = windowsNow(), moved = 0; for (i = 0; i < w.length; i++) { moved = Math.max(moved, w[i].at || 0); if (!g) try { if (w[i].win.klAi) g = w[i].win.klAi.get(); } catch (e) { /* not that one */ } }
-    var t = now(), talking = aiOn || heOn > heEnd, waits = g && g.state && g.state !== 'off' && !g.paused && !g.quiet && !document.hidden && (heAt > aiAt || g.busy || g.state === 'thinks'), since = Math.max(moved, heEnd || heAt, lastPress, aiEnd, waits ? 0 : t);
+    var t = now(), talking = aiOn || heOn > heEnd, waits = g && g.state && g.state !== 'off' && !g.paused && !g.quiet && !document.hidden && (heAt > Math.max(aiAt, hush) || g.busy || g.state === 'thinks'), since = Math.max(moved, heEnd || heAt, lastPress, aiEnd, waits ? 0 : t);
     if (!hole) { if (waits && !talking && t - since > 2000 && t - since < 60000) { hole = since; holeOf = flat(g.busy) || (busy ? 'a tool' : g.state); } return; }
     if (waits && !talking && since <= hole && t - hole < 60000) return; row({ k: 'hole', ms: Math.round(Math.min(talking ? t : since > hole ? since : t, t) - hole), what: holeOf }); hole = 0;
   }
@@ -169,7 +169,7 @@
   addEventListener('resize', safe(function () { clearTimeout(look.z); look.z = setTimeout(safe(function () { row({ k: 'size', what: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright' }); }), 600); }));
 
   /* ---------- the talk: every word that goes over the line, both ways, by itself ---------- */
-  var busy = 0, toolAt = -1e9, heAt = 0, aiAt = 0, line = 0, calls = {}, heOn = 0, heEnd = 0, aiOn = 0, aiEnd = 0;
+  var busy = 0, toolAt = -1e9, heAt = 0, aiAt = 0, line = 0, calls = {}, heOn = 0, heEnd = 0, aiOn = 0, aiEnd = 0, hush = 0;
   function talks() { return line > 0; }
   function brain(s) { if (!s || !s.instructions) return; var h = hash(s.instructions + str(s.tools)); if (brains[h]) { if (V.brain !== h) { V.brain = h; row({ k: 'brain', hash: h }); } } else { brains[h] = 1; V.brain = h; row({ k: 'brain', hash: h, text: s.instructions, tools: s.tools, model: s.model, voice: s.audio && s.audio.output && s.audio.output.voice }); } }
   function hash(s) { var h = 5381, i = s.length; while (i) h = (h * 33) ^ s.charCodeAt(--i); return (h >>> 0).toString(36); }
@@ -188,7 +188,7 @@
     else if (t === 'output_audio_buffer.cleared') { aiOn = 0; aiEnd = now(); row({ k: 'cut', id: e.response_id }); }
     else if (t === 'conversation.item.truncated') row({ k: 'cut', item: e.item_id, ms: e.audio_end_ms });
     else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done' || t === 'response.output_text.done' || t === 'response.text.done') { var w = flat(e.transcript || e.text); aiAt = now(); if (w) aiLast = w; if (w) row({ k: 'ai', id: e.response_id, item: e.item_id, text: w, quiet: /text\.done$/.test(t) || undefined }); }
-    else if (t === 'response.function_call_arguments.done') { calls[e.call_id] = { at: now(), name: e.name }; busy++; toolAt = now(); row({ k: 'tool', id: e.call_id, of: e.response_id, name: e.name, args: str(e.arguments) }); }
+    else if (t === 'response.function_call_arguments.done') { calls[e.call_id] = { at: now(), name: e.name }; busy++; toolAt = now(); /* told to be quiet, it is quiet: no fault, until he says something again */ if (e.name === 'quiet') hush = now(); row({ k: 'tool', id: e.call_id, of: e.response_id, name: e.name, args: str(e.arguments) }); }
     else if (t === 'response.done') { thinks = 0; var r = e.response || {}; if (r.status && r.status !== 'completed') row({ k: r.status === 'cancelled' ? 'cut' : 'err', id: r.id, what: 'the answer ended: ' + r.status + ' ' + str(r.status_details && (r.status_details.reason || r.status_details.error)) }); if (r.usage) row({ k: 'used', id: r.id, usage: r.usage }); }
     else if (t === 'error') row({ k: 'err', what: 'AI: ' + str(e.error && (e.error.message || e.error)) });
     else if (/rate_limits|output_item|content_part|item\.(added|created|done|retrieved)|input_audio_buffer/.test(t)) return;
