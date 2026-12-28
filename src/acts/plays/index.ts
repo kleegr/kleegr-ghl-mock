@@ -11,7 +11,8 @@ import { SYS } from '@/frame/parts';
 import { dropCall, useCall } from '@/people/call';
 import { useStore } from '@/store/useStore';
 import { near as mark, useNear } from '@/canvas/near';
-import { nav } from '@/canvas/state';
+import { goQuiet, nav } from '@/canvas/state';
+import { atOnce } from '@/utils/atOnce';
 import { all, bare, counts, empty, glow, grow, one, rise, there, veil } from '../build/raise';
 import { billed, boardOf, carded, comes, lands, moved, moves, pays, quietly, hangsUp, picksUp, rings, saysYes, sends, talkOf, thanks, types, when } from '../tour/her';
 import { seeAll } from '@/modules/automations/play';
@@ -34,12 +35,12 @@ interface Moment { page: string | ((c: Ctx, x: Plays) => string); /** Behind the
 /** Where the next round begins. By chance the first time, then behind the last one that stood there. */
 let at = Math.floor(Math.random() * ROUND.length);
 const moment = (x: Plays, first: boolean): Stop => ({ id: x.trade, name: saysOf(x), view: 'kleegr', least: 0, async do(c) {
-  if (isNew()) { await his(c, x, first); return; } const m = PARTS[x.part]; at = (ROUND.indexOf(x) + 1) % ROUND.length; pane.covers(true); await c.wait(first && !c.keep.round ? 60 : 300); c.keep.round = 1; bare(); mark.hold(6e4); /* no mark on what changes: the glass goes there itself */ useCall.setState({ call: null }); wears(c, x.trade); guest(c); m.before?.(c, x);
+  if (isNew()) { await his(c, x); return; } const m = PARTS[x.part]; at = (ROUND.indexOf(x) + 1) % ROUND.length; pane.covers(true); await c.wait(first && !c.keep.round ? 60 : 300); c.keep.round = 1; bare(); mark.hold(6e4); /* no mark on what changes: the glass goes there itself */ useCall.setState({ call: null }); wears(c, x.trade); guest(c); m.before?.(c, x);
   await c.go(typeof m.page === 'function' ? m.page(c, x) : m.page); m.opens?.(c); pane.says(saysOf(x)); await stands(c, () => m.up(c)); await c.wait(180); pane.covers(false); await c.wait(m.whole ?? 1100); await m.goes(c, x); await c.wait(m.stays ?? 2400);
 } });
 /** The new look (src/look/Aisle.tsx): the word over it stops at a business, and there stands THAT business, its own first page in its own color, with its name in the menu, and then one thing happens in it. Every one looks different. */
-async function his(c: Ctx, x: Plays, first: boolean): Promise<void> {
-  const m = PARTS[x.part], home_ = () => one(`${MAIN} .hm`); at = (ROUND.indexOf(x) + 1) % ROUND.length; pane.covers(true); await c.wait(first && !c.keep.round ? 60 : 300); c.keep.round = 1; bare(); mark.hold(6e4); useCall.setState({ call: null }); wears(c, x.trade); small.only(menuOf()); await c.go('/'); await stands(c, home_); await c.wait(220); pane.covers(false);
+async function his(c: Ctx, x: Plays): Promise<void> {
+  const m = PARTS[x.part], home_ = () => one(`${MAIN} .hm`); at = (ROUND.indexOf(x) + 1) % ROUND.length; await c.wait(60); c.keep.round = 1; bare(); mark.hold(6e4); /* the picture of the last one stays till this one stands, all of it at once: never an empty page between two of them */ atOnce(() => { useCall.setState({ call: null }); wears(c, x.trade); small.only(menuOf()); goQuiet('/'); }); await stands(c, home_); await c.wait(120);
   const l = all(`${MAIN} .hm-main > *, ${MAIN} .hm-nums > *`); l.forEach((e, i) => rise(e, Math.min(i, 9) * 70, 22)); if (x.part === 'alone' || x.part === 'numbers') { await c.wait(5200); return; } await c.wait(3200);
   guest(c); m.before?.(c, x); await c.go(typeof m.page === 'function' ? m.page(c, x) : m.page); m.opens?.(c); await stands(c, () => m.up(c)); await c.wait(700); await m.goes(c, x); await c.wait(1500);
 }

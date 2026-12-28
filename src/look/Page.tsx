@@ -24,6 +24,7 @@ import { Aisle } from './Aisle';
 import { Card, factsOf } from './Card';
 import { useFace } from './face';
 import { hears, loud, press, useNow, whyNot, write } from './mind';
+import { useHeld } from './holds';
 import { now, roomOf, settle, SIDE, WIDE_AISLE, type Box } from './room';
 import { Veil } from './Veil';
 import '@/versions/quiet/quiet.css';
@@ -43,10 +44,10 @@ function Write({ b, font, wrote }: { b: Box; font: number; wrote(w: string): voi
 }
 export function Page({ p }: { p: P }) {
   const { H, phone, wide, k, x } = p.room, box = useRef<HTMLDivElement>(null), alone = useAlone((s) => s.mode), state = useNow((s) => s.state), ears = useNow((s) => s.hears), why = useNow((s) => s.why), visit = useNow((s) => s.visit), [tried, setTried] = useState(false), him = useNow((s) => s.him), prep = useNow((s) => s.prep), says = useNow((s) => s.says), [, moved] = useState(0), [sent, setSent] = useState({ w: '', n: 0, was: '' });
-  /** It hears him: the button says so. He writes: his line is open too, but nothing listens. */ const on = ears, soon = state === 'opens' && !sent.n, empty = alone === 'empty' || alone === 'plays' || alone === 'off', aisle = state === 'off' && !sent.n && empty && !p.signs, no = tried && !on && !soon ? whyNot(why) : '', writes = (!!sent.n && !on && !soon) || !!no, who = factsOf(him), typing = keys.up > 0 && keys.below && !wide;
+  /** It hears him: the button says so. He writes: his line is open too, but nothing listens. */ const on = ears, soon = state === 'opens' && !sent.n, empty = alone === 'empty' || alone === 'plays' || alone === 'off', had = useRef(''), held = useHeld(), aisle = state === 'off' && !sent.n && !p.signs && (empty || (held && had.current === 'true')), no = tried && !on && !soon ? whyNot(why) : '', writes = (!!sent.n && !on && !soon) || !!no, who = factsOf(him), typing = keys.up > 0 && keys.below && !wide;
   /* the next one comes: nothing of the last one stays */ useEffect(() => { setSent({ w: '', n: 0, was: '' }); setTried(false); }, [visit]);
-  /* the two pictures. Between them the glass blinks once, softly */ const had = useRef(''); Object.assign(now, { aisle, writes, signs: p.signs });
-  useLayoutEffect(() => { calm.is(aisle); settle(); if (had.current && had.current !== String(aisle)) document.querySelector('[data-stage]')?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 480, easing: 'ease-out' }); had.current = String(aisle); }, [aisle, writes, p.signs, H, phone, wide]);
+  /* the two pictures. The one goes over into the other, and the glass is never empty in between */ Object.assign(now, { aisle, writes, signs: p.signs });
+  useLayoutEffect(() => { calm.is(aisle); settle(); if (had.current && had.current !== String(aisle)) document.querySelector('[data-stage]')?.animate?.([{ opacity: 0.4 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); had.current = String(aisle); }, [aisle, writes, p.signs, H, phone, wide]);
   const r = roomOf(H, phone, wide), left = wide ? -x : 0, [stays, setStays] = useState(aisle); useEffect(() => { if (aisle) { setStays(true); return; } const t = setTimeout(() => setStays(false), 420); return () => clearTimeout(t); }, [aisle]);
   useLayoutEffect(() => { const l = document.documentElement.classList; l.toggle('q-side', wide); l.toggle('lk-nobody', aisle); l.toggle('lk-narrow', wide && 1080 + 2 * x - SIDE < 1500); return () => { l.remove('q-side', 'lk-nobody', 'lk-narrow'); }; }, [wide, aisle, x]);
   /** His is being built, one piece after the other: between two of them the light stays on. */ const build = useNow((s) => s.busy === 'build'), [building, setBuilding] = useState(false); useEffect(() => { if (build) { setBuilding(true); return; } const t = setTimeout(() => setBuilding(false), 7000); return () => clearTimeout(t); }, [build]);
