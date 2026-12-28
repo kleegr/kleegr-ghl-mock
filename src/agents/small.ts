@@ -24,10 +24,8 @@ const set = useSmall.setState, get = useSmall.getState, bare = (p: string) => p.
 export const isSmall = (): boolean => !!get().lines && !get().whole;
 /** What everybody needs, before anything is built for him. */
 export const FIRST = ['/', '/conversations', '/calendars', '/contacts'];
-/** What everybody knows a use for. */ const GENERAL = ['/', '/conversations', '/calendars', '/contacts', '/opportunities', '/payments?tab=invoices', '/automations'];
 export const small = {
   only(paths: string[]): void { if (MIND) return; set({ lines: [...new Set(paths)], whole: false, fresh: '', own: paths.length > 0 }); again(); },
-  /** All of Kleegr, and only its big parts in the menu: before his business is known, in the new look (src/look). */ general(): void { if (MIND || get().lines) return; set({ lines: GENERAL, whole: false, fresh: '', own: false }); again(); },
   /** All of Kleegr went by, or he said enough: from here on it's his. */ mine(): void { const { lines, own } = get(); if (lines && !own) set({ own: true, ...(lines.length ? {} : { lines: ['/'] }) }); },
   add(path: string): void { const l = get().lines; if (!l || l.some((x) => bare(x) === bare(path))) return; set({ lines: [...l, path], fresh: path }); setTimeout(() => { if (get().fresh === path) set({ fresh: '' }); }, 2600); },
   out(path: string): void { const l = get().lines; if (l) set({ lines: l.filter((x) => bare(x) !== bare(path)) }); },

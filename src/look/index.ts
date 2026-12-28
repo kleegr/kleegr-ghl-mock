@@ -1,4 +1,3 @@
-/** The new look (Page.tsx), the one that belongs to src/mind. */
+/** The page of the one mind: his own design (Page.tsx). */
 export { Page } from './Page';
 export { desk } from './room';
-export { plays } from './idle';

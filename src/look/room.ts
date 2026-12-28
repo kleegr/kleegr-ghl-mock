@@ -1,40 +1,27 @@
 /**
- * WHERE EVERYTHING STANDS, in units (1080 = the whole width of the glass). Two pictures and no third: nobody is there (the aisle), and somebody is. In the second one nothing ever moves any more: on top the logo and the code, under it Kleegr,
- * under that the big face, and beside it the card with what it knows about him, the button and the field. The card never touches the top. A glass that's wider than high has the same things in one column at its left.
+ * WHERE EVERYTHING STANDS, in units (1080 = the whole width of the glass). One layout, somebody there or not, and nothing in it ever moves (Chaim, Dec 27, 8:46 PM: "the logo on top, the QR code on top. The main system should always be in the center,
+ * nothing else, just the main system ... and the AI should be at the bottom"). On top a thin strip with the logo and the code, under it the real Kleegr as it is, and at the bottom the face, one line, "Talk to me" and the field.
  */
 import { bigger, place, type Desk, type Glass } from '@/frame/parts';
 import { keys } from '@/versions/quiet/room';
-import { isSmall } from '@/agents/small';
-import { slim } from './slim';
 
 export interface Box { x: number; y: number; w: number; h: number }
-export interface Room { /** Where Kleegr ends. */ foot: number; face: { x: number; y: number; r: number }; card: Box; /** The answer in writing: only for who writes. */ says: Box; talk: Box; write: Box; /** The size of the letters in the button. */ font: number; /** Nobody's there: the big words. */ words: Box }
-/** Nobody's there. / He writes: the answers have their place. */
-export const now = { aisle: true, writes: false, /** The last page: the code needs the room, so the answer in writing stands where the card stood. */ signs: false };
-export const SIDE = 640, WIDE_AISLE = 1080, HEAD = 172, SIGN = 38;
-const TOP = (phone: boolean) => (phone ? 150 : 172), box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
+export interface Room { /** Where Kleegr ends. */ foot: number; face: { x: number; y: number; r: number }; /** The one line. */ says: Box; talk: Box; write: Box; /** The size of the letters in the button, and the biggest in the line. */ font: number; line: number }
+/** On a glass wider than high the strip on top is ours, else it's the one of the frame (frame/parts.ts). */ export const HEAD = 104;
+const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 
-function aisle(H: number, phone: boolean, side: boolean): Room {
-  const tall = H >= 1900 && !phone, end = side ? H - 40 : tall ? 1800 : H - (phone ? 60 : 30), high = phone ? 190 : side ? 128 : 144, top = (side ? HEAD : TOP(phone)) + (phone ? 26 : 14), r = phone ? 250 : side ? Math.min(168, (H - 172 - 760) / 2 + 60) : tall ? 214 : 150;
-  const write = phone ? box(36, end - 156, 1008, 156) : box(36 + 626, end - high, 382, high), talk = phone ? box(36, write.y - 20 - high, 1008, high) : box(36, end - high, 610, high), words = box(36, top + 2 * r + (phone ? 44 : 22), 1008, phone ? 530 : 470);
-  return { foot: side ? H : talk.y - (phone ? 70 : 52), face: { x: 540, y: top + r, r }, card: box(36, talk.y, 1008, 0), says: box(36, talk.y, 1008, 0), talk, write, font: phone ? 78 : 56, words };
+export function roomOf(H: number, phone: boolean, wide: boolean, full = 1080): Room {
+  const up = keys.up && keys.below ? keys.up : 0;
+  if (wide) { const end = H - (up ? up + 10 : 22), high = 96, bar = end - high, line = 66, top = bar - 10 - line, r = 92, left = 40 + 2 * r + 46, talk = box(left, bar, 420, high), write = box(left + 436, bar, Math.min(1080, full - left - 436 - 40), high); return { foot: top - 14, face: { x: 40 + r + 8, y: (top + end) / 2, r }, says: box(left + 6, top, full - left - 46, line), talk, write, font: 42, line: 42 }; }
+  /* a phone is held, so it stands right at the edge; the tall glass stands on the floor and all of it ends a hand's breadth higher */
+  const tall = H >= 1900 && !phone, end = up ? H - up - 14 : tall ? 1806 : H - (phone ? 34 : 24), [line, talk_, write_, gap, font, most] = phone ? [116, 142, 132, 14, 58, 50] : [118, 118, 106, 14, 48, 46], high = line + gap + write_ + (up ? 0 : talk_ + gap), top = end - high, r = Math.min(high / 2 - 6, 200), left = 34 + 2 * r + (phone ? 40 : 44), w = 1046 - left;
+  return { foot: keys.up && !up ? H - keys.up - 12 /* he writes into a field of Kleegr: it stands whole over the keys */ : top - 16, face: { x: 40 + r, y: top + high / 2, r }, says: box(left, top, w, line), talk: box(left, up ? H : top + line + gap, w, talk_), write: box(left, end - write_, w, write_), font, line: most };
 }
-export function roomOf(H: number, phone: boolean, side: boolean): Room {
-  if (now.aisle) return aisle(H, phone, side); const words = box(0, 0, 0, 0), up = keys.up && keys.below ? keys.up : 0;
-  if (side) { const x = 30, w = SIDE - 60, end = H - 40, write = box(x, end - 104, w, 104), talk = box(x, write.y - 14 - 116, w, 116), reads = now.writes && !now.signs, cardHigh = reads ? 264 : 316 /* he reads: the answer gets the room, the card says the same in less */, card = box(x, talk.y - 16 - cardHigh, w, cardHigh), high = reads ? 250 : 0, says = now.writes && now.signs ? card : box(x, card.y - high - (high ? 8 : 0), w, high), room = (high ? says.y : card.y) - HEAD, r = Math.min(room / 2 - 22, 206); return { foot: keys.up ? H - keys.up - 12 : H, face: { x: SIDE / 2, y: HEAD + room / 2, r }, card, says, talk, write, font: 42, words }; }
-  const tall = H >= 1900 && !phone, [cardHigh, talkHigh, writeHigh, gap, saysHigh, font] = phone ? [470, 184, 152, 20, 300, 60] : tall ? [356, 134, 112, 16, 196, 48] : [280, 120, 104, 14, 180, 44], end = tall ? 1806 : H - (phone ? 56 : 24);
-  /* he writes: the field stands on the keyboard, the answer over it, and Kleegr whole over that */
-  if (up) { const e = H - up - 16, write = box(phone ? 32 : 270, e - writeHigh, phone ? 1016 : 780, writeHigh), h = now.writes ? saysHigh : 0, says = box(phone ? 36 : 282, write.y - gap - h, phone ? 1008 : 762, h), r = phone ? 0 : 100, top = phone ? (h ? says.y : write.y) : Math.min(h ? says.y : 1e9, e - 200); return { foot: top - 16, face: { x: 142, y: e - 100, r }, card: box(0, 0, 0, 0), says, talk: box(0, H, 0, 0), write, font, words }; }
-  const write_ = end - writeHigh, talk_ = write_ - gap - talkHigh, card_ = talk_ - gap - cardHigh, all = end - card_, r = Math.min(all / 2 - 6, phone ? 192 : tall ? 198 : 176), left = 30 + 2 * r + (phone ? 40 : 46), w = 1046 - left, h = now.writes && !now.signs ? saysHigh : 0, card = box(left, card_, w, cardHigh);
-  return { foot: keys.up ? H - keys.up - 12 /* he writes into a field of Kleegr: it stands whole over the keys */ : card_ - (phone ? 26 : 24) - (h ? h + 10 : 0), face: { x: 38 + r, y: card_ + all / 2, r }, card, says: now.writes && now.signs ? card : box(36, card_ - 14 - h, 1008, h), talk: box(left, talk_, w, talkHigh), write: box(left, write_, w, writeHigh), font, words };
-}
-/** Everything in Kleegr is bigger than on a computer: fewer things, larger ones. Never a close-up: it's the whole page, made for this width. */
-bigger.by = () => (isSmall() ? 1.5 : 1.25);
+bigger.by = () => 1;
+/** The real Kleegr, all of the glass between the strip and the foot. On a phone it's as wide as a phone (then it is the real one of a phone, its menu comes from the left by its own button), everywhere else as wide as a computer. */
 export const desk = ({ H, top, phone, wide, full = 1080 }: Glass): Desk => {
-  const side = !!wide, r = roomOf(H, phone, side), a = now.aisle; slim.is(phone);
-  if (side) { const C = a ? WIDE_AISLE : SIDE, w = full - C, h = (keys.up ? H - keys.up - 12 : H) - SIGN; return a ? { x: C, y: 60, w: w - 48, h: H - 120, W: Math.round(Math.max(760, Math.min(1080, (w - 48) / 1.5))) } : { x: C, y: SIGN, w, h, W: Math.round(Math.max(800, Math.min(1040, w / (isSmall() ? 1.85 : 1.6)))) }; }
-  if (a) { const y = r.words.y + r.words.h; return { x: 36, y, w: 1008, h: Math.max(260, r.foot - y), W: phone ? 620 : 940 }; }
-  return { x: 0, y: top, w: 1080, h: Math.max(300, r.foot - top), W: phone ? 540 : isSmall() ? 860 : 1000 };
+  const r = roomOf(H, phone, !!wide, full); if (wide) return { x: 0, y: HEAD, w: full, h: Math.max(300, r.foot - HEAD), W: Math.round(Math.max(1280, Math.min(1600, full * 0.6))) };
+  const free = Math.max(0, full - 1080) / 2; return { x: -free, y: top, w: 1080 + 2 * free, h: Math.max(300, r.foot - top), W: phone ? 540 : 1240 };
 };
-/** Something about the two pictures changed: everything takes its place. */
+/** Everything takes its place. */
 export const settle = (): void => { place(); dispatchEvent(new Event('resize')); };

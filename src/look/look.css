@@ -1,41 +1,20 @@
-/* The one page of the one mind (Page.tsx). Units: 1080 is the whole width of the glass. White, one colour, big, round, clean: the look of "ui 2", which he likes */
+/* His design (Page.tsx). Units: 1080 is the whole width of the glass. White, one colour, clean */
 .lk-in{position:absolute;top:0;bottom:0;color:#1d1a33;letter-spacing:-.022em}.lk-in button{font:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.lk-ground{position:absolute;bottom:0;background:radial-gradient(120% 70% at 26% 62%,#efe8ff,#f7f4ff 55%,#fbfaff)}html:not(.kl-wide) .lk-ground{left:calc(var(--fr-x,0px)*-1);width:var(--fr-full)}
+.lk-ground{position:absolute;bottom:0;background:#f6f3ff}html:not(.kl-wide) .lk-ground{left:calc(var(--fr-x,0px)*-1);width:var(--fr-full)}html.kl-wide .lk-ground{background:linear-gradient(#fff 104px,#f6f3ff 104px)}
 /* the button */
-.lk-talk{position:absolute;display:flex;align-items:center;justify-content:center;gap:.42em;padding:0 .5em;border:0;border-radius:999px;color:#fff;font-weight:750!important;white-space:nowrap;pointer-events:auto;background:linear-gradient(150deg,#8a45f7,#5d4df6);box-shadow:0 0 0 2.5px #7a3cf0,0 6px 0 #4b32c8,0 24px 44px -16px rgb(88 48 200/.6);transition:left .45s cubic-bezier(.3,.8,.3,1),top .45s cubic-bezier(.3,.8,.3,1),width .45s cubic-bezier(.3,.8,.3,1),height .45s,transform .14s,box-shadow .14s}
-.lk-talk>svg{width:.92em;height:.92em;stroke-width:2.6}.lk-talk:active{transform:translateY(5px);box-shadow:0 0 0 2.5px #7a3cf0,0 1px 0 #4b32c8}.lk-talk[data-soon]{background:linear-gradient(150deg,#a583f8,#8b80f8)}
-.lk-talk[data-on]:not([data-soon]){justify-content:space-between;padding:0 .3em 0 .75em;color:#0b6d55;background:linear-gradient(#fff,#f2fdf9);box-shadow:0 0 0 3px #46cda6,0 6px 0 #a7e6d2,0 24px 44px -18px rgb(13 138 104/.5)}
-.lk-stop{display:grid;place-items:center;height:72%;aspect-ratio:1;border-radius:50%;background:#e3f8f0}.lk-stop svg{width:36%;height:36%;fill:#0d8a68;stroke:#0d8a68}
-html.kl-phone .lk-beams i:nth-child(n+5){display:none}html.kl-phone .lk-stop{height:62%}.lk-beams{display:flex;align-items:center;gap:7px;height:.95em}.lk-beams i{width:8px;height:100%;border-radius:4px;background:#19b98c;transform:scaleY(.16)}
-[data-aisle] .lk-talk{animation:lk-calls 2.4s ease-in-out infinite}@keyframes lk-calls{0%,60%,100%{transform:scale(1)}72%{transform:scale(1.045)}84%{transform:scale(1)}}
-/* the field */
-.lk-write{position:absolute;pointer-events:auto;transition:left .45s cubic-bezier(.3,.8,.3,1),top .45s cubic-bezier(.3,.8,.3,1),width .45s cubic-bezier(.3,.8,.3,1),height .45s,box-shadow .15s}
-/* what it knows about him */
-.lk-card{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border-radius:44px;background:linear-gradient(#fff,#fbf9ff);box-shadow:0 0 0 2.5px #e3d6fa,0 24px 48px -26px rgb(88 48 200/.42);animation:lk-in .45s ease-out both;--s:1}.lk-card[data-phone]{--s:1.42;border-radius:58px}
-.lk-facts{flex:1;min-height:0;overflow:hidden;padding:calc(22px*var(--s)) calc(28px*var(--s)) 0}.lk-facts h2{margin:0;font-size:calc(26px*var(--s));line-height:calc(32px*var(--s));font-weight:600;letter-spacing:-.012em;color:#8178a0}
-.lk-none{margin:calc(12px*var(--s)) 0 0;font-size:calc(40px*var(--s));line-height:1.16;font-weight:650;color:#b5acd0;text-wrap:balance}
-.lk-title{display:block;margin-top:calc(2px*var(--s));font-size:calc(52px*var(--s));line-height:1.12;font-weight:800;letter-spacing:-.04em;animation:lk-comes .5s cubic-bezier(.2,1.3,.4,1) both}.lk-title[data-long]{font-size:calc(42px*var(--s))}
-.lk-chips{display:flex;flex-wrap:wrap;gap:calc(9px*var(--s));margin-top:calc(11px*var(--s))}.lk-chips span{max-width:100%;box-sizing:border-box;padding:0 calc(17px*var(--s));border-radius:99px;background:#efe8ff;color:#4a21c9;font-size:calc(30px*var(--s));line-height:calc(46px*var(--s));font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:lk-comes .5s cubic-bezier(.2,1.3,.4,1) both}
-.lk-hurt{margin:calc(11px*var(--s)) 0 0;font-size:calc(30px*var(--s));line-height:1.18;font-weight:600;color:#4a4467;animation:lk-comes .5s cubic-bezier(.2,1.3,.4,1) both}
-@keyframes lk-comes{from{opacity:0;transform:translateY(16px) scale(.92)}}@keyframes lk-in{from{opacity:0}}
-.lk-prep{flex:none;display:flex;align-items:center;gap:calc(14px*var(--s));margin:0;padding:0 calc(28px*var(--s));height:calc(58px*var(--s));background:#f3eeff;color:#5b2fe0;font-size:calc(29px*var(--s));font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:lk-in .3s ease-out both}.lk-prep i{flex:none;width:calc(22px*var(--s));height:calc(22px*var(--s));border-radius:50%;border:calc(4.5px*var(--s)) solid #d3c2fb;border-top-color:#6d3df5;box-sizing:border-box;animation:lk-turns .8s linear infinite}@keyframes lk-turns{to{transform:rotate(1turn)}}
-.lk-lit{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 5px #8b5cf6,inset 0 0 60px rgb(139 92 246/.35);animation:lk-lit 1.5s ease-out both}@keyframes lk-lit{0%{opacity:0}15%{opacity:1}to{opacity:0}}
-/* the answer, only for who writes */
-.lk-says{position:absolute;box-sizing:border-box;display:flex;align-items:center;overflow:hidden;margin:0;font-weight:650;line-height:1.2;text-wrap:balance}.lk-says span{animation:lk-in .25s ease-out both}.lk-says[data-his]{color:#8178a0;font-weight:550}
-[data-side] .lk-says{padding:0 6px}.lk-says[data-long]{align-items:flex-start;overflow:hidden auto;pointer-events:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(#000 84%,transparent);mask-image:linear-gradient(#000 84%,transparent)}
-/* on top at the left, when the glass is wider than high */
-.lk-head{position:absolute;left:0;right:0;top:0;height:172px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 36px;font-size:56px;line-height:1}.lk-head img{width:250px;height:auto}.lk-head svg{display:block;width:134px;height:134px}[data-aisle] .lk-head{padding:0 36px}
-/* nobody there */
-.lk-aisle{position:absolute;inset:0;transition:opacity .3s ease}.lk-aisle[data-gone]{opacity:0}.lk-aisle>div{position:absolute;display:flex;flex-direction:column;align-items:center;text-align:center}
-.lk-aisle h1{margin:0;font-weight:850;text-transform:uppercase}.lk-aisle h1 b{display:table;font:inherit;line-height:.98;letter-spacing:-.05em;white-space:nowrap}
-.lk-aisle p{margin:14px 0 0;font-size:51px;line-height:62px;font-weight:600;letter-spacing:-.035em;color:#4a4467;white-space:nowrap}
-.lk-aisle strong{display:block;height:1.12em;line-height:1.08;font-weight:850;text-transform:uppercase;letter-spacing:-.05em;white-space:nowrap;color:#b9a6f7}.lk-aisle strong[data-stands]{color:#6d3df5;animation:lk-lands .5s cubic-bezier(.2,1.6,.4,1) both}@keyframes lk-lands{from{transform:scale(1.22)}}
-.lk-touch{position:absolute;display:flex;align-items:center;gap:20px;height:96px;padding:0 44px 0 34px;border-radius:99px;transform:translate(-50%,-72%);background:#1d1a33;color:#fff;font-size:50px;font-weight:750;letter-spacing:-.03em;white-space:nowrap;box-shadow:0 0 0 8px rgb(255 255 255/.92),0 22px 50px -12px rgb(20 10 60/.55)}.lk-touch svg{width:54px;height:54px;stroke-width:2.3;animation:lk-taps 1.7s ease-in-out infinite}@keyframes lk-taps{0%,55%,100%{transform:none}28%{transform:translateY(-12px) scale(1.08)}40%{transform:translateY(5px) scale(.92)}}.lk-touch[data-phone]{height:128px;font-size:66px}.lk-touch[data-phone] svg{width:70px;height:70px}
-html.lk .id-line{display:none}html.lk .id-frame{border-radius:calc(34px*var(--fr-k))}
-html.lk.lk-nobody [data-stage]{border-radius:30px;box-shadow:0 0 0 2.5px #e3d6fa,0 40px 80px -34px rgb(76 29 149/.5)!important}
-/* everything but the one thing goes quiet (Veil.tsx) */
-.lk-veil{position:absolute;z-index:40;pointer-events:none;opacity:0;box-shadow:0 0 0 4000px rgb(250 249 255/.64);transition:opacity .35s ease-out,left .42s cubic-bezier(.3,.8,.3,1),top .42s cubic-bezier(.3,.8,.3,1),width .42s cubic-bezier(.3,.8,.3,1),height .42s cubic-bezier(.3,.8,.3,1)}.lk-veil[data-on]{opacity:1}
-html.lk .sy-light{--sy-line:3.5px;background:none;box-shadow:0 0 0 var(--sy-line) #7a45f6,0 18px 44px -14px rgb(76 29 149/.55)}html.lk.kl-phone .sy-light{--sy-line:7px}
-@media (prefers-reduced-motion:reduce){.lk-in *{animation:none!important}}
+.lk-talk{position:absolute;display:flex;align-items:center;justify-content:center;gap:.42em;padding:0 .5em;border:0;border-radius:999px;background:#6d3df5;color:#fff;font-weight:700!important;white-space:nowrap;pointer-events:auto;transition:background .2s}.lk-talk>svg{width:.92em;height:.92em;stroke-width:2.6}.lk-talk:active{background:#5a2be0}.lk-talk[data-soon]{background:#8a68f0}
+.lk-talk[data-on]:not([data-soon]){justify-content:space-between;padding:0 .3em 0 .75em;background:#0d8a68}
+.lk-stop{display:grid;place-items:center;height:66%;aspect-ratio:1;border-radius:50%;background:rgb(255 255 255/.2)}.lk-stop svg{width:36%;height:36%;fill:#fff;stroke:#fff}.lk-beams{display:flex;align-items:center;gap:7px;height:.95em}.lk-beams i{width:8px;height:100%;border-radius:4px;background:#fff;transform:scaleY(.16)}
+/* the field */.lk-write{position:absolute;pointer-events:auto}
+/* the one line */
+.lk-says{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:0;text-align:center;font-weight:650;line-height:1.16;text-wrap:balance}.lk-says span{animation:lk-in .25s ease-out both}.lk-says[data-his]{color:#6b6587;font-weight:550}@keyframes lk-in{from{opacity:0}}
+[data-wide] .lk-says{justify-content:flex-start;text-align:left}.lk-says[data-long]{align-items:flex-start;overflow:hidden auto;pointer-events:auto;scrollbar-width:none}
+/* on top, on a glass wider than high: the logo left, the code right (else it's the strip of frame/Frame.tsx) */
+.lk-head{position:absolute;left:0;right:0;top:0;height:104px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 88px 0 34px;line-height:1;background:#fff}.lk-head img{width:196px;height:auto}.lk-head svg{display:block;width:92px;height:92px}
+/* while something is built or shown: a soft light around the center, breathing */
+.lk-glow{position:absolute;box-sizing:border-box;pointer-events:none;opacity:0;transition:opacity .6s ease;box-shadow:inset 0 0 0 5px rgb(124 77 255/.85),inset 0 0 70px 8px rgb(109 61 245/.34),0 0 46px 4px rgb(80 110 245/.4)}.lk-glow[data-on]{opacity:1;animation:lk-breathes 1.9s ease-in-out infinite alternate}@keyframes lk-breathes{from{opacity:.55}to{opacity:1}}
+/* nothing of ours lies over his Kleegr: no line around a thing, no veil */html.lk .sy-light{visibility:hidden!important}
+/* the last page stands exactly where Kleegr stands */
+html.lk .fr-place.ak-full.ak-full{left:0!important;width:var(--fr-full)!important;top:var(--fr-page-y)!important;height:var(--fr-wh)!important;margin-left:0}
 /* nothing about recording stands on the glass (Dec 27, 3:41 PM) */html.lk [data-rec]{display:none!important}
-/* on a phone the light around the glass is thin, so nothing one reads gets its color */html.lk.kl-phone .q-glow>i:nth-child(1){transform:scaleX(.5);transform-origin:0 0}html.lk.kl-phone .q-glow>i:nth-child(2){transform:scaleX(.5);transform-origin:100% 0}html.lk.kl-phone .q-glow>i:nth-child(3){transform:scaleY(.6);transform-origin:0 100%}
+@media (prefers-reduced-motion:reduce){.lk-in *{animation:none!important}}
