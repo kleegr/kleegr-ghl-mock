@@ -11,6 +11,7 @@ import { pagesFor } from '@/shows/names';
 import { fullName } from '@/utils';
 import { about, clear, frame, lands, light, main, reveal, see, shows, stands, wordsOf } from '../see';
 import { missed } from '../deeper';
+import { mind } from '../mind';
 import type { Result, Tool } from '../types';
 import { MISSING, PAGES } from './more';
 import { byKey, KEYS, PLACES, placeOf, type Found, type Place } from './places';
@@ -43,6 +44,7 @@ const nameIn = (w: string): string => { try { const p = findPerson(w, useStore.g
 const reads = (w: string): HTMLElement | undefined => { const m = main(), has = w.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x.length > 2 && !/^(?:the|and|for|his|her|our|one|all|with|from)$/.test(x)).map((x) => x.replace(/(?:ies|es|s)$/, '')); if (!m || !has.length) return undefined; const l = [...m.querySelectorAll<HTMLElement>('tr,[data-id],li,article,[data-widget],section,button,a,h1,h2,h3,td,p,label')].filter((e) => { const t = (e.innerText ?? '').toLowerCase(); return has.every((x) => t.includes(x)) && shows(e); }); return l.find((e) => e.matches('tr,[data-id],li,article')&& (e.innerText ?? '').length < 400) ?? l.sort((a, b) => (a.innerText ?? '').length - (b.innerText ?? '').length)[0]; };
 /** What would show it after all: a paper the customer signs, a list of his own, what is known about it. */
 const instead_ = (w: string, k?: string): string => (/\b(?:papers?|slips?|tickets?|notes?|forms?|sheets?)\b/i.test(w) && k !== 'sign' ? 'do customer_signs' : NAMED.test(w) && nameIn(w) ? `show customer, ${nameIn(w)}` : `know, about "${w}"`);
+/** He asks who still has to pay. */ const OWES = /\b(?:(?:did|do|does|has|have)(?:n'?t| not) (?:pa(?:y|id)|settled?)|unpaid|owes?|owing|overdue|(?:pays?|paying) late|late (?:payers?|rents?|bills?|invoices?))\b/i;
 const near_ = (k: string) => `show ${k}`;
 
 export const show: Tool<{ place: string; who?: string }> = {
@@ -50,8 +52,10 @@ export const show: Tool<{ place: string; who?: string }> = {
   description: `Opens one place or thing on the screen, in front of him, at once. Use it whenever you speak about something he could see. place: one of ${KEYS.join(', ')}. Anything else he asks to see: his own words for it. who: which one, a name, "the last one" or "the late ones"; empty = the one that shows it best.`,
   parameters: { type: 'object', properties: { place: { type: 'string', description: 'a key from the list, or his own words' }, who: { type: 'string', description: 'whose, or which one' } }, required: ['place'] },
   async run(a, c): Promise<Result> {
-    const my = newest(), s = useStore.getState(), words = String(a.place ?? '').trim(), who = String(a.who ?? '').trim(); let /** "A delivery paper": not any paper. */ kind = '', /** Only a likely page: it has to say the word. */ guess = false, place: Place | undefined = byKey.get(words.toLowerCase().replace(/[\s-]+/g, '_')), found: Found | undefined, path = '', is = '', part: RegExp | undefined;
+    const my = newest(), s = useStore.getState(), words = String(a.place ?? '').trim(), ask = String(a.who ?? '').trim(); let who = ask, /** "A delivery paper": not any paper. */ kind = '', /** Only a likely page: it has to say the word. */ guess = false, place: Place | undefined = byKey.get(words.toLowerCase().replace(/[\s-]+/g, '_')), found: Found | undefined, path = '', is = '', part: RegExp | undefined;
     if (!words) return { ok: false, why: 'what should I show?', now: see() };
+    // "Who didn't pay the rent?" is about the bills nobody paid, whatever it calls the place (MIND, 8:30 PM: the money that came in opened)
+    if (place?.key === 'payments' && !who && OWES.test([...mind.visit.talk].reverse().find((t) => t.who === 'he' && Date.now() - t.at < 40000)?.text ?? '')) { place = byKey.get('bill'); who = 'the late ones'; }
     const gone = MISSING.find(([r]) => r.test(words)); if (gone && !place) { missed('team'); return { ok: false, why: `Kleegr doesn't have ${gone[1]} today, our team can look at building it`, now: see() }; }
     const whole = words.replace(/\b(?:show|open|see|me|the|my|our|his|a|an|please|page|screen|tab)\b/gi, ' ').replace(/\s+/g, ' ').trim() || words;
     // a page of its own by its own name comes before one word of it: "gift cards" isn't the board with its cards
