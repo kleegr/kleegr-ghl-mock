@@ -70,13 +70,13 @@ export function Payments() {
     setTabState(id); setShown(keep); setPhone(null); setProduct(undefined); setItem(undefined); setSending(null); setPaying(null); if (id !== tab) { setPart('receipts'); setShelf('list'); setPages('list'); }
     if (id === 'documents' && !papers) go('/documents'); else if (id !== 'documents' && papers) go('/payments');
   };
-  const [last, setLast] = useState({ key, pathname }), close = () => { setShown(null); setPhone(null); setItem(undefined); };
+  const [last, setLast] = useState({ key, pathname, search }), close = () => { setShown(null); setPhone(null); setItem(undefined); };
   if (key !== last.key) {
-    setLast({ key, pathname }); if (papers) setPages(fromAddress(search, papers).pages); const wanted = new URLSearchParams(search).get('tab');
+    setLast({ key, pathname, search }); if (papers) setPages(fromAddress(search, papers).pages); const wanted = new URLSearchParams(search).get('tab');
     if (/[?&](open|phone|new)=/.test(search)) { const a = fromAddress(search, papers); setTabState(a.tab); setShown(a.shown); setPhone(a.phone); setProduct(a.product); setItem(a.item); }
     else if (!papers && wanted && TABS.some((t) => t.id === wanted)) { setTabState(wanted); close(); setProduct(undefined); const a = fromAddress(search, papers); setPart(a.part); setShelf(a.shelf); }
     else if (papers !== (tab === 'documents')) { setTabState(papers ? 'documents' : 'invoices'); close(); }
-    else if (papers && pathname === last.pathname) close();      // the menu's own line, pressed while a paper is open
+    else if (papers && (pathname === last.pathname || /[?&](?:phone|open)=/.test(last.search))) close();      // the menu's own line, pressed while a paper is open
   }
   const ready = useRef(false);      // at the first draw the address was read already
   usePagePath(papers ? 'Documents & Contracts' : 'Commerce', papers ? [] : TABS, papers ? null : tab, (id) => { if (ready.current) setTab(id); });

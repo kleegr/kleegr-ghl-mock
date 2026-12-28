@@ -3,6 +3,11 @@
  * One line each: words | address | what it is. scripts/check-mind.mjs holds every address against the pages there are.
  */
 const LINES = `
+card (?:readers?|terminals?|machines?)|tap to pay|swipe (?:a|his|the) card | /payments?tab=integrations | the card reader, he taps and it's on the bill
+print(?:ful|ify)|print on demand|(?:his|my) print on (?:a )?(?:shirts?|mugs?) | /sites?tab=stores&part=shop&in=print | shirts and mugs with his print, somebody else makes and sends them
+google shopping|products? on google | /sites?tab=stores&part=shop&in=google | his products on Google, with picture and price
+hand ?written|hand ?writing|scan (?:a|my) (?:paper|receipt|note)s? | /ask-ai | a paper with handwriting, read by Ask AI
+ready (?:ai )?agents?|start with ai | /ai/templates?part=start | three AI helpers to begin with, and a person beside the AI
 gift cards?|store credit | /payments?tab=gift-cards | gift cards he sells, and what's left on each one
 coupons?|discount codes?|promo codes? | /payments?tab=coupons | coupons and discounts
 orders?|online orders? | /payments?tab=orders | the orders from his online store
@@ -104,10 +109,13 @@ export const PAGES: Page[] = LINES.map((l) => { const x = l.split(' | '), is = x
 
 /** What Kleegr hasn't today, by the words for it (CAPABLE.md, "Not in the demo at all" and "Still missing"). Honest, and that our team can look at building it: that's his own answer, never a promise. */
 export const MISSING: [RegExp, string][] = [
-  [/\bcard (?:reader|terminal|machine)\b|\btap to pay\b|\bpos terminal\b|\bswipe\b/i, 'a card reader for the counter'],
-  [/\bprint(?:ful|ify)\b|\bprint on demand\b/i, 'Printful and Printify'],
-  [/\bgoogle shopping\b|\bproducts on google\b/i, 'putting products on Google'],
-  [/\bhand ?written\b|\bhand ?writing\b|\bscan (?:a|my) (?:paper|receipt|note)s?\b|\bocr\b/i, 'reading a handwritten paper'],
-  [/\b(?:loyalty|reward)s? (?:points|program)\b|\bcollect points\b/i, 'points for loyal customers'],
-  [/\bbluesky\b/i, 'Bluesky'],
+  [/\bfax(?:es|ing)?\b/i, 'a fax'],
+  [/\b(?:payroll|pay (?:my|the|their) (?:wages|salar\w+|workers|people)|wages)\b/i, 'payroll'],
+  [/\bedi\b/i, 'EDI for the big chains'],
+  [/\b(?:gps|live (?:location|map)|where (?:is |are )?(?:my |the )?(?:trucks?|drivers?|men) (?:is |are )?(?:right )?now)\b/i, 'a live map of the trucks'],
+  [/\b(?:warehouse|bin locations?|barcode scann\w+)\b/i, 'a warehouse'],
+  [/\b(?:cash register|cash drawer)\b/i, 'a cash register'],
+  [/\b(?:measure (?:a |the )?roof|roof measure\w*|credit pull|pull (?:his |the )?credit|kitchen (?:drawing|design)|book (?:a )?flights?)\b/i, 'what the trade\'s own program does, like measuring or drawing'],
+  [/\b(?:loyalty|reward)s? (?:points|program|card)\b|\bcollect points\b/i, 'points for loyal customers'],
+  [/\b911\b|\bemergency calls?\b/i, 'calls to 911'],
 ];
