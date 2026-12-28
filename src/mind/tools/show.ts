@@ -2,12 +2,14 @@
  * `show { place, who? }`: one place or one thing, at once. It closes whatever lies over the page, opens it, puts the light on exactly that thing, and comes back only when it really stands there, with what one sees (see.ts).
  * The forty quick ones stand in places.ts, every other page of Kleegr in more.ts, his own things are found by their name. What Kleegr hasn't is said as it is.
  */
+import { findPerson } from '@/assistant/people';
 import { Problem } from '@/assistant/types';
 import { nav } from '@/canvas/state';
 import { useStore } from '@/store/useStore';
 import type { FocusKind } from '@/types';
 import { pagesFor } from '@/shows/names';
-import { about, clear, frame, lands, light, main, reveal, see, stands } from '../see';
+import { fullName } from '@/utils';
+import { about, clear, frame, lands, light, main, reveal, see, shows, stands, wordsOf } from '../see';
 import { missed } from '../deeper';
 import type { Result, Tool } from '../types';
 import { MISSING, PAGES } from './more';
@@ -35,6 +37,12 @@ function partOf(words: RegExp): HTMLElement | undefined {
   const m = main(); if (!m) return undefined; const top = m.getBoundingClientRect(), h = [...m.querySelectorAll<HTMLElement>('h2,h3,h4')].filter((x) => x.offsetHeight > 0 && words.test(x.innerText) && x.innerText.length < 60)[0]; if (!h) return undefined;
   const r = h.getBoundingClientRect(); if (r.top < top.top + top.height * 0.5) return undefined; let b: HTMLElement = h; for (let i = 0; i < 4 && b.parentElement && b.parentElement !== m && b.parentElement.offsetHeight < top.height * 0.9 && b.parentElement.querySelectorAll('h2,h3,h4').length === b.querySelectorAll('h2,h3,h4').length + (b === h ? 1 : 0); i++) b = b.parentElement; return b;
 }
+/** Not one of them: all. */ const EVERY = /^(?:(?:all|every\w*|both|the whole)\b.*|(?:the )?(?:late|open|unpaid|new|last|latest|newest) ones?|(?:the )?(?:last|latest|newest|new|late|first|next|best|biggest)|it|them|this|that|one|any|some|me|his|my|here|customers?|the customers?)$/i, NAMED = /^\p{Lu}/u;
+const nameIn = (w: string): string => { try { const p = findPerson(w, useStore.getState().contacts); return p ? fullName(p) : ''; } catch { return ''; } };
+/** The line, the card, the button on the page that says it: all its words, small endings don't count. */
+const reads = (w: string): HTMLElement | undefined => { const m = main(), has = w.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x.length > 2 && !/^(?:the|and|for|his|her|our|one|all|with|from)$/.test(x)).map((x) => x.replace(/(?:ies|es|s)$/, '')); if (!m || !has.length) return undefined; const l = [...m.querySelectorAll<HTMLElement>('tr,[data-id],li,article,[data-widget],section,button,a,h1,h2,h3,td,p,label')].filter((e) => { const t = (e.innerText ?? '').toLowerCase(); return has.every((x) => t.includes(x)) && shows(e); }); return l.find((e) => e.matches('tr,[data-id],li,article')&& (e.innerText ?? '').length < 400) ?? l.sort((a, b) => (a.innerText ?? '').length - (b.innerText ?? '').length)[0]; };
+/** What would show it after all: a paper the customer signs, a list of his own, what is known about it. */
+const instead_ = (w: string, k?: string): string => (/\b(?:papers?|slips?|tickets?|notes?|forms?|sheets?)\b/i.test(w) && k !== 'sign' ? 'do customer_signs' : NAMED.test(w) && nameIn(w) ? `show customer, ${nameIn(w)}` : `know, about "${w}"`);
 const near_ = (k: string) => `show ${k}`;
 
 export const show: Tool<{ place: string; who?: string }> = {
@@ -55,6 +63,9 @@ export const show: Tool<{ place: string; who?: string }> = {
         const p = pagesFor(words, 1)[0]; if (!p) { missed('no'); return { ok: false, why: `nothing here is called “${words}”`, instead: near_('home'), now: see() }; } path = p; is = `the page where “${words}” is`; }
     } catch (e) { return { ok: false, why: e instanceof Problem && e.say ? e.say.replace(/ Should I put them in\?$/, '') : `I don't see that one`, instead: near_(place?.key ?? 'home'), now: see() }; }
     let e = await open(path, place?.at, found, my, 1100, place?.fresh); if (part && e) { /* it lies further down on that page, in a box with its own title: that's the thing */ const box = partOf(part); if (box) { reveal(box); await frame(); await frame(); e = box; } } if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
+    // he asked for one thing by its name, and this page has no way to open it: it has to stand there to be read, else it isn't "there" (PLAYED, 123: "Where's an actual delivery paper? Show me.")
+    if (who && !found && !EVERY.test(who) && main()) { const names = [...new Set([who, ...(NAMED.test(who) ? [nameIn(who)] : [])].filter(Boolean))]; let one: HTMLElement | undefined; for (let i = 0; i < 8 && !one && still(my); i++) { one = names.map(reads).find(Boolean); if (!one) await frame(); }
+      if (!still(my)) return { ok: false, why: 'something newer came', now: see() }; if (!one) { missed('no'); return { ok: false, why: `there's no “${who}” in here`, instead: instead_(who, place?.key), now: see(undefined, 10, e) }; } e = one; const top = await lands(undefined, [() => one!], 300); light(top); about.e = top; about.at = [() => one!]; return { ok: true, did: `${wordsOf(one, 90)} stands there, on ${is}`, now: see(top) }; }
     const there = plain(nav.path()) === plain(path); about.e = e; about.at = found?.at ?? (found?.id ? [{ id: found.id }] : place?.at); light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
     if (!there || (found && !e)) return { ok: false, why: there ? `${is} doesn't open right now` : 'that page doesn\'t open right now', instead: near_(place && found ? place.key : 'home'), now: see() };
     return { ok: true, did: found ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined, 10, e) };
