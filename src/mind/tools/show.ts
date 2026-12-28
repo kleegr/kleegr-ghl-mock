@@ -9,7 +9,7 @@ import { useStore } from '@/store/useStore';
 import type { FocusKind } from '@/types';
 import { pagesFor } from '@/shows/names';
 import { fullName } from '@/utils';
-import { about, clear, frame, lands, light, main, reveal, see, shows, stands, wordsOf } from '../see';
+import { about, clear, dateOn, frame, lands, light, main, reveal, see, shows, stands, wordsOf } from '../see';
 import { missed } from '../deeper';
 import { mind } from '../mind';
 import type { Result, Tool } from '../types';
@@ -80,6 +80,7 @@ export const show: Tool<{ place: string; who?: string }> = {
       if (!still(my)) return { ok: false, why: 'something newer came', now: see() }; if (!one) { missed('no'); return { ok: false, why: `there's no “${who || words}” in here`, instead: instead_(who || words, place?.key), now: see(undefined, 10, e) }; } e = one; const top = await lands(undefined, [() => one!], 300); light(top); about.e = top; about.at = [() => one!]; return { ok: true, did: `${wordsOf(one, 90)} stands there, on ${is}`, now: see(top) }; }
     const there = plain(nav.path()) === plain(path); about.e = e; about.at = found?.at ?? (found?.id ? [{ id: found.id }] : place?.at); light(found?.whole ? null : found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
     if (!there || (found && !e)) return { ok: false, why: there ? `${is} doesn't open right now` : 'that page doesn\'t open right now', instead: near_(place && found ? place.key : 'home'), now: see() };
+    if (found?.kind === 'day') { /* another day on a page that's open already: its date has to stand there first */ const d = found.name.split(':')[0], end = now() + 600; let t = dateOn(); while (t !== d && !/\u2013/.test(t) && now() < end && still(my)) { await frame(); t = dateOn(); } await frame(); await frame(); e = main()?.contains(e!) ? e : main(); about.e = e ?? null; }
     if (found?.must) { /* it only says so when it can be read there */ const all = () => found!.must!.every((x) => (main()?.innerText ?? '').includes(x)), end = now() + 700; while (!all() && now() < end && still(my)) await frame(); if (!all()) return { ok: false, why: 'the open bills don\'t come up right now', instead: near_(place!.key), now: see() }; }
     return { ok: true, did: found && !found.whole ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined, 10, e) };
   },

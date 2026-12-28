@@ -11,7 +11,7 @@ import type { Contact, FocusKind, ID } from '@/types';
 import { useStore } from '@/store/useStore';
 import { slugOf } from '@/modules/sites/LivePage';
 import { dueOf } from '@/store/money';
-import { isLate, isOpen as isUnpaid } from '@/modules/payments/lib/words';
+import { invoiceState, isLate, isOpen as isUnpaid } from '@/modules/payments/lib/words';
 import { ALL } from '@/modules/payments/components/InvoicesPage';
 import { keep } from '@/modules/payments/lib/useKept';
 import { fullName } from '@/utils';
@@ -42,9 +42,9 @@ const talk = (channel?: string, wa = false) => (s: S, who: string): Found | unde
 /** Somebody of his drives out to customers: a doctor's people don't, there the calendar is the day. */ const goesOut = (s: S) => s.users.some((u) => u.field && !u.isCurrentUser);
 /** What nobody paid yet: the late ones on top, the oldest first, then what's due soon. The two on top by name and sum. */
 function owing(s: S): Found {
-  const l = s.invoices.filter((x) => isUnpaid(x) && dueOf(x) > 0 && !x.contactId.startsWith('c_own_')).sort((a, b) => time(a.dueAt) - time(b.dueAt)), late = l.filter(isLate), sum = (x: typeof l) => Usd(x.reduce((t, y) => t + dueOf(y), 0)), days = (v: typeof l[number]) => Math.max(1, Math.floor((Date.now() - time(v.dueAt)) / 864e5)), first: typeof l = []; for (const v of l) if (first.length < 2 && !first.some((x) => x.contactId === v.contactId)) first.push(v);
+  const l = s.invoices.filter((x) => isUnpaid(x) && dueOf(x) > 0 && !x.contactId.startsWith('c_own_')).sort((a, b) => time(a.dueAt) - time(b.dueAt)), late = l.filter(isLate), sum = (x: typeof l) => Usd(x.reduce((t, y) => t + dueOf(y), 0)), days = (v: typeof l[number]) => invoiceState(v).text.replace('overdue', 'late').replace(/^Overdue$/, 'late'), first: typeof l = []; for (const v of l) if (first.length < 2 && !first.some((x) => x.contactId === v.contactId)) first.push(v);
   if (!l.length) throw new Problem('Nobody owes anything right now, every bill is paid.');
-  keep('invoices', { ...ALL, only: l.map((x) => x.id) }); const say = first.map((v) => `${of(s, v.contactId)} ${Usd(dueOf(v))}${isLate(v) ? `, ${days(v)} day${days(v) === 1 ? '' : 's'} late` : ''}`).join(', and ');
+  keep('invoices', { ...ALL, only: l.map((x) => x.id) }); const say = first.map((v) => `${of(s, v.contactId)} ${Usd(dueOf(v))}${isLate(v) ? `, ${days(v)}` : ''}`).join(', and ');
   return { path: '/payments?tab=invoices', kind: 'invoice', id: 'owing', name: `only the open bills, ${late.length ? 'the late ones on top' : 'nobody is late yet'}: ${say}. ${late.length ? `${late.length} late, ${sum(late)}` : `${l.length} open, ${sum(l)}`}`, at: ['payments.invoiceList'], whole: true, must: first.map((v) => of(s, v.contactId)) };
 }
 /** "Tomorrow", "Monday": that day, in the calendar or on the board of his workers, and what stands there with its date in front. */
