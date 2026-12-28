@@ -1,6 +1,6 @@
 /* Our own tests by sound (VOICE lane). He is recorded sentences with a hall around them, fed in as the microphone; what the AI does and says, and when, is written down. Not for visitors. */
 const $ = (x) => document.getElementById(x), DOOR = '/api/v-mind', wait = (ms) => new Promise((r) => setTimeout(r, ms));
-let k, t0 = 0, rows = [], hisEnd = 0, waitsFirst = false, pitch = [], seen = 0, on = false, waits = [];
+let marks = [], k, t0 = 0, rows = [], hisEnd = 0, waitsFirst = false, pitch = [], seen = 0, on = false, waits = [];
 const now = () => performance.now(), clock = () => ((now() - t0) / 1000).toFixed(1).padStart(5);
 const out = (w, x) => { rows.push(`${clock()} ${w} ${x}`); $('log').textContent = rows.join('\n'); $('log').scrollTop = 1e9; };
 const opt = () => Object.fromEntries(new URLSearchParams($('opt').value));
@@ -41,7 +41,7 @@ async function room(noise) {
 const ends = (b) => { const d = b.getChannelData(0); let i = d.length - 1; while (i > 0 && Math.abs(d[i]) < 0.015) i--; return i / b.sampleRate; };
 async function says(text, voice) {
   const b = await speech(text, voice, HOW), s = ctx.createBufferSource(); s.buffer = b; s.connect(dest); out('HE  ', text); s.start();
-  await wait(ends(b) * 1000); hisEnd = now(); waitsFirst = true;
+  await wait(ends(b) * 1000); hisEnd = now(); waitsFirst = true; marks = [];
 }
 
 /* its voice: when the first sound comes, and how high it is */
@@ -51,7 +51,7 @@ function listen() {
     const st = k?.klMind?.line.stream(); if (!st) return;
     if (st0 !== st) { st0 = st; a = ctx.createAnalyser(); a.fftSize = 2048; ctx.createMediaStreamSource(st).connect(a); d = new Float32Array(2048); }
     a.getFloatTimeDomainData(d); let e = 0; for (const x of d) e += x * x; e = Math.sqrt(e / d.length); if (e < 0.015) return;
-    if (waitsFirst) { waitsFirst = false; const ms = Math.round(now() - hisEnd); waits.push(ms); out('    ', `first sound ${ms} ms`); }
+    if (waitsFirst) { waitsFirst = false; const ms = Math.round(now() - hisEnd); waits.push(ms); out('    ', `first sound ${ms} ms   (${marks.join(', ')})`); }
     if (e > 0.04) {
       let best = 0, at = 0;
       for (let l = Math.floor(ctx.sampleRate / 380); l < ctx.sampleRate / 70; l++) { let c = 0; for (let i = 0; i < 1024; i++) c += d[i] * d[i + l]; if (c > best * 1.03) { best = c; at = l; } }
@@ -64,6 +64,7 @@ function follows() {
     const l = k?.klLog; if (!l) return;
     for (; seen < l.length; seen++) {
       const [, w, d] = l[seen];
+      const mk = { '> response.create': 'asked', '< response.created': 'thinks', '< response.output_item.added': 'begins', '< response.function_call_arguments.done': 'ordered' }[w]; if (mk && hisEnd) marks.push(`${mk} ${Math.round(now() - hisEnd)}`); if (w === 'do' && hisEnd) marks.push(`did ${d.name} ${Math.round(now() - hisEnd)}`);
       if (w === 'AI') out('AI  ', d); else if (w === 'he') out('  heard:', d); else if (w === 'aside') out('  (nobody hears)', d);
       else if (w === 'do') out(`  ${d.ok ? 'did' : 'NO '} ${d.name} ${JSON.stringify(d.args).slice(0, 300)}`, `= ${String(d.did).slice(0, 170)} [${d.ms} ms, ${hisEnd ? Math.round(now() - hisEnd) : 0} after him] ${d.page}${d.over ? ' OVER:' + d.over : ''}`);
       else if (/^call:/.test(w)) out(`  ${w}`, d);
@@ -81,7 +82,7 @@ const glass = () => { const s = k.kleegrStore.getState(), h = k.klHands?.see?.()
 
 async function run() {
   rows = []; pitch = []; waits = []; t0 = now(); hisEnd = 0; const o = opt(), voice = o.voice || 'ash';
-  await room(Number(o.noise ?? 0.12)); k.klLog = []; seen = 0; k.klEar = () => dest.stream; if (!on) { on = true; listen(); follows(); }
+  await room(Number(o.noise ?? 0.12)); k.klLog = []; seen = 0; k.klEar = () => dest.stream.clone(); if (!on) { on = true; listen(); follows(); }
   const lines = $('s').value.split('\n').map((x) => x.trim()).filter(Boolean).map((l) => l.match(/^(\w+)\s*([\d.]*)\s*:?\s*(.*)$/).slice(1));
   await Promise.all(lines.filter(([w]) => w === 'say' || w === 'over').map(([, , x]) => speech(x, voice, HOW)));
   for (const [w, n, x] of lines) {
@@ -92,6 +93,7 @@ async function run() {
     else if (w === 'click') { const e = [...k.document.querySelectorAll('button,a,[role=button],tr,[data-id]')].find((y) => y.innerText?.includes(x) || y.getAttribute('aria-label')?.includes(x)); out('HE  ', `clicks ${x}${e ? '' : ' (not there)'}`); e?.click(); await wait(300); }
     else if (w === 'go') { k.klGo(x); await wait(500); }
     else if (w === 'trade') { const s = now(), r = await k.klTool('business', { said: x, does: x }); out('TRADE', `${x} = ${String(r.did ?? r.why).slice(0, 60)} [${Math.round(now() - s)} ms]`); dumpOf(k, 'at once', out); await wait(Number(n || 14) * 1000); dumpOf(k, `after ${n || 14} s`, out); }
+    else if (w === 'tool') { const s_ = now(), i = x.indexOf(' '), nm = i < 0 ? x : x.slice(0, i), r = await k.klTool(nm, i < 0 ? {} : JSON.parse(x.slice(i + 1))); out('TOOL', `${nm} ${r.ok} = ${String(r.did ?? r.why).slice(0, 300)} [${Math.round(now() - s_)} ms]`); }
     else if (w === 'dump') dumpOf(k, 'now', out);
     else if (w === 'wait') await wait(Number(n) * 1000);
     else if (w === 'screen') { await idle(); out('  screen:', glass()); }
@@ -101,6 +103,9 @@ async function run() {
   out('END ', `$${k.klMind.line.usd}, first sounds ${m.join(' ')}, pitch ${p.length ? [0.1, 0.5, 0.9].map((q) => Math.round(p[Math.floor(p.length * q)])).join('/') : '-'} Hz`);
   if (!('keep' in o)) k.klMind.stop();
 }
+/* a prompt to be tried stands in its own box: it is taken with the next line that opens, and stays in this browser until the box is emptied */
+let promptAt = 0; $('p').value = localStorage.getItem('klTryPrompt') || '';
+$('p').addEventListener('input', () => { if ($('p').value.trim()) localStorage.setItem('klTryPrompt', $('p').value); else localStorage.removeItem('klTryPrompt'); clearTimeout(promptAt); promptAt = setTimeout(() => { $('st').textContent = 'loading'; void load(); }, 700); });
 $('load').onclick = () => { $('st').textContent = 'loading'; void load(); };
 $('go').onclick = async () => { $('go').disabled = true; try { await run(); } catch (e) { out('BROKE', String(e.stack || e)); } $('go').disabled = false; out('DONE', ''); };
 $('s').addEventListener('input', () => { if (/\nGO$/.test($('s').value)) { $('s').value = $('s').value.slice(0, -3); $('go').click(); } });
