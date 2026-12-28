@@ -16,7 +16,7 @@ export function factsOf(h: Him): { title: string; facts: Fact[] } {
 export function Card({ at, him, prep, phone }: { at: Box; him: Him; prep: string; phone: boolean }) {
   const { title, facts } = factsOf(him), box = useRef<HTMLDivElement>(null), [out, setOut] = useState(0), all = facts.map((x) => x.id).join(), empty = !title && !facts.length, chips = facts.filter((x) => !x.hurts), hurt = facts.find((x) => x.hurts);
   /* never a cut word: what doesn't fit any more stays away, the oldest of the small ones first */
-  useLayoutEffect(() => { setOut(0); }, [all, title, prep, at.w]);
+  useLayoutEffect(() => { setOut(0); }, [all, title, prep, at.w, at.h]);
   useLayoutEffect(() => { const e = box.current; if (e && e.scrollHeight > e.clientHeight + 2 && out < chips.length) setOut(out + 1); });
   /* something new came: one light goes over it */ const was = useRef(''), [lit, light] = useState(0), sum = title + all; useEffect(() => { if (sum && sum.length > was.current.length) light((n) => n + 1); was.current = sum; }, [sum]);
   return <section className="lk-card" data-empty={empty || undefined} data-phone={phone || undefined} aria-label="What I know about you" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}>{lit > 0 && <i key={lit} className="lk-lit" aria-hidden />}
