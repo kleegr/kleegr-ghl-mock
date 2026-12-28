@@ -2,6 +2,7 @@
 // node scripts/check-story.mjs            all of it, short (1/4 to 4/4: a part each, side by side)            node scripts/check-story.mjs "electrician|3" read       one of them, every word
 import { app } from './lib/app.mjs';
 /* what comes a moment later on the glass comes twenty times as quick here */ const later = globalThis.setTimeout; globalThis.setTimeout = (f, ms = 0, ...a) => later(f, ms / 20, ...a);
+globalThis.kleegrMind = true; // the mind leads: the real Kleegr, no small menu
 const m = await app({ FIRSTS: '@/agents/story/first', story: '@/agents/story/play', spot: '@/agents/story/play', leftAlone: '@/agents/story/play', visitor: '@/agents', opens: '@/agents/builder/opens', sizeOf: '@/agents/story/told', tells: '@/agents/story/told', forgets: '@/agents/demo/plan', again: '@/agents/demo/overview', useStore: '@/store/useStore', small: '@/agents/small', preparedFor: '@/agents/story/made', taleOf: '@/agents/story/made', newWhole: '@/agents/demo/whole', pattern: '@/agents/story/made', keyOf: '@/agents/story/made', wrote: '@/agents/story/made', sound: '@/agents/story/deeper', unwrote: '@/agents/story/deeper', lineOf: '@/agents/story/knows', LINES: '@/agents/story/knows' });
 const S = () => m.useStore.getState(), nap = (ms) => new Promise((r) => setTimeout(r, ms)), read = process.argv.includes('read'); let good = 0; const bad = []; const ok = (c, w) => { if (c) good++; else bad.push(w); };
 const pages = [], c = { signal: new AbortController().signal, go: async (p) => { pages.push(p); }, clear: async () => undefined, light: async () => true };
