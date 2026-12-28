@@ -1,7 +1,7 @@
 /** The three tools of lane HANDS together, for the door (src/mind) and for the look: `klHands.show({place:'board'})` in the console of any page. */
 import { nav } from '@/canvas/state';
 import type { Work } from '@/assistant/work';
-import { clear, covers, lands, light, nameOf, see, shutBy, stands } from './see';
+import { clear, covers, lands, light, nameOf, see, shutBy, stands, took } from './see';
 import { heard } from './tools/call';
 import { behind, doIt } from './tools/do';
 import { show } from './tools/show';
@@ -19,4 +19,4 @@ export const ctxFor = (_: Work | undefined = workNow(), signal = new AbortContro
   async run(command, args = {}) { const r = await runs(command, args as Record<string, unknown>, signal); if (r.ok && r.path && !signal.aborted) { await clear(); nav.go(r.path); light(await lands(r.path, r.at ? [{ id: r.at }] : [], 700)); } return { ok: r.ok, did: r.did, say: r.say }; }, see: () => see(), stands,
 });
 export const hands = { show, do: doIt, simple, see, stands, clear, light };
-if (typeof window !== 'undefined') Object.assign(window, { klHands: { see, stands, clear, shutBy, covers: () => covers().map((x) => [nameOf(x.e), x.share, x.e.className.toString().slice(0, 80)]), tell, heard, show: (a: { place: string; who?: string }) => show.run(a, ctxFor()), do: (a: Parameters<typeof doIt.run>[0]) => doIt.run(a, ctxFor()), simple: () => simple.run({}, ctxFor()), full } });
+if (typeof window !== 'undefined') Object.assign(window, { klHands: { see, stands, clear, shutBy, took, covers: () => covers().map((x) => [nameOf(x.e), x.share, x.e.className.toString().slice(0, 80)]), tell, heard, show: (a: { place: string; who?: string }) => show.run(a, ctxFor()), do: (a: Parameters<typeof doIt.run>[0]) => doIt.run(a, ctxFor()), simple: () => simple.run({}, ctxFor()), full } });

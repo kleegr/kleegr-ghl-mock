@@ -10,6 +10,10 @@ export const topOf = (e: HTMLElement): number => parseFloat(e.style.top || e.par
 export function boxComes(e: HTMLElement, at = 0): void {
   there(e); grow(e, at, { x: 0.5, y: 0, from: 0.55 }); glow(e, at + 120); const icon = e.querySelector<HTMLElement>('svg')?.closest<HTMLElement>('span') ?? undefined; if (icon && icon !== e) grow(icon, at + 160, { from: 0.2, ms: 560 }); writes(e.querySelector<HTMLElement>('.truncate,.line-clamp-2') ?? undefined, at + 220);
 }
+/** It was made at once and stands there whole: in front of him the boxes still come one after the other, from the start down, in about a second. */
+export function comesNow(ms = 1000): void {
+  const g = one(GROUND); if (!g) return; const l = all(`${START},${STEP}`, g).sort((a, b) => topOf(a) - topOf(b)), each = Math.min(170, ms / Math.max(1, l.length)); l.forEach((e, i) => { e.removeAttribute('data-bwin'); boxComes(e, i * each); });
+}
 /** What stands there already doesn't come again. */
 export const known = (): void => all(`${LITTLE_ONES},${START},${STEP}`, one(GROUND)).forEach(there);
 /** This one was just put in, and the page has drawn it: it comes, with its line and what hangs on it. */

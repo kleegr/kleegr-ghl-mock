@@ -4,6 +4,7 @@
  */
 import type { Args } from '@/assistant/types';
 import type { Work } from '@/assistant/work';
+import { mind } from './mind';
 import { callVoice } from '@/people/voice';
 
 let work: Work | undefined;
@@ -11,8 +12,8 @@ let work: Work | undefined;
 export const useWork = (w: Work): void => { work = w; };
 export const workNow = (): Work | undefined => work;
 
-/** What the mind hears when something bigger is through, and the one line under his card meanwhile. The mind hangs itself in here: `tell.done = mind.done; tell.prep = mind.prep`. */
-export const tell = { done: (_: string): void => undefined, prep: (_: string): void => undefined };
+/** What the mind hears when something bigger is through, and the one line under his card meanwhile. `tell` stands here so that a check can listen. */
+export const tell = { done: (t: string): void => mind.done(t), prep: (t: string): void => mind.prep(t) };
 
 /** Only the mind talks: a call on the screen has no voice of its own. What had the voice before gets it back with the old way (`?old`). */
 export const oneVoice = (): void => { callVoice.off = true; };

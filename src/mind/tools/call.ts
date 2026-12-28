@@ -11,6 +11,7 @@ import { useStore } from '@/store/useStore';
 import type { ID } from '@/types';
 import { hiTo, noName } from '@/utils';
 import { Problem } from '@/assistant/types';
+import { mind } from '../mind';
 
 const S = () => useStore.getState(), now = () => useCall.getState().call; let mine = '', n = 0;
 const on = (): LiveCall | undefined => { const c = now(); return c && c.id === mine && c.state === 'talks' ? c : undefined; };
@@ -27,10 +28,11 @@ export function heard(x: { who: 'he' | 'you'; text: string }): void {
   const c = on(), text = x.text.trim(); if (!c || !text) return; const who = x.who === 'he' ? 'caller' as const : 'us' as const, before = c.lines; patch({ lines: [...before, { who, text }], now: undefined }); if (who !== 'caller') return;
   const notes: Notes = c.desk ?? fresh(), r = follow(c.contactId, notes, text, [...before].reverse().find((l) => l.who === 'us')?.text ?? ''); patch({ desk: notes, title: notes.title || c.title, about: c.about || text }); r.did?.forEach(did);
 }
+mind.said((x) => heard(x));
 /** The hour goes onto the calendar this second, his card on the board goes on, and the text goes out. */
-export function bookIn(words: string): { did: string; say: string; id?: ID } {
+export function bookIn(words: string, who = ''): { did: string; say: string; id?: ID } {
   const c = on(); if (!c) throw new Problem('There is no call on right now.'); const s = S(), notes: Notes = c.desk ?? fresh(), topic = deskNow().topics[notes.topic ?? -1], cal = s.calendars[topic?.cal ?? 0] ?? s.calendars[0]; if (!cal) throw new Problem('There is no calendar here.');
-  if (restIn(words)?.how === 'ask') throw new Problem(`Nobody works then. ${backOn().words}?`); const x = words ? hourIn(notes, words, true) : { at: s.freeTimes(cal.id, 1)[0], else: '' }; if (!x.at) throw new Problem(`That hour is taken. Free: ${x.else}.`); const t = x.at, start = new Date(t).toISOString(), end = new Date(t + 45 * 6e4).toISOString(), title = notes.title || (typeof topic?.title === 'string' ? topic.title : '') || cal.name, p = s.contacts.find((y) => y.id === c.contactId)!;
+  if (restIn(words)?.how === 'ask') throw new Problem(`Nobody works then. ${backOn().words}?`); const x = words ? hourIn(notes, words, true) : { at: s.freeTimes(cal.id, 1)[0], else: '' }; if (!x.at) throw new Problem(`That hour is taken. Free: ${x.else}.`); const t = x.at, start = new Date(t).toISOString(), end = new Date(t + 45 * 6e4).toISOString(), title = notes.title || (typeof topic?.title === 'string' ? topic.title : '') || cal.name, known = s.contacts.find((y) => y.id === c.contactId)!, name = who.trim().split(/\s+/).filter((y) => /^[\p{L}'’-]+$/u.test(y)); if (name.length && noName(known)) s.updateContact(known.id, { firstName: name[0], ...(name[1] ? { lastName: name.slice(1).join(' ') } : {}) }); const p = S().contacts.find((y) => y.id === c.contactId)!;
   const had = c.booked ? s.appointments.find((y) => y.contactId === p.id && +new Date(y.startTime) === c.booked) : undefined, move = notes.move ?? had?.id; if (move) s.updateAppointment(move, { startTime: start, endTime: end }, { quiet: true }); else s.addAppointment({ calendarId: cal.id, contactId: p.id, title, startTime: start, endTime: end });
   if (!notes.card && s.pipelines[0]) { const old = s.opportunities.find((o) => o.contactId === p.id && o.status === 'open'), who = noName(p) ? 'New customer' : `${p.firstName} ${p.lastName}`.trim(); notes.card = old?.id ?? s.addOpportunity({ name: `${who}, ${title[0].toLowerCase()}${title.slice(1)}`, contactId: p.id, pipelineId: s.pipelines[0].id, stageId: s.pipelines[0].stages[0].id, source: 'Phone', monetaryValue: s.products.find((y) => y.price && title.toLowerCase().includes(y.name.toLowerCase().split(' ')[0]))?.price ?? 0 }).id; did('A card on the board'); }
   moveCard(notes, t); patch({ desk: notes, booked: t, title: c.title || title }); did(`Booked ${spoken(t)}`); if (!c.texted) { patch({ texted: true }); s.write(p.id, `${hiTo(p)}, you're in for ${spoken(t)}. See you then! ${s.account.name}`, { channel: 'sms', auto: 'AI on the phone' }); did('Text went out'); }

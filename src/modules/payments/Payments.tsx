@@ -79,7 +79,7 @@ export function Payments() {
     else if (papers && (pathname === last.pathname || /[?&](?:phone|open)=/.test(last.search))) close();      // the menu's own line, pressed while a paper is open
   }
   const ready = useRef(false);      // at the first draw the address was read already
-  usePagePath(papers ? 'Documents & Contracts' : 'Commerce', papers ? [] : TABS, papers ? null : tab, (id) => { if (ready.current) setTab(id); });
+  usePagePath(papers ? 'Documents & Contracts' : 'Commerce', papers ? [] : TABS, papers ? null : tab, (id) => { if (ready.current && !/[?&](open|phone|new)=/.test(search)) setTab(id); });
   useEffect(() => { ready.current = true; }, []);
   useEffect(() => { if (!shown) setFrom(undefined); }, [shown]);
 

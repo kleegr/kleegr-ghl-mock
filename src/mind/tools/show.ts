@@ -8,6 +8,7 @@ import { useStore } from '@/store/useStore';
 import type { FocusKind } from '@/types';
 import { pagesFor } from '@/shows/names';
 import { clear, frame, lands, light, see, stands } from '../see';
+import { missed } from '../deeper';
 import type { Result, Tool } from '../types';
 import { MISSING, PAGES } from './more';
 import { byKey, KEYS, PLACES, placeOf, type Found, type Place } from './places';
@@ -36,7 +37,7 @@ export const show: Tool<{ place: string; who?: string }> = {
   async run(a, c): Promise<Result> {
     const my = newest(), s = useStore.getState(), words = String(a.place ?? '').trim(), who = String(a.who ?? '').trim(); let place: Place | undefined = byKey.get(words.toLowerCase().replace(/[\s-]+/g, '_')), found: Found | undefined, path = '', is = '';
     if (!words) return { ok: false, why: 'what should I show?', now: see() };
-    const gone = MISSING.find(([r]) => r.test(words)); if (gone && !place) return { ok: false, why: `Kleegr doesn't have ${gone[1]} today, our team can look at building it`, now: see() };
+    const gone = MISSING.find(([r]) => r.test(words)); if (gone && !place) { missed('team'); return { ok: false, why: `Kleegr doesn't have ${gone[1]} today, our team can look at building it`, now: see() }; }
     const whole = words.replace(/\b(?:show|open|see|me|the|my|our|his|a|an|please|page|screen|tab)\b/gi, ' ').replace(/\s+/g, ' ').trim() || words;
     // a page of its own by its own name comes before one word of it: "gift cards" isn't the board with its cards
     if (!place) { const hits = PAGES.map((p) => ({ p, n: whole.match(p.words)?.[0].length ?? 0 })).filter((x) => x.n).sort((x, y) => y.n - x.n)[0], own = s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === whole.toLowerCase())), quick = placeOf(whole), q = quick ? whole.match(quick.words)?.[0].length ?? whole.length : 0; if (own) { path = `/lists/${own.id}`; is = `his list ${own.many}`; } else if (quick && q >= (hits?.n ?? 0)) place = quick; else if (hits) { path = hits.p.path; is = hits.p.is; } }
@@ -44,7 +45,7 @@ export const show: Tool<{ place: string; who?: string }> = {
       if (place) { found = place.one?.(s, who); path = found?.path ?? (typeof place.path === 'function' ? place.path(s) : place.path); is = found?.name ?? place.is; }
       else if (!path) { // something of his by its name: "the Honda", "3B", "Weiss"
         const r = await c.run('screen.open', { where: words }); if (!still(my)) return { ok: false, why: 'something newer came', now: see() }; if (r.ok) { await clear(); const e = await lands(undefined, [], 300); void e; return { ok: true, did: r.did.split('. ')[0].slice(0, 120), now: await stands(300) }; }
-        const p = pagesFor(words, 1)[0]; if (!p) return { ok: false, why: `nothing here is called “${words}”`, instead: near_('home'), now: see() }; path = p; is = `the page where “${words}” is`; }
+        const p = pagesFor(words, 1)[0]; if (!p) { missed('no'); return { ok: false, why: `nothing here is called “${words}”`, instead: near_('home'), now: see() }; } path = p; is = `the page where “${words}” is`; }
     } catch (e) { return { ok: false, why: e instanceof Problem && e.say ? e.say.replace(/ Should I put them in\?$/, '') : `I don't see that one`, instead: near_(place?.key ?? 'home'), now: see() }; }
     const e = await open(path, place?.at, found, my, 1100, place?.fresh); if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
     const there = plain(nav.path()) === plain(path); light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);

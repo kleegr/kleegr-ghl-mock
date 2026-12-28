@@ -3,6 +3,7 @@
  * Whatever he didn't say comes out of HIS trade and stands in `did`, so the mind knows who wrote and what he wants. What isn't one of these goes to the deeper model behind it (`other`).
  * Above all what comes IN from a customer: a call, a WhatsApp, a payment, a review.
  */
+import { Brain } from '@/assistant/brain';
 import { wishOf } from '@/assistant/wish';
 import { look, findPerson } from '@/assistant/people';
 import { isName } from '@/assistant/mean';
@@ -17,9 +18,11 @@ import { spoken } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { fullName, noName } from '@/utils';
-import { clear, lands, light, see, type At } from '../see';
+import { clear, lands, light, see, tick, type At } from '../see';
+import { comesNow } from '@/modules/automations/comes';
 import type { Result, Tool, ToolCtx } from '../types';
 import { oneVoice, runs, tell, workNow, type Ran } from '../work';
+import { missed, thinksItOver } from '../deeper';
 import { endCall, hisCall, bookIn } from './call';
 import { newest, open, still } from './show';
 import { ANY, LAST, LATE, whom, type S } from './places';
@@ -28,7 +31,7 @@ export const ORDERS = ['customer_calls', 'missed_call', 'customer_writes', 'answ
 export type OrderName = typeof ORDERS[number];
 interface Given { order: OrderName; who?: string; what?: string; amount?: string; when?: string; words?: string }
 /** What came of it, and where it stands. */
-interface Did { did: string; say?: string; later?: string; path?: string; /** The light goes on the first of these that's there. */ at?: At[]; /** Opens it inside the page: a talk, a customer. */ kind?: 'conversation' | 'contact' | 'appointment'; id?: ID }
+interface Did { did: string; say?: string; later?: string; path?: string; /** The light goes on the first of these that's there. */ at?: At[]; /** When it stands there: it still comes in front of him. */ comes?: () => void; /** Opens it inside the page: a talk, a customer. */ kind?: 'conversation' | 'contact' | 'appointment'; id?: ID }
 interface X extends Required<Given> { c: ToolCtx; my: number; s: () => S; run: (name: string, args: Record<string, unknown>) => Promise<Ran>; /** The page stands there before it happens. */ first: (path: string, kind?: Did['kind'], id?: ID) => Promise<void> }
 
 const str = (v: unknown) => String(v ?? '').trim(), S_ = () => useStore.getState(), css = (q: string): At => (m) => m.querySelector(q), byId = (x?: ID): At[] => (x ? [{ id: x }] : []), usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`, num = (v: string) => { const m = v.replace(/,/g, '').match(/\d+(?:\.\d+)?/), k = /\d\s*k\b/i.test(v) ? 1000 : 1; return m ? Number(m[0]) * k : undefined; }, short = (t: string, n = 90) => (t.length > n ? `${t.slice(0, n).replace(/\s\S*$/, '')}…` : t), time = (t?: string) => (t ? +new Date(t) : 0);
@@ -43,7 +46,7 @@ const SOMEBODY = /^(?:|(?:a|an|some|another|the|one)?\s*(?:new |other )?(?:custo
 /** Somebody new, with a name of the trade's people. */
 const fresh = (from = 'WhatsApp'): Contact => { const [a, ...b] = newName().split(' '); return add(a, b.join(' '), from); };
 /** The one he names. Nobody called that: he's new, and he's put in. */
-function person(who: string, from = 'Phone call'): Contact { const w = who.trim(); if (SOMEBODY.test(w)) return fresh(from); const r = look(w, S_().contacts), p = w.split(/\s+/).map((x) => x[0].toUpperCase() + x.slice(1)); if (r.hit && r.sure) return r.hit; if (!isName(w)) return findPerson(w, S_().contacts); if (r.hit && (p.length < 2 || r.hit.firstName.toLowerCase().slice(0, 2) === p[0].toLowerCase().slice(0, 2))) return findPerson(w, S_().contacts); /* "Rivky Stern" isn't Malky Stern */ return add(p.length > 1 ? p.slice(0, -1).join(' ') : p[0], p.length > 1 ? p[p.length - 1] : '', from); }
+function person(who: string, from = 'Phone call'): Contact { const w = who.trim(); if (LAST.test(w) || /^(?:him|her|them|it|this one|that one|the same|he|she)$/i.test(w)) return whom(S_(), w)!; if (SOMEBODY.test(w)) return fresh(from); const r = look(w, S_().contacts), p = w.split(/\s+/).map((x) => x[0].toUpperCase() + x.slice(1)); if (r.hit && r.sure) return r.hit; if (!isName(w)) return findPerson(w, S_().contacts); if (r.hit && (p.length < 2 || r.hit.firstName.toLowerCase().slice(0, 2) === p[0].toLowerCase().slice(0, 2))) return findPerson(w, S_().contacts); /* "Rivky Stern" isn't Malky Stern */ return add(p.length > 1 ? p.slice(0, -1).join(' ') : p[0], p.length > 1 ? p[p.length - 1] : '', from); }
 const talkOf = (id: ID, ch?: Channel) => { const l = S_().conversations.filter((x) => x.contactId === id && !x.group).sort((a, b) => time(b.lastMessageAt) - time(a.lastMessageAt)); return (ch && l.find((x) => x.channel === ch)) ?? l[0]; };
 const PAGE = (ch?: Channel) => (ch === 'whatsapp' ? '/whatsapp' : '/conversations');
 /** The last word of a customer that nobody answered: his, or the newest of all. */
@@ -67,7 +70,7 @@ const seesWords = (w: string): At => (m) => [...m.querySelectorAll<HTMLElement>(
 /* ── the orders ─────────────────────────────────────────────────── */
 const DO: Record<OrderName, (x: X) => Promise<Did>> = {
   async customer_calls(x) {
-    oneVoice(); const p = person(x.who, 'Phone call'), why = x.words || x.what || asks(p, x), id = p.id; await x.first('/conversations'); void callIn(id, { why, answered: 'ai', straight: true, rings: 1500 }).then(() => undefined); followCall('customer_calls');
+    oneVoice(); const p = person(x.who, 'Phone call'), why = x.words || x.what || asks(p, x), id = p.id; await x.first('/phone'); void callIn(id, { why, answered: 'ai', straight: true, rings: 1500 }).then(() => undefined); followCall('customer_calls');
     return { did: `the phone rings: ${noName(p) ? 'somebody new' : fullName(p)}, about: "${short(why, 70)}"`, say: 'the AI on the phone picks up by itself, asks, and books', later: 'the call goes on by itself on the screen, every word shows', at: ['phone.call'] };
   },
   async missed_call(x) {
@@ -95,7 +98,7 @@ const DO: Record<OrderName, (x: X) => Promise<Did>> = {
     const r = fill(await x.run('deal.move', { which, step: x.what.replace(/\ball(?: of them| the cards)?\b/i, '').trim() || (all ? 'one' : x.words) || 'next' })); const o = x.s().opportunities.find((y) => y.id === r.at), to = o && x.s().pipelines.flatMap((y) => y.stages).find((y) => y.id === o.stageId)?.name; return { did: o && to && !all ? `moved the card ${o.name} to “${to}”` : short(r.did.replace(/ Say ".*$/, ''), 140), say: 'whoever works on it sees the same board, on every phone', path, at: all ? [] : [...byId(r.at), { text: which }] };
   },
   async book(x) {
-    if (useCall.getState().call?.guest && useCall.getState().call?.state === 'talks') { const b = bookIn(x.when || x.words); return { did: b.did, say: b.say, at: ['phone.did', 'phone.call'] }; }
+    if (useCall.getState().call?.guest && useCall.getState().call?.state === 'talks') { const b = bookIn(x.when || x.words, x.who); return { did: b.did, say: b.say, at: ['phone.did', 'phone.call'] }; }
     const s = x.s(), p = person(x.who || (justNow().length ? 'last' : ''), 'Phone call'), free = s.freeTimes(s.calendars[0]?.id, 1)[0], when = x.when || (free ? spoken(free) : 'tomorrow at ten'); await x.first('/calendars?tab=calendar'); const r = fill(await x.run('calendar.book', { who: fullName(p), when, what: x.what || x.words || thing(x) }));
     return { did: `on the calendar: ${short(r.did, 110)}`, say: 'the reminder the day before goes out by itself', path: '/calendars?tab=calendar', kind: 'appointment', id: r.at, at: byId(r.at) };
   },
@@ -105,7 +108,7 @@ const DO: Record<OrderName, (x: X) => Promise<Did>> = {
     const r = v && c ? fill(await x.run('job.move', { who: fullName(c), with: to.name })) : fill(await x.run('job.make', { who: isHim || SOMEBODY.test(x.who) ? fullName(fresh('Phone call')) : x.who, what: x.words || thing(x), when: x.when || 'tomorrow at ten', with: to.name })); return { did: `${to.name} has it: ${short(r.did, 110)}`, say: 'he sees it on his own phone, with the address and the way there', path, at: byId(v?.id ?? r.at) };
   },
   async worker_done(x) {
-    const s = x.s(), path = '/field-services/schedule', l = s.visits.filter((v) => v.status !== 'completed').sort((a, b) => time(a.start) - time(b.start)), of = (v: typeof l[number]) => s.contacts.find((c) => c.id === s.jobs.find((j) => j.id === v.jobId)?.contactId), p = ANY.test(x.who) || SOMEBODY.test(x.who) || s.users.some((u) => u.field && x.who && u.name.toLowerCase().includes(x.who.toLowerCase())) ? l.filter((v) => new Date(v.start).toDateString() === new Date().toDateString() || time(v.start) > Date.now()).map(of).find(Boolean) ?? l.map(of).find(Boolean) : whom(s, x.who); if (!p) return fail('No worker is out right now.'); await x.first(path); const r = fill(await x.run('job.done', { who: fullName(p), note: x.words }));
+    const s = x.s(), path = '/field-services/schedule', l = s.visits.filter((v) => v.status !== 'completed').sort((a, b) => time(a.start) - time(b.start)), of = (v: typeof l[number]) => s.contacts.find((c) => c.id === s.jobs.find((j) => j.id === v.jobId)?.contactId), p = ANY.test(x.who) || SOMEBODY.test(x.who) || s.users.some((u) => u.field && x.who && u.name.toLowerCase().includes(x.who.toLowerCase())) ? l.filter((v) => new Date(v.start).toDateString() === new Date().toDateString() || time(v.start) > Date.now()).map(of).find(Boolean) ?? l.map(of).find(Boolean) : whom(s, x.who); if (!p) { /* nobody drives anywhere in his trade: then somebody of his people is through with something */ const t = s.tasks.find((y) => y.status === 'open' && !s.users.find((u) => u.id === y.assigneeId)?.isCurrentUser && s.users.some((u) => u.id === y.assigneeId)) ?? s.tasks.find((y) => y.status === 'open') ?? fail('Nobody of his people is at anything right now.'), who = s.users.find((u) => u.id === t.assigneeId)?.name ?? 'The office'; await x.first('/productivity?tab=tasks'); atOnce('worker_done', (y) => y.toggleTask(t.id), `${who} is done: ${t.title}`); return { did: `${who} is done with it: ${t.title}`, say: 'he sees it without asking anybody', path: '/productivity?tab=tasks', at: byId(t.id) }; } await x.first(path); const r = fill(await x.run('job.done', { who: fullName(p), note: x.words }));
     return { did: short(r.did, 130), say: /invoice/i.test(r.did) ? 'the office sees it that second, and it is ready to bill' : 'the office sees it that second', path, at: byId(r.at) };
   },
   async send_price(x) {
@@ -138,7 +141,7 @@ const DO: Record<OrderName, (x: X) => Promise<Did>> = {
     await x.first('/productivity?tab=tasks'); const r = fill(await x.run('task.add', { what: x.what || x.words || 'Call the bank', when: x.when || 'tomorrow' })); return { did: `a reminder for him: ${short(r.did, 90)}`, path: '/productivity?tab=tasks', at: byId(r.at) };
   },
   async make_rule(x) {
-    const whole = x.words || x.what || fail('What should happen by itself?'), w = wishOf(x.when && !/^(?:if|when|every|after|before|as soon)\b/i.test(whole) ? `when ${x.when.replace(/^(?:if|when) /i, '')}, ${whole}` : whole) ?? wishOf(`when ${whole}`), when = w?.when ?? x.when, steps = w?.steps ?? (x.when ? whole : ''); if (!when || !steps) return x.c.signal.aborted ? fail('') : deeper(`Make a rule: ${whole}`); await x.first('/automations?tab=workflows'); const had = new Set(x.s().workflows.map((f) => f.id)), r = fill(await x.run('automation.make', { when, steps, name: w?.name })), f = x.s().workflows.find((y) => !had.has(y.id)) ?? x.s().workflows.find((y) => y.id === r.at); if (!f) return fail('That rule didn\'t come through.'); if (!w?.asks) x.s().switchWorkflow(f.id, true); return { did: `the rule “${f.name}” stands there${w?.asks ? ', still off' : ' and is on'}: ${short(r.did.replace(/^rule "[^"]*"(?:, a draft, not switched on yet)?: /, ''), 120)}`, say: 'from now on nobody has to think of it', path: `/automations/workflow/${f.id}`, at: ['automations.canvas', 'automations.builder'] };
+    const whole = x.words || x.what || fail('What should happen by itself?'), w = wishOf(x.when && !/^(?:if|when|every|after|before|as soon)\b/i.test(whole) ? `when ${x.when.replace(/^(?:if|when) /i, '')}, ${whole}` : whole) ?? wishOf(`when ${whole}`), when = w?.when ?? x.when, steps = w?.steps ?? (x.when ? whole : ''); if (!when || !steps) return x.c.signal.aborted ? fail('') : deeper(`Make a rule: ${whole}`, x.my); await x.first('/automations?tab=workflows'); const had = new Set(x.s().workflows.map((f) => f.id)), r = fill(await x.run('automation.make', { when, steps, name: w?.name })), f = x.s().workflows.find((y) => !had.has(y.id)) ?? x.s().workflows.find((y) => y.id === r.at); if (!f) return fail('That rule didn\'t come through.'); if (!w?.asks) x.s().switchWorkflow(f.id, true); return { comes: () => comesNow(), did: `the rule “${f.name}” stands there${w?.asks ? ', still off' : ' and is on'}: ${short(r.did.replace(/^rule "[^"]*"(?:, a draft, not switched on yet)?: /, ''), 120)}`, say: 'from now on nobody has to think of it', path: `/automations/workflow/${f.id}`, at: ['automations.canvas', 'automations.builder'] };
   },
   async make_list(x) { const name = x.what || x.words || fail('A list of what?'), fields = x.what ? x.words : '', had = new Set(x.s().lists.map((l) => l.id)); fill(await x.run('part.make', { name, kind: 'list', fields })); const l = x.s().lists.find((y) => !had.has(y.id)) ?? x.s().lists.find((y) => y.many.toLowerCase() === name.toLowerCase()) ?? fail('That list didn\'t come through.'); return { did: `his own list ${l.many} stands there: ${l.fields.map((f) => f.name).join(', ')}`, say: 'it can text by itself when a date in it comes close', path: `/lists/${l.id}`, at: [css('table')] }; },
   async add_to_list(x) { const s = x.s(), l = s.lists.find((y) => [y.many, y.one].some((n) => x.what && (n.toLowerCase() === x.what.toLowerCase() || n.toLowerCase().includes(x.what.toLowerCase())))) ?? s.lists.find((y) => nav.path().endsWith(y.id)) ?? s.lists[0] ?? fail('He has no list of his own yet.'); await x.first(`/lists/${l.id}`); const had = new Set(l.rows.map((r) => r.id)), values = x.words || x.who; let r = await x.run('list.put', { list: l.many, values }); if (!r.ok && values && !/:/.test(values)) r = await x.run('list.put', { list: l.many, values: `${l.fields[0]?.name}: ${values}` }); fill(r); const row = x.s().lists.find((y) => y.id === l.id)?.rows.find((y) => !had.has(y.id)); return { did: `on his list ${l.many}: ${short(r.did, 110)}`, path: `/lists/${l.id}`, at: byId(row?.id ?? r.at) }; },
@@ -146,13 +149,13 @@ const DO: Record<OrderName, (x: X) => Promise<Did>> = {
   async mass_text(x) { const words = x.words || x.what || `Hi {first}, this is ${x.s().account.name}. We're open on Sunday from ten to four.`, to = /^(?:|all|everyone|everybody|customers|all customers|all of them)$/i.test(x.who) ? 'everybody' : x.who; await x.first('/marketing/sms'); const r = fill(await x.run('text.many', { words, to })); return { did: short(r.did, 140), say: 'whoever answers stands in the inbox', path: '/marketing/sms', at: [...byId(r.at), 'marketing.campaignList', 'marketing.summary'] }; },
   async post(x) { const where = x.who || (channel(x.what) ? x.what : '') || 'instagram, facebook', kind = /reel/i.test(`${x.what} ${x.words}`) ? 'reel' : /story/i.test(x.what) ? 'story' : 'post', had = new Set(x.s().posts.map((p) => p.id)); await x.first('/marketing/email?tab=social'); const r = fill(await x.run('post.write', { about: channel(x.what) || /^(?:a )?(?:reel|story|post)s?$/i.test(x.what) || !x.what ? thing(x) : x.what, words: x.words, where, kind, when: x.when })), p = x.s().posts.find((y) => !had.has(y.id)); return { did: short(r.did, 140), say: 'one post, and it goes to all of them', path: '/marketing/email?tab=social', at: [...byId(p?.id ?? r.at), 'social.calendar'] }; },
   async status(x) { const words = x.words || x.what || `Today at ${x.s().account.name}: ${thing(x)}. Call or write us!`; await x.first('/whatsapp-status'); const r = fill(await x.run('status.post', { words, when: x.when })); return { did: `on his WhatsApp Status: "${short(words, 90)}"`, say: 'everybody who saved his number sees it, and he sees who looked', path: '/whatsapp-status', at: [...byId(r.at), 'status.list', 'status.calendar'] }; },
-  async call_customer(x) { oneVoice(); const p = person(x.who || 'last', 'Phone call'); await x.first('/conversations'); void callOut(p.id, { by: 'ai', about: x.what || x.words || undefined }); followCall('call_customer'); return { did: `it rings at ${fullName(p)}`, say: 'the AI on the phone makes the call, he only listens', later: 'the call goes on by itself on the screen, every word shows', at: ['phone.call'] }; },
-  async his_call(x) { oneVoice(); await x.first('/conversations'); const d = hisCall(x.c.him.name); return { did: d, say: 'he is the customer now and you are the one who picks up at his business: greet him with its name, ask what he needs, offer an hour, then do book, then do end_call', at: ['phone.call'] }; },
+  async call_customer(x) { oneVoice(); const p = person(x.who || 'last', 'Phone call'); await x.first('/phone'); void callOut(p.id, { by: 'ai', about: x.what || x.words || undefined }); followCall('call_customer'); return { did: `it rings at ${fullName(p)}`, say: 'the AI on the phone makes the call, he only listens', later: 'the call goes on by itself on the screen, every word shows', at: ['phone.call'] }; },
+  async his_call(x) { oneVoice(); await x.first('/phone'); const d = hisCall(x.c.him.name); return { did: d, say: 'he is the customer now and you are the one who picks up at his business: greet him with its name, ask what he needs, offer an hour, then do book, then do end_call', at: ['phone.call'] }; },
   async end_call(x) { const d = endCall(); return { did: d.did, say: d.say, ...(d.id ? { path: '/calendars?tab=calendar', kind: 'appointment' as const, id: d.id, at: byId(d.id) } : { path: '/phone', at: [...byId(d.call), 'phone.callLog'] }) }; void x; },
   async take_back(x) { const r = fill(await x.run('take.back', {})), l = workNow()?.stands; return { did: short(r.did, 130), path: l ? undefined : undefined }; },
   async other(x) {
     const words = x.words || x.what || fail('What should I do?'), l = workNow()?.order(words); if (l?.length && l.length < 4) { let r: Ran | undefined; for (const o of l) r = fill(await x.run(o.name, o.args)); if (r) return { did: short(r.did, 150), path: r.path, at: byId(r.at) }; }
-    if (wishOf(words)) return DO.make_rule({ ...x, words }); return deeper(words);
+    if (wishOf(words)) return DO.make_rule({ ...x, words }); return deeper(words, x.my);
   },
 };
 async function answers(x: X, ai = false): Promise<Did> {
@@ -162,10 +165,10 @@ async function answers(x: X, ai = false): Promise<Did> {
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** The deeper model behind it: his own words, whole. The mind says so and talks on, and hears `tell.done` when it's through. */
-export const behind: { ask?: (words: string, signal: AbortSignal) => Promise<{ ok: boolean; did: string; say: string }> } = {};
-function deeper(words: string): Did {
-  if (!behind.ask) return fail('That one I can\'t do right now.'); const c = new AbortController(), before = nav.path(); tell.prep(short(words, 40));
-  void behind.ask(words, c.signal).then((r) => tell.done(r.ok ? `${r.did}${nav.path() !== before ? `. He sees now: ${see().title}` : ''}` : `that didn't work: ${r.say || 'no answer'}`), () => tell.done('that didn\'t work')).finally(() => tell.prep(''));
+export const behind: { ask?: (words: string, signal: AbortSignal, still: () => boolean) => Promise<{ ok: boolean; did: string; say: string }> } = { ask: thinksItOver };
+function deeper(words: string, my: number): Did {
+  if (!behind.ask || !Brain.ready()) { missed('team'); return fail('that one can\'t be done here right now, our team can show it'); } const c = new AbortController(), before = nav.path(); tell.prep(short(words, 40));
+  void behind.ask(words, c.signal, () => still(my)).then((r) => tell.done(r.ok ? `${r.did}${nav.path() !== before ? `. He sees now: ${see().title}` : ''}` : `that didn't work: ${r.say || 'no answer'}`), () => tell.done('that didn\'t work')).finally(() => tell.prep(''));
   return { did: `working on it: "${short(words, 80)}"`, later: short(words, 80) };
 }
 
@@ -180,10 +183,10 @@ export const doIt: Tool<Given> = {
   parameters: { type: 'object', properties: { order: { type: 'string', enum: [...ORDERS] }, who: { type: 'string', description: 'the customer or worker, by name' }, what: { type: 'string', description: 'what it is about, a step, a channel, a list' }, amount: { type: 'string' }, when: { type: 'string', description: 'in his words' }, words: { type: 'string', description: 'the text itself, or his whole sentence' } }, required: ['order'] },
   async run(a, c): Promise<Result> {
     const my = newest(), name = (ORDERS as readonly string[]).includes(a.order) ? a.order : 'other', late = (): Result => ({ ok: false, why: 'something newer came', now: see() });
-    const x: X = { order: name, who: str(a.who), what: str(a.what), amount: str(a.amount), when: str(a.when), words: str(a.words) || (name === 'other' && a.order !== 'other' ? str(a.order).replace(/_/g, ' ') : ''), c, my, s: S_, run: (n, args) => runs(n, args, c.signal), first: async (path, kind, id) => { if (!still(my) || c.signal.aborted) return; await open(path, [], kind && id ? { kind, id, name: '' } : undefined, my, 450); } };
-    try {
-      if (name !== 'book' && name !== 'answer' && name !== 'end_call') await clear(); const d = await DO[name](x); if (!still(my)) return late(); if (c.signal.aborted && !d.path) return late(); let e: HTMLElement | null | undefined;
-      if (d.path) e = await open(d.path, d.at, d.kind && d.id ? { kind: d.kind, id: d.id, name: '', at: d.at } : undefined, my, 800); else if (d.at?.length) e = await lands(undefined, d.at, 700); if (e === undefined && d.path) return late(); light(e ?? null);
+    const x: X = { order: name, who: str(a.who), what: str(a.what), amount: str(a.amount), when: str(a.when), words: str(a.words) || (name === 'other' && a.order !== 'other' ? str(a.order).replace(/_/g, ' ') : ''), c, my, s: S_, run: (n, args) => runs(n, args, c.signal), first: async (path, kind, id) => { const at = performance.now(); if (!still(my) || c.signal.aborted) return; await open(path, [], kind && id ? { kind, id, name: '' } : undefined, my, 450); tick('page', at); } };
+    const begun = performance.now(); try {
+      if (name !== 'book' && name !== 'answer' && name !== 'end_call') await clear(); let t = tick(`${name}: clear`, begun); const d = await DO[name](x); t = tick('done', t); if (!still(my)) return late(); if (c.signal.aborted && !d.path) return late(); let e: HTMLElement | null | undefined;
+      if (d.path) e = await open(d.path, d.at, d.kind && d.id ? { kind: d.kind, id: d.id, name: '', at: d.at } : undefined, my, 800); else if (d.at?.length) e = await lands(undefined, d.at, 700); if (e === undefined && d.path) return late(); light(e ?? null); d.comes?.(); tick('stands', t);
       return { ok: true, did: d.did, ...(d.say ? { say: d.say } : {}), ...(d.later ? { later: d.later } : {}), now: see(e) };
     } catch (e) { const say = e instanceof Problem ? e.say : ''; return { ok: false, why: say || 'that one didn\'t work', now: see() }; }
   },

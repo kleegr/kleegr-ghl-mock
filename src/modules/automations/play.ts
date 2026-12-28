@@ -11,6 +11,7 @@ import type { Where } from '@/store/automations';
 import { useStore } from '@/store/useStore';
 import type { Cond, ID, Step } from '@/types';
 import { allSteps, STEP_LABEL } from '@/data/rules';
+import { Meant } from '@/assistant/one';
 import { justCame, known } from './comes';
 import type { Remark } from './understand';
 import { wentOut } from './words';
@@ -46,7 +47,8 @@ interface Play {
 }
 export const usePlay = create<Play>(() => ({ open: null, eye: null, whole: null, flow: null, building: false, remarks: null, trial: null, near: null, days: null }));
 const store = () => useStore.getState(), set = usePlay.setState;
-export const rest = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Ordered to stand there at once (the mind, src/mind/tools/do.ts): then nothing is waited for. */
+export const rest = (ms: number) => (Meant.quick ? Promise.resolve() : new Promise<void>((r) => setTimeout(r, ms)));
 let looks = 0;
 export const lookAt = (id: ID, mid?: number) => set({ eye: { id, n: ++looks, mid } });
 /** It stands: one sees all of it, or its top when it's too long to read. */
