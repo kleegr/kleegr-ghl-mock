@@ -4,7 +4,7 @@
 - builds: builders. Mostly: where, extras, crew, cost, owed, runsout
 - visits: service companies. Mostly: who, billing, onway, quiet, service
 - fixes: repair shops. Mostly: sign, asks, owed, lost
-- stores: stores. Mostly: stock, sells, everywhere, orders, lost
+- stores: stores. Mostly: many, stock, sells, everywhere, orders
 - wholesale: wholesalers. Mostly: orders, owed, lost, sales, twice
 - factory: factories. Mostly: where, orders, stock, asks, extras
 - online: online stores. Mostly: onway, returns, lost, more
