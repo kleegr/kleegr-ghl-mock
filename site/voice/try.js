@@ -68,6 +68,7 @@ function follows() {
       if (w === 'AI') out('AI  ', d); else if (w === 'he') out('  heard:', d); else if (w === 'aside') out('  (nobody hears)', d);
       else if (w === 'do') out(`  ${d.ok ? 'did' : 'NO '} ${d.name} ${JSON.stringify(d.args).slice(0, 300)}`, `= ${String(d.did).slice(0, 170)} [${d.ms} ms, ${hisEnd ? Math.round(now() - hisEnd) : 0} after him] ${d.page}${d.over ? ' OVER:' + d.over : ''}`);
       else if (/^call:/.test(w)) out(`  ${w}`, d);
+      else if (w === 'head') out('  HEAD', `${hisEnd ? Math.round(now() - hisEnd) : 0} after him ${typeof d === 'string' ? d : JSON.stringify(d)}`);
       else if (/open$|ready$|used$|^fit|lost|failed|broke|error/.test(w)) out(`  ${w}`, String(JSON.stringify(d)).slice(0, 300));
       else if (w === 'finger') out('  pressed', d);
     }
@@ -95,6 +96,7 @@ async function run() {
     else if (w === 'trade') { const s = now(), r = await k.klTool('business', { said: x, does: x }); out('TRADE', `${x} = ${String(r.did ?? r.why).slice(0, 60)} [${Math.round(now() - s)} ms]`); dumpOf(k, 'at once', out); await wait(Number(n || 14) * 1000); dumpOf(k, `after ${n || 14} s`, out); }
     else if (w === 'tool') { const s_ = now(), i = x.indexOf(' '), nm = i < 0 ? x : x.slice(0, i), r = await k.klTool(nm, i < 0 ? {} : JSON.parse(x.slice(i + 1))); out('TOOL', `${nm} ${r.ok} = ${String(r.did ?? r.why).slice(0, 300)} [${Math.round(now() - s_)} ms]`); }
     else if (w === 'dump') dumpOf(k, 'now', out);
+    else if (w === 'head') { /* how long the better head takes: head 3: model tier deep */ const [m, tier, deep] = x.split(' '), T = ['I am a doctor.', 'We have an electric business, me and three guys, and nobody picks up the phone.', 'I am unemployed, I am looking for a job.', 'What does it cost me?', 'My cousin has a truck, he drives around the whole day.', 'And if the internet is down?']; for (let i = 0; i < Number(n || 3); i++) { const s_ = now(), r = await (await fetch('/api/v-mind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'head', talk: [{ who: 'you', text: 'Hey, what do you do all day?' }, { who: 'he', text: T[i % T.length] }], screen: glass(), set: { head: m, tier, deep } }) })).json(); out('HEAD', `${m} ${tier} ${deep}: ${Math.round(now() - s_)} ms (there ${r.ms}, first letter ${r.first}, in ${r.in}, kept ${r.kept}, out ${r.out}) ${r.face} | ${r.words}`); } }
     else if (w === 'wait') await wait(Number(n) * 1000);
     else if (w === 'screen') { await idle(); out('  screen:', glass()); }
   }
