@@ -64,10 +64,10 @@ You get the last sentences of the talk. His are written down by a machine that m
 heard: what he does, out of his own sentences by their sense, two to five words. Empty when they don't say it.
 stands:
 - his: what the robot believes and what he says he makes, sells, fixes, brings or does all day mean the same work, in whatever words, wider or narrower, or he said yes to it after the robot asked. He need not say the word "business". A plain sentence is taken at its word. In doubt it is this one.
-- turned_down: the robot said that business to him, and he answered that it is wrong.
+- turned_down: the robot took him for that, and he answered that it isn't what he does. A no to something else, to an idea, a question, a way of doing it, is not this.
 - nobody: he says himself that it isn't his work: he is looking for work, it is somebody else's, he is only visiting.
 - unsure: something was heard wrong. His sentences plainly name a different work than the robot believes in, or what is written makes no sense as something a man does.`, `The robot believes he does: ${does}\n\nThe talk:\n${talk}`, { heard: { type: "string" }, stands: { type: "string", enum: ["his", "unsure", "turned_down", "nobody"] } }),
-        ask("gpt-5.4-mini", "kl-key", `These businesses are prepared for a demonstration:\n${list}\n\nSomebody says what he does. key: the one that IS his business, only said in other words, or one that plainly includes it. His customers and his work have to be the same. A neighbor that only shares a word or a material with it is wrong. When none is his: none.`, `He does: ${does}\nHis own words: ${String(b.said || "").slice(0, 300)}`, { key: { type: "string" } })]);
+        ask("gpt-5.4", "kl-key", `These businesses are prepared for a demonstration:\n${list}\n\nSomebody says what he does. key: the one that IS his business, only said in other words, or one that plainly includes it. His customers and his work have to be the same. A neighbor is wrong: one that only shares a word or a material with it, or that sells the same thing among many others. When none is his: none.`, `He does: ${does}\nHis own words: ${String(b.said || "").slice(0, 300)}`, { key: { type: "string" } })]);
       console.log(JSON.stringify({ door: "v", which: does.slice(0, 40), ...(s || {}), ...(k || {}), ms: Date.now() - t0 })); return json(res, 200, { ok: !!s, ...(s || {}), key: k && k.key !== "none" ? k.key : "", keyed: !!k });
     }
     if (b.do === "which") {
