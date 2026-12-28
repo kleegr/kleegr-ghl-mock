@@ -81,7 +81,7 @@ const glass = () => { const s = k.kleegrStore.getState(), h = k.klHands?.see?.()
 
 async function run() {
   rows = []; pitch = []; waits = []; t0 = now(); hisEnd = 0; const o = opt(), voice = o.voice || 'ash';
-  await room(Number(o.noise ?? 0.12)); k.klLog = []; seen = 0; k.klEar = () => dest.stream; if (!on) { on = true; listen(); follows(); }
+  await room(Number(o.noise ?? 0.12)); k.klLog = []; seen = 0; k.klEar = () => dest.stream.clone(); if (!on) { on = true; listen(); follows(); }
   const lines = $('s').value.split('\n').map((x) => x.trim()).filter(Boolean).map((l) => l.match(/^(\w+)\s*([\d.]*)\s*:?\s*(.*)$/).slice(1));
   await Promise.all(lines.filter(([w]) => w === 'say' || w === 'over').map(([, , x]) => speech(x, voice, HOW)));
   for (const [w, n, x] of lines) {
