@@ -69,6 +69,8 @@ press Joel Klein
 type item 1 = Circulator pump
 type price 1 = 380
 press Send
+press *Send near Cancel
+wait 1500
 see 380
 # rule Make a rule
 go /automations?tab=workflows
@@ -81,6 +83,7 @@ press Add a step here
 press Send SMS
 type message = Hi, thank you for calling us
 press Save action
+press Publish
 # step Take out a pipeline step
 go /opportunities?tab=pipelines
 press More for Jobs
