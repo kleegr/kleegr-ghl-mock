@@ -67,11 +67,13 @@ async function talkOf(key, wait) {
 }
 
 /* ---------- the book ---------- */
-const NEW = () => ({ v: 1, at: 0, talks: {}, kinds: {}, lines: [] }), WEIGHT = { v: 3, c: 1, t: 1, o: 1 };
+const NEW = () => ({ v: 1, at: 0, talks: {}, kinds: {}, lines: [] }), SHOW = [Date.parse("2026-12-30T09:30:00-05:00"), Date.parse("2026-12-31T00:00:00-05:00")];
+/* Whose talks teach. At the show: only real visitors, so on Wednesday it begins with an empty head. Our tests and made-up talks teach nobody; with ?test they have a book of their own. Chaim before the show, on his own device: his own tries too, so he sees from one try to the next that it works. They all stay on his page. */
+const teaches = (root, who) => (root === "learnt" ? { o: 3 } : who === "Chaim" && !(Date.now() >= SHOW[0] && Date.now() < SHOW[1]) ? { v: 3, c: 1 } : { v: 3 });
 /** Every version stays, the newest stands first by its name: that's the way back. */
 async function book(root) { const f = (await list(`${root}/book/`, 1, 1))[0]; return (f && (await get(f.path))) || NEW(); }
 async function keep(root, b) { b.at = Date.now(); await put(`${root}/book/${FAR - b.at}.json`, b); return b; }
-const weight = (b, l) => l.from.reduce((n, k) => n + (WEIGHT[b.talks[k]?.who] || 0), 0), id = () => crypto.randomBytes(4).toString("hex");
+const weight = (b, l, W) => l.from.reduce((n, k) => n + (W[b.talks[k]?.who] || 0), 0), id = () => crypto.randomBytes(4).toString("hex");
 /** A talk that was read before goes out first, so it's never counted twice. */
 const without = (b, key) => { for (const l of b.lines) l.from = l.from.filter((k) => k !== key); b.lines = b.lines.filter((l) => l.from.length || l.out); delete b.talks[key]; };
 
@@ -128,11 +130,11 @@ async function kindOf(b, does, said) {
   const ks = Object.entries(b.kinds); if (!does || !ks.length) return { same: "", near: [] }; const k = `${does.toLowerCase()}|${ks.length}`; if (same.has(k)) return same.get(k); const hit = ks.find(([i, x]) => x.label === does.toLowerCase() || i === does.toLowerCase());
   const o = await think("kind", WORDS.KIND, `THE LIST:\n${ks.map(([i, x]) => `${i}: ${x.label}`).join("\n")}\n\nHE DOES: ${does.slice(0, 100)}${said ? `\nIN HIS WORDS: ${said.slice(0, 200)}` : ""}`, obj({ same: str, near: arr(str) }), { effort: "low", ms: 7000, most: 400 }).catch(() => ({ same: hit ? hit[0] : "", near: [] })), r = { same: b.kinds[o.same] ? o.same : hit ? hit[0] : "", near: o.near.filter((x) => b.kinds[x] && x !== o.same).slice(0, 2) }; if (same.size > 300) same.clear(); same.set(k, r); return r;
 }
-/** Five lines at most, no model in it. What visitors said counts three times what our tries said; his own kind before its neighbors, and those before everybody. */
-function tells(b, k) {
-  const near = (l) => (k.same && l.kind_ === k.same ? 4 : k.near.includes(l.kind_) ? 2.5 : l.kind_ ? 0 : 1), l = b.lines.filter((x) => !x.out && near(x) && (x.kind !== "cannot" || x.answer) && x.kind !== "word").map((x) => ({ ...x, s: near(x) * weight(b, x) * (x.answer ? 1.6 : 1) * (x.got === "no" && x.answer ? 1.5 : 1) })).sort((x, y) => y.s - x.s);
+/** Five lines at most, no model in it. His own kind before its neighbors, and those before everybody; and what is said to hold for everybody needs two men who said it. */
+function tells(b, k, W) {
+  const near = (l) => (k.same && l.kind_ === k.same ? 4 : k.near.includes(l.kind_) ? 2.5 : l.kind_ ? 0 : 1), l = b.lines.filter((x) => !x.out && near(x) && x.from.filter((t) => W[b.talks[t]?.who]).length >= (x.kind_ ? 1 : 2) && (x.kind !== "cannot" || x.answer) && x.kind !== "word").map((x) => ({ ...x, s: near(x) * weight(b, x, W) * (x.answer ? 1.6 : 1) * (x.got === "no" && x.answer ? 1.5 : 1) })).sort((x, y) => y.s - x.s);
   /* a kind nobody had yet: what one single man wished for or liked says nothing about him; a question with its answer always helps */
-  const known = !!k.same || k.near.length > 0, sure = (x) => weight(b, x) >= (x.kind_ ? 2 : 3), take = (f, n) => l.filter(f).slice(0, n), asked = take((x) => /^(?:ask|worry|cannot)$/.test(x.kind) && x.answer, known ? 3 : 2), wants = take((x) => x.kind === "want" && sure(x), 1), landed = take((x) => x.kind === "landed" && sure(x), 1), flat = take((x) => x.kind === "flat" && sure(x) && (!x.kind_ || x.kind_ === k.same), asked.length + wants.length + landed.length > 4 ? 0 : 1), visits = Object.values(b.talks).filter((t) => t.kind === k.same && t.kind).length;
+  const known = !!k.same || k.near.length > 0, sure = (x) => weight(b, x, W) >= (x.kind_ ? 2 : 3), take = (f, n) => l.filter(f).slice(0, n), asked = take((x) => /^(?:ask|worry|cannot)$/.test(x.kind) && x.answer, known ? 3 : 2), wants = take((x) => x.kind === "want" && sure(x), 1), landed = take((x) => x.kind === "landed" && sure(x), 1), flat = take((x) => x.kind === "flat" && sure(x) && (!x.kind_ || x.kind_ === k.same), asked.length + wants.length + landed.length > 4 ? 0 : 1), visits = Object.values(b.talks).filter((t) => t.kind === k.same && t.kind && W[t.who]).length;
   const T = WORDS.TOLD ? Object.fromEntries(WORDS.TOLD.split("\n").map((x) => x.split(" = ")).filter((x) => x.length === 2)) : { asked: "Good to know", wants: "Often wanted", landed: "Pulls", flat: "Leaves cold" };
   /* what the voice gets: whole sentences only, as many as fit into its 420 letters, the best first */
   const thing = (x) => x.text.replace(/^to (?:see|have|get) /i, "").replace(/\.$/, ""), told = (x) => `"${x.ask || x.text}" ${x.short || x.answer.split(/(?<=[.;]) /)[0].replace(/;$/, ".")}`, all = [asked[0] && `${T.asked}: ${told(asked[0])}`, landed[0] && `${T.landed}: ${thing(landed[0])}.`, wants[0] && `${T.wants}: ${thing(wants[0])}.`, flat[0] && `${T.flat}: ${thing(flat[0])}.`, asked[1] && `And: ${told(asked[1])}`]; let brief = ""; for (const x of all) if (x && brief.length + x.length < 419) brief += (brief ? " " : "") + x;
@@ -148,7 +150,7 @@ module.exports = async (req, res) => {
     if (q.look) return end(200, { words: Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, v.length])), cards: CARDS.length, key: !!env.OPENAI_API_KEY });
     /* the page in front of the visitor */
     if (p?.do === "over") { if (!KEY.test(p.key || "")) return end(400, { ok: false }); const r = await learns(p.key, true); if (r.card?.who !== "o") await sweep(1).catch(() => undefined); return end(200, { ok: r.ok, lines: r.lines }); }
-    if (p?.do === "for" || q.does || q.now) { const b = await book(root), t0 = Date.now(), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")), l = tells(b, k); note({ gives: k.same || k.near.join("+") || "everybody", asked: l.asked.length, letters: l.brief.length, ms: Date.now() - t0, root }); return end(200, { ok: true, at: b.at, learned: l }); }
+    if (p?.do === "for" || q.does || q.now) { const b = await book(root), t0 = Date.now(), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")), l = tells(b, k, teaches(root, p?.who || q.who)); note({ gives: k.same || k.near.join("+") || "everybody", asked: l.asked.length, letters: l.brief.length, ms: Date.now() - t0, root }); return end(200, { ok: true, at: b.at, learned: l }); }
     /* from here on only for us and Chaim, never on the glass */
     if (glass) return end(403, { ok: false, why: "glass" }); if (!(await locked())) return end(403, { ok: false, why: "open" });
     if (q.models) { const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } }), j = await r.json(); return end(200, (j.data || []).map((x) => x.id).filter((x) => /^gpt-[56]/.test(x)).sort()); }
