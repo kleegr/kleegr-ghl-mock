@@ -57,6 +57,8 @@ const PLACES: Line[] = [
   [w('convenience|convenience stores?|mini ?markets?|corner stores?|bodegas?'), 'Coffee and pastries for an office 45; Drinks for a camp, 40 cases 460; Snacks for a school, a month 380; Ice, ten bags 35; Sandwiches for ten 95; Account of a building crew, a month 240', 'shop'],
   [w('garden centers?|plant nursery'), 'Evergreen, planted 135; Flowers, six trays 160; Topsoil, ten yards 580; Hedge, 40 feet 1450; Mower 420; Table with six chairs, outside 780', 'shop'],
   [w('farms?'), 'Vegetables for the week, a box 38; Eggs, 30 dozen 135; Order for a restaurant, a week 340; Class trip, 30 children 360; Pumpkins, a crate 90; Milk, ten gallons 65', 'shop'],
+  [w('butchers?|butcher (?:shop|store)|meat (?:store|market)|poultry store'), 'Brisket 96; Order for the week 180; Ground beef, five pounds 55; Order for a restaurant 940; Chickens, a case 78; Freezer box 320', 'shop'],
+  [w('nail (?:salon|bar|studio)|nails?|spa and nails|nails and spa|spa'), 'Nails, both hands 45; Hands and feet 85; Five of them, before a wedding 375; Ten times, on one card 390; An hour at the spa 120; Gift card 100', 'in'],
 ];
 /** What the place is called, and nothing done with it: who repairs elevators or builds farms said something else. */
 export const placeOf = (h: Said): Line | undefined => (/^(?:do|sell|buy|person)$/.test(h.verb) || (h.verb === 'fix' && /^credit$/i.test(h.thing)) || (h.verb === 'put in' && /^elevators?$/i.test(h.thing)) ? PLACES.find(([re]) => { const m = h.thing.match(re); return !!m && m[0].length > h.thing.length * 0.55; }) : undefined);
@@ -133,6 +135,7 @@ const SELL: Line[] = [
   [w('safes?|vaults?'), 'Small safe 280; Safe for an office 1250; Safe, brought in and bolted down 1900; New lock 180; Key box 65; We open a stuck one 240'],
   [w('vending machines?|arcade games?|kiosks?'), 'Used vending machine 1900; New vending machine 4600; Two machines for an office 7800; Card reader 340; First filling 260; Delivery up a floor 180'],
   [w('coins?|stamps?|gold|silver|bullion'), 'Silver coin 48; Gold coin, one ounce 2900; Coin set in a box 160; We look at a collection 60; Album for coins 35; Old coins, a small lot 420'],
+  [w('magazine|newspaper|circular|advertising magazine'), 'Half a page 420; A whole page 760; The back page 1400; Small one, four weeks 280; One page inside, a whole year 6900; We design it for you 120'],
   [w('used books?|books?|comics|magazines?'), 'Three used books 24; Set of twelve 180; Books for a school library 640; Children\'s books, five 45; A book we look for 60; New binding 55'],
   [w('school supplies|office supplies|stationery|pens?|notebooks?'), 'Supplies for one class 240; Notebooks, a box 48; Office order, a month 180; Backpack, filled 62; Pens with a name on them, 200 140; Whiteboard 95'],
   [w('paper goods|disposables?|plastic(?:s|ware| bags?)?|cups|plates'), 'Paper goods for a party of 50 65; Cups, a case 38; Order for a hall, a month 480; Garbage bags, a case 42; Tablecloths on a roll 28; Fancy plates, 100 85'],
@@ -157,7 +160,7 @@ const SELL: Line[] = [
   [w('furniture|chairs?|tables?|desks?|couch(?:es)?|sofas?|bookcases?|shelves|shelving'), 'Six dining chairs 780; Table that opens 1250; Couch 1600; Desk and a chair 540; Bookcase, floor to ceiling 1900; Delivery, put together 120'],
   [w('appliances?|refrigerators?|fridges?|freezers?|ovens?|washers?|dryers?|dishwashers?|air conditioners?'), 'Washer and dryer 1450; Refrigerator 1300; Freezer for the basement 620; Old one taken away 50; Oven, put in 1150; Second dishwasher 780'],
   [w('eggs?|milk|vegetables?|fruits?|produce'), 'Weekly box for a family 48; Eggs, five dozen 22; Order for a store, a week 480; Fruit platter 55; Potatoes, 50 pounds 28; Berries, a case 36'],
-  [w('fish|meat|chicken|sushi|deli'), 'Order for the week 95; Platter for ten 120; Order for a restaurant 680; Ground, five pounds 45; Smoked, sliced thin 38; Freezer box 240'],
+  [w('fish|meat|meats|butcher|butchers|butcher shop|poultry|chicken|sushi|deli'), 'Order for the week 95; Platter for ten 120; Order for a restaurant 680; Ground, five pounds 45; Smoked, sliced thin 38; Freezer box 240'],
   [w('sewing machines?|fabrics?|yarn|wool'), 'Sewing machine for home 290; Industrial sewing machine 1250; Fabric, ten yards 140; Thread, a box of colors 32; Yarn for a blanket 58; First lesson 45'],
   [w('swimming pools?|pools?|pool supplies'), 'Pool, above the ground 3800; Pool chemicals, a season 340; New pool pump 620; Safety fence 1450; Winter cover 280; Opening in spring 260'],
 ];

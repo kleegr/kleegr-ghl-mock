@@ -35,10 +35,17 @@ export const say = (m: Made, w: string): string => w.replace(/\{(\w+)\}/g, (_, k
 const full = (m: Made) => `${m.first} ${m.last}`;
 const once = (m: Made, what: string, f: () => void) => { if (m.did.has(what)) return; m.did.add(what); quietly(f); };
 
+/** Their hour, and when somebody stands there already, the next one that's free: two on top of each other look like a mistake. An hour they named themselves stays. */
+function free(t: Tale, at: number, who?: User): number {
+  if (t.has.on === 'tasks' || /\b(?:twelve|noon|morning|night|(?:by|at) (?:five|six|seven|eight|nine|ten|eleven|one|two|three|four|\d+))\b/i.test(`${t.in.says} ${t.answer} ${t.yes} ${t.has.title}`)) return at;
+  const s = S(), long = (t.has.minutes ?? 60) * MIN, cal = calOf({ tale: t } as Made)?.id, busy = (t.has.on === 'crew' ? s.visits.filter((v) => who && v.userIds.includes(who.id)).map((v) => [+new Date(v.start), +new Date(v.end)]) : s.appointments.filter((a) => a.status !== 'cancelled' && (a.calendarId === cal || a.userId === who?.id)).map((a) => [+new Date(a.startTime), +new Date(a.endTime)]));
+  for (const x of [0, 30, 60, 90, 120, -30, -60, 150, 180, 240, 300]) { const b = at + x * MIN, h = new Date(b).getHours(); if (h >= 8 && h < 18 && b > Date.now() && new Date(b).getDate() === new Date(at).getDate() && !busy.some(([f, e]) => f < b + long && e > b)) return b; }
+  return at;
+}
 /** Somebody new, who isn't one of his people and doesn't stand in his Kleegr yet. */
 export function comesNew(t: Tale): Made {
   const s = S(), taken = new Set(s.users.map((u) => firstOf(u))), here = new Set(s.contacts.map((c) => `${c.firstName} ${c.lastName}`)), [first, last] = t.who.find(([f, l]) => !taken.has(f) && !here.has(`${f} ${l}`)) ?? t.who.find(([f]) => !taken.has(f)) ?? t.who[0];
-  const town = s.contacts.find((x) => x.town && x.zip && x.spot); let id = ''; const m: Made = { tale: t, first, last, id, at: slot(t.has), who: whoGets(t), did: new Set() };
+  const town = s.contacts.find((x) => x.town && x.zip && x.spot); let id = ''; const m: Made = { tale: t, first, last, id, at: free(t, slot(t.has), whoGets(t)), who: whoGets(t), did: new Set() };
   quietly(() => { id = S().addContact({ firstName: first, lastName: last, ...(t.firm ? { businessName: t.firm } : {}), email: mailOf(`${first} ${last}`), phone: '(845) 555-0147', tags: ['new'], source: t.in.way === 'call' ? 'Phone' : 'WhatsApp', customFields: {} } as never).id; if (town) S().updateContact(id, { town: town.town, zip: town.zip, spot: town.spot }); }); given.add(id); return { ...m, id };
 }
 
