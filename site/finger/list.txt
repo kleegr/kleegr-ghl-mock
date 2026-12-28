@@ -1,0 +1,254 @@
+# text Send a text
+go /conversations
+press Talk with Joel Klein
+press Channel:
+press SMS
+type message = Tomorrow at nine is good for me
+press Send
+see Tomorrow at nine is good for me
+# call Call from the customer's page
+go /contacts
+press Joel Klein
+press Call Joel Klein
+see Hang up
+# book Book an appointment
+go /calendars
+press New
+type Search a contact = Klein
+press JKJoel Klein
+choose slot = 9:00
+type title = Look at the cold bedroom
+press Book appointment
+see Look at the cold bedroom
+# move Move a card on the board
+go /opportunities
+drag Hayes, AC tune-up > Won
+# newcontact New contact
+go /contacts
+press Add contact
+type first name = Dovid
+type last name = Halpern
+type phone = 845 555 0199
+press Save
+see Dovid Halpern
+# note Write a note
+go /contacts
+press Joel Klein
+press Notes
+press Add note
+type note = Prefers a call after four
+press Save
+see Prefers a call after four
+# tag Put on a tag
+go /contacts
+press Joel Klein
+press Add a tag
+type New tag = asked for Thursday
+enter
+see asked for Thursday
+# taskhis A task on a customer
+go /contacts
+press Joel Klein
+press Tasks
+press Add
+type what has to be done = Measure the bedroom
+press Save
+see Measure the bedroom
+# task A task for the office
+go /productivity
+press Add task
+type Task name = Order the big pump
+press Save
+see Order the big pump
+# invoice Make and send an invoice
+go /payments?tab=invoices
+press New
+press New Invoice
+type name, phone = Klein
+press Joel Klein
+type item 1 = Circulator pump
+type price 1 = 380
+press Send
+see 380
+# rule Make a rule
+go /automations?tab=workflows
+press Create workflow
+press Start from Scratch
+press Choose what starts it
+press Contact created
+press Save trigger
+press Add a step here
+press Send SMS
+type message = Hi, thank you for calling us
+press Save action
+# step Take out a pipeline step
+go /opportunities?tab=pipelines
+press More for Jobs
+press Edit
+press Delete Thinking it over
+press Save
+go /opportunities?tab=opportunities
+see Estimate sent
+# stepadd Add a pipeline step
+go /opportunities?tab=pipelines
+press More for Jobs
+press Edit
+press Add stage
+type stage 8 = Waiting for the town
+press Save
+go /opportunities?tab=opportunities
+see Waiting for the town
+# settings Change the company's name
+go /settings/business
+type Friendly business name = Hudson Heating
+press Update Information near Friendly Business Name
+go /
+wait 300
+go /settings/business
+see Hudson Heating
+# email Send an email
+go /conversations
+press Talk with Joel Klein
+press Channel:
+press Email
+type subject = Your water heater
+type message = The new one comes Thursday
+press Send
+see The new one comes Thursday
+# set.permissions Roles & Permissions
+go /settings/staff
+press Edit Yossi
+press Roles & permissions
+press Contacts
+# auto.goal Goal event
+go /automations?tab=workflows
+press Create workflow
+press Start from Scratch
+press Choose what starts it
+press Contact created
+press Save trigger
+press Add a step here
+type search actions = goal
+press Goal
+# money.look How your bill looks
+go /payments?tab=invoices
+press Settings
+press Color #155eef
+# build.daily A form with your own questions
+go /sites?tab=forms
+press Create form
+type name = Daily report
+press Save
+see Daily report
+# auto.field-job A rule on a visit
+go /automations?tab=workflows
+press Create workflow
+press Start from Scratch
+press Choose what starts it
+type search triggers = visit
+press Visit
+press Save trigger
+# inbox.channels Only the WhatsApp chats
+go /conversations
+press Filter
+press Filter Type
+press Last Message Channel
+press Value
+press WhatsApp
+press Apply
+# phone.old-system Your old switchboard
+go /settings/phones
+see number
+# auto.deal-moved Rule when a job moves
+go /automations?tab=workflows
+press Create workflow
+press Start from Scratch
+press Choose what starts it
+type search triggers = stage
+press stage changed
+press Save trigger
+# site.tracking Tracking on the old website
+go /sites?tab=external-tracking
+press Copy
+# inbox.internal-chat Internal chat
+go /conversations
+press Internal chat
+press Chat with Rivky
+type message to the team = Klein wants Thursday
+press Send to the team
+see Klein wants Thursday
+# ai.chat-channels Where the chat agent answers
+go /ai/conversation
+press Front desk
+# product.list A new product
+go /payments?tab=products
+press Create Product
+type name = Desk lamp
+type 0.00 = 89
+press Save
+see Desk lamp
+# contact.hide-number Hide the customers from a worker
+go /settings/staff
+press Edit Yossi
+press Roles & permissions
+press Contacts
+# kleegr.phone-price Phone rules
+go /settings/phones
+press More about (845) 555-0100
+# site.redirect A short address
+go /urls?tab=redirects
+press Add
+type /offer = /sale
+choose destination = /contact
+press Save
+see /sale
+# report.own Your own report
+go /reporting?tab=custom
+type What do you want to see? = Money by month
+press Build it
+see Money that came in
+# post.plan Plan a post
+go /marketing/email?tab=social
+press New post
+type words = Boiler checkup before the frost, 149 dollars
+press Schedule
+see Boiler checkup before the frost
+# contact.kind Group by contact type
+go /contacts
+press Group
+press Contact type
+# report.who-did Who did what
+go /settings/log
+# phone.caller-name Your name when you call
+go /settings/phones
+# ai.ask-files A file in Ask AI
+go /ask-ai
+press Add a file
+# text.abroad Texts abroad
+go /settings/phones
+# field-job.invoice A job
+go /field-services/jobs
+press New job
+type customer = Klein
+press JKJoel Klein
+type job = New valve
+press Create and find a time
+see New valve
+# post.accounts Connect accounts
+go /marketing/email?tab=social
+press Accounts
+# build.plans Plans in the documents
+go /documents
+press New
+# staffing.client-view What a client sees
+go /memberships?tab=portal
+# whatsapp.several-numbers A second WhatsApp number
+go /settings/whatsapp
+# phone.one-after Ring one after the other
+go /settings/phones
+# form.what-next What happens after a form
+go /sites?tab=forms
+press Contact
+# site.sale-page A page for the sale
+go /sites?tab=websites
+press New
