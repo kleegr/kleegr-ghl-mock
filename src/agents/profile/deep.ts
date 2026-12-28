@@ -11,6 +11,7 @@ import { head, headOf } from './heads';
 import { kindInfo, KINDS, kindOf, sizeOf } from './kinds';
 import { answerOf, QUESTIONS } from './question';
 import { lately, latest, ONLY_SAID, PHONE } from './lately';
+import { talks } from './talk';
 import { askedAlready, fits, needOf, noes, speaksOfCalls, three } from './read';
 
 interface Answer { kind?: string; many?: string; line?: string; hurts?: { id?: string; text?: string; words?: string }[]; likely?: (string | { id?: string; text?: string })[]; sees?: { id?: string; name?: string; why?: string; ends?: string }[]; not?: { id?: string; why?: string }[]; ask?: { q?: string; why?: string; what?: string; yes?: string } | null; is?: Record<string, unknown> }
@@ -31,7 +32,7 @@ export function sound(t: string, n: Notes, most = 34): boolean {
 /** Its answer, held against what he said and what there is. Fewer than three good things to see = the first picture stays. */
 export function read(a: Answer | undefined, base: Profile, n: Notes): Profile | undefined {
   if (!a || !Array.isArray(a.sees)) return undefined; const k = (str(a.kind) in KINDS ? str(a.kind) : kindOf(n)) as Kind, size = sizeOf(n), no = noes(n), saidBefore = base.hurts.filter((h) => h.sure === 'said');
-  const hurts: Hurt[] = []; for (const x of list(a.hurts).slice(0, 5)) { const w = str(x.words, 140), id = head(str(x.id))?.id ?? '', text = head(id)?.name ?? str(x.text, 60); if (!w || !text || !hisWords(w, n) || hurts.some((h) => (id && h.id === id) || h.words === w)) continue; hurts.push({ id, text, sure: 'said', words: w }); }
+  const hurts: Hurt[] = []; for (const x of list(a.hurts).slice(0, 5)) { const w = str(x.words, 140), id = head(str(x.id))?.id ?? '', text = head(id)?.name ?? str(x.text, 60); if (!w || !text || !hisWords(w, n) || talks(w, n.said.filter((x) => x.who === 'he').map((x) => x.text)) || hurts.some((h) => (id && h.id === id) || h.words === w)) continue; hurts.push({ id, text, sure: 'said', words: w }); }
   for (const h of saidBefore) if (h.id && !hurts.some((x) => x.id === h.id) && !hurts.some((x) => x.words && h.words && (x.words.toLowerCase().includes(h.words.toLowerCase()) || h.words.toLowerCase().includes(x.words.toLowerCase())))) hurts.push(h);
   const likely: Hurt[] = []; for (const x of list(a.likely).slice(0, 5)) { const id = head(typeof x === 'string' ? x : str(x.id))?.id ?? '', text = head(id)?.name ?? (typeof x === 'string' ? '' : str(x.text, 60)); if (!text || ONLY_SAID.test(id) || BAD.test(text) || /\d/.test(text) || [...hurts, ...likely].some((h) => (id ? h.id === id : h.text === text))) continue; likely.push({ id, text, sure: 'likely' }); }
   const mine = [...hurts, ...likely, ...(likely.length > 1 ? [] : base.hurts.filter((h) => h.sure === 'likely' && !hurts.some((x) => x.id === h.id) && !likely.some((x) => x.id === h.id)).slice(0, 3))];

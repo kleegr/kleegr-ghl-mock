@@ -2,7 +2,7 @@
  * WHICH HEADACHE HE MEANS, in whatever words. Plain patterns (heads.ts) and the nearest sentence (tell.ts) know a third of what owners say when nobody wrote it for them (a hundred and fifty sentences by somebody who hadn't seen them, Dec 27); the small model
  * knows the rest, in about a second, and names it by our own names. It gets one sentence of his and says which of the forty-three it is, or none. Its words stand on the server (deep-heads.txt). Nobody waits for it: until it answers, or when nobody is there, the plain ones count.
  */
-import { aboutTalk } from './talk';
+import { aboutTalk, talks } from './talk';
 import { deep } from '@/assistant/server';
 import type { Notes } from '../index';
 import { head, headOf } from './heads';
@@ -28,7 +28,7 @@ export async function listens(n: Notes, signal?: AbortSignal): Promise<{ id: str
   const l = n.said.filter((x) => x.who === 'he').map((x) => x.text.trim()).filter((t) => t.split(/\s+/).length > 2 && !asked.has(t) && !t.split(/(?<=[.!?])\s+/).every(aboutTalk)); if (!l.length) return undefined; l.forEach((t) => asked.add(t)); const mine = asked;
   try {
     const a = await deep<{ hurts?: { id?: string; words?: string }[] }>('heads', { does: n.does, before: n.said.slice(-6, -l.length).map((x) => `${x.who}: ${x.text}`), he: l }, signal); if (asked !== mine || !a || !Array.isArray(a.hurts)) { if (asked === mine) l.forEach((t) => asked.delete(t)); return undefined; }
-    const all = l.map(set), out: { id: string; words: string }[] = []; for (const h of a.hurts.slice(0, 5)) { const words = typeof h?.words === 'string' ? h.words.replace(/\s+/g, ' ').trim().replace(/[.!,;]+$/, '').slice(0, 140) : '', id = head(String(h?.id ?? ''))?.id, s = set(words); if (!id || !words || !all.some((x) => [...s].every((w) => x.has(w))) || out.some((o) => o.id === id)) continue; out.push({ id, words }); }
+    const all = l.map(set), out: { id: string; words: string }[] = []; for (const h of a.hurts.slice(0, 5)) { const words = typeof h?.words === 'string' ? h.words.replace(/\s+/g, ' ').trim().replace(/[.!,;]+$/, '').slice(0, 140) : '', id = head(String(h?.id ?? ''))?.id, s = set(words); if (!id || !words || talks(words, l) || !all.some((x) => [...s].every((w) => x.has(w))) || out.some((o) => o.id === id)) continue; out.push({ id, words }); }
     /* the whole sentence means it too, when there's only one in it; and a sentence with none in it is none */ for (const o of out) { const w = set(o.words); known.push({ w, id: o.id }); told.push({ w, ...o }); } whole.push(...all); all.forEach((x) => { const in_ = out.filter((o) => alike(set(o.words), x) >= 0.8); if (!in_.length) known.push({ w: x, id: '' }); else if (in_.length === 1) known.push({ w: x, id: in_[0].id }); }); return out;
   } catch { if (asked === mine) l.forEach((t) => asked.delete(t)); return undefined; }
 }

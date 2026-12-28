@@ -13,6 +13,7 @@
  */
 import { create } from 'zustand';
 import { isOrder, told } from '@/tools/told';
+import { talks } from './profile/talk';
 
 /** 'plays': nobody there, the demo plays without a sound. 'asks': somebody is there, his business isn't known. 'talks': it is, the small clean Kleegr stands there. 'builds', 'demo': steps 3 and 4. 'his': he plays with it. */
 export type Step = 'plays' | 'asks' | 'talks' | 'builds' | 'demo' | 'his';
@@ -106,7 +107,7 @@ const set = useVisitor.setState, get = useVisitor.getState;
 export const visitor = {
   get: (): Visitor => get(),
   /** TALK: something new about him. Lists are added to, never doubled. */
-  note(p_: Partial<Omit<Notes, 'said'>>): void { const n = get().notes, p = p_.size?.places && !PLACE.test(`${n.said.map((x) => x.text).join(' ')} ${n.does} ${p_.does ?? ''}`) ? { ...p_, size: { ...p_.size, places: undefined, ...(n.size.jobs || p_.size.jobs ? {} : { jobs: p_.size.places }) } } : p_, add = (a: string[], b?: string[]) => [...a, ...(b ?? []).filter((x) => x.trim() && !a.some((y) => y.toLowerCase() === x.toLowerCase()))]; set((s) => ({ rev: s.rev + 1, notes: { ...n, ...p, size: { ...n.size, ...p.size }, people: [...n.people, ...(p.people ?? []).filter((x) => !n.people.some((y) => y.role === x.role && y.name === x.name))], today: add(n.today, p.today?.filter((x) => !isOrder(x))), hurts: add(n.hurts, p.hurts?.filter((x) => !isOrder(x) && !WHO.test(x))), /* his steps come in order: the longer telling counts */ steps: (p.steps?.length ?? 0) >= (n.steps?.length ?? 0) ? (p.steps ?? n.steps ?? []).slice(0, 8) : n.steps, waits: add(n.waits ?? [], p.waits).slice(0, 4), keeps: add(n.keeps ?? [], p.keeps).slice(0, 4), tried: add(n.tried ?? [], p.tried).slice(0, 3), asked: add(n.asked ?? [], p.asked).slice(-8), yes: add(n.yes, p.yes), no: add(n.no, p.no) } })); },
+  note(p_: Partial<Omit<Notes, 'said'>>): void { const n = get().notes, p = p_.size?.places && !PLACE.test(`${n.said.map((x) => x.text).join(' ')} ${n.does} ${p_.does ?? ''}`) ? { ...p_, size: { ...p_.size, places: undefined, ...(n.size.jobs || p_.size.jobs ? {} : { jobs: p_.size.places }) } } : p_, add = (a: string[], b?: string[]) => [...a, ...(b ?? []).filter((x) => x.trim() && !a.some((y) => y.toLowerCase() === x.toLowerCase()))]; set((s) => ({ rev: s.rev + 1, notes: { ...n, ...p, size: { ...n.size, ...p.size }, people: [...n.people, ...(p.people ?? []).filter((x) => !n.people.some((y) => y.role === x.role && y.name === x.name))], today: add(n.today, p.today?.filter((x) => !isOrder(x))), hurts: add(n.hurts, p.hurts?.filter((x) => !isOrder(x) && !WHO.test(x) && !talks(x, n.said.filter((y) => y.who === 'he').map((y) => y.text)))), /* his steps come in order: the longer telling counts */ steps: (p.steps?.length ?? 0) >= (n.steps?.length ?? 0) ? (p.steps ?? n.steps ?? []).slice(0, 8) : n.steps, waits: add(n.waits ?? [], p.waits).slice(0, 4), keeps: add(n.keeps ?? [], p.keeps).slice(0, 4), tried: add(n.tried ?? [], p.tried).slice(0, 3), asked: add(n.asked ?? [], p.asked).slice(-8), yes: add(n.yes, p.yes), no: add(n.no, p.no) } })); },
   /** TALK: it asks him this now; '' when he answered or skipped it. */
   asks(q: string): void { if (get().asks !== q) set({ asks: q }); },
   /** TALK: a sentence that was said. Nobody starts anew for it. */

@@ -13,7 +13,7 @@ import { heard, heardIn, meantBy, sameWords } from './heard';
 import { nearest } from './tell';
 import { atLeast, infoOf, kindInfo, kindOf, manyAsk, sizeOf } from './kinds';
 import { answerOf, QUESTIONS } from './question';
-import { aboutTalk, isAsking } from './talk';
+import { aboutTalk, isAsking, talks } from './talk';
 import { notHis } from './two';
 import { ANSWERS, CALLS, ONLY_SAID, justNow, lately, other, PHONE, WRITES } from './lately';
 
@@ -29,7 +29,7 @@ export interface Told { /** What bothers him, the worst first. */ hurts: Hurt[];
 /** What goes wrong by him, out of the notes and out of every sentence, and what he asked about. The same thing twice is worse than two things once. */
 export function told(n: Notes, k: Kind = '', /** So many of his sentences were about another business: what can't bother this one falls out. */ since = 0): Told {
   const old = new Set<string>(), l: { id: string; words: string; p: number; at: number; from: number }[] = [], asked = new Map<string, { can: Can; words: string; times: number }>(); let at = 0;
-  /* `from`: which sentence of his it's out of. Out of another one, he said it twice; the notes and the sentence itself are once */ const says = he(n), add = (words: string, p: number, from = says.findIndex((t) => sameWords(words, t)), its = '') => { const w = cut(plain(words)); if (!w) return; const id = its || about(w, k), was = l.find((x) => (id ? x.id === id : !x.id && same(x.words, w))); at++; if (!was) l.push({ id, words: w, p: p + (LOUD.test(w) ? 3 : 0), at, from }); else if (!same(was.words, w) && from >= 0 && was.from >= 0 && from !== was.from) { was.p += 4; if (LOUD.test(w)) was.p += 2; } };
+  /* `from`: which sentence of his it's out of. Out of another one, he said it twice; the notes and the sentence itself are once */ const says = he(n), add = (words: string, p: number, from = says.findIndex((t) => sameWords(words, t)), its = '') => { const w = cut(plain(words)); if (!w || talks(words, says)) return; const id = its || about(w, k), was = l.find((x) => (id ? x.id === id : !x.id && same(x.words, w))); at++; if (!was) l.push({ id, words: w, p: p + (LOUD.test(w) ? 3 : 0), at, from }); else if (!same(was.words, w) && from >= 0 && was.from >= 0 && from !== was.from) { was.p += 4; if (LOUD.test(w)) was.p += 2; } };
   for (const h of n.hurts) twoOf(h).forEach((x) => add(x, 6));
   he(n).slice(0, since).forEach((t) => HEADS.forEach((h) => { if (h.is.test(short(t)) && !CANS.some((c) => c.wow && c.for?.includes(k) && c.ends.includes(h.id))) old.add(h.id); }));
   for (const [which, t] of says.entries()) { const its = heardIn(t); /* the small model heard this one: it knows better than any pattern */ its?.forEach((h) => add(h.words, 5, which, h.id)); for (const s of t.split(PARTS_)) {
