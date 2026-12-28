@@ -19,10 +19,7 @@ function clean(p) {
 }
 module.exports = async (req, res) => {
   let b; try { b = req.body; } catch { b = null; } if (!b && req.method === "POST") { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
-  /* only on a private copy, for our own tries: the same question in the address */ const trial = process.env.VERCEL_ENV === "preview" && /[?&]try=([\w-]+)/.exec(req.url || ""); if (trial) try { b = JSON.parse(Buffer.from(trial[1], "base64url").toString("utf8")); } catch { b = null; }
-  if (trial && b && b.do === "models" && KEY()) { const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${KEY()}` }, signal: AbortSignal.timeout(8000) }), o = await r.json(); return json(res, 200, { ok: r.ok, words: WORDS.length, cards: HAS.size, models: (o.data || []).map((x) => x.id).filter((x) => /^gpt-(?:5\.[4-9]|6|live)/.test(x)).sort() }); }
-  if (trial && b && b.case) { /* one of our made-up talks (locked), by one or several models */ const all = JSON.parse(opened(read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-tries.lock"), "utf8"))) || "{}"), c = all[b.case]; if (!c) return json(res, 200, { ok: false, cases: Object.keys(all) }); const upto = Number(b.upto) || 999, talk = c.talk.slice(0, upto); return json(res, 200, await Promise.all((b.models || [USUAL]).map((m) => thinks({ ...c, talk, set: { model: m, effort: b.effort, tier: b.tier } })))); }
-  const site = trial ? "" : req.headers["sec-fetch-site"]; if (!b || (!trial && req.method !== "POST") || (site && site !== "same-origin")) return json(res, 404, { ok: false }); if (!KEY() || !WORDS) return json(res, 200, { ok: false, why: "off" });
+  const site = req.headers["sec-fetch-site"]; if (!b || req.method !== "POST" || (site && site !== "same-origin")) return json(res, 404, { ok: false }); if (!KEY() || !WORDS) return json(res, 200, { ok: false, why: "off" });
   return json(res, 200, await thinks(b));
 };
 async function thinks(b) {
