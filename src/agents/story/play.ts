@@ -36,10 +36,10 @@ function begins(row: Row, about: string): On | string {
 }
 /** His Kleegr became another one in the middle of it (he said what he does): the same step, with a customer of his real trade. */
 function still(x: On): On { if (x.row !== 'his' || !gone(x.made)) return x; const n = notes(); isHis(n); const made = comesNew(taleOf(n, x.about ?? '')); return (on.his = { ...x, made, list: beatsOf(made, n, x.asked), does: n.does, seen: new Set(), asked: new Set() }); }
-/** What's worth finding out at this step, made up once: whoever asks twice gets the same. In the ride first what only his trade knows, and the second time a guess. */
+/** What's worth finding out at this step, made up once: whoever asks twice gets the same. First what only his trade knows, and in the ride the second time a guess. */
 function finds(x: On, last: boolean): { asks?: string; guess?: Guess } {
   if (last) return {}; if (x.found?.i === x.i) return x.found.q; const n = notes(); let q: { asks?: string; guess?: Guess } = {};
-  if (x.row === 'ride' && whoIs(n)) { const own = lineOf(n); if (x.i > 0 && !n.hurts.length && !x.asked.has('guess')) { x.asked.add('guess'); q = { guess: own.guess }; } else { const w = askOnce('ways', own.ask, n, x.asked); if (w) q = { asks: w }; } }
+  if (x.row !== 'built' && whoIs(n)) { const own = lineOf(n); if (x.row === 'ride' && x.i > 0 && !n.hurts.length && !x.asked.has('guess')) { x.asked.add('guess'); q = { guess: own.guess }; } else { const w = askOnce('ways', own.ask, n, x.asked); if (w) q = { asks: w }; } }
   if (!q.asks && !q.guess) { const w = x.list[x.i]?.asks?.(); if (w) q = { asks: w }; } x.found = { i: x.i, q }; return q;
 }
 const ofAll = (x: On) => (x.row === 'ride' ? MOST : x.list.length);

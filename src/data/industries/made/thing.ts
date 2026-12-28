@@ -66,8 +66,9 @@ export const sizeOf = (thing: string): 0 | 1 | 2 | 4 => { const heads = thing.sp
 /** A price for that size, round the way people write prices. */
 export const priced = (n: number, by: number): number => { const v = n * by; return v < 1 ? 1 : v < 12 ? Math.round(v) : v < 100 ? Math.round(v / 5) * 5 : v < 1000 ? Math.round(v / 10) * 10 : v < 10_000 ? Math.round(v / 50) * 50 : Math.round(v / 500) * 500; };
 
+/** What he has to do with, where the word for doing it is no word ("butching"). */ const WITH: Record<string, string> = { butcher: 'meat', fishmonger: 'fish', grocer: 'groceries', jeweler: 'jewelry', optician: 'glasses', tailor: 'alterations', barber: 'haircuts', locksmith: 'locks', beekeeper: 'honey', pharmacist: 'medicine' };
 /** What a person does, as work: a court reporter does court reporting. */
-export const doing = (who: string): string => { const l = who.toLowerCase(); return /investigator$/.test(l) ? l.replace(/or$/, 'ions') : /analyst$/.test(l) ? l.replace(/yst$/, 'ysis') : /grapher$/.test(l) ? l.replace(/er$/, 'y') : /(?:er|or)$/.test(l) && l.length > 5 ? l.replace(/(?:er|or)$/, 'ing').replace(/([bdgmnprt])\1ing$/, '$1$1ing') : /ant$/.test(l) ? l.replace(/ant$/, 'ing') : /therapist$/.test(l) ? l.replace(/ist$/, 'y') : /ist$/.test(l) ? `a ${l}` : `a ${l}`; };
+export const doing = (who: string): string => { const l = who.toLowerCase(); return WITH[l] ?? (/investigator$/.test(l) ? l.replace(/or$/, 'ions') : /analyst$/.test(l) ? l.replace(/yst$/, 'ysis') : /grapher$/.test(l) ? l.replace(/er$/, 'y') : /(?:er|or)$/.test(l) && l.length > 5 ? l.replace(/(?:er|or)$/, 'ing').replace(/([bdgmnprt])\1ing$/, '$1$1ing') : /ant$/.test(l) ? l.replace(/ant$/, 'ing') : /therapist$/.test(l) ? l.replace(/ist$/, 'y') : /ist$/.test(l) ? `a ${l}` : `a ${l}`); };
 const title = (t: string) => t.split(' ').map((x, i) => (i && /^(and|of|the|for|in)$/i.test(x) ? x.toLowerCase() : up(x))).join(' '), hash = (t: string) => [...t].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** A name over the door until he says his own. */
 export function nameFor(h: Said, kind: string): string {

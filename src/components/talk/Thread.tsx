@@ -261,7 +261,7 @@ export function CallLine({ call, contact }: { call: Call; contact: Contact }) {
   const agent = useStore((s) => s.voiceAgents.find((a) => a.id === call.answeredBy)?.voice);
   const account = useStore((s) => s.account.name);
   const openDialer = useStore((s) => s.openDialer);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => !!call.ai && Date.now() - new Date(call.createdAt).getTime() < 90_000 /* it just ended: what was said stands there */);
   const play = usePlay(call.durationSec || 1);
   const missed = call.direction === 'missed';
   const ours = call.direction === 'outbound';
