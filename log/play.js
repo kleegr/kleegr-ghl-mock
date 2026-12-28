@@ -57,10 +57,27 @@
     var res = { at: Date.now(), of: id, page: AT, version: version, key: key, steps: all }; await fetch(DOOR + '?run=' + id + (AT === '/show/' ? '' : '-' + AT.replace(/\W/g, '')), { method: 'POST', body: JSON.stringify(res) });
     say(talk.name + ': ' + all.filter(function (x) { return x.ok; }).length + ' of ' + all.length + ' right. DONE'); $('f').src = 'about:blank'; return res;
   }
+  /* The proof that nothing gets lost: ten sentences, ten presses, in the middle the log's way to the server is cut, then all of it has to stand on the server. */
+  var TEN = ['I do low voltage.', "No, I'm a plumber.", 'Show me the pipelines.', 'Show me my calendar.', 'How do I send an invoice?', 'I have three guys on the road.', 'Where do I see my messages?', 'Can it answer a call at night?', "I don't see it.", 'Okay, thank you.'], MENU = ['Contacts', 'Calendars', 'Conversations', 'Dashboard', 'Contacts', 'Calendars', 'Conversations', 'Dashboard', 'Contacts', 'Dashboard'];
+  function finger(label) { var b = [].slice.call(k.document.querySelectorAll('nav button')).filter(function (x) { return (x.innerText || '').trim().indexOf(label) === 0 && x.offsetWidth; })[0]; if (!b) return false; var q = b.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, clientX: q.left + q.width / 2, clientY: q.top + q.height / 2, pointerId: 1, isPrimary: true, pointerType: 'touch', view: k }; b.dispatchEvent(new k.PointerEvent('pointerdown', o)); b.dispatchEvent(new k.PointerEvent('pointerup', o)); b.click(); return true; }
+  async function proof() {
+    log = []; t0 = now(); say('Getting ready: the proof'); await room(); var snd = await Promise.all(TEN.map(speech)); await load(); rows = []; T().listen(function (r) { rows.push([now(), r]); }); k.klEar = function () { return dest.stream; };
+    k.klAi.press(); await answered(0, 15000); await quiet(1200); var pressed = 0, real = glass.fetch, lost = 0, key = T().key, id = T().visit;
+    for (var i = 0; i < 10; i++) {
+      say('The proof, ' + (i + 1) + ' of 10' + (i >= 3 && i < 7 ? ', without internet for the log' : ''));
+      if (i === 3) { glass.fetch = function (u) { if (String(u).indexOf(DOOR) === 0) { lost++; return Promise.reject(new TypeError('no internet')); } return real.apply(glass, arguments); }; out('   ', 'the way to the server is cut'); }
+      if (i === 7) { glass.fetch = real; out('   ', 'the way to the server is back'); }
+      var from = rows.length; out('HE', TEN[i]); await says(snd[i]); await answered(from, 9000); await quiet(1200); if (finger(MENU[i])) { pressed++; out('HE', '(presses ' + MENU[i] + ')'); } await wait(900);
+    }
+    try { k.klMind && k.klMind.stop ? k.klMind.stop() : k.klAi.press(); } catch (e) { /* over anyway */ } await wait(600); await T().flush(); await wait(800); await T().flush(); var left = await T().waiting();
+    var d = await (await fetch(DOOR + '?visit=' + key)).json(), he = d.items.filter(function (x) { return x.k === 'he'; }), pr = d.items.filter(function (x) { return x.k === 'press'; }), pics = 0, snds = 0; for (var j = 0; j < d.media.length; j++) { var b = await (await fetch(DOOR + '?file=' + d.media[j])).arrayBuffer(), o = JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); pics += o.pics.length; snds += o.snd.length; }
+    var res = { said: 10, kept: he.length, timed: he.filter(function (x) { return x.first !== undefined; }).length, words: he.map(function (x) { return x.text + (x.meant ? ' > ' + x.meant : ''); }), pressed: pressed, presses: pr.length, came: pr.map(function (x) { return x.what + ': ' + x.came; }), pictures: pics, seconds: snds * 2, cut: lost, left: left.filter(function (x) { return x.indexOf(id) >= 0; }).length, key: key };
+    out('RESULT', JSON.stringify(res, null, 1)); say('PROOF: ' + JSON.stringify(res) + ' DONE'); $('f').src = 'about:blank';
+  }
   window.klPlay = play;
   fetch(DOOR + '?tests=1').then(function (r) { return r.json(); }).then(async function (d) {
     list = d.list; if (!Q.has('look')) $('f').style.visibility = 'hidden'; if (location.hash === '#bring' || !list.length) { var F = document.createElement('textarea'); F.setAttribute('aria-label', 'List of sentences'); F.onchange = function () { Promise.resolve(F.value).then(function (t) { JSON.parse(t); return fetch(DOOR + '?tests=1', { method: 'POST', body: t }); }).then(function (r) { say(r.ok ? 'The list is in' : 'It did not go in'); }); }; $('b').append(F); }
-    list.forEach(function (t) { var b = document.createElement('button'); b.textContent = t.name; b.onclick = function () { play(t.id).catch(function (e) { say('Broke: ' + e.message + ' DONE'); }); }; $('b').append(b); }); say(list.length + ' talks to play');
+    list.forEach(function (t) { var b = document.createElement('button'); b.textContent = t.name; b.onclick = function () { play(t.id).catch(function (e) { say('Broke: ' + e.message + ' DONE'); }); }; $('b').append(b); }); var pb = document.createElement('button'); pb.textContent = 'The proof: ten and ten'; pb.onclick = function () { proof().catch(function (e) { say('Broke: ' + e.message + ' DONE'); }); }; $('b').append(pb); say(list.length + ' talks to play');
     var go = Q.get('go'); if (go) for (var i = 0, l = go === 'all' ? list.map(function (x) { return x.id; }) : go.split(','); i < l.length; i++) await play(l[i]).catch(function (e) { say('Broke: ' + e.message + ' DONE'); });
   }).catch(function (e) { say('Broke: ' + e.message); });
 })();
