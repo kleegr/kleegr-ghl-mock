@@ -10,7 +10,8 @@ import { see } from './see';
 type Any = Record<string, unknown>;
 export interface Row { /** seconds since the line opened */ t: number; what: 'he' | 'AI' | 'cut' | 'tool' | 'back' | 'page' | 'press' | 'told' | 'writes' | 'NOTE' | 'fault' | 'line'; words: string; /** seconds he waited: his last word > this */ wait?: number; /** who turned the page */ by?: 'he' | 'tool' | 'nobody'; ms?: number; ok?: boolean }
 export interface Usage { text: number; cached: number; audio: number; cachedAudio: number; out: number; outAudio: number; heard: number }
-const none = (): Usage => ({ text: 0, cached: 0, audio: 0, cachedAudio: 0, out: 0, outAudio: 0, heard: 0 }), now = () => performance.now(), str = (x: unknown) => (typeof x === 'string' ? x : x === undefined || x === null ? '' : JSON.stringify(x)), flat = (x: string) => x.replace(/\s+/g, ' ').trim();
+const none = (): Usage => ({ text: 0, cached: 0, audio: 0, cachedAudio: 0, out: 0, outAudio: 0, heard: 0 }), now = () => performance.now(), str = (x: unknown) => (typeof x === 'string' ? x : x === undefined || x === null ? '' : JSON.stringify(x)), flat = (x: string) => named(x).replace(/\s+/g, ' ').trim();
+/** It's told to say KLEE-gur, and writes it like that too; and his ears hear "Kleeger" or "Clegger". On the glass and on paper it's always Kleegr. For the words on the screen too. */ export const named = (x: string): string => x.replace(/\b(?:k|c)lee?[-\s]?g+(?:u|e|i)?r\b/gi, 'Kleegr');
 /** "Note, this is too small": it's for us, not for the talk. */ export const NOTE = /^\W*(?:(?:ok(?:ay)?|so|and|wait|hey|um+|uh+)\W+)*(?:note\s*(?:[,:.]|to (?:self|the team|claude)|that\b)|(?:make|take|write)(?: me)?(?: down)? a note\b)\W*/i;
 
 let rows: Row[] = [], began = 0, usage = none(), money = 0;
