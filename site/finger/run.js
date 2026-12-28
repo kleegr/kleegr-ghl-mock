@@ -31,6 +31,7 @@ const run = async (job, i) => {
         doc().dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); send(doc().body, 'mousedown', 3, 3); send(doc().body, 'pointerdown', 3, 3); await wait(120); if (doc().querySelector('[role=dialog]')) { doc().querySelector('[role=dialog] button[aria-label="Close"]')?.click(); await wait(150); }
       } return bad;
     },
+    /* one action the way the AI orders it, on the real page */ do: async (rest) => { const [, name, json] = rest.match(/^(\S+)\s*(.*)$/); let r; try { r = await Promise.race([w.klWork.run(name, JSON.parse(json || '{}'), new w.AbortController().signal, undefined, true), wait(25000).then(() => 'still going after 25 s')]); } catch (e) { return `NO: ${e.message ?? e}`; } say(` => ${typeof r === 'string' ? r : JSON.stringify(r)}`.slice(0, 260)); return ''; },
     key: async (key) => { const e = doc().activeElement; for (const t of ['keydown', 'keyup']) e.dispatchEvent(new w.KeyboardEvent(t, { key, bubbles: true, cancelable: true })); },
     /* held a moment, then pulled: what a finger on glass sends (touch events), with the mouse's ones where the browser has no touch */
     drag: async (a, b) => {

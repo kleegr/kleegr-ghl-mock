@@ -14,6 +14,7 @@ export function hand({ doc, visible = () => true, over = () => '', act = (f) => 
   async function step(s) {
     const [, verb, rest] = s.match(/^(\w+)\s*(.*)$/), [a, b] = rest.split(/ = | > /).map((x) => x?.trim());
     if (verb === 'go') { await go(rest); await wait(700); return ''; }
+    if (verb === 'do') return fire.do(rest);
     if (verb === 'menus') { const l = await fire.menus(); return l.length ? `CUT ${l.join(' | ')}` : ''; }
     if (verb === 'enter') { await act(() => fire.key('Enter')); await wait(400); return ''; }
     if (verb === 'wait') { await wait(Number(rest)); return ''; }

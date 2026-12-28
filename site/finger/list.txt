@@ -278,10 +278,10 @@ press Form submitted
 press Save trigger
 # site.sale-page A page for the sale
 go /sites?tab=websites
-press Create
-type name = The sale
-press Save
-see The sale
+press New website
+type name of the page = The sale
+press Countdown Timer
+press *Save
 # pages all
 /ask-ai
 /ai/managed
