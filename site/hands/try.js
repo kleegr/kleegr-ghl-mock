@@ -1,5 +1,7 @@
 /* TOOLS lane: a wish straight to the head, without the one who talks. In the box: one wish, or several with an empty line between them (the next one goes when the one before is through). */
-const $ = (i) => document.getElementById(i), f = $('f'), W = () => f.contentWindow, wait = (ms) => new Promise((r) => setTimeout(r, ms)); let t0 = 0, at = 0;
+/* the frame stands behind a closed door, so that who reads this page reads only the log */
+const f = document.createElement('iframe'); f.title = 'kleegr'; f.src = './k.html'; f.style.cssText = 'width:1692px;height:1058px;border:0;transform:scale(.65);transform-origin:0 0'; document.getElementById('w').attachShadow({ mode: 'closed' }).append(f);
+const $ = (i) => document.getElementById(i), W = () => f.contentWindow, wait = (ms) => new Promise((r) => setTimeout(r, ms)); let t0 = 0, at = 0;
 const say = (...x) => { $('log').textContent += `${t0 ? ((performance.now() - t0) / 1000).toFixed(1) : ''} ${x.join(' ')}\n`; $('log').scrollTop = 1e9; };
 const opts = () => Object.fromEntries($('opt').value.split(/\s+/).filter(Boolean).map((x) => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 const ready = async () => { for (let i = 0; i < 200 && !(W().klHead && W().klWork && W().klGo); i++) await wait(100); return !!W().klHead; };
