@@ -1,0 +1,74 @@
+'use strict';
+/* The log's door. Every part of a visit goes into our private store the moment it comes, and stays. Written from the page (/log/log.js), read on /log/.
+   Who may read: whoever is signed in at Vercel for this project, like for the page itself. If that sign-in is ever switched off, this door gives nothing out any more. */
+const crypto = require('node:crypto'), zlib = require('node:zlib'), R = require('../log/rules.js');
+const env = process.env, TOKEN = env.BLOB_READ_WRITE_TOKEN || '', STORE = (TOKEN.split('_')[3] || '').toLowerCase(), API = 'https://vercel.com/api/blob', FAR = 9999999999999;
+const hash = (x) => crypto.createHash('sha256').update(x).digest();
+const device = (h) => { try { const [b, m] = String(h.cookie || '').split(';').map((x) => x.trim()).find((x) => x.startsWith('__Host-kl=')).slice(10).split('.'), key = hash(`kleegr-talk|${env.DEVICES || '1'}|${env.OPENAI_API_KEY}`), good = crypto.createHmac('sha256', key).update(b).digest('base64url'); const d = crypto.timingSafeEqual(hash(m), hash(good)) && JSON.parse(Buffer.from(b, 'base64url').toString()); return d && d.kind === 'device' ? d.id : ''; } catch { return ''; } };
+const own = (h) => { const s = h['sec-fetch-site']; if (s) return s === 'same-origin'; try { return new URL(h.origin).host === (h['x-forwarded-host'] || h.host); } catch { return false; } };
+/* His two devices, and our test browser. */
+const KNOWN = { D_oBgb1XUoJd: ['Chaim', 'tablet'], '3VYMg4nCaXbq': ['Chaim', 'phone'], 'QiEzseLAK5y-': ['our own test', 'test browser'] };
+const CODE = { Chaim: 'c', tester: 't', visitor: 'v', 'our own test': 'o' }, WHO = Object.fromEntries(Object.entries(CODE).map(([a, b]) => [b, a]));
+/* At the show everybody in front of it is a visitor, on his devices too: words, but no sound. */
+const SHOW = [Date.parse('2026-12-30T09:30:00-05:00'), Date.parse('2026-12-31T00:00:00-05:00')];
+const who = (id, test) => { const k = KNOWN[id], t = Date.now(); if (test || (k && k[0] === 'our own test')) return { who: 'our own test', name: k ? k[1] : 'test', sound: true }; if (t >= SHOW[0] && t < SHOW[1]) return { who: 'visitor', name: k ? k[1] : '', sound: false }; return k ? { who: k[0], name: k[1], sound: true } : { who: t < SHOW[0] ? 'tester' : 'visitor', name: '', sound: false }; };
+
+const ask = (url, o = {}) => fetch(url, { ...o, headers: { authorization: `Bearer ${TOKEN}`, 'x-api-version': '12', ...(o.headers || {}) }, signal: AbortSignal.timeout(20000) });
+async function put(path, body, type) { const r = await ask(`${API}/?pathname=${encodeURIComponent(path)}`, { method: 'PUT', body, headers: { 'x-vercel-blob-access': 'private', 'x-add-random-suffix': '0', 'x-allow-overwrite': '1', 'x-content-type': type || 'application/octet-stream', 'x-content-length': String(body.length), 'x-vercel-blob-store-id': STORE } }); if (!r.ok) throw new Error(`store ${r.status} ${(await r.text()).slice(0, 200)}`); }
+async function list(prefix, max = 6) { const out = []; let cursor = '', n = 0, more = true; while (more && n++ < max) { const r = await ask(`${API}?${new URLSearchParams({ prefix, limit: '1000', ...(cursor ? { cursor } : {}) })}`, { headers: { 'x-vercel-blob-store-id': STORE } }); if (!r.ok) throw new Error(`store ${r.status} ${(await r.text()).slice(0, 200)}`); const j = await r.json(); out.push(...j.blobs.map((b) => ({ path: b.pathname, size: b.size, at: Date.parse(b.uploadedAt) }))); more = j.hasMore; cursor = j.cursor; } return out; }
+async function get(path) { const r = await ask(`https://${STORE}.private.blob.vercel-storage.com/${path.split('/').map(encodeURIComponent).join('/')}?cache=0`); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; }
+const open = (b) => { if (!b) return null; try { return JSON.parse((b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b).toString()); } catch { return null; } };
+
+/* Is the sign-in still in front of this project? Asked from outside, without any sign-in: if we get in, everybody does. */
+let shut = { at: 0, ok: false };
+async function locked() { if (Date.now() - shut.at < 60000) return shut.ok; try { const r = await fetch(`https://${env.VERCEL_PROJECT_PRODUCTION_URL}/api/log?ping=1`, { redirect: 'manual', signal: AbortSignal.timeout(8000) }); shut = { at: Date.now(), ok: r.status !== 200 }; } catch { shut = { at: Date.now() - 50000, ok: false }; } return shut.ok; }
+
+/* try/<turned around time>-<visit>/<part>-<who> : the newest stands first by itself */
+const visits = (files) => { const by = new Map(); for (const f of files) { const m = /^try\/(\d{13})-(\w+)\/(\d{4})(b|m)?-(\w)$/.exec(f.path); if (!m) continue; const k = `${m[1]}-${m[2]}`; let v = by.get(k); if (!v) by.set(k, (v = { key: k, began: FAR - Number(m[1]), words: [], media: [], who: 'v', at: 0, size: 0 })); (m[4] === 'm' ? v.media : v.words).push(f); v.at = Math.max(v.at, f.at); v.size += f.size; if (m[5] !== 'v') v.who = m[5]; } return [...by.values()].sort((a, b) => b.began - a.began); };
+const had = new Map();
+async function rows(v) { const n = v.words.length, h = had.get(v.key); if (h && h.n === n && h.at === v.at) return h.rows; const parts = []; for (let i = 0; i < n; i += 12) parts.push(...(await Promise.all(v.words.slice(i, i + 12).map((f) => get(f.path).then(open).catch(() => null))))); const r = R.join(parts.filter(Boolean)); had.set(v.key, { n, at: v.at, rows: r }); if (had.size > 60) had.delete(had.keys().next().value); return r; }
+async function read(v, all) { const i = all.indexOf(v), others = all.slice(i + 1).filter((x) => x.size > 4000).slice(0, 3), before = []; for (const o of others) { const r = await rows(o); before.push({ name: new Date(o.began).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), set: new Set(r.filter((x) => x.k === 'ai').map((x) => R.clean(x.text))) }); } return R.build(await rows(v), { age: Date.now() - v.at, before }); }
+const small = (v, b) => ({ dot: b.sum.dot, reds: b.sum.reds, secs: b.sum.secs, he: b.sum.he, presses: b.sum.presses, biz: b.sum.biz.slice(0, 60), worst: (b.sum.worst[0] || '').slice(0, 90), dev: b.head.name || (/Android/.test(b.head.agent || '') ? 'Android' : /Windows/.test(b.head.agent || '') ? 'Windows' : 'device'), turn: b.head.turn || '', size: b.head.size || '', booked: !!b.head.booked, wait: b.sum.wait });
+const say = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+/** The whole visit as plain lines, for whoever reads it without the page. */
+function text(v, b) {
+  const l = [`${new Date(v.began).toLocaleString('en-US', { timeZone: 'America/New_York' })} | ${WHO[v.who]} | ${b.head.name || ''} ${b.head.size || ''} ${b.head.turn || ''} | version ${b.head.version || '?'} | ${b.sum.dot}`, b.sum.wanted, b.sum.got, b.sum.wrong, `Waits: middle ${b.sum.wait} ms, worst ${b.sum.waitWorst} ms`, ''];
+  for (const x of b.items) { const f = (x.flags || []).map((y) => ` <<${y.level.toUpperCase()}: ${y.why}>>`).join(''), t = say(x.t);
+    if (x.k === 'he') l.push(`${t} HE${x.typed ? ' (writes)' : ''}: ${x.text}${x.meant ? ` [taken for: ${x.meant}]` : ''}${x.first !== undefined ? ` [first word after ${x.first} ms]` : ''}${x.shown !== undefined ? ` [on the screen after ${x.shown} ms]` : ''}${f}`); else if (x.k === 'ai') l.push(`${t} AI: ${x.text}${x.cut ? ' [cut off]' : ''}${f}`); else if (x.k === 'press') l.push(`${t} ${x.drag ? 'DRAGS' : 'PRESSES'} ${x.what}${x.to ? ` to ${x.to}` : ''} (${x.in} ${x.x},${x.y}) > ${x.came === null ? '?' : x.came || 'nothing changed'}${f}`); else if (x.k === 'tool') l.push(`${t} DOES ${x.name} ${x.args} > ${x.out === null ? 'no answer' : x.out} (${x.ms} ms)${f}`); else if (x.k === 'page') l.push(`${t} PAGE ${x.to} ${x.title || ''} ${x.over ? `| over it: ${x.over}` : ''} by ${x.by}${f}`); else if (x.k === 'brain') l.push(`${t} INSTRUCTIONS version ${x.hash}`); else if (x.k !== 'pic') l.push(`${t} ${x.k.toUpperCase()} ${x.text || x.in || (x.open === undefined ? '' : x.open ? 'the talk begins' : 'the talk ends')}${f}`); }
+  return l.join('\n');
+}
+async function body(req) { if (Buffer.isBuffer(req.body)) return req.body; if (typeof req.body === 'string') return Buffer.from(req.body); const c = []; for await (const x of req) c.push(x); return Buffer.concat(c); }
+
+module.exports = async (req, res) => {
+  const h = req.headers, q = Object.fromEntries(new URL(req.url, 'http://x').searchParams), end = (n, o, type) => { res.statusCode = n; res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', type || (typeof o === 'string' || Buffer.isBuffer(o) ? 'text/plain; charset=utf-8' : 'application/json')); res.end(typeof o === 'string' || Buffer.isBuffer(o) ? o : JSON.stringify(o)); };
+  try {
+    if (q.ping) return end(200, 'open');
+    if (!TOKEN) return end(500, 'no store');
+    const id = device(h), me = who(id, q.test);
+    if (q.me) return end(200, { ...me, device: id });
+    if (req.method === 'POST') {
+      if (!own(h)) return end(403, 'site'); const b = await body(req); if (!b.length || b.length > 4.4e6) return end(400, 'size');
+      if (q.css) { if (!/^[\w./-]{3,200}$/.test(q.css) || q.css.includes('..')) return end(400, 'name'); await put(`css/${q.css}`, b); return end(200, { ok: true }); }
+      const m = /^(\d{13})-(\w{4,10})-(\d{4})(b|m)?$/.exec(q.part || ''); if (!m) return end(400, 'part');
+      /* a visit from before the show can come in on the day itself: then the one who was meant when it was written down counts, never more than the device may */
+      if (q.old && Number(m[1]) < Date.parse('2026-12-28T05:00:00Z')) { await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}-c`, b); return end(200, { ok: true }); }
+      const said = WHO[CODE[q.who]] || 'visitor', real = me.who === 'visitor' && Number(m[1]) < SHOW[0] && KNOWN[id] ? KNOWN[id][0] : me.who, w = real === 'our own test' ? real : said === 'visitor' && real !== 'Chaim' ? 'visitor' : real;
+      let out = b; if (m[4] === 'm' && w === 'visitor') { const o = open(b); if (o) { o.snd = []; out = zlib.gzipSync(JSON.stringify(o)); } }
+      await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, out); return end(200, { ok: true });
+    }
+    if (req.method !== 'GET') return end(405, 'no');
+    if (!(await locked())) return end(403, 'The sign-in in front of this page is off, so the log stays closed.');
+    if (q.file) { if (!/^(?:try|css)\/[\w./-]+$/.test(q.file) || q.file.includes('..')) return end(400, 'name'); const b = await get(q.file); return b ? end(200, b, 'application/octet-stream') : end(404, 'not there'); }
+    const all = visits(await list('try/'));
+    if (q.list) {
+      const sums = new Map(); for (const f of await list('sum/')) { const m = /^sum\/(\d{13}-\w+)\/(\d+)\.([\w-]+)$/.exec(f.path); if (m && (!sums.has(m[1]) || sums.get(m[1]).n < +m[2])) sums.set(m[1], { n: +m[2], s: m[3] }); }
+      let left = 25; const t0 = Date.now(), out = [];
+      for (const v of all.slice(0, Number(q.many) || 300)) { const s = sums.get(v.key), n = v.words.length; let sum = null; if (s && s.n === n) try { sum = JSON.parse(Buffer.from(s.s, 'base64url').toString()); } catch { /* counted again */ }
+        if (!sum && left > 0 && Date.now() - t0 < 25000) { left--; sum = small(v, await read(v, all)); if (Date.now() - v.at > 120000) await put(`sum/${v.key}/${n}.${Buffer.from(JSON.stringify(sum)).toString('base64url')}`, Buffer.from('1')).catch(() => undefined); }
+        out.push({ key: v.key, began: v.began, who: WHO[v.who], last: v.at, sound: v.media.length > 0 && v.who !== 'v', sum }); }
+      return end(200, { now: Date.now(), visits: out });
+    }
+    if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all); if (q.text) return end(200, text(v, b)); return end(200, { key: v.key, began: v.began, who: WHO[v.who], last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
+    return end(404, 'what?');
+  } catch (e) { console.log(JSON.stringify({ log: 'failed', why: String(e && e.message).slice(0, 300), url: req.url.slice(0, 120) })); return end(500, 'failed'); }
+};

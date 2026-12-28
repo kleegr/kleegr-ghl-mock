@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Every try</title>
+<style>
+:root{--ink:#101828;--soft:#475467;--line:#e4e7ec;--back:#f9fafb;--red:#d92d20;--yellow:#dc9500;--green:#079455;--blue:#155eef}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--back)}
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0;font-weight:600}header .bsd{margin-left:auto;font-size:15px;color:var(--soft)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+main{max-width:1040px;margin:0 auto;padding:18px 16px 80px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.pick button{padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:#fff}.pick button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+h2{font-size:15px;font-weight:600;color:var(--soft);margin:22px 4px 8px}
+.row{display:grid;grid-template-columns:18px 92px 150px 70px 1fr;gap:12px;align-items:baseline;width:100%;text-align:left;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}.row:hover{border-color:#98a2b3}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;background:#98a2b3}.dot.red{background:var(--red)}.dot.yellow{background:var(--yellow)}.dot.green{background:var(--green)}
+.row b{font-weight:600}.row span{color:var(--soft)}.row .why{color:var(--ink)}
+.top{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:12px 0}.top p{margin:4px 0}.top .meta{color:var(--soft);font-size:14px}
+audio{width:100%;margin-top:10px}
+.say{max-width:72%;margin:10px 0;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid var(--line)}.say.ai{margin-left:auto;background:#eff4ff;border-color:#d1e0ff}.say.bad{border:2px solid var(--red)}.say.mild{border:2px solid var(--yellow)}
+.say .t{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--soft)}.say .w{font-size:17px}.play{color:var(--blue);font-weight:600;padding:2px 0}
+.flag{font-size:14px;color:var(--red);font-weight:500}.flag.yellow{color:#93570a}.flag.grey{color:var(--soft);font-weight:400}
+.did{margin:6px auto;max-width:80%;text-align:center;font-size:14px;color:var(--soft)}.did.bad{color:var(--red)}
+.pic{display:block;margin:10px auto;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;position:relative}.pic iframe{border:0;transform-origin:0 0;pointer-events:none;position:absolute;left:0;top:0}
+.whole{display:none}.all .whole{display:block}.whole{font:13px/1.45 ui-monospace,Consolas,monospace;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border-left:3px solid var(--line);padding:4px 10px;margin:4px 0}
+.big{position:fixed;inset:0;background:rgba(16,24,40,.75);display:flex;align-items:center;justify-content:center;z-index:9}
+.back{color:var(--blue);font-weight:600}.empty{color:var(--soft);padding:30px 4px}.warn{background:#fef3f2;border:1px solid #fecdca;color:#912018;border-radius:8px;padding:10px 14px;margin-bottom:12px}
+@media(max-width:700px){.row{grid-template-columns:16px 82px 1fr 56px}.row .why{grid-column:2/-1}.say{max-width:88%}}
+</style></head>
+<body><header><button class="back" id="back" hidden>All tries</button><h1 id="h">Every try</h1><span class="bsd" lang="he">בס"ד</span></header><main id="m"><p class="empty">One moment.</p></main>
+<script src="rules.js"></script>
+<script>
+(function(){
+'use strict';
+var M=document.getElementById('m'),B=document.getElementById('back'),H=document.getElementById('h'),DOOR='/api/log',NY={timeZone:'America/New_York'},filter='him',list=null,timer=0,clock=null;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+function day(t){return new Date(t).toLocaleDateString('en-US',{timeZone:NY.timeZone,weekday:'long',month:'long',day:'numeric'})}
+function hour(t,s){return new Date(t).toLocaleTimeString('en-US',s?{timeZone:NY.timeZone,hour:'numeric',minute:'2-digit',second:'2-digit'}:{timeZone:NY.timeZone,hour:'numeric',minute:'2-digit'})}
+function long(s){return s<60?s+' sec':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h'}
+function json(u){return fetch(u).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.json()})}
+function unzip(b){return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text().catch(function(){return b.text()})}
+function part(p){return fetch(DOOR+'?file='+encodeURIComponent(p)).then(function(r){return r.ok?r.blob().then(unzip):''})}
+
+function home(){clearInterval(timer);stop();document.body.className='';B.hidden=true;H.textContent='Every try';history.replaceState(null,'',location.pathname);draw();load();timer=setInterval(load,20000)}
+function load(){return json(DOOR+'?list=1').then(function(a){list=a.visits;if(B.hidden)draw(a.now)}).catch(function(e){if(!list){M.replaceChildren(el('p','warn','The log can’t be read right now. '+e.message))}})}
+function draw(now){
+  if(!list)return;var f=document.createDocumentFragment(),p=el('div','pick');
+  [['him','Tries'],['ours','Our own tests']].forEach(function(x){var n=list.filter(function(v){return(v.who==='our own test')===(x[0]==='ours')}).length,b=el('button',filter===x[0]?'on':'',x[1]+' ('+n+')');b.onclick=function(){filter=x[0];draw()};p.append(b)});f.append(p);
+  var on=list.filter(function(v){return(v.who==='our own test')===(filter==='ours')}),d='';if(!on.length)f.append(el('p','empty','Nobody tried it yet.'));
+  on.forEach(function(v){var s=v.sum||{},x=day(v.began);if(x!==d){d=x;f.append(el('h2','',x))}var r=el('button','row');r.append(el('i','dot '+(s.dot||'')),el('b','',hour(v.began)),el('span','',(v.who==='Chaim'?'Chaim, ':v.who==='visitor'?'Visitor, ':v.who==='tester'?'Tester, ':'')+(s.dev||'')+(s.turn?', '+s.turn:'')),el('span','',s.secs===undefined?'':long(s.secs)));
+    var live=now&&now-v.last<25000,w=el('span','why',live?'Going on right now':[s.biz&&s.biz.charAt(0).toUpperCase()+s.biz.slice(1),s.booked?'booked':'',s.worst?(s.worst.charAt(0).toUpperCase()+s.worst.slice(1)):s.he||s.presses?'nothing went wrong':'only looked'].filter(Boolean).join(' · '));r.append(w);r.onclick=function(){show(v)};f.append(r)});
+  M.replaceChildren(f)}
+
+/* one visit */
+var sounds={},ctx=null,playing=null,pics={},css={};
+function stop(){if(playing){try{playing.stop()}catch(e){}playing=null}}
+function show(v){clearInterval(timer);stop();B.hidden=false;H.textContent=hour(v.began)+', '+day(v.began);history.replaceState(null,'','#'+v.key);scrollTo(0,0);M.replaceChildren(el('p','empty','One moment.'));sounds={};pics={};
+  json(DOOR+'?visit='+encodeURIComponent(v.key)).then(function(d){page(v,d);media(d)}).catch(function(e){M.replaceChildren(el('p','warn','This try can’t be read right now. '+e.message))})}
+function clockOf(d,t){return hour(d.began+t,true)}
+function page(v,d){
+  var f=document.createDocumentFragment(),s=d.sum,t=el('div','top');
+  t.append(el('p','',s.wanted),el('p','',s.got),el('p','',s.wrong),el('p','meta',[d.who==='our own test'?'Our own test':d.who==='visitor'?'A visitor':d.who,(d.head.name||'')+(d.head.turn?' '+d.head.turn:''),long(s.secs),d.head.version?'version '+d.head.version:'',s.wait!==null&&s.wait!==undefined?'first word after '+(s.wait/1000).toFixed(1)+' sec, at worst '+(s.waitWorst/1000).toFixed(1):'',d.head.old?'no sound was kept back then':d.who==='visitor'?'visitors are kept without sound':''].filter(Boolean).join(' · ')));
+  var au=el('div');au.id='au';t.append(au);var ev=el('button','play','Show everything the AI and the page did');ev.onclick=function(){var a=document.body.classList.toggle('all');ev.textContent=a?'Only the talk':'Show everything the AI and the page did'};t.append(ev);f.append(t);
+  d.items.forEach(function(x){
+    var fl=(x.flags||[]).map(function(y){return el('div','flag '+y.level,y.why)}),bad=(x.flags||[]).some(function(y){return y.level==='red'}),mild=(x.flags||[]).some(function(y){return y.level==='yellow'}),e;
+    if(x.k==='he'||x.k==='ai'){if(x.quiet)return;e=el('div','say '+x.k+(bad?' bad':mild?' mild':''));var h=el('div','t');h.append(el('span','',(x.k==='he'?(d.who==='Chaim'?'Chaim':'He')+(x.typed?' wrote':''):'The AI')+', '+clockOf(d,x.t)));if(!x.typed){var b=el('button','play','Hear it');b.hidden=true;b.dataset.from=x.t;b.dataset.to=x.end||x.t+4000;b.onclick=function(){hear(+b.dataset.from,+b.dataset.to,b)};h.append(b)}e.append(h,el('div','w',x.text+(x.cut?' (cut off)':'')));
+      if(x.k==='he'&&x.meant)e.append(el('div','t','The AI took it for: '+x.meant));if(x.k==='he'&&(x.first!==undefined||x.shown!==undefined))e.append(el('div','t',[x.first!==undefined?'First word after '+(x.first/1000).toFixed(1)+' sec':'',x.shown!==undefined?'on the screen after '+(x.shown/1000).toFixed(1)+' sec':''].filter(Boolean).join(', ')));fl.forEach(function(y){e.append(y)});f.append(e)}
+    else if(x.k==='press'){e=el('div','did'+(bad?' bad':''),clockOf(d,x.t)+'  '+(d.who==='Chaim'?'Chaim':'He')+(x.drag?' moved ':' pressed ')+(x.what||'something')+(x.drag&&x.to?' to '+x.to:'')+(x.came==='not measured'?'':': '+(x.came===null?'cut off here':x.came||'nothing changed')));if(bad)fl.forEach(function(y){e.append(y)});f.append(e)}
+    else if(x.k==='page'){e=el('div','did'+(bad?' bad':''),clockOf(d,x.t)+'  '+(x.title||klRules.place(x.to))+(x.over?', with “'+x.over+'” over it':'')+(x.by==='he'?'':x.by==='nobody'?', by itself':x.by==='the AI'?', the AI opened it':''));f.append(e)}
+    else if(x.k==='line')f.append(el('div','did'+(bad?' bad':''),clockOf(d,x.t)+'  The talk '+(x.open?'begins':'ends')+(bad?'. '+x.flags[0].why:'')));
+    else if(x.k==='pic'){e=el('div','pic');e.id='p'+x.i;e.style.display='none';f.append(e)}
+    else if(x.k==='tool'){e=el('div',bad?'did bad':'whole',bad?clockOf(d,x.t)+'  '+x.flags[0].why:clockOf(d,x.t)+' does '+x.name+' '+x.args+'\n> '+(x.out===null?'no answer':x.out)+' ('+(x.ms||0)+' ms)');f.append(e);if(bad){f.append(el('div','whole',x.name+' '+x.args+'\n> '+x.out))}}
+    else if(x.k==='err'){f.append(el('div',bad?'did bad':'whole',clockOf(d,x.t)+'  '+x.flags[0].why))}
+    else if(x.k==='net')f.append(el('div','did',clockOf(d,x.t)+'  '+(/back/.test(x.text)?'The internet is back':'The internet is gone')));
+    else if(x.k==='type')f.append(el('div','whole',clockOf(d,x.t)+' types in '+x.in+': '+x.text));
+    else f.append(el('div','whole',clockOf(d,x.t)+' '+({told:'whispered to the AI: ',knows:'what it knows about him: ',brain:'its instructions, '+(x.hash||'')+': ',note:'note: '}[x.k]||'')+(x.text||'')))});
+  f.append(el('div','did',s.end==='closed'?'He closed it.':s.end==='walked away'?'He walked away.':s.end||''));M.replaceChildren(f);d.rec=d.rec||{};clock=d}
+function media(d){var all={};return(d.media||[]).reduce(function(p,m){return p.then(function(){return part(m)}).then(function(t){if(!t||clock!==d)return;var o=JSON.parse(t);(o.snd||[]).forEach(function(s){(all[s.id]=all[s.id]||[])[s.n]=s.b});(o.pics||[]).forEach(function(x){var e=document.getElementById('p'+x.of);if(e){pics[x.of]=x.b;e.style.display='';eye.observe(e)}})})},Promise.resolve()).then(function(){if(clock!==d)return;Object.keys(all).forEach(function(id){var l=all[id].filter(Boolean).map(function(b){return Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)})}),bl=new Blob(l,{type:'audio/webm'});sounds[id]={blob:bl,at:d.rec[id]||0};var a=el('audio');a.controls=true;a.src=URL.createObjectURL(bl);document.getElementById('au').append(a)});if(Object.keys(all).length)document.querySelectorAll('.play[data-from]').forEach(function(b){b.hidden=false})})}
+function hear(a,z,b){stop();var ids=Object.keys(sounds).filter(function(i){return sounds[i].at<=a+500}).sort(function(x,y){return sounds[y].at-sounds[x].at}),s=sounds[ids[0]];if(!s)return;ctx=ctx||new AudioContext({sampleRate:24000});ctx.resume();(s.buf?Promise.resolve(s.buf):s.blob.arrayBuffer().then(function(x){return ctx.decodeAudioData(x)}).then(function(x){return s.buf=x})).then(function(buf){var n=ctx.createBufferSource(),one=ctx.createGain();n.buffer=buf;one.channelCount=1;one.channelCountMode='explicit';one.gain.value=1.6;n.connect(one);one.connect(ctx.destination);var from=Math.max(0,(a-s.at)/1000-.35);n.start(0,from,(z-a)/1000+.9);playing=n;b.textContent='Playing';n.onended=function(){b.textContent='Hear it'}}).catch(function(){b.textContent='The sound can’t be played'})}
+
+/* the pictures: the page as it stood, drawn again, small */
+function sheet(u){return css[u]||(css[u]=part('css/'+u).catch(function(){return''}))}
+function paint(box,b,wide){return unzip(new Blob([Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)})])).then(function(t){var l=JSON.parse(t),g=l[0],k=Math.min(wide/g.w,(box.dataset.high||420)/g.h);box.style.width=g.w*k+'px';box.style.height=g.h*k+'px';return doc(l,0).then(function(h){var i=el('iframe');i.setAttribute('sandbox','allow-same-origin');i.width=g.w;i.height=g.h;i.style.width=g.w+'px';i.style.height=g.h+'px';i.style.transform='scale('+k+')';i.onload=function(){put(i.contentDocument,l,0,g)};i.srcdoc=h;box.replaceChildren(i)})})}
+function doc(l,n){var x=l[n],d=new DOMParser().parseFromString(x.html,'text/html'),ls=[].slice.call(d.querySelectorAll('link[rel~=stylesheet]')),bs=d.createElement('base');bs.href=x.base;d.head.prepend(bs);return Promise.all(ls.map(function(k){var u=new URL(k.getAttribute('href'),x.base);return sheet(u.pathname.slice(1)+u.search).then(function(t){var s=d.createElement('style');s.textContent=t.replace(/url\((['"]?)(?!data:|https?:|\/)([^)'"]+)\1\)/g,function(m,q,p){return'url('+new URL(p,u).href+')'});k.replaceWith(s)})})).then(function(){var s=d.createElement('style');s.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';d.head.append(s);return'<!doctype html>'+d.documentElement.outerHTML})}
+function put(D,l,n,g){D.querySelectorAll('[data-kl-s]').forEach(function(e){var a=e.getAttribute('data-kl-s').split(',');e.scrollTop=+a[0];e.scrollLeft=+a[1]});if(l[n].sy)D.defaultView.scrollTo(0,l[n].sy);var f=D.querySelector('iframe[data-kl-f]');if(f&&l[n+1])doc(l,n+1).then(function(h){f.onload=function(){put(f.contentDocument,l,n+1)};f.srcdoc=h})}
+var eye=new IntersectionObserver(function(l){l.forEach(function(x){if(!x.isIntersecting)return;eye.unobserve(x.target);var i=x.target.id.slice(1);paint(x.target,pics[i],Math.min(560,M.clientWidth-20));x.target.onclick=function(){var o=el('div','big'),p=el('div','pic');p.dataset.high=innerHeight-40;o.append(p);o.onclick=function(){o.remove()};document.body.append(o);paint(p,pics[i],innerWidth-40)}})},{rootMargin:'600px'});
+B.onclick=home;
+var k=location.hash.slice(1);
+if(k==='bring'){k='';/* the tries from before this log, out of one file, once */H.textContent='Bring old tries in';var F=el('input');F.type='file';F.setAttribute('aria-label','File with old tries');F.onchange=function(){F.files[0].text().then(function(t){var l=JSON.parse(t),n=0;return l.reduce(function(p,o){return p.then(function(){return fetch(DOOR+'?part='+o.began+'-'+o.visit+'-0000&who=Chaim&old=1',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:JSON.stringify(o)})}).then(function(r){if(r.ok)n++;M.replaceChildren(el('p','',n+' of '+l.length+' are in'))})},Promise.resolve())})};M.replaceChildren(F);return}
+home();if(k)load().then(function(){var v=(list||[]).filter(function(x){return x.key===k})[0];if(v)show(v)});
+})();
+</script></body></html>
