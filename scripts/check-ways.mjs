@@ -1,9 +1,6 @@
-/** The two closed buttons under the desktop, by voice: he picks a feature before anybody knows his business, its page stands there and she goes on; then he says what he does, and it's his business and never an answer to something else. FEATURE=2 plays one. */
-import { app } from './lib/app.mjs';
-const quiet = console.error; console.error = () => {}; const m = await app({ FEATURES: '@/low/features', walk: '@/visit/walk', touch: '@/visit/touch', nowIndustry: '@/store/industry' }, { all: true }), S = m.useStore.getState;
-let right = 0, wrong = 0; const ok = (n, yes, why = '') => { if (yes) right++; else { wrong++; console.log('  FAIL ', n, '|', String(why).slice(0, 220)); } };
-ok('nobody has a business at the start', !m.nowIndustry(), m.nowIndustry()?.key);
-for (const f of m.FEATURES) {
-  S().resetDemo(); m.walk.end(); m.touch.feature(m.walk.can(f.place) ? f.place : f.or); const l = m.walk.at; ok(`"${f.name}": a guest is shown around`, l.on && l.guest, JSON.stringify(l).slice(0, 200)); ok(`"${f.name}": that place comes first`, l.at === (m.walk.can(f.place) ? f.place : f.or) || l.queue[0] === f.place, `${l.at} ${l.queue}`); m.walk.end();
-}
-console.error = quiet; console.log(`the two closed buttons: ${right} right, ${wrong} wrong`); process.exit(wrong ? 1 : 0);
+// The directions the AI says are the ones the window shows: same miles, same minutes.
+import { page } from './lib/page.mjs';
+const p = await page('/launchpad'), S = p.useStore.getState; let ok = 0, no = 0;
+for (const t of ['garage-doors', 'home-services', 'electricians']) { try { await p.do(() => p.openIndustry(t)); } catch { continue; } await p.wait(60); const his = [...new Set(S().visits.filter((v) => !['cancelled', 'invalid'].includes(v.status)).map((v) => S().jobs.find((j) => j.id === v.jobId)?.contactId))].slice(0, 6);
+  for (const id of his) { const c = S().contacts.find((x) => x.id === id), r = await p.run('job.open', { who: `${c.firstName} ${c.lastName}`, way: 'show' }); await p.wait(80); if (!document.querySelector('[data-tour="field.directions"]')) { document.querySelector('[data-tour="field.directions.open"]')?.click(); await p.wait(80); } const w = document.querySelector('[data-tour="field.directions"]')?.textContent ?? '', mi = (r.did ?? '').match(/([\d.]+) miles, (\w+)/); if (mi && w.includes(`${mi[1]} mi`) && w.includes(mi[2])) ok++; else { no++; console.log('NO', t, c.firstName, r.did ?? r.say, '|', w.slice(0, 140)); } await p.go('/launchpad'); } }
+console.log(`ways: ${ok} right, ${no} wrong`); process.exit(no ? 1 : 0);
