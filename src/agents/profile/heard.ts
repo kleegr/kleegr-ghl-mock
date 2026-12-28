@@ -2,6 +2,7 @@
  * WHICH HEADACHE HE MEANS, in whatever words. Plain patterns (heads.ts) and the nearest sentence (tell.ts) know a third of what owners say when nobody wrote it for them (a hundred and fifty sentences by somebody who hadn't seen them, Dec 27); the small model
  * knows the rest, in about a second, and names it by our own names. It gets one sentence of his and says which of the forty-three it is, or none. Its words stand on the server (deep-heads.txt). Nobody waits for it: until it answers, or when nobody is there, the plain ones count.
  */
+import { aboutTalk } from './talk';
 import { deep } from '@/assistant/server';
 import type { Notes } from '../index';
 import { head, headOf } from './heads';
@@ -24,7 +25,7 @@ export const likeOf = (words: string): string => head(meantBy(words))?.like ?? '
 
 /** Everything he said that nobody asked about yet. Gives back the headaches that are new, in his own words; what isn't his word for word falls out. undefined = nobody answered, or there was nothing to ask. */
 export async function listens(n: Notes, signal?: AbortSignal): Promise<{ id: string; words: string }[] | undefined> {
-  const l = n.said.filter((x) => x.who === 'he').map((x) => x.text.trim()).filter((t) => t.split(/\s+/).length > 2 && !asked.has(t)); if (!l.length) return undefined; l.forEach((t) => asked.add(t)); const mine = asked;
+  const l = n.said.filter((x) => x.who === 'he').map((x) => x.text.trim()).filter((t) => t.split(/\s+/).length > 2 && !asked.has(t) && !t.split(/(?<=[.!?])\s+/).every(aboutTalk)); if (!l.length) return undefined; l.forEach((t) => asked.add(t)); const mine = asked;
   try {
     const a = await deep<{ hurts?: { id?: string; words?: string }[] }>('heads', { does: n.does, before: n.said.slice(-6, -l.length).map((x) => `${x.who}: ${x.text}`), he: l }, signal); if (asked !== mine || !a || !Array.isArray(a.hurts)) { if (asked === mine) l.forEach((t) => asked.delete(t)); return undefined; }
     const all = l.map(set), out: { id: string; words: string }[] = []; for (const h of a.hurts.slice(0, 5)) { const words = typeof h?.words === 'string' ? h.words.replace(/\s+/g, ' ').trim().replace(/[.!,;]+$/, '').slice(0, 140) : '', id = head(String(h?.id ?? ''))?.id, s = set(words); if (!id || !words || !all.some((x) => [...s].every((w) => x.has(w))) || out.some((o) => o.id === id)) continue; out.push({ id, words }); }
