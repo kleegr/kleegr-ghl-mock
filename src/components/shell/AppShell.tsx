@@ -26,6 +26,7 @@ import { AfterBar } from '@/modules/whatsapp/app/after';
 import { cx } from '@/utils';
 import { Safe } from '@/utils/Safe';
 import { useWay } from '@/agents/home/ways';
+import { useSlim } from '@/look/slim';
 import { Canvas } from '@/canvas/Canvas';
 import { Light } from '@/canvas/Light';
 import { Words } from '@/power/Words';
@@ -50,7 +51,7 @@ export function AppShell() {
   // the empty middle: Kleegr itself waits below it, without its page, until it grows out of his pieces
   const { pathname } = useLocation(), go = useNavigate(); nav.go = go; nav.path = () => pathname; // also when the empty middle is gone and all of Kleegr stands there
   const changing = useShell((s) => s.changing), inApp = useBar(), bar = !full && !own ? inApp : null;
-  const canvas = useCanvas((s) => s.on), sys = useSystem(), waits = useCanvas((s) => s.on && !s.whole) && !sys, [layer, setLayer] = useState<HTMLDivElement | null>(null), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname), small = useSmall((s) => !!s.lines && !s.whole), way = useWay().menu, top = useSmall((s) => !!s.own) && way === 'top';
+  const slim_ = useSlim((s) => s.on), canvas = useCanvas((s) => s.on), sys = useSystem(), waits = useCanvas((s) => s.on && !s.whole) && !sys, [layer, setLayer] = useState<HTMLDivElement | null>(null), his = useCanvas(hisOwn), ownPage = useOwnPage(pathname), small = useSmall((s) => !!s.lines && !s.whole), way = useWay().menu, top = (useSmall((s) => !!s.own) && way === 'top') || slim_;
 
   // How wide is the page really? The assistant's card can stand beside it, so the
   // window's width doesn't say it.

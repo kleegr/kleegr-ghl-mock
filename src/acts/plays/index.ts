@@ -17,6 +17,9 @@ import { billed, boardOf, carded, comes, lands, moved, moves, pays, quietly, han
 import { seeAll } from '@/modules/automations/play';
 import { guest, home, keeps, wears } from './guest';
 import { pane } from './pane';
+import { isNew } from '@/look/mind';
+import { small } from '@/agents/small';
+import { menuOf } from '@/agents/home/Turn';
 import { ROUND, saysOf, type Part, type Plays } from './words';
 
 const S = () => useStore.getState(), MAIN = '[data-shell] main', id = (x?: string) => (x ? one(`${MAIN} [data-id="${x}"]`) : undefined);
@@ -31,9 +34,15 @@ interface Moment { page: string | ((c: Ctx, x: Plays) => string); /** Behind the
 /** Where the next round begins. By chance the first time, then behind the last one that stood there. */
 let at = Math.floor(Math.random() * ROUND.length);
 const moment = (x: Plays, first: boolean): Stop => ({ id: x.trade, name: saysOf(x), view: 'kleegr', least: 0, async do(c) {
-  const m = PARTS[x.part]; at = (ROUND.indexOf(x) + 1) % ROUND.length; pane.covers(true); await c.wait(first && !c.keep.round ? 60 : 300); c.keep.round = 1; bare(); mark.hold(6e4); /* no mark on what changes: the glass goes there itself */ useCall.setState({ call: null }); wears(c, x.trade); guest(c); m.before?.(c, x);
+  if (isNew()) { await his(c, x, first); return; } const m = PARTS[x.part]; at = (ROUND.indexOf(x) + 1) % ROUND.length; pane.covers(true); await c.wait(first && !c.keep.round ? 60 : 300); c.keep.round = 1; bare(); mark.hold(6e4); /* no mark on what changes: the glass goes there itself */ useCall.setState({ call: null }); wears(c, x.trade); guest(c); m.before?.(c, x);
   await c.go(typeof m.page === 'function' ? m.page(c, x) : m.page); m.opens?.(c); pane.says(saysOf(x)); await stands(c, () => m.up(c)); await c.wait(180); pane.covers(false); await c.wait(m.whole ?? 1100); await m.goes(c, x); await c.wait(m.stays ?? 2400);
 } });
+/** The new look (src/look/Aisle.tsx): the word over it stops at a business, and there stands THAT business, its own first page in its own color, with its name in the menu, and then one thing happens in it. Every one looks different. */
+async function his(c: Ctx, x: Plays, first: boolean): Promise<void> {
+  const m = PARTS[x.part], home_ = () => one(`${MAIN} .hm`); at = (ROUND.indexOf(x) + 1) % ROUND.length; pane.covers(true); await c.wait(first && !c.keep.round ? 60 : 300); c.keep.round = 1; bare(); mark.hold(6e4); useCall.setState({ call: null }); wears(c, x.trade); small.only(menuOf()); await c.go('/'); await stands(c, home_); await c.wait(220); pane.covers(false);
+  const l = all(`${MAIN} .hm-main > *, ${MAIN} .hm-nums > *`); l.forEach((e, i) => rise(e, Math.min(i, 9) * 70, 22)); if (x.part === 'alone' || x.part === 'numbers') { await c.wait(5200); return; } await c.wait(3200);
+  guest(c); m.before?.(c, x); await c.go(typeof m.page === 'function' ? m.page(c, x) : m.page); m.opens?.(c); await stands(c, () => m.up(c)); await c.wait(700); await m.goes(c, x); await c.wait(1500);
+}
 /** What's meant is in sight, and one has a moment to find it. */
 const sees = async (c: Ctx, e: Element | null | undefined, ms = 700) => { near(e); await c.wait(ms); };
 const row = (c: Ctx) => id(talkOf(guest(c).id)), thread = () => one(`${MAIN} [data-tour="conversations.thread"]`), list = () => one(`${MAIN} [data-tour="conversations.list"]`);
@@ -83,5 +92,5 @@ const PARTS: Record<Part, Moment> = { phone, inbox, whats, week, board, team, al
 export const act: Act = { id: 'idle', title: 'Nobody there', loop: true,
   begins(c) { folds(true); keeps(); delete c.keep.round; pane.on(); pane.says(''); pane.covers(true); }, stops: () => ROUND.map((_, i) => moment(ROUND[(at + i) % ROUND.length], !i)),
   /** Somebody is there, in the middle of it: the show's own call goes with it, and the business it played in. What stands there is his. */
-  ends() { dropCall(); useCall.setState({ call: null }); home(); if (/\/workflow\//.test(nav.path())) nav.go('/conversations'); /* that rule was the other business's */ bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); folds(false); pane.goes(); setTimeout(pane.off, 320); },
+  ends() { if (isNew()) small.gone(); dropCall(); useCall.setState({ call: null }); home(); if (/\/workflow\//.test(nav.path())) nav.go('/conversations'); /* that rule was the other business's */ bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); folds(false); pane.goes(); setTimeout(pane.off, 320); },
 };
