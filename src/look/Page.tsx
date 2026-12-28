@@ -57,7 +57,7 @@ export function Page({ p }: { p: P }) {
     <Stage className="q-stage"><div id="kl-light" className="lk-in" data-is={state} data-wide={wide || undefined} style={{ left, width: full }}>
       {wide && <span className="lk-head"><img src={logo} alt="Kleegr" /><Code words={LINK} size={176} color="#0f172b" /></span>}
       <button type="button" className="q-face" tabIndex={-1} aria-hidden style={{ left: r.face.x - r.face.r, top: r.face.y - r.face.r, width: 2 * r.face.r, height: 2 * r.face.r }} onClick={begins} />
-      <Says line={line} at={r.says} most={r.line} his={writes && !no && !answer} />
+      <Says line={line} at={r.says} most={r.line} his={writes && !no && !answer} one={!writes} />
       <button type="button" className="lk-talk" data-tour="who.talk" data-on={on || undefined} data-soon={soon || undefined} aria-pressed={on} aria-label={on ? 'Stop listening' : 'Talk to me'} style={{ ...at(r.talk), fontSize: r.font }} onClick={begins}>{on ? <><Beams level={level} /><span>{'I\u2019m listening'}</span><i className="lk-stop" aria-hidden><Square /></i></> : <>{soon ? null : <Mic aria-hidden />}<span>{soon ? 'One second' : 'Talk to me'}</span></>}</button>
       <Write b={r.write} font={r.font * 0.84} wrote={(w) => { setSent((s) => ({ w, n: s.n + 1, was: useNow.getState().says })); setTried(true); write(w); }} />
       {/* the soft light around the center: over the edge of it only, and no finger ever meets it */}<i className="lk-glow" data-on={works || undefined} aria-hidden style={{ left: p.room.kleegr.x + (wide ? x : 0), top: p.room.kleegr.y, width: p.room.kleegr.w, height: p.room.kleegr.h }} />

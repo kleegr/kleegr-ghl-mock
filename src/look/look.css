@@ -8,7 +8,7 @@
 /* the field */.lk-write{position:absolute;pointer-events:auto}
 /* the one line */
 .lk-says{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:0;text-align:center;font-weight:650;line-height:1.16;text-wrap:balance}.lk-says span{animation:lk-in .25s ease-out both}.lk-says[data-his]{color:#6b6587;font-weight:550}@keyframes lk-in{from{opacity:0}}
-[data-wide] .lk-says{justify-content:flex-start;text-align:left}.lk-says[data-long]{align-items:flex-start;overflow:hidden auto;pointer-events:auto;scrollbar-width:none}
+.lk-says[data-one]{white-space:nowrap}[data-wide] .lk-says{justify-content:flex-start;text-align:left}.lk-says[data-long]{align-items:flex-start;overflow:hidden auto;pointer-events:auto;scrollbar-width:none}
 /* on top, on a glass wider than high: the logo left, the code right (else it's the strip of frame/Frame.tsx) */
 .lk-head{position:absolute;left:0;right:0;top:0;height:104px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 88px 0 34px;line-height:1;background:#fff}.lk-head img{width:196px;height:auto}.lk-head svg{display:block;width:92px;height:92px}
 /* while something is built or shown: a soft light around the center, breathing */
