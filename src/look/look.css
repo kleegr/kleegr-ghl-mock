@@ -15,6 +15,6 @@
 .lk-glow{position:absolute;box-sizing:border-box;pointer-events:none;opacity:0;transition:opacity .6s ease;box-shadow:inset 0 0 0 5px rgb(124 77 255/.85),inset 0 0 70px 8px rgb(109 61 245/.34),0 0 46px 4px rgb(80 110 245/.4)}.lk-glow[data-on]{opacity:1;animation:lk-breathes 1.9s ease-in-out infinite alternate}@keyframes lk-breathes{from{opacity:.55}to{opacity:1}}
 /* nothing of ours lies over his Kleegr: no line around a thing, no veil */html.lk .sy-light{visibility:hidden!important}
 /* the last page stands exactly where Kleegr stands */
-html.lk .fr-place.ak-full.ak-full{left:0!important;width:var(--fr-full)!important;top:var(--fr-page-y)!important;height:var(--fr-wh)!important;margin-left:0}
+html.lk .fr-place.ak-full.ak-full{left:0!important;width:var(--fr-full)!important;top:var(--fr-page-y)!important;height:var(--fr-wh)!important;margin-left:0}html.lk:not(.kl-wide) .ak-all:not([data-ways]) .ak-code svg{width:min(620px,calc(var(--fr-wh) - 680px));height:auto;aspect-ratio:1}html.lk.kl-wide .ak-all:not([data-ways]) .ak-code svg{width:min(680px,calc(var(--fr-wh) - 390px));height:auto;aspect-ratio:1}
 /* nothing about recording stands on the glass (Dec 27, 3:41 PM) */html.lk [data-rec]{display:none!important}
 @media (prefers-reduced-motion:reduce){.lk-in *{animation:none!important}}
