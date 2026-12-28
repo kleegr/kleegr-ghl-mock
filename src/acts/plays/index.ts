@@ -41,7 +41,7 @@ const moment = (x: Plays, first: boolean): Stop => ({ id: x.trade, name: saysOf(
 /** The new look (src/look/Aisle.tsx): the word over it stops at a business, and there stands THAT business, its own first page in its own color, with its name in the menu, and then one thing happens in it. Every one looks different. */
 async function his(c: Ctx, x: Plays): Promise<void> {
   const m = PARTS[x.part], home_ = () => one(`${MAIN} .hm`); at = (ROUND.indexOf(x) + 1) % ROUND.length; await c.wait(60); c.keep.round = 1; bare(); mark.hold(6e4); /* the picture of the last one stays till this one stands, all of it at once: never an empty page between two of them */ atOnce(() => { useCall.setState({ call: null }); wears(c, x.trade); small.only(menuOf()); goQuiet('/'); }); await stands(c, home_); await c.wait(120);
-  const l = all(`${MAIN} .hm-main > *, ${MAIN} .hm-nums > *`); l.forEach((e, i) => rise(e, Math.min(i, 9) * 70, 22)); if (x.part === 'alone' || x.part === 'numbers') { await c.wait(5200); return; } await c.wait(3200);
+  const l = all(`${MAIN} .hm-main > *, ${MAIN} .hm-nums > *`); l.forEach((e, i) => rise(e, Math.min(i, 9) * 70, 22, 0.45)); if (x.part === 'alone' || x.part === 'numbers') { await c.wait(5200); return; } await c.wait(3200);
   guest(c); m.before?.(c, x); await c.go(typeof m.page === 'function' ? m.page(c, x) : m.page); m.opens?.(c); await stands(c, () => m.up(c)); await c.wait(700); await m.goes(c, x); await c.wait(1500);
 }
 /** What's meant is in sight, and one has a moment to find it. */
@@ -93,5 +93,5 @@ const PARTS: Record<Part, Moment> = { phone, inbox, whats, week, board, team, al
 export const act: Act = { id: 'idle', title: 'Nobody there', loop: true,
   begins(c) { folds(true); keeps(); delete c.keep.round; pane.on(); pane.says(''); pane.covers(!isNew()); }, stops: () => ROUND.map((_, i) => moment(ROUND[(at + i) % ROUND.length], !i)),
   /** Somebody is there, in the middle of it: the show's own call goes with it, and the business it played in. What stands there is his. */
-  ends() { if (isNew()) small.gone(); dropCall(); useCall.setState({ call: null }); home(); if (/\/workflow\//.test(nav.path())) nav.go('/conversations'); /* that rule was the other business's */ if (isNew() && /^\/lists\//.test(nav.path())) nav.go('/'); /* and that list */ bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); folds(false); pane.goes(); setTimeout(pane.off, 320); },
+  ends() { dropCall(); useCall.setState({ call: null }); if (isNew()) atOnce(() => { small.gone(); home(); small.general(); }); /* the menu of the talk stands there with it, in one go */ else home(); if (/\/workflow\//.test(nav.path())) nav.go('/conversations'); /* that rule was the other business's */ if (isNew() && /^\/lists\//.test(nav.path())) nav.go('/'); /* and that list */ bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); folds(false); pane.goes(); setTimeout(pane.off, 320); },
 };

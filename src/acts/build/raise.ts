@@ -34,7 +34,7 @@ export const writes = (e: HTMLElement | undefined, at = 0, ms?: number): void =>
 export function draws(p: SVGPathElement, at = 0, ms = 260): void { const n = p.getTotalLength?.() ?? 0; if (!n) return; play(p, [{ strokeDasharray: `${n}`, strokeDashoffset: n, stroke: '#7c3aed', strokeWidth: 3 }, { strokeDasharray: `${n}`, strokeDashoffset: 0, stroke: '#7c3aed', strokeWidth: 3, offset: 0.5 }, { strokeDasharray: `${n}`, strokeDashoffset: 0 }], { duration: ms * 2, delay: at }); }
 
 /** It comes up from below into its place, quietly. */
-export function rise(e: HTMLElement, at = 0, by = 30): void { const p = spring(0.72, 11, 720); play(e, p.map((x, i) => ({ transform: `translateY(${((1 - x) * by).toFixed(2)}px) scale(${(0.965 + 0.035 * x).toFixed(4)})`, opacity: Math.min(1, i / 6) })), { duration: 720, delay: at }); }
+export function rise(e: HTMLElement, at = 0, by = 30, /** How much of it is there from the beginning. */ from = 0): void { const p = spring(0.72, 11, 720); play(e, p.map((x, i) => ({ transform: `translateY(${((1 - x) * by).toFixed(2)}px) scale(${(0.965 + 0.035 * x).toFixed(4)})`, opacity: Math.min(1, from + ((1 - from) * i) / 6) })), { duration: 720, delay: at }); }
 
 /** He doesn't need it: it goes away to the side, and stays away. */
 export const leaves = (e: HTMLElement, at = 0): void => { try { e.animate?.([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-26px)' }], { duration: 300, delay: at, fill: 'forwards', easing: 'ease-in' }); } catch { /* it simply goes with the others */ } };
