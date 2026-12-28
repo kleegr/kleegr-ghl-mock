@@ -49,7 +49,7 @@ export const show: Tool<{ place: string; who?: string }> = {
     const e = await open(path, place?.at, found, my, 1100, place?.fresh); if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
     const there = plain(nav.path()) === plain(path); light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
     if (!there || (found && !e)) return { ok: false, why: there ? `${is} doesn't open right now` : 'that page doesn\'t open right now', instead: near_(place && found ? place.key : 'home'), now: see() };
-    return { ok: true, did: found ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined) };
+    return { ok: true, did: found ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined, 10, e) };
   },
 };
 export { PLACES };
