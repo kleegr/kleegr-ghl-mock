@@ -9,7 +9,7 @@ const load = () => new Promise((ok) => {
   $('f').onload = async () => {
     for (let i = 0; i < 200; i++) {
       const m = $('f').contentDocument.querySelector('iframe')?.contentWindow;
-      if (m && m.klMind && m.kleegrStore) { k = m; await wait(400); $('st').textContent = 'there'; return ok(); }
+      if (m && m.klMind && m.kleegrStore) { k = m; if ('bridge' in opt()) bridgeFor(k, out); await wait(400); $('st').textContent = 'there'; return ok(); }
       await wait(100);
     }
     $('st').textContent = 'NOT there'; ok();
@@ -88,6 +88,8 @@ async function run() {
     else if (w === 'write') { await idle(); out('WRITES', x); hisEnd = now(); waitsFirst = true; k.klAi.write(x); await wait(700); }
     else if (w === 'click') { const e = [...k.document.querySelectorAll('button,a,[role=button],tr,[data-id]')].find((y) => y.innerText?.includes(x) || y.getAttribute('aria-label')?.includes(x)); out('HE  ', `clicks ${x}${e ? '' : ' (not there)'}`); e?.click(); await wait(300); }
     else if (w === 'go') { k.klGo(x); await wait(500); }
+    else if (w === 'trade') { const s = now(), r = await k.klTool('business', { said: x, does: x }); out('TRADE', `${x} = ${String(r.did ?? r.why).slice(0, 60)} [${Math.round(now() - s)} ms]`); dumpOf(k, 'at once', out); await wait(Number(n || 14) * 1000); dumpOf(k, `after ${n || 14} s`, out); }
+    else if (w === 'dump') dumpOf(k, 'now', out);
     else if (w === 'wait') await wait(Number(n) * 1000);
     else if (w === 'screen') { await idle(); out('  screen:', glass()); }
   }
