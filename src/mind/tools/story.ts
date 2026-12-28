@@ -18,7 +18,7 @@ export async function beat(go: () => Promise<Told>, c: ToolCtx, instead: string)
   /* the page may still move for what belongs to this beat: the message after the answer, the board that fills up */ const over = gate.opens(); let mine = true; const free = () => { if (mine) { mine = false; setTimeout(over, comesFor()); } };
   try {
     tells(mind.him, mind.visit.talk); const p = go(); p.then(free, free);
-    const r = (await Promise.race([p, nap(1250)])) ?? play.soon(); if (!r.ok) return { ok: false, why: r.why ?? 'that did not work', instead, now: c.see?.() ?? see() };
+    const r = (await Promise.race([p, nap(950)])) ?? play.soon(); if (!r.ok) return { ok: false, why: r.why ?? 'that did not work', instead, now: c.see?.() ?? see() };
     if (r.later) p.then((x) => { if (!x.ok) mind.note(`it did not come up (${x.why}): do not speak of it, go on with the next one`); }, () => undefined);
     return { ok: true, did: r.did, now: await c.stands(r.later ? 60 : 200), ...(r.say ? { say: r.say } : {}), ...(r.later ? { later: r.later } : {}), beat: r.beat };
   } catch (e) { free(); console.warn('story', e); return { ok: false, why: 'that did not work', instead, now: see() }; }

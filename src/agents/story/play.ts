@@ -1,7 +1,9 @@
 /**
  * THE ENGINE: start, next, back, stop. Nothing goes on by itself. Between two beats he may ask for anything else, look at another page, press what he likes: "next" goes on where it was, on the right page, with everything that belongs to it.
  */
+import { lit } from '@/acts/tour/her';
 import { visitor, type Notes } from '../index';
+import { small } from '../small';
 import { opens, whoIs } from '../builder/opens';
 import { tradeOf } from '@/assistant/ready';
 import { sizedAs } from '@/store/sized';
@@ -34,7 +36,7 @@ function still(x: On): On { if (x.row !== 'his' || !gone(x.made)) return x; cons
 const ofAll = (x: On) => (x.row === 'ride' ? MOST : x.list.length);
 
 async function plays(x: On, c: Ctx, part: Part, back: boolean): Promise<Told> {
-  const b = x.list[x.i], n = notes(), was = x.seen.has(b.id); if (!b.keeps) await c.clear(); x.seen.add(b.id); const did = back || was ? await (b.again ?? ((y: Ctx) => b.do(y, part)))(c) : await b.do(c, part);
+  const b = x.list[x.i], n = notes(), was = x.seen.has(b.id); lit({}); if (!b.keeps) await c.clear(); x.seen.add(b.id); if (x.row === 'his') small.add(b.page); const did = back || was ? await (b.again ?? ((y: Ctx) => b.do(y, part)))(c) : await b.do(c, part);
   const last = x.row === 'ride' ? enough(n, x.i + 1) : x.i === x.list.length - 1, then = x.row === 'ride' ? undefined : x.list[x.i + 1], at = { n: x.i + 1, of: ofAll(x) };
   if (!did) { x.seen.delete(b.id); return { ok: false, did: '', why: `${b.name}: it did not come up`, beat: { ...at, ...(then ? { next: then.name } : {}) } }; }
   const asks = b.asks?.() ?? ''; return { ok: true, did: `beat ${at.n} of ${at.of}: ${did}`, say: b.say(), beat: { ...at, ...(asks && !last ? { asks } : {}), ...(b.can ? { can: b.can() } : {}), ...(last ? { over: true, next: { ride: 'enough is known of him: say in one sentence what his trouble costs him, then build his', built: 'his story, one customer of his from the first word to the money', his: 'ask him what that would change by him, then the free demo' }[x.row] } : then ? { next: then.name } : {}) } };
