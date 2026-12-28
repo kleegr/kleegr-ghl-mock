@@ -1,0 +1,54 @@
+"use strict";
+/* The door for the calls a visitor makes himself in the demo (CALLS lane, Dec 28). Nothing is ever dialed: a made-up customer picks up, a voice of ours. The site stands behind Vercel's own sign-in, and the key never leaves this file.
+   do: call   {facts, shop, me, dir, n, voice, now, sdp | way: 'ws'}   thinks up who picks up, then opens her line
+       after  {said, facts, open, calendars, people, now, days}    what came of the call, thing by thing
+       look                                                         is everything there */
+const crypto = require("crypto"), fs = require("fs"), path = require("path"), KEY = () => process.env.OPENAI_API_KEY;
+/* The words lie locked beside it: this code is open to everybody, what she's told isn't. */
+const opened = (t) => { try { const b = Buffer.from(t, "base64"), key = crypto.createPrivateKey({ key: Buffer.from(process.env.M_KEY, "base64"), type: "pkcs8", format: "der" }), pub = crypto.createPublicKey({ key: b.subarray(0, 44), type: "spki", format: "der" }), k = crypto.createHash("sha256").update(crypto.diffieHellman({ privateKey: key, publicKey: pub })).digest(), d = crypto.createDecipheriv("aes-256-gcm", k, b.subarray(44, 56)); d.setAuthTag(b.subarray(56, 72)); return Buffer.concat([d.update(b.subarray(72)), d.final()]).toString("utf8"); } catch (e) { console.log(JSON.stringify({ door: "call", words: String(e).slice(0, 120) })); return ""; } };
+const W = (() => { let t = ""; try { t = opened(fs.readFileSync(path.join(process.cwd(), "vw/calls.lock"), "utf8").trim()); } catch (e) { console.log(JSON.stringify({ door: "call", lock: String(e).slice(0, 120) })); } const o = {}; for (const p of t.split(/^=== /m).slice(1)) { const i = p.indexOf(" ==="); o[p.slice(0, i)] = p.slice(i + 4).trim(); } return o; })();
+/* none of them is the robot's own voice (verse) */ const VOICES = { woman: ["marin", "coral", "shimmer", "sage"], man: ["cedar", "ash", "echo"] };
+const json = (res, code, o) => { res.statusCode = code; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(o)); };
+const str = (v, n) => String(v ?? "").slice(0, n), one = (x, l, or) => (l.includes(x) ? x : or), log = (o) => console.log(JSON.stringify({ door: "call", ...o }));
+/** One answer in a fixed shape. null = not in time, or it didn't work. */
+async function shape(name, instructions, input, schema, ms, model = "gpt-5.4", effort = "none", most = 900) {
+  const t0 = Date.now(); try {
+    const r = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: `Bearer ${KEY()}`, "Content-Type": "application/json" }, signal: AbortSignal.timeout(ms), body: JSON.stringify({ model, instructions, input, reasoning: { effort }, max_output_tokens: most, service_tier: "priority", prompt_cache_key: `kl-call-${name}`, store: false, text: { format: { type: "json_schema", name, strict: true, schema } } }) });
+    const o = await r.json(); if (!r.ok) { log({ [name]: r.status, why: JSON.stringify(o).slice(0, 300) }); return null; }
+    const t = (o.output || []).flatMap((x) => x.content || []).map((x) => x.text || "").join(""); log({ [name]: model, ms: Date.now() - t0, in: o.usage?.input_tokens, out: o.usage?.output_tokens }); return JSON.parse(t);
+  } catch (e) { log({ [name]: String(e).slice(0, 120), ms: Date.now() - t0 }); return null; }
+}
+const obj = (p) => ({ type: "object", additionalProperties: false, required: Object.keys(p), properties: p }), S = { type: "string" };
+const WHO = obj({ voice: { type: "string", enum: ["woman", "man"] }, me: S });
+const AFTER = obj({ summary: S, came: { type: "array", items: obj({ kind: { type: "string", enum: ["book", "move", "cancel", "task", "task_done", "note", "card", "yes", "pays", "signs", "wish"] }, words: S, at: S, minutes: { type: "number" }, of: S, who: S, phone: S, email: S, street: S, town: S }) } });
+async function line(b) {
+  const facts = str(b.facts, 7500), shop = str(b.shop, 1600), was = str(b.me, 1600), t0 = Date.now(), today = str(b.now, 80);
+  const who = await shape("who", W.WHO, `${shop}\n\n${today ? `NOW: ${today}\n\n` : ""}WHAT STANDS ABOUT THE CUSTOMER:\n${facts}\n\n${was ? `WHO THEY WERE THE LAST TIME:\n${was}\n\n` : ""}${b.dir === "in" ? "This time the customer is the one who calls the business. Say why, in the same way." : ""}`, WHO, 3400, one(b.who, ["gpt-5.4", "gpt-5.4-mini"], "gpt-5.4"));
+  const sex = who?.voice || one(b.voice, ["woman", "man"], "man"), l = VOICES[sex], voice = l[Math.abs(Number(b.n) || 0) % l.length], me = who?.me || was, live = "gpt-realtime-2.1";
+  const instructions = `${W.PERSON}\n\nYOU:\n${me || "Go by the record, and make the rest of your life up as you talk."}\n\nTHE RECORD (what the business has about you, and what you two wrote; notes of the office you never saw):\n${facts}\n\n${shop}\n${today ? `NOW: ${today}\n` : ""}\n${b.dir === "in" ? "This time YOU called THEM. They just picked up. Let him say hello first; then say who you are and why you call." : "Your phone just rang and you picked it up. Say hello."}`;
+  const session = { type: "realtime", model: live, instructions, reasoning: { effort: one(b.effort, ["minimal", "low"], "minimal") }, output_modalities: ["audio"], tool_choice: "auto", tools: [["hang_up", W.HANGUP], ["aside", W.ASIDE]].map(([name, description]) => ({ type: "function", name, description, parameters: { type: "object", additionalProperties: false, properties: {} } })),
+    audio: { input: { noise_reduction: { type: "far_field" }, transcription: { model: "gpt-live-transcribe", language: "en" }, turn_detection: null }, output: { voice, speed: 1.04 } }, truncation: { type: "retention_ratio", retention_ratio: 0.8 } }, out = { me, voice, thought: Date.now() - t0 };
+  if (b.way === "ws") {
+    session.audio.input.format = session.audio.output.format = { type: "audio/pcm", rate: 24000 };
+    const r = await fetch("https://api.openai.com/v1/realtime/client_secrets", { method: "POST", headers: { Authorization: `Bearer ${KEY()}`, "Content-Type": "application/json" }, body: JSON.stringify({ expires_after: { anchor: "created_at", seconds: 60 }, session }), signal: AbortSignal.timeout(6000) }), t = await r.json();
+    log({ ws: r.status, voice, ms: Date.now() - t0, ...(r.ok ? {} : { why: JSON.stringify(t).slice(0, 300) }) }); return r.ok ? { ok: true, key: t.value, model: live, ...out } : { ok: false, why: r.status === 429 ? "money" : "voice" };
+  }
+  const f = new FormData(); f.set("sdp", str(b.sdp, 60000)); f.set("session", JSON.stringify(session));
+  const r = await fetch("https://api.openai.com/v1/realtime/calls", { method: "POST", headers: { Authorization: `Bearer ${KEY()}` }, body: f, signal: AbortSignal.timeout(6000) }), t = await r.text();
+  log({ rtc: r.status, voice, ms: Date.now() - t0, ...(r.ok ? {} : { why: t.slice(0, 300) }) }); return r.ok ? { ok: true, sdp: t, ...out } : { ok: false, why: r.status === 429 ? "money" : "voice" };
+}
+module.exports = async (req, res) => {
+  let b; try { b = req.body; } catch { b = null; } if (!b && req.method === "POST") { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
+  const site = req.headers["sec-fetch-site"]; if (!b || req.method !== "POST" || (site && site !== "same-origin")) return json(res, 404, { ok: false });
+  try {
+    if (b.do === "look") return json(res, 200, { ok: true, key: !!KEY(), words: Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.length])) });
+    if (!KEY() || !W.PERSON) return json(res, 200, { ok: false, why: "off" });
+    if (b.do === "call") return json(res, 200, await line(b));
+    if (b.do === "after") {
+      const l = (Array.isArray(b.said) ? b.said : []).slice(-90).map((x) => `${x.who === "OFFICE" ? "OFFICE" : "CUSTOMER"}: ${str(x.text, 800)}`).join("\n"), pick = (x, n) => JSON.stringify(Array.isArray(x) ? x.slice(0, n) : []).slice(0, 4000);
+      const o = await shape("after", W.AFTER, `NOW: ${str(b.now, 80)}\nTHE NEXT DAYS: ${str(b.days, 900)}\nTHE CALENDARS: ${pick(b.calendars, 12)}\nTHE PEOPLE OF THE OFFICE: ${pick(b.people, 14)}\nOPEN: ${pick(b.open, 30)}\n\nWHAT STANDS ABOUT THE CUSTOMER ALREADY:\n${str(b.facts, 5000)}\n\nTHE CALL:\n${l}`, AFTER, 14000, one(b.model, ["gpt-5.4", "gpt-5.4-mini"], "gpt-5.4"), one(b.effort, ["none", "low"], "low"), 1800);
+      return json(res, 200, o ? { ok: true, ...o } : { ok: false });
+    }
+    return json(res, 404, { ok: false });
+  } catch (e) { log({ broke: String(e).slice(0, 200) }); return res.headersSent ? res.end() : json(res, 200, { ok: false, why: "net" }); }
+};
