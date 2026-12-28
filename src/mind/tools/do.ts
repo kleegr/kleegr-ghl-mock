@@ -18,7 +18,7 @@ import { spoken } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { fullName, noName } from '@/utils';
-import { about, clear, lands, light, see, tick, type At } from '../see';
+import { about, again, clear, lands, light, see, tick, type At } from '../see';
 import { comesNow } from '@/modules/automations/comes';
 import type { Result, Tool, ToolCtx } from '../types';
 import { oneVoice, runs, tell, workNow, type Ran } from '../work';
@@ -193,7 +193,7 @@ export const doIt: Tool<Given> = {
     const begun = performance.now(); try {
       if (name !== 'book' && name !== 'answer' && name !== 'end_call') await clear(); let t = tick(`${name}: clear`, begun); const d = await DO[name](x); t = tick('done', t); if (!still(my)) return late(); if (c.signal.aborted && !d.path) return late(); let e: HTMLElement | null | undefined;
       if (d.path) e = await open(d.path, d.at, d.kind && d.id ? { kind: d.kind, id: d.id, name: '', at: d.at } : undefined, my, 800); else if (d.at?.length) e = await lands(undefined, d.at, 700); if (e === undefined && d.path) return late(); about.e = e ?? null; about.at = d.at; light(e ?? null); d.comes?.(); tick('stands', t);
-      return { ok: true, did: d.did, ...(d.say ? { say: d.say } : {}), ...(d.later ? { later: d.later } : {}), now: see(e) };
+      return { ok: true, did: d.did, ...(d.say ? { say: d.say } : {}), ...(d.later ? { later: d.later } : {}), now: see(e && !e.isConnected ? again() : e) };
     } catch (e) { const say = e instanceof Problem ? e.say : ''; const instead = (e as { instead?: string }).instead; return { ok: false, why: say || 'that one didn\'t work', ...(instead ? { instead } : {}), now: see() }; }
   },
 };

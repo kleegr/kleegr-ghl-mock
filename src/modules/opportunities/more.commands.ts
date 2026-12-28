@@ -1,5 +1,6 @@
 /** Everything with the cards and the steps of the board: put in, change, move, copy, delete, one, some or all of them. "Take that back" brings every one of it back (assistant/back.ts). */
 import { standsUp } from '@/acts/build/asked';
+import { Meant } from '@/assistant/one';
 import type { Args, Command, Ctx } from '@/assistant/types';
 import { Problem } from '@/assistant/types';
 import { amountTo, counted, each, names, which } from '@/assistant/which';
@@ -19,6 +20,7 @@ import { fullName } from '@/utils';
 import { fieldMeant, sortMeant } from './hear';
 import { boardNamed, boardOf, called, else_, here, kind, stepNamed, stepsOf, target } from './those';
 import { thing } from '@/tools/things';
+import { travel } from '@/tools/travel';
 import { None, remember } from '@/tools/which';
 
 const str = (v: unknown) => String(v ?? '').trim(), Big = (w: string) => w.charAt(0).toUpperCase() + w.slice(1), wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -50,6 +52,8 @@ async function moveAll(c: Ctx, l: Opportunity[], said: string, board: string) {
   const s = c.store(), t = target(s, said, board, l), to = new Map(l.map((o) => [o.id, t.to(o)])), stay = l.filter((o) => !to.get(o.id) || to.get(o.id)!.id === o.stageId), walk = l.filter((o) => !stay.includes(o)); if (!walk.length) throw new Problem(/^the (next step|step before)$/.test(t.name) ? `${l.length === 1 ? `${l[0].name} is` : `All ${n(c, l.length)} are`} ${t.name === 'the next step' ? 'at the end already, after that comes only a no' : 'in the first step already'}.` : l.length === 1 ? `${l[0].name} stands in ${stepOf(c, l[0])?.name} already.` : `All ${n(c, l.length)} stand in ${t.name} already.`);
   if (walk.length === 1) { const o = walk[0], st = to.get(o.id)!; s.revealDeal(o.id); if (t.board.id === o.pipelineId) { await wait(60); await c.hand.drag({ id: o.id }, { text: st.name }); } go(c, o, t.board, st, true); c.store().revealDeal(o.id); return { l: walk, t, stay }; }
   if (walk[0].pipelineId === boardOf(s).id) { const v = s.dealLists.find((x) => x.id === s.boardView[0].list); if (!v || v.filters.conds.length) s.showAllDeals(); } else s.showAllDeals(walk[0].pipelineId); keeps(c, to.get(walk[0].id)!, t.board);
+  // the mind asked for it (src/mind): three of them fly in front of his eyes, all the others go with the last one. It stands there in under a second, not after eight
+  if (Meant.quick) { const seen = walk.slice(0, 3), left = new Map<string, Opportunity[]>(); walk.slice(3).forEach((o) => { const st = to.get(o.id)!; left.set(st.id, [...(left.get(st.id) ?? []), o]); }); for (const [i, o] of seen.entries()) await travel(o.id, () => { go(c, o, t.board, to.get(o.id)!, false); if (i === seen.length - 1) for (const l_ of left.values()) { const st = to.get(l_[0].id)!; c.store().bulkUpdateOpportunities(l_.map((y) => y.id), { pipelineId: t.board.id, stageId: st.id, status: statusAt(t.board, st.id), lastActivityAt: new Date().toISOString() }); } }, i, seen.length); if (t.board.id !== boardOf(c.store()).id) c.store().showAllDeals(t.board.id); return { l: walk, t, stay }; }
   const from = [...new Set(walk.map((o) => o.stageId))], order = c.store().pipelines.flatMap((p) => stepsOf(p).map((x) => x.id)); from.sort((a, b) => order.indexOf(a) - order.indexOf(b)); if (t.name === 'the next step') from.reverse();
   // out of several steps on the empty canvas: the whole board. The step they go to stays in sight, and two of the others at a time pass by it and empty themselves (canvas/draw.tsx, frame/travel.tsx)
   if (from.length > 1 && built() && walk.every((o) => o.pipelineId === t.board.id)) {

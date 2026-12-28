@@ -11,14 +11,14 @@ const MARK = 'data-mind-one', ROOT = 'data-mind-simple', CUT = 'data-mind-cut'; 
 /** What takes its place on the way up is hidden, not taken out: React's own page stays whole, and everything comes back as it was. */
 const CSS = `[${ROOT}] [data-shell] *{transition:none!important}[${ROOT}] [data-shell] :is(aside button,nav){visibility:hidden!important}[${ROOT}] [data-shell] :is(aside,header){background:transparent!important;border-color:transparent!important;box-shadow:none!important}[${ROOT}] [data-shell] main :not([${MARK}]):not([${MARK}] *):not(:has([${MARK}])){visibility:hidden!important}`
   + `[${ROOT}] [data-shell] :has([${MARK}]){overflow:visible!important;contain:none!important;clip-path:none!important;mask:none!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}[${ROOT}] [${MARK}],[${ROOT}] [${MARK}] *{animation:none!important}[${ROOT}] [${CUT}]{display:none!important}`
-  + `[${ROOT}] [${MARK}]{visibility:visible!important;background-color:var(--color-surface,#fff);position:relative;z-index:5;transform-origin:0 0;margin:0!important}[${ROOT}] [${MARK}=flat]{max-width:360px!important;height:auto!important}[${ROOT}] .hm-who,[${ROOT}] .hm-who *{color:#0f172a!important}[${ROOT}] table[${MARK}]{width:max-content!important;min-width:0!important}`;
+  + `[${ROOT}] [${MARK}]{visibility:visible!important;background-color:var(--color-surface,#fff);position:relative;z-index:5;transform-origin:0 0;margin:0!important;border-radius:10px!important;box-shadow:0 0 0 12px var(--color-surface,#fff),0 0 0 13px rgba(15,23,42,.06),0 26px 60px -8px rgba(15,23,42,.3)!important}[${ROOT}] [${MARK}=flat]{max-width:360px!important;height:auto!important}[${ROOT}] .hm-who,[${ROOT}] .hm-who *{color:#0f172a!important}[${ROOT}] table[${MARK}]{width:max-content!important;min-width:0!important}`;
 
 interface Room { l: number; t: number; w: number; h: number; /** Whole of the page one sees. */ W: number; H: number }
 /** Where it may stand: all of the page one sees, under his name. */
 function room(m: HTMLElement): Room {
   const s = m.closest<HTMLElement>('[data-shell]') ?? m, r = s.getBoundingClientRect(); let l = Math.max(0, r.left), t = Math.max(0, r.top), R = Math.min(innerWidth, r.right), b = Math.min(innerHeight, r.bottom);
   for (let p = s.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflow !== 'visible') { const x = p.getBoundingClientRect(); if (x.width < 9 || x.height < 9) continue; l = Math.max(l, x.left); t = Math.max(t, x.top); R = Math.min(R, x.right); b = Math.min(b, x.bottom); }
-  const n = s.querySelector('.hm-who')?.getBoundingClientRect(), top = n && n.height && n.bottom < t + (b - t) * 0.25 ? n.bottom : t, W = R - l, H = b - top; return { l, t: top, w: W * 0.92, h: H * 0.9, W, H };
+  const n = s.querySelector('.hm-who')?.getBoundingClientRect(), top = n && n.height && n.bottom < t + (b - t) * 0.25 ? n.bottom : t, W = R - l, H = b - top; return { l, t: top, w: W * 0.88, h: H * 0.86, W, H };
 }
 const rect = (e: Element) => e.getBoundingClientRect(), fits = (e: Element, a: Room) => { const r = rect(e); return Math.min(a.w / (r.width || 1), a.h / (r.height || 1)); };
 /** A line that goes from edge to edge isn't the thing, what's written in it is: the bubble of a message. */
@@ -37,7 +37,7 @@ export function oneThing(m: HTMLElement, a = room(m)): HTMLElement | null {
   const talk = [...from.querySelectorAll<HTMLElement>('[data-mid]')].filter(shows).pop(); if (talk) return inner(talk);
   // the first card, the first block that can stand there whole and bigger than it was; not what only holds several of them
   const l = [...from.querySelectorAll<HTMLElement>('[data-id],article,[data-widget],section,[data-tour],li')].filter((x) => { const r = rect(x); return shows(x) && r.height > 30 * k && r.width > 110 * k && r.width < a.W * 0.8 && r.top < innerHeight * 0.75 && fits(x, a) >= 1.15 && (x.innerText ?? '').trim().length > 12 && !holds(x) && !draws(x); });
-  const top = l.filter((x) => !l.some((y) => y !== x && y.contains(x))), at = (x: Element) => { const r = rect(x); return Math.round(r.top / (60 * k)) * 1e4 + r.left; }; return top.sort((x, y) => at(x) - at(y) || size(y) - size(x))[0] ?? (e && fits(e, a) >= 0.45 && size(e) < whole * 4 ? e : null);
+  const own = l.some((x) => x.matches('[data-id]')); const top = l.filter((x) => !own || x.matches('[data-id]')).filter((x) => !l.some((y) => y !== x && y.contains(x))), at = (x: Element) => { const r = rect(x); return Math.round(r.top / (60 * k)) * 1e4 + r.left; }; return top.sort((x, y) => at(x) - at(y) || size(y) - size(x))[0] ?? (e && fits(e, a) >= 0.45 && size(e) < whole * 4 ? e : null);
 }
 /** Of a list as many columns and lines as can be read big, each one whole. */
 function cut(t: HTMLElement, a: Room): void {
