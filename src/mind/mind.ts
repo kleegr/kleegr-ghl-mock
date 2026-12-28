@@ -5,6 +5,7 @@
  * What goes into its head without being his words stands in brackets: [screen], [he pressed], [note], [done], [ready], [he is quiet], [somebody stopped]. Its words are on the server (nw/mind.txt).
  */
 import { create } from 'zustand';
+import { atHome } from '@/modules/mine';
 import { Line, log, type Ev } from './line';
 import { asked, MIND } from './on';
 import { NOBODY, type Him, type Result, type Seen, type Tool, type ToolCtx, type Visit } from './types';
@@ -24,7 +25,8 @@ let hands: Hands | null = null; const tools = new Map<string, Tool>();
 
 interface Call { name: string; over: boolean }
 /** One answer of the model's: what it said in it, and what it called. */
-interface Answer { id: string; calls: Map<string, Call>; spoke: boolean; ended: boolean; dropped: boolean }
+interface Answer { id: string; calls: Map<string, Call>; spoke: boolean; ended: boolean; dropped: boolean; at?: number }
+const begins = new Map<string, number>();
 let answers = new Map<string, Answer>(), active = '', /** He talks right now. */ his = false, /** Its sound is on the way. */ sounds = false, wants = false, /** Something is finished and nobody told him yet. */ news = false, /** The last thing about the page he pressed in it: only the newest counts. */ pressed = '', items = 0, quiets = 0, spokeAt = 0, hisFrom = 0, opening: Promise<string> | null = null, running: { stop: AbortController; answer: string; name: string } | null = null, kept: string[] = [], timer: ReturnType<typeof setTimeout> | undefined, loud: ReturnType<typeof setInterval> | undefined;
 let visit: Visit = { him: NOBODY, talk: [], shown: [], from: 0, to: 0 };
 const overs = new Set<(v: Visit) => void>(), hears = new Set<(t: { who: 'he' | 'you'; text: string; at: number }) => void>();
@@ -34,7 +36,8 @@ const state = (): void => { const s = get().state; if (s === 'off' || s === 'ope
 /** Something it has to know. `role` system: it's no word of his. */
 const put = (text: string, role: 'system' | 'user' = 'system'): string => { const id = `kl_${Date.now().toString(36)}_${++items}`; line.send({ type: 'conversation.item.create', item: { id, type: 'message', role, content: [{ type: 'input_text', text }] } }); return id; };
 const words = (s: Seen): string => `${s.title} (${s.page}). ${s.over ? `Over it lies: ${s.over}. ` : ''}${s.light ? `The light is on: ${s.light}. ` : ''}One reads: ${s.sees.join(' | ')}`;
-const said = (who: 'he' | 'you', text: string): void => { const t = text.trim(); if (!t) return; const x = { who, text: t, at: Date.now() }; visit.talk.push(x); hears.forEach((f) => { try { f(x); } catch { /* his problem */ } }); };
+/** `at`: when it began, so the talk stands in the right order. */
+const said = (who: 'he' | 'you', text: string, at = Date.now()): void => { const t = text.trim(); if (!t) return; const x = { who, text: t, at }; visit.talk.push(x); hears.forEach((f) => { try { f(x); } catch { /* his problem */ } }); };
 
 /** Asks for the next answer, once nobody else is at it. */
 function answer(): void { if (!line.on) return; if (active || his) { wants = !his; return; } wants = false; quiets_(); line.send({ type: 'response.create', ...(line.hears ? {} : { response: { output_modalities: ['text'] } }) }); }
@@ -45,12 +48,12 @@ const stopped = (): void => { clearTimeout(timer); clearInterval(loud); loud = u
 function take(e: Ev): void {
   const t = e.type; if (!/delta$/.test(t)) log(`< ${t}`, t === 'error' ? e.error : t === 'response.done' ? { status: (e.response as { status?: string })?.status, why: (e.response as { status_details?: unknown })?.status_details, usage: (e.response as { usage?: unknown })?.usage } : t === 'response.function_call_arguments.done' ? { name: e.name, args: e.arguments } : e.transcript ?? undefined);
   const rid = String(e.response_id ?? (e.response as { id?: string })?.id ?? ''), a = answers.get(rid);
-  if (t === 'input_audio_buffer.speech_started') { his = true; hisFrom = now(); quiets = 0; quiets_(); wants = false; }
+  if (t === 'input_audio_buffer.speech_started') { his = true; hisFrom = now(); begins.set(String(e.item_id ?? ''), Date.now()); quiets = 0; quiets_(); wants = false; }
   else if (t === 'input_audio_buffer.speech_stopped') { his = false; spokeAt = now(); line.used.heard += (now() - hisFrom) / 1000; }
-  else if (t === 'conversation.item.input_audio_transcription.completed') { const w = String(e.transcript ?? '').trim(); if (w) { set({ heard: w }); log('< session.input_transcript.delta', w); said('he', w); } }
+  else if (t === 'conversation.item.input_audio_transcription.completed') { const w = String(e.transcript ?? '').trim(); if (w) { set({ heard: w }); log('< session.input_transcript.delta', w); said('he', w, begins.get(String(e.item_id ?? ''))); begins.delete(String(e.item_id ?? '')); } }
   else if (t === 'response.created') { active = rid; quiets_(); if (running && running.answer !== rid && running.name !== 'learned') { /* he asked for something else while it was still at it */ running.stop.abort(); } answers.set(rid, { id: rid, calls: new Map(), spoke: false, ended: false, dropped: false }); if (answers.size > 40) answers.delete(answers.keys().next().value as string); }
-  else if (t === 'response.output_audio_transcript.delta' || t === 'response.output_text.delta') { if (a && !a.spoke) { a.spoke = true; set({ says: '' }); } set((s) => ({ says: s.says + String(e.delta ?? '') })); }
-  else if (t === 'response.output_audio_transcript.done' || t === 'response.output_text.done') { const w = String(e.transcript ?? e.text ?? ''); log('< session.output_transcript.delta', w); said('you', w); }
+  else if (t === 'response.output_audio_transcript.delta' || t === 'response.output_text.delta') { if (a && !a.spoke) { a.spoke = true; a.at = Date.now(); set({ says: '' }); } set((s) => ({ says: s.says + String(e.delta ?? '') })); }
+  else if (t === 'response.output_audio_transcript.done' || t === 'response.output_text.done') { const w = String(e.transcript ?? e.text ?? ''); log('< session.output_transcript.delta', w); said('you', w, a?.at); }
   else if (t === 'response.output_item.added') { const i = e.item as { type?: string; call_id?: string; name?: string }; if (i?.type === 'function_call' && a && i.call_id && !a.calls.has(i.call_id)) a.calls.set(i.call_id, { name: i.name ?? '', over: false }); }
   else if (t === 'response.function_call_arguments.done') void does(rid, String(e.call_id), String(e.name || a?.calls.get(String(e.call_id))?.name || ''), String(e.arguments ?? '{}'));
   else if (t === 'output_audio_buffer.started') { sounds = true; }
@@ -67,7 +70,7 @@ async function does(rid: string, id: string, name: string, json: string): Promis
   while (running) { if (running.answer !== rid) running.stop.abort(); await wait(16); } const stop = new AbortController(), me = (running = { stop, answer: rid, name }); set({ busy: name }); state(); log(`do ${name}`, args);
   let r: Result; try { r = tool && hands ? await Promise.race([tool.run(args, hands.ctx(stop.signal, get().him)), wait(12_000).then((): Result => ({ ok: false, why: 'that took too long and was stopped', now: hands!.see() }))]) : { ok: false, why: `there is no ${name}`, now: hands ? hands.see() : { page: '', title: '', sees: [] } }; } catch (e) { log('tool broke', `${name}: ${String(e)}`); r = { ok: false, why: 'that one did not work', now: hands!.see() }; }
   if (running === me) running = null; c.over = true; set({ busy: '' }); const ms = Math.round(now() - t0); log('do', { name: `mind.${name}`, ok: r.ok, args, did: r.ok ? r.did : r.why, ms, page: r.now.page, over: r.now.over }); if (r.ok && r.did && tool?.silent !== 'always' && name !== 'learned' && name !== 'know') visit.shown.push({ at: Date.now(), page: r.now.page, did: r.did });
-  if (!line.on) return; const { now: at, ...rest } = r; line.send({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: id, output: JSON.stringify({ ...rest, screen: { is: at.title, page: at.page, reads: at.sees, ...(at.light ? { light: at.light } : {}), ...(at.over ? { over_it: at.over } : {}) } }) } });
+  if (!line.on) return; line.send({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: id, output: JSON.stringify(r) } });
   if (stop.signal.aborted && a.ended) return state(); next(a); state();
 }
 /** Its answer is through and every tool of it gave something back: does it have to say something about it? */
@@ -90,7 +93,7 @@ const card = (): string => { const h = get().him; return [h.does && `does: ${h.d
 const shut = (): void => { line.close(); stopped(); set({ state: 'off', hears: false, level: 0 }); };
 
 export const mind = {
-  /** The mind leads: then nobody else changes a page or says a word. */ on: MIND,
+  /** The mind leads: then nobody else changes a page or says a word. */ on: MIND && !(typeof window !== 'undefined' && atHome()),
   /** The page stands there (Lead.tsx). */ use(h: Hands, l: Tool[]): void { hands = h; l.forEach((t) => tools.set(t.name, t)); }, tools,
   /** A short line into its head. It says nothing by itself about it. */ note(text: string): void { const x = `[note] ${text}`; if (line.on) put(x); else kept = [...kept, x].slice(-10); },
   /** Something bigger is finished: it may say one sentence about it, when nobody talks. */ done(text: string): void { if (!line.on) { kept = [...kept, `[done] ${text}`].slice(-10); return; } put(`[done] ${text}`); news = true; told(); },

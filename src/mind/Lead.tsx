@@ -15,7 +15,8 @@ import { useStore } from '@/store/useStore';
 import { gate } from './gate';
 import { log } from './line';
 import { mind, useMind } from './mind';
-import { clear, light, see, stands } from './see';
+import { useWork } from './hands';
+import { clear, lands, light, see, stands } from './see';
 import type { Him, Tool, ToolCtx } from './types';
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -26,15 +27,16 @@ export function Lead() {
   useEffect(() => {
     if (begun) return; begun = true; Brain.think = think; Brain.writes = true;
     const work = new Work({ store: useStore.getState, patch: (p) => useStore.setState(p), go: (p) => nav.current(p), path: () => path.current, root: () => document.getElementById('root') || document.body, shown: shows },
-      collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true }))); work.finger();
-    const tools = Object.values(import.meta.glob<{ tool?: Tool }>('./tools/*.ts', { eager: true })).map((m) => m.tool).filter((t): t is Tool => !!t);
+      collect(import.meta.glob(['../modules/*/commands.ts', '../people/commands.ts', '../parts/commands.ts', '../canvas/commands.ts', '../data/industries/commands.ts'], { eager: true }))); work.finger(); useWork(work);
+    // whoever puts a file into tools/ that gives a tool out has it on the list the model gets
+    const tools = Object.values(import.meta.glob<Record<string, unknown>>('./tools/*.ts', { eager: true })).flatMap((m) => Object.values(m)).filter((t): t is Tool => !!t && typeof t === 'object' && 'run' in t && 'parameters' in t);
     const ctx = (signal: AbortSignal, him: Him): ToolCtx => ({
-      signal, him, clear, see, stands, light,
+      signal, him, stands, see: () => see(), clear: async () => { await clear(); }, light: async (x) => { const e = await lands(undefined, [x], 700); light(e); return !!e; },
       go: async (p) => { p = realPath(p); if (full.current !== p) { nav.current(p); for (let i = 0; i < 40 && full.current !== p && path.current !== p.split('?')[0]; i++) await wait(16); } await stands(600); },
       run: async (name, args = {}) => { const r = await work.run(name, args as Record<string, string>, signal); return { ok: r.ok, did: r.did, say: r.say }; },
     });
     // a page may change as long as a tool runs, and only then (gate.tsx)
-    mind.use({ see, fresh: () => useStore.getState().resetDemo(), ctx }, tools.map((t) => ({ ...t, run: async (a: unknown, c: ToolCtx) => { const over = gate.opens(); try { return await t.run(a, c); } finally { over(); } } })));
+    mind.use({ see: () => see(), fresh: () => useStore.getState().resetDemo(), ctx }, tools.map((t) => ({ ...t, run: async (a: unknown, c: ToolCtx) => { const over = gate.opens(); try { return await t.run(a, c); } finally { over(); } } })));
     // what the rest of the page still asks the old voice for: whether somebody talks, what was said, and that the next one comes
     const get = () => { const m = useMind.getState(); return { state: m.state === 'off' ? 'rest' : { opens: 'thinking', listens: 'listening', thinks: 'thinking', talks: 'talking' }[m.state], call: '', guest: '', heard: m.heard, line: m.says, note: '', asks: [], away: false }; }, times = { get he() { return last.he; }, get you() { return last.you; }, get finger() { return last.finger; }, busy: false }, last = { he: -1e9, you: -1e9, finger: -1e9 }; mind.said((t) => { last[t.who === 'he' ? 'he' : 'you'] = performance.now(); });
     const old = { get, times, next: () => mind.next(), start: () => mind.press(), cut: () => undefined, rest: () => mind.stop(), type: (w: string) => mind.write(w), still: () => undefined, news: (w: string) => mind.note(w), heard: () => undefined, hand: Hand, work, host: { store: useStore.getState, path: () => path.current }, line: { get on() { return mind.line.on; }, get paper() { return !mind.line.hears; }, know: (w: string) => mind.note(w), rule: () => undefined, tell: (w: string) => mind.done(w) }, memory: { get turns() { return mind.visit.talk.map((t) => ({ who: t.who, text: t.text })); } }, subscribe: (f: () => void) => useMind.subscribe(f), lost: () => undefined }; Object.assign(window, { klTalk: old });
