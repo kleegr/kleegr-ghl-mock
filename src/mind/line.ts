@@ -5,6 +5,7 @@
 import { Ear } from '@/assistant/ear';
 import { keepPass } from '@/assistant/server';
 import { diary } from './diary';
+import { asked } from './on';
 
 export type Ev = { type: string } & Record<string, unknown>;
 export interface Opens { tools: { name: string; description: string; parameters: object }[]; set?: Record<string, unknown>; /** With his microphone. Without: he writes, and the sound can come later. */ hears: boolean }
@@ -22,12 +23,12 @@ const none = (): Used => ({ text: 0, cached: 0, audio: 0, cachedAudio: 0, out: 0
 
 export class Line {
   on = false; /** His microphone is in it. */ hears = false; max = 1200; used = none(); model = 'gpt-realtime-2.1';
-  private pc: RTCPeerConnection | null = null; private dc: RTCDataChannel | null = null; private out: HTMLAudioElement | null = null; private way: RTCRtpSender | null = null; private ear: MediaStream | null = null; private ctx: AudioContext | null = null; private still: MediaStreamTrack | null = null; private meter: AnalyserNode | null = null; private bits = new Uint8Array(512); private pass = ''; private since = 0; private n = 0;
+  private pc: RTCPeerConnection | null = null; private dc: RTCDataChannel | null = null; private out: HTMLAudioElement | null = null; private way: RTCRtpSender | null = null; private ear: MediaStream | null = null; private ctx: AudioContext | null = null; private still: MediaStreamTrack | null = null; private meter: AnalyserNode | null = null; private bits = new Uint8Array(512); /** Straight from the microphone, or through our own gate (`set=ear:gate`). */ private get plain(): boolean { return asked().ear !== 'gate'; } private pass = ''; private since = 0; private n = 0;
   constructor(private take: (e: Ev) => void, private gone: (why: string) => void) { if (typeof addEventListener !== 'undefined') addEventListener('pagehide', () => { if (this.pass) this.over(true); }); }
   /** '' when it's open, else why not: mic, off, device, day, money, voice, net. */
   async open(o: Opens): Promise<string> {
     this.close(); const t0 = performance.now(); this.used = none(); this.ctx ||= new AudioContext(); void this.ctx.resume();
-    if (o.hears) { this.ear = await Ear.open(); if (!this.ear) return 'mic'; }
+    if (o.hears) { this.ear = await Ear.open(this.plain); if (!this.ear) return 'mic'; }
     const pc = (this.pc = new RTCPeerConnection()), out = (this.out ||= new Audio()); out.autoplay = true; out.muted = false;
     pc.ontrack = (e) => { const s = e.streams[0] || new MediaStream([e.track]); out.srcObject = s; void out.play().catch(() => undefined); this.listen(s); if (this.ear) Ear.mouth(s); };
     this.way = pc.addTrack(this.ear?.getAudioTracks()[0] ?? this.quiet(), this.ear ?? new MediaStream()); this.hears = !!this.ear;
@@ -43,7 +44,7 @@ export class Line {
     } catch (e) { log('mind error', String(e)); if (this.pc === pc) this.close(); return 'net'; }
   }
   /** His microphone comes into an open line, or goes out of it. */
-  async mic(on: boolean): Promise<boolean> { if (!this.way) return false; if (!on) { await this.way.replaceTrack(this.quiet()); this.letGo(); return true; } if (this.hears) return true; const e = await Ear.open(); if (!e) return false; this.ear = e; await this.way.replaceTrack(e.getAudioTracks()[0]); if (this.out?.srcObject) Ear.mouth(this.out.srcObject as MediaStream); this.hears = true; return true; }
+  async mic(on: boolean): Promise<boolean> { if (!this.way) return false; if (!on) { await this.way.replaceTrack(this.quiet()); this.letGo(); return true; } if (this.hears) return true; const e = await Ear.open(this.plain); if (!e) return false; this.ear = e; await this.way.replaceTrack(e.getAudioTracks()[0]); if (this.out?.srcObject) Ear.mouth(this.out.srcObject as MediaStream); this.hears = true; return true; }
   send(o: Record<string, unknown>): void { if (this.dc?.readyState !== 'open') return; log(`> ${String(o.type)}`, o.item ?? o.response); diary.sent(o); this.dc.send(JSON.stringify({ event_id: `k${++this.n}`, ...o })); }
   /** How loud it talks, 0 to 1. */ level(): number { if (!this.meter) return 0; this.meter.getByteTimeDomainData(this.bits); let m = 0; for (const x of this.bits) m = Math.max(m, Math.abs(x - 128)); return Math.min(1, m / 70); }
   /** What comes out of it, as a stream (for our own tests). */ stream(): MediaStream | null { return (this.out?.srcObject as MediaStream | null) ?? null; }

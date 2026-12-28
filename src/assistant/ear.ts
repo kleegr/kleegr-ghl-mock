@@ -29,8 +29,8 @@ export const Ear = {
   /** Somebody really talks into it. */ voice: () => undefined as void,
   /** Another microphone, or a new list. */ changed: () => undefined as void,
   get mic() { return pick; }, get using() { return raw ? now : null; },
-  /** A sound track of its own for one line. null = no microphone, or not allowed. */
-  async open(): Promise<MediaStream | null> { clearTimeout(letGo); users++; const live = raw?.getAudioTracks().some((t) => t.readyState === 'live'); if (!live || (globalThis as { klEar?: unknown }).klEar) { if (!(await (opening ?? again()))) { users--; return null; } } tell({ count: true }); return dest.stream.clone(); },
+  /** A sound track of its own for one line. null = no microphone, or not allowed. `plain`: without the gate, straight from the microphone, only what the browser itself takes out (its own voice, the noise): the one mind hears by itself who means it, and the gate let him in 3.5 seconds late when he talked into its answer (Dec 27, 7:15 PM). */
+  async open(plain = false): Promise<MediaStream | null> { clearTimeout(letGo); users++; const live = raw?.getAudioTracks().some((t) => t.readyState === 'live'); if (!live || (globalThis as { klEar?: unknown }).klEar) { if (!(await (opening ?? again()))) { users--; return null; } } tell({ count: true }); return plain && raw ? raw.clone() : dest.stream.clone(); },
   /** The line is closed. The microphone stays ready for a moment, for the next one. */
   close() { users = Math.max(0, users - 1); if (users) return; tell({ forced: false }); clearTimeout(letGo); letGo = setTimeout(() => { if (users || (pick?.wake && pick.hand)) return; Ear.off(); }, 6000); },
   off() { src?.disconnect(); src = null; raw?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); raw = null; },
