@@ -20,7 +20,7 @@ import { at, calm, lights, S } from './stage';
 import { least, vary } from './vary';
 
 /** Way, who, what it says, and what hangs on it. `1` to `6` is a customer of his, a word with an empty place in front of it one of his men: " driver" is "Luis driver", the way everybody saves them. */
-type In = [by: 'w' | 't' | 'e', who: string, says: string, more?: { of?: string; pic?: string }];
+export type In = [by: 'w' | 't' | 'e', who: string, says: string, more?: { of?: string; pic?: string }];
 interface Set_ { say: string[]; in: In[]; /** It fits this trouble (the ids of the stories). */ for?: string }
 const s = (say: string | string[], ...l: In[]): Set_ => ({ say: Array.isArray(say) ? say : [say], in: l });
 
@@ -28,7 +28,7 @@ const s = (say: string | string[], ...l: In[]): Set_ => ({ say: Array.isArray(sa
 export const like = (n: Notes): Exclude<Kind, ''> | 'trucks' | 'any' => { const k = kindOf(n) || 'any'; return k === 'rides' && !/\b(?:car service|ambulettes?|taxi|bus(?:es)?|airport|limo\w*|rides?|vans?|passengers?)\b/i.test(n.does) ? 'trucks' : k; };
 /** Whoever moves people's things has no roof and no leak: a piano, a third floor, another day. */ export const MOVES = /\bmov(?:ing|ers?)\b/i;
 /** The same three, one at a time, for the ride through all of Kleegr (agents/story/ride.ts): who it is, on which way, and what they say. */
-export function landsOne(n: Notes, i: number): { id: ID; who: string; by: string; says: string } | undefined { const x = setOf(n), m = x.set.in[i]; if (!m) return undefined; const id = (x.ids[i] ??= comes(n, m, i)), c = S().contacts.find((y) => y.id === id); return { id, who: `${c?.firstName ?? ''} ${c?.lastName ?? ''}`.trim(), by: { w: 'on WhatsApp', t: 'by text', e: 'by email' }[m[0]] ?? '', says: m[2] }; }
+export function landsOne(n: Notes, i: number, /** His trade's own three (agents/story/first.ts). */ mine?: In[]): { id: ID; who: string; by: string; says: string } | undefined { const x = mine ? ownOf(mine) : setOf(n), m = x.set.in[i]; if (!m) return undefined; if (!S().contacts.some((y) => y.id === x.ids[i])) x.ids[i] = comes(n, m, i); const id = x.ids[i], c = S().contacts.find((y) => y.id === id); return { id, who: `${c?.firstName ?? ''} ${c?.lastName ?? ''}`.trim(), by: { w: 'on WhatsApp', t: 'by text', e: 'by email' }[m[0]] ?? '', says: m[2] }; }
 const HAUL: Set_[] = [
   s(['They have a piano, too, and you know it in time.', 'What they forgot to tell you stands here in time.'], ['w', '2', 'We have a piano, too. Is that OK?'], ['w', ' in truck 2', 'We\u2019re at the door. Which floor?'], ['e', '3', 'Can we make it the 14th, not the 12th?', { of: 'Another day' }]),
   s(['Your truck writes, and your customer writes, too.', 'You see what your truck writes and what they ask.'], ['t', '1', 'Do you bring the boxes?'], ['w', ' in truck 1', 'All in. Driving now', { pic: 'load.jpg' }], ['e', '4', 'What does it cost to Monroe?', { of: 'A price' }]),
@@ -128,7 +128,9 @@ const BY: Record<Exclude<Kind, ''> | 'trucks' | 'any', Set_[]> = {
 
 const CH: Record<In[0], Channel> = { w: 'whatsapp', t: 'sms', e: 'email' };
 let his: { of: string; set: Set_; ids: ID[] } | null = null;
-/** Somebody new. */ export const letsLand = (): void => { his = null; };
+let own: { of: string; set: Set_; ids: ID[] } | null = null;
+const ownOf = (l: In[]) => (own?.of === l[0][2] ? own : (own = { of: l[0][2], set: { say: [''], in: l }, ids: [] }));
+/** Somebody new. */ export const letsLand = (): void => { his = null; own = null; };
 const keyOf = (x: Set_) => `lands.${x.say[0]}`;
 /** Which three: the ones that stood on the glass least today. */
 function setOf(n: Notes): NonNullable<typeof his> { const m = MOVES.test(n.does), k = m ? 'moves' : like(n); if (his?.of !== k) { const l = m ? HAUL : BY[k as 'any']; his = { of: k, ids: [], set: [...l].sort((a, b) => least(keyOf(a)) - least(keyOf(b)))[0] }; } return his; }
