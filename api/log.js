@@ -1,6 +1,6 @@
 'use strict';
 /* The log's door. Every part of a visit goes into our private store the moment it comes, and stays. Written from the page (/log/log.js), read on /log/.
-   Who may read: whoever is signed in at Vercel for this project, like for the page itself. If that sign-in is ever switched off, this door gives nothing out any more. */
+   Who may read: whoever is signed in at Vercel for this project and comes by our own address there. Everybody else is a stranger: his words come in, nothing goes out, and no sound of his is kept. log/gate.js stands in front of it; this door holds without it too. */
 const crypto = require('node:crypto'), zlib = require('node:zlib'), R = require('../log/rules.js');
 const env = process.env, TOKEN = env.BLOB_READ_WRITE_TOKEN || '', STORE = (TOKEN.split('_')[3] || '').toLowerCase(), API = 'https://vercel.com/api/blob', FAR = 9999999999999;
 const hash = (x) => crypto.createHash('sha256').update(x).digest();
@@ -19,9 +19,12 @@ async function list(prefix, max = 6) { const out = []; let cursor = '', n = 0, m
 async function get(path) { const r = await ask(`https://${STORE}.private.blob.vercel-storage.com/${path.split('/').map(encodeURIComponent).join('/')}?cache=0`); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; }
 const open = (b) => { if (!b) return null; try { return JSON.parse((b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b).toString()); } catch { return null; } };
 
-/* Is the sign-in still in front of this project? Asked from outside, without any sign-in: if we get in, everybody does. */
-let shut = { at: 0, ok: false };
-async function locked() { if (Date.now() - shut.at < 60000) return shut.ok; try { const r = await fetch(`https://${env.VERCEL_PROJECT_PRODUCTION_URL}/api/log?ping=1`, { redirect: 'manual', signal: AbortSignal.timeout(8000) }); shut = { at: Date.now(), ok: r.status !== 200 }; } catch { shut = { at: Date.now() - 50000, ok: false }; } return shut.ok; }
+/* Is the sign-in still in front of the address he came by? Asked from outside, without any sign-in: if we get in, everybody does. No answer counts as open door, so nothing goes out. */
+const shut = new Map();
+async function locked(host) { const s = shut.get(host); if (s && Date.now() - s.at < (s.ok ? 10000 : 5000)) return s.ok; let ok = false; try { const r = await fetch(`https://${host}/api/log?ping=1`, { redirect: 'manual', signal: AbortSignal.timeout(6000) }); ok = r.status === 401 || (r.status >= 300 && r.status < 400 && /^https:\/\/vercel\.com\//.test(r.headers.get('location') || '')); } catch { ok = !!s && s.ok && Date.now() - s.good < 60000; if (ok) { s.at = Date.now() - 7000; return true; } } if (shut.size > 50) shut.clear(); shut.set(host, { at: Date.now(), good: ok ? Date.now() : 0, ok }); return ok; }
+const OURS = /^kleegr-demo(?:-[a-z0-9-]+)?\.vercel\.app$/;
+/* A stranger: another address than ours, or the sign-in is off, or the gate says so, or we play one ourselves (the cookie only takes away). */
+async function stranger(h) { const host = String(h.host || '').toLowerCase(); return !OURS.test(host) || h['x-kl-who'] === 'stranger' || /(?:^|;\s*)kl-stranger=1/.test(String(h.cookie || '')) || !(await locked(host)); }
 
 /* try/<turned around time>-<visit>/<part>-<who> : the newest stands first by itself */
 const visits = (files) => { const by = new Map(); for (const f of files) { const m = /^try\/(\d{13})-(\w+)\/(\d{4})(b|m)?-(\w)$/.exec(f.path); if (!m) continue; const k = `${m[1]}-${m[2]}`; let v = by.get(k); if (!v) by.set(k, (v = { key: k, began: FAR - Number(m[1]), words: [], media: [], who: 'v', at: 0, size: 0 })); (m[4] === 'm' ? v.media : v.words).push(f); v.at = Math.max(v.at, f.at); v.size += f.size; if (m[5] !== 'v') v.who = m[5]; } return [...by.values()].sort((a, b) => b.began - a.began); };
@@ -81,32 +84,36 @@ module.exports = async (req, res) => {
   try {
     if (q.ping) return end(200, 'open');
     if (!TOKEN) return end(500, 'no store');
-    const id = device(h), me = who(id, q.test), stands = /(?:^|;\s*)__Host-kl-glass=1/.test(String(h.cookie || ''));
+    const out = await stranger(h), id = out ? '' : device(h), me = out ? { who: 'visitor', name: 'website', sound: false } : who(id, q.test), stands = /(?:^|;\s*)__Host-kl-glass=1/.test(String(h.cookie || ''));
     /* A big screen that shows the demo stands in front of visitors and is signed in: from then on it gives nothing of the log out, whoever types the address there. His own devices are free again after the show. */
-    if (req.method === 'POST' && q.glass && own(h) && /^(?:visitor|tester)$/.test(me.who) && !(KNOWN[id] && KNOWN[id][1] === 'phone')) res.setHeader('Set-Cookie', `__Host-kl-glass=1; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${KNOWN[id] ? Math.max(60, Math.round((SHOW[1] - Date.now()) / 1000)) : 2592000}`);
+    if (req.method === 'POST' && q.glass && !out && own(h) && /^(?:visitor|tester)$/.test(me.who) && !(KNOWN[id] && KNOWN[id][1] === 'phone')) res.setHeader('Set-Cookie', `__Host-kl-glass=1; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${KNOWN[id] ? Math.max(60, Math.round((SHOW[1] - Date.now()) / 1000)) : 2592000}`);
     if (q.me) return end(200, { ...me, device: id });
+    if (out && req.method !== 'POST') return end(403, 'This belongs to the team. Open it at our own address, signed in.');
     if (req.method === 'POST') {
       if (!own(h)) return end(403, 'site'); const b = await body(req); if (!b.length || b.length > 4.4e6) return end(400, 'size');
+      /* a stranger brings in his own visit and what the page looked like, nothing else */ if (out && !q.part && !q.css) return end(403, 'no');
       if (q.beat) { if (!/^\w{4,12}$/.test(q.beat) || b.length > 2000) return end(400, 'beat'); await put(`beat/${q.beat}-${CODE[me.who]}`, Buffer.from(JSON.stringify({ ...(open(b) || {}), at: Date.now(), name: me.name }))); return end(200, { ok: true }); }
-      if (q.css) { if (!/^[\w./-]{3,200}$/.test(q.css) || q.css.includes('..')) return end(400, 'name'); await put(`css/${q.css}`, b); return end(200, { ok: true }); }
+      if (q.css) { if (!/^[\w./-]{3,200}$/.test(q.css) || q.css.includes('..')) return end(400, 'name'); /* the first one stays: nobody paints over what we look at later */ if (!out || !(await get(`css/${q.css}`))) await put(`css/${q.css}`, b); return end(200, { ok: true }); }
       /* his old sentences, played again before every new version: the list, the sound of each one (made once), and how it went */
       if (q.tests) { await put('tests/list.json', b); return end(200, { ok: true }); }
-      if (/^[0-9a-f]{40}$/.test(q.say || '')) { await put(`tests/say/${q.say}`, b); return end(200, { ok: true }); }
       if (/^[\w-]{1,60}$/.test(q.run || '')) { await put(`tests/run/${q.run}/${FAR - Date.now()}`, b); return end(200, { ok: true }); }
       const m = /^(\d{13})-(\w{4,10})-(\d{4})(b|m)?$/.exec(q.part || ''); if (!m) return end(400, 'part');
+      if (out && Math.abs(Date.now() - Number(m[1])) > 1728e5) return end(400, 'time');
       /* a visit from before the show can come in on the day itself: then the one who was meant when it was written down counts, never more than the device may */
-      if (q.old && Number(m[1]) < Date.parse('2026-12-28T05:00:00Z')) { await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}-c`, b); return end(200, { ok: true }); }
+      if (q.old && !out && me.who === 'Chaim' && Number(m[1]) < Date.parse('2026-12-28T05:00:00Z')) { await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}-c`, b); return end(200, { ok: true }); }
       const said = WHO[CODE[q.who]] || 'visitor', real = me.who === 'visitor' && Number(m[1]) < SHOW[0] && KNOWN[id] ? KNOWN[id][0] : me.who, w = real === 'our own test' ? real : said === 'visitor' && real !== 'Chaim' ? 'visitor' : real;
-      let out = b; if (m[4] === 'm' && w === 'visitor') { const o = open(b); if (o) { o.snd = []; out = zlib.gzipSync(JSON.stringify(o)); } }
-      await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, out);
+      /* sound only of the ones we know. What can't be read isn't kept either: it could be sound */
+      let keep = b; if (m[4] === 'm' && (w === 'visitor' || !me.sound)) { const o = open(b); if (!o) return end(400, 'what?'); keep = zlib.gzipSync(JSON.stringify({ ...o, snd: [] })); } else if (out) { const o = open(b); if (!o || !Array.isArray(o.rows)) return end(400, 'what?'); o.snd = []; o.rows = o.rows.filter((x) => x && typeof x === 'object' && Number.isFinite(x.i) && Number.isFinite(x.t) && typeof x.k === 'string').slice(0, 4000); keep = zlib.gzipSync(JSON.stringify(o)); }
+      await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, keep);
       /* he left his number: a short card of its own, so the team's list needs no reading of whole visits */
       const o = m[4] === 'm' ? null : open(b); if (o && o.lead) await put(`lead/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, Buffer.from(JSON.stringify({ ...o.lead, began: Number(m[1]) })));
       /* and what he said about the robot itself, each one a card of its own; the second writing has his last words too */
-      for (const r of ((o && Array.isArray(o.rows) && o.rows) || []).filter((x) => x && x.k === 'report' && Number.isInteger(x.rid) && Number.isFinite(x.from)).slice(-20)) { const c = (x, n) => String(x || '').slice(0, n); await put(`report/${FAR - (Number(m[1]) + Math.max(0, Math.round(r.from)))}-${FAR - Number(m[1])}-${m[2]}-${r.rid}-${CODE[w]}`, Buffer.from(JSON.stringify({ kind: c(r.kind, 10), wants: c(r.wants, 600), words: c(r.words, 1200), said: (Array.isArray(r.said) ? r.said : []).slice(-4).map((x) => c(x, 600)), page: c(r.page, 200), name: c(r.name, 80), before: c(r.before, 400), why: c(r.why, 300), dev: me.name || '' }))); }
+      for (const r of ((o && Array.isArray(o.rows) && o.rows) || []).filter((x) => x && x.k === 'report' && Number.isInteger(x.rid) && Number.isFinite(x.from)).slice(-20)) { const c = (x, n) => String(x || '').slice(0, n); if (r.kind === 'down' && r.rid < 900) r.kind = 'wrong';
+        /* the AI's credit or key: every page in the world would say so, one card in ten minutes is enough */ if (r.rid >= 900) { r.kind = 'down'; if ((await list('report/')).some((f) => { const y = /^report\/\d{13}-(\d{13}-\w+)-(\d+)-(\w)$/.exec(f.path); return y && Number(y[2]) >= 900 && y[3] !== 'o' && y[1] !== `${FAR - Number(m[1])}-${m[2]}` && Date.now() - f.at < 600000; })) continue; }
+        await put(`report/${FAR - (Number(m[1]) + Math.max(0, Math.round(r.from)))}-${FAR - Number(m[1])}-${m[2]}-${r.rid}-${r.kind === 'down' && w === 'our own test' ? 't' : CODE[w]}`, Buffer.from(JSON.stringify({ kind: c(r.kind, 10), wants: c(r.wants, 600), words: c(r.words, 1200), said: (Array.isArray(r.said) ? r.said : []).slice(-4).map((x) => c(x, 600)), page: c(r.page, 200), name: c(r.name, 80), before: c(r.before, 400), why: c(r.why, 300), dev: me.name || '' }))); }
       return end(200, { ok: true });
     }
     if (req.method !== 'GET') return end(405, 'no');
-    if (!(await locked())) return end(403, 'The sign-in in front of this page is off, so the log stays closed.');
     if (stands && !q.tape) return end(403, 'glass');
     if (q.sign) return end(200, await signs(q.test));
     if (q.reports) return end(200, { now: Date.now(), ...(await reports(q.test, Math.min(500, Number(q.many) || 100))) });
@@ -120,11 +127,11 @@ module.exports = async (req, res) => {
       const sums = new Map(); for (const f of await list('sum5/')) { const m = /^sum5\/(\d{13}-\w+)\/(\d+)\.([\w-]+)$/.exec(f.path); if (m && (!sums.has(m[1]) || sums.get(m[1]).n < +m[2])) sums.set(m[1], { n: +m[2], s: m[3] }); }
       let left = 25; const t0 = Date.now(), out = [];
       for (const v of all.filter((x) => !q.who || WHO[x.who] === q.who).slice(0, Number(q.many) || 300)) { const s = sums.get(v.key), n = v.words.length; let sum = null; if (s && s.n === n) try { sum = JSON.parse(Buffer.from(s.s, 'base64url').toString()); } catch { /* counted again */ }
-        if (!sum && left > 0 && Date.now() - t0 < 25000) { left--; sum = small(v, await read(v, all)); if (Date.now() - v.at > 120000) await put(`sum5/${v.key}/${n}.${Buffer.from(JSON.stringify(sum)).toString('base64url')}`, Buffer.from('1')).catch(() => undefined); }
+        if (!sum && left > 0 && Date.now() - t0 < 25000) { left--; try { sum = small(v, await read(v, all)); } catch { /* one that can't be read never hides the others */ continue; } if (Date.now() - v.at > 120000) await put(`sum5/${v.key}/${n}.${Buffer.from(JSON.stringify(sum)).toString('base64url')}`, Buffer.from('1')).catch(() => undefined); }
         out.push({ key: v.key, began: v.began, who: (sum && sum.who) || WHO[v.who], last: v.at, sum }); }
       return end(200, { now: Date.now(), visits: out });
     }
-    if (q.words) { const v = q.words === 'last' ? all.find((x) => x.who === 'c') : all.find((x) => x.key === q.words || x.key.endsWith(`-${q.words}`)); if (!v) return end(404, 'not there'); if (WHO[v.who] === 'visitor') return end(403, 'visitors are kept without sound'); return end(200, await inWords(v, all, q.again)); }
+    if (q.words) { const v = q.words === 'last' ? all.find((x) => x.who === 'c') : all.find((x) => x.key === q.words || x.key.endsWith(`-${q.words}`)); if (!v) return end(404, 'not there'); if (WHO[v.who] === 'visitor') return end(403, 'visitors are kept without sound'); if (WHO[v.who] === 'our own test') return end(403, 'our own tests are in writing'); return end(200, await inWords(v, all, q.again)); }
     if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all); if (q.text) return end(200, text(v, b)); return end(200, { key: v.key, began: v.began, who: whoOf(v, b.head), last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
     return end(404, 'what?');
   } catch (e) { console.log(JSON.stringify({ log: 'failed', why: String(e && e.message).slice(0, 300), url: req.url.slice(0, 120) })); return end(500, 'failed'); }

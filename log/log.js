@@ -59,6 +59,15 @@
     var z = setTimeout(function () { if (v.due) v.due(); close().then(function () { return send(true); }); }, 4000); v.due = function () { v.due = null; clearTimeout(z); var more = V !== v ? [] : V.heard2.filter(function (x) { return !x[2] && x[0] > told && x[3] < told; }); if (!more.length) return; more.forEach(function (x) { x[2] = r.rid; }); row(Object.assign({ said: g.concat(more.map(function (x) { return x[1]; })) }, r)); };
     close().then(function () { return send(true); }); return true;
   }
+  /* OpenAI says no (credit, key, stop of the month): that goes into the reports at once, by itself, whoever stands in front of it */
+  var downAt = -1e9;
+  function down(why, said) {
+    said = str(said).replace(/sk-[\w*-]+/g, 'our key'); if (now() - downAt < 600000) return; var key = /invalid_api_key|incorrect api key|\b401\b/i.test(said) || why === 'off', often = !key && /rate.?limit|requests per|tokens per/i.test(said) && !/quota|billing|credit/i.test(said);
+    downAt = now(); turn(); if (!V) fresh('opened'); row({ k: 'report', rid: 900 + Math.floor(Date.now() / 6e5) % 90, kind: 'down', wants: key ? 'The robot can\u2019t talk: OpenAI does not take our key.' : often ? 'The robot can\u2019t talk: OpenAI says we are asking too often this minute.' : 'The robot can\u2019t talk: OpenAI has no credit left, or the stop of the month is reached.', words: '', said: [], why: flat(said).slice(0, 240) || undefined, from: T(), page: '', name: '' });
+    close().then(function () { return send(true); });
+  }
+  /* what a door of ours answered */
+  function sayso(r) { if (!/json/.test(r.headers.get('content-type') || '') || Number(r.headers.get('content-length') || 0) > 20000) return; r.clone().json().then(function (o) { if (o && o.ok === false && (/^(?:money|off)$/.test(o.why) || /insufficient_quota|exceeded your current quota|billing_hard_limit|invalid_api_key|incorrect api key/i.test(str(o.said)))) down(o.why, o.said); }).catch(function () { /* its own matter */ }); }
   /* what belongs together: his last sentence and those right before it, never one that stands in an earlier report */
   function heLast(t, id) { var l = V.heard2, i = l.length - 1, out = []; for (; i >= 0 && out.length < 4; i--) { var x = l[i]; if (x[0] < t - 25000 || (x[2] && x[2] !== id) || (out.length && l[i + 1][0] - x[0] > 6000)) break; x[2] = id; out.unshift(x[1]); } return out; }
   function parts(end, why, at, extra) { if (V.due) V.due(); row(Object.assign({ k: 'end', why: end }, extra), at); close().then(function () { return send(true); }); if (known) gone = Object.assign({}, gone, known); known = null; fresh(why); }
@@ -120,6 +129,7 @@
   }
   setInterval(function () { try { tape.along(); } catch (e) { /* as it was */ } try { holes(); } catch (e) { hole = 0; } }, 100);
   setInterval(safe(beat), 5000);
+  setInterval(safe(function () { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (g && /^(?:money|off)$/.test(g.why)) down(g.why, ''); }), 1000);
   setInterval(safe(function () { close().then(function () { return send(bad === 0); }); }), EVERY);
   addEventListener('online', safe(function () { row({ k: 'net', what: 'internet is back' }); send(true); })); addEventListener('offline', safe(function () { row({ k: 'net', what: 'no internet' }); }));
   addEventListener('pagehide', safe(function () { if (!V) return; if (V.due) V.due(); row({ k: 'end', why: 'closed' }); /* left on purpose: the next page may send it at once */ V.dirty = false; put('~' + nameOf(V, V.part), Object.assign(pack(V), { wrote: 0 })); var p = pack(V); p.snd = []; p.pics = []; if (JSON.stringify(p).length > 60000) p.rows = p.rows.filter(function (x) { return x.k !== 'brain' && x.k !== 'told'; }).slice(-60); if (p.rows.length) navigator.sendBeacon(DOOR + '?part=' + nameOf(V, V.part) + 'b&who=' + encodeURIComponent(me.who) + (ours ? '&test=1' : ''), new Blob([JSON.stringify(p).slice(0, 60000)])); }));
@@ -215,7 +225,7 @@
       /* the second way, over a web socket */
       var W = win.WebSocket; if (W) { var S = function (u, p) { var s = p === undefined ? new W(u) : new W(u, p); if (/\/v1\/realtime/.test(String(u))) safe(wire)(s); return s; }; S.prototype = W.prototype; ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (c, i) { S[c] = i; }); win.WebSocket = S; }
       var m = win.navigator.mediaDevices, gum = m && m.getUserMedia; if (gum) m.getUserMedia = function (c) { var a = now(); return gum.call(m, c).then(function (s) { if (c && c.audio) safe(row)({ k: 'mic', what: flat(s.getAudioTracks()[0] && s.getAudioTracks()[0].label) || 'open', ms: Math.round(now() - a) }); return s; }, function (e) { safe(row)({ k: 'err', what: (c && c.audio ? 'microphone' : 'camera') + ' not opened: ' + (e && e.name) }); throw e; }); };
-      var f = win.fetch; win.fetch = function (u) { var a = now(), n = str(u && u.url || u).replace(/^https?:\/\/[^/]+/, '').split('?')[0]; var p = f.apply(win, arguments); if (n.indexOf(DOOR) !== 0) p.then(function (r) { if (r.status >= 400) safe(row)({ k: 'err', what: n + ' answered ' + r.status, ms: Math.round(now() - a) }); else if (/^\/api\//.test(n)) safe(row)({ k: 'door', what: n, ms: Math.round(now() - a) }); }, function (e) { safe(row)({ k: 'err', what: n + ' did not answer: ' + (e && e.name), ms: Math.round(now() - a) }); }); return p; };
+      var f = win.fetch; win.fetch = function (u) { var a = now(), n = str(u && u.url || u).replace(/^https?:\/\/[^/]+/, '').split('?')[0]; var p = f.apply(win, arguments); if (n.indexOf(DOOR) !== 0) p.then(function (r) { if (/^\/api\//.test(n)) safe(sayso)(r); if (r.status >= 400) safe(row)({ k: 'err', what: n + ' answered ' + r.status, ms: Math.round(now() - a) }); else if (/^\/api\//.test(n)) safe(row)({ k: 'door', what: n, ms: Math.round(now() - a) }); }, function (e) { safe(row)({ k: 'err', what: n + ' did not answer: ' + (e && e.name), ms: Math.round(now() - a) }); }); return p; };
     } catch (e) { fault('log could not look into the line: ' + e.message); }
   }
 
