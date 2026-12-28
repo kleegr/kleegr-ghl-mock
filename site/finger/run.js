@@ -1,14 +1,15 @@
+document.head.insertAdjacentHTML('beforeend', '<style>.l{font-size:13px;height:78px}</style>');
 /* My own test page: presses the steps of list.txt in the real show page like a finger and stops at the end for a look.
    ?go=text,call,book  or  ?do=go /contacts; press Add contact  (cells separated by ||)   &n=cells in a row */
 const { hand, parse } = window.finger;
 const q = new URLSearchParams(location.search), all = parse(window.finger.list);
 const jobs = q.get('do') ? q.get('do').split('||').map((x, i) => ({ id: 'x' + i, name: '', steps: x.split(/\s*;\s*/) })) : (q.get('go') ?? '').split(',').filter(Boolean).map((id) => all.find((x) => x.id === id) ?? { id, name: 'not in the list', steps: [] });
-const wait = (ms) => new Promise((r) => setTimeout(r, ms)), n = Number(q.get('n') ?? 4), W = 1056, H = 1501, k = (innerWidth / n - 7) / W, trade = q.get('trade');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), n = Number(q.get('n') ?? 3), W = 1056, H = 1501, k = ((innerWidth - 16) / n - 7) / W, trade = q.get('trade');
 await wait(4000);
 const run = async (job, i) => {
-  const c = document.createElement('div'); c.className = 'c'; c.style.width = W * k + 'px'; c.innerHTML = `<div style="height:${H * k}px"><iframe aria-hidden="true" allow="" style="width:${W}px;height:${H}px;transform:scale(${k})"></iframe></div><div class="l"></div>`; row.append(c);
+  const c = document.createElement('div'); c.className = 'c'; c.style.width = W * k + 'px'; c.innerHTML = `<div style="height:${(q.has('all') ? H : 668) * k}px;overflow:hidden"><iframe aria-hidden="true" allow="" style="width:${W}px;height:${H}px;transform:scale(${k});margin-top:${q.has('all') ? 0 : -140 * k}px"></iframe></div><div class="l"></div>`; row.append(c);
   const f = c.querySelector('iframe'), log = c.querySelector('.l'); let text = `${job.id}: `; const say = (s, bad) => { text += s; log.textContent = text; if (bad) log.classList.add('bad'); };
-  await wait(i * 1200); f.src = `/show-next/?test${q.get('more') ?? ''}`; let inner;
+  await wait(i * 1500); f.src = `/show-next/?test${q.get('more') ?? ''}`; let inner;
   for (let t = 0; t < 60000; t += 300) { await wait(300); try { f.contentWindow.klTest = true; const x = f.contentDocument.querySelector('iframe'); if (x?.contentWindow?.kleegrStore && x.contentDocument.querySelector('[data-tour]')) { inner = x; break; } } catch {} }
   if (!inner) return say('the page did not open', true);
   const w = inner.contentWindow; w.klTest = true; await wait(2500); const O = f.contentWindow, slow = (g) => { g.requestAnimationFrame = (cb) => g.setTimeout(() => cb(g.performance.now()), 700); }; if (!q.has('full')) slow(O); /* the robot is drawn seldom: no graphics chip here */ if (trade) { w.kleegrTrade(trade); await wait(1500); }
