@@ -18,7 +18,8 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), now = 
 export const frame = () => Promise.race([new Promise<void>((r) => (typeof requestAnimationFrame === 'undefined' ? setTimeout(r, 16) : requestAnimationFrame(() => r()))), wait(60)]);
 const one = (e: Element | null | undefined) => ((e as HTMLElement | null)?.innerText ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const box = (e: Element) => { const r = real.rect(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-export const shows = (e: Element) => { const r = real.rect(e); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; };
+/** A card that's on its way to its new place (tools/travel.ts) stands there already, only its picture still flies. */ const flies = (e: Element) => (e as HTMLElement).style?.visibility === 'hidden' && !!document.querySelector('.kl-sky')?.childElementCount;
+export const shows = (e: Element) => { const r = real.rect(e); return r.width > 2 && r.height > 2 && (getComputedStyle(e).visibility !== 'hidden' || flies(e)); };
 export { reveal };
 export const main = (): HTMLElement | null => { if (typeof document === 'undefined' || !document.querySelectorAll) return null; const l = [...document.querySelectorAll<HTMLElement>('main')].filter(shows); return l[l.length - 1] ?? null; };
 /** The part of the glass the page stands in. */
