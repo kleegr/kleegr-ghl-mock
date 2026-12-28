@@ -21,6 +21,7 @@ import { makeFunnel } from '../sites/build/make';
 import { addressOf, backTo, makePage, servicesIn, tellPage } from './page';
 import { MODES } from './parts';
 import { commands as deeper } from './more/commands';
+import { MORE_READY as READY } from './more/jobs';
 import { tryReply, tryWords } from './tries';
 import { gaps } from './gaps.commands';
 
@@ -102,7 +103,7 @@ export const commands: Command[] = [
     async run(_a, c) { const l = c.store().gaps.filter((g) => !g.answer); await focus(c, 'gap', l[0]?.id ?? '', { text: 'Knowledge gaps' }); return { did: l.length ? `${l.length} without an answer: ${l.slice(0, 5).map((g) => `"${g.q}"`).join(', ')}` : 'it could answer everything so far' }; } },
   { name: 'office.switch', does: `turns one of the AI's office jobs on or off, or makes a new one out of his words: "every Sunday tell me who owes me". ${NEWER}`, needs: { which: 'its name, or what it should do and when', 'on?': 'on or off', 'now?': 'yes, to let it work once right away' }, screen: '/ai/managed',
     async run(a, c) {
-      const w = str(a.which), off = /off|no|stop|false/.test(low(a.on)); let x = office(c, w), made = ''; if (!x) { if (off) throw new Problem(`There's no office job like that. There's ${c.store().officeAgents.slice(0, 4).map((y) => y.name).join(', ')}.`); const b = buildOffice(w, c.store()); if (!b.make) throw new Problem(b.say); x = c.store().addOfficeAgent({ ...b.make, on: false }); made = 'new, '; }
+      const said = str(a.which), /* one of the ready ones by its name: its own words, not its name alone */ ready = READY.find((x) => x.name.toLowerCase() === said.toLowerCase().replace(/^(?:the|my|our) /, '').replace(/ (?:agent|job)$/, '')), w = ready && !office(c, said) ? ready.words : said, off = /off|no|stop|false/.test(low(a.on)); let x = office(c, w), made = ''; if (!x) { if (off) throw new Problem(`There's no office job like that. There's ${c.store().officeAgents.slice(0, 4).map((y) => y.name).join(', ')}.`); const b = buildOffice(w, c.store()); if (!b.make) throw new Problem(b.say); x = c.store().addOfficeAgent({ ...b.make, on: false }); made = 'new, '; }
       if (a.on || made) c.store().updateOfficeAgent(x.id, { on: !off }); const ran = /^(y|true|now|ok|sure)/.test(low(a.now)) ? runOffice(x.id) : ''; await focus(c, 'office', x.id, { text: x.name }); const n = c.store().officeAgents.find((y) => y.id === x!.id)!, next = nextRun(n, c.store()); return { did: `${n.name}: ${made}${n.on ? 'on' : 'off'}. ${n.about.replace(/\.$/, '')}.${next ? ` ${next}.` : ''}${ran ? ` It worked once now: ${ran}` : ''}`, point: { text: n.name } };
     } },
   { name: 'ask.numbers', does: 'answers any question about his business, counted from what stands in here: who owes, how many jobs, best customer, what came from Google, what\'s free, who didn\'t answer. In a bigger company also about its projects, stores, buildings, subs, workers, stock and machines, by their names: which building eats the most, where he loses money, who\'s behind, who the electrician at Ridge Road is, what waits for his yes', needs: { question: 'the question, in his words' }, screen: (a) => { const x = loses(str(a.question), useStore.getState(), nav.path()); return x?.list ? `/lists/${x.list}` : '/ask-ai'; }, looks: true,

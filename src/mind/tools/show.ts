@@ -7,7 +7,7 @@ import { nav } from '@/canvas/state';
 import { useStore } from '@/store/useStore';
 import type { FocusKind } from '@/types';
 import { pagesFor } from '@/shows/names';
-import { about, clear, frame, lands, light, see, stands } from '../see';
+import { about, clear, frame, lands, light, main, reveal, see, stands } from '../see';
 import { missed } from '../deeper';
 import type { Result, Tool } from '../types';
 import { MISSING, PAGES } from './more';
@@ -30,6 +30,11 @@ export async function open(path: string, at: Place['at'], found: Found | undefin
   // something that was open before may lie over it still, or came up meanwhile
   const x = see(e); if (x.over) { await clear(e); await frame(); } return e;
 }
+/** The box on this page whose title says what he asked for, when it isn't in sight at the top. */
+function partOf(words: RegExp): HTMLElement | undefined {
+  const m = main(); if (!m) return undefined; const top = m.getBoundingClientRect(), h = [...m.querySelectorAll<HTMLElement>('h2,h3,h4')].filter((x) => x.offsetHeight > 0 && words.test(x.innerText) && x.innerText.length < 60)[0]; if (!h) return undefined;
+  const r = h.getBoundingClientRect(); if (r.top < top.top + top.height * 0.5) return undefined; let b: HTMLElement = h; for (let i = 0; i < 4 && b.parentElement && b.parentElement !== m && b.parentElement.offsetHeight < top.height * 0.9 && b.parentElement.querySelectorAll('h2,h3,h4').length === b.querySelectorAll('h2,h3,h4').length + (b === h ? 1 : 0); i++) b = b.parentElement; return b;
+}
 const near_ = (k: string) => `show ${k}`;
 
 export const show: Tool<{ place: string; who?: string }> = {
@@ -37,19 +42,19 @@ export const show: Tool<{ place: string; who?: string }> = {
   description: `Opens one place or thing on the screen, in front of him, at once. Use it whenever you speak about something he could see. place: one of ${KEYS.join(', ')}. Anything else he asks to see: his own words for it. who: which one, a name, "the last one" or "the late ones"; empty = the one that shows it best.`,
   parameters: { type: 'object', properties: { place: { type: 'string', description: 'a key from the list, or his own words' }, who: { type: 'string', description: 'whose, or which one' } }, required: ['place'] },
   async run(a, c): Promise<Result> {
-    const my = newest(), s = useStore.getState(), words = String(a.place ?? '').trim(), who = String(a.who ?? '').trim(); let place: Place | undefined = byKey.get(words.toLowerCase().replace(/[\s-]+/g, '_')), found: Found | undefined, path = '', is = '';
+    const my = newest(), s = useStore.getState(), words = String(a.place ?? '').trim(), who = String(a.who ?? '').trim(); let place: Place | undefined = byKey.get(words.toLowerCase().replace(/[\s-]+/g, '_')), found: Found | undefined, path = '', is = '', part: RegExp | undefined;
     if (!words) return { ok: false, why: 'what should I show?', now: see() };
     const gone = MISSING.find(([r]) => r.test(words)); if (gone && !place) { missed('team'); return { ok: false, why: `Kleegr doesn't have ${gone[1]} today, our team can look at building it`, now: see() }; }
     const whole = words.replace(/\b(?:show|open|see|me|the|my|our|his|a|an|please|page|screen|tab)\b/gi, ' ').replace(/\s+/g, ' ').trim() || words;
     // a page of its own by its own name comes before one word of it: "gift cards" isn't the board with its cards
-    if (!place) { const hits = PAGES.map((p) => ({ p, n: Math.max(whole.match(p.words)?.[0].length ?? 0, words.match(p.words)?.[0].length ?? 0) })).filter((x) => x.n).sort((x, y) => y.n - x.n)[0], own = s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === whole.toLowerCase())), quick = placeOf(whole), q = quick ? whole.match(quick.words)?.[0].length ?? whole.length : 0; if (own) { path = `/lists/${own.id}`; is = `his list ${own.many}`; } else if (quick && q >= (hits?.n ?? 0)) place = quick; else if (hits) { path = hits.p.path; is = hits.p.is; } }
+    if (!place) { const hits = PAGES.map((p) => ({ p, n: Math.max(whole.match(p.words)?.[0].length ?? 0, words.match(p.words)?.[0].length ?? 0) })).filter((x) => x.n).sort((x, y) => y.n - x.n)[0], own = s.lists.find((l) => [l.many, l.one].some((n) => n.toLowerCase() === whole.toLowerCase())), quick = placeOf(whole), q = quick ? whole.match(quick.words)?.[0].length ?? whole.length : 0; if (own) { path = `/lists/${own.id}`; is = `his list ${own.many}`; } else if (quick && q >= (hits?.n ?? 0)) place = quick; else if (hits) { path = hits.p.path; is = hits.p.is; part = hits.p.words; } }
     try {
       if (place) { found = place.one?.(s, who); path = found?.path ?? (typeof place.path === 'function' ? place.path(s) : place.path); is = found?.name ?? place.is; }
       else if (!path) { // something of his by its name: "the Honda", "3B", "Weiss"
         const r = await c.run('screen.open', { where: words }); if (!still(my)) return { ok: false, why: 'something newer came', now: see() }; if (r.ok) { await clear(); const e = await lands(undefined, [], 300); void e; return { ok: true, did: r.did.split('. ')[0].slice(0, 120), now: await stands(300) }; }
         const p = pagesFor(words, 1)[0]; if (!p) { missed('no'); return { ok: false, why: `nothing here is called “${words}”`, instead: near_('home'), now: see() }; } path = p; is = `the page where “${words}” is`; }
     } catch (e) { return { ok: false, why: e instanceof Problem && e.say ? e.say.replace(/ Should I put them in\?$/, '') : `I don't see that one`, instead: near_(place?.key ?? 'home'), now: see() }; }
-    const e = await open(path, place?.at, found, my, 1100, place?.fresh); if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
+    let e = await open(path, place?.at, found, my, 1100, place?.fresh); if (part && e) { /* it lies further down on that page, in a box with its own title: that's the thing */ const box = partOf(part); if (box) { reveal(box); await frame(); await frame(); e = box; } } if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
     const there = plain(nav.path()) === plain(path); about.e = e; about.at = found?.at ?? (found?.id ? [{ id: found.id }] : place?.at); light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
     if (!there || (found && !e)) return { ok: false, why: there ? `${is} doesn't open right now` : 'that page doesn\'t open right now', instead: near_(place && found ? place.key : 'home'), now: see() };
     return { ok: true, did: found ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined, 10, e) };

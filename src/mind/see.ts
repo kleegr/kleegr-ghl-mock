@@ -19,6 +19,7 @@ export const frame = () => Promise.race([new Promise<void>((r) => (typeof reques
 const one = (e: Element | null | undefined) => ((e as HTMLElement | null)?.innerText ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const box = (e: Element) => { const r = real.rect(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
 export const shows = (e: Element) => { const r = real.rect(e); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; };
+export { reveal };
 export const main = (): HTMLElement | null => { if (typeof document === 'undefined' || !document.querySelectorAll) return null; const l = [...document.querySelectorAll<HTMLElement>('main')].filter(shows); return l[l.length - 1] ?? null; };
 /** The part of the glass the page stands in. */
 const area = (m: Element) => { const r = box(m); return { l: Math.max(0, r.l), t: Math.max(0, r.t), r: Math.min(innerWidth, r.r), b: Math.min(innerHeight, r.b) }; };
