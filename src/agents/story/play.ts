@@ -11,12 +11,13 @@ import { forget, S, settle } from './glass';
 import { beatsOf, comesNew, letGo, type Made } from './his';
 import { builtOf } from './built';
 import { taleOf } from './made';
-import { enough, MOST, nextOf } from './ride';
-import type { Beat, Ctx, Part, Told } from './types';
+import { lineOf } from './knows';
+import { askOnce, enough, MOST, nextOf } from './ride';
+import type { Beat, Ctx, Guess, Part, Told } from './types';
 
 export type Move = 'start' | 'next' | 'back' | 'stop';
 type Row = 'ride' | 'his' | 'built';
-interface On { row: Row; list: Beat[]; i: number; made?: Made; does: string; seen: Set<string>; about?: string; /** What the ride asked him already. */ asked: Set<string> }
+interface On { row: Row; list: Beat[]; i: number; made?: Made; does: string; seen: Set<string>; about?: string; /** What the ride asked him already. */ asked: Set<string>; found?: { i: number; q: { asks?: string; guess?: Guess } } }
 const on: Partial<Record<Row, On>> = {}; /** What comes after the last one. */ const THEN: Record<Row, string> = { ride: 'enough is known of him: say in one sentence what his trouble costs him, then build his', built: 'his story, one customer of his from the first word to the money', his: 'ask him what that would change by him, then the free demo' };
 /** What the running beat did already, before the light stands on it. */ let soonIs = ''; export const known = (): boolean => !!soonIs || !!on[now]?.list[on[now]!.i]?.will;
 /** He talks while it builds: only the next move ends it. */ let cut = new AbortController(); let now: Row = 'ride', busy: Promise<unknown> = Promise.resolve();
@@ -35,13 +36,19 @@ function begins(row: Row, about: string): On | string {
 }
 /** His Kleegr became another one in the middle of it (he said what he does): the same step, with a customer of his real trade. */
 function still(x: On): On { if (x.row !== 'his' || !gone(x.made)) return x; const n = notes(); isHis(n); const made = comesNew(taleOf(n, x.about ?? '')); return (on.his = { ...x, made, list: beatsOf(made, n, x.asked), does: n.does, seen: new Set(), asked: new Set() }); }
+/** What's worth finding out at this step, made up once: whoever asks twice gets the same. In the ride first what only his trade knows, and the second time a guess. */
+function finds(x: On, last: boolean): { asks?: string; guess?: Guess } {
+  if (last) return {}; if (x.found?.i === x.i) return x.found.q; const n = notes(); let q: { asks?: string; guess?: Guess } = {};
+  if (x.row === 'ride' && whoIs(n)) { const own = lineOf(n); if (x.i > 0 && !n.hurts.length && !x.asked.has('guess')) { x.asked.add('guess'); q = { guess: own.guess }; } else { const w = askOnce('ways', own.ask, n, x.asked); if (w) q = { asks: w }; } }
+  if (!q.asks && !q.guess) { const w = x.list[x.i]?.asks?.(); if (w) q = { asks: w }; } x.found = { i: x.i, q }; return q;
+}
 const ofAll = (x: On) => (x.row === 'ride' ? MOST : x.list.length);
 
 async function plays(x: On, c: Ctx, part: Part, back: boolean): Promise<Told> {
   const b = x.list[x.i], n = notes(), was = x.seen.has(b.id); lit({}); if (!b.keeps) await c.clear(); x.seen.add(b.id); if (x.row === 'his') small.add(b.page); const did = back || was ? await (b.again ?? ((y: Ctx) => b.do(y, part)))(c) : await b.do(c, part);
   const last = x.row === 'ride' ? enough(n, x.i + 1) : x.i === x.list.length - 1, then = x.row === 'ride' ? undefined : x.list[x.i + 1], at = { n: x.i + 1, of: ofAll(x) };
   if (!did) { x.seen.delete(b.id); return { ok: false, did: '', why: `${b.name}: it did not come up`, beat: { ...at, ...(then ? { next: then.name } : {}) } }; }
-  const asks = b.asks?.() ?? ''; return { ok: true, did: `beat ${at.n} of ${at.of}: ${did}`, say: b.say(), beat: { ...at, ...(asks && !last ? { asks } : {}), ...(b.can ? { can: b.can() } : {}), ...(last ? { over: true, next: THEN[x.row] } : then ? { next: then.name } : {}) } };
+  const { asks, guess } = finds(x, last); return { ok: true, did: `beat ${at.n} of ${at.of}: ${did}`, say: b.say(), ...(guess ? { guess } : {}), beat: { ...at, ...(asks ? { asks } : {}), ...(b.can ? { can: b.can() } : {}), ...(last ? { over: true, next: THEN[x.row] } : then ? { next: then.name } : {}) } };
 }
 /** One move. {row}: which one it is when it starts; next, back and stop go on with the one that ran last. */
 export async function story(move: Move, c: Ctx, o: { row?: Row; about?: string } & Part = {}): Promise<Told> {
@@ -52,6 +59,6 @@ export async function story(move: Move, c: Ctx, o: { row?: Row; about?: string }
   cut.abort(); cut = new AbortController(); soonIs = ''; const mine: Ctx = { ...c, signal: cut.signal, tell: (w) => (soonIs = w) }, it = x, p = busy.catch(() => undefined).then(() => plays(it, mine, { words: o.words, who: o.who, amount: o.amount }, move === 'back')); busy = p; return p;
 }
 /** What runs right now, for whoever asks (the checks, the log). */ export const spot = (): { row: Row; n: number; of: number; id?: string } => { const x = on[now]; return { row: now, n: (x?.i ?? -1) + 1, of: x ? ofAll(x) : 0, id: x?.list[x.i]?.id }; };
-/** It isn't through yet: what's coming up right now, and what it means for him. */ export const soon = (): Told => { const x = on[now], b = x?.list[x.i]; if (!x || !b) return no('nothing runs'); const last = x.row === 'ride' ? false : x.i === x.list.length - 1; return { ok: true, did: `beat ${x.i + 1} of ${ofAll(x)}: ${b.will?.() ?? (soonIs || b.name)}`, say: b.say(), ...(b.will ? { later: 'it fills up in front of him, a few seconds' } : {}), beat: { n: x.i + 1, of: ofAll(x), ...((w) => (w && !last ? { asks: w } : {}))(b.asks?.() ?? ''), ...(b.can ? { can: b.can() } : {}), ...(last ? { over: true, next: THEN[x.row] } : x.list[x.i + 1] ? { next: x.list[x.i + 1].name } : {}) } }; };
+/** It isn't through yet: what's coming up right now, and what it means for him. */ export const soon = (): Told => { const x = on[now], b = x?.list[x.i]; if (!x || !b) return no('nothing runs'); const last = x.row === 'ride' ? enough(notes(), x.i + 1) : x.i === x.list.length - 1, { asks, guess } = finds(x, last); return { ok: true, did: `beat ${x.i + 1} of ${ofAll(x)}: ${b.will?.() ?? (soonIs || b.name)}`, say: b.say(), ...(b.will ? { later: 'it fills up in front of him, a few seconds' } : {}), ...(guess ? { guess } : {}), beat: { n: x.i + 1, of: ofAll(x), ...(asks ? { asks } : {}), ...(b.can ? { can: b.can() } : {}), ...(last ? { over: true, next: THEN[x.row] } : x.list[x.i + 1] ? { next: x.list[x.i + 1].name } : {}) } }; };
 /** What it's about, in one line: for whoever tells the mind that his own is ready. */ export const about = (n = notes()): string => { const t = taleOf(n); return `${t.in.way === 'call' ? 'a call' : 'a WhatsApp'}: "${t.in.says}", all the way to the paid bill`; };
 /** Somebody new. */ export const leftAlone = (): void => { forget(); if (on.his?.made) letGo(on.his.made); delete on.ride; delete on.his; delete on.built; now = 'ride'; };

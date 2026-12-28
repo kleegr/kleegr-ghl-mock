@@ -19,8 +19,10 @@ export interface Beat {
   /** One thing to find out from him. '' = he told it already. */ asks?(): string;
   /** How he can take part in the NEXT one. */ can?(): string;
 }
+/** What goes wrong by him, as a guess only his trade knows, and the order that shows it going away. */ export interface Guess { it: string; show: string }
+/** Where the words of an order belong (mind/tools/do.ts). */ export const FIELDS: Record<string, string> = { write: 'words', customer_writes: 'words', mass_text: 'words', make_rule: 'words', remind: 'words', make_list: 'what', customer_signs: 'what', send_bill: 'what' };
 /** What a beat gives back, on top of what one sees. */
-export interface Told { ok: boolean; did: string; why?: string; say?: string; later?: string; beat: { n: number; of: number; asks?: string; can?: string; next?: string; over?: boolean } }
+export interface Told { ok: boolean; did: string; why?: string; say?: string; later?: string; /** Once in the ride, in place of a question. */ guess?: Guess; beat: { n: number; of: number; asks?: string; can?: string; next?: string; over?: boolean } }
 
 /** Where it stands: on the board of his trade, step after step, by its name or by its number. */
 export type Step = number | RegExp;
