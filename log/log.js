@@ -108,17 +108,17 @@
   /* ---------- the sign that the show's screen is alive: once a minute, and at once when the voice stops. Read on /log/ and /log/team/ ---------- */
   function glass() { return Math.min(innerWidth, innerHeight) >= 700; }
   var beatAt = -1e9, beatWas = '', beatId = keep('kl.log.screen'); if (!beatId) { beatId = Math.random().toString(36).slice(2, 10); keep('kl.log.screen', beatId); }
-  function voice() { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g) return 'the page has no voice'; if (g.why) return 'the voice stopped: ' + g.why; if (!g.paused && !g.quiet && heAt > Math.max(aiAt, hush) && now() - heAt > 20000 && now() - heAt < 600000) return 'he talked and got no answer'; return ''; }
+  function voice() { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g) return 'the page has no voice'; if (g.why) return 'the voice stopped: ' + g.why; if (!g.paused && !g.quiet && !g.rests && heAt > Math.max(aiAt, hush) && now() - heAt > 20000 && now() - heAt < 600000) return 'he talked and got no answer'; return ''; }
   function beat() { if ((ours && !Q.has('beat')) || !glass()) return; var bad = voice(); if (now() - beatAt < 60000 && bad === beatWas) return; beatAt = now(); beatWas = bad; fetch(DOOR + '?beat=' + beatId + '&glass=1' + (ours ? '&test=1' : ''), { method: 'POST', body: JSON.stringify({ bad: bad, page: location.pathname, size: innerWidth + 'x' + innerHeight, up: Math.round(now() / 1000), hidden: document.hidden, talked: heAt ? Date.now() - Math.round(now() - heAt) : 0 }), signal: AbortSignal.timeout(15000) }).catch(function () { beatAt = now() - 50000; }); }
   /* A hole: he has said something or the head works, and longer than 2 seconds nobody talks and nothing moves. Written down with its length when it ends. */
   var hole = 0, holeOf = '';
   function holes() {
     var g = null, i, w = windowsNow(), moved = 0; for (i = 0; i < w.length; i++) { moved = Math.max(moved, w[i].at || 0); if (!g) try { if (w[i].win.klAi) g = w[i].win.klAi.get(); } catch (e) { /* not that one */ } }
-    var t = now(), talking = aiOn || heOn > heEnd, waits = g && g.state && g.state !== 'off' && !g.paused && !g.quiet && !document.hidden && (heAt > Math.max(aiAt, hush, /* something was shown for it: he looks at it, that's no hole */ !busy && toolAt > heAt && moved > heAt ? toolAt : 0) || g.busy || g.state === 'thinks'), since = Math.max(moved, heEnd || heAt, lastPress, aiEnd, waits ? 0 : t);
+    var t = now(), talking = aiOn || heOn > heEnd, waits = g && g.state && g.state !== 'off' && !g.paused && !g.quiet && !g.rests && !document.hidden && (heAt > Math.max(aiAt, hush, /* something was shown for it: he looks at it, that's no hole */ !busy && toolAt > heAt && moved > heAt ? toolAt : 0) || g.busy || g.state === 'thinks'), since = Math.max(moved, heEnd || heAt, lastPress, aiEnd, waits ? 0 : t);
     if (!hole) { if (waits && !talking && t - since > 2000 && t - since < 60000) { hole = since; holeOf = flat(g.busy) || (busy ? 'a tool' : g.state); } return; }
     if (waits && !talking && since <= hole && t - hole < 60000) return; row({ k: 'hole', ms: Math.round(Math.min(talking ? t : since > hole ? since : t, t) - hole), what: holeOf }); hole = 0;
   }
-  setInterval(function () { try { holes(); } catch (e) { hole = 0; } }, 100);
+  setInterval(function () { try { tape.along(); } catch (e) { /* as it was */ } try { holes(); } catch (e) { hole = 0; } }, 100);
   setInterval(safe(beat), 5000);
   setInterval(safe(function () { close().then(function () { return send(bad === 0); }); }), EVERY);
   addEventListener('online', safe(function () { row({ k: 'net', what: 'internet is back' }); send(true); })); addEventListener('offline', safe(function () { row({ k: 'net', what: 'no internet' }); }));
@@ -269,20 +269,28 @@
     on: false, state: 'off', why: '', id: '', at: 0, n: 0, all: [], v: null, ears: [], beat: 0, s: null, key: '',
     can: function () { return !!(hears() && me.who !== 'visitor' && me.who !== 'tester' && typeof MediaRecorder !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
     say: function (state, why) { this.state = state; this.why = why || ''; for (var i = 0; i < this.ears.length; i++) try { this.ears[i](state, this.why); } catch (e) { /* the button's own matter */ } },
+    /* the page opened its microphone anew in the middle of a recording: we go along at once, or our copy would hold the old one open beside it */
+    along: function () {
+      var me2 = this, one = this.one; if (!this.on || !one || one.n === this.nth || this.goes) return; this.goes = true; Promise.resolve().then(function () { return one.open(); }).then(function (s) {
+        me2.goes = false; if (!s) return; if (!me2.on || me2.one !== one) { s.getTracks().forEach(function (t) { t.stop(); }); one.close(); return; }
+        me2.nth = one.n; var old = me2.s, was = sound.mic; me2.s = s; sound.mic = sound.ctx.createMediaStreamSource(s); sound.mic.connect(sound.join, 0, 0); sound.mic.connect(sound.meter); if (was) was.disconnect(); if (old) old.getTracks().forEach(function (t) { t.stop(); }); one.close(); me2.ends(s); row({ k: 'note', what: 'the recording goes on with the newly opened microphone' });
+      }).catch(function (e) { me2.goes = false; fault('the recording could not take the new microphone: ' + (e && e.message)); });
+    },
+    ends: function (s) { var me2 = this; s.getAudioTracks()[0].addEventListener('ended', safe(function () { if (me2.on && me2.s === s && !me2.goes && !(me2.one && me2.one.n !== me2.nth)) { row({ k: 'err', what: 'microphone stopped in the middle of the recording' }); me2.stop('the microphone stopped'); } })); },
     /* the page's microphone goes back */ gives: function () { var o = this.one; this.one = null; if (o) try { o.close(); } catch (e) { /* its own thing */ } },
     got: function (name, o) { if (name !== this.id) return; this.n++; this.all.push(o); if (this.on && this.state === 'starting') { this.at = now(); this.say('on'); } },
     start: function () {
       var me2 = this; if (this.on || this.state === 'starting' || this.state === 'saving') return Promise.resolve(this.on); if (!this.can()) { this.say('failed', 'not on this device'); return Promise.resolve(false); }
       this.say('starting'); him();
       /* ONE microphone for the whole page (SOUND, Dec 28): a second one of our own, shut again at Stop, took the echo filter off the talk's, and the robot heard itself (5:10 to 5:12 PM). We take a copy of the talk's; only where there is none (an older page) we open our own. */
-      var one = micOf(), got = one ? Promise.resolve().then(function () { return one.open(); }).then(function (s) { if (!s) throw { name: 'NotAllowedError' }; /* nothing was given, so nothing goes back */ if (!s.getAudioTracks().length) { one.close(); throw { name: 'none' }; } me2.one = one; /* copies of our own: what we stop later is never the page's */ return new MediaStream(s.getAudioTracks().map(function (t) { return t.clone(); })); }) : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+      var one = micOf(), got = one ? Promise.resolve().then(function () { return one.open(); }).then(function (s) { if (!s) throw { name: 'NotAllowedError' }; /* nothing was given, so nothing goes back */ if (!s.getAudioTracks().length) { one.close(); throw { name: 'none' }; } me2.one = one; me2.nth = one.n; /* it is a copy already (Ear.open): a copy of the copy would leave the first one open for good */ return s; }) : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
       return got.then(function (s) { try {
         if (!sound.ready()) { s.getTracks().forEach(function (t) { t.stop(); }); me2.gives(); me2.say('failed', 'no sound here'); return false; }
         if (rec) { try { rec.stop(); } catch (e) { /* over */ } rec = null; }
         me2.s = s; me2.n = 0; me2.all = []; me2.v = V; me2.on = true; sound.mic = sound.ctx.createMediaStreamSource(s); sound.meter = sound.ctx.createAnalyser(); sound.meter.fftSize = 1024; sound.mic.connect(sound.join, 0, 0); sound.mic.connect(sound.meter); if (sound.L) sound.L.disconnect();
         me2.id = sound.start(sound.pc); me2.key = String(9999999999999 - V.began) + '-' + V.id; row({ k: 'tape', on: true, id: me2.id }); pic('recording');
         me2.beat = setInterval(safe(function () { pic('recording'); }), 3000);
-        s.getAudioTracks()[0].addEventListener('ended', safe(function () { if (me2.on) { row({ k: 'err', what: 'microphone stopped in the middle of the recording' }); me2.stop('the microphone stopped'); } }));
+        me2.ends(s);
         setTimeout(function () { if (me2.on && me2.state === 'starting') me2.stop('no sound came'); }, 6000); return true;
       } catch (e) { /* whatever breaks here: nothing stays open */ s.getTracks().forEach(function (t) { t.stop(); }); me2.gives(); me2.s = null; me2.on = false; sound.mic = sound.meter = null; clearInterval(me2.beat); fault('the recording did not begin: ' + (e && e.message)); me2.say('failed', 'no sound here'); return false; } }, function (e) { me2.gives(); me2.say('failed', e && e.name === 'NotAllowedError' ? 'the microphone is not allowed' : 'no microphone'); return false; });
     },
