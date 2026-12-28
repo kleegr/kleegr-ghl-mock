@@ -2,6 +2,7 @@
 /* The door for the calls a visitor makes himself in the demo (CALLS lane, Dec 28). Nothing is ever dialed: a made-up customer picks up, a voice of ours. The site stands behind Vercel's own sign-in, and the key never leaves this file.
    do: call   {facts, shop, me, dir, n, voice, now, sdp | way: 'ws'}   thinks up who picks up, then opens her line
        after  {said, facts, open, calendars, people, now, days}    what came of the call, thing by thing
+       ours   {facts, shop, about, free, now}                      what the business's own phone AI says when it calls
        look                                                         is everything there */
 const crypto = require("crypto"), fs = require("fs"), path = require("path"), KEY = () => process.env.OPENAI_API_KEY;
 /* The words lie locked beside it: this code is open to everybody, what she's told isn't. */
@@ -44,6 +45,7 @@ module.exports = async (req, res) => {
     if (b.do === "look") return json(res, 200, { ok: true, key: !!KEY(), words: Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.length])) });
     if (!KEY() || !W.PERSON) return json(res, 200, { ok: false, why: "off" });
     if (b.do === "call") return json(res, 200, await line(b));
+    if (b.do === "ours") { const o = await shape("ours", W.OURS, `${str(b.shop, 1600)}\n\nNOW: ${str(b.now, 80)}\nFREE HOURS: ${str(b.free, 300)}\n\nWHAT STANDS ABOUT THE CUSTOMER:\n${str(b.facts, 6000)}\n\nTHE NOTE:\n${str(b.about, 500)}`, obj({ lines: { type: "array", items: S } }), 5000, "gpt-5.4", "none", 400); return json(res, 200, o?.lines?.length ? { ok: true, lines: o.lines.slice(0, 4).map((x) => str(x, 400)) } : { ok: false }); }
     if (b.do === "after") {
       const l = (Array.isArray(b.said) ? b.said : []).slice(-90).map((x) => `${x.who === "OFFICE" ? "OFFICE" : "CUSTOMER"}: ${str(x.text, 800)}`).join("\n"), pick = (x, n) => JSON.stringify(Array.isArray(x) ? x.slice(0, n) : []).slice(0, 4000);
       const o = await shape("after", W.AFTER, `NOW: ${str(b.now, 80)}\nTHE NEXT DAYS: ${str(b.days, 900)}\nTHE CALENDARS: ${pick(b.calendars, 12)}\nTHE PEOPLE OF THE OFFICE: ${pick(b.people, 14)}\nOPEN: ${pick(b.open, 30)}\n\nWHAT STANDS ABOUT THE CUSTOMER ALREADY:\n${str(b.facts, 5000)}\n\nTHE CALL:\n${l}`, AFTER, 14000, one(b.model, ["gpt-5.4", "gpt-5.4-mini"], "gpt-5.4"), one(b.effort, ["none", "low"], "low"), 1800);
