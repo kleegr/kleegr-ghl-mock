@@ -7,11 +7,14 @@ import { useBall } from '@/low/shared';
 import { start as after } from '@/modules/after';
 import { Safe } from '@/utils/Safe';
 import { usePage } from '@/versions/page';
-import { desk, opening } from '@/versions/quiet/room';
+import { plays } from '@/look/idle';
+import { desk } from '@/look/room';
+import { opening } from '@/versions/quiet/room';
+import { useMind } from './mind';
 import { Page } from './Page';
 
 export function Leads() {
   const p = usePage(); useBall(null);
-  useEffect(() => { opening.on = false; document.documentElement.classList.add('v1'); guides(undefined); near.way = light.way; near.may = () => false /* only the tools put the light somewhere */; layout(desk); const off = after(); return () => { off(); document.documentElement.classList.remove('v1'); layout(undefined); }; }, []);
+  useEffect(() => { opening.on = false; document.documentElement.classList.add('v1'); guides(undefined); near.way = light.way; near.may = () => false /* only the tools put the light somewhere */; near.stays = () => useMind.getState().state === 'talks' /* and it stays there as long as it's talked about */; layout(desk); const off = after(), rests = plays() /* nobody is there: Kleegr goes by as one business after the other */; return () => { off(); rests(); document.documentElement.classList.remove('v1'); layout(undefined); }; }, []);
   return <Safe name="mind" small><Page p={p} /></Safe>;
 }

@@ -27,6 +27,7 @@ import { cx } from '@/utils';
 import { Safe } from '@/utils/Safe';
 import { useWay } from '@/agents/home/ways';
 import { useSlim } from '@/look/slim';
+import { MIND } from '@/mind/on';
 import { Canvas } from '@/canvas/Canvas';
 import { Light } from '@/canvas/Light';
 import { Words } from '@/power/Words';
@@ -97,6 +98,6 @@ export function AppShell() {
       <Safe small name="dialer"><GlobalDialer /></Safe>
       {sys && <Safe small name="call"><CallInside /></Safe>}{sys && <Safe small name="notice"><Notice /></Safe>}
       {sys && <div ref={setLayer} className="sy-layer" {...{ [OPEN]: '' }} />}
-    </div>{sys && <Safe small name="light"><Light /></Safe>}{sys && <Safe small name="words"><Words /></Safe>}</div></Home.Provider>
+    </div>{sys && <Safe small name="light"><Light /></Safe>}{sys && !MIND /* no word flies over the page any more */ && <Safe small name="words"><Words /></Safe>}</div></Home.Provider>
   </>);
 }

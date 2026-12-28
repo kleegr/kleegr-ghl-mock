@@ -20,14 +20,13 @@ import { version as one } from './one';
 import { version as two } from './two';
 import { version as three } from './three';
 import { version as quiet } from './quiet';
-import { isNew, look } from '@/look';
 import { one as ONE } from '@/one';
 import type { Version } from './types';
 import './versions.css';
 
 him.demo = demo; parts.plays = idle;
 /** One page now (demo-system/ONE.md). The three stay for us to look things up in. */
-export const all: Version[] = (ONE ? [isNew() ? look : quiet] : [one, two, three]).filter((v): v is Version => !!v);
+export const all: Version[] = (ONE ? [quiet] : [one, two, three]).filter((v): v is Version => !!v);
 const said = /[?#&]v=([123])\b/.exec(typeof location === 'undefined' ? '' : `${location.search}${location.hash}`)?.[1];
 const kept = () => { try { return sessionStorage.getItem('kl.version'); } catch { return null; } };
 const of = (n: unknown) => all.find((v) => v.id === Number(n)) ?? all[0];

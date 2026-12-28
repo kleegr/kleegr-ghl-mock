@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUp, Mic, Square } from 'lucide-react';
-import { useVisitor } from '@/agents';
+import { useAlone } from '@/frame/alone';
 import { calm, small, useSmall } from '@/agents/small';
 import { Code } from '@/frame/Code';
 import { light } from '@/light';
@@ -23,7 +23,7 @@ import logo from '@/assets/kleegr-logo.svg';
 import { Aisle } from './Aisle';
 import { Card, factsOf } from './Card';
 import { useFace } from './face';
-import { hears, loud, press, useNow, useOldWay, write } from './mind';
+import { hears, loud, press, useNow, whyNot, write } from './mind';
 import { now, roomOf, settle, SIDE, WIDE_AISLE, type Box } from './room';
 import { Veil } from './Veil';
 import '@/versions/quiet/quiet.css';
@@ -42,33 +42,35 @@ function Write({ b, font, wrote }: { b: Box; font: number; wrote(w: string): voi
   return <form className="q-write lk-write" style={{ ...at(b), '--q-write': `${b.h}px`, '--q-font': `${font}px` } as React.CSSProperties} onSubmit={(e) => { e.preventDefault(); send(); (document.activeElement as HTMLElement | null)?.blur?.(); }}><input data-tour="who.write" value={w} onChange={(e) => set(e.target.value)} placeholder={hint} aria-label="Write to me" autoComplete="off" enterKeyHint="send" maxLength={300} /><button type="submit" aria-label="Send" data-on={w.trim() ? '' : undefined}><ArrowUp aria-hidden /></button></form>;
 }
 export function Page({ p }: { p: P }) {
-  useOldWay(p); const { H, phone, wide, k, x } = p.room, box = useRef<HTMLDivElement>(null), step = useVisitor((s) => s.step), state = useNow((s) => s.state), him = useNow((s) => s.him), prep = useNow((s) => s.prep), says = useNow((s) => s.says), [, moved] = useState(0), [sent, setSent] = useState({ w: '', n: 0, was: '' });
-  const on = state !== 'off', aisle = !on && !sent.n && (p.nobody || step === 'plays') && !p.heard && !p.signs, writes = !!sent.n && !on, who = factsOf(him), typing = keys.up > 0 && keys.below && !wide;
-  /* the next one comes: nothing of the last one stays */ const empty = p.nobody || step === 'plays'; useEffect(() => { if (empty && !on) { const t = setTimeout(() => setSent((s) => (s.n ? { w: '', n: 0, was: '' } : s)), 1500); return () => clearTimeout(t); } return undefined; }, [empty, on]);
+  const { H, phone, wide, k, x } = p.room, box = useRef<HTMLDivElement>(null), alone = useAlone((s) => s.mode), state = useNow((s) => s.state), ears = useNow((s) => s.hears), why = useNow((s) => s.why), visit = useNow((s) => s.visit), [tried, setTried] = useState(false), him = useNow((s) => s.him), prep = useNow((s) => s.prep), says = useNow((s) => s.says), [, moved] = useState(0), [sent, setSent] = useState({ w: '', n: 0, was: '' });
+  /** It hears him: the button says so. He writes: his line is open too, but nothing listens. */ const on = ears, soon = state === 'opens' && !sent.n, empty = alone === 'empty' || alone === 'plays' || alone === 'off', aisle = state === 'off' && !sent.n && empty && !p.signs, no = tried && !on && !soon ? whyNot(why) : '', writes = (!!sent.n && !on && !soon) || !!no, who = factsOf(him), typing = keys.up > 0 && keys.below && !wide;
+  /* the next one comes: nothing of the last one stays */ useEffect(() => { setSent({ w: '', n: 0, was: '' }); setTried(false); }, [visit]);
   /* the two pictures. Between them the glass blinks once, softly */ const had = useRef(''); if (now.aisle !== aisle || now.writes !== writes) { now.aisle = aisle; now.writes = writes; }
   useLayoutEffect(() => { calm.is(aisle); settle(); if (had.current && had.current !== String(aisle)) document.querySelector('[data-stage]')?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 480, easing: 'ease-out' }); had.current = String(aisle); }, [aisle, writes, H, phone, wide]);
   const r = roomOf(H, phone, wide), left = wide ? -x : 0, [stays, setStays] = useState(aisle); useEffect(() => { if (aisle) { setStays(true); return; } const t = setTimeout(() => setStays(false), 420); return () => clearTimeout(t); }, [aisle]);
   useLayoutEffect(() => { const l = document.documentElement.classList; l.toggle('q-side', wide); l.toggle('lk-nobody', aisle); return () => { l.remove('q-side', 'lk-nobody'); }; }, [wide, aisle]);
+  /** His is being built, one piece after the other: between two of them the light stays on. */ const build = useNow((s) => s.busy === 'build'), [building, setBuilding] = useState(false); useEffect(() => { if (build) { setBuilding(true); return; } const t = setTimeout(() => setBuilding(false), 7000); return () => clearTimeout(t); }, [build]);
   /* before his business is known: all of Kleegr, but only its big parts, and each page clean */ const bare = useSmall((s) => !s.lines); useEffect(() => { if (!aisle && bare) { const t = setTimeout(() => small.general(), 30); return () => clearTimeout(t); } return undefined; }, [aisle, bare]);
   /* he said how his company is called: that second it stands on every page of his Kleegr (his very first order, Dec 23) */ useEffect(() => { const s = useStore.getState(); if (him.company && s.account.name !== him.company) s.setAccount({ name: him.company }); }, [him.company]);
   useEffect(() => watchKeys(() => moved((n) => n + 1)), []);
-  const level = useMemo(() => { const a = loud(p), b = hears(p); return () => Math.max(a(), b()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q', 'lk'); light.eyes(whom); light.ears(loud(p), hears(p)); light.hide(false); return () => { off(); h.classList.remove('q', 'lk'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const heard = useMemo(() => hears(p), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const level = useMemo(() => { return () => Math.max(loud(), heard()); }, [heard]);
+  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q', 'lk'); light.eyes(whom); light.ears(loud, heard); light.hide(false); return () => { off(); h.classList.remove('q', 'lk'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { const s = { x: ((wide ? r.face.x : x + r.face.x)) * k, y: r.face.y * k, r: Math.max(1, r.face.r) * k }; light.place(s); light.hide(r.face.r < 4); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
-  useFace(state, who.title + who.facts.map((f) => f.text).join(), prep, hears(p), !aisle);
-  /* who writes reads: his own words stand there at once, and the answer in their place */ const answer = writes && (says && says !== sent.was ? says : ''), line = !writes ? '' : answer || `\u201c${sent.w.length > 90 ? `${sent.w.slice(0, 88).replace(/\s+\S*$/, '')}\u2026` : sent.w}\u201d`, works = !aisle && !p.signs && !!prep;
+  useFace(state, who.title + who.facts.map((f) => f.text).join(), prep, heard, !aisle);
+  /* who writes reads: his own words stand there at once, and the answer in their place */ const answer = writes && (says && says !== sent.was ? says : ''), line = !writes ? '' : no || answer || `\u201c${sent.w.length > 90 ? `${sent.w.slice(0, 88).replace(/\s+\S*$/, '')}\u2026` : sent.w}\u201d`, works = !aisle && !p.signs && (!!prep || building);
   const foot = { foot: r.foot, face: r.face, left: r.card.x, width: r.card.w, line: r.card.y, lineHigh: r.card.h, font: r.font, go: 0, talk: r.talk.y, talkHigh: r.talk.h, write: r.write.y, writeHigh: r.write.h, under: H };
   return <>
     {createPortal(<div ref={box} className="l6-sky q-sky" aria-hidden />, document.documentElement)}
     <Stage back style={{ zIndex: -1 }}><div className="lk-ground" aria-hidden style={wide ? { left, top: 0, width: aisle ? 'var(--fr-full)' : SIDE } : { top: aisle ? 0 : r.foot - 40 }} /></Stage>
     <Stage className="q-stage"><div id="kl-light" className="lk-in" data-is={state} data-side={wide || undefined} data-aisle={aisle || undefined} data-signs={p.signs || undefined} style={{ left, width: wide ? (aisle ? WIDE_AISLE : SIDE) : 1080 }}>
-      <button type="button" className="q-face" tabIndex={-1} aria-hidden style={{ left: r.face.x - r.face.r, top: r.face.y - r.face.r, width: 2 * r.face.r, height: 2 * r.face.r }} onClick={() => press(p)} />
-      {!aisle && !typing && !p.signs && <Card at={r.card} him={him} prep={prep} phone={phone} />}
-      {writes && <p className="lk-says" role="status" data-his={!answer || undefined} style={{ ...at(r.says), fontSize: fits(line, phone ? 62 : wide ? 42 : 50, r.says.h, r.says.w) }}><span key={line}>{line}</span></p>}
-      {!typing && <button type="button" className="lk-talk" data-tour="who.talk" data-on={on || undefined} data-soon={state === 'opens' || undefined} aria-pressed={on} aria-label={on ? 'Stop listening' : 'Talk to me'} style={{ ...at(r.talk), fontSize: r.font }} onClick={() => { setSent({ w: '', n: 0, was: '' }); press(p); }}>{on && state !== 'opens' ? <><Beams level={level} /><span>{state === 'thinks' ? 'One second' : 'I\u2019m listening'}</span><i className="lk-stop" aria-hidden><Square /></i></> : <>{state === 'opens' ? null : <Mic aria-hidden />}<span>{state === 'opens' ? 'One second' : 'Talk to me'}</span></>}</button>}
-      <Write b={r.write} font={r.font * 0.84} wrote={(w) => { setSent((s) => ({ w, n: s.n + 1, was: useNow.getState().says })); write(p, w); }} />
+      <button type="button" className="q-face" tabIndex={-1} aria-hidden style={{ left: r.face.x - r.face.r, top: r.face.y - r.face.r, width: 2 * r.face.r, height: 2 * r.face.r }} onClick={() => { setSent({ w: '', n: 0, was: '' }); setTried(true); press(); }} />
+      {!aisle && !typing && !p.signs && <Card at={r.card} him={him} prep={prep || (building ? `Building ${him.company || 'your Kleegr'}` : '')} phone={phone} />}
+      {writes && <p className="lk-says" role="status" data-his={(!no && !answer) || undefined} style={{ ...at(r.says), fontSize: fits(line, phone ? 62 : wide ? 42 : 50, r.says.h, r.says.w) }}><span key={line}>{line}</span></p>}
+      {!typing && <button type="button" className="lk-talk" data-tour="who.talk" data-on={on || undefined} data-soon={soon || undefined} aria-pressed={on} aria-label={on ? 'Stop listening' : 'Talk to me'} style={{ ...at(r.talk), fontSize: r.font }} onClick={() => { setSent({ w: '', n: 0, was: '' }); setTried(true); press(); }}>{on ? <><Beams level={level} /><span>{'I\u2019m listening'}</span><i className="lk-stop" aria-hidden><Square /></i></> : <>{soon ? null : <Mic aria-hidden />}<span>{soon ? 'One second' : 'Talk to me'}</span></>}</button>}
+      <Write b={r.write} font={r.font * 0.84} wrote={(w) => { setSent((s) => ({ w, n: s.n + 1, was: useNow.getState().says })); setTried(true); write(w); }} />
       {wide && <span className="lk-head"><img src={logo} alt="Kleegr" /><Code words={LINK} size={176} color="#0f172b" /></span>}
-    </div>{stays && <div className="lk-in" style={{ left, width: 1080 }}><Aisle at={r.words.w ? r.words : aisleWords(H, phone, wide)} kleegr={{ x: p.room.kleegr.x + (wide ? x : 0), y: p.room.kleegr.y, w: p.room.kleegr.w, h: p.room.kleegr.h }} phone={phone} gone={!aisle} /></div>}<Glow p={p} sent={sent.n} works={works} foot={foot} H={H} /></Stage>
+    </div>{stays && <div className="lk-in" style={{ left, width: 1080 }}><Aisle at={r.words.w ? r.words : aisleWords(H, phone, wide)} kleegr={{ x: p.room.kleegr.x + (wide ? x : 0), y: p.room.kleegr.y, w: p.room.kleegr.w, h: p.room.kleegr.h }} phone={phone} gone={!aisle} /></div>}<Glow p={{ ...p, voice: on || state === 'thinks' || state === 'talks' ? (state === 'opens' || state === 'off' ? 'rest' : state) : 'rest', is: state === 'talks' ? 'talks' : 'rest', loud, hears: heard }} sent={sent.n} works={works} foot={foot} H={H} /></Stage>
     {!aisle && <Veil />}
   </>;
 }
