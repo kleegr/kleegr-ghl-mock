@@ -29,14 +29,15 @@ window.bridgeFor = (k, out) => {
 
 /* MUSIC: how loud it really is, in every state of the talk; how often the ear took something for a word while nobody said one; and, `leak=-10`: the music also gets into his microphone, as if the tablet took nothing of it out. */
 window.musicOf = (glass, k, out, o, ctx, dest) => {
-  const by = {}, m = glass.klMusic, w = m?.node && m.node.context, t0 = performance.now(); let a, d, was = '', words = 0, seen = k.klLog.length, leak;
+  const by = {}, m = glass.klMusic, w = m?.node && m.node.context, t0 = performance.now(); const voice = { e: 0, m: 0, n: 0 }, vd = new Float32Array(2048); let va, vs, a, d, was = '', words = 0, seen = k.klLog.length, leak;
   if (m?.node) { a = w.createAnalyser(); a.fftSize = 8192; m.node.connect(a); d = new Float32Array(8192); }
   if ('leak' in o && m?.node) { const s = w.createMediaStreamDestination(); m.node.connect(s); leak = ctx.createGain(); leak.gain.value = 10 ** (Number(o.leak) / 20); ctx.createMediaStreamSource(s.stream).connect(leak).connect(dest); out('  music', `also comes into the microphone, ${o.leak} dB`); }
   const z = setInterval(() => {
     const s = k.klAi.get(), n = s.paused ? 'paused' : s.state === 'listens' && s.mic > 0.35 ? 'he talks' : s.state; let e = 0; if (a) { a.getFloatTimeDomainData(d); for (const x of d) e += x * x; e /= d.length; }
-    const b = (by[n] ||= { e: 0, n: 0, last: 0 }); b.e += e; b.n++; b.last = e;
+    const b = (by[n] ||= { e: 0, n: 0, last: 0 }); b.e += e; b.n++; b.last = m?.is.state === 'running' ? e : 0; if (m?.is.state !== 'running') b.e -= e;
+    const st = k.klMind?.line.stream(); if (st && st !== vs) { vs = st; va = ctx.createAnalyser(); va.fftSize = 2048; ctx.createMediaStreamSource(st).connect(va); } if (va && s.state === 'talks') { va.getFloatTimeDomainData(vd); let q = 0; for (const x of vd) q += x * x; q /= 2048; if (q > 1e-4) { voice.e += q; voice.m += e; voice.n++; } }
     if (n !== was) { was = n; out('  music', `${n}: ${m ? m.is.now.toFixed(3) : 'none'} going to ${m ? m.is.want.toFixed(3) : '-'} (${m?.is.state})`); }
     const l = k.klLog; for (; seen < l.length; seen++) if (l[seen][1] === 'ear' && l[seen][2] === 'word') { if (!window.heTalks) { words++; out('  music', 'THE EAR HEARD A WORD, and nobody said one'); } }
   }, 60);
-  return () => { clearInterval(z); const db = (x) => (x > 0 ? (10 * Math.log10(x)).toFixed(1) : '-inf'); out('MUSIC', `${m ? '' : 'none here. '}${Object.entries(by).map(([n, b]) => `${n} ${db(b.e / b.n)} dB (${(b.n * 0.06).toFixed(0)} s)`).join(', ')}. False words: ${words} in ${Math.round((performance.now() - t0) / 1000)} s`); };
+  return () => { clearInterval(z); const db = (x) => (x > 0 ? (10 * Math.log10(x)).toFixed(1) : '-inf'); out('MUSIC', `${m ? '' : 'none here. '}${Object.entries(by).map(([n, b]) => `${n} ${db(b.e / b.n)} dB (${(b.n * 0.06).toFixed(0)} s, end ${db(b.last)})`).join(', ')}. The AI's voice ${db(voice.e / voice.n)} dB, music under it ${db(voice.m / voice.n)}. False words: ${words} in ${Math.round((performance.now() - t0) / 1000)} s`); };
 };

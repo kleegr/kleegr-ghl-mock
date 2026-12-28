@@ -14,7 +14,7 @@ const load = () => new Promise((ok) => {
     }
     $('st').textContent = 'NOT there'; ok();
   };
-  $('f').src = `./index.html?test&${$('opt').value}`;
+  const o = opt(); $('f').style.width = `${o.w || 900}px`; $('f').style.height = `${o.h || 560}px`; $('f').src = `${o.at || './index.html'}?test&${$('opt').value}`;
 });
 
 /* his microphone */
@@ -96,6 +96,7 @@ async function run() {
     else if (w === 'tool') { const s_ = now(), i = x.indexOf(' '), nm = i < 0 ? x : x.slice(0, i), r = await k.klTool(nm, i < 0 ? {} : JSON.parse(x.slice(i + 1))); out('TOOL', `${nm} ${r.ok} = ${String(r.did ?? r.why).slice(0, 300)} [${Math.round(now() - s_)} ms]`); }
     else if (w === 'dump') dumpOf(k, 'now', out);
     else if (w === 'wait') await wait(Number(n) * 1000);
+    else if (w === 'pause' || w === 'goon') { const b = $('f').contentDocument.getElementById('pause'); out('HE  ', `presses ${b.getAttribute('aria-label')}`); b.click(); await wait(300); }
     else if (w === 'screen') { await idle(); out('  screen:', glass()); }
   }
   await idle(1500, 60000); out('  screen:', glass()); over();
