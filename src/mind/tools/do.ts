@@ -23,9 +23,10 @@ import { comesNow } from '@/modules/automations/comes';
 import type { Result, Tool, ToolCtx } from '../types';
 import { oneVoice, runs, tell, workNow, type Ran } from '../work';
 import { missed, thinksItOver } from '../deeper';
+import { bare, isQuestion, isWish, plainly, rather } from '../rather';
 import { endCall, hisCall, bookIn } from './call';
 import { newest, open, still } from './show';
-import { ANY, LAST, LATE, whom, type S } from './places';
+import { ANY, LAST, LATE, placeOf, whom, type S } from './places';
 
 export const ORDERS = ['customer_calls', 'missed_call', 'customer_writes', 'answer', 'new_customer', 'new_job', 'move_job', 'book', 'give_to_worker', 'worker_done', 'send_price', 'customer_signs', 'send_bill', 'customer_pays', 'ask_review', 'review_comes', 'remind', 'make_rule', 'make_list', 'add_to_list', 'change_price', 'mass_text', 'ai_answers', 'write', 'call_customer', 'post', 'status', 'his_call', 'end_call', 'take_back', 'other'] as const;
 export type OrderName = typeof ORDERS[number];
@@ -37,7 +38,10 @@ interface X extends Required<Given> { c: ToolCtx; my: number; s: () => S; run: (
 const str = (v: unknown) => String(v ?? '').trim(), S_ = () => useStore.getState(), css = (q: string): At => (m) => m.querySelector(q), byId = (x?: ID): At[] => (x ? [{ id: x }] : []), usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`, num = (v: string) => { const m = v.replace(/,/g, '').match(/\d+(?:\.\d+)?/), k = /\d\s*k\b/i.test(v) ? 1000 : 1; return m ? Number(m[0]) * k : undefined; }, short = (t: string, n = 90) => (t.length > n ? `${t.slice(0, n).replace(/\s\S*$/, '')}…` : t), time = (t?: string) => (t ? +new Date(t) : 0);
 const CH: [RegExp, Channel][] = [[/whats/i, 'whatsapp'], [/insta/i, 'instagram'], [/facebook|messenger/i, 'facebook'], [/mail/i, 'email'], [/web|site|chat/i, 'webchat'], [/text|sms/i, 'sms']], ON: Partial<Record<Channel, string>> = { whatsapp: 'WhatsApp', sms: 'Text', email: 'Email', instagram: 'Instagram message', facebook: 'Facebook message', webchat: 'Message from his website' };
 const channel = (v: string): Channel | undefined => CH.find(([r]) => r.test(v))?.[1];
-const fail = (say: string): never => { throw new Problem(say); };
+const fail = (say: string, /** What does work, as a call. */ instead?: string): never => { throw Object.assign(new Problem(say), { instead }); };
+const RULED = 'do make_rule, words "if somebody misses a call, text them back"';
+/** It was no order: his trouble, a question, a remark. Nothing is made of it. */
+const noOrder = (words: string): never => { if (isQuestion(words)) { const p = placeOf(words); return fail('that was a question, nothing was changed', plainly(words) ?? (p ? `show ${p.key}` : 'know')); } return fail('that wasn\'t clear as an order, so nothing was changed', rather(words)); };
 const fill = (r: Ran): Ran => (r.ok ? r : fail(r.say || 'That one didn\'t work.'));
 
 /* ── who it's about ─────────────────────────────────────────────── */
@@ -141,7 +145,7 @@ const DO: Record<OrderName, (x: X) => Promise<Did>> = {
     await x.first('/productivity?tab=tasks'); const r = fill(await x.run('task.add', { what: x.what || x.words || 'Call the bank', when: x.when || 'tomorrow' })); return { did: `a reminder for him: ${short(r.did, 90)}`, path: '/productivity?tab=tasks', at: byId(r.at) };
   },
   async make_rule(x) {
-    const whole = x.words || x.what || fail('What should happen by itself?'), w = wishOf(x.when && !/^(?:if|when|every|after|before|as soon)\b/i.test(whole) ? `when ${x.when.replace(/^(?:if|when) /i, '')}, ${whole}` : whole) ?? wishOf(`when ${whole}`), when = w?.when ?? x.when, steps = w?.steps ?? (x.when ? whole : ''); if (!when || !steps) return x.c.signal.aborted ? fail('') : deeper(`Make a rule: ${whole}`, x.my); await x.first('/automations?tab=workflows'); const had = new Set(x.s().workflows.map((f) => f.id)), r = fill(await x.run('automation.make', { when, steps, name: w?.name })), f = x.s().workflows.find((y) => !had.has(y.id)) ?? x.s().workflows.find((y) => y.id === r.at); if (!f) return fail('That rule didn\'t come through.'); if (!w?.asks) x.s().switchWorkflow(f.id, true); return { comes: () => comesNow(), did: `the rule “${f.name}” stands there${w?.asks ? ', still off' : ' and is on'}: ${short(r.did.replace(/^rule "[^"]*"(?:, a draft, not switched on yet)?: /, ''), 120)}`, say: 'from now on nobody has to think of it', path: `/automations/workflow/${f.id}`, at: ['automations.canvas', 'automations.builder'] };
+    const whole = bare(x.words || x.what || fail('What should happen by itself?')), w = wishOf(x.when && !/^(?:if|when|every|after|before|as soon)\b/i.test(whole) ? `when ${x.when.replace(/^(?:if|when) /i, '')}, ${whole}` : whole) ?? (/^[^,]{12,},\s*(?:then |just )?(?:text|call|e-?mail|tell|remind|send|whats ?app|warn|ask|write|give|make|move|book|thank|notify)\b/i.test(whole) ? wishOf(`when ${whole}`) : undefined), when = w?.when ?? x.when, steps = w?.steps ?? (x.when ? whole : ''); if (!when || !steps) return x.c.signal.aborted ? fail('') : isWish(whole) ? deeper(`Make a rule: ${whole}`, x.my) : noOrder(whole); await x.first('/automations?tab=workflows'); const had = new Set(x.s().workflows.map((f) => f.id)), r = await x.run('automation.make', { when, steps, name: w?.name }), f = x.s().workflows.find((y) => !had.has(y.id)) ?? x.s().workflows.find((y) => y.id === r.at); if (!r.ok || !f) return fail(r.say || 'That rule didn\'t come through.', rather(whole) ?? RULED); if (!w?.asks) x.s().switchWorkflow(f.id, true); return { comes: () => comesNow(), did: `the rule “${f.name}” stands there${w?.asks ? ', still off' : ' and is on'}: ${short(r.did.replace(/^rule "[^"]*"(?:, a draft, not switched on yet)?: /, ''), 120)}`, say: 'from now on nobody has to think of it', path: `/automations/workflow/${f.id}`, at: ['automations.canvas', 'automations.builder'] };
   },
   async make_list(x) { const name = x.what || x.words || fail('A list of what?'), fields = x.what ? x.words : '', had = new Set(x.s().lists.map((l) => l.id)); fill(await x.run('part.make', { name, kind: 'list', fields })); const l = x.s().lists.find((y) => !had.has(y.id)) ?? x.s().lists.find((y) => y.many.toLowerCase() === name.toLowerCase()) ?? fail('That list didn\'t come through.'); return { did: `his own list ${l.many} stands there: ${l.fields.map((f) => f.name).join(', ')}`, say: 'it can text by itself when a date in it comes close', path: `/lists/${l.id}`, at: [css('table')] }; },
   async add_to_list(x) { const s = x.s(), l = s.lists.find((y) => [y.many, y.one].some((n) => x.what && (n.toLowerCase() === x.what.toLowerCase() || n.toLowerCase().includes(x.what.toLowerCase())))) ?? s.lists.find((y) => nav.path().endsWith(y.id)) ?? s.lists[0] ?? fail('He has no list of his own yet.'); await x.first(`/lists/${l.id}`); const had = new Set(l.rows.map((r) => r.id)), values = x.words || x.who; let r = await x.run('list.put', { list: l.many, values }); if (!r.ok && values && !/:/.test(values)) r = await x.run('list.put', { list: l.many, values: `${l.fields[0]?.name}: ${values}` }); fill(r); const row = x.s().lists.find((y) => y.id === l.id)?.rows.find((y) => !had.has(y.id)); return { did: `on his list ${l.many}: ${short(r.did, 110)}`, path: `/lists/${l.id}`, at: byId(row?.id ?? r.at) }; },
@@ -154,8 +158,10 @@ const DO: Record<OrderName, (x: X) => Promise<Did>> = {
   async end_call(x) { const d = endCall(); return { did: d.did, say: d.say, ...(d.id ? { path: '/calendars?tab=calendar', kind: 'appointment' as const, id: d.id, at: byId(d.id) } : { path: '/phone', at: [...byId(d.call), 'phone.callLog'] }) }; void x; },
   async take_back(x) { const r = fill(await x.run('take.back', {})), l = workNow()?.stands; return { did: short(r.did, 130), path: l ? undefined : undefined }; },
   async other(x) {
-    const words = x.words || x.what || fail('What should I do?'), l = workNow()?.order(words); if (l?.length && l.length < 4) { let r: Ran | undefined; for (const o of l) r = fill(await x.run(o.name, o.args)); if (r) return { did: short(r.did, 150), path: r.path, at: byId(r.at) }; }
-    if (wishOf(words)) return DO.make_rule({ ...x, words }); return deeper(words, x.my);
+    const words = bare(x.words || x.what || fail('What should I do?')), l = isWish(words) || isQuestion(words) ? workNow()?.order(words) : undefined; if (l?.length && l.length < 4) { let r: Ran | undefined; for (const o of l) r = fill(await x.run(o.name, o.args)); if (r) return { did: short(r.did, 150), path: r.path, at: byId(r.at) }; }
+    if (wishOf(words) && (isWish(words) || wishOf(words)?.asks)) return DO.make_rule({ ...x, words }); if (!isWish(words)) return noOrder(words);
+    if (/^(?:text|remind|write|message|whats ?app|tell|call|e-?mail)\b.*\b(?:owes?|late|(?:didn'?t|don'?t|haven'?t|hasn'?t|not) (?:pay|paid))\b/i.test(words)) return DO.remind({ ...x, who: 'the late ones' }); const list = words.match(/\b(?:make|create|build|start|give|set up|need|want|have)\b.{0,12}\b(?:a|an|my own|another|new) (?:own |new )?list (?:for|of|with|where i (?:see|have|put)) (?:all )?(?:my |the |our |all )*([\w' -]{3,40})$/i); if (list) return DO.make_list({ ...x, what: list[1].replace(/^./, (y) => y.toUpperCase()), words: '' });
+    return deeper(words, x.my);
   },
 };
 async function answers(x: X, ai = false): Promise<Did> {
@@ -167,8 +173,8 @@ const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** The deeper model behind it: his own words, whole. The mind says so and talks on, and hears `tell.done` when it's through. */
 export const behind: { ask?: (words: string, signal: AbortSignal, still: () => boolean) => Promise<{ ok: boolean; did: string; say: string }> } = { ask: thinksItOver };
 function deeper(words: string, my: number): Did {
-  if (!behind.ask || !Brain.ready()) { missed('team'); return fail('that one can\'t be done here right now, our team can show it'); } const c = new AbortController(), before = nav.path(); tell.prep(short(words, 40));
-  void behind.ask(words, c.signal, () => still(my)).then((r) => tell.done(r.ok ? `${r.did}${nav.path() !== before ? `. He sees now: ${see().title}` : ''}` : `that didn't work: ${r.say || 'no answer'}`), () => tell.done('that didn\'t work')).finally(() => tell.prep(''));
+  if (!behind.ask || !Brain.ready()) { missed('team'); return fail('that one can\'t be done here right now, our team can show it', rather(words)); } const c = new AbortController(), before = nav.path(); tell.prep(short(words, 40));
+  void behind.ask(words, c.signal, () => still(my)).then((r) => tell.done(r.ok ? `${r.did}${nav.path() !== before ? `. He sees now: ${see().title}` : ''}` : `not done, nothing was changed: ${r.say || 'no answer'}${rather(words) ? `. Instead: ${rather(words)}` : ''}`), () => tell.done('not done, nothing was changed')).finally(() => tell.prep(''));
   return { did: `working on it: "${short(words, 80)}"`, later: short(words, 80) };
 }
 
@@ -186,8 +192,8 @@ export const doIt: Tool<Given> = {
     const x: X = { order: name, who: str(a.who), what: str(a.what), amount: str(a.amount), when: str(a.when), words: str(a.words) || (name === 'other' && a.order !== 'other' ? str(a.order).replace(/_/g, ' ') : ''), c, my, s: S_, run: (n, args) => runs(n, args, c.signal), first: async (path, kind, id) => { const at = performance.now(); if (!still(my) || c.signal.aborted) return; await open(path, [], kind && id ? { kind, id, name: '' } : undefined, my, 450); tick('page', at); } };
     const begun = performance.now(); try {
       if (name !== 'book' && name !== 'answer' && name !== 'end_call') await clear(); let t = tick(`${name}: clear`, begun); const d = await DO[name](x); t = tick('done', t); if (!still(my)) return late(); if (c.signal.aborted && !d.path) return late(); let e: HTMLElement | null | undefined;
-      if (d.path) e = await open(d.path, d.at, d.kind && d.id ? { kind: d.kind, id: d.id, name: '', at: d.at } : undefined, my, 800); else if (d.at?.length) e = await lands(undefined, d.at, 700); if (e === undefined && d.path) return late(); about.e = e ?? null; light(e ?? null); d.comes?.(); tick('stands', t);
+      if (d.path) e = await open(d.path, d.at, d.kind && d.id ? { kind: d.kind, id: d.id, name: '', at: d.at } : undefined, my, 800); else if (d.at?.length) e = await lands(undefined, d.at, 700); if (e === undefined && d.path) return late(); about.e = e ?? null; about.at = d.at; light(e ?? null); d.comes?.(); tick('stands', t);
       return { ok: true, did: d.did, ...(d.say ? { say: d.say } : {}), ...(d.later ? { later: d.later } : {}), now: see(e) };
-    } catch (e) { const say = e instanceof Problem ? e.say : ''; return { ok: false, why: say || 'that one didn\'t work', now: see() }; }
+    } catch (e) { const say = e instanceof Problem ? e.say : ''; const instead = (e as { instead?: string }).instead; return { ok: false, why: say || 'that one didn\'t work', ...(instead ? { instead } : {}), now: see() }; }
   },
 };
