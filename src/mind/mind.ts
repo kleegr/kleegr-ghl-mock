@@ -26,7 +26,7 @@ let hands: Hands | null = null; const tools = new Map<string, Tool>();
 interface Call { name: string; over: boolean }
 /** One answer of the model's: what it said in it, and what it called. */
 interface Answer { id: string; calls: Map<string, Call>; spoke: boolean; ended: boolean; dropped: boolean; at?: number }
-const begins = new Map<string, number>();
+const begins = new Map<string, number>(); const named = new Map<string, string>();
 let answers = new Map<string, Answer>(), active = '', /** He talks right now. */ his = false, /** Its sound is on the way. */ sounds = false, wants = false, /** Something is finished and nobody told him yet. */ news = false, /** The last thing about the page he pressed in it: only the newest counts. */ pressed = '', items = 0, quiets = 0, spokeAt = 0, hisFrom = 0, opening: Promise<string> | null = null, running: { stop: AbortController; answer: string; name: string } | null = null, kept: string[] = [], timer: ReturnType<typeof setTimeout> | undefined, loud: ReturnType<typeof setInterval> | undefined;
 let visit: Visit = { him: NOBODY, talk: [], shown: [], from: 0, to: 0 };
 const overs = new Set<(v: Visit) => void>(), hears = new Set<(t: { who: 'he' | 'you'; text: string; at: number }) => void>();
@@ -43,7 +43,7 @@ const said = (who: 'he' | 'you', text: string, at = Date.now()): void => { const
 function answer(): void { if (!line.on) return; if (active || his) { wants = !his; return; } wants = false; quiets_(); line.send({ type: 'response.create', ...(line.hears ? {} : { response: { output_modalities: ['text'] } }) }); }
 /** He's quiet for a while after its last word: a salesman goes on by himself, twice at most, and then he waits. */
 function quiets_(ms = 0): void { clearTimeout(timer); if (!ms || !line.on || !line.hears) return; timer = setTimeout(() => { if (!line.on || his || sounds || active || get().busy || quiets >= 2) return; quiets++; put(quiets === 1 ? '[he is quiet] He said nothing for a while. Go on by yourself: one short step or one easy question.' : '[he is quiet] Still nothing. One short friendly sentence, then wait for him.'); answer(); }, ms); }
-const stopped = (): void => { clearTimeout(timer); clearInterval(loud); loud = undefined; running?.stop.abort(); running = null; answers = new Map(); active = pressed = ''; his = sounds = wants = news = false; set({ busy: '', level: 0 }); };
+const stopped = (): void => { named.clear(); clearTimeout(timer); clearInterval(loud); loud = undefined; running?.stop.abort(); running = null; answers = new Map(); active = pressed = ''; his = sounds = wants = news = false; set({ busy: '', level: 0 }); };
 
 function take(e: Ev): void {
   const t = e.type; if (!/delta$/.test(t)) log(`< ${t}`, t === 'error' ? e.error : t === 'response.done' ? { status: (e.response as { status?: string })?.status, why: (e.response as { status_details?: unknown })?.status_details, usage: (e.response as { usage?: unknown })?.usage } : t === 'response.function_call_arguments.done' ? { name: e.name, args: e.arguments } : e.transcript ?? undefined);
@@ -95,7 +95,7 @@ const shut = (): void => { line.close(); stopped(); set({ state: 'off', hears: f
 export const mind = {
   /** The mind leads: then nobody else changes a page or says a word. */ on: MIND && !(typeof window !== 'undefined' && atHome()),
   /** The page stands there (Lead.tsx). */ use(h: Hands, l: Tool[]): void { hands = h; l.forEach((t) => tools.set(t.name, t)); }, tools,
-  /** A short line into its head. It says nothing by itself about it. */ note(text: string): void { const x = `[note] ${text}`; if (line.on) put(x); else kept = [...kept, x].slice(-10); },
+  /** A short line into its head. It says nothing by itself about it. */ note(text: string, /** Whose it is: his newest one takes the place of the one before. */ as = ''): void { const x = `[note] ${text}`; if (!line.on) { kept = [...kept, x].slice(-10); return; } const old = as && named.get(as); if (old) line.send({ type: 'conversation.item.delete', item_id: old }); const id = put(x); if (as) named.set(as, id); },
   /** Something bigger is finished: it may say one sentence about it, when nobody talks. */ done(text: string): void { if (!line.on) { kept = [...kept, `[done] ${text}`].slice(-10); return; } put(`[done] ${text}`); news = true; told(); },
   /** We know enough, his own is ready: it goes over to it by itself. */ enough(text: string): void { if (!line.on) { kept = [...kept, `[ready] ${text}`].slice(-10); return; } put(`[ready] ${text}`); news = true; told(); },
   /** The one line under his card, only while it's true. */ prep(text: string): void { set({ prep: text }); },

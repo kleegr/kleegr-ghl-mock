@@ -2,7 +2,7 @@
 import { visitor, type Notes } from '../index';
 import { newWhole } from '../demo/whole';
 
-export interface Card { does: string; sells: string[]; size: string; troubles: string[]; uses: string[]; name: string; company: string }
+export interface Card { does: string; sells: string[]; size: string; troubles: string[]; uses: string[]; name: string; company: string; trade?: string }
 const WORD: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100, couple: 2, few: 3 };
 /** "3 crew members", "two stores and ten people", "just me". */
 export function sizeOf(w: string): Notes['size'] {
@@ -11,7 +11,7 @@ export function sizeOf(w: string): Notes['size'] {
   if (out.people === undefined && !out.places && !out.jobs) { const n = Number(/\b\d{1,4}\b/.exec(w)?.[0] ?? 0); if (n) out.people = n; } return out;
 }
 export function tells(c: Card, talk: { who: 'he' | 'you'; text: string }[] = []): Notes {
-  const was = visitor.get().notes; if (was.does && was.does.toLowerCase() !== c.does.toLowerCase()) { visitor.fresh(); newWhole(); } const n = visitor.get().notes, size = sizeOf(c.size);
-  if (n.does !== c.does || n.name !== c.company || c.troubles.some((x) => !n.hurts.includes(x)) || c.uses.some((x) => !n.today.includes(x)) || JSON.stringify({ ...n.size, ...size }) !== JSON.stringify(n.size) || (c.name && n.called !== c.name)) visitor.note({ does: c.does, name: c.company, hurts: c.troubles, today: c.uses, size, ...(c.name ? { called: c.name } : {}) });
-  const seen = new Set(visitor.get().notes.said.map((x) => x.text)); talk.slice(-30).forEach((x) => { if (!seen.has(x.text)) visitor.said(x.who, x.text); }); return visitor.get().notes;
+  const was = visitor.get().notes; const same = !!c.trade && was.trade === c.trade; /* the profiler (profile/leads.ts) wrote it down already, in his longer words */ if (was.does && !same && was.does.toLowerCase() !== c.does.toLowerCase()) { visitor.fresh(); newWhole(); } const n = visitor.get().notes, size = sizeOf(c.size);
+  const does = same && n.does ? n.does : c.does; if (n.does !== does || n.name !== c.company || c.troubles.some((x) => !n.hurts.includes(x)) || c.uses.some((x) => !n.today.includes(x)) || JSON.stringify({ ...n.size, ...size }) !== JSON.stringify(n.size) || (c.name && n.called !== c.name)) visitor.note({ does, name: c.company, hurts: c.troubles, today: c.uses, size, ...(c.name ? { called: c.name } : {}) });
+  if (same && n.said.length) return visitor.get().notes; const seen = new Set(visitor.get().notes.said.map((x) => x.text)); talk.slice(-30).forEach((x) => { if (!seen.has(x.text)) visitor.said(x.who, x.text); }); return visitor.get().notes;
 }
