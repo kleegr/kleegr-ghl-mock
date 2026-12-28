@@ -114,7 +114,7 @@
   var hole = 0, holeOf = '';
   function holes() {
     var g = null, i, w = windowsNow(), moved = 0; for (i = 0; i < w.length; i++) { moved = Math.max(moved, w[i].at || 0); if (!g) try { if (w[i].win.klAi) g = w[i].win.klAi.get(); } catch (e) { /* not that one */ } }
-    var t = now(), talking = aiOn || heOn > heEnd, waits = g && g.state && g.state !== 'off' && !g.paused && !g.quiet && !document.hidden && (heAt > Math.max(aiAt, hush) || g.busy || g.state === 'thinks'), since = Math.max(moved, heEnd || heAt, lastPress, aiEnd, waits ? 0 : t);
+    var t = now(), talking = aiOn || heOn > heEnd, waits = g && g.state && g.state !== 'off' && !g.paused && !g.quiet && !document.hidden && (heAt > Math.max(aiAt, hush, /* something was shown for it: he looks at it, that's no hole */ !busy && toolAt > heAt && moved > heAt ? toolAt : 0) || g.busy || g.state === 'thinks'), since = Math.max(moved, heEnd || heAt, lastPress, aiEnd, waits ? 0 : t);
     if (!hole) { if (waits && !talking && t - since > 2000 && t - since < 60000) { hole = since; holeOf = flat(g.busy) || (busy ? 'a tool' : g.state); } return; }
     if (waits && !talking && since <= hole && t - hole < 60000) return; row({ k: 'hole', ms: Math.round(Math.min(talking ? t : since > hole ? since : t, t) - hole), what: holeOf }); hole = 0;
   }
