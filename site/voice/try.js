@@ -71,6 +71,7 @@ function follows() {
       else if (w === 'head') out('  HEAD', `${hisEnd ? Math.round(now() - hisEnd) : 0} after him ${typeof d === 'string' ? d : JSON.stringify(d)}`);
       else if (/open$|ready$|used$|^fit|lost|failed|broke|error/.test(w)) out(`  ${w}`, String(JSON.stringify(d)).slice(0, 300));
       else if (w === 'finger') out('  pressed', d);
+      else if (w === 'wished' || w === 'does what' || w === 'red') out(`  ${w.toUpperCase()}`, typeof d === 'string' ? d : JSON.stringify(d));
     }
   }, 50);
 }
@@ -98,6 +99,7 @@ async function run() {
     else if (w === 'trade') { const s = now(), r = await k.klTool('business', { said: x, does: x }); out('TRADE', `${x} = ${String(r.did ?? r.why).slice(0, 60)} [${Math.round(now() - s)} ms]`); dumpOf(k, 'at once', out); await wait(Number(n || 14) * 1000); dumpOf(k, `after ${n || 14} s`, out); }
     else if (w === 'tool') { const s_ = now(), i = x.indexOf(' '), nm = i < 0 ? x : x.slice(0, i), r = await k.klTool(nm, i < 0 ? {} : JSON.parse(x.slice(i + 1))); out('TOOL', `${nm} ${r.ok} = ${String(r.did ?? r.why).slice(0, 300)} [${Math.round(now() - s_)} ms]`); }
     else if (w === 'judge') { const [said, does] = x.split('=>').map((z) => z.trim()), s = now(), r = await k.klJudge(does, said); out('JUDGE', `${said} (it: ${does}) = ${r.sure}, ${r.taken}${r.taken !== r.by_words ? ` (words alone: ${r.by_words})` : ''}, head: ${JSON.stringify(r.head)} [${Math.round(now() - s)} ms]`); }
+    else if (w === 'wish') { const s = now(), r = await k.klWished(x.replace(/\s*\|\s*/g, '\n')); out('WISH', `${x} = "${r}" [${Math.round(now() - s)} ms]`); }
     else if (w === 'dump') dumpOf(k, 'now', out);
     else if (w === 'head') { /* how long the better head takes: head 3: model tier deep */ const [m, tier, deep] = x.split(' '), T = ['I am a doctor.', 'We have an electric business, me and three guys, and nobody picks up the phone.', 'I am unemployed, I am looking for a job.', 'What does it cost me?', 'My cousin has a truck, he drives around the whole day.', 'And if the internet is down?']; for (let i = 0; i < Number(n || 3); i++) { const s_ = now(), r = await (await fetch('/api/v-mind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'head', talk: [{ who: 'you', text: 'Hey, what do you do all day?' }, { who: 'he', text: T[i % T.length] }], screen: glass(), set: { head: m, tier, deep } }) })).json(); out('HEAD', `${m} ${tier} ${deep}: ${Math.round(now() - s_)} ms (there ${r.ms}, first letter ${r.first}, in ${r.in}, kept ${r.kept}, out ${r.out}) ${r.face} | ${r.words}`); } }
     else if (w === 'wait') await wait(Number(n) * 1000);
