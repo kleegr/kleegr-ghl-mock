@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>loading</title>
+<style>vercel-live-feedback{display:none!important}html,body{margin:0;overflow:hidden;background:#fff}iframe{border:0;width:1692px;height:992px;display:block}</style>
+<div aria-hidden="true"><iframe id="f" src="k.html?test" tabindex="-1"></iframe></div>
+<script>
+// REAL, only for our own look beside the real one. ?p=/page &do=label~label (presses by label, title or words; "@tour" = data-tour; "*2 label" = the second one) &y=300 scrolls main &wide=.85
+const q=new URLSearchParams(location.search),f=document.getElementById('f'),wait=(m)=>new Promise(r=>setTimeout(r,m));if(q.get('h'))f.style.height=q.get('h')+'px';
+(async()=>{const c=()=>f.contentWindow;for(let k=0;k<300;k++){await wait(80);try{if(c().klGo&&c().document.querySelector('main')?.textContent.length>40)break}catch{}}
+if(q.get('trade'))c().kleegrTrade(q.get('trade'));c().klGo(q.get('p')||'/');await wait(900);let miss='';
+for(const raw of (q.get('do')||'').split('~').filter(Boolean)){const m=raw.match(/^\*(\d+) (.*)$/),n=m?+m[1]-1:0,s=m?m[2]:raw,d=c().document,name=(e)=>[e.getAttribute('aria-label'),e.title,e.innerText,e.placeholder].map(x=>(x||'').trim().replace(/\s+/g,' '));
+ const l=s[0]==='@'?[...d.querySelectorAll(`[data-tour="${s.slice(1)}"]`)]:[...d.querySelectorAll('button,a,[role=button],[role=tab],[role=menuitem],[role=option],input,select,tr,td,span,p,div')].filter(e=>name(e).includes(s)&&e.getBoundingClientRect().width>0);const e=l[n];if(!e){miss+=' ?'+s;continue}
+ const r=e.getBoundingClientRect(),o={bubbles:true,cancelable:true,composed:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0,pointerId:1,isPrimary:true},w=c();for(const t of ['pointerover','pointerenter','pointerdown'])e.dispatchEvent(new w.PointerEvent(t,o));e.dispatchEvent(new w.MouseEvent('mouseover',o));e.dispatchEvent(new w.MouseEvent('mousedown',o));e.dispatchEvent(new w.PointerEvent('pointerup',o));e.dispatchEvent(new w.MouseEvent('mouseup',o));e.click();await wait(600)}
+if(q.get('y')){const m=[...c().document.querySelectorAll('main, main *')].filter(e=>e.scrollHeight>e.clientHeight+20&&/auto|scroll/.test(c().getComputedStyle(e).overflowY)).sort((a,b)=>b.clientHeight*b.clientWidth-a.clientHeight*a.clientWidth)[0];m?.scrollBy(0,+q.get('y'));await wait(300)}
+document.title='ready '+c().klPath()+miss})();
+</script>
