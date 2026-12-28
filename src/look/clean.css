@@ -22,3 +22,5 @@ html.lk.kl-small [data-tour="automations.buildWithAi"]{display:none}
 html.lk.kl-small [data-shell] :is([aria-label="Search in this talk"],[aria-label="Summary of this talk"],[aria-label="Star"],[aria-label="Take the star off"],[aria-label="Mark as read"],[aria-label="Mark as unread"],[aria-label="Delete this talk"]){display:none!important}
 /* his menu over the page: words, in one row */
 html.lk [data-menu=top] nav{flex-wrap:nowrap;overflow:hidden}html.lk [data-menu=top] nav button{white-space:nowrap}html.lk [data-menu=top] nav button svg{display:none}html.lk.kl-slim [data-menu=top] nav{overflow-x:auto}
+/* the requests: who, who has it, how urgent */
+html.lk.kl-small [data-tour="tickets.page"]>header p,html.lk.kl-small [data-tour="tickets.page"]>nav+div,html.lk.kl-small [data-tour="tickets.page"]>nav>button,html.lk.kl-small [data-tour="tickets.page"]>header>button:not([data-tour]),html.lk.kl-small [data-tour="tickets.page"]>footer{display:none!important}
