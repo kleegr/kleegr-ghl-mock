@@ -22,7 +22,7 @@ let ctx, dest; const got = new Map();
 const HOW = 'A businessman from Brooklyn, about 45, with a light Yiddish accent. He talks quick and natural in a loud hall, not acting.';
 const speech = (text, voice, how) => {
   const key = voice + how + text;
-  if (!got.has(key)) got.set(key, fetch(DOOR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'say', text, voice, how }) }).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)));
+  if (!got.has(key)) got.set(key, fetch(DOOR, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'say', text, voice, how }) }).then(async (r) => { if (!/audio/.test(r.headers.get('content-type'))) throw new Error('say: ' + r.status + ' ' + (await r.text()).slice(0, 200)); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b)));
   return got.get(key);
 };
 const loops = (buffer, gain, to, from = 0) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buffer; s.loop = true; g.gain.value = gain; s.connect(g).connect(to); s.start(0, from); };
@@ -98,4 +98,5 @@ async function run() {
 }
 $('load').onclick = () => { $('st').textContent = 'loading'; void load(); };
 $('go').onclick = async () => { $('go').disabled = true; try { await run(); } catch (e) { out('BROKE', String(e.stack || e)); } $('go').disabled = false; out('DONE', ''); };
+{ const q = new URLSearchParams(location.search); if (q.get('o')) $('opt').value = q.get('o'); if (q.get('s')) $('s').value = q.get('s').split('|').join('\n'); }
 void load();

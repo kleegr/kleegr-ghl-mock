@@ -16,7 +16,7 @@ async function opens(sdp, session) {
   console.log(JSON.stringify({ door: "v", ms: Date.now() - t0, status: r.status, ...(r.ok ? {} : { why: t.slice(0, 400) }) })); return r.ok ? { ok: true, sdp: t } : { ok: false, why: r.status === 429 ? "money" : "voice", said: t.slice(0, 300) };
 }
 module.exports = async (req, res) => {
-  let b = req.body; if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
+  let b; try { b = req.body; } catch { b = null; } if (!b && req.method === "POST") { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
   const site = req.headers["sec-fetch-site"]; if (!b || req.method !== "POST" || (site && site !== "same-origin")) return json(res, 404, { ok: false }); if (!KEY()) return json(res, 200, { ok: false, why: "off" });
   try {
     if (b.do === "look") return json(res, 200, { ok: !!A, a: A.length, b: B.length, facts: FACTS.length, hands: word("nw/hands.txt").length, key: !!KEY() });
