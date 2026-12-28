@@ -9,6 +9,7 @@ import { lit, quietly } from '@/acts/tour/her';
 import { payWay } from '@/store/payWay';
 import { spoken } from '@/store/base';
 import { askOnce } from './ride';
+import { about1 } from '@/mind/hero';
 import { useCall } from '@/people/call';
 import { useLive } from '@/people/live';
 import type { Call, ID, Opportunity, User } from '@/types';
@@ -52,7 +53,7 @@ export function comesNew(t: Tale): Made {
 // ── what happens, without a page ──
 const RING = 'day_story';
 const talkOf = (id: ID): ID | undefined => S().conversations.find((c) => c.contactId === id)?.id;
-const comesIn = (m: Made) => once(m, 'in', () => { const { in: i } = m.tale; if (i.way !== 'call') S().hear(m.id, i.says, { channel: i.way, ...(i.subject ? { subject: i.subject } : {}), ...(i.pic ? { attachments: [i.pic] } : {}) }); S().updateContact(m.id, { customFields: { ...i.about } }); });
+const comesIn = (m: Made) => once(m, 'in', () => { { /* he's the one it's about from now on, also when the visitor orders something himself */ const p = S().contacts.find((c) => c.id === m.id); if (p) about1(p, say(m, m.tale.has.title)); } const { in: i } = m.tale; if (i.way !== 'call') S().hear(m.id, i.says, { channel: i.way, ...(i.subject ? { subject: i.subject } : {}), ...(i.pic ? { attachments: [i.pic] } : {}) }); S().updateContact(m.id, { customFields: { ...i.about } }); });
 const answers = (m: Made, words?: string) => once(m, 'answer', () => { m.words = (words ?? '').trim() || say(m, m.tale.answer); const { in: i } = m.tale;
   if (i.way === 'call') S().addCall({ contactId: m.id, direction: 'inbound', ai: true, answeredBy: S().voiceAgents[0]?.id, durationSec: 52, summary: i.says, lines: [{ who: 'caller', text: i.says }, { who: 'us', text: m.words }, { who: 'caller', text: say(m, m.tale.yes) }], did: ['Wrote it down', 'Set a time'] } as Omit<Partial<Call>, 'id'> & { contactId: ID });
   else S().write(m.id, m.words, { channel: i.way }); });

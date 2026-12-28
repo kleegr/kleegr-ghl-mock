@@ -2,6 +2,7 @@
  * The forty places he can be shown at once (MIND-TOOLS.md, `show`), by the words people say, not ours. Each one says where it is, which one of many it opens (the bill of Klein, the last one, the late ones), and what the light goes on.
  * Everything else on the full list is found too: his own lists and things by name, then every page, button and field of Kleegr (shows/map.json). What isn't there says so honestly (missing.ts). Looked at one by one with scripts/look-mind.js.
  */
+import { hero } from '../hero';
 import { readDay } from '@/assistant/time';
 import { Problem } from '@/assistant/types';
 import { findPerson } from '@/assistant/people';
@@ -22,18 +23,18 @@ const DAY = /^(?:on |this |next |the )?(?:today|tomorrow|(?:sun|mon|tues|wednes|
 export const LAST = /\b(?:last|latest|newest|recent|new)\b/i, LATE = /\b(?:late|overdue|owes?|open|unpaid|didn'?t pay|biggest)\b/i, ANY = /^(?:|the|a|an|one|any|some|it|this|that|him|her|them|somebody|someone|a customer|customers?|one of them|example)$/i;
 /** The one it's about: by name, the one from just now, or whoever wrote last. */
 export function whom(s: S, who: string): Contact | undefined {
-  const w = who.trim(), by = (id?: ID) => s.contacts.find((c) => c.id === id), had = justNow().map(by).find(Boolean), last = () => newest(s.conversations.filter((c) => !c.group && by(c.contactId)), (c) => time(c.lastMessageAt))[0];
+  const w = who.trim(), by = (id?: ID) => s.contacts.find((c) => c.id === id), had = hero() ?? justNow().map(by).find(Boolean), last = () => newest(s.conversations.filter((c) => !c.group && by(c.contactId)), (c) => time(c.lastMessageAt))[0];
   if (LAST.test(w)) return by(last()?.contactId) ?? s.contacts[0]; if (LATE.test(w)) return by(newest(s.invoices.filter((v) => v.status === 'overdue'), (v) => v.total)[0]?.contactId) ?? s.contacts[0]; if (ANY.test(w)) return had ?? by(last()?.contactId) ?? s.contacts[0]; return findPerson(w, s.contacts);
 }
 const named = (w: string) => !ANY.test(w.trim()) && !LAST.test(w) && !LATE.test(w), id = (x: ID): At => ({ id: x });
 /** Out of a list: his, the late one, the last one, or the one that shows it best. */
 const pick = <T extends { contactId: ID }>(s: S, l: T[], who: string, when: (x: T) => number, late: (x: T) => boolean, best: (x: T) => boolean): T | undefined => {
   if (named(who)) { const p = whom(s, who)!, his = newest(l.filter((x) => x.contactId === p.id), when); if (!his.length) throw new Problem(`Nothing like that stands there for ${fullName(p)}.`); return his.find(late) ?? his[0]; }
-  const by = newest(l.filter((x) => s.contacts.some((c) => c.id === x.contactId)), when); return (LATE.test(who) ? by.filter(late).sort((a, b) => when(a) - when(b))[0] : undefined) ?? (LAST.test(who) ? by[0] : undefined) ?? by.find(best) ?? by[0];
+  const by = newest(l.filter((x) => s.contacts.some((c) => c.id === x.contactId)), when); const his = !LATE.test(who) && !LAST.test(who) ? by.find((x) => x.contactId === hero()?.id) : undefined; /* the one this visit is about */ if (his) return his; return (LATE.test(who) ? by.filter(late).sort((a, b) => when(a) - when(b))[0] : undefined) ?? (LAST.test(who) ? by[0] : undefined) ?? by.find(best) ?? by[0];
 };
 const of = (s: S, c: ID) => { const p = s.contacts.find((x) => x.id === c); return p ? fullName(p) : ''; };
 const css = (q: string): At => (m) => m.querySelector(q), text = (t: string, near?: string): At => ({ text: t, near }), row = (r: RegExp, q = 'tr,[data-id],li,a,button'): At => (m) => [...m.querySelectorAll<HTMLElement>(q)].find((e) => r.test(e.innerText) && e.getBoundingClientRect().width > 0);
-const talk = (channel?: string, wa = false) => (s: S, who: string): Found | undefined => { const him = !named(who) && !LAST.test(who) && !LATE.test(who) ? s.conversations.filter((c) => !c.group && justNow().includes(c.contactId)).sort((a, b) => Number(b.channel === channel) - Number(a.channel === channel) || time(b.lastMessageAt) - time(a.lastMessageAt))[0] : undefined; /* the one he hears about right now: "show me the text Libby got" */ if (him && !wa) return { kind: 'conversation', id: him.id, name: `the talk with ${of(s, him.contactId)}`, at: ['conversations.thread', 'conversations.words'] }; const l = s.conversations.filter((c) => !c.group && (!channel || c.channel === channel)), v = pick(s, l.length ? l : s.conversations, who, (c) => time(c.lastMessageAt), (c) => c.unread, (c) => c.unread); return v && { kind: 'conversation', id: v.id, name: `the talk with ${of(s, v.contactId)}`, at: wa ? ['whatsapp.chat'] : ['conversations.thread', 'conversations.words'] }; };
+const talk = (channel?: string, wa = false) => (s: S, who: string): Found | undefined => { const him = !named(who) && !LAST.test(who) && !LATE.test(who) ? s.conversations.filter((c) => !c.group && (hero() ? c.contactId === hero()!.id : justNow().includes(c.contactId))).sort((a, b) => Number(b.channel === channel) - Number(a.channel === channel) || time(b.lastMessageAt) - time(a.lastMessageAt))[0] : undefined; /* the one he hears about right now: "show me the text Libby got" */ if (him && !wa) return { kind: 'conversation', id: him.id, name: `the talk with ${of(s, him.contactId)}`, at: ['conversations.thread', 'conversations.words'] }; const l = s.conversations.filter((c) => !c.group && (!channel || c.channel === channel)), v = pick(s, l.length ? l : s.conversations, who, (c) => time(c.lastMessageAt), (c) => c.unread, (c) => c.unread); return v && { kind: 'conversation', id: v.id, name: `the talk with ${of(s, v.contactId)}`, at: wa ? ['whatsapp.chat'] : ['conversations.thread', 'conversations.words'] }; };
 /** Somebody of his drives out to customers: a doctor's people don't, there the calendar is the day. */ const goesOut = (s: S) => s.users.some((u) => u.field && !u.isCurrentUser);
 const isOpen = (s: S) => (v: S['invoices'][number]) => v.status !== 'paid' && v.status !== 'draft' && !!s;
 
