@@ -148,7 +148,7 @@ module.exports = async (req, res) => {
     if (q.look) return end(200, { words: Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, v.length])), cards: CARDS.length, key: !!env.OPENAI_API_KEY });
     /* the page in front of the visitor */
     if (p?.do === "over") { if (!KEY.test(p.key || "")) return end(400, { ok: false }); const r = await learns(p.key, true); if (r.card?.who !== "o") await sweep(1).catch(() => undefined); return end(200, { ok: r.ok, lines: r.lines }); }
-    if (p?.do === "for" || q.does || q.now) { const b = await book(root), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")); return end(200, { ok: true, at: b.at, learned: tells(b, k) }); }
+    if (p?.do === "for" || q.does || q.now) { const b = await book(root), t0 = Date.now(), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")), l = tells(b, k); note({ gives: k.same || k.near.join("+") || "everybody", asked: l.asked.length, letters: l.brief.length, ms: Date.now() - t0, root }); return end(200, { ok: true, at: b.at, learned: l }); }
     /* from here on only for us and Chaim, never on the glass */
     if (glass) return end(403, { ok: false, why: "glass" }); if (!(await locked())) return end(403, { ok: false, why: "open" });
     if (q.models) { const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } }), j = await r.json(); return end(200, (j.data || []).map((x) => x.id).filter((x) => /^gpt-[56]/.test(x)).sort()); }
