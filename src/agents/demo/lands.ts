@@ -27,6 +27,8 @@ const s = (say: string | string[], ...l: In[]): Set_ => ({ say: Array.isArray(sa
 /** A truck and a taxi are both on the road, but nothing they get written is the same. */
 export const like = (n: Notes): Exclude<Kind, ''> | 'trucks' | 'any' => { const k = kindOf(n) || 'any'; return k === 'rides' && !/\b(?:car service|ambulettes?|taxi|bus(?:es)?|airport|limo\w*|rides?|vans?|passengers?)\b/i.test(n.does) ? 'trucks' : k; };
 /** Whoever moves people's things has no roof and no leak: a piano, a third floor, another day. */ export const MOVES = /\bmov(?:ing|ers?)\b/i;
+/** The same three, one at a time, for the ride through all of Kleegr (agents/story/ride.ts): who it is, on which way, and what they say. */
+export function landsOne(n: Notes, i: number): { id: ID; who: string; by: string; says: string } | undefined { const x = setOf(n), m = x.set.in[i]; if (!m) return undefined; const id = (x.ids[i] ??= comes(n, m, i)), c = S().contacts.find((y) => y.id === id); return { id, who: `${c?.firstName ?? ''} ${c?.lastName ?? ''}`.trim(), by: { w: 'on WhatsApp', t: 'by text', e: 'by email' }[m[0]] ?? '', says: m[2] }; }
 const HAUL: Set_[] = [
   s(['They have a piano, too, and you know it in time.', 'What they forgot to tell you stands here in time.'], ['w', '2', 'We have a piano, too. Is that OK?'], ['w', ' in truck 2', 'We\u2019re at the door. Which floor?'], ['e', '3', 'Can we make it the 14th, not the 12th?', { of: 'Another day' }]),
   s(['Your truck writes, and your customer writes, too.', 'You see what your truck writes and what they ask.'], ['t', '1', 'Do you bring the boxes?'], ['w', ' in truck 1', 'All in. Driving now', { pic: 'load.jpg' }], ['e', '4', 'What does it cost to Monroe?', { of: 'A price' }]),

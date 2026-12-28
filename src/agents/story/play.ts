@@ -1,0 +1,49 @@
+/**
+ * THE ENGINE: start, next, back, stop. Nothing goes on by itself. Between two beats he may ask for anything else, look at another page, press what he likes: "next" goes on where it was, on the right page, with everything that belongs to it.
+ */
+import { visitor, type Notes } from '../index';
+import { opens, whoIs } from '../builder/opens';
+import { forget, S, settle } from './glass';
+import { beatsOf, comesNew, letGo, type Made } from './his';
+import { builtOf } from './built';
+import { taleOf } from './made';
+import { enough, MOST, nextOf } from './ride';
+import type { Beat, Ctx, Part, Told } from './types';
+
+export type Move = 'start' | 'next' | 'back' | 'stop';
+type Row = 'ride' | 'his' | 'built';
+interface On { row: Row; list: Beat[]; i: number; made?: Made; does: string; seen: Set<string>; about?: string; /** What the ride asked him already. */ asked: Set<string> }
+const on: Partial<Record<Row, On>> = {}; /** He talks while it builds: only the next move ends it. */ let cut = new AbortController(); let now: Row = 'ride', busy: Promise<unknown> = Promise.resolve();
+const ALL = /\ball (?:of )?(?:kleegr|it|this|the system)\b|\beverything\b|what (?:is|are|does) (?:this|kleegr|it)\b(?! about)|\boverview\b|\btour\b/i;
+/** He wants to see it from there on: "how do I get paid" begins with the bill. */
+const FROM: [RegExp, string][] = [[/\bget(?:s|ting)? paid\b|\bbills?\b|invoice|payment/i, 'bill'], [/review|google/i, 'end'], [/\bwho (?:gets|has|does) (?:it|the job)|send (?:a|my) (?:man|guy|worker)|schedul/i, 'has'], [/\bboard\b|where (?:is it|does it go|it goes) (?:then|after)/i, 'card']];
+const notes = (): Notes => visitor.get().notes, no = (why: string): Told => ({ ok: false, did: '', why, beat: { n: 0, of: 0 } }), gone = (m?: Made) => !!m && !S().contacts.some((c) => c.id === m.id);
+
+function begins(row: Row, about: string): On | string {
+  const n = notes(); forget();
+  if (row === 'ride') { const was = on.ride; return (on.ride = was ? { ...was, does: n.does } : { row, list: [], i: -1, does: n.does, seen: new Set(), asked: new Set() }); }
+  if (!whoIs(n)) return 'nobody knows yet what he does'; if (row === 'built') { const l = builtOf(n); return l ? (on.built = { row, list: l, i: -1, does: n.does, seen: new Set(), asked: new Set() }) : 'nobody knows yet what he does'; }
+  if (on.his?.made) letGo(on.his.made); opens(n); const made = comesNew(taleOf(n, about)), asked = new Set(on.ride?.asked ?? []), list = beatsOf(made, n, asked), id = about.split(/\s+/).length < 12 ? FROM.find(([r]) => r.test(about))?.[1] : undefined; return (on.his = { row, list, i: Math.max(0, list.findIndex((x) => x.id === id)) - 1, made, does: n.does, seen: new Set(), asked, about });
+}
+/** His Kleegr became another one in the middle of it (he said what he does): the same step, with a customer of his real trade. */
+function still(x: On): On { if (x.row !== 'his' || !gone(x.made)) return x; const n = notes(); opens(n); const made = comesNew(taleOf(n, x.about ?? '')); return (on.his = { ...x, made, list: beatsOf(made, n, x.asked), does: n.does, seen: new Set(), asked: new Set() }); }
+const ofAll = (x: On) => (x.row === 'ride' ? MOST : x.list.length);
+
+async function plays(x: On, c: Ctx, part: Part, back: boolean): Promise<Told> {
+  const b = x.list[x.i], n = notes(), was = x.seen.has(b.id); if (!b.keeps) await c.clear(); x.seen.add(b.id); const did = back || was ? await (b.again ?? ((y: Ctx) => b.do(y, part)))(c) : await b.do(c, part);
+  const last = x.row === 'ride' ? enough(n, x.i + 1) : x.i === x.list.length - 1, then = x.row === 'ride' ? undefined : x.list[x.i + 1], at = { n: x.i + 1, of: ofAll(x) };
+  if (!did) { x.seen.delete(b.id); return { ok: false, did: '', why: `${b.name}: it did not come up`, beat: { ...at, ...(then ? { next: then.name } : {}) } }; }
+  const asks = b.asks?.() ?? ''; return { ok: true, did: `beat ${at.n} of ${at.of}: ${did}`, say: b.say(), beat: { ...at, ...(asks && !last ? { asks } : {}), ...(b.can ? { can: b.can() } : {}), ...(last ? { over: true, next: { ride: 'enough is known of him: say in one sentence what his trouble costs him, then build his', built: 'his story, one customer of his from the first word to the money', his: 'ask him what that would change by him, then the free demo' }[x.row] } : then ? { next: then.name } : {}) } };
+}
+/** One move. {row}: which one it is when it starts; next, back and stop go on with the one that ran last. */
+export async function story(move: Move, c: Ctx, o: { row?: Row; about?: string } & Part = {}): Promise<Told> {
+  const about = o.about ?? '', row = o.row ?? (move === 'start' ? (ALL.test(about) && !/\b(?:job|customer|order|call)\b/i.test(about) ? 'ride' : whoIs(notes()) ? 'his' : 'ride') : now);
+  if (move === 'stop') { settle(); forget(); const x = on[now]; if (now === 'his' && x?.made) letGo(x.made); return { ok: true, did: 'it stopped, the page stays as it is', beat: { n: (x?.i ?? -1) + 1, of: x ? ofAll(x) : 0 } }; }
+  settle(); let x = move === 'start' ? undefined : on[row]; if (move !== 'start' && !x) move = 'start'; if (!x) { const y = begins(row, about); if (typeof y === 'string') return no(y); x = y; } now = row; x = still(x);
+  if (move === 'back') x.i = Math.max(0, x.i - 1); else { if (row === 'ride' && x.i >= x.list.length - 1) { if (whoIs(notes())) opens(notes()); const b = nextOf(notes(), x.list.map((y) => y.id), x.asked); if (!b) return no('all of it went by already: build his now'); x.list.push(b); } if (x.i >= x.list.length - 1) return no(row === 'his' ? 'that was the last one, the story is over' : 'that was the last one, his Kleegr stands there'); x.i++; }
+  cut.abort(); cut = new AbortController(); const mine = { ...c, signal: cut.signal }, it = x, p = busy.catch(() => undefined).then(() => plays(it, mine, { words: o.words, who: o.who, amount: o.amount }, move === 'back')); busy = p; return p;
+}
+/** What runs right now, for whoever asks (the checks, the log). */ export const spot = (): { row: Row; n: number; of: number; id?: string } => { const x = on[now]; return { row: now, n: (x?.i ?? -1) + 1, of: x ? ofAll(x) : 0, id: x?.list[x.i]?.id }; };
+/** It isn't through yet: what's coming up right now, and what it means for him. */ export const soon = (): Told => { const x = on[now], b = x?.list[x.i]; if (!x || !b) return no('nothing runs'); const last = x.row === 'ride' ? false : x.i === x.list.length - 1; return { ok: true, did: `beat ${x.i + 1} of ${ofAll(x)}: ${b.will?.() ?? b.name}`, say: b.say(), later: 'it fills up in front of him, a few seconds', beat: { n: x.i + 1, of: ofAll(x), ...(b.can ? { can: b.can() } : {}), ...(last ? { over: true, next: x.row === 'built' ? 'his story, one customer of his from the first word to the money' : '' } : x.list[x.i + 1] ? { next: x.list[x.i + 1].name } : {}) } }; };
+/** What it's about, in one line: for whoever tells the mind that his own is ready. */ export const about = (n = notes()): string => { const t = taleOf(n); return `${t.in.way === 'call' ? 'a call' : 'a WhatsApp'}: "${t.in.says}", all the way to the paid bill`; };
+/** Somebody new. */ export const leftAlone = (): void => { forget(); if (on.his?.made) letGo(on.his.made); delete on.ride; delete on.his; delete on.built; now = 'ride'; };
