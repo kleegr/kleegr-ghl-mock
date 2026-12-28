@@ -9,13 +9,13 @@ const read = (): Mic | null => { try { const x = JSON.parse(localStorage.getItem
 
 let pick = read(), ctx: AudioContext | null = null, raw: MediaStream | null = null, src: MediaStreamAudioSourceNode | null = null, low: BiquadFilterNode, gate: AudioWorkletNode | null = null, dest: MediaStreamAudioDestinationNode, letGo: ReturnType<typeof setTimeout> | undefined;
 let now: { label: string; hand: boolean } = { label: '', hand: false }, users = 0, opening: Promise<boolean> | null = null, heard: Heard = { level: -90, floor: -60, open: false, blocks: 0 };
-const mouths: AudioNode[] = [], tell = (m: { fresh?: boolean; hand?: boolean; forced?: boolean; count?: boolean }) => gate?.port.postMessage(m);
+const mouths: AudioNode[] = [], tell = (m: { fresh?: boolean; hand?: boolean; forced?: boolean; count?: boolean; ends?: number }) => gate?.port.postMessage(m);
 async function plug(): Promise<boolean> {
   const fake = (globalThis as { klEar?: () => MediaStream }).klEar, ask = (id?: string, hand = false) => navigator.mediaDevices.getUserMedia({ audio: { ...(id ? { deviceId: { exact: id } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 } }).then((s) => { now = { label: s.getAudioTracks()[0]?.label || '', hand }; return s; });
   let s: MediaStream; try { if (fake) { s = fake(); now = { label: 'recorded', hand: !!pick?.hand }; } else s = await (pick?.id ? ask(pick.id, pick.hand).catch(() => ask().then((x) => { now.hand = isHand(now.label); return x; })) : ask().then((x) => { now.hand = pick?.hand ?? isHand(now.label); return x; })); } catch { return false; }
   if (!ctx) {
     ctx = new AudioContext(); dest = ctx.createMediaStreamDestination(); low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 110;
-    try { gate = await gateFor(ctx); gate.port.onmessage = (m: MessageEvent<Heard>) => { heard = m.data; if (heard.talks) Ear.voice(); }; low.connect(gate, 0, 0); gate.connect(dest); } catch { low.connect(dest); } // no gate, then everything through
+    try { gate = await gateFor(ctx); gate.port.onmessage = (m: MessageEvent<Heard>) => { heard = m.data; if (heard.talks) Ear.voice(); if (heard.says) Ear.says(heard.says === 'on'); }; low.connect(gate, 0, 0); gate.connect(dest); } catch { low.connect(dest); } // no gate, then everything through
   }
   void ctx.resume(); src?.disconnect(); raw?.getTracks().forEach((t) => t.stop()); raw = s; src = ctx.createMediaStreamSource(s); src.connect(low); heard = { level: -90, floor: -60, open: false, blocks: 0 }; tell({ hand: now.hand, fresh: true });
   s.getAudioTracks().forEach((t) => { t.onended = () => { if (raw === s) void again(); }; }); Ear.changed(); return true;
@@ -27,6 +27,7 @@ if (typeof navigator !== 'undefined') navigator.mediaDevices?.addEventListener?.
 export const Ear = {
   /** What the AI says, so it never takes its own voice for him. */ mouth(s: MediaStream) { if (!ctx || !gate || !s.getAudioTracks().length) return; const n = ctx.createMediaStreamSource(s); n.connect(gate, 0, 1); s.getAudioTracks()[0].addEventListener('ended', () => n.disconnect()); mouths.splice(0).forEach((m) => m.disconnect()); mouths.push(n); },
   /** Somebody really talks into it. */ voice: () => undefined as void,
+  /** He begins a word, or he's still for a moment (ms) after what he said. */ says: (_on: boolean) => undefined as void, ends(ms: number) { tell({ ends: ms / 1000 }); },
   /** Another microphone, or a new list. */ changed: () => undefined as void,
   get mic() { return pick; }, get using() { return raw ? now : null; },
   /** A sound track of its own for one line. null = no microphone, or not allowed. `plain`: without the gate, straight from the microphone, only what the browser itself takes out (its own voice, the noise): the one mind hears by itself who means it, and the gate let him in 3.5 seconds late when he talked into its answer (Dec 27, 7:15 PM). */

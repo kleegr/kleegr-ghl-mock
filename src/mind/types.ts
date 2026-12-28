@@ -9,9 +9,9 @@ export interface Seen {
   /** What lies over the page: 'Naftuli Einhorn, his card'. Missing = nothing covers it. */ over?: string;
 }
 /** One step of a story, of the ride through all of Kleegr, or of building his (DIRECTOR). */
-export interface Beat { n: number; of: number; /** ONE thing to find out from him now, as a thing, no question. */ asks?: string; /** How he can take part, and with which field it comes back. */ can?: string; /** What comes next, in five words. */ next?: string; /** The last one. */ over?: boolean }
+export interface Beat { n: number; of: number; /** ONE thing to find out from him now, as a thing, no question. */ asks?: string; /** How he can take part, and with which field it comes back. */ can?: string; /** What comes next, in five words. */ next?: string; /** The last one. */ over?: boolean; /** Nothing to ask him here: when he says nothing, this comes next by itself, as a call: 'story next'. */ goes?: string }
 export type Result =
-  | { ok: true; /** What really happened, plain words, 15 at most. */ did: string; now: Seen; /** A fact for this very moment, never a finished sentence to repeat. */ say?: string; /** Something bigger goes on behind it; when it's done: mind.done(text). */ later?: string; beat?: Beat; /** `know` only. */ facts?: string[] }
+  | { ok: true; /** What really happened, plain words, 15 at most. */ did: string; now: Seen; /** A fact for this very moment, never a finished sentence to repeat. */ say?: string; /** Something bigger goes on behind it; when it's done: mind.done(text). */ later?: string; beat?: Beat; /** What it does with it: one line for right now. */ then?: string; /** `know` only. */ facts?: string[] }
   | { ok: false; /** Plain words he may hear. */ why: string; /** The nearest thing that does work, as a call: 'show customers'. */ instead?: string; now: Seen };
 
 /** One tool file exports `tool`. It's on the list the model gets as soon as the file is there. */
@@ -37,6 +37,7 @@ export interface Him {
   /** 'Cell phone shop' */ does: string; /** ['Covers'] */ sells: string[]; /** '3 crew members' */ size: string;
   /** ['Customers call every day'], the newest first. */ troubles: string[]; /** ['Excel', 'WhatsApp'] */ uses: string[];
   name: string; company: string; /** Key in data/industries, '' = not known. */ trade: string;
+  /** How a customer gets to him and what happens then, in his words. */ how?: string;
 }
 export const NOBODY: Him = { does: '', sells: [], size: '', troubles: [], uses: [], name: '', company: '', trade: '' };
 /** The whole visit, for whoever keeps it. */

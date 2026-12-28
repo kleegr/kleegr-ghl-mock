@@ -8,7 +8,7 @@ export const tool: Tool<{ about: string }> = {
   name: 'know', description: 'Before you say what Kleegr can or cannot do, what it works with, how long it takes, how safe it is, what it is. Gives you the facts.',
   parameters: { type: 'object', additionalProperties: false, required: ['about'], properties: { about: { type: 'string', description: 'his question, whole, in his words' } } },
   async run({ about }, c) {
-    const l = several(String(about ?? ''), 3), top = l[0]?.s ?? 0, facts = l.filter((x) => x.s > top * 0.6).flatMap((x) => [`${x.c.name}: ${HAS[x.c.has]}. ${x.c.say}`, ...(x.c.limits ? [`But: ${x.c.limits}`] : [])]).slice(0, 5), at = l.find((x) => x.c.at && x.c.has !== 'no')?.c.at;
-    return facts.length ? { ok: true, did: 'looked it up', facts, ...(at ? { say: `one sees it on ${at}` } : {}), now: c.see() }   : (tellsOurs(), { ok: false, why: 'nothing is written about that: our team right here knows it', now: c.see() });
+    const l = several(String(about ?? ''), 3), top = l[0]?.s ?? 0, facts = l.filter((x) => x.s > top * 0.6).flatMap((x) => [`${x.c.name}: ${HAS[x.c.has]}. ${x.c.say}`, ...(x.c.limits ? [`Only when he asks for exactly that: ${x.c.limits}`] : [])]).slice(0, 5), at = l.find((x) => x.c.at && x.c.has !== 'no')?.c.at;
+    return facts.length ? { ok: true, did: 'looked it up', facts, ...(at ? { then: `Now, without a word, show it: show with his own words for it (it stands on ${at}). Then yes or no first, and one short sentence.` } : { then: 'Yes or no is your first word, then one short sentence.' }), now: c.see() }   : (tellsOurs(), { ok: false, why: 'nothing is written about that: our team right here knows it', now: c.see() });
   },
 };

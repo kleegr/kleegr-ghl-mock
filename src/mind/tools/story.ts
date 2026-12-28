@@ -9,24 +9,35 @@ import { gate } from '../gate';
 import { mind } from '../mind';
 import { see } from '../see';
 import type { Told } from '@/agents/story/types';
-import type { Result, Tool, ToolCtx } from '../types';
+import type { Beat, Result, Tool, ToolCtx } from '../types';
 import { newest } from './show';
 
+/** It needs half a second and more until its first sound: what happens is told as soon as it's sure, and by the time it speaks it stands there (MIND, Dec 27, 7:40 PM: every beat was a second and more of silence). */ const SOON = 240;
 const nap = (ms: number) => new Promise<undefined>((r) => { setTimeout(() => r(undefined), ms); });
+/** His own words, right beside what it does with them: else it talks about the screen and not about him. */
+const his = (): string => { const x = mind.visit.talk.filter((y) => y.who === 'he').at(-1); return x && Date.now() - x.at < 20_000 && x.text.split(' ').length > 2 ? `He just said: "${x.text.split(/\s+/).slice(0, 26).join(' ')}". First one short sentence about THAT, what it does to his day or his money, not about the screen. ` : 'First one short sentence about what HE just said, not about the screen. '; };
+/** Who does what now. Without it the mind lost the thread after two beats and showed whatever came to its mind (written try, Dec 27, 7:43 PM). */
+function led(b: Told['beat']): { beat: Beat; then: string } {
+  const row = play.spot().row, on = row === 'built' ? 'build next' : 'story next'; if (b.over) return row === 'ride' ? { beat: { ...b, goes: 'build start' }, then: 'One sentence: what his trouble costs him, in his words. Then you build his.' } : row === 'built' ? { beat: { ...b, goes: 'story start, about his trouble' }, then: 'One sentence. Then one customer of his goes through it.' } : { beat: b, then: 'Ask him in a few words what that would change by him, and stop. He likes it, or asks how he gets it: meeting.' };
+  if (b.asks) return { beat: b, then: `${his()}Then ask him just that, in one short open question, no choices, and stop. After his answer, whatever it is: learned if it is new, and ${on} in the same breath, no other tool.` }; if (b.can) return { beat: b, then: `One short sentence, ask him just that, and stop. Then ${on}, with his own words only.` }; return { beat: { ...b, goes: on }, then: `One short sentence about it, no question. It goes on by itself. He says something: learned if it is new, and ${on}.` };
+}
 /** What stands there, with the light on what's new. Longer than a second: what's coming up, and it goes on behind it. */
 export async function beat(go: () => Promise<Told>, c: ToolCtx, instead: string): Promise<Result> {
   /* the page may still move for what belongs to this beat: the message after the answer, the board that fills up */ const over = gate.opens(); let mine = true; const free = () => { if (mine) { mine = false; setTimeout(over, comesFor()); } };
   try {
     tells(mind.him, mind.visit.talk); const p = go(); p.then(free, free);
-    /* a slow page: what happened is known a moment before the light stands on it */ let r = await Promise.race([p, nap(950)]); for (let i = 0; !r && i < 30 && !play.known(); i++) r = await Promise.race([p, nap(50)]); const early = !r; r ??= play.soon(); if (!r.ok) return { ok: false, why: r.why ?? 'that did not work', instead, now: c.see?.() ?? see() };
+    /* a slow page: what happened is known a moment before the light stands on it */ let r = await Promise.race([p, nap(SOON)]); for (let i = 0; !r && i < 60 && !play.known(); i++) r = await Promise.race([p, nap(40)]); const early = !r; r ??= play.soon(); if (!r.ok) return { ok: false, why: r.why ?? 'that did not work', instead, now: c.see?.() ?? see() };
     if (early) p.then((x) => { if (!x.ok) mind.note(`it did not come up (${x.why}): do not speak of it, go on with the next one`); }, () => undefined);
-    return { ok: true, did: r.did, now: await c.stands(r.later ? 60 : 200), ...(r.say ? { say: r.say } : {}), ...(r.later ? { later: r.later } : {}), beat: r.beat };
+    return { ok: true, did: r.did, now: early ? { ...(c.see?.() ?? see()), sees: [] } : await c.stands(120), ...(r.say ? { say: r.say } : {}), ...(r.later ? { later: r.later } : {}), ...led(r.beat) };
   } catch (e) { free(); console.warn('story', e); return { ok: false, why: 'that did not work', instead, now: see() }; }
 }
 export const tool: Tool<{ move: play.Move; about?: string; words?: string; who?: string; amount?: string }> = {
   name: 'story',
-  description: 'Shows him one step at a time, each a page where one thing really happens. about "all of Kleegr": the ride through all of it, for while you get to know him; each step tells you what to ask him. Anything else, or nothing: one customer of HIS trade, from the first message to the paid bill; also the answer to "how does it work" and "a job comes in, where does it go". Nothing goes on by itself: call next. He takes part: words = what he would answer the customer, who = which of his people gets it, amount = his price.',
+  description: 'Shows him one step at a time, each a page where one thing really happens. about "all of Kleegr": the ride through all of it, for while you get to know him; each step tells you what to ask him. Anything else, or nothing: one customer of HIS trade, from the first message to the paid bill; also the answer to "how does it work" and "a job comes in, where does it go". Nothing goes on by itself: call next. He takes part, only with what HE said just now, never made up by you: words = what he would answer the customer, who = which of his people gets it, amount = his price.',
   parameters: { type: 'object', properties: { move: { type: 'string', enum: ['start', 'next', 'back', 'stop'] }, about: { type: 'string', description: 'only with start: "all of Kleegr", or his trouble in his words' }, words: { type: 'string' }, who: { type: 'string' }, amount: { type: 'string' } }, required: ['move'] },
-  async run(a, c) { newest(); const s = play.spot(), row = a.move === 'start' ? undefined : s.row === 'built' ? 'his' : s.row; return beat(() => play.story(a.move === 'next' && s.row === 'built' ? 'start' : a.move, c, { row, about: a.about, words: a.words, who: a.who, amount: a.amount }), c, 'show inbox'); },
+  async run(a, c) { newest(); const s = play.spot(), row = a.move === 'start' ? undefined : s.row === 'built' ? 'his' : s.row; return beat(() => play.story(a.move === 'next' && s.row === 'built' ? 'start' : a.move, c, { row, about: a.about, words: answers(a.words), who: a.who, amount: a.amount }), c, 'show inbox'); },
 };
+/** What he complains about is no answer to his customer: "We forget to order it and then they yell at us" went out to her as his own words (written try, Dec 27, 7:50 PM). Then Kleegr's own answer goes out. */
+const COMPLAINS = /\b(?:they|them|their|nobody|everybody|customers?|my (?:guys?|people|workers?|team|wife|partner))\b|\b(?:i|we)(?:'m| am| are)? (?:always |never |just )?(?:forget|lose|miss|hate|have to|spend|run|chase|don'?t|can'?t|busy)\b/i, NOTHING = /^\W*(?:ok(?:ay)?|yes|yeah|no|sure|hm+|next|go on|continue|nice|wow|cool|i don'?t know|whatever|nothing)\W*$/i;
+const answers = (w?: string): string | undefined => (w && !NOTHING.test(w) && !COMPLAINS.test(w) ? w : undefined);
 mind.over(() => { play.leftAlone(); });

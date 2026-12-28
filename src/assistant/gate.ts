@@ -1,13 +1,13 @@
 /* The gate itself. It runs where the sound runs, not where the page is drawn: a busy screen can't make it late.
    In: what the microphone hears, and what the AI says right now. Out: only the voice that talks to it. */
-export interface Heard { level: number; floor: number; open: boolean; voice?: number; blocks: number; talks?: boolean }
+export interface Heard { level: number; floor: number; open: boolean; voice?: number; blocks: number; talks?: boolean; /** He just began a word, or he has been still for a moment after what he said: a good while before the server knows it (mind/line.ts). */ says?: 'on' | 'off' }
 const code = `const db = (x) => 10 * Math.log10(Math.max(x, 1e-10)), STEP = 1024;
 registerProcessor('kl-gate', class extends AudioWorkletProcessor {
   constructor() {
-    super(); this.ring = new Float32Array(Math.round(sampleRate * 0.13)); this.at = 0; this.g = 0; this.lift = 1; this.want = 1; this.hand = false; this.forced = false; this.e = 0; this.o = 0; this.n = 0; this.fresh();
-    this.port.onmessage = (m) => { const d = m.data; if (d.fresh) this.fresh(); if ('hand' in d) this.hand = d.hand; if ('forced' in d) this.forced = d.forced; if (d.count) this.sum = this.num = 0; };
+    super(); this.ring = new Float32Array(Math.round(sampleRate * 0.13)); this.at = 0; this.g = 0; this.lift = 1; this.want = 1; this.hand = false; this.forced = false; this.ends = 0.28; this.e = 0; this.o = 0; this.n = 0; this.fresh();
+    this.port.onmessage = (m) => { const d = m.data; if (d.fresh) this.fresh(); if ('hand' in d) this.hand = d.hand; if ('forced' in d) this.forced = d.forced; if (d.ends) this.ends = d.ends; if (d.count) this.sum = this.num = 0; };
   }
-  fresh() { this.past = []; this.back = []; this.level = -90; this.floor = -60; this.own = -90; this.leak = this.hand ? -22 : -10; this.open = false; this.up = this.down = 0; this.since = 0; this.sum = this.num = 0; this.lift = this.want = 1; this.t = 0; }
+  fresh() { this.past = []; this.back = []; this.level = -90; this.floor = -60; this.own = -90; this.leak = this.hand ? -22 : -10; this.open = false; this.up = this.down = 0; this.since = 0; this.sum = this.num = 0; this.lift = this.want = 1; this.t = 0; this.his = -90; this.word = this.still = 0; this.saying = false; }
   mid(list, part) { const l = Float32Array.from(list).sort(); return l[Math.floor(l.length * part)]; }
   look() { // about fifty times a second
     const v = db(this.e / STEP), o = db(this.o / STEP); this.e = this.o = 0; this.t++; const s = STEP / sampleRate;
@@ -19,7 +19,9 @@ registerProcessor('kl-gate', class extends AudioWorkletProcessor {
     if (!this.open && this.up >= 3) { this.open = true; this.since = this.t; } else if (this.open && this.down * s > (this.hand ? 0.9 : 1.1)) this.open = false;
     if (this.open && loud) { this.sum += this.level; this.num++; if (this.num > 400) { this.sum /= 2; this.num /= 2; } this.want += (Math.min(8, Math.max(0.7, 10 ** ((-21 - this.level) / 20))) - this.want) * 0.02; }
     if (this.open && this.since && (this.t - this.since) * s > 0.55 && this.up > 12) { this.since = 0; talks = true; }
-    if (talks || this.t % 3 === 0) this.port.postMessage({ level: this.level, floor: this.floor, open: this.open, voice: this.num > 8 ? this.sum / this.num : undefined, blocks: this.past.length, talks });
+    // his own level: a word is close to it, whatever else the hall says is well under it
+    this.his = loud ? Math.max(this.level, this.his - 5 * s) : this.his; const word = loud && v > this.his - 16; if (word) { this.word++; this.still = 0; } else { this.still += s; if (!this.saying && this.still > 0.12) this.word = 0; } let says; if (!this.saying && this.word >= 4) { this.saying = true; says = 'on'; } else if (this.saying && this.still > this.ends) { this.saying = false; says = 'off'; this.word = 0; this.his -= 3; }
+    if (says) this.port.postMessage({ level: this.level, floor: this.floor, open: this.open, blocks: this.past.length, says }); else if (talks || this.t % 3 === 0) this.port.postMessage({ level: this.level, floor: this.floor, open: this.open, voice: this.num > 8 ? this.sum / this.num : undefined, blocks: this.past.length, talks });
   }
   process(ins, outs) {
     const a = ins[0][0], b = ins[1] && ins[1][0], out = outs[0][0], to = this.forced || this.open ? 1 : this.hand ? 0.01 : 0.18, k = 1 - Math.exp(-1 / (sampleRate * (to === 1 ? 0.008 : 0.06))), q = 1 - Math.exp(-1 / (sampleRate * 0.1));
