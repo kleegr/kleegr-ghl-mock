@@ -16,7 +16,7 @@ import './light.css';
 export type Shape = 'phone' | 'whatsapp' | 'message' | 'text' | 'calendar' | 'coin' | 'money' | 'star' | 'person' | 'gear' | 'automation' | 'board' | 'pipeline' | 'paper' | 'check' | 'done' | 'mail' | 'bell' | 'reminder' | 'house';
 const ALSO: Record<string, string> = { message: 'text', coin: 'money', gear: 'automation', board: 'pipeline', check: 'done', bell: 'reminder', email: 'mail', bill: 'paper', form: 'paper', review: 'star', customer: 'person', sms: 'text' };
 export interface Light {
-  /** Draws itself into this box, over the whole glass; fingers go through. */ mount(box: HTMLElement): () => void;
+  /** Draws itself into this box, over the whole glass; fingers go through. `still`: it stands there at once and doesn't come flying together. */ mount(box: HTMLElement, still?: boolean): () => void;
   /** Where it's at home, and how big: pixels of the glass. It flies there. Only the director says that. */ place(s: Spot): void;
   /** What it does: 'rest', 'greets', 'listens', 'thinks', 'talks'. */ is(what: Is): void;
   /** How loud it talks and how loud he talks, 0 to 1, asked in every picture. */ ears(talk: () => number, hear: () => number): void;
@@ -70,9 +70,9 @@ function watch(): () => void {
 
 let lips = false;
 const living: Light = {
-  mount(b) {
+  mount(b, still) {
     box = b; b.replaceChildren(); const c = doc!.createElement('canvas'); b.append(c); zoom = as(); body = new Body({ host: b, canvas: c, rect, line: false, who: () => (finger && performance.now() - finger.t < 2600 ? { x: Math.max(-1, Math.min(1, (finger.x / zoom - spot.x) / (innerWidth * .4))), y: Math.max(-1, Math.min(1, (finger.y / zoom - spot.y) / (innerHeight * .28))) } : who()), size: () => [b.clientWidth || innerWidth, b.clientHeight || innerHeight] }); body.mouth = lips;
-    body.places({ home: () => mine ?? spot, side: () => mine ?? spot }); void body.home(); body.prepare(); stood = !inIt(); const seen = (e: PointerEvent) => { finger = { x: e.clientX, y: e.clientY, t: performance.now() }; }, end = watch(); addEventListener('pointerdown', seen, true); addEventListener('pointermove', seen, true); living.is(now);
+    body.places({ home: () => mine ?? spot, side: () => mine ?? spot }); if (still) body.stands(); else void body.home(); body.prepare(); stood = !inIt(); const seen = (e: PointerEvent) => { finger = { x: e.clientX, y: e.clientY, t: performance.now() }; }, end = watch(); addEventListener('pointerdown', seen, true); addEventListener('pointermove', seen, true); living.is(now);
     return () => { end(); removeEventListener('pointerdown', seen, true); removeEventListener('pointermove', seen, true); body?.end(); body = null; box = null; b.replaceChildren(); };
   },
   place(s) { spot = s; },

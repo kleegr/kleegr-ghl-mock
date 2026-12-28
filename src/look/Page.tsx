@@ -46,7 +46,7 @@ export function Page({ p }: { p: P }) {
   useEffect(() => watchKeys(() => moved((n) => n + 1)), []);
   const heard = useMemo(() => hears(p), []); // eslint-disable-line react-hooks/exhaustive-deps
   const level = useMemo(() => () => Math.max(loud(), heard()), [heard]);
-  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!); h.classList.add('q', 'lk'); light.eyes(whom); light.ears(loud, heard); light.hide(false); return () => { off(); h.classList.remove('q', 'lk'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const h = document.documentElement, off = light.mount(box.current!, true); h.classList.add('q', 'lk'); light.eyes(whom); light.ears(loud, heard); light.hide(false); return () => { off(); h.classList.remove('q', 'lk'); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { const s = { x: ((wide ? r.face.x : x + r.face.x)) * k, y: r.face.y * k, r: r.face.r * k }; light.place(s); const h = document.documentElement.style; h.setProperty('--l6-x', `${s.x}px`); h.setProperty('--l6-y', `${s.y}px`); });
   useFace(state, knows, prep, heard, true);
   /* it builds or shows something: the soft light stays on between two pieces of it */ const works_ = !!prep || (!!busy && busy !== 'quiet' && busy !== 'know'), [works, setWorks] = useState(false); useEffect(() => { if (works_) { setWorks(true); return; } const t = setTimeout(() => setWorks(false), 1600); return () => clearTimeout(t); }, [works_]);

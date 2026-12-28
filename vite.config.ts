@@ -20,8 +20,8 @@ const plainFiles = (): Plugin => ({
       .replace(/<link rel="stylesheet" href="([^"]+)">/, `<link rel="stylesheet" data-late href="$1" media="print" onload="this.media='all'">`),
 });
 
-/** The logo stands in the page itself: nothing to load for the first screen. */
-const firstScreen = (): Plugin => ({ name: 'first-screen', transformIndexHtml: (html) => html.replace('<!--logo-->', fs.readFileSync(path.resolve(__dirname, 'src/assets/kleegr-logo.svg'), 'utf8').replace(/<\?xml[^>]*>/, '').replace(/kleegrGrad/g, 'klFirstGrad').replace(/\s*\n\s*/g, ' ').trim()) });
+/** The logo and the code of the show page (src/frame/Code.tsx, the same picture) stand in the page itself: nothing to load for the first screen. */
+const firstScreen = (): Plugin => { const svg = (f: string) => fs.readFileSync(path.resolve(__dirname, `src/assets/${f}.svg`), 'utf8').replace(/<\?xml[^>]*>/, '').replace(/kleegrGrad/g, 'klFirstGrad').replace(/\s*\n\s*/g, ' ').trim(); return { name: 'first-screen', transformIndexHtml: (html) => html.replace(/<!--logo-->/g, () => svg('kleegr-logo')).replace('<!--code-->', () => svg('kleegr-show-code')) }; };
 
 /**
  * After the build: sw.js, the keeper of all files (src/booth/sw.js), with the list of everything that came out, so the

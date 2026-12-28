@@ -128,6 +128,8 @@ export class Light {
   home(o: { aside?: boolean } = {}): Promise<boolean> {
     const no = ++this.runNo, air = this.base.is === 'air'; this.aside = !!o.aside; this.put = null; this.unpoint(); this.settle(); this.there.to = 1; for (let i = 0; i < this.N; i++) if (this.r1[i] !== this.mem[i]) this.toBase(i, (air ? .3 : .2) * this.seed[i * 4 + 3], air ? .72 : .6, .45); this.later(air ? .55 : .45, () => { this.puff.v += air ? 4.4 : 2.6; }); this.look('you', 3); return this.when(air ? .95 : .8, no);
   }
+  /** It simply stands there, whole, in its place: nothing comes flying together (his design: nothing flies around). */
+  stands(): void { ++this.runNo; this.settle(); const h = this.homeAt(); this.x.set(h.x); this.y.set(h.y); this.r.set(h.r); for (let i = 0; i < 32; i++) this.back.set([h.x, h.y, h.r], i * 3); this.there.set(1); this.eyes.on.set(1); for (let i = 0; i < this.N; i++) this.jump(i, this.mem[i], 0, 0, 0); this.fade.fill(1); this.look('you', 3); }
   /** Nobody there: it falls apart and hangs in the air over the whole screen. home() brings it back. */
   air(): Promise<boolean> { const no = ++this.runNo; this.unpoint(); this.settle(); this.base = { is: 'air', form: 0 }; this.there.to = 0; this.puff.v += 4; for (let i = 0; i < this.N; i++) this.to(i, AIR, 0, this.seed[i * 4], this.seed[i * 4 + 1], this.seed[i * 4 + 2], 0, .25 * this.seed[i * 4 + 3], 1.3, .5, 1); return this.when(1.3, no); }
   /** Where it lives: 'home' alone and big, 'side' while a page stands there. An empty element, or x, y and r in pixels. */
