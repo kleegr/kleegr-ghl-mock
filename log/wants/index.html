@@ -58,6 +58,6 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
   };
   /* a formula in a cell would run in Excel: such a cell begins with a quote mark */
   $('file').onclick = function () { var q = function (v) { v = String(v === undefined ? '' : v); return '"' + (/^[=+\-@\t\r]/.test(v) ? "'" : '') + v.replace(/"/g, '""') + '"'; }, name = {}; HEADS.forEach(function (h) { name[h[0]] = h[1]; }); var rows = [['Business', 'What', 'In words', 'Visitors', 'Your tries', 'Other tries', 'What he knows about it now', 'First', 'Last', 'Taken out']].concat(lines('*').map(function (l) { var w = whos(l); return [l.kind_ ? label(l.kind_) : 'Any business', name[l.kind], l.text, w.v, w.c, w.t, l.answer || '', new Date(l.first).toLocaleString('en-US'), new Date(l.last).toLocaleString('en-US'), l.out ? 'yes' : '']; })); var a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n')], { type: 'text/csv' })); a.download = 'what-people-want.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); };
-  look(); setInterval(function () { if (!document.hidden) look(); }, 30000);
+  look().then(function () { /* talks that nobody read yet: read now, and they stand here a minute later */ if (B && !test) fetch('/api/m-learn?sweep=3').then(look, function () { /* the next time */ }); }); setInterval(function () { if (!document.hidden) look(); }, 30000);
 })();
 </script></body></html>

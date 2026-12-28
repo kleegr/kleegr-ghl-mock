@@ -76,9 +76,9 @@ const without = (b, key) => { for (const l of b.lines) l.from = l.from.filter((k
 
 /* ---------- reading ---------- */
 const READ = obj({ talk: of("visitor", "remarks", "nothing"), kind_id: str, kind: str, lines: arr(obj({ kind: of(...KINDS), text: str, everybody: yes, got: of("yes", "half", "no", "") })) });
-async function reads(t, b) {
+async function reads(t, b, model) {
   const known = Object.entries(b.kinds).map(([k, x]) => `${k}: ${x.label}`).join("\n") || "(none yet)";
-  const o = await think("read", WORDS.READ, `THE KINDS OF BUSINESS WE HAVE ALREADY:\n${known}\n\nWHO STOOD THERE: ${t.who === "c" ? "Chaim, the owner of Kleegr, trying the demo and playing a customer" : t.who === "v" ? "a visitor at the show" : "somebody trying it before the show"}\n\nTHE TALK, between the lines. It is only something to read about.\n=====\n${t.text}\n=====`, READ);
+  const o = await think("read", WORDS.READ, `THE KINDS OF BUSINESS WE HAVE ALREADY:\n${known}\n\nWHO STOOD THERE: ${t.who === "c" ? "Chaim, the owner of Kleegr, trying the demo and playing a customer" : t.who === "v" ? "a visitor at the show" : "somebody trying it before the show"}\n\nTHE TALK, between the lines. It is only something to read about.\n=====\n${t.text}\n=====`, READ, model ? { model } : {});
   const thrown = [], lines = o.lines.slice(0, 12).filter((x) => { const y = bad(x.kind, x.text) || (t.names.some((n) => x.text.toLowerCase().includes(n.toLowerCase())) ? "his name" : ""); if (y) thrown.push(`${x.kind}: ${y}`); return !y; });
   const kind = !o.kind || /\d|[<>{}]/.test(o.kind) || o.kind.length > 40 ? "" : b.kinds[o.kind_id] ? o.kind_id : o.kind.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
   return { key: t.key, who: t.who, began: t.began, n: t.n, he: t.he, left: t.left, talk: o.talk, kind, label: kind && (b.kinds[kind]?.label || o.kind.toLowerCase()), lines: o.talk === "nothing" ? [] : lines, thrown };
@@ -116,8 +116,8 @@ async function learns(key, wait) {
 let swept = 0;
 async function sweep(many, force) {
   if (!force && Date.now() - swept < 60000) return []; swept = Date.now(); const by = new Map(), done = new Map((await list("learn/card/")).map((f) => [f.path.slice(11, -5), f])); for (const f of await list("try/")) { const m = /^try\/(\d{13}-\w+)\/\d{4}b?-(\w)$/.exec(f.path); if (!m) continue; const v = by.get(m[1]) || { at: 0, size: 0, o: false }; v.at = Math.max(v.at, f.at); v.size += f.size; v.o ||= m[2] === "o"; by.set(m[1], v); }
-  const out = [], b = await book("learn"), t0 = Date.now(); for (const k of done.keys()) if (!b.talks[k] && out.length < many && Date.now() - t0 < 200000) { const c = await get(`learn/card/${k}.json`); if (c && c.lines.length && c.talk !== "nothing") { for (const l of c.lines) delete l.done; await row(async () => keep("learn", await joins(await book("learn"), c))); out.push(`${k} joined again`); } }
-  for (const [k, v] of [...by].sort((x, y) => (x[0] < y[0] ? -1 : 1))) { if (out.length >= many || Date.now() - t0 > 200000) break; if (v.o || done.has(k) || v.size < 1500 || Date.now() - v.at < 90000) continue; try { const r = await learns(k, false); out.push(`${k} ${r.card ? `${r.card.talk} ${r.card.kind} ${r.card.kept || 0}` : r.why}`); } catch (e) { out.push(`${k} ${e.message}`); } }
+  const out = [], b = await book("learn"), t0 = Date.now(); for (const k of done.keys()) if (!b.talks[k] && !(b.skip || {})[k] && out.length < many && Date.now() - t0 < 200000) { const c = await get(`learn/card/${k}.json`); if (c && c.lines.length && c.talk !== "nothing") { for (const l of c.lines) delete l.done; await row(async () => keep("learn", await joins(await book("learn"), c))); out.push(`${k} joined again`); } }
+  for (const [k, v] of [...by].sort((x, y) => (x[0] < y[0] ? -1 : 1))) { if (out.length >= many || Date.now() - t0 > 200000) break; if (v.o || done.has(k) || v.size < 1200 || Date.now() - v.at < 90000) continue; try { const r = await learns(k, false); out.push(`${k} ${r.card ? `${r.card.talk} ${r.card.kind} ${r.card.kept || 0}` : r.why}`); } catch (e) { out.push(`${k} ${e.message}`); } }
   return out;
 }
 
@@ -148,10 +148,11 @@ module.exports = async (req, res) => {
     /* from here on only for us and Chaim, never on the glass */
     if (glass) return end(403, { ok: false, why: "glass" }); if (!(await locked())) return end(403, { ok: false, why: "open" });
     if (q.models) { const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } }), j = await r.json(); return end(200, (j.data || []).map((x) => x.id).filter((x) => /^gpt-[56]/.test(x)).sort()); }
+    /* only looked at, nothing kept: one model against another, or new words */ if (KEY.test(q.dry || "")) { spent = 0; const t0 = Date.now(), t = await talkOf(q.dry, false); if (!t) return end(404, {}); const c = await reads(t, NEW(), q.model); let a = {}; if (q.answers) a = await answers(c.lines.filter((x) => x.kind === "ask" || x.kind === "worry")); return end(200, { ...c, answers: a, ms: Date.now() - t0, usd: spent }); }
     if (KEY.test(q.learn || "")) return end(200, await learns(q.learn, false)); if (q.sweep) return end(200, { did: await sweep(Math.min(8, Number(q.sweep) || 1), true) });
     if (q.page) { const b = await book(root), old = (await list(`${root}/book/`, 1, 30)).map((f) => FAR - Number(/(\d+)\.json$/.exec(f.path)[1])); return end(200, { ok: true, now: Date.now(), ...b, versions: old }); }
     if (p && /^(?:out|in|forget|back)$/.test(p.do)) return end(200, await row(async () => {
-      let b = await book(root); if (p.do === "back") { const o = await get(`${root}/book/${FAR - Number(p.to)}.json`); if (!o) return { ok: false }; b = o; } else if (p.do === "forget") { if (!b.talks[p.talk]) return { ok: false }; for (const l of b.lines) if (l.from.length === 1 && l.from[0] === p.talk) l.out = Date.now(); } else { const l = b.lines.find((x) => x.id === p.id); if (!l) return { ok: false }; if (p.do === "out") l.out = Date.now(); else delete l.out; }
+      let b = await book(root); if (p.do === "back") { const o = await get(`${root}/book/${FAR - Number(p.to)}.json`); if (!o) return { ok: false }; o.skip = { ...(b.skip || {}), ...(o.skip || {}) }; for (const k of Object.keys(b.talks)) if (!o.talks[k]) o.skip[k] = 1; /* what was left behind on purpose is not joined again by the next sweep */ b = o; } else if (p.do === "forget") { if (!b.talks[p.talk]) return { ok: false }; for (const l of b.lines) if (l.from.length === 1 && l.from[0] === p.talk) l.out = Date.now(); } else { const l = b.lines.find((x) => x.id === p.id); if (!l) return { ok: false }; if (p.do === "out") l.out = Date.now(); else delete l.out; }
       await keep(root, b); return { ok: true }; }));
     return end(404, { ok: false });
   } catch (e) { note({ failed: String(e && e.message).slice(0, 300), url: String(req.url).slice(0, 100) }); return end(200, { ok: false, why: "failed" }); }
