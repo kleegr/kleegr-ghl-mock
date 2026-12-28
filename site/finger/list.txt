@@ -22,7 +22,7 @@ press Book appointment
 see Look at the cold bedroom
 # move Move a card on the board
 go /opportunities
-drag Hayes, AC tune-up > Won
+drag Hayes, AC tune-up > Fold Won
 # newcontact New contact
 go /contacts
 press Add contact
