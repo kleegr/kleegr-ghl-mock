@@ -28,7 +28,9 @@ const visits = (files) => { const by = new Map(); for (const f of files) { const
 const had = new Map();
 async function rows(v) { const n = v.words.length, h = had.get(v.key); if (h && h.n === n && h.at === v.at) return h.rows; const parts = []; for (let i = 0; i < n; i += 12) parts.push(...(await Promise.all(v.words.slice(i, i + 12).map((f) => get(f.path).then(open).catch(() => null))))); const r = R.join(parts.filter(Boolean)); had.set(v.key, { n, at: v.at, rows: r }); if (had.size > 60) had.delete(had.keys().next().value); return r; }
 async function read(v, all) { const i = all.indexOf(v), others = all.slice(i + 1).filter((x) => x.size > 4000).slice(0, 3), before = []; for (const o of others) { const r = await rows(o); before.push({ name: new Date(o.began).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), set: new Set(r.filter((x) => x.k === 'ai').map((x) => R.clean(x.text))) }); } return R.build(await rows(v), { age: Date.now() - v.at, before }); }
-const small = (v, b) => ({ dot: b.sum.dot, reds: b.sum.reds, secs: b.sum.secs, he: b.sum.he, presses: b.sum.presses, biz: b.sum.biz.slice(0, 60), worst: (b.sum.worst[0] || '').slice(0, 90), dev: b.head.name || (/Android/.test(b.head.agent || '') ? 'Android' : /Windows/.test(b.head.agent || '') ? 'Windows' : 'device'), turn: b.head.turn || '', size: b.head.size || '', booked: !!b.head.booked, wait: b.sum.wait });
+/* our cloud browser before it was known by its clock */
+const whoOf = (v, h) => v.who === 't' && h && h.touch === 0 && /Linux x86_64/.test(h.agent || '') && v.began < SHOW[0] ? 'our own test' : WHO[v.who];
+const small = (v, b) => ({ who: whoOf(v, b.head),  dot: b.sum.dot, reds: b.sum.reds, secs: b.sum.secs, he: b.sum.he, presses: b.sum.presses, biz: b.sum.biz.slice(0, 60), worst: (b.sum.worst[0] || '').slice(0, 90), dev: b.head.name || (/Android/.test(b.head.agent || '') ? 'Android' : /Windows/.test(b.head.agent || '') ? 'Windows' : 'device'), turn: b.head.turn || '', size: b.head.size || '', booked: !!b.head.booked, wait: b.sum.wait });
 const say = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 /** The whole visit as plain lines, for whoever reads it without the page. */
 function text(v, b) {
@@ -49,6 +51,10 @@ module.exports = async (req, res) => {
     if (req.method === 'POST') {
       if (!own(h)) return end(403, 'site'); const b = await body(req); if (!b.length || b.length > 4.4e6) return end(400, 'size');
       if (q.css) { if (!/^[\w./-]{3,200}$/.test(q.css) || q.css.includes('..')) return end(400, 'name'); await put(`css/${q.css}`, b); return end(200, { ok: true }); }
+      /* his old sentences, played again before every new version: the list, the sound of each one (made once), and how it went */
+      if (q.tests) { await put('tests/list.json', b); return end(200, { ok: true }); }
+      if (/^[0-9a-f]{40}$/.test(q.say || '')) { await put(`tests/say/${q.say}`, b); return end(200, { ok: true }); }
+      if (/^[\w-]{1,60}$/.test(q.run || '')) { await put(`tests/run/${q.run}/${FAR - Date.now()}`, b); return end(200, { ok: true }); }
       const m = /^(\d{13})-(\w{4,10})-(\d{4})(b|m)?$/.exec(q.part || ''); if (!m) return end(400, 'part');
       /* a visit from before the show can come in on the day itself: then the one who was meant when it was written down counts, never more than the device may */
       if (q.old && Number(m[1]) < Date.parse('2026-12-28T05:00:00Z')) { await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}-c`, b); return end(200, { ok: true }); }
@@ -58,17 +64,18 @@ module.exports = async (req, res) => {
     }
     if (req.method !== 'GET') return end(405, 'no');
     if (!(await locked())) return end(403, 'The sign-in in front of this page is off, so the log stays closed.');
-    if (q.file) { if (!/^(?:try|css)\/[\w./-]+$/.test(q.file) || q.file.includes('..')) return end(400, 'name'); const b = await get(q.file); return b ? end(200, b, 'application/octet-stream') : end(404, 'not there'); }
+    if (q.file) { if (!/^(?:try|css|tests)\/[\w./-]+$/.test(q.file) || q.file.includes('..')) return end(400, 'name'); const b = await get(q.file); return b ? end(200, b, 'application/octet-stream') : end(404, 'not there'); }
+    if (q.tests) { const last = new Map(); for (const f of await list('tests/run/')) { const m = /^tests\/run\/([\w-]+)\/(\d+)$/.exec(f.path); if (m) last.set(m[1], [...(last.get(m[1]) || []), f.path]); } const l = open(await get('tests/list.json')) || [], runs = {}; await Promise.all([...last].map(async ([k, p]) => { runs[k] = (await Promise.all(p.sort().slice(0, 2).map((x) => get(x).then(open)))).filter(Boolean); })); return end(200, { list: l, runs }); }
     const all = visits(await list('try/'));
     if (q.list) {
-      const sums = new Map(); for (const f of await list('sum/')) { const m = /^sum\/(\d{13}-\w+)\/(\d+)\.([\w-]+)$/.exec(f.path); if (m && (!sums.has(m[1]) || sums.get(m[1]).n < +m[2])) sums.set(m[1], { n: +m[2], s: m[3] }); }
+      const sums = new Map(); for (const f of await list('sum4/')) { const m = /^sum4\/(\d{13}-\w+)\/(\d+)\.([\w-]+)$/.exec(f.path); if (m && (!sums.has(m[1]) || sums.get(m[1]).n < +m[2])) sums.set(m[1], { n: +m[2], s: m[3] }); }
       let left = 25; const t0 = Date.now(), out = [];
       for (const v of all.slice(0, Number(q.many) || 300)) { const s = sums.get(v.key), n = v.words.length; let sum = null; if (s && s.n === n) try { sum = JSON.parse(Buffer.from(s.s, 'base64url').toString()); } catch { /* counted again */ }
-        if (!sum && left > 0 && Date.now() - t0 < 25000) { left--; sum = small(v, await read(v, all)); if (Date.now() - v.at > 120000) await put(`sum/${v.key}/${n}.${Buffer.from(JSON.stringify(sum)).toString('base64url')}`, Buffer.from('1')).catch(() => undefined); }
-        out.push({ key: v.key, began: v.began, who: WHO[v.who], last: v.at, sound: v.media.length > 0 && v.who !== 'v', sum }); }
+        if (!sum && left > 0 && Date.now() - t0 < 25000) { left--; sum = small(v, await read(v, all)); if (Date.now() - v.at > 120000) await put(`sum4/${v.key}/${n}.${Buffer.from(JSON.stringify(sum)).toString('base64url')}`, Buffer.from('1')).catch(() => undefined); }
+        out.push({ key: v.key, began: v.began, who: (sum && sum.who) || WHO[v.who], last: v.at, sum }); }
       return end(200, { now: Date.now(), visits: out });
     }
-    if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all); if (q.text) return end(200, text(v, b)); return end(200, { key: v.key, began: v.began, who: WHO[v.who], last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
+    if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all); if (q.text) return end(200, text(v, b)); return end(200, { key: v.key, began: v.began, who: whoOf(v, b.head), last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
     return end(404, 'what?');
   } catch (e) { console.log(JSON.stringify({ log: 'failed', why: String(e && e.message).slice(0, 300), url: req.url.slice(0, 120) })); return end(500, 'failed'); }
 };

@@ -11,7 +11,9 @@
   var keep = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   /* Ours or his? ?test in the address once, and this browser counts as ours from then on (?test=off ends it). */
   if (Q.has('test')) keep('kl.log.test', Q.get('test') === 'off' ? '' : '1');
-  var ours = !!(keep('kl.log.test') || navigator.webdriver);
+  /* Our cloud browser is known by its clock (Linux without a finger, on world time), also when nobody wrote ?test. Not on the day of the show. */
+  var cloud = false; try { cloud = /Linux x86_64/.test(navigator.userAgent) && !navigator.maxTouchPoints && /^(Etc\/)?(UTC|GMT)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) && Date.now() < Date.parse('2026-12-30T09:30:00-05:00'); } catch (e) { /* no matter */ }
+  var ours = keep('kl.log.test') !== '' && !!(keep('kl.log.test') || navigator.webdriver || cloud);
   var me = { who: ours ? 'our own test' : 'visitor', sound: ours, device: '' };
   try { var old = JSON.parse(keep('kl.log.me') || 'null'); if (old && !ours && old.day === new Date().toDateString()) me = old; } catch (e) { /* asks again */ }
 
@@ -33,11 +35,12 @@
   }
   var model = ''; try { navigator.userAgentData && navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function (x) { model = x.model || ''; if (V && model) row({ k: 'model', what: model }); }); } catch (e) { /* no matter */ }
   function versionOf() { var m = document.querySelector('meta[name="kl-version"]'), s = document.querySelector('script[src*="assets/"]'); return m ? m.content : s ? s.getAttribute('src').split('/').pop() : ''; }
+  var ears = [], thinks = 0;
   function T() { return Math.round(now() - V.t0); }
   /* One line of the visit. `at`: when it really was (performance.now()). */
   /* Should somebody say a card number: it's never kept. */
   function bare(x) { return typeof x === 'string' ? x.replace(/(?:\d[ -]?){12,18}\d/g, function (n) { return n.replace(/\D/g, '').length > 12 && !/^1[6-9]\d{11}$/.test(n) ? '(a long number, not kept)' : n; }) : x; }
-  function row(r, at) { if (!V) return null; if (r.k !== 'brain') { r.text = bare(r.text); r.what = bare(r.what); r.args = bare(r.args); r.out = bare(r.out); } r.i = V.n++; r.t = at === undefined ? T() : Math.max(0, Math.round(at - V.t0)); V.rows.push(r); V.dirty = true; later(); return r; }
+  function row(r, at) { if (!V) return null; if (r.k !== 'brain') { r.text = bare(r.text); r.what = bare(r.what); r.args = bare(r.args); r.out = bare(r.out); } r.i = V.n++; r.t = at === undefined ? T() : Math.max(0, Math.round(at - V.t0)); V.rows.push(r); V.dirty = true; later(); for (var i = 0; i < ears.length; i++) try { ears[i](r); } catch (e) { /* only our tests listen */ } return r; }
   function fault(what) { row({ k: 'err', what: flat(what) }); }
   /* Somebody is there. Nobody for a while, then the next touch or word is a new visit. */
   function alive() { var gap = now() - last, long = me.who === 'visitor' ? 90000 : 300000; if (V && V.acts && gap > long && !talks()) { row({ k: 'end', why: 'walked away', quiet: Math.round(gap / 1000) }, last); close(); fresh('somebody new'); } else if (!V) fresh('opened'); V.acts++; last = now(); }
@@ -121,14 +124,14 @@
     else if (t === 'input_audio_buffer.committed') row({ k: 'heard', id: e.item_id });
     else if (t === 'conversation.item.input_audio_transcription.completed') { alive(); if (flat(e.transcript)) { row({ k: 'he', id: e.item_id, text: flat(e.transcript) }); pic('he said something'); } }
     else if (t === 'conversation.item.input_audio_transcription.failed') row({ k: 'err', what: 'his words could not be written down: ' + str(e.error && e.error.message) });
-    else if (t === 'response.created') { row({ k: 'thinks', id: e.response && e.response.id }); }
+    else if (t === 'response.created') { thinks = now(); row({ k: 'thinks', id: e.response && e.response.id }); }
     else if (t === 'output_audio_buffer.started') { aiOn = now(); row({ k: 'ai on', id: e.response_id }); }
     else if (t === 'output_audio_buffer.stopped') { aiOn = 0; last = now(); row({ k: 'ai off', id: e.response_id }); }
     else if (t === 'output_audio_buffer.cleared') { aiOn = 0; row({ k: 'cut', id: e.response_id }); }
     else if (t === 'conversation.item.truncated') row({ k: 'cut', item: e.item_id, ms: e.audio_end_ms });
     else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done' || t === 'response.output_text.done' || t === 'response.text.done') { var w = flat(e.transcript || e.text); if (w) row({ k: 'ai', id: e.response_id, item: e.item_id, text: w, quiet: /text\.done$/.test(t) || undefined }); }
     else if (t === 'response.function_call_arguments.done') { calls[e.call_id] = { at: now(), name: e.name }; busy++; toolAt = now(); row({ k: 'tool', id: e.call_id, of: e.response_id, name: e.name, args: str(e.arguments) }); }
-    else if (t === 'response.done') { var r = e.response || {}; if (r.status && r.status !== 'completed') row({ k: r.status === 'cancelled' ? 'cut' : 'err', id: r.id, what: 'the answer ended: ' + r.status + ' ' + str(r.status_details && (r.status_details.reason || r.status_details.error)) }); if (r.usage) row({ k: 'used', id: r.id, usage: r.usage }); }
+    else if (t === 'response.done') { thinks = 0; var r = e.response || {}; if (r.status && r.status !== 'completed') row({ k: r.status === 'cancelled' ? 'cut' : 'err', id: r.id, what: 'the answer ended: ' + r.status + ' ' + str(r.status_details && (r.status_details.reason || r.status_details.error)) }); if (r.usage) row({ k: 'used', id: r.id, usage: r.usage }); }
     else if (t === 'error') row({ k: 'err', what: 'AI: ' + str(e.error && (e.error.message || e.error)) });
     else if (/rate_limits|output_item|content_part|item\.(added|created|done|retrieved)|input_audio_buffer/.test(t)) return;
     else row({ k: 'other', what: t });
@@ -151,13 +154,33 @@
       var chan = P.prototype.createDataChannel; P.prototype.createDataChannel = function () { var c = chan.apply(this, arguments), pc = this; safe(function () { var s = c.send; c.send = function (x) { safe(sent)(x); return s.call(c, x); }; c.addEventListener('message', safe(function (e) { took(e.data); })); var on = false; c.addEventListener('open', safe(function () { on = true; line++; alive(); row({ k: 'line', what: 'opens' }); })); var off = safe(function () { if (!on) return; on = false; line = Math.max(0, line - 1); busy = 0; aiOn = 0; row({ k: 'line', what: 'closes' }); sound.stop(pc); }); c.addEventListener('close', off); pc.klOff = off; })(); return c; };
       var add = P.prototype.addTrack; P.prototype.addTrack = function (t) { var s = add.apply(this, arguments), pc = this; safe(function () { if (t && t.kind === 'audio') sound.his(pc, t); var rep = s.replaceTrack; s.replaceTrack = function (x) { safe(function () { if (x) sound.his(pc, x); })(); return rep.call(s, x); }; })(); if (!pc.klT) { pc.klT = 1; pc.addEventListener('track', safe(function (e) { if (e.track.kind === 'audio') sound.its(pc, e.track); })); pc.addEventListener('connectionstatechange', safe(function () { if (/failed|disconnected/.test(pc.connectionState)) row({ k: 'err', what: 'the line to the AI: ' + pc.connectionState }); if (/failed|closed/.test(pc.connectionState) && pc.klOff) pc.klOff(); })); } return s; };
       var end = P.prototype.close; P.prototype.close = function () { if (this.klOff) this.klOff(); return end.apply(this, arguments); };
+      /* the second way, over a web socket */
+      var W = win.WebSocket; if (W) { var S = function (u, p) { var s = p === undefined ? new W(u) : new W(u, p); if (/\/v1\/realtime/.test(String(u))) safe(wire)(s); return s; }; S.prototype = W.prototype; ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (c, i) { S[c] = i; }); win.WebSocket = S; }
       var m = win.navigator.mediaDevices, gum = m && m.getUserMedia; if (gum) m.getUserMedia = function (c) { var a = now(); return gum.call(m, c).then(function (s) { if (c && c.audio) safe(row)({ k: 'mic', what: flat(s.getAudioTracks()[0] && s.getAudioTracks()[0].label) || 'open', ms: Math.round(now() - a) }); return s; }, function (e) { safe(row)({ k: 'err', what: (c && c.audio ? 'microphone' : 'camera') + ' not opened: ' + (e && e.name) }); throw e; }); };
       var f = win.fetch; win.fetch = function (u) { var a = now(), n = str(u && u.url || u).replace(/^https?:\/\/[^/]+/, '').split('?')[0]; var p = f.apply(win, arguments); if (n.indexOf(DOOR) !== 0) p.then(function (r) { if (r.status >= 400) safe(row)({ k: 'err', what: n + ' answered ' + r.status, ms: Math.round(now() - a) }); else if (/^\/api\//.test(n)) safe(row)({ k: 'door', what: n, ms: Math.round(now() - a) }); }, function (e) { safe(row)({ k: 'err', what: n + ' did not answer: ' + (e && e.name), ms: Math.round(now() - a) }); }); return p; };
     } catch (e) { fault('log could not look into the line: ' + e.message); }
   }
 
+  /* Over the web socket the sound itself comes by in small pieces, and nobody says when it's through: counted here. */
+  function wire(ws) {
+    var on = false, till = 0, who = '', z = 0, send = ws.send;
+    var quiet = safe(function () { clearTimeout(z); z = 0; if (who) { took({ type: 'output_audio_buffer.stopped', response_id: who }); who = ''; } });
+    ws.addEventListener('open', safe(function () { on = true; line++; alive(); row({ k: 'line', what: 'opens', way: 'web socket' }); }));
+    ws.addEventListener('message', safe(function (m) {
+      var x; try { x = JSON.parse(m.data); } catch (e) { return; }
+      if (x.type === 'response.output_audio.delta' || x.type === 'response.audio.delta') { var secs = x.delta.length * 3 / 4 / 48000; if (till < now()) till = now() + 60; if (who !== x.response_id) { who = x.response_id; took({ type: 'output_audio_buffer.started', response_id: who }); } sound.raw(ws, 1, x.delta); till += secs * 1000; clearTimeout(z); z = setTimeout(quiet, till - now() + 40); return; }
+      took(x);
+    }));
+    ws.send = function (x) { safe(function () {
+      if (typeof x !== 'string') return; if (x.slice(0, 60).indexOf('input_audio_buffer.append') > 0) { sound.raw(ws, 0, JSON.parse(x).audio); return; }
+      var o = JSON.parse(x); if (o.type === 'conversation.item.truncate') { if (who) { took({ type: 'output_audio_buffer.cleared', response_id: who }); who = ''; } clearTimeout(z); till = 0; sound.hush(); return; } sent(o);
+    })(); return send.call(ws, x); };
+    var off = safe(function () { if (!on) return; on = false; line = Math.max(0, line - 1); busy = 0; quiet(); row({ k: 'line', what: 'closes' }); sound.stop(ws); }), end = ws.close; ws.addEventListener('close', off); ws.close = function () { off(); return end.apply(ws, arguments); };
+  }
+
   /* ---------- the sound: he on the left ear, the AI on the right. Never for visitors. ---------- */
   var rec = null, recs = 0;
+  function hears() { var floor = .004, on = 0, end = 0, begin = 0; return function (e) { var loud = e > Math.max(.008, floor * 3); if (!loud) floor = Math.min(.05, floor * .98 + e * .02); if (loud) { on++; if (!begin && on > 2) begin = now() - 150; end = now(); } else { on = 0; if (begin && now() - end > 450) { heEnd = end; row({ k: 'voice', from: Math.round(begin - V.t0), to: Math.round(end - V.t0) }, begin); begin = 0; } } }; }
   var sound = {
     ctx: null, pc: null, L: null, R: null, out: null, meter: null,
     ready: function () { if (!me.sound || typeof MediaRecorder === 'undefined') return false; if (!this.ctx) { this.ctx = new AudioContext(); this.out = this.ctx.createMediaStreamDestination(); this.out.channelCount = 2; this.join = this.ctx.createChannelMerger(2); this.join.connect(this.out); this.hum = this.ctx.createConstantSource(); this.hum.offset.value = 0; this.hum.connect(this.join, 0, 0); this.hum.connect(this.join, 0, 1); this.hum.start(); } if (this.ctx.state !== 'running') this.ctx.resume(); return true; },
@@ -165,9 +188,17 @@
     its: function (pc, t) { if (!this.ready()) return; if (this.R) this.R.disconnect(); this.R = this.ctx.createMediaStreamSource(new MediaStream([t])); this.R.connect(this.join, 0, 1); this.start(pc); },
     start: function (pc) { this.pc = pc; if (rec) return; var r = rec = new MediaRecorder(this.out.stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '', audioBitsPerSecond: 48000 }), n = ++recs, c = 0, name = V ? V.id + n : String(n); r.onstart = safe(function () { row({ k: 'rec', id: name, what: r.mimeType }); }); r.ondataavailable = safe(function (e) { if (!e.data.size) return; var o = { id: name, n: c++, b: '' }; var fr = new FileReader(); fr.onload = safe(function () { o.b = String(fr.result).split(',')[1]; V.snd.push(o); V.dirty = true; later(); }); fr.readAsDataURL(e.data); }); r.start(2000); },
     stop: function (pc) { if (pc && pc !== this.pc) return; this.unvad(); if (rec) { try { rec.stop(); } catch (e) { /* over already */ } rec = null; } if (this.L) { try { this.L.mediaStream.getTracks().forEach(function (t) { t.stop(); }); this.L.disconnect(); } catch (e) { /* gone */ } this.L = null; } if (this.R) { this.R.disconnect(); this.R = null; } },
+    /* a piece of raw sound (24000 a second), put behind the one before it */
+    raw: function (ws, side, b64) {
+      var s = atob(b64), n = s.length >> 1, e = 0, i, v, d = new Float32Array(n); for (i = 0; i < n; i++) { v = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); d[i] = (v > 32767 ? v - 65536 : v) / 32768; e += d[i] * d[i]; }
+      if (!side) { if (!this.ears) this.ears = hears(); this.ears(Math.sqrt(e / Math.max(1, n))); }
+      if (!n || !this.ready()) return; if (!rec || this.pc !== ws) { if (rec) this.stop(this.pc); this.next = [0, 0]; this.start(ws); }
+      var c = this.ctx, b = c.createBuffer(1, n, 24000), p = c.createBufferSource(); b.copyToChannel(d, 0); p.buffer = b; p.connect(this.join, 0, side); if (this.next[side] < c.currentTime + .02) this.next[side] = c.currentTime + .06; p.start(this.next[side]); this.next[side] += b.duration; if (side) { var l = this.plays = this.plays || new Set(); l.add(p); p.onended = function () { l.delete(p); }; }
+    },
+    hush: function () { if (this.plays) { this.plays.forEach(function (p) { try { p.stop(); } catch (e) { /* over */ } }); this.plays.clear(); if (this.next) this.next[1] = 0; } },
     again: function () { if (rec) { rec.stop(); rec = null; this.start(this.pc); } },
     /* When does he really talk? Measured in his own microphone, 20 times a second, also for visitors: only the times are kept. */
-    vad: function (t) { this.unvad(); try { var c = this.vc || (this.vc = new AudioContext()), a = c.createAnalyser(), k = t.clone(), s = c.createMediaStreamSource(new MediaStream([k])), b = new Float32Array(1024), floor = .004, on = 0, end = 0, begin = 0; if (c.state !== 'running') c.resume(); a.fftSize = 1024; s.connect(a); var i = setInterval(safe(function () { a.getFloatTimeDomainData(b); var e = 0, j; for (j = 0; j < b.length; j++) e += b[j] * b[j]; e = Math.sqrt(e / b.length); var loud = e > Math.max(.008, floor * 3); if (!loud) floor = Math.min(.05, floor * .98 + e * .02); if (loud) { on++; if (!begin && on > 2) begin = now() - 150; end = now(); } else { on = 0; if (begin && now() - end > 450) { heEnd = end; row({ k: 'voice', from: Math.round(begin - V.t0), to: Math.round(end - V.t0) }, begin); begin = 0; } } }), 50); this.off = function () { clearInterval(i); k.stop(); s.disconnect(); }; } catch (e) { /* no times then */ } },
+    vad: function (t) { this.unvad(); try { var c = this.vc || (this.vc = new AudioContext()), a = c.createAnalyser(), k = t.clone(), s = c.createMediaStreamSource(new MediaStream([k])), b = new Float32Array(1024), ear = hears(); if (c.state !== 'running') c.resume(); a.fftSize = 1024; s.connect(a); var i = setInterval(safe(function () { a.getFloatTimeDomainData(b); var e = 0, j; for (j = 0; j < b.length; j++) e += b[j] * b[j]; ear(Math.sqrt(e / b.length)); }), 50); this.off = function () { clearInterval(i); k.stop(); s.disconnect(); }; } catch (e) { /* no times then */ } },
     unvad: function () { if (this.off) { this.off(); this.off = null; } }
   };
 
@@ -198,7 +229,7 @@
     /** He booked, or left his number. */ booked: safe(function (how) { row({ k: 'booked', what: flat(how) }); }),
     /** The screen goes back to the start for somebody new. */ next: safe(function () { if (V && V.acts) { row({ k: 'end', why: 'the screen went back to the start' }); close(); } fresh('back to the start'); last = now(); }),
     /** Only if the talk doesn't go over WebRTC: every event from the AI, and every one to it. */ took: safe(took), sent: safe(sent),
-    /** For our own checks. */ get visit() { return V && V.id; }, get rows() { return V ? V.rows.slice() : []; }, get who() { return me.who; }, flush: function () { return close().then(function () { return send(true); }); }, waiting: function () { return keys(); }
+    /** For our own checks. */ get visit() { return V && V.id; }, get rows() { return V ? V.rows.slice() : []; }, get who() { return me.who; }, get key() { return V && String(9999999999999 - V.began) + '-' + V.id; }, get talking() { return !!(aiOn || busy || (thinks && now() - thinks < 20000)); }, get line() { return line; }, listen: function (f) { ears.push(f); }, flush: function () { return close().then(function () { return send(true); }); }, waiting: function () { return keys(); }
   };
   early(window);
   var begin = safe(function () { fresh('opened'); look(window, 'glass'); });

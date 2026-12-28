@@ -21,7 +21,7 @@ audio{width:100%;margin-top:10px}
 .pic{display:block;margin:10px auto;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;position:relative}.pic iframe{border:0;transform-origin:0 0;pointer-events:none;position:absolute;left:0;top:0}
 .whole{display:none}.all .whole{display:block}.whole{font:13px/1.45 ui-monospace,Consolas,monospace;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border-left:3px solid var(--line);padding:4px 10px;margin:4px 0}
 .big{position:fixed;inset:0;background:rgba(16,24,40,.75);display:flex;align-items:center;justify-content:center;z-index:9}
-.back{color:var(--blue);font-weight:600}.empty{color:var(--soft);padding:30px 4px}.warn{background:#fef3f2;border:1px solid #fecdca;color:#912018;border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.two{grid-template-columns:18px 1fr}.two span{display:block}.good{font-size:14px;color:var(--green)}.note{color:var(--soft);margin:4px}.fold{display:block;margin:4px 14px 14px}.back{color:var(--blue);font-weight:600}.empty{color:var(--soft);padding:30px 4px}.warn{background:#fef3f2;border:1px solid #fecdca;color:#912018;border-radius:8px;padding:10px 14px;margin-bottom:12px}
 @media(max-width:700px){.row{grid-template-columns:16px 82px 1fr 56px}.row .why{grid-column:2/-1}.say{max-width:88%}}
 </style></head>
 <body><header><button class="back" id="back" hidden>All tries</button><h1 id="h">Every try</h1><span class="bsd" lang="he">בס"ד</span></header><main id="m"><p class="empty">One moment.</p></main>
@@ -29,7 +29,7 @@ audio{width:100%;margin-top:10px}
 <script>
 (function(){
 'use strict';
-var M=document.getElementById('m'),B=document.getElementById('back'),H=document.getElementById('h'),DOOR='/api/log',NY={timeZone:'America/New_York'},filter='him',list=null,timer=0,clock=null;
+var M=document.getElementById('m'),B=document.getElementById('back'),H=document.getElementById('h'),DOOR='/api/log',NY={timeZone:'America/New_York'},filter='him',list=null,drawn='',folded={},timer=0,clock=null;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function day(t){return new Date(t).toLocaleDateString('en-US',{timeZone:NY.timeZone,weekday:'long',month:'long',day:'numeric'})}
 function hour(t,s){return new Date(t).toLocaleTimeString('en-US',s?{timeZone:NY.timeZone,hour:'numeric',minute:'2-digit',second:'2-digit'}:{timeZone:NY.timeZone,hour:'numeric',minute:'2-digit'})}
@@ -39,14 +39,22 @@ function unzip(b){return new Response(b.stream().pipeThrough(new DecompressionSt
 function part(p){return fetch(DOOR+'?file='+encodeURIComponent(p)).then(function(r){return r.ok?r.blob().then(unzip):''})}
 
 function home(){clearInterval(timer);stop();document.body.className='';B.hidden=true;H.textContent='Every try';history.replaceState(null,'',location.pathname);draw();load();timer=setInterval(load,20000)}
-function load(){return json(DOOR+'?list=1').then(function(a){list=a.visits;if(B.hidden)draw(a.now)}).catch(function(e){if(!list){M.replaceChildren(el('p','warn','The log can’t be read right now. '+e.message))}})}
+function load(){return json(DOOR+'?list=1').then(function(a){var k=JSON.stringify(a.visits.map(function(v){return[v.key,v.who,v.sum,a.now-v.last<25000]}));list=a.visits;if(B.hidden&&k!==drawn){drawn=k;draw(a.now)}if(a.visits.some(function(v){return!v.sum}))setTimeout(load,500)}).catch(function(e){if(!list){M.replaceChildren(el('p','warn','The log can’t be read right now. '+e.message))}})}
 function draw(now){
   if(!list)return;var f=document.createDocumentFragment(),p=el('div','pick');
-  [['him','Tries'],['ours','Our own tests']].forEach(function(x){var n=list.filter(function(v){return(v.who==='our own test')===(x[0]==='ours')}).length,b=el('button',filter===x[0]?'on':'',x[1]+' ('+n+')');b.onclick=function(){filter=x[0];draw()};p.append(b)});f.append(p);
-  var on=list.filter(function(v){return(v.who==='our own test')===(filter==='ours')}),d='';if(!on.length)f.append(el('p','empty','Nobody tried it yet.'));
-  on.forEach(function(v){var s=v.sum||{},x=day(v.began);if(x!==d){d=x;f.append(el('h2','',x))}var r=el('button','row');r.append(el('i','dot '+(s.dot||'')),el('b','',hour(v.began)),el('span','',(v.who==='Chaim'?'Chaim, ':v.who==='visitor'?'Visitor, ':v.who==='tester'?'Tester, ':'')+(s.dev||'')+(s.turn?', '+s.turn:'')),el('span','',s.secs===undefined?'':long(s.secs)));
-    var live=now&&now-v.last<25000,w=el('span','why',live?'Going on right now':[s.biz&&s.biz.charAt(0).toUpperCase()+s.biz.slice(1),s.booked?'booked':'',s.worst?(s.worst.charAt(0).toUpperCase()+s.worst.slice(1)):s.he||s.presses?'nothing went wrong':'only looked'].filter(Boolean).join(' · '));r.append(w);r.onclick=function(){show(v)};f.append(r)});
+  [['him','Tries'],['ours','Our own tests']].forEach(function(x){var n=list.filter(function(v){return(v.who==='our own test')===(x[0]==='ours')}).length,b=el('button',filter===x[0]?'on':'',x[1]+' ('+n+')');b.onclick=function(){filter=x[0];draw(Date.now())};p.append(b)});var tb=el('button',filter==='old'?'on':'','His old sentences');tb.onclick=function(){filter='old';draw(Date.now());again()};p.append(tb);f.append(p);if(filter==='old'){sentences(f);M.replaceChildren(f);return}
+  var on=list.filter(function(v){return(v.who==='our own test')===(filter==='ours')}),d='',idle={};if(!on.length)f.append(el('p','empty','Nobody tried it yet.'));
+  function did(v){return!v.sum||v.sum.he||v.sum.presses||now&&now-v.last<25000}on.forEach(function(v){if(!did(v)){var x=day(v.began);idle[x]=(idle[x]||0)+1}});
+  function fold(x){if(!x||!idle[x])return;var b=el('button','play fold',folded[x]?'Hide the ones where nobody did anything':idle[x]+(idle[x]===1?' more time':' more times')+' it was opened and nobody did anything');b.onclick=function(){folded[x]=!folded[x];draw(now)};f.append(b)}
+  on.forEach(function(v){var s=v.sum||{},x=day(v.began);if(x!==d){fold(d);d=x;f.append(el('h2','',x))}if(!did(v)&&!folded[x])return;var r=el('button','row');r.append(el('i','dot '+(s.dot||'')),el('b','',hour(v.began)),el('span','',[v.who==='Chaim'?'Chaim':v.who==='visitor'?'Visitor':v.who==='tester'?'Somebody else':'',s.dev==='device'?'':s.dev,s.turn].filter(Boolean).join(', ')),el('span','',s.secs===undefined?'':long(s.secs)));
+    var live=now&&now-v.last<25000,w=el('span','why',live?'Going on right now':!v.sum?'Being read':[s.biz&&s.biz.charAt(0).toUpperCase()+s.biz.slice(1),s.booked?'booked':'',s.worst?(s.worst.charAt(0).toUpperCase()+s.worst.slice(1)):s.he||s.presses?'nothing went wrong':'only looked'].filter(Boolean).join(' · '));r.append(w);r.onclick=function(){show(v)};f.append(r)});fold(d);
   M.replaceChildren(f)}
+
+/* his old sentences, and how each one went the last time it was played against a version */
+var old=null;function again(){json(DOOR+'?tests=1').then(function(d){old=d;if(filter==='old'&&B.hidden)draw(Date.now())}).catch(function(){})}
+function sentences(f){if(!old){f.append(el('p','empty','One moment.'));return}f.append(el('p','note','What he said in his tries and got a bad answer to. Each one is played out loud against a new version before he gets it, and stays here for good.'));
+  old.list.forEach(function(t){var all=[].concat.apply([],Object.keys(old.runs).filter(function(k){return k===t.id||k.indexOf(t.id+'-')===0&&!old.list.some(function(x){return x.id===k})}).map(function(k){return old.runs[k]})).sort(function(a,b){return b.at-a.at}),u=all[0];f.append(el('h2','',t.name+(u?', last played '+hour(u.at)+', '+day(u.at)+' on '+u.page.replace(/\//g,''):', not played yet')));
+    t.steps.forEach(function(s){var r=u&&u.steps.filter(function(x){return x.id===s.id})[0],b=el('button','row two');b.append(el('i','dot '+(r?r.ok?'green':'red':'')));var m=el('div');m.append(el('b','',s.text?'“'+s.text+'”':'He presses “Talk to me”'),el('span','',s.want));if(r)m.append(el('div',r.ok?'good':'flag',r.ok?'Right':'Wrong: '+r.bad.join('; ')));if(r&&r.ai)m.append(el('span','','It said: “'+r.ai+'”'));b.append(m);if(u)b.onclick=function(){var v=list.filter(function(x){return x.key===u.key})[0];if(v)show(v)};f.append(b)})})}
 
 /* one visit */
 var sounds={},ctx=null,playing=null,pics={},css={};
@@ -56,7 +64,7 @@ function show(v){clearInterval(timer);stop();B.hidden=false;H.textContent=hour(v
 function clockOf(d,t){return hour(d.began+t,true)}
 function page(v,d){
   var f=document.createDocumentFragment(),s=d.sum,t=el('div','top');
-  t.append(el('p','',s.wanted),el('p','',s.got),el('p','',s.wrong),el('p','meta',[d.who==='our own test'?'Our own test':d.who==='visitor'?'A visitor':d.who,(d.head.name||'')+(d.head.turn?' '+d.head.turn:''),long(s.secs),d.head.version?'version '+d.head.version:'',s.wait!==null&&s.wait!==undefined?'first word after '+(s.wait/1000).toFixed(1)+' sec, at worst '+(s.waitWorst/1000).toFixed(1):'',d.head.old?'no sound was kept back then':d.who==='visitor'?'visitors are kept without sound':''].filter(Boolean).join(' · ')));
+  t.append(el('p','',s.wanted),el('p','',s.got),el('p','',s.wrong),el('p','meta',[d.who==='our own test'?'Our own test':d.who==='visitor'?'A visitor':d.who==='tester'?'Somebody else':d.who,(d.head.name||'')+(d.head.turn?' '+d.head.turn:''),long(s.secs),d.head.version?'version '+d.head.version:'',s.wait!==null&&s.wait!==undefined?'first word after '+(s.wait/1000).toFixed(1)+' sec, at worst '+(s.waitWorst/1000).toFixed(1):'',d.head.old?'no sound was kept back then':d.who==='visitor'?'visitors are kept without sound':''].filter(Boolean).join(' · ')));
   var au=el('div');au.id='au';t.append(au);var ev=el('button','play','Show everything the AI and the page did');ev.onclick=function(){var a=document.body.classList.toggle('all');ev.textContent=a?'Only the talk':'Show everything the AI and the page did'};t.append(ev);f.append(t);
   d.items.forEach(function(x){
     var fl=(x.flags||[]).map(function(y){return el('div','flag '+y.level,y.why)}),bad=(x.flags||[]).some(function(y){return y.level==='red'}),mild=(x.flags||[]).some(function(y){return y.level==='yellow'}),e;
@@ -81,7 +89,7 @@ function paint(box,b,wide){return unzip(new Blob([Uint8Array.from(atob(b),functi
 function doc(l,n){var x=l[n],d=new DOMParser().parseFromString(x.html,'text/html'),ls=[].slice.call(d.querySelectorAll('link[rel~=stylesheet]')),bs=d.createElement('base');bs.href=x.base;d.head.prepend(bs);return Promise.all(ls.map(function(k){var u=new URL(k.getAttribute('href'),x.base);return sheet(u.pathname.slice(1)+u.search).then(function(t){var s=d.createElement('style');s.textContent=t.replace(/url\((['"]?)(?!data:|https?:|\/)([^)'"]+)\1\)/g,function(m,q,p){return'url('+new URL(p,u).href+')'});k.replaceWith(s)})})).then(function(){var s=d.createElement('style');s.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';d.head.append(s);return'<!doctype html>'+d.documentElement.outerHTML})}
 function put(D,l,n,g){D.querySelectorAll('[data-kl-s]').forEach(function(e){var a=e.getAttribute('data-kl-s').split(',');e.scrollTop=+a[0];e.scrollLeft=+a[1]});if(l[n].sy)D.defaultView.scrollTo(0,l[n].sy);var f=D.querySelector('iframe[data-kl-f]');if(f&&l[n+1])doc(l,n+1).then(function(h){f.onload=function(){put(f.contentDocument,l,n+1)};f.srcdoc=h})}
 var eye=new IntersectionObserver(function(l){l.forEach(function(x){if(!x.isIntersecting)return;eye.unobserve(x.target);var i=x.target.id.slice(1);paint(x.target,pics[i],Math.min(560,M.clientWidth-20));x.target.onclick=function(){var o=el('div','big'),p=el('div','pic');p.dataset.high=innerHeight-40;o.append(p);o.onclick=function(){o.remove()};document.body.append(o);paint(p,pics[i],innerWidth-40)}})},{rootMargin:'600px'});
-B.onclick=home;
+B.onclick=home;addEventListener('hashchange',function(){var k=location.hash.slice(1),v=(list||[]).filter(function(x){return x.key===k})[0];if(v)show(v);else if(!k&&!B.hidden)home()});
 var k=location.hash.slice(1);
 if(k==='bring'){k='';/* the tries from before this log, out of one file, once */H.textContent='Bring old tries in';var F=el('input');F.type='file';F.setAttribute('aria-label','File with old tries');F.onchange=function(){F.files[0].text().then(function(t){var l=JSON.parse(t),n=0;return l.reduce(function(p,o){return p.then(function(){return fetch(DOOR+'?part='+o.began+'-'+o.visit+'-0000&who=Chaim&old=1',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:JSON.stringify(o)})}).then(function(r){if(r.ok)n++;M.replaceChildren(el('p','',n+' of '+l.length+' are in'))})},Promise.resolve())})};M.replaceChildren(F);return}
 home();if(k)load().then(function(){var v=(list||[]).filter(function(x){return x.key===k})[0];if(v)show(v)});
