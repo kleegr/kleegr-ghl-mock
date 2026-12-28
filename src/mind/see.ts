@@ -23,38 +23,46 @@ const main = (): HTMLElement | null => { const l = [...document.querySelectorAll
 const area = (m: Element) => { const r = box(m); return { l: Math.max(0, r.l), t: Math.max(0, r.t), r: Math.min(innerWidth, r.r), b: Math.min(innerHeight, r.b) }; };
 
 /* ── what lies over it ─────────────────────────────────────────── */
-const WINDOW = '[role=dialog],[role=alertdialog],[aria-modal=true],[data-pop],[role=menu],[role=listbox]';
-export const windows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(WINDOW)].filter((e) => !e.closest(OURS) && shows(e) && !e.parentElement?.closest(WINDOW));
-/** The top one of whatever lies over a point of the page. */
-const over = (m: Element, x: number, y: number): Element | null => { const e = real.at(x, y); if (!e || m.contains(e) || e.contains(m) || e.closest(OURS)) { const w = e?.closest(WINDOW); return w && m.contains(w) && !w.contains(m) ? w : null; } let top: Element = e; while (top.parentElement && !top.parentElement.contains(m)) top = top.parentElement; return e.closest(WINDOW) ?? top; };
+const WINDOW = '[role=dialog],[role=alertdialog],[aria-modal=true],[role=menu],[role=listbox],.shadow-pop', LAYER = '[data-open-page]';
+/** It swims over the page: it, or what holds it, has a place of its own on the glass. A list or a "dialog" that stands in the page's own row belongs to the page. */
+const floats = (e: Element, m: Element | null): boolean => { const menu = e.matches('[role=menu],[role=listbox],.shadow-pop'); for (let x: Element | null = e, i = 0; x && !(m && x.contains(m)) && x !== document.body; x = x.parentElement, i++) { const p = getComputedStyle(x).position; if (p === 'fixed' || (p === 'absolute' && (i < 3 || !m?.contains(x)))) return true; if (menu && i > 0) return false; } return false; };
+export const windows = (): HTMLElement[] => { const m = main(); return [...document.querySelectorAll<HTMLElement>(WINDOW)].filter((e) => !e.closest(OURS) && shows(e) && floats(e, m) && !(m && e.contains(m)) && !e.parentElement?.closest(WINDOW)); };
+/** The top one of whatever lies over a point of the page. The frame around his Kleegr (the face, the big button) isn't over it, it's beside it. */
+const over = (m: Element, x: number, y: number): Element | null => {
+  const e = real.at(x, y); if (!e || e.contains(m) || e.closest(OURS)) return null; const w = e.closest(WINDOW); if (w && !w.contains(m) && floats(w, m)) return w; if (m.contains(e)) return null;
+  const l = m.closest(LAYER); if (l && !l.contains(e) && !(w && !w.contains(m))) return null; let top: Element = e; while (top.parentElement && !top.parentElement.contains(m)) top = top.parentElement; return top;
+};
 interface Cover { e: Element; share: number }
 /** Everything that hides a part of the page, the biggest first, with how much of it. */
 export function covers(): Cover[] {
-  const m = main(); if (!m || typeof real.at !== 'function') return []; const a = area(m), n = 6, hit = new Map<Element, number>(); if (a.r - a.l < 20 || a.b - a.t < 20) return [];
+  const m = main(); if (!m || typeof real.at !== 'function') return []; const a = area(m), l = m.closest(LAYER), n = 6, hit = new Map<Element, number>(); if (l) { const r = box(l); a.t = Math.max(a.t, r.t); a.b = Math.min(a.b, r.b); a.l = Math.max(a.l, r.l); a.r = Math.min(a.r, r.r); } if (a.r - a.l < 20 || a.b - a.t < 20) return [];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const e = over(m, a.l + ((i + 0.5) * (a.r - a.l)) / n, a.t + ((j + 0.5) * (a.b - a.t)) / n); if (e) hit.set(e, (hit.get(e) ?? 0) + 1); }
   return [...hit].map(([e, k]) => ({ e, share: k / (n * n) })).sort((x, y) => y.share - x.share);
 }
 /** What it's called: "the window of Naftuli Einhorn", "the call". */
 export const nameOf = (e: Element): string => { const l = e.getAttribute('aria-label') ?? e.querySelector('[aria-label][role=dialog]')?.getAttribute('aria-label'), h = one(e.querySelector('h1,h2,h3')); return (l && !/^(?:close|details)$/i.test(l) ? l : h || one(e)).slice(0, 60); };
 
-const CLOSE = /^(?:close|dismiss|cancel|not now|back|skip|done|hide|close window|no,? thanks)\b/i;
+/** What else may be put away with a press: a call, a notice, the talk in the corner. Anything else beside the page belongs there. */
+const SMALL = '[data-tour="phone.call"],[data-call-in],[data-tour="phone.bar"],[data-tour="people.corner"],[data-tour="talk.notice"]';
 /** The way out of a window: its own button, the key, and the page behind it. */
 async function shut(e: Element): Promise<boolean> {
-  const gone = async () => { for (let i = 0; i < 9; i++) { if (!e.isConnected || !shows(e)) return true; await wait(28); } return false; }, press = async (b: HTMLElement) => { b.click(); return gone(); };
-  if (e.closest('[data-tour="phone.call"],[data-call-in]') ?? e.querySelector('[data-tour="phone.call"]')) { useCall.setState({ call: null, open: false }); return gone(); }
+  const gone = async (n = 6) => { for (let i = 0; i < n; i++) { if (!e.isConnected || !shows(e)) return true; await frame(); } return false; }, press = async (b: HTMLElement) => { b.click(); return gone(); };
+  if (e.matches('[data-tour="phone.call"],[data-call-in],[data-tour="phone.bar"]') || e.querySelector('[data-tour="phone.call"],[data-tour="phone.bar"]')) { useCall.setState({ call: null, open: false }); return gone(); }
   const all = [...e.querySelectorAll<HTMLElement>('button,a,[role=button]')].filter(shows), named = (r: RegExp) => all.filter((b) => r.test(b.getAttribute('aria-label') ?? '') || r.test(one(b)));
-  for (const b of [...named(/^close\b/i), ...named(CLOSE)].slice(0, 3)) if (b.isConnected && (await press(b))) return true;
-  for (const t of [document.activeElement && e.contains(document.activeElement) ? document.activeElement : e, window]) { t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); if (await gone()) return true; }
+  const b = named(/^(?:close|dismiss)\b/i).pop(); if (b && (await press(b))) return true;
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); if (await gone()) return true; (document.activeElement && e.contains(document.activeElement) ? document.activeElement : e).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); if (await gone(3)) return true;
+  if (e.matches(WINDOW)) { const c = named(/^(?:cancel|not now|discard|no,? thanks|done|back)\b/i)[0]; if (c && (await press(c))) return true; document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); if (await gone(3)) return true; }
   return false;
 }
+/** What was put away lately, and how long that took: for the look. */ export const shutBy: [string, number, boolean][] = [];
 /** Everything that lies over the page goes away. `keep` stands in front because of what was just done. Comes back with the names of what was closed. */
-export async function clear(keep?: Element | null, share = 0): Promise<string[]> {
+export async function clear(keep?: Element | null): Promise<string[]> {
   const out: string[] = [], left = new Set<Element>();
   for (let i = 0; i < 5; i++) {
-    const c = [...windows().map((e) => ({ e: e as Element, share: 1 })), ...covers()].find((x) => !left.has(x.e) && x.share > share && !(keep && (x.e.contains(keep) || keep.contains(x.e)))); if (!c) break;
-    const name = nameOf(c.e); if (await shut(c.e)) out.push(name); else left.add(c.e);
+    const all = covers(), c = [...windows().filter((e) => !e.matches('.shadow-pop') || e.matches('[role]') || all.some((x) => x.e === e && x.share > 0.04)), ...all.filter((x) => x.share > 0.04).map((x) => x.e).filter((e) => e.matches(SMALL) || e.querySelector(SMALL))].find((e) => !left.has(e) && !(keep && (e.contains(keep) || keep.contains(e)))); if (!c) break;
+    const name = nameOf(c), t = now(), ok = await shut(c); shutBy.push([`${name} <${c.tagName.toLowerCase()} ${c.getAttribute('data-tour') ?? c.className.toString().slice(0, 50)}>`, Math.round(now() - t), ok]); if (shutBy.length > 40) shutBy.shift(); if (ok) out.push(name); else left.add(c);
   }
-  if (out.length && useStore.getState().focus) await frame(); return out;
+  if (out.length) await frame(); return out;
 }
 
 /* ── it stands there ───────────────────────────────────────────── */

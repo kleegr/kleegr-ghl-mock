@@ -1,7 +1,7 @@
 /** The three tools of lane HANDS together, for the door (src/mind) and for the look: `klHands.show({place:'board'})` in the console of any page. */
 import { nav } from '@/canvas/state';
 import type { Work } from '@/assistant/work';
-import { clear, lands, light, see, stands } from './see';
+import { clear, covers, lands, light, nameOf, see, shutBy, stands } from './see';
 import { show } from './tools/show';
 import type { ToolCtx } from './types';
 
@@ -16,4 +16,4 @@ let work: Work | undefined;
 /** The page says which hands there are (assistant/talk.ts). */
 export const useWork = (w: Work): void => { work = w; };
 export const workNow = (): Work | undefined => work;
-if (typeof window !== 'undefined') Object.assign(window, { klHands: { see, stands, clear, show: (a: { place: string; who?: string }) => show.run(a, ctxFor(work!)) } });
+if (typeof window !== 'undefined') Object.assign(window, { klHands: { see, stands, clear, shutBy, covers: () => covers().map((x) => [nameOf(x.e), x.share, x.e.className.toString().slice(0, 80)]), show: (a: { place: string; who?: string }) => show.run(a, ctxFor(work!)) } });
