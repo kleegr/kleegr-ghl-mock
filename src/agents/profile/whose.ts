@@ -58,8 +58,11 @@ let asked = { does: '', at: 0 };
  * mentioned something. 'waits': his words in letters may still be on the way, ask again in a moment, and with `late` in the end. The mind hears him better than the letters do, so when it says the same other business a second time within a minute, it counts.
  */
 export function mayTurn(does: string, was: { does: string; trade: string }, /** His sentences, the newest last. */ said: string[], late = false): Turn {
+  /* his Kleegr isn't open yet: the card has his words from my rules, and the mind's name for it opens it */ if (!was.trade && (!TOOL.test(does) || A_BIZ.test(does) || tradeOf(does))) return was.does ? 'finer' : 'new';
   const biz = A_BIZ.test(does) || !!tradeOf(does) || !!sellsIt(does); if (TOOL.test(does) && !biz) return 'no'; if (!was.does) return 'new'; const key = tradeOf(does)?.key; if (key ? key === was.trade : kin(does, was.does)) return 'same'; if (vague(does)) return 'same'; if (vague(was.does)) return biz ? 'finer' : 'no';
   const n = { does: was.does, trade: was.trade }; if (said.slice(-2).some((t) => turnsTo(t, n) || namesOther(t, n) || (!aboutTalk(t) && (AGAIN.test(t) || NOT_A.test(t))))) return kin(does, was.does) ? 'finer' : 'new';
   if (!late) return 'waits'; if (biz && asked.does && Date.now() - asked.at < 60_000 && kin(does, asked.does)) { asked = { does: '', at: 0 }; return 'new'; } asked = { does, at: Date.now() }; return 'no';
 }
 /** The same man, his business only said better. */ export const sameMan = (was: string, does: string): boolean => vague(was) || kin(was, does);
+/** Which trade opens for the mind's short name of it: a name nobody knows ("apartment care") goes by his own whole sentence, when that one is known. */
+export const tradeFor = (does: string, n: Pick<Notes, 'does' | 'trade'>, /** His Kleegr stands there already as that one. */ now = ''): string => (!tradeOf(does) && n.trade && n.trade !== now && !/^own-\d+$/.test(n.trade) && !vague(n.does) ? n.trade : tradeFrom(does).key);
