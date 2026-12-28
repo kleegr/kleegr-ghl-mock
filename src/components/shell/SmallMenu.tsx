@@ -8,7 +8,6 @@ import { useHue } from '@/agents/home/hues';
 import { useWay } from '@/agents/home/ways';
 import { useNow } from '@/look/mind';
 import { useSlim } from '@/look/slim';
-import { isGeneral } from '@/data/general';
 import { useStore } from '@/store/useStore';
 import { cx } from '@/utils';
 import type { NavPage } from './nav';
@@ -25,7 +24,7 @@ function useRows() {
 }
 /** Four kinds of it, each business has its own (agents/home/ways.ts): words on a soft ground, in his color, signs with small words, or a row over the page. */
 export function SmallMenu() {
-  const { name, short } = useAccount(), rows = useRows(), fresh = useSmall((s) => s.fresh), go = useGo(), { pathname } = useLocation(), here = bare(pathname), { menu } = useWay(), own = useSmall((s) => s.own), does = useNow((s) => s.him.does), /* he said what he does and not yet how it's called: then that stands there, and not "Your Company" */ calls = own && does && isGeneral(name) && does.length < 26 ? does : name, hand = useSlim((s) => s.on), nav = useRef<HTMLElement>(null); useHue(own);
+  const { name, short } = useAccount(), rows = useRows(), fresh = useSmall((s) => s.fresh), go = useGo(), { pathname } = useLocation(), here = bare(pathname), { menu } = useWay(), own = useSmall((s) => s.own), does = useNow((s) => (s.him.company ? '' : s.him.does)), /* he said what he does and not yet how it's called: then that stands there, and not "Your Company" or a made-up name */ calls = own && does && does.length < 30 ? does : name, hand = useSlim((s) => s.on), nav = useRef<HTMLElement>(null); useHue(own);
   /* in the hand it's one row: the line he's on is in sight */ useEffect(() => { const n = nav.current, e = n?.querySelector<HTMLElement>('[aria-current]'); if (hand && n && e) n.scrollTo?.({ left: e.offsetLeft - n.offsetLeft - (n.clientWidth - e.offsetWidth) / 2, behavior: 'smooth' }); }, [here, hand, rows.length]);
   const row = 'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[16px] leading-5 tracking-[-.02em] text-ink-strong';
   return (
