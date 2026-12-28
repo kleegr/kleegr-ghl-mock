@@ -35,15 +35,15 @@ export function PapersPage({ tabs, onPublic, onOpen, onNew, onEdit, onSend, onPh
       <Tabs tabs={TABS.map((t) => ({ ...t, count: fit.filter((d) => under(d, t.id)).length }))} active={view.tab} onChange={(tab) => put({ tab: tab as Tab })} />
       <TableCard bare data-tour="payments.documentList">
         <Table>
-          <thead><tr><Th by="title" {...th}>Title</Th><Th>Status</Th><Th by="customer" {...th} className="hidden sm:table-cell">Customer</Th><Th by="changed" {...th} className="hidden md:table-cell">Date modified</Th><Th by="value" {...th}>Value</Th><Th className="w-12" /></tr></thead>
+          <thead><tr><Th by="title" {...th}>Title</Th><Th>Status</Th><Th by="customer" {...th} className="hidden sm:table-cell">Customer</Th><Th by="changed" {...th} className="hidden xl:table-cell">Date modified</Th><Th by="value" {...th}>Value</Th><Th className="w-12" /></tr></thead>
           <tbody>
             {!rows.length && <Nothing cols={6} title="No data found" line={view.find || view.span.from || view.span.to ? 'Nothing fits this search.' : view.tab === 'draft' ? 'Press New to write one.' : undefined} />}
             {pages.shown.map((d, i) => (
               <tr key={d.id} data-id={d.id} data-tour="payments.documentRow" onClick={() => onOpen(d.id)} className={ROW}>
-                <td className={cx(CELL, 'w-[42%] max-w-0')}><span className="flex min-w-0 items-center gap-3"><RoundIcon icon={PaperIcon} /><span className="min-w-0"><button type="button" className="block max-w-full text-left text-sm font-medium text-ink"><span className="line-clamp-2">{d.title}</span></button><span className="block text-xs text-ink-gray sm:hidden">{nameOf(contacts, d.contactId)}</span></span></span></td>
+                <td className={cx(CELL, 'w-[42%] min-w-[210px]')}><span className="flex min-w-0 items-center gap-3"><RoundIcon icon={PaperIcon} /><span className="min-w-0"><button type="button" className="block max-w-full text-left text-sm font-medium text-ink"><span className="line-clamp-2">{d.title}</span></button><span className="block text-xs text-ink-gray sm:hidden">{nameOf(contacts, d.contactId)}</span></span></span></td>
                 <td className={CELL}><Pill state={paperState(d)} /></td>
                 <td className={cx(CELL, 'hidden sm:table-cell')}><Person name={nameOf(contacts, d.contactId)} /></td>
-                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted md:table-cell')}>{dayTime(d.updatedAt)}</td>
+                <td className={cx(CELL, 'hidden whitespace-nowrap text-ink-muted xl:table-cell')}>{dayTime(d.updatedAt)}</td>
                 <td className={cx(CELL, 'whitespace-nowrap font-medium text-good')}>{cash(d.value ?? 0)}</td>
                 <td className="pr-2 align-middle"><Dots label={`More for ${d.title}`} up={i > 5 && i > pages.shown.length - 5} items={[
                   { label: 'Open', icon: FileText, onPress: () => onOpen(d.id) }, !d.signedAt && d.status !== 'archived' && { label: 'Edit', icon: Pencil, onPress: () => onEdit(d.id) }, !d.signedAt && d.status !== 'archived' && { label: d.status === 'draft' ? 'Send' : 'Send again', icon: Send, onPress: () => onSend(d.id) }, { label: 'Open as customer', icon: Smartphone, onPress: () => onPhone(d.id) }, { label: 'View History', icon: History, onPress: () => setStory(d.id) }, { label: 'Download PDF', icon: Download, onPress: () => savePaper(d) }, !d.signedAt && d.status !== 'archived' && { label: d.until ? 'Change Expiry' : 'Add Expiry', icon: CalendarX2, onPress: () => setEnds(d.id) }, d.status !== 'completed' && d.status !== 'archived' && { label: 'Mark as Completed', icon: CheckCircle2, onPress: () => done(d.id) }, { label: 'Convert to Template', icon: LayoutTemplate, onPress: () => keep('paper', d.id) },
