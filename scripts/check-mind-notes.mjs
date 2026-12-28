@@ -1,6 +1,6 @@
 /**
  * THE SHORT NOTES FOR THE MIND, AND THE CARD "WHAT I KNOW ABOUT YOU" (ONE-MIND.md). Sentences as they fall at the booth, the one before last a whole try with its confused middle: after each one there's a note within two seconds and never a long one, it never sends the mind to ask
- * what he told already or was asked, no word of the talk ("I don't see the board") becomes a trouble, and every line on the card is out of his own mouth. `node scripts/check-mind-notes.mjs`
+ * what he told already or was asked, no word of the talk ("I don't see the board") becomes a trouble, and every line on the card is out of his own mouth. `node scripts/check-mind-notes.mjs 1/3` to `3/3` side by side, 30 seconds
  */
 import { app } from './lib/app.mjs';
 globalThis.cancelAnimationFrame ??= () => {}; globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 16); console.warn = () => {};
@@ -36,7 +36,7 @@ const TALKS = [
   { same: true, say: [["let's say I'm a dentist", /dentist/, /pizza|tent/]], card: { does: 'Dentist', troubles: [] } },
   { say: ['I manage 200 apartments', ['I have a full CRM already', /apartments[^]*a CRM[^]*what his CRM doesn't do for him/, /another business|call learned/], ['I have a secretary', /apartments/, /another business/], ['my brother does plumbing', /apartments/, /another business/], ['the tenants call all day about repairs', /1\. do his_call|1\. show helpdesk/, /another business/]], card: { does: 'Manages apartments', size: '200 apartments', uses: ['A CRM'] } },
 ];
-for (const x of TALKS) { if (!x.same) m.visitor.fresh(); for (const s of x.say) { const [t, has, not] = Array.isArray(s) ? s : [s], n = notes.length; t0 = Date.now(); if (t.startsWith('=')) { m.visitor.said('you', t.slice(1)); continue; } m.visitor.said('he', t); await wait(1150);
+/* three side by side: `1/3`, `2/3`, `3/3`; what the next man in line says belongs to the talk before him */ const [part, of] = (process.argv.find((x) => /^\d\/\d$/.test(x)) ?? '1/1').split('/').map(Number); let group = -1; for (const x of TALKS) { if (!x.same) group++; if (group % of !== part - 1) continue; if (!x.same) m.visitor.fresh(); for (const s of x.say) { const [t, has, not] = Array.isArray(s) ? s : [s], n = notes.length; t0 = Date.now(); if (t.startsWith('=')) { m.visitor.said('you', t.slice(1)); continue; } m.visitor.said('he', t); await wait(1150);
     const now = notes[notes.length - 1]?.x ?? ''; for (const y of notes.slice(n)) { is(y.ms < 2000, `${t}: the note came after ${y.ms} ms`); is(y.x.split(/\s+/).length < 121, `${t}: ${y.x.split(/\s+/).length} words`); is(!/undefined|null|""/.test(y.x), `${t}: ${y.x}`); is(!/\b(?:show other|Kleegr has no)\b/.test(y.x), `${t}: no place for it: ${y.x}`); } is(notes.length - n < 3, `${t}: ${notes.length - n} notes`);
     if (has) is(has.test(now), `${t}: ${has} isn't in\n   ${now}`); if (not) is(!not.test(now), `${t}: ${not} is in\n   ${now}`); }
   for (const [k, v] of Object.entries(x.card)) is(JSON.stringify(card[k]) === JSON.stringify(v), `${x.say.at(-1)}: ${k} = ${JSON.stringify(card[k])}, should be ${JSON.stringify(v)}`); }
