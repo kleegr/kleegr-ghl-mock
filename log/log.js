@@ -26,9 +26,9 @@
   function get(key) { if (ram[key]) return Promise.resolve(ram[key]); if (!db) return Promise.resolve(null); return new Promise(function (ok) { try { var q = db.transaction('parts').objectStore('parts').get(key); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); } }); }
 
   /* ---------- one visit ---------- */
-  var V = null, last = now(), version = '', known = null, gone = null, wasOn = false, brains = {};
+  var V = null, last = now(), version = '', known = null, gone = null, wasOn = false, keyAt = 0, brains = {};
   function fresh(why) {
-    V = { id: Math.random().toString(36).slice(2, 8), began: Date.now(), t0: now(), part: 0, n: 0, rows: [], snd: [], pics: [], dirty: false, acts: 0, lead: null, heard: '', hand: '', booked: '', said: [], over: false };
+    V = { id: Math.random().toString(36).slice(2, 8), began: Date.now(), t0: now(), part: 0, n: 0, rows: [], snd: [], pics: [], dirty: false, acts: 0, lead: null, heard: '', hand: '', booked: '', said: [], over: 0 };
     row({ k: 'open', why: why, page: location.pathname + location.search, version: version || versionOf(), size: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright', ratio: devicePixelRatio, agent: navigator.userAgent, touch: navigator.maxTouchPoints, net: navigator.onLine, model: model });
     if (known) row({ k: 'knows', what: known });
     if (rec) sound.again();
@@ -49,7 +49,8 @@
   /* A talk that was ended (Talk to me pressed again, or the line gave up) is over: the next talk is a new visit with its own entry. What he still does without talking, like writing his number on the last page, is his. */
   function turn() {
     if (!V) return; var g = null, i, w = windowsNow(); for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } if (!g || !g.state) return;
-    var on = g.state !== 'off' || !!g.paused; if (on === wasOn) return; wasOn = on; if (!on) { if (V.said.length || V.lead) { V.over = true; row({ k: 'note', what: 'the talk is over' }); close().then(function () { return send(true); }); } return; }
+    var on = g.state !== 'off' || !!g.paused; if (on === wasOn) return; wasOn = on; if (!on) { if (V.said.length || V.lead) { V.over = now(); row({ k: 'note', what: 'the talk is over' }); close().then(function () { return send(true); }); } return; }
+    /* he writes a moment after the talk: still him (SCREEN's begins() counts the same) */ if (V.over && keyAt > V.over && now() - V.over < 20000) V.over = 0;
     if (V.over && !tape.on) { parts('the talk was over, the next one begins', 'a new talk'); V.acts++; V.his = true; last = now(); }
   }
   setInterval(function () { try { turn(); } catch (e) { /* the talk is no matter of the log */ } }, 100);
@@ -121,7 +122,7 @@
       else press(w, { k: 'press', what: what, dead: !button(d.el, win), x: d.x | 0, y: d.y | 0 }, d.at);
     }), true);
     win.addEventListener('pointercancel', function () { down = null; }, true);
-    var typed = 0; win.addEventListener('input', safe(function (e) { him(); clearTimeout(typed); var el = e.target; if (el.value) V.hand = String(el.value); typed = setTimeout(safe(function () { if (/password|tel|email/.test(el.type || '')) row({ k: 'type', in: nameEl(el, win), what: '(not kept)' }); else row({ k: 'type', in: nameEl(el, win), what: str(el.value === undefined ? el.textContent : el.value) }); }), 900); }), true);
+    var typed = 0; win.addEventListener('input', safe(function (e) { him(); keyAt = now(); clearTimeout(typed); var el = e.target; if (el.value) V.hand = String(el.value); typed = setTimeout(safe(function () { if (/password|tel|email/.test(el.type || '')) row({ k: 'type', in: nameEl(el, win), what: '(not kept)' }); else row({ k: 'type', in: nameEl(el, win), what: str(el.value === undefined ? el.textContent : el.value) }); }), 900); }), true);
     var sc = 0; win.addEventListener('scroll', safe(function (e) { if (now() - lastPress > 3000 && now() - touch > 1500) return; clearTimeout(sc); var el = e.target; sc = setTimeout(safe(function () { row({ k: 'scroll', in: w.name, to: Math.round(el.scrollTop !== undefined ? el.scrollTop : win.scrollY) }); }), 500); }), true);
     win.addEventListener('touchmove', function () { touch = now(); }, { capture: true, passive: true }); win.addEventListener('wheel', function () { touch = now(); }, { capture: true, passive: true });
     row({ k: 'here', what: name + ' stands there', ms: Math.round(now()) });
