@@ -160,4 +160,4 @@ export const mind = {
   get him(): Him { return get().him; }, /** Another tool of the same breath waits: this one needn't wait for the page to rest. */ get more(): boolean { return waits > 0; }, /** For our own tests. */ line, get visit() { return visit; }, take,
 };
 export type Mind = typeof mind;
-if (typeof window !== 'undefined') Object.assign(window, { klMind: mind, klMindNow: useMind.getState });
+if (typeof window !== 'undefined') Object.assign(window, { klMind: mind, klMindNow: useMind.getState, /** One tool by itself, for a try without a word. */ klTool: (name: string, args: object = {}) => (hands ? tools.get(name)?.run(args as never, hands.ctx(new AbortController().signal, get().him)) : undefined) });
