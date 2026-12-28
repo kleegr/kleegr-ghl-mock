@@ -40,10 +40,10 @@ export class Line {
     pc.onconnectionstatechange = () => { log('state', pc.connectionState); if (/failed|closed/.test(pc.connectionState)) lost('net'); else if (pc.connectionState === 'disconnected') setTimeout(() => { if (pc.connectionState !== 'connected') lost('net'); }, 3000); };
     try {
       await pc.setLocalDescription(await pc.createOffer()); /* nobody waits for the ways out: OpenAI's side finds us by itself, their own example does the same */
-      const mind = { tools: o.tools, set: { ...(this.ends ? { turn: { type: 'server_vad', threshold: 0.5, prefix_padding_ms: 300, silence_duration_ms: 500, create_response: false, interrupt_response: true } } : {}), ...o.set } }, r = await ask({ do: 'start', sdp: pc.localDescription!.sdp, mind }, 12_000); log('mind open', { ok: r.ok, why: r.why, ms: Math.round(performance.now() - t0) });
+      const mind = { tools: o.tools, set: { ...o.set } }, r = await ask({ do: 'start', sdp: pc.localDescription!.sdp, mind }, 12_000); log('mind open', { ok: r.ok, why: r.why, ms: Math.round(performance.now() - t0) });
       if (this.pc !== pc) { if (r.pass) void ask({ do: 'end', pass: r.pass, seconds: 0, closed: false }, 8000); return 'gone'; } if (!r.ok || !r.sdp) { this.drop(); return r.why || 'voice'; }
       this.max = r.max || 1200; this.pass = r.pass || ''; keepPass(this.pass); this.since = performance.now(); await pc.setRemoteDescription({ type: 'answer', sdp: r.sdp }); const why = await within(ready, 10_000, 'net');
-      if (this.pc !== pc) return 'gone'; if (why) { this.close(); return why; } this.on = true; diary.begins(); log('mind ready', { ms: Math.round(performance.now() - t0) }); return '';
+      if (this.pc !== pc) return 'gone'; if (why) { this.close(); return why; } this.on = true; if (this.ends) this.send({ type: 'session.update', session: { type: 'realtime', audio: { input: { turn_detection: null } } } }); diary.begins(); log('mind ready', { ms: Math.round(performance.now() - t0) }); return '';
     } catch (e) { log('mind error', String(e)); if (this.pc === pc) this.close(); return 'net'; }
   }
   /** His microphone comes into an open line, or goes out of it. */

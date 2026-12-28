@@ -19,8 +19,10 @@ registerProcessor('kl-gate', class extends AudioWorkletProcessor {
     if (!this.open && this.up >= 3) { this.open = true; this.since = this.t; } else if (this.open && this.down * s > (this.hand ? 0.9 : 1.1)) this.open = false;
     if (this.open && loud) { this.sum += this.level; this.num++; if (this.num > 400) { this.sum /= 2; this.num /= 2; } this.want += (Math.min(8, Math.max(0.7, 10 ** ((-21 - this.level) / 20))) - this.want) * 0.02; }
     if (this.open && this.since && (this.t - this.since) * s > 0.55 && this.up > 12) { this.since = 0; talks = true; }
-    // his own level: a word is close to it, whatever else the hall says is well under it
-    this.his = loud ? Math.max(this.level, this.his - 5 * s) : this.his; const word = loud && v > this.his - 16; if (word) { this.word++; this.still = 0; } else { this.still += s; if (!this.saying && this.still > 0.12) this.word = 0; } let says; if (!this.saying && this.word >= 4) { this.saying = true; says = 'on'; } else if (this.saying && this.still > this.ends) { this.saying = false; says = 'off'; this.word = 0; this.his -= 3; }
+    // his own level: a word is close to it, whatever else the hall says is well under it. To begin, it has to be closer and longer than to go on
+    const word = this.saying ? loud && v > this.his - 16 : this.level > this.floor + 9 && this.level > this.his - 9 && v > -56 && loud; let says;
+    this.his = word ? Math.max(this.level, this.his - 5 * s) : this.his - 0.3 * s; if (word) { this.word++; this.still = 0; } else { this.still += s; if (!this.saying && this.still > 0.09) this.word = 0; }
+    if (!this.saying && this.word >= 4) { this.saying = true; says = 'on'; } else if (this.saying && this.still > this.ends) { this.saying = false; says = 'off'; this.word = 0; }
     if (says) this.port.postMessage({ level: this.level, floor: this.floor, open: this.open, blocks: this.past.length, says }); else if (talks || this.t % 3 === 0) this.port.postMessage({ level: this.level, floor: this.floor, open: this.open, voice: this.num > 8 ? this.sum / this.num : undefined, blocks: this.past.length, talks });
   }
   process(ins, outs) {
