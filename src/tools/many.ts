@@ -49,14 +49,14 @@ const nameFor = (t: Thing, r: Row, c: Ctx) => { const id = t.who?.(r, c), p = id
 export async function each(cmd: Command, m: Many, a: Args, c: Ctx, over: () => boolean): Promise<Done> {
   // it does all of them by itself (`all: true`): it only hears which ones
   if (m.own) { if (m.known) { Meant.ids = m.rows.map((r) => r.id); Meant.all = true; } try { const d = await cmd.run(a, c); remember(m.t, m.rows); return d; } finally { Meant.ids = []; Meant.all = false; } }
-  const { t, by, rows } = m, n = rows.length, did: Row[] = [], same: Row[] = [], not: [Row, string][] = [], quiet: Ctx = { ...c, hand: { ...c.hand, ...still } }; let only: Done | undefined;
+  const { t, by, rows } = m, n = rows.length, did: Row[] = [], same: Row[] = [], not: [Row, string][] = [], quiet: Ctx = { ...c, hand: { ...c.hand, ...still } }; const quick = Meant.quick; let only: Done | undefined;
   try {
     for (const [i, r] of rows.entries()) {
-      if (c.signal.aborted && i) break; const was = picture(c.store()), who = t.who?.(r, c); Meant.ids = who && who !== r.id ? [r.id, who] : [r.id]; Meant.quick = n > 1; const x = { ...a, ...(m.was !== by ? { [m.was]: undefined } : {}), [by]: nameFor(t, r, c) };
+      if (c.signal.aborted && i) break; const was = picture(c.store()), who = t.who?.(r, c); Meant.ids = who && who !== r.id ? [r.id, who] : [r.id]; Meant.quick = quick || n > 1; const x = { ...a, ...(m.was !== by ? { [m.was]: undefined } : {}), [by]: nameFor(t, r, c) };
       try { if (n === 1) only = await cmd.run(x, c); else await travel(r.id, () => cmd.run(x, quiet), i, n, () => !over()); } catch (e) { if (!(e instanceof Problem)) throw e; if (n === 1) throw e; if (e.same) same.push(r); else not.push([r, e.say]); continue; }
       (changes(was, c.store()).length ? did : same).push(r);
     }
-  } finally { Meant.ids = []; Meant.quick = false; }
+  } finally { Meant.ids = []; Meant.quick = quick; }
   const rest = m.idle?.length ? `. Nothing to do on ${m.idle.slice(0, 3).map((r) => (t.key === 'bill' ? `${nameFor(t, r, c)}'s ${r.status === 'paid' ? 'paid ' : ''}bill${r.number ? ` ${r.number}` : ''}` : nameFor(t, r, c))).join('; ')}${m.idle.length > 3 ? ` and ${m.idle.length - 3} more` : ''}` : '';
   remember(t, rows); if (only && rest) return { ...only, did: `${only.did.replace(/\.$/, '')}${rest}` }; if (only) return m.chosen.asked ? { ...only, did: `${only.did}. There's only that one` } : only;
   if (!did.length && !same.length) throw new Problem(not.length === 1 || new Set(not.map((x) => x[1])).size === 1 ? not[0][1] : `None of the ${n}: ${not.slice(0, 2).map((x) => x[1]).join(' ')}`);

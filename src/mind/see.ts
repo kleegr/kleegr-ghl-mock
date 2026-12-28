@@ -17,25 +17,25 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), now = 
 export const frame = () => Promise.race([new Promise<void>((r) => (typeof requestAnimationFrame === 'undefined' ? setTimeout(r, 16) : requestAnimationFrame(() => r()))), wait(60)]);
 const one = (e: Element | null | undefined) => ((e as HTMLElement | null)?.innerText ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 const box = (e: Element) => { const r = real.rect(e); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
-const shows = (e: Element) => { const r = real.rect(e); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; };
-const main = (): HTMLElement | null => { const l = [...document.querySelectorAll<HTMLElement>('main')].filter(shows); return l[l.length - 1] ?? null; };
+export const shows = (e: Element) => { const r = real.rect(e); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; };
+export const main = (): HTMLElement | null => { if (typeof document === 'undefined' || !document.querySelectorAll) return null; const l = [...document.querySelectorAll<HTMLElement>('main')].filter(shows); return l[l.length - 1] ?? null; };
 /** The part of the glass the page stands in. */
 const area = (m: Element) => { const r = box(m); return { l: Math.max(0, r.l), t: Math.max(0, r.t), r: Math.min(innerWidth, r.r), b: Math.min(innerHeight, r.b) }; };
 
 /* ── what lies over it ─────────────────────────────────────────── */
-const WINDOW = '[role=dialog],[role=alertdialog],[aria-modal=true],[role=menu],[role=listbox],.shadow-pop', LAYER = '[data-open-page]';
+const WINDOW = '[role=dialog],[role=alertdialog],[aria-modal=true],[role=menu],[role=listbox],.shadow-pop', SHELL = '[data-shell]';
 /** It swims over the page: it, or what holds it, has a place of its own on the glass. A list or a "dialog" that stands in the page's own row belongs to the page. */
 const floats = (e: Element, m: Element | null): boolean => { const menu = e.matches('[role=menu],[role=listbox],.shadow-pop'); for (let x: Element | null = e, i = 0; x && !(m && x.contains(m)) && x !== document.body; x = x.parentElement, i++) { const p = getComputedStyle(x).position; if (p === 'fixed' || (p === 'absolute' && (i < 3 || !m?.contains(x)))) return true; if (menu && i > 0) return false; } return false; };
-export const windows = (): HTMLElement[] => { const m = main(); return [...document.querySelectorAll<HTMLElement>(WINDOW)].filter((e) => !e.closest(OURS) && shows(e) && floats(e, m) && !(m && e.contains(m)) && !e.parentElement?.closest(WINDOW)); };
+export const windows = (): HTMLElement[] => { if (typeof document === 'undefined' || !document.querySelectorAll) return []; const m = main(); return [...document.querySelectorAll<HTMLElement>(WINDOW)].filter((e) => !e.closest(OURS) && shows(e) && floats(e, m) && !(m && e.contains(m)) && !e.parentElement?.closest(WINDOW)); };
 /** The top one of whatever lies over a point of the page. The frame around his Kleegr (the face, the big button) isn't over it, it's beside it. */
 const over = (m: Element, x: number, y: number): Element | null => {
-  const e = real.at(x, y); if (!e || e.contains(m) || e.closest(OURS)) return null; const w = e.closest(WINDOW); if (w && !w.contains(m) && floats(w, m)) return w; if (m.contains(e)) return null;
-  const l = m.closest(LAYER); if (l && !l.contains(e) && !(w && !w.contains(m))) return null; let top: Element = e; while (top.parentElement && !top.parentElement.contains(m)) top = top.parentElement; return top;
+  const e = real.at(x, y); if (!e || e.contains(m) || e.closest(OURS)) return null; let w = e.closest(WINDOW); for (let up = w?.parentElement?.closest(WINDOW); up && !up.contains(m); up = up.parentElement?.closest(WINDOW)) w = up; if (w && !w.contains(m) && floats(w, m)) return w; if (m.contains(e)) return null;
+  const l = m.closest(SHELL); if (l && !l.contains(e) && !e.closest('[data-open-page]')) return null; let top: Element = e; while (top.parentElement && !top.parentElement.contains(m)) top = top.parentElement; return top;
 };
 interface Cover { e: Element; share: number }
 /** Everything that hides a part of the page, the biggest first, with how much of it. */
 export function covers(): Cover[] {
-  const m = main(); if (!m || typeof real.at !== 'function') return []; const a = area(m), l = m.closest(LAYER), n = 6, hit = new Map<Element, number>(); if (l) { const r = box(l); a.t = Math.max(a.t, r.t); a.b = Math.min(a.b, r.b); a.l = Math.max(a.l, r.l); a.r = Math.min(a.r, r.r); } if (a.r - a.l < 20 || a.b - a.t < 20) return [];
+  const m = main(); if (!m || typeof real.at !== 'function') return []; const a = area(m), l = m.closest(SHELL), n = 6, hit = new Map<Element, number>(); if (l) { const r = box(l); a.t = Math.max(a.t, r.t); a.b = Math.min(a.b, r.b); a.l = Math.max(a.l, r.l); a.r = Math.min(a.r, r.r); } if (a.r - a.l < 20 || a.b - a.t < 20) return [];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const e = over(m, a.l + ((i + 0.5) * (a.r - a.l)) / n, a.t + ((j + 0.5) * (a.b - a.t)) / n); if (e) hit.set(e, (hit.get(e) ?? 0) + 1); }
   return [...hit].map(([e, k]) => ({ e, share: k / (n * n) })).sort((x, y) => y.share - x.share);
 }
@@ -54,9 +54,11 @@ async function shut(e: Element): Promise<boolean> {
   if (e.matches(WINDOW)) { const c = named(/^(?:cancel|not now|discard|no,? thanks|done|back)\b/i)[0]; if (c && (await press(c))) return true; document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); if (await gone(3)) return true; }
   return false;
 }
+/** `simple` left only one thing on the page (tools/simple.ts): the next order brings the rest back. */ export const one_ = { off: (): void => undefined };
 /** What was put away lately, and how long that took: for the look. */ export const shutBy: [string, number, boolean][] = [];
 /** Everything that lies over the page goes away. `keep` stands in front because of what was just done. Comes back with the names of what was closed. */
 export async function clear(keep?: Element | null): Promise<string[]> {
+  if (!keep) one_.off();
   const out: string[] = [], left = new Set<Element>();
   for (let i = 0; i < 5; i++) {
     const all = covers(), c = [...windows().filter((e) => !e.matches('.shadow-pop') || e.matches('[role]') || all.some((x) => x.e === e && x.share > 0.04)), ...all.filter((x) => x.share > 0.04).map((x) => x.e).filter((e) => e.matches(SMALL) || e.querySelector(SMALL))].find((e) => !left.has(e) && !(keep && (e.contains(keep) || keep.contains(e)))); if (!c) break;

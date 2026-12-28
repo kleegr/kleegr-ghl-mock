@@ -5,6 +5,7 @@
 import { Problem } from '@/assistant/types';
 import { nav } from '@/canvas/state';
 import { useStore } from '@/store/useStore';
+import type { FocusKind } from '@/types';
 import { pagesFor } from '@/shows/names';
 import { clear, frame, lands, light, see, stands } from '../see';
 import type { Result, Tool } from '../types';
@@ -16,10 +17,10 @@ let turn = 0;
 export const newest = () => ++turn, still = (n: number) => n === turn;
 const now = () => performance.now(), plain = (p: string) => p.split(/[?#]/)[0].replace(/\/$/, '') || '/';
 /** Opens it and waits until it stands there. `found`: one thing on that page. */
-export async function open(path: string, at: Place['at'], found: Found | undefined, my: number, ms = 1100): Promise<HTMLElement | null | undefined> {
+export async function open(path: string, at: Place['at'], found: Found | undefined, my: number, ms = 1100, fresh?: FocusKind): Promise<HTMLElement | null | undefined> {
   const s = useStore.getState(), from = nav.path(), again = from === path && !found?.kind;
   await clear(); if (!still(my)) return undefined;
-  if (again || (plain(from) === plain(path) && !found?.kind && s.focus)) { /* the same address with something open inside: it starts anew */ s.setFocus('list', undefined as unknown as string); }
+  if (again || (plain(from) === plain(path) && !found?.kind && s.focus)) { /* the same address with something open inside: it starts anew */ s.setFocus(fresh ?? 'list'); }
   nav.go(path); if (found?.kind && found.id) useStore.getState().setFocus(found.kind, found.id);
   const want = found?.at ?? at ?? [], end = now() + ms; let e = await lands(path, want, ms); if (!still(my)) return undefined;
   if (want.length && !e && now() < end + 50) e = await lands(path, want, 150);
@@ -45,7 +46,7 @@ export const show: Tool<{ place: string; who?: string }> = {
         const r = await c.run('screen.open', { where: words }); if (!still(my)) return { ok: false, why: 'something newer came', now: see() }; if (r.ok) { await clear(); const e = await lands(undefined, [], 300); void e; return { ok: true, did: r.did.split('. ')[0].slice(0, 120), now: await stands(300) }; }
         const p = pagesFor(words, 1)[0]; if (!p) return { ok: false, why: `nothing here is called “${words}”`, instead: near_('home'), now: see() }; path = p; is = `the page where “${words}” is`; }
     } catch (e) { return { ok: false, why: e instanceof Problem && e.say ? e.say.replace(/ Should I put them in\?$/, '') : `I don't see that one`, instead: near_(place?.key ?? 'home'), now: see() }; }
-    const e = await open(path, place?.at, found, my); if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
+    const e = await open(path, place?.at, found, my, 1100, place?.fresh); if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
     const there = plain(nav.path()) === plain(path); light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
     if (!there || (found && !e)) return { ok: false, why: there ? `${is} doesn't open right now` : 'that page doesn\'t open right now', instead: near_(place && found ? place.key : 'home'), now: see() };
     return { ok: true, did: found ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined) };

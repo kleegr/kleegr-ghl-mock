@@ -1,3 +1,4 @@
+import { Meant } from './one';
 import { reported } from './glass';
 import { justMade } from '@/tools/loose';
 import { plan } from '@/visit/walk.plan';
@@ -68,9 +69,9 @@ export class Work {
   private ctx(signal: AbortSignal, step: Step): Ctx {
     const h = this.host, ok = () => { if (step.stop && !step.had) throw new Stopped(); return !step.stop; }, seen = new WeakMap<object, unknown>();
     const s = (() => { const now = h.store(); if (step.stop && !step.had) ok(); let p = seen.get(now); if (!p) { p = new Proxy(now, { get(t, k) { const v = Reflect.get(t, k) as unknown; return typeof v === 'function' ? (...a: unknown[]) => { ok(); return (v as (...x: unknown[]) => unknown)(...a); } : v; } }); seen.set(now, p); } return p; }) as typeof h.store;
-    const hand = Object.fromEntries((['point', 'click', 'fill', 'drag', 'ring'] as const).map((k) => [k, async (...a: unknown[]) => { if (!ok()) return true; const r = await (Hand[k] as (...x: unknown[]) => Promise<boolean>)(...a); return ok() ? r : true; }]));
+    const swift = this.swift, hand = Object.fromEntries((['point', 'click', 'fill', 'drag', 'ring', ...(swift ? ['tap' as const] : [])] as const).map((k) => [k, async (...a: unknown[]) => { if (!ok()) return true; if (swift) return false; /* it's done in what stands there, not on the glass */ const r = await (Hand[k as 'point'] as (...x: unknown[]) => Promise<boolean>)(...a); return ok() ? r : true; }]));
     return {
-      store: s, patch: (p) => { ok(); h.patch(p); }, signal, hand: { ...Hand, ...hand } as Ctx['hand'], go: async (p) => { if (ok()) { await this.open(p); ok(); } }, find: (n) => { const i = places(n, ['customer', 'patient', 'client', 'person', 'one'], false, false), x = i && at(s().contacts, i, justNow())[0]; const m = !x && mateOf(n, s()); if (m) throw new Problem(`${m.name} is one of your people, not a customer.`); return x || findPerson(n, s().contacts); },
+      store: s, patch: (p) => { ok(); h.patch(p); }, signal, hand: { ...Hand, ...hand } as Ctx['hand'], go: async (p) => { if (ok()) { if (!swift) await this.open(p); ok(); } }, find: (n) => { const i = places(n, ['customer', 'patient', 'client', 'person', 'one'], false, false), x = i && at(s().contacts, i, justNow())[0]; const m = !x && mateOf(n, s()); if (m) throw new Problem(`${m.name} is one of your people, not a customer.`); return x || findPerson(n, s().contacts); },
       make: (n, anew) => {
         const his = core(n); if (/^\p{Lu}/u.test(his) && !isHouse(n)) n = `${/\b(lady|woman|girl)\b/i.test(n) && !his.includes(' ') && !look(his, s().contacts).hit ? 'Mrs. ' : ''}${his}`;      // "the Pomerantz lady" is put in as Mrs. Pomerantz
         const name = bare(n); if (!name) throw new Problem('Who is it for?'); const m = mateOf(n, s()); if (m && !anew) throw new Problem(`${m.name} is one of your people, not a customer.`); const r = look(n, s().contacts), other = !!titled(n) && !!r.hit && bare(r.hit.lastName).toLowerCase() === name.toLowerCase() && !/^(mrs|mr|ms|dr)\b/i.test(r.hit.firstName);      // "Mrs. Green" isn't Avrumy Green
@@ -87,13 +88,14 @@ export class Work {
     };
   }
 
+  /** This one is done at once, with no page turned for it and no hand going there: whoever ordered it (the mind, src/mind/tools/do.ts) shows himself where it stands. */ private swift = false;
   private line: Promise<unknown> = Promise.resolve();
   /** One after the other, also when he cuts in while one is still at it. */
   /** Somebody wants to know what was done, and for whom. */ ran?: (name: string, args: Args) => void;
-  run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true): Promise<Result> {
+  run(name: string, args: Args, signal: AbortSignal, still: () => boolean = () => true, swift = false): Promise<Result> {
     const dropped: Result = { ok: false, name: 'dropped', did: '', say: '', looks: false };
     // one after the other. But one that was called off, or whose business isn't here any more, may wait for an answer that never comes: it doesn't hold up the next ones
-    const r = this.line.then(() => { if (!still()) return dropped; const who = this.host.store().visitor; let i: ReturnType<typeof setInterval> | undefined; const over = new Promise<Result>((ok) => { let n = 0; i = setInterval(() => { if ((signal.aborted || this.host.store().visitor !== who) && ++n > 2) ok(dropped); }, 200); }); return Promise.race([this.one(name, args, signal), over]).finally(() => clearInterval(i)); });
+    const r = this.line.then(() => { if (!still()) return dropped; const who = this.host.store().visitor; let i: ReturnType<typeof setInterval> | undefined; const over = new Promise<Result>((ok) => { let n = 0; i = setInterval(() => { if ((signal.aborted || this.host.store().visitor !== who) && ++n > 2) ok(dropped); }, 200); }); const quick = Meant.quick; if (swift) { this.swift = Meant.quick = true; } return Promise.race([this.one(name, args, signal), over]).finally(() => { clearInterval(i); if (swift) { this.swift = false; Meant.quick = quick; } }); });
     void r.then((x) => { if (x.name !== 'dropped') reported(x.did, x.say); }, () => undefined); this.line = r.catch(() => undefined); void r.then((x) => { if (x.ok) { if (x.looks || /comes-in|^(?:show|shows|call|demo)\./.test(name) /* only played to him */) this.looked = performance.now(); else if (!/^(?:business|act)\./.test(name) /* he told who he is */) this.made = performance.now(); justMade(name, args); this.ran?.(name, args); } }, () => undefined); return r;
   }
   private async one(name: string, given: Args, signal: AbortSignal): Promise<Result> {
@@ -123,20 +125,20 @@ export class Work {
     missed.length = 0; fewer.length = 0; let ended: ((point?: Target) => void) | undefined, point: Target | undefined;      // on the empty canvas its piece comes first (canvas/state.ts)
     try {
       const ctx = this.ctx(signal, step), many = c.looks && !counts(c, args, ctx) ? undefined : meantBy(c, args, ctx);      // one, these, all: tools/many.ts
-      ended = await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
-      const to = (stage.can && AT[name]) || (typeof c.screen === 'function' ? c.screen(args) : c.screen); if (to) await this.open(to); if (step.stop) throw new Stopped();
+      ended = this.swift ? undefined : await this.host.before?.(name, many && many.rows.length > 1 ? { ...args, many: many.rows.map((r) => r.id), ...(many.own ? {} : { kind: many.t.key }) } : many ? { ...args, [many.by]: many.rows[0].id } : args); if (step.stop) throw new Stopped();
+      const to = (stage.can && AT[name]) || (typeof c.screen === 'function' ? c.screen(args) : c.screen); if (to && !this.swift) await this.open(to); if (step.stop) throw new Stopped();
       // one sees his hand at the button it's done with (shows/taps.ts), and then it happens
-      if (!c.looks && stage.can && !stage.on && !(many && many.rows.length > 1)) { const e = tapOf(name, args); if (e) await Promise.race([Hand.tap(e).catch(() => false), wait(900)]); if (step.stop) throw new Stopped(); }
+      if (!c.looks && !this.swift && stage.can && !stage.on && !(many && many.rows.length > 1)) { const e = tapOf(name, args); if (e) await Promise.race([Hand.tap(e).catch(() => false), wait(900)]); if (step.stop) throw new Stopped(); }
       const d = many ? await each(c, many, args, ctx, () => step.stop) : await c.run(args, ctx); point = d.point; await wait(0); if (no.length) throw new Problem(no[0].say); if (missed.length) d.did = `${d.did.replace(/\.$/, '')}. I don't see ${missed.map((x) => `"${x}"`).join(' or ')}, so nothing happened there`; if (fewer.length) d.did = `${d.did.replace(/\.$/, '')}. ${fewer.join('. ')}`; const list = changes(before, this.host.store());
       if (vague && !seen) { const n = Math.max(0, ...list.map((x) => ('whole' in x || /^(messages|conversations|notifications|runs|calls|activities|toasts)$/.test(x.key) ? 0 : x.was.length + x.gone.length + (x.was.length || x.gone.length ? 0 : x.added.length)))); if (n > Math.max(1, near)) throw new Problem(vague === 'one' ? `Which one? That would be ${n} of them.` : `That's ${n}. All of them?`, vague === 'some' ? all : undefined); }
       for (const x of list) if (!('whole' in x) && x.added.length && (x.key === 'contacts' || x.key === 'users') && !MAKES.test(name) && !name.startsWith('record.')) for (const p of (this.host.store()[x.key] as { id: string; firstName?: string; lastName?: string; name?: string }[]).filter((y) => x.added.includes(y.id))) if (nobody(p)) throw new Problem(x.key === 'users' ? `Who of your people? There's ${this.host.store().users.filter((u) => !x.added.includes(u.id)).slice(0, 5).map((u) => u.name.split(' ')[0]).join(', ')}.` : 'Who do you mean? Say the name.');      // nobody is called "Half"
-      if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it
+      if (!c.looks && list.length && !gone() && !step.stop) { const at = whereIs(list); if (!d.point && at.id) d.point = point = { id: at.id }; if (!this.swift && !to && at.page && this.host.path() === path && path.split(/[/?]/)[1] !== at.page.split(/[/?]/)[1]) await this.open(at.page); }      // it ends where one sees it
       if (!c.looks && list.length && !gone()) { this.keep({ name, did: d.did, list, path, args: given }); built.add(d.made, list); plan.ran(name, d.did, d.made, list, args); done(); /* the ball shows it */ }
       if (!c.looks && !many) about(c, args, d);
       read.ids = c.looks && !/open$/.test(name) ? (d.ids ?? justNow()) : [];      // "the second one" is the second he heard
-      const unseen = this.host.shown && !name.startsWith('show.') /* he saw every step of it himself */ && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
+      const unseen = this.host.shown && !this.swift && !name.startsWith('show.') /* he saw every step of it himself */ && !gone() && !step.stop ? await this.host.shown() : ''; if (unseen && c.looks) { this.busy = false; return { ok: false, name, did: '', say: '', looks: true, unseen }; }      // to show something and it can't be seen is not done
       this.opened = c.looks && !gone() ? { name, args: given, at: performance.now() } : undefined;
-      if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop) { await wait(60); void Hand.ring(d.point); }
+      if (!gone()) this.last = { did: d.did, path: this.host.path(), point: d.point }; this.busy = false; if (d.point && !step.stop && !this.swift) { await wait(60); void Hand.ring(d.point); }
       return { ok: true, name, did: d.did, say: '', yes: d.yes, ...(d.made ? { made: d.made } : {}), looks: !!c.looks, ...(unseen ? { unseen } : {}), ...(typeof d.point === 'object' && 'id' in d.point && d.point.id ? { at: String(d.point.id) } : {}) };
     } catch (e) {
       if (gone() || e instanceof Stopped || (step.stop && !step.had)) return { ok: false, name: 'dropped', did: '', say: '', looks: false };        // what he pressed meanwhile stays his
@@ -164,6 +166,10 @@ export class Work {
     if (looks) again.push({ name: of.name, args: of.args }); else for (let x = this.past[this.past.length - 1]; x?.args && again.length < 4 && at - x.at < 120_000 && Object.values(x.args).some((v) => typeof v === 'string' && v.toLowerCase().includes(n.was.toLowerCase())); x = this.past[this.past.length - 1]) { again.unshift({ name: x.name, args: x.args }); this.back(); }
     if (!again.length) return undefined; const did: string[] = []; for (const x of again) { const r = await this.run(x.name, swap(x.args, n), signal, still); if (!r.ok) return { ...r, say: r.say && `It isn't for ${n.was} any more. ${r.say}` }; did.push(r.did); }
     return { ok: true, name: of.name, looks, say: '', did: `${looks ? '' : `Not ${n.was}, ${n.now}. `}${did.join('. ')}` };
+  }
+  /** Something of its own done at once (src/mind/tools/do.ts): it stands in the row like an order, so "take that back" takes it back too. Whatever goes wrong halfway leaves nothing behind. */
+  atOnce<T>(name: string, f: (s: ReturnType<Host['store']>) => T, did: (x: T) => string): T {
+    const before = picture(this.host.store()), path = this.host.path(); try { const x = f(this.host.store()), list = changes(before, this.host.store()); if (list.length) this.keep({ name, did: did(x), list, path }); this.made = performance.now(); return x; } catch (e) { const p = changes(before, this.host.store()); if (p.length) this.host.patch(undo(p, this.host.store())); throw e; }
   }
   back(): Result {
     const l = this.past.pop(); if (!l) return { ok: false, name: 'take.back', did: '', say: "There's nothing to take back.", looks: false };

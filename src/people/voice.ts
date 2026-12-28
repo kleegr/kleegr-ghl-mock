@@ -20,7 +20,9 @@ export interface CallVoice {
   /** One sentence in the middle of a call: she knows it from now on, or says it right now. */
   know?: (words: string) => void; tell?: (words: string) => void;
 }
-export const callVoice = { now: null as CallVoice | null, use(v: CallVoice | null) { this.now = v; } };
+let hung: CallVoice | null = null;
+/** `off`: only one voice talks in the whole room, and it isn't this one (src/mind). The call stands on the screen in writing. */
+export const callVoice = { off: false, get now(): CallVoice | null { return this.off ? null : hung; }, use(v: CallVoice | null) { hung = v; } };
 /** Opens the line for a call, and never lets a phone ring forever: a microphone nobody allowed or a dead net counts as no voice, and a line that comes too late is closed again. */
 export function openVoice(c: VoiceCall, most = 9000): Promise<boolean> {
   const v = callVoice.now; if (!v) return Promise.resolve(false); let late = false;
