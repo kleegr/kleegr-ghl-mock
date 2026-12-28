@@ -5,6 +5,7 @@
 import { isOnly, sellsIt } from '@/assistant/ready';
 import type { Him } from '@/mind/types';
 import type { Notes } from '../index';
+import { heard } from './heard';
 import { plain } from './read';
 import { aboutTalk, isAsking } from './talk';
 
@@ -46,5 +47,5 @@ export function himOf(n: Notes, from: Partial<Him> = {}, /** What the profiler h
   const near = (a: string, b: string) => { const x = bag(a), y = new Set(bag(b)); return x.length > 0 && x.every((w) => y.has(w)); }, uniq = (l: string[]) => l.filter((x, i) => !l.slice(0, i).some((y) => near(x, y) || near(y, x)));
   const nums = sentences.map((t) => t.replace(/\bto (?:\w+ )?(?:people|customers?|guys|men)\b/gi, 'to somebody')).filter((t) => !isAsking(t) || ALONE.test(t) || /\bi'?m an?\b/i.test(t)).flatMap((t) => [...t.matchAll(SIZE)].map((x) => x[1].toLowerCase())), alone = sentences.find((t) => ALONE.test(t))?.match(ALONE)?.[0], size = his(from.size) || up([...new Set(nums)].slice(0, 3).join(', ')) || (alone ? (/^me and/i.test(alone) ? up(alone.replace(/^me and my/i, 'He and his')) : 'Works alone') : '');
   const name = he.map((t) => t.match(/\bmy name(?:'s| is) ([A-Z][a-z]+)/)?.[1] ?? '').find(Boolean) ?? '';
-  return { does, sells: uniq(sold).filter((x) => !near(x, does)).slice(0, 4), size: near(size, does) ? '' : size, troubles: uniq([...list(from.troubles), ...[...[...n.hurts].reverse(), ...hurts].filter((t) => !aboutTalk(t) && (soon || isHis(t, all))).map(shortTrouble).filter((t) => t.split(' ').length > 1)]).slice(0, 3), uses: uniq([...list(from.uses), ...usesOf(sentences, n.today)]).slice(0, 4), name: his(from.name) || name, company: his(from.company) || n.name, trade: n.trade };
+  return { does, sells: uniq(sold).filter((x) => !near(x, does)).slice(0, 4), size: near(size, does) ? '' : size, troubles: uniq([...list(from.troubles).filter((t) => soon || heard(t) !== '' /* the small model heard no trouble in it: "I drive there and write a price" is how he works */), ...[...[...n.hurts].reverse(), ...hurts].filter((t) => !aboutTalk(t) && (soon || isHis(t, all))).map(shortTrouble).filter((t) => t.split(' ').length > 1)]).slice(0, 3), uses: uniq([...list(from.uses), ...usesOf(sentences, n.today)]).slice(0, 4), name: his(from.name) || name, company: his(from.company) || n.name, trade: n.trade };
 }
