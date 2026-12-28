@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>test</title><style>html,body{margin:0;background:#666;overflow:hidden}iframe{position:absolute;border:0;background:#888}</style><script>
+// Several looks at once, only for our own checks. ?l=[x,y,w,h,"p=index.html&w=..&h=..&s=.."],..
+JSON.parse('['+new URLSearchParams(location.search).get('l')+']').forEach(([x,y,w,h,q],i)=>{const f=document.createElement('iframe');f.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;f.allow='microphone; autoplay';setTimeout(()=>{f.src='t.html?'+q;document.body.append(f)},i*250)});
+</script>
