@@ -67,7 +67,7 @@ function follows() {
       const mk = { '> response.create': 'asked', '< response.created': 'thinks', '< response.output_item.added': 'begins', '< response.function_call_arguments.done': 'ordered' }[w]; if (mk && hisEnd) marks.push(`${mk} ${Math.round(now() - hisEnd)}`); if (w === 'do' && hisEnd) marks.push(`did ${d.name} ${Math.round(now() - hisEnd)}`);
       if (w === 'AI') out('AI  ', d); else if (w === 'he') out('  heard:', d); else if (w === 'aside') out('  (nobody hears)', d);
       else if (w === 'do') out(`  ${d.ok ? 'did' : 'NO '} ${d.name} ${JSON.stringify(d.args).slice(0, 300)}`, `= ${String(d.did).slice(0, 170)} [${d.ms} ms, ${hisEnd ? Math.round(now() - hisEnd) : 0} after him] ${d.page}${d.over ? ' OVER:' + d.over : ''}`);
-      else if (/^call:/.test(w)) out(`  ${w}`, d);
+      else if (/^call:/.test(w)) out(`  ${w}`, typeof d === 'object' ? JSON.stringify(d) : d);
       else if (w === 'head') out('  HEAD', `${hisEnd ? Math.round(now() - hisEnd) : 0} after him ${typeof d === 'string' ? d : JSON.stringify(d)}`);
       else if (/open$|ready$|used$|^fit|lost|failed|broke|error/.test(w)) out(`  ${w}`, String(JSON.stringify(d)).slice(0, 300));
       else if (w === 'finger') out('  pressed', d);
@@ -89,7 +89,7 @@ async function run() {
   rows = []; pitch = []; waits = []; t0 = now(); hisEnd = 0; const o = opt(), voice = o.voice || 'ash';
   await room(Number(o.noise ?? 0.12)); k.klLog = []; seen = 0; k.klEar = () => dest.stream.clone(); if (!on) { on = true; listen(); follows(); }
   const lines = $('s').value.split('\n').map((x) => x.trim()).filter(Boolean).map((l) => l.match(/^(\w+)\s*([\d.]*)\s*:?\s*(.*)$/).slice(1));
-  await Promise.all(lines.filter(([w]) => w === 'say' || w === 'over').map(([, , x]) => speech(x, voice, HOW)));
+  await Promise.all(lines.filter(([w]) => w === 'say' || w === 'over' || w === 'ans').map(([, , x]) => speech(x, voice, HOW)));
   for (const [w, n, x] of lines) {
     if (w === 'press') { hisEnd = now(); waitsFirst = true; out('HE  ', 'presses Talk to me'); k.klAi.press(); await wait(400); await idle(700); }
     /* the real button on the glass, as a finger presses it */ else if (w === 'talk') { hisEnd = now(); waitsFirst = true; out('HE  ', 'presses the button on the glass'); const g = $('f').contentWindow, b = g.document.getElementById('talk'); b.dispatchEvent(new g.PointerEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 500 })); await wait(90); b.click(); await wait(400); }
