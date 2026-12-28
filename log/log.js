@@ -67,7 +67,7 @@
   }
   setInterval(safe(function () { close().then(function () { return send(bad === 0); }); }), EVERY);
   addEventListener('online', safe(function () { row({ k: 'net', what: 'internet is back' }); send(true); })); addEventListener('offline', safe(function () { row({ k: 'net', what: 'no internet' }); }));
-  addEventListener('pagehide', safe(function () { if (!V) return; row({ k: 'end', why: 'closed' }); save(); var p = pack(V); p.snd = []; p.pics = []; if (p.rows.length) navigator.sendBeacon(DOOR + '?part=' + nameOf(V, V.part) + 'b&who=' + encodeURIComponent(me.who) + (ours ? '&test=1' : ''), new Blob([JSON.stringify(p).slice(0, 60000)])); }));
+  addEventListener('pagehide', safe(function () { if (!V) return; row({ k: 'end', why: 'closed' }); /* left on purpose: the next page may send it at once */ V.dirty = false; put('~' + nameOf(V, V.part), Object.assign(pack(V), { wrote: 0 })); var p = pack(V); p.snd = []; p.pics = []; if (p.rows.length) navigator.sendBeacon(DOOR + '?part=' + nameOf(V, V.part) + 'b&who=' + encodeURIComponent(me.who) + (ours ? '&test=1' : ''), new Blob([JSON.stringify(p).slice(0, 60000)])); }));
   document.addEventListener('visibilitychange', safe(function () { row({ k: 'look', what: document.hidden ? 'looks away' : 'is back' }); if (document.hidden) { save(); } }));
 
   /* ---------- the windows: the glass and the Kleegr in the middle ---------- */
