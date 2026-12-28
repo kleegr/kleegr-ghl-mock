@@ -3,24 +3,26 @@
  * It ends by itself with the next `show`, `do`, `story` or `build`, or with `full()`.
  */
 import { near, useNear } from '@/canvas/near';
-import { clear, frame, main, nameOf, one_, see, shows, wordsOf } from '../see';
+import { about, clear, frame, main, nameOf, one_, see, shows, wordsOf } from '../see';
 import type { Result, Tool } from '../types';
 import { newest } from './show';
 
 const MARK = 'data-mind-one', ROOT = 'data-mind-simple'; let style: HTMLStyleElement | null = null, kept: HTMLElement | null = null;
 /** What takes its place on the way up is hidden, not taken out: React's own page stays whole, and everything comes back as it was. */
-const CSS = `[${ROOT}] [data-shell] :is(aside,nav,header button,[data-tour^="nav."],[data-his-row]){visibility:hidden!important}[${ROOT}] [data-shell] main :not([${MARK}]):not([${MARK}] *):not(:has([${MARK}])){visibility:hidden!important}`
-  + `[${ROOT}] [data-shell] main :has([${MARK}]){overflow:visible!important}[${ROOT}] [${MARK}],[${ROOT}] [${MARK}] *{animation:none!important;transition:none!important}`
+const CSS = `[${ROOT}] [data-shell] :is(aside button,nav){visibility:hidden!important}[${ROOT}] [data-shell] main :not([${MARK}]):not([${MARK}] *):not(:has([${MARK}])){visibility:hidden!important}`
+  + `[${ROOT}] [data-shell] main :has([${MARK}]){overflow:visible!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}[${ROOT}] [${MARK}],[${ROOT}] [${MARK}] *{animation:none!important;transition:none!important}`
   + `[${ROOT}] [${MARK}]{visibility:visible!important;background:var(--color-surface,#fff)!important;position:relative;z-index:5;transform-origin:0 0}`;
 
-/** One thing out of the page: what stands in the light, else what fills it. Never a word, never the whole page. */
+/** One thing out of the page: what stands in the light, else what the last order was about, else what one's eye falls on first. Never a word, never the whole page: of a board one column, of a list its first lines. */
 export function oneThing(m: HTMLElement): HTMLElement | null {
-  const a = m.getBoundingClientRect(), k = a.width / (m.offsetWidth || 1) || 1, whole = a.width * a.height, size = (e: Element) => { const r = e.getBoundingClientRect(); return r.width * r.height; }, l = useNear.getState().e as HTMLElement | null; let e: HTMLElement | null = l && l.isConnected && m.contains(l) && l !== m ? l : null;
+  const a = m.getBoundingClientRect(), k = a.width / (m.offsetWidth || 1) || 1, whole = a.width * Math.min(a.height, innerHeight - Math.max(0, a.top)), size = (e: Element) => { const r = e.getBoundingClientRect(); return r.width * r.height; }, on = (e?: HTMLElement | null) => (e && e.isConnected && m.contains(e) && e !== m && shows(e) ? e : null);
+  let e = on(useNear.getState().e as HTMLElement | null) ?? on(about.e);
   // the light can stand on a word: the card or the line it's in is the thing
-  if (e) { while (e && size(e) < whole * 0.012 && e.parentElement && e.parentElement !== m && size(e.parentElement) < whole * 0.5) e = e.parentElement; if (e && size(e) < whole * 0.9) return e; }
-  // nothing was in the light: the first thing one's eye falls on, the first column, the first card, the table. Not what only holds several of them
-  const l_ = [...m.querySelectorAll<HTMLElement>('[data-tour],section,table,[data-widget],article,[data-id]')].filter((x) => { const r = x.getBoundingClientRect(); return shows(x) && r.height > 110 * k && r.width > 150 * k && r.top < innerHeight * 0.6 && size(x) < whole * 0.92 && r.left >= a.left - 2 && r.right <= a.right + 2; });
-  const own = l_.filter((x) => l_.filter((y) => y !== x && x.contains(y) && !l_.some((z) => z !== x && z !== y && x.contains(z) && z.contains(y))).length < 2), at = (x: Element) => { const r = x.getBoundingClientRect(); return Math.round((r.top - a.top) / (60 * k)) * 1e4 + r.left; }; return own.sort((x, y) => at(x) - at(y) || size(y) - size(x))[0] ?? l_[0] ?? null;
+  if (e) { while (e && size(e) < whole * 0.012 && e.parentElement && e.parentElement !== m && size(e.parentElement) < whole * 0.5) e = e.parentElement; if (e && e.getBoundingClientRect().width < a.width * 0.6) return e; }
+  const from: HTMLElement = e ?? m, t = from.matches('table') ? from : from.querySelector<HTMLElement>('table'); if (t && shows(t)) return t;
+  // the first column, the first card, the first block. Not what only holds several of them
+  const l = [...from.querySelectorAll<HTMLElement>('[data-tour],section,[data-widget],article,[data-id],li')].filter((x) => { const r = x.getBoundingClientRect(); return shows(x) && r.height > 90 * k && r.width > 150 * k && r.width < a.width * 0.72 && r.top < innerHeight * 0.6 && r.left >= a.left - 2 && r.right <= a.right + 2; });
+  const top = l.filter((x) => !l.some((y) => y !== x && y.contains(x))), at = (x: Element) => { const r = x.getBoundingClientRect(); return Math.round((r.top - a.top) / (60 * k)) * 1e4 + r.left; }; return top.sort((x, y) => at(x) - at(y) || size(y) - size(x))[0] ?? (e && size(e) < whole * 0.92 ? e : null);
 }
 /** Everything is back. */
 export function full(): void { document.documentElement.removeAttribute(ROOT); if (kept) { kept.removeAttribute(MARK); kept.style.removeProperty('translate'); kept.style.removeProperty('scale'); kept.style.removeProperty('max-height'); kept.style.removeProperty('overflow'); } kept = null; }

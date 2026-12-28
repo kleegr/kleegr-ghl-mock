@@ -55,6 +55,7 @@ async function shut(e: Element): Promise<boolean> {
   return false;
 }
 /** What each part of the last orders took, ms: for the look. */ export const took: string[] = []; export const tick = (what: string, since: number): number => { const t = now(); took.push(`${what} ${Math.round(t - since)}`); if (took.length > 60) took.shift(); return t; };
+/** What the last order was about, also when it was too big for a light: `simple` leaves that. */ export const about: { e: HTMLElement | null } = { e: null };
 /** `simple` left only one thing on the page (tools/simple.ts): the next order brings the rest back. */ export const one_ = { off: (): void => undefined };
 /** What was put away lately, and how long that took: for the look. */ export const shutBy: [string, number, boolean][] = [];
 /** Everything that lies over the page goes away. `keep` stands in front because of what was just done. Comes back with the names of what was closed. */

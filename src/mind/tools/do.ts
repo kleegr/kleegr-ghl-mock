@@ -18,7 +18,7 @@ import { spoken } from '@/store/base';
 import { useStore } from '@/store/useStore';
 import type { Channel, Contact, ID, Message } from '@/types';
 import { fullName, noName } from '@/utils';
-import { clear, lands, light, see, tick, type At } from '../see';
+import { about, clear, lands, light, see, tick, type At } from '../see';
 import { comesNow } from '@/modules/automations/comes';
 import type { Result, Tool, ToolCtx } from '../types';
 import { oneVoice, runs, tell, workNow, type Ran } from '../work';
@@ -99,7 +99,7 @@ const DO: Record<OrderName, (x: X) => Promise<Did>> = {
   },
   async book(x) {
     if (useCall.getState().call?.guest && useCall.getState().call?.state === 'talks') { const b = bookIn(x.when || x.words, x.who); return { did: b.did, say: b.say, at: ['phone.did', 'phone.call'] }; }
-    const s = x.s(), p = person(x.who || (justNow().length ? 'last' : ''), 'Phone call'), free = s.freeTimes(s.calendars[0]?.id, 1)[0], when = x.when || (free ? spoken(free) : 'tomorrow at ten'); await x.first('/calendars?tab=calendar'); const r = fill(await x.run('calendar.book', { who: fullName(p), when, what: x.what || x.words || thing(x) }));
+    const s = x.s(), p = person(x.who || (justNow().length ? 'last' : ''), 'Phone call'), times = x.when ? [x.when] : [...s.freeTimes(s.calendars[0]?.id, 9, 60, 3).map(spoken), 'tomorrow at ten'], what = x.what || x.words || thing(x); await x.first('/calendars?tab=calendar'); let r: Ran | undefined; for (const when of times) { r = await x.run('calendar.book', { who: fullName(p), when, what }); if (r.ok) break; } /* he named no hour: then it's one that's really free */ if (!r?.ok) return fail(r?.say || 'No hour is free.');
     return { did: `on the calendar: ${short(r.did, 110)}`, say: 'the reminder the day before goes out by itself', path: '/calendars?tab=calendar', kind: 'appointment', id: r.at, at: byId(r.at) };
   },
   async give_to_worker(x) {
@@ -186,7 +186,7 @@ export const doIt: Tool<Given> = {
     const x: X = { order: name, who: str(a.who), what: str(a.what), amount: str(a.amount), when: str(a.when), words: str(a.words) || (name === 'other' && a.order !== 'other' ? str(a.order).replace(/_/g, ' ') : ''), c, my, s: S_, run: (n, args) => runs(n, args, c.signal), first: async (path, kind, id) => { const at = performance.now(); if (!still(my) || c.signal.aborted) return; await open(path, [], kind && id ? { kind, id, name: '' } : undefined, my, 450); tick('page', at); } };
     const begun = performance.now(); try {
       if (name !== 'book' && name !== 'answer' && name !== 'end_call') await clear(); let t = tick(`${name}: clear`, begun); const d = await DO[name](x); t = tick('done', t); if (!still(my)) return late(); if (c.signal.aborted && !d.path) return late(); let e: HTMLElement | null | undefined;
-      if (d.path) e = await open(d.path, d.at, d.kind && d.id ? { kind: d.kind, id: d.id, name: '', at: d.at } : undefined, my, 800); else if (d.at?.length) e = await lands(undefined, d.at, 700); if (e === undefined && d.path) return late(); light(e ?? null); d.comes?.(); tick('stands', t);
+      if (d.path) e = await open(d.path, d.at, d.kind && d.id ? { kind: d.kind, id: d.id, name: '', at: d.at } : undefined, my, 800); else if (d.at?.length) e = await lands(undefined, d.at, 700); if (e === undefined && d.path) return late(); about.e = e ?? null; light(e ?? null); d.comes?.(); tick('stands', t);
       return { ok: true, did: d.did, ...(d.say ? { say: d.say } : {}), ...(d.later ? { later: d.later } : {}), now: see(e) };
     } catch (e) { const say = e instanceof Problem ? e.say : ''; return { ok: false, why: say || 'that one didn\'t work', now: see() }; }
   },

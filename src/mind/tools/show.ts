@@ -7,7 +7,7 @@ import { nav } from '@/canvas/state';
 import { useStore } from '@/store/useStore';
 import type { FocusKind } from '@/types';
 import { pagesFor } from '@/shows/names';
-import { clear, frame, lands, light, see, stands } from '../see';
+import { about, clear, frame, lands, light, see, stands } from '../see';
 import { missed } from '../deeper';
 import type { Result, Tool } from '../types';
 import { MISSING, PAGES } from './more';
@@ -48,7 +48,7 @@ export const show: Tool<{ place: string; who?: string }> = {
         const p = pagesFor(words, 1)[0]; if (!p) { missed('no'); return { ok: false, why: `nothing here is called “${words}”`, instead: near_('home'), now: see() }; } path = p; is = `the page where “${words}” is`; }
     } catch (e) { return { ok: false, why: e instanceof Problem && e.say ? e.say.replace(/ Should I put them in\?$/, '') : `I don't see that one`, instead: near_(place?.key ?? 'home'), now: see() }; }
     const e = await open(path, place?.at, found, my, 1100, place?.fresh); if (e === undefined || c.signal.aborted) return { ok: false, why: 'something newer came', now: see() };
-    const there = plain(nav.path()) === plain(path); light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
+    const there = plain(nav.path()) === plain(path); about.e = e; light(found || (e && e.offsetHeight * e.offsetWidth < innerWidth * innerHeight * 0.35) ? e : null);
     if (!there || (found && !e)) return { ok: false, why: there ? `${is} doesn't open right now` : 'that page doesn\'t open right now', instead: near_(place && found ? place.key : 'home'), now: see() };
     return { ok: true, did: found ? `opened ${is}` : `shows ${is}`, now: see(found ? e : undefined, 10, e) };
   },
