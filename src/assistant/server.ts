@@ -38,6 +38,8 @@ async function mine(): Promise<{ pass: string; by: typeof Used }> {
   if (pass) return { pass, by: Used }; if (wrote.pass && realNow() < wrote.till) return { pass: wrote.pass, by: Wrote };
   const r = await (asks_ ??= (async () => { const t = { ...Wrote }, x = await call<Opened>({ do: 'write', think: t }); if (x.pass) { Server.count = x; Wrote.in -= t.in; Wrote.cached -= t.cached; Wrote.out -= t.out; wrote = { pass: x.pass, till: realNow() + 4 * 60_000 }; } return x; })().finally(() => { asks_ = null; })); return { pass: r.pass || '', by: Wrote };
 }
+/** The one mind (src/mind) has a line and a door of its own: with its pass the deep ones think along, and count into the same talk. */
+export const keepPass = (p: string): void => { pass = p; };
 export const Server = {
   /** He touches the field or the page: the pass is fetched now, so his first question doesn't wait for it (0.9 s, Dec 27). */ ready(): void { if (!pass && !(wrote.pass && realNow() < wrote.till - 45_000)) void mine().catch(() => undefined); },
   count: null as Count | null,

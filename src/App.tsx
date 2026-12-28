@@ -15,6 +15,7 @@ import { Booth, Door } from '@/booth';
 import { Safe, SafePage } from '@/utils/Safe';
 import '@/visit/touch';
 import { useStore } from '@/store/useStore';
+import { Gate } from '@/mind/gate';
 
 /** Inside another page the address can't change, so the router keeps it to itself there. */
 const Router = import.meta.env.VITE_PAGE ? MemoryRouter : BrowserRouter;
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <Door>
     <Router {...start()}>
+      <Gate>
       <Routes>
         {/* His own free demo with Kleegr: outside the menu, and the only page that really sends something. */}
         <Route path="/free-demo" element={<Safe name="free demo"><Close /></Safe>} />
@@ -59,6 +61,7 @@ export default function App() {
       <Safe small name="the show"><ShowLayer /></Safe>
       <Safe small name="booth"><Booth /></Safe>
       </>}
+      </Gate>
     </Router>
     </Door>
   );

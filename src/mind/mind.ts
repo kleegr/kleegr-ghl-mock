@@ -1,0 +1,115 @@
+/**
+ * THE ONE MIND (ONE-MIND.md, Dec 27, 6:40 PM; Chaim: "It does not feel like the AI has any real connection to what is happening on the screen"). One live model hears him, talks, and moves the screen with its own tools, which run right here in the page.
+ * It talks about nothing but what a tool gave back, and that is read off the glass (see.ts). While it leads nobody else moves the page (gate.tsx) or says a word.
+ *
+ * What goes into its head without being his words stands in brackets: [screen], [he pressed], [note], [done], [ready], [he is quiet], [somebody stopped]. Its words are on the server (nw/mind.txt).
+ */
+import { create } from 'zustand';
+import { Line, log, type Ev } from './line';
+import { asked, MIND } from './on';
+import { NOBODY, type Him, type Result, type Seen, type Tool, type ToolCtx, type Visit } from './types';
+
+export type State = 'off' | 'opens' | 'listens' | 'thinks' | 'talks';
+export interface Now {
+  /** What it does right now. */ state: State; him: Him; /** The small line under his card: 'Building your shop'. */ prep: string;
+  /** What it says right now, or said last, in letters. */ says: string; /** What he said last, as it was understood. */ heard: string; /** How loud it talks, 0 to 1. */ level: number;
+  /** His microphone is on. */ hears: boolean; /** Why it can't talk: mic, off, device, day, money, voice, net. */ why: string; /** A tool runs. */ busy: string; /** Goes up with every new visitor. */ visit: number;
+}
+export const useMind = create<Now>()(() => ({ state: 'off', him: NOBODY, prep: '', says: '', heard: '', level: 0, hears: false, why: '', busy: '', visit: 0 }));
+const get = useMind.getState, set = useMind.setState, now = () => performance.now(), wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** What the page gives it once, when it stands there (Lead.tsx): how to do things, and how to look. */
+export interface Hands { ctx(signal: AbortSignal, him: Him): ToolCtx; see(): Seen; fresh(): void }
+let hands: Hands | null = null; const tools = new Map<string, Tool>();
+
+interface Call { name: string; over: boolean }
+/** One answer of the model's: what it said in it, and what it called. */
+interface Answer { id: string; calls: Map<string, Call>; spoke: boolean; ended: boolean; dropped: boolean }
+let answers = new Map<string, Answer>(), active = '', /** He talks right now. */ his = false, /** Its sound is on the way. */ sounds = false, wants = false, /** Something is finished and nobody told him yet. */ news = false, /** The last thing about the page he pressed in it: only the newest counts. */ pressed = '', items = 0, quiets = 0, spokeAt = 0, hisFrom = 0, opening: Promise<string> | null = null, running: { stop: AbortController; answer: string; name: string } | null = null, kept: string[] = [], timer: ReturnType<typeof setTimeout> | undefined, loud: ReturnType<typeof setInterval> | undefined;
+let visit: Visit = { him: NOBODY, talk: [], shown: [], from: 0, to: 0 };
+const overs = new Set<(v: Visit) => void>(), hears = new Set<(t: { who: 'he' | 'you'; text: string; at: number }) => void>();
+
+const line = new Line((e) => take(e), (why) => { log('mind lost', why); stopped(); set({ state: 'off', hears: false, why: why === 'closed' ? '' : why }); });
+const state = (): void => { const s = get().state; if (s === 'off' || s === 'opens') return; const n: State = sounds ? 'talks' : his ? 'listens' : active || get().busy ? 'thinks' : 'listens'; if (n !== s) set({ state: n }); };
+/** Something it has to know. `role` system: it's no word of his. */
+const put = (text: string, role: 'system' | 'user' = 'system'): string => { const id = `kl_${Date.now().toString(36)}_${++items}`; line.send({ type: 'conversation.item.create', item: { id, type: 'message', role, content: [{ type: 'input_text', text }] } }); return id; };
+const words = (s: Seen): string => `${s.title} (${s.page}). ${s.over ? `Over it lies: ${s.over}. ` : ''}${s.light ? `The light is on: ${s.light}. ` : ''}One reads: ${s.sees.join(' | ')}`;
+const said = (who: 'he' | 'you', text: string): void => { const t = text.trim(); if (!t) return; const x = { who, text: t, at: Date.now() }; visit.talk.push(x); hears.forEach((f) => { try { f(x); } catch { /* his problem */ } }); };
+
+/** Asks for the next answer, once nobody else is at it. */
+function answer(): void { if (!line.on) return; if (active || his) { wants = !his; return; } wants = false; quiets_(); line.send({ type: 'response.create', ...(line.hears ? {} : { response: { output_modalities: ['text'] } }) }); }
+/** He's quiet for a while after its last word: a salesman goes on by himself, twice at most, and then he waits. */
+function quiets_(ms = 0): void { clearTimeout(timer); if (!ms || !line.on || !line.hears) return; timer = setTimeout(() => { if (!line.on || his || sounds || active || get().busy || quiets >= 2) return; quiets++; put(quiets === 1 ? '[he is quiet] He said nothing for a while. Go on by yourself: one short step or one easy question.' : '[he is quiet] Still nothing. One short friendly sentence, then wait for him.'); answer(); }, ms); }
+const stopped = (): void => { clearTimeout(timer); clearInterval(loud); loud = undefined; running?.stop.abort(); running = null; answers = new Map(); active = pressed = ''; his = sounds = wants = news = false; set({ busy: '', level: 0 }); };
+
+function take(e: Ev): void {
+  const t = e.type; if (!/delta$/.test(t)) log(`< ${t}`, t === 'error' ? e.error : t === 'response.done' ? { status: (e.response as { status?: string })?.status, why: (e.response as { status_details?: unknown })?.status_details, usage: (e.response as { usage?: unknown })?.usage } : t === 'response.function_call_arguments.done' ? { name: e.name, args: e.arguments } : e.transcript ?? undefined);
+  const rid = String(e.response_id ?? (e.response as { id?: string })?.id ?? ''), a = answers.get(rid);
+  if (t === 'input_audio_buffer.speech_started') { his = true; hisFrom = now(); quiets = 0; quiets_(); wants = false; }
+  else if (t === 'input_audio_buffer.speech_stopped') { his = false; spokeAt = now(); line.used.heard += (now() - hisFrom) / 1000; }
+  else if (t === 'conversation.item.input_audio_transcription.completed') { const w = String(e.transcript ?? '').trim(); if (w) { set({ heard: w }); log('< session.input_transcript.delta', w); said('he', w); } }
+  else if (t === 'response.created') { active = rid; quiets_(); if (running && running.answer !== rid && running.name !== 'learned') { /* he asked for something else while it was still at it */ running.stop.abort(); } answers.set(rid, { id: rid, calls: new Map(), spoke: false, ended: false, dropped: false }); if (answers.size > 40) answers.delete(answers.keys().next().value as string); }
+  else if (t === 'response.output_audio_transcript.delta' || t === 'response.output_text.delta') { if (a && !a.spoke) { a.spoke = true; set({ says: '' }); } set((s) => ({ says: s.says + String(e.delta ?? '') })); }
+  else if (t === 'response.output_audio_transcript.done' || t === 'response.output_text.done') { const w = String(e.transcript ?? e.text ?? ''); log('< session.output_transcript.delta', w); said('you', w); }
+  else if (t === 'response.output_item.added') { const i = e.item as { type?: string; call_id?: string; name?: string }; if (i?.type === 'function_call' && a && i.call_id && !a.calls.has(i.call_id)) a.calls.set(i.call_id, { name: i.name ?? '', over: false }); }
+  else if (t === 'response.function_call_arguments.done') void does(rid, String(e.call_id), String(e.name || a?.calls.get(String(e.call_id))?.name || ''), String(e.arguments ?? '{}'));
+  else if (t === 'output_audio_buffer.started') { sounds = true; }
+  else if (t === 'output_audio_buffer.stopped' || t === 'output_audio_buffer.cleared') { sounds = false; if (t.endsWith('stopped')) quiets_(quiets ? 14_000 : 8000); told(); }
+  else if (t === 'response.done') { if (active === rid) active = ''; const s = (e.response as { status?: string })?.status; if (a) { a.ended = true; a.dropped = s === 'cancelled'; next(a); } if (s === 'failed') wants = true; if (wants) answer(); else told(); }
+  else if (t === 'error') { const x = e.error as { code?: string; message?: string }; if (x?.code !== 'conversation_already_has_active_response') /* he was quicker: that answer knows it already */ console.warn('mind', x?.code, x?.message); }
+  state();
+}
+/** It called one of its tools. It runs at once, also while the rest of the sentence still comes. */
+async function does(rid: string, id: string, name: string, json: string): Promise<void> {
+  const a = answers.get(rid) ?? { id: rid, calls: new Map<string, Call>(), spoke: false, ended: true, dropped: false }, c = a.calls.get(id) ?? { name, over: false }; if (!answers.has(rid)) answers.set(rid, a); a.calls.set(id, c); c.name = name;
+  const tool = tools.get(name), t0 = now(); let args: Record<string, unknown> = {}; try { args = JSON.parse(json || '{}') as Record<string, unknown>; } catch { /* then without */ }
+  // one after the other: the screen has one owner, and he sees one thing at a time
+  while (running) { if (running.answer !== rid) running.stop.abort(); await wait(16); } const stop = new AbortController(), me = (running = { stop, answer: rid, name }); set({ busy: name }); state(); log(`do ${name}`, args);
+  let r: Result; try { r = tool && hands ? await Promise.race([tool.run(args, hands.ctx(stop.signal, get().him)), wait(12_000).then((): Result => ({ ok: false, why: 'that took too long and was stopped', now: hands!.see() }))]) : { ok: false, why: `there is no ${name}`, now: hands ? hands.see() : { page: '', title: '', sees: [] } }; } catch (e) { log('tool broke', `${name}: ${String(e)}`); r = { ok: false, why: 'that one did not work', now: hands!.see() }; }
+  if (running === me) running = null; c.over = true; set({ busy: '' }); const ms = Math.round(now() - t0); log('do', { name: `mind.${name}`, ok: r.ok, args, did: r.ok ? r.did : r.why, ms, page: r.now.page, over: r.now.over }); if (r.ok && r.did && tool?.silent !== 'always' && name !== 'learned' && name !== 'know') visit.shown.push({ at: Date.now(), page: r.now.page, did: r.did });
+  if (!line.on) return; const { now: at, ...rest } = r; line.send({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: id, output: JSON.stringify({ ...rest, screen: { is: at.title, page: at.page, reads: at.sees, ...(at.light ? { light: at.light } : {}), ...(at.over ? { over_it: at.over } : {}) } }) } });
+  if (stop.signal.aborted && a.ended) return state(); next(a); state();
+}
+/** Its answer is through and every tool of it gave something back: does it have to say something about it? */
+function next(a: Answer): void {
+  if (!a.ended || a.dropped || !a.calls.size || [...a.calls.values()].some((c) => !c.over)) return; answers.delete(a.id);
+  if ([...a.calls.values()].every((c) => { const s = tools.get(c.name)?.silent; return s === 'always' || (s === 'said' && a.spoke); })) { if (sounds) return; quiets_(quiets ? 14_000 : 8000); return; } if (!his) answer();
+}
+/** Something is finished: one sentence about it, when nobody talks. */
+function told(): void { if (!news || !line.on || his || sounds || active || get().busy) return; news = false; answer(); }
+
+/** Opens the line. `hears`: with his microphone. '' = it stands. */
+async function open(hears: boolean): Promise<string> {
+  if (line.on) { if (hears && !line.hears && !(await line.mic(true))) return 'mic'; set({ hears: line.hears }); return ''; } if (opening) { await opening; return open(hears); }
+  set({ state: 'opens', why: '' }); opening = line.open({ hears, set: { ...asked(), ...(globalThis as { klMindSet?: object }).klMindSet }, tools: [...tools.values()].map(({ name, description, parameters }) => ({ name, description, parameters })) }); const why = await opening.finally(() => { opening = null; });
+  if (why) { if (why !== 'gone') set({ state: 'off', why, hears: false }); return why; }
+  if (!visit.from) visit.from = Date.now(); set({ state: 'listens', hears: line.hears }); loud ??= setInterval(() => { const l = line.level(); if (Math.abs(l - get().level) > 0.02) set({ level: l }); }, 50);
+  if (hands) put(`[screen] ${words(hands.see())}`); const him = card(); if (him) put(`[note] What he told so far: ${him}`); if (visit.talk.length) put(`[note] The talk so far, in short: ${visit.talk.slice(-12).map((x) => `${x.who === 'he' ? 'He' : 'You'}: ${x.text}`).join(' ').slice(-1800)}`); kept.splice(0).forEach((x) => put(x)); return '';
+}
+const card = (): string => { const h = get().him; return [h.does && `does: ${h.does}`, h.name && `name: ${h.name}`, h.company && `company: ${h.company}`, h.size && `size: ${h.size}`, h.sells.length && `sells: ${h.sells.join(', ')}`, h.troubles.length && `troubles: ${h.troubles.join('; ')}`, h.uses.length && `uses: ${h.uses.join(', ')}`].filter(Boolean).join('. '); };
+const shut = (): void => { line.close(); stopped(); set({ state: 'off', hears: false, level: 0 }); };
+
+export const mind = {
+  /** The mind leads: then nobody else changes a page or says a word. */ on: MIND,
+  /** The page stands there (Lead.tsx). */ use(h: Hands, l: Tool[]): void { hands = h; l.forEach((t) => tools.set(t.name, t)); }, tools,
+  /** A short line into its head. It says nothing by itself about it. */ note(text: string): void { const x = `[note] ${text}`; if (line.on) put(x); else kept = [...kept, x].slice(-10); },
+  /** Something bigger is finished: it may say one sentence about it, when nobody talks. */ done(text: string): void { if (!line.on) { kept = [...kept, `[done] ${text}`].slice(-10); return; } put(`[done] ${text}`); news = true; told(); },
+  /** We know enough, his own is ready: it goes over to it by itself. */ enough(text: string): void { if (!line.on) { kept = [...kept, `[ready] ${text}`].slice(-10); return; } put(`[ready] ${text}`); news = true; told(); },
+  /** The one line under his card, only while it's true. */ prep(text: string): void { set({ prep: text }); },
+  /** Somebody stopped in front of it (the camera): it says hello first, once. */ someone(): void { if (get().state !== 'off') return; void open(true).then((why) => { if (why || visit.talk.length) return; put('[somebody stopped] Somebody stopped in front of the screen and looks at it. Say hello first, short and warm, and ask one easy thing.'); answer(); }); },
+  /** He wrote it. */ async write(text: string): Promise<void> {
+    const t = text.trim().slice(0, 600); if (!t) return; quiets = 0; set({ heard: t, why: '' }); const why = await open(false); if (why) return; said('he', t); log('< session.input_transcript.delta', t); if (sounds || active) { line.send({ type: 'response.cancel' }); if (sounds) line.send({ type: 'output_audio_buffer.clear' }); active = ''; sounds = false; } running?.stop.abort(); put(t, 'user'); set({ state: 'thinks' }); wants = false; answer(); },
+  /** The button: the talk begins, or it's enough. */ async press(): Promise<void> {
+    if (line.on && line.hears) { this.stop(); return; } const first = !visit.talk.length, why = await open(true); if (why) return; put(first ? '[he pressed Talk] He stands in front of you now and pressed the button to talk. Greet him first, short.' : '[he pressed Talk] He is back in the talk. One short sentence, then listen.'); answer(); },
+  /** The talk closes, what he told stays. */ stop(): void { shut(); },
+  /** He pressed something in Kleegr himself: it knows what stands there now, and says nothing by itself about it. */
+  finger(what: string): void { quiets = 0; if (!hands) return; const s = words(hands.see()); visit.shown.push({ at: Date.now(), page: hands.see().page, did: `he pressed ${what}` }); if (!line.on) return; if (pressed) line.send({ type: 'conversation.item.delete', item_id: pressed }); pressed = put(`[he pressed] "${what}". Now he sees: ${s}`); quiets_(sounds || active ? 0 : 20_000); },
+  /** What he told: his own words only (tools/learned.ts). */ learn(h: Partial<Him>): Him { const him = { ...get().him, ...h }; set({ him }); visit.him = him; return him; },
+  /** Every sentence the moment it's whole. */ said(f: (t: { who: 'he' | 'you'; text: string; at: number }) => void): () => void { hears.add(f); return () => { hears.delete(f); }; },
+  /** The whole visit, before anything of it is gone. */ over(f: (v: Visit) => void): () => void { overs.add(f); return () => { overs.delete(f); }; },
+  /** He's gone: the visit is given out, and everything is empty for the next one. */
+  next(): void { const v = { ...visit, him: get().him, to: Date.now() }; shut(); if (v.talk.length || v.shown.length) overs.forEach((f) => { try { f(v); } catch (e) { console.warn('mind over', e); } }); visit = { him: NOBODY, talk: [], shown: [], from: 0, to: 0 }; kept = []; quiets = 0; set((s) => ({ him: NOBODY, prep: '', says: '', heard: '', why: '', visit: s.visit + 1 })); },
+  get him(): Him { return get().him; }, /** For our own tests. */ line, get visit() { return visit; }, take,
+};
+export type Mind = typeof mind;
+if (typeof window !== 'undefined') Object.assign(window, { klMind: mind, klMindNow: useMind.getState });

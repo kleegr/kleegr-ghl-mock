@@ -27,6 +27,8 @@ import { Lines } from '@/visit/lines';
 import { Leads } from '@/visit/leads';
 import { canvas } from '@/canvas/state';
 import { Alone } from '@/frame/alone';
+import { Lead } from '@/mind/Lead';
+import { MIND } from '@/mind/on';
 
 /* The one place where the assistant touches the app: <Assistant /> inside the router, once. It only shows on the devices that may talk; everybody else sees the demo without it. */
 let panel: Panel | null = null, asked = false;
@@ -36,7 +38,9 @@ const played = { at: -1e9, what: '' }; useShow.subscribe((s, was) => { if (was.m
 interface Stand { /** the character leads the talk, as on the page */ him?: boolean; line: Line; phone?: Line; think: typeof Brain.think; log?: (what: string, data?: unknown) => void; lines?: Parameters<typeof Lines.use>[0] }
 /** The demo as a page of its own on the web (kleegr.com/system-demo shows it in a frame): it opens with him, whatever stands behind the address. `#plain` = only Kleegr. */
 const WEB = import.meta.env.PROD && !import.meta.env.VITE_PAGE;
-export function Assistant() {
+export function Assistant() { return MIND ? <Lead /> : <Before />; }
+/** The way before the one mind (src/mind): it still comes with `?old` behind the address. */
+function Before() {
   const go = useNavigate(), at = useLocation(), path = useRef('/'), nav = useRef(go);
   path.current = at.pathname; nav.current = go;
   useEffect(() => {
