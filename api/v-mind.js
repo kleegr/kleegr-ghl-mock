@@ -57,10 +57,10 @@ You get the last sentences of the talk. His sentences are written down by a mach
 
 heard: what business his own sentences name, taken together and by their sense, in two to five words; his later sentences explain the earlier ones. Empty when they name none.
 stands:
-- his: his own sentences name the business the robot believes in, in whatever words, or he said yes to it after the robot asked.
+- his: his own sentences name the business the robot believes in, or it follows from what he says he makes, sells, fixes or does all day, in whatever words, narrower or wider, and with a word written a little wrong. Or he said yes to it after the robot asked. A plain sentence that makes sense is taken at its word; nobody has to say it twice.
 - turned_down: the robot said that business to him, and he answered that it is wrong.
 - nobody: his sentences show that he has no such business and doesn't work in one: he looks for work, he talks about somebody else or about the page, he only asked something.
-- unsure: everything else. Above all when his sentences name another business than the robot believes in, or something that only sounds like it, or nothing that makes sense.
+- unsure: only when what is written of him makes no sense as something a man does for a living, or when it plainly names a different business than the robot believes in.
 key: only when stands is his: out of the list below the one that IS his business, only said in other words, or one that plainly includes it. His customers and his work have to be the same. A neighbor is wrong. Otherwise none.
 
 THE LIST:
