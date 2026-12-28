@@ -72,6 +72,9 @@ function follows() {
     }
   }, 50);
 }
+/* its face: every mood it takes, and whether the mouth moves with the sound */
+let moodWas = 'calm', mouth = [];
+setInterval(() => { const m = k?.klMindNow?.(); if (!m) return; if (m.mood && m.mood !== moodWas) { moodWas = m.mood; if (m.mood !== 'calm') out('  face', m.mood); } if (m.state === 'talks') mouth.push(k.klAi ? k.klAi.get().level : m.level); }, 50);
 const talks = () => { const s = k.klMindNow().state, c = k.kleegrCall?.(); return s === 'talks' || s === 'thinks' || s === 'opens' || (c && c !== 'over'); };
 const idle = async (still = 900, most = 30000) => { const end = now() + most; let since = now(); while (now() < end) { if (talks()) since = now(); if (now() - since > still) return; await wait(40); } out('    ', `NOT quiet after ${most / 1000} s`); };
 const glass = () => { const s = k.kleegrStore.getState(), h = k.klHands?.see?.(); return `${s.account.name} | ${k.klPath?.()} | ${(h?.sees ?? []).slice(0, 5).join(' | ').slice(0, 240)}`; };
