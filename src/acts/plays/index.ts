@@ -91,7 +91,7 @@ const numbers: Moment = { page: '/', whole: 200, before() { veil('numbers'); }, 
 let was = false; const folds = (on: boolean) => { const now = S().sidebarCollapsed; if (on) was = now; if ((on || was) !== now) S().toggleSidebar(); };
 const PARTS: Record<Part, Moment> = { phone, inbox, whats, week, board, team, alone, paid, stars, numbers };
 export const act: Act = { id: 'idle', title: 'Nobody there', loop: true,
-  begins(c) { folds(true); keeps(); delete c.keep.round; pane.on(); pane.says(''); pane.covers(true); }, stops: () => ROUND.map((_, i) => moment(ROUND[(at + i) % ROUND.length], !i)),
+  begins(c) { folds(true); keeps(); delete c.keep.round; pane.on(); pane.says(''); pane.covers(!isNew()); }, stops: () => ROUND.map((_, i) => moment(ROUND[(at + i) % ROUND.length], !i)),
   /** Somebody is there, in the middle of it: the show's own call goes with it, and the business it played in. What stands there is his. */
-  ends() { if (isNew()) small.gone(); dropCall(); useCall.setState({ call: null }); home(); if (/\/workflow\//.test(nav.path())) nav.go('/conversations'); /* that rule was the other business's */ bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); folds(false); pane.goes(); setTimeout(pane.off, 320); },
+  ends() { if (isNew()) small.gone(); dropCall(); useCall.setState({ call: null }); home(); if (/\/workflow\//.test(nav.path())) nav.go('/conversations'); /* that rule was the other business's */ if (isNew() && /^\/lists\//.test(nav.path())) nav.go('/'); /* and that list */ bare(); useNear.setState({ e: null, hand: false, at: -1e9 }); folds(false); pane.goes(); setTimeout(pane.off, 320); },
 };
