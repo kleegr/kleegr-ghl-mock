@@ -91,7 +91,7 @@ module.exports = async (req, res) => {
       return end(200, { now: Date.now(), visits: out });
     }
     /* has every piece of this recording come in? */
-    if (q.tape) { const v = all.find((x) => x.key === q.of); return end(200, { n: v ? ((await sound(v, q.tape))[q.tape] || []).filter(Boolean).length : 0 }); }
+    if (q.tape) { const v = all.find((x) => x.key === q.of); const h = v ? Object.keys((await sound(v, q.tape))[q.tape] || []).map(Number) : []; return end(200, { n: h.length, have: h }); }
     if (q.words) { const v = q.words === 'last' ? all.find((x) => x.who === 'c') : all.find((x) => x.key === q.words || x.key.endsWith(`-${q.words}`)); if (!v) return end(404, 'not there'); if (WHO[v.who] === 'visitor') return end(403, 'visitors are kept without sound'); return end(200, await inWords(v, all, q.again)); }
     if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all); if (q.text) return end(200, text(v, b)); return end(200, { key: v.key, began: v.began, who: whoOf(v, b.head), last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
     return end(404, 'what?');

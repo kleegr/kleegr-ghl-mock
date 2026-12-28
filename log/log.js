@@ -51,7 +51,7 @@
   var saveT = 0, sending = false, bad = 0;
   function later() { if (saveT) return; saveT = setTimeout(function () { saveT = 0; safe(save)(); }, 400); }
   function nameOf(v, p) { return v.began + '-' + v.id + '-' + String(p).padStart(4, '0'); }
-  function pack(v) { return { v: 1, visit: v.id, began: v.began, part: v.part, who: me.who, device: me.device, name: me.name || '', test: ours, zone: new Date().getTimezoneOffset(), rows: v.rows, snd: v.snd, pics: v.pics }; }
+  function pack(v) { return { v: 1, wrote: Date.now(), visit: v.id, began: v.began, part: v.part, who: me.who, device: me.device, name: me.name || '', test: ours, zone: new Date().getTimezoneOffset(), rows: v.rows, snd: v.snd, pics: v.pics }; }
   function save() { if (V && V.dirty) { V.dirty = false; put('~' + nameOf(V, V.part), pack(V)); } }
   /* What's open now gets closed and goes on its way ('~' = still being written, by this page or by one that was closed in the middle). */
   function close() { if (!V || (!V.rows.length && !V.snd.length)) return Promise.resolve(); var p = pack(V), n = nameOf(V, V.part); V.part++; V.rows = []; V.snd = []; V.pics = []; V.dirty = false; return put(n, p).then(function () { return drop('~' + n); }); }
@@ -61,7 +61,7 @@
     if (sending) return Promise.resolve(); sending = true;
     return keys().then(function (ks) {
       ks = ks.filter(function (k) { return k[0] !== '!' && (k[0] !== '~' || (all && (!V || k.indexOf(V.id) < 0))); }).sort();
-      return ks.reduce(function (p, k) { return p.then(function (ok) { if (!ok) return false; return get(k).then(function (o) { if (!o) return true; var many = { v: 1, visit: o.visit, snd: o.snd, pics: o.pics }, words = Object.assign({}, o, { snd: undefined, pics: undefined, media: o.snd.length || o.pics.length ? 1 : undefined });
+      return ks.reduce(function (p, k) { return p.then(function (ok) { if (!ok) return false; return get(k).then(function (o) { if (!o) return true; /* another window of this device can be writing it this very second: sent half, it would lie over the whole one */ if (k[0] === '~' && Date.now() - (o.wrote || 0) < 180000) return true; var many = { v: 1, visit: o.visit, snd: o.snd, pics: o.pics }, words = Object.assign({}, o, { snd: undefined, pics: undefined, media: o.snd.length || o.pics.length ? 1 : undefined });
         return up(k, words, o).then(function (r) { return r.ok && words.media ? up(k + 'm', many, o) : r; }).then(function (r) { if (r.ok) { bad = 0; return drop(k).then(function () { return true; }); } bad++; if (r.status === 413 || r.status === 400) { return put('!' + k, o).then(function () { return drop(k); }).then(function () { return true; }); } return false; }); }); }).catch(function () { bad++; return false; }); }, Promise.resolve(true));
     }).then(function () { sending = false; }, function () { sending = false; });
   }
@@ -190,7 +190,7 @@
     ready: function () { if (!me.sound || typeof MediaRecorder === 'undefined') return false; if (!this.ctx) { this.ctx = new AudioContext(); this.out = this.ctx.createMediaStreamDestination(); this.out.channelCount = 2; this.join = this.ctx.createChannelMerger(2); this.join.connect(this.out); this.hum = this.ctx.createConstantSource(); this.hum.offset.value = 0; this.hum.connect(this.join, 0, 0); this.hum.connect(this.join, 0, 1); this.hum.start(); } if (this.ctx.state !== 'running') this.ctx.resume(); return true; },
     his: function (pc, t) { this.vad(t); if (!this.ready()) return; if (this.L) this.L.disconnect(); this.L = this.ctx.createMediaStreamSource(new MediaStream([t.clone()])); if (!this.mic) this.L.connect(this.join, 0, 0); this.start(pc); },
     its: function (pc, t) { if (!this.ready()) return; if (this.R) this.R.disconnect(); this.R = this.ctx.createMediaStreamSource(new MediaStream([t])); this.R.connect(this.join, 0, 1); this.start(pc); },
-    start: function (pc) { this.pc = pc; if (rec) return this.name; var r = rec = new MediaRecorder(this.out.stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '', audioBitsPerSecond: 48000 }), n = ++recs, c = 0, name = this.name = V ? V.id + n : String(n); r.onstart = safe(function () { row({ k: 'rec', id: name, what: r.mimeType }); }); r.ondataavailable = safe(function (e) { if (!e.data.size) return; var o = { id: name, n: c++, b: '' }; var fr = new FileReader(); reading++; fr.onload = safe(function () { reading--; o.b = String(fr.result).split(',')[1]; V.snd.push(o); V.dirty = true; later(); tape.got(name); }); fr.onerror = function () { reading--; }; fr.readAsDataURL(e.data); }); r.start(tape.on ? 1000 : 2000); return name; },
+    start: function (pc) { this.pc = pc; if (rec) return this.name; var r = rec = new MediaRecorder(this.out.stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '', audioBitsPerSecond: 48000 }), n = ++recs, c = 0, name = this.name = V ? V.id + n : String(n); r.onstart = safe(function () { row({ k: 'rec', id: name, what: r.mimeType }); }); r.ondataavailable = safe(function (e) { if (!e.data.size) return; var o = { id: name, n: c++, b: '' }; var fr = new FileReader(); reading++; fr.onload = safe(function () { reading--; o.b = String(fr.result).split(',')[1]; V.snd.push(o); V.dirty = true; later(); tape.got(name, o); }); fr.onerror = function () { reading--; }; fr.readAsDataURL(e.data); }); r.start(tape.on ? 1000 : 2000); return name; },
     stop: function (pc) { if (pc && pc !== this.pc) return; this.unvad(); if (rec && !tape.on) { try { rec.stop(); } catch (e) { /* over already */ } rec = null; } if (this.L) { try { this.L.mediaStream.getTracks().forEach(function (t) { t.stop(); }); this.L.disconnect(); } catch (e) { /* gone */ } this.L = null; } if (this.R) { this.R.disconnect(); this.R = null; } },
     /* a piece of raw sound (24000 a second), put behind the one before it */
     raw: function (ws, side, b64) {
@@ -210,17 +210,17 @@
   /* ---------- the record button: he speaks to us. One recording of its own: his microphone on the left (also while the AI is paused or off), the AI on the right, the page every time it changes. ----------
      Only on a device we know, never for a visitor. `say` goes to whoever draws the button: off, starting, on, saving, waiting (no internet, it's on the device), saved, failed. */
   var tape = {
-    on: false, state: 'off', why: '', id: '', at: 0, n: 0, ears: [], beat: 0, s: null, key: '',
+    on: false, state: 'off', why: '', id: '', at: 0, n: 0, all: [], v: null, ears: [], beat: 0, s: null, key: '',
     can: function () { return !!(me.sound && me.who !== 'visitor' && me.who !== 'tester' && typeof MediaRecorder !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
     say: function (state, why) { this.state = state; this.why = why || ''; for (var i = 0; i < this.ears.length; i++) try { this.ears[i](state, this.why); } catch (e) { /* the button's own matter */ } },
-    got: function (name) { if (name !== this.id) return; this.n++; if (this.on && this.state === 'starting') { this.at = now(); this.say('on'); } },
+    got: function (name, o) { if (name !== this.id) return; this.n++; this.all.push(o); if (this.on && this.state === 'starting') { this.at = now(); this.say('on'); } },
     start: function () {
       var me2 = this; if (this.on || this.state === 'starting' || this.state === 'saving') return Promise.resolve(this.on); if (!this.can()) { this.say('failed', 'not on this device'); return Promise.resolve(false); }
       this.say('starting'); him();
       return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(safe(function (s) {
         if (!sound.ready()) { s.getTracks().forEach(function (t) { t.stop(); }); me2.say('failed', 'no sound here'); return false; }
         if (rec) { try { rec.stop(); } catch (e) { /* over */ } rec = null; }
-        me2.s = s; me2.n = 0; me2.on = true; sound.mic = sound.ctx.createMediaStreamSource(s); sound.meter = sound.ctx.createAnalyser(); sound.meter.fftSize = 1024; sound.mic.connect(sound.join, 0, 0); sound.mic.connect(sound.meter); if (sound.L) sound.L.disconnect();
+        me2.s = s; me2.n = 0; me2.all = []; me2.v = V; me2.on = true; sound.mic = sound.ctx.createMediaStreamSource(s); sound.meter = sound.ctx.createAnalyser(); sound.meter.fftSize = 1024; sound.mic.connect(sound.join, 0, 0); sound.mic.connect(sound.meter); if (sound.L) sound.L.disconnect();
         me2.id = sound.start(sound.pc); me2.key = String(9999999999999 - V.began) + '-' + V.id; row({ k: 'tape', on: true, id: me2.id }); pic('recording');
         me2.beat = setInterval(safe(function () { pic('recording'); }), 3000);
         s.getAudioTracks()[0].addEventListener('ended', safe(function () { if (me2.on) { row({ k: 'err', what: 'microphone stopped in the middle of the recording' }); me2.stop('the microphone stopped'); } }));
@@ -239,8 +239,9 @@
       var me2 = this; if (reading) return new Promise(function (ok) { setTimeout(ok, 100); }).then(function () { return me2.sure(key, id, tries); });
       if (!this.n) { this.say('failed', 'no sound came'); return Promise.resolve(false); }
       return close().then(function () { return send(true); }).then(function () { return fetch(DOOR + '?tape=' + encodeURIComponent(id) + '&of=' + encodeURIComponent(key)); }).then(function (r) { return r.ok ? r.json() : { n: -1 }; }, function () { return { n: -1 }; }).then(function (o) {
-        if (o.n >= me2.n) { row({ k: 'note', what: 'recording saved', more: id }); me2.say('saved'); return true; }
-        if (tries === 2) me2.say('waiting', navigator.onLine ? 'it is still on its way' : 'no internet, it stays on this device'); if (me2.on || me2.state === 'starting' || tries > 400) return false;
+        if (o.n >= me2.n) { me2.all = []; row({ k: 'note', what: 'recording saved', more: id }); me2.say('saved'); return true; }
+        /* pieces that never came: once more, out of what is still here */ if (o.have && tries && tries % 2 === 0 && me2.v && me2.id === id) { var gone = me2.all.filter(function (x) { return o.have.indexOf(x.n) < 0; }), pk = Object.assign(pack(me2.v), { part: 9000 + tries, rows: [], snd: gone, pics: [] }); if (gone.length) { row({ k: 'note', what: 'recording: ' + gone.length + ' pieces once more', more: id }); put(nameOf(me2.v, 9000 + tries), pk); } }
+        if (tries === 6 || (tries > 1 && me2.state === 'saving' && !navigator.onLine)) me2.say('waiting', navigator.onLine ? 'it is still on its way' : 'no internet, it stays on this device'); if (me2.on || me2.state === 'starting' || tries > 400) return false;
         return new Promise(function (ok) { setTimeout(ok, tries < 4 ? 1000 : 5000); }).then(function () { return me2.on || me2.id !== id ? false : me2.sure(key, id, tries + 1); });
       });
     },
