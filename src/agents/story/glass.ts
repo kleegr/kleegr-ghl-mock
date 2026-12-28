@@ -17,7 +17,7 @@ export function after(ms: number, f: () => void): void { const x = { f, t: setTi
 /** The next beat begins: whatever was still to come has happened. */ export const settle = (): void => { const l = later; later = []; for (const x of l) { clearTimeout(x.t); try { x.f(); } catch (e) { console.warn('story', e); } } };
 /** He leaves the story: nothing comes any more. */ export const forget = (): void => { later.forEach((x) => clearTimeout(x.t)); later = []; };
 
-const nap = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const nap = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Waits until it stands there, at most a second, and it comes up into its place. */
 export async function comesUp(c: Ctx, find: () => HTMLElement | undefined): Promise<boolean> {
   if (!page()) return true; for (let i = 0; i < 24 && !find() && !c.signal.aborted; i++) await nap(45); const e = find(); if (!e) return false;

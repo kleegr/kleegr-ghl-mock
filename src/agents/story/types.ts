@@ -6,7 +6,8 @@
 import type { Notes } from '../index';
 
 /** What the engine needs from whoever plays it (src/mind/types.ts, ToolCtx, has all of it). */
-export interface Ctx { signal: AbortSignal; go(path: string): Promise<void>; clear(): Promise<void>; light(at: string | { id: string } | { text: string }): Promise<boolean> }
+export interface Ctx { signal: AbortSignal; go(path: string): Promise<void>; clear(): Promise<void>; light(at: string | { id: string } | { text: string }): Promise<boolean>;
+  /** What happened is known before the light stands on it: whoever waits doesn't have to wait for the light (play.ts puts it in). */ tell?(w: string): string }
 /** How he takes part: what he'd answer, who gets it, what he charges. */
 export interface Part { words?: string; who?: string; amount?: string | number }
 export interface Beat {
