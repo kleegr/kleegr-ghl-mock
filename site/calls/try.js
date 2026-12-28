@@ -84,7 +84,7 @@ const glass = () => { const s = k.kleegrStore.getState(), h = k.klHands?.see?.()
 /* her voice */
 let herLoud = -1e9, herSpoke = false, herWait = 0; const herWaits = [];
 setInterval(() => { const l = k?.klCall?.on?.talk?.line; if (!l) { herSpoke = false; return; } if (l.level() > 0.04) { herLoud = now(); herSpoke = true; if (herWait) { const ms = Math.round(now() - herWait); herWait = 0; herWaits.push(ms); out('    ', `her first sound ${ms} ms after him`); } } }, 25);
-const herTurn = async (still) => { herSpoke = false; const end = now() + 25000; while (now() < end && !(herSpoke && now() - herLoud > still)) { if (k.kleegrCall?.() === undefined || k.kleegrCall?.() === 'over') { out('    ', 'the call is over'); return; } await wait(40); } };
+const herTurn = async (still) => { for (let i = 0; i < 300 && !k.klCall?.on?.up; i++) await wait(50); herSpoke = false; if (now() - herLoud < 600) herSpoke = true; const end = now() + 25000; while (now() < end && !(herSpoke && now() - herLoud > still)) { if (k.kleegrCall?.() === undefined || k.kleegrCall?.() === 'over') { out('    ', 'the call is over'); return; } await wait(40); } };
 async function run() {
   rows = []; pitch = []; waits = []; t0 = now(); hisEnd = 0; const o = opt(), voice = o.voice || 'ash';
   await room(Number(o.noise ?? 0.12)); k.klLog = []; seen = 0; k.klEar = () => dest.stream.clone(); if (!on) { on = true; listen(); follows(); }
