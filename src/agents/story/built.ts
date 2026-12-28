@@ -22,7 +22,7 @@ const KIND: Record<string, string> = { pipeline: 'the board', automation: 'the r
 /** His own lists and pages of numbers are no page of the real Kleegr: what's in them stands on the board, in the calendar and on the Dashboard. */
 const REAL = new Set(['pipeline', 'automation', 'inbox', 'calendar', 'form', 'agent', 'bill', 'sees']);
 export function builtOf(n: Notes): Beat[] | null {
-  if (!whoIs(n)) return null; opens(n); const d = decide(n), its = d.in.filter((c) => REAL.has(c.kind) && !/^\/(?:lists|own|special)\b/.test(c.page)), skips = notFor(n);
+  if (!whoIs(n)) return null; opens(n); const d = decide(n), its = d.in.filter((c) => REAL.has(c.kind) && (c.kind !== 'form' || !!c.because) && !/^\/(?:lists|own|special)\b/.test(c.page)), skips = notFor(n);
   /* four of them: what answers his own words first, then his week and his bills, which everybody has */ for (const kind of ['inbox', 'pipeline', 'bill', 'calendar', 'automation']) { if (its.length >= 4 || its.some((c) => c.kind === kind) || skips.includes(kind as never)) continue; const c = everyOf(n).find((x) => x.kind === kind && !n.no.length); if (c) its.push(c); }
   const l = piecesOf({ ...d, in: its }, n).slice(1); visitor.pieces(l);
   const pieces = l.map((p, i): Beat => { const c = its[i], words = (c.kind === 'automation' ? [...new Set(c.words.map((w) => w.split(/ ["\u201c]/)[0].trim().replace(/\b([Ii]f) (?:he|she)\b/g, '$1 they')))].slice(0, 4) : c.words.slice(0, 6)).filter((w) => !/[{}[\]]/.test(w)).join(', '), what = `${KIND[c.kind] ?? c.name} ${/^(?:agent|inbox|bill|sees)$/.test(c.kind) ? '' : `"${c.name}" `}`.trim();
