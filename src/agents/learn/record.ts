@@ -6,6 +6,7 @@
 import { nav } from '@/canvas/state';
 import { industryOf } from '@/data/industries';
 import { useVisitor, type Notes } from '../index';
+import { lead } from '../mind';
 import { kindOf } from './kind';
 import { useFrame } from '@/frame/parts';
 import { done, typed, useClose } from '@/modules/close/state';
@@ -85,7 +86,7 @@ export function tellsMiss(k: 'no' | 'team', text = ''): void { const w = text.re
 let tick = 0;
 function looks(there: () => boolean): void {
   const t = talk(), at = now(); if (!there() && !led()) return;
-  if (!reads([...(t?.memory.turns ?? []), ...fed], at)) return;
+  if (!reads(lead() ? fed /* the mind tells each one itself; what stands in klTalk then are the same ones once more */ : [...(t?.memory.turns ?? []), ...fed], at)) return;
   if (rec && !rec.off) for (const k of t?.memory.notes ?? []) { if (KID.test(k) && !rec.old) { nothing(true); return; } if (KNOWN.test(k)) rec.client = true; }
   const r = rec; if (!r || r.off) return; hears([...r.turns].filter(([x]) => x.who === 'he').map(([, x]) => x.text)); const p = here(), v = useVisitor.getState();
   if (useFrame.getState().signs) r.code = true;

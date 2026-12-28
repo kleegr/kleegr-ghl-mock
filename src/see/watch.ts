@@ -3,6 +3,7 @@
  * It never knows WHO anybody is: a person is a spot that moves, and forgotten a few seconds after they're out of the picture.
  */
 import type { Face } from './engine/net';
+import { Walls } from './walls';
 
 export type Sight = { is: 'passing' } | { is: 'came'; many: boolean } | { is: 'stays' } | { is: 'left' };
 export interface Eyes { /** -1 the left edge of the glass, 1 the right. */ x: number; /** -1 high, 1 low. */ y: number; /** 0 far, 1 right in front. */ near: number }
@@ -11,9 +12,10 @@ export interface One { id: number; x: number; y: number; w: number; h: number; m
 
 /** How wide a face is, in parts of the picture's longer side, one meter away. 0.1 = an ordinary camera; a wide one has less. It learns that from fingers on the glass: then his face is an arm away. */
 const ARM = 0.62, USUAL = 0.095;
-const NEAR = 2.3, HERE = 2.9, FAR = 4.6, STILL = 0.9, /** So long he stands there before anybody says hello (SHOW and VOICE, Dec 27: two seconds). */ STOPS = 2000;
+/** So long he stands there before anybody says hello (SHOW and VOICE, Dec 27: two seconds). */ export const STOPS = 2000;
+const NEAR = 2.3, HERE = 2.9, FAR = 4.6, STILL = 0.9;
 export class Watch {
-  all: One[] = []; k: number; mirror = false; /** Somebody he greeted, or who touched it, stands there. */ here = false;
+  all: One[] = []; k: number; /** Pictures of faces, and what only looks like one. */ readonly walls = new Walls(); mirror = false; /** Somebody he greeted, or who touched it, stands there. */ here = false;
   private id = 0; private t = 0; private wave = -1e9; private spoke = -1e9; private last = 0; private gap = 12e3; private asked = 0; private did = false; private busy_ = false; private fits: number[] = []; private spots: { x: number; y: number; w: number; t: number; old: boolean; greeted: boolean; stood: number; his?: boolean }[] = []; /** How high the heads of those stood who stopped here today (`high`), the last forty. */ private tall: number[] = []; private ratio = 0.6;
   constructor(k = USUAL) { this.k = k; }
   /** He's in a talk: no waving, no greeting. They can still leave. Said again and again is as good as once. */
@@ -25,7 +27,7 @@ export class Watch {
   }
   /** ratio: how high the picture is for its width. */
   look(faces: Face[], t: number, ratio = 0.6): Sight[] {
-    const dt = Math.min(2, Math.max(0.02, (t - this.t) / 1000)), out: Sight[] = [], left = faces.filter((f) => f.score > 0.4), long = Math.max(1, ratio); this.t = t; this.ratio = ratio;
+    const dt = Math.min(2, Math.max(0.02, (t - this.t) / 1000)), out: Sight[] = [], left = faces.filter((f) => f.score > 0.4 && (!this.walls.is(f, t, ratio) || /* he talks with it, however still he stands */ this.all.some((p) => p.his && Math.hypot(f.x - p.x, (f.y - p.y) * ratio) < f.w))), long = Math.max(1, ratio); this.t = t; this.ratio = ratio;
     // whose is which: those who stand first, each to the spot where they must be by now
     for (const p of [...this.all].sort((a, b) => (b.stood ? 1 : 0) - (a.stood ? 1 : 0) || b.looks - a.looks)) {
       const ago = (t - p.seen) / 1000, px = p.x + p.vx * Math.min(ago, 0.8), reach = p.stood ? 1 : p.looks < 2 ? 3.4 : 2.2; let best = -1, cost = 1e9;

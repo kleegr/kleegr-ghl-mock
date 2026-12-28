@@ -8,6 +8,7 @@
  *   see.start()           opens the camera. A visitor never sees the browser's question: only our team is asked, once, with #camera behind the address on the screen at the show (`allows`). #nocamera switches it off there
  * How it's told apart: watch.ts. The finder: engine/net.ts. Checks: scripts/check-see.mjs, scripts/check-snaps.mjs
  */
+import { lead } from '@/agents/mind';
 import { booth } from '@/booth/flag';
 import { ALL, light, open, paint, sizeFor, Upright, type Camera, type Part, type Turn } from './camera';
 import { Deep } from './deep';
@@ -25,7 +26,7 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const ears = new Set<(e: SeeEvent) => void>(), draws = new Set<() => void>();
 const tell = (e: SeeEvent) => { log.push({ t: Math.round(performance.now()), ...e }); if (log.length > 200) log.shift(); ears.forEach((f) => { try { f(e); } catch (x) { console.error(x); } }); }, changed = () => { draws.forEach((f) => f()); };
 const log: ({ t: number } & SeeEvent)[] = [], sums = { looks: 0, ms: 0, kind: '', mean: 0, why: '' };
-let cam: Camera | null = null, find: Finder | null = null, up = new Upright(typeof localStorage === 'undefined' ? null : read(KEY.turn)), state: Seeing = 'off', loop: ReturnType<typeof setTimeout> | undefined, starting: Promise<boolean> | null = null, tries = 0, busy = false, dim = 0, same = 0, last = 0, n = 0;
+let cam: Camera | null = null, find: Finder | null = null, up = new Upright(typeof localStorage === 'undefined' ? null : read(KEY.turn)), state: Seeing = 'off', loop: ReturnType<typeof setTimeout> | undefined, starting: Promise<boolean> | null = null, tries = 0, busy = false, walked = false, dim = 0, same = 0, last = 0, n = 0;
 const watch = new Watch(Number(typeof localStorage === 'undefined' ? 0 : read(KEY.k)) || undefined);
 const set = (s: Seeing) => { if (s === state) return; state = s; if (s !== 'on') watch.all = []; tell({ is: 'camera', now: s }); changed(); };
 
@@ -46,7 +47,7 @@ async function look(): Promise<void> {
   const r = await find.find(l.map(({ p, w, h, gain }) => ({ p, w, h, gain }))); if (!cam) return; sums.looks++; sums.ms = sums.ms ? sums.ms * 0.9 + (r.ms / l.length) * 0.1 : r.ms / l.length;
   let faces: Face[]; if (up.sure) faces = r.faces[0]; else { const best = r.faces.map((f) => Math.max(0, ...f.filter((x) => Math.abs(x.roll) < 40 && x.w > 0.04).map((x) => x.score))); if (up.tell(best)) keep(KEY.turn, String(up.turn)); faces = r.faces[up.turn / 90]; }
   if (state !== 'on') return; if (wide) faces = faces.map((f) => ({ ...f, x: part.x + f.x * part.w, y: part.y + f.y * part.h, w: f.w * part.w, h: f.h * part.h }));
-  const [u, v] = cam.u(up.turn); for (const e of watch.look(faces, t, v / u)) { if (e.is === 'came') watch.counts(); tell(e); }
+  const [u, v] = cam.u(up.turn); for (const e of watch.look(faces, t, v / u)) { if (e.is === 'came') watch.counts(); if (e.is === 'came' || e.is === 'left') walked = e.is === 'left'; tell(e); }
 }
 const beat = () => { clearTimeout(loop); if (!cam) return; const rest = () => (busy ? 700 : find?.inPage ? 900 : Math.max(220, sums.ms * 2.2)); loop = setTimeout(() => { if (document.hidden) { beat(); return; } look().catch((x) => { sums.why = String(x); }).finally(beat); }, rest()); };
 /** Pulled out, stuck, taken by somebody else: it tries again by itself, after 3, 10, 30 seconds, then every minute. */
@@ -77,8 +78,8 @@ async function allows(): Promise<boolean> { keep(KEY.on, '1'); return start(); }
 
 export const see = {
   on(f: (e: SeeEvent) => void): () => void { ears.add(f); return () => { ears.delete(f); }; }, draws(f: () => void): () => void { draws.add(f); return () => { draws.delete(f); }; },
-  get camera(): Seeing { return state; }, /** A camera runs here, also when it's covered or sees nothing: then "no camera" would be a lie. */ get lens(): boolean { return state === 'on' || state === 'dark'; }, /** Somebody stands in front, as far as it knows. */ get here(): boolean { return state === 'on' && watch.here; }, get many(): boolean { return watch.group().length > 1; },
-  eyes: (): Eyes | null => (state === 'on' ? watch.eyes() : null), busy(on: boolean) { busy = on; watch.busy(on); },
+  get camera(): Seeing { return state; }, /** A camera runs here, also when it's covered or sees nothing: then "no camera" would be a lie. */ get lens(): boolean { return state === 'on' || state === 'dark'; }, /** Somebody stands in front, as far as it knows. */ get here(): boolean { return state === 'on' && watch.here; }, /** Whoever talked with it was there, and isn't any more: nobody hears what it would say now (mind/mind.ts). Never true without a camera, or when it never saw him. */ get left(): boolean { return state === 'on' && walked && !watch.here; }, get many(): boolean { return watch.group().length > 1; },
+  eyes: (): Eyes | null => (state === 'on' ? watch.eyes() : null), /** `mind`: the one mind says so (mind.ts). While it leads nobody else is asked. */ busy(on: boolean, mind = false) { if (mind !== !!lead()) return; busy = on; watch.busy(on); },
   start, stop, snaps, /** Pictures may be taken here right now: then it says so when somebody asks. */ get takes(): boolean { return state === 'on' && takes_() && snaps.is !== 'no'; }, /** For the one who talks: when his line opens (him.ts), and when it changes in the middle of a talk (snap-talk.ts). */ tells: (): string => TELLS[!see.lens ? 'off' : state === 'on' && takes_() && snaps.is !== 'no' ? 'takes' : 'sees'],
   /** From snap-talk.ts: does he speak right now, and where the best ones go. */ wires(o: { speaks(): boolean; best(p: Packet): void }) { ({ speaks, best } = o); },
   /** For our own people: allow it on this device, or not; pictures on or off; turn it by hand, take another camera. */
