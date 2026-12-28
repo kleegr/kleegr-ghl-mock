@@ -86,8 +86,8 @@ async function run() {
   rows = []; pitch = []; waits = []; t0 = now(); hisEnd = 0; const o = opt(), voice = o.voice || 'ash';
   await room(Number(o.noise ?? 0.12)); k.klLog = []; seen = 0; k.klEar = () => dest.stream.clone(); if (!on) { on = true; listen(); follows(); }
   const lines = $('s').value.split('\n').map((x) => x.trim()).filter(Boolean).map((l) => l.match(/^(\w+)\s*([\d.]*)\s*:?\s*(.*)$/).slice(1));
-  await Promise.all(lines.filter(([w]) => w === 'say' || w === 'over').map(([, , x]) => speech(x, voice, HOW)));
-  for (const [w, n, x] of lines) {
+  /* Chaim, Dec 28, 6:45 PM: our tries are in writing, his sentences and its answers. No voice is made for either. */
+  for (const [w0, n, x] of lines) { const w = w0 === 'say' || w0 === 'over' ? 'write' : w0; if (w0 === 'over') await wait(Number(n || 1) * 1000);
     if (w === 'press') { hisEnd = now(); waitsFirst = true; out('HE  ', 'presses Talk to me'); k.klAi.press(); await wait(400); await idle(700); }
     /* the real button on the glass, as a finger presses it */ else if (w === 'talk') { hisEnd = now(); waitsFirst = true; out('HE  ', 'presses the button on the glass'); const g = $('f').contentWindow, b = g.document.getElementById('talk'); b.dispatchEvent(new g.PointerEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 500 })); await wait(90); b.click(); await wait(400); }
     else if (w === 'sees') { k.klAi.sees(x); out('  sees', x); }
