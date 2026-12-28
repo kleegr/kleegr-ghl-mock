@@ -7,7 +7,7 @@
 const crypto = require("crypto"), fs = require("fs"), path = require("path"), KEY = () => process.env.OPENAI_API_KEY;
 const word = (f) => { try { return fs.readFileSync(path.join(process.cwd(), f), "utf8").trim(); } catch { return ""; } };
 /* Its words lie locked beside it (vw/words.lock): the code of this page is open to everybody, what the AI is told isn't. */
-const words = (() => { try { const b = Buffer.from(word("vw/words.lock"), "base64"), d = crypto.createDecipheriv("aes-256-gcm", Buffer.from(process.env.V_WORDS || "", "base64"), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")); } catch (e) { console.log(JSON.stringify({ door: "v", words: String(e).slice(0, 120) })); return { PROMPT: "", PERSON: "", THINK: "" }; } })(), { PROMPT, PERSON, THINK } = words;
+const words = (() => { try { const b = Buffer.from(word("vw/words.lock"), "base64"), d = crypto.createDecipheriv("aes-256-gcm", Buffer.from(process.env.V_WORDS || "", "base64"), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")); } catch (e) { console.log(JSON.stringify({ door: "v", words: String(e).slice(0, 120) })); return { PROMPT: "", PERSON: "", THINK: "" }; } })(), { PROMPT, PERSON, THINK, TODAY } = words;
 const VOICES = ["alloy", "ash", "ballad", "cedar", "coral", "echo", "marin", "sage", "shimmer", "verse"], one = (x, l, or) => (l.includes(x) ? x : or), num = (x, a, b, or) => (Number.isFinite(Number(x)) && x !== undefined && x !== "" ? Math.min(b, Math.max(a, Number(x))) : or);
 /* the name everybody asks about, and he says it "Kleeger" (Dec 28, 2:53 PM: written down as "clear" and "Klinger") */ const HEARS = "A loud business show in New York. A business owner talks with Kleegr (said: Kleeger), the system on the screen. Names that come up: Kleegr, WhatsApp, QuickBooks, Shopify, Monsey, Lakewood, Shabbos, seforim, subs.";
 /* the words for the face, agreed with FACE */ const FACES = ["glad", "laughing", "curious", "surprised", "sad", "thinking", "sly", "calm", "joking", "wink", "smirk", "silly", "deadpan", "proud", "shy", "impressed", "excited", "puzzled", "doubts", "cares", "sorry", "relieved", "oops", "interested"];
@@ -27,10 +27,10 @@ module.exports = async (req, res) => {
   let b; try { b = req.body; } catch { b = null; } if (!b && req.method === "POST") { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
   const site = req.headers["sec-fetch-site"]; if (!b || req.method !== "POST" || (site && site !== "same-origin")) return json(res, 404, { ok: false }); if (!KEY()) return json(res, 200, { ok: false, why: "off" });
   try {
-    if (b.do === "look") return json(res, 200, { ok: !!PROMPT, prompt: PROMPT.length, think: THINK.length, hands: word("nw/hands.txt").length, key: !!KEY() });
+    if (b.do === "look") return json(res, 200, { ok: !!PROMPT, prompt: PROMPT.length, today: (TODAY || "").length, think: THINK.length, hands: word("nw/hands.txt").length, key: !!KEY() });
     if (b.do === "start") {
       const s = b.set || {}, tools = (Array.isArray(b.tools) ? b.tools : []).slice(0, 40).map((t) => ({ type: "function", name: String(t.name), description: String(t.description || "").slice(0, 2500), parameters: t.parameters || { type: "object", properties: {} } }));
-      const text = typeof s.text === "string" && s.text.trim() ? s.text.slice(0, 60000) : PROMPT;
+      const text = typeof s.text === "string" && s.text.trim() ? s.text.slice(0, 60000) : TODAY || PROMPT;
       const go = () => opens(String(b.sdp), { type: "realtime", model: one(s.model, ["gpt-realtime-2.1", "gpt-realtime-2.1-mini"], "gpt-realtime-2.1"), instructions: text, tools, tool_choice: "auto", reasoning: { effort: one(s.effort, ["minimal", "low", "medium"], "minimal") }, output_modalities: ["audio"],
         audio: { input: { noise_reduction: s.noise === "off" ? null : { type: one(s.noise, ["far_field", "near_field"], "far_field") }, transcription: { model: "gpt-live-transcribe", language: "en", ...(b.plain ? {} : { prompt: HEARS }) }, turn_detection: null }, output: { voice: one(s.voice, VOICES, "verse"), speed: num(s.speed, 0.8, 1.3, 1.12) } }, truncation: { type: "retention_ratio", retention_ratio: 0.8 } }, b.way); let r = await go(); if (!r.ok && !b.plain && /prompt|transcription/i.test(r.said || "")) { console.log(JSON.stringify({ door: "v", hint: "not taken" })); b.plain = true; r = await go(); } return json(res, 200, r);
     }
@@ -60,7 +60,7 @@ stands:
 - his: his own sentences name the business the robot believes in, or it follows from what he says he makes, sells, fixes or does all day, in whatever words, narrower or wider, and with a word written a little wrong. Or he said yes to it after the robot asked. A plain sentence that makes sense is taken at its word; nobody has to say it twice.
 - turned_down: the robot said that business to him, and he answered that it is wrong.
 - nobody: his sentences show that he has no such business and doesn't work in one: he looks for work, he talks about somebody else or about the page, he only asked something.
-- unsure: only when what is written of him makes no sense as something a man does for a living, or when it plainly names a different business than the robot believes in.
+- unsure: only when what is written of him makes no sense as something a man does for a living, or when it plainly names a different business than the robot believes in. Compare what they mean, never the words: other words for the same work are the same business. The question is only whether something was heard wrong. In doubt it is his.
 key: only when stands is his: out of the list below the one that IS his business, only said in other words, or one that plainly includes it. His customers and his work have to be the same. A neighbor is wrong. Otherwise none.
 
 THE LIST:
