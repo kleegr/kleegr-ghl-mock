@@ -68,7 +68,7 @@ const SAYS: [Kind, RegExp][] = [
   ['files', /\bbook ?keep\w*|\bmortgag\w*|\blaw(?:yer|yers)?\b|\battorneys?\b|\binsurance\b|\baccount(?:ant|ants|ing)\b|\bcpa\b|\btax(?:es)?\b|\btitle (?:company|agency)|\bimmigration|\bloans?\b|\bexpedit\w*|\bmedical billing|\bbilling company|\bmedicaid\b/i],
   ['hours', /\bhearing aids?\b|\bdent(?:al|ist|ists)\b|\bdoctors?\b|\bclinics?\b|\btherap\w*|\bmedical (?:office|practice)|\bsalons?\b|\bwigs?\b|\bsheitel\w*|\bbarber|\bspa\b|\boptic\w*|\bgym\b|\bcoach\b|\bcounsel\w*/i],
   ['food', /\brestaurants?\b|\bpizza\b|\bbaker(?:y|ies)\b|\btake ?out\b|\bcoffee\b|\bdeli\b|\bcafe\b/i],
-  ['fixes', /\btires?\b(?! of)|\b(?:auto|car|phone|computer|watch|shoe|sewing machine|bike|body) (?:repairs?|shops?)|\bmechanics?\b|\btailor|\bdry clean\w*|\bfix (?:\w+ )?(?:cars|phones|computers|watches|machines)|\bupholster\w*|\bjewel(?:er|ers|ry) repair/i],
+  ['fixes', /\btires?\b(?! of)|\b(?:auto|car|watch|shoe|sewing machine|bike|body) (?:repairs?|shops?)|\b(?:phone|computer) repairs?|\bmechanics?\b|\btailor|\bdry clean\w*|\bfix (?:\w+ )?(?:cars|phones|computers|watches|machines)|\bupholster\w*|\bjewel(?:er|ers|ry) repair/i],
   ['stores', /\bfurniture\b(?! (?:factory|makers?|repair))|\bgas stations?\b|\bcar wash|\bstores?\b|\bshops?\b|\bretail\b|\bsupermarkets?\b|\bgrocer\w*|\bpharmac\w*|\bshowrooms?\b|\bboutique/i],
   ['office', /\bnewspapers?\b|\bmagazines?\b|\bpublish\w*|\bcall centers?\b|\btravel agen\w*|\btranslat\w*|\bagency\b|\bconsult\w*|\bmarketing\b|\bsoftware\b|\bweb ?(?:site|design)\w*|\bit (?:company|support)|\bpayroll\b|\bservice(?:s)? to (?:companies|businesses|offices)|\bcertif\w*|\bdesign\w*|\barchitect\w*|\bengineer\w*/i],
 ];
