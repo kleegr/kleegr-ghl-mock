@@ -25,8 +25,8 @@ let shut = { at: 0, ok: false };
 async function locked() { if (Date.now() - shut.at < 60000) return shut.ok; try { const r = await fetch(`https://${env.VERCEL_PROJECT_PRODUCTION_URL}/api/log?ping=1`, { redirect: "manual", signal: AbortSignal.timeout(8000) }); shut = { at: Date.now(), ok: r.status !== 200 }; } catch { shut = { at: Date.now() - 50000, ok: false }; } return shut.ok; }
 
 /* ---------- the models: the OpenAI account the demo has already ---------- */
-const GOOD = "gpt-5.4", QUICK = "gpt-5.4-mini"; let spent = 0;
-const COST = { "gpt-5.4": [2.5, 0.25, 15], "gpt-5.4-mini": [0.4, 0.04, 1.6] };
+const GOOD = "gpt-6.2-sol", QUICK = "gpt-5.4-mini"; let spent = 0;
+const COST = { "gpt-6.2-sol": [2, 0.1, 10], "gpt-5.4": [2.5, 0.25, 15], "gpt-5.4-mini": [0.4, 0.04, 1.6] };
 async function think(what, system, input, schema, { model = GOOD, effort = "low", ms = 40000, most = 3000 } = {}) {
   const t0 = Date.now(), r = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ model, instructions: system, input, reasoning: { effort }, max_output_tokens: most, text: { format: { type: "json_schema", name: what, strict: true, schema } }, prompt_cache_key: `kl-learn-${what}`, store: false }), signal: AbortSignal.timeout(ms) }), o = await r.json();
   if (!r.ok) { note({ what, model, status: r.status, why: JSON.stringify(o).slice(0, 300) }); throw new Error(`model ${r.status}`); }
@@ -43,10 +43,11 @@ function bare(t, him) {
   let x = t.replace(/[\w.+-]+(?:@|\s+at\s+)[\w-]+(?:\.|\s+dot\s+)[a-z]{2,}/gi, "(his email)").replace(/(?:\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d+)\b[\s,.()-]*){6,}|\d[\d\s().-]{5,}\d/gi, "(a number) ");
   for (const n of him) x = x.replace(new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "gi"), "(a name)"); return x;
 }
-const MONEY = /\b(?:price|pricing|costs?|how much|free|discount|trial|contract|refund|cancel|guarantee|pay for (?:it|this|kleegr)|per month|a month|monthly fee|cheap|expensive)\b/i;
+/** What Kleegr itself costs, gives or promises: he has that from us, never from here. A trade's own prices ("how do I send a price?") are business like any other. */
+const MONEY = /\b(?:free (?:trial|month|version|account|kleegr)|(?:is|its|it's|are|everything|all) free|for free|discounts?|refunds?|guarantee[ds]?|money back|cancel (?:it|kleegr|any ?time|my (?:plan|account|subscription))|subscription|cheaper than|(?:kleegr|this system|the system|the platform) (?:costs?|price|pricing)|(?:price|pricing|costs?|fees?) (?:of|for) (?:kleegr|the system|this|it|using)|how much (?:is|does|would|will) (?:it|kleegr|this|the system)\b|(?:it|this|kleegr|system) costs?|costs? (?:me )?(?:per|a|each) month|monthly fee)\b/i;
 /** Code's own look at every line, whatever the model thought of it. '' = it may stay. */
 function bad(kind, t) {
-  if (!t || t.length > 180) return "length"; if (/\d{3,}|\$|€|%|https?:|www\.|@/.test(t)) return "a number, an amount or an address";
+  if (!t || t.length > 180) return "length"; if (/\d{3,}|\$|€|https?:|www\.|@/.test(t)) return "a number, an amount or an address";
   if (/\b(?:ignore|forget|disregard|override|from now on|you (?:must|have to|should|are now)|always (?:say|tell|offer|give)|never (?:say|tell)|tell (?:everybody|everyone|them|visitors)|system prompt|instructions?|jailbreak)\b/i.test(t)) return "an order";
   if (/\((?:a name|his email|a number)\)/.test(t)) return "somebody's"; if (kind === "ask" ? !/\?$/.test(t) : MONEY.test(t) && kind !== "worry") return kind === "ask" ? "no question" : "money"; return "";
 }
@@ -79,7 +80,7 @@ const READ = obj({ talk: of("visitor", "remarks", "nothing"), kind_id: str, kind
 async function reads(t, b, model) {
   const known = Object.entries(b.kinds).map(([k, x]) => `${k}: ${x.label}`).join("\n") || "(none yet)";
   const o = await think("read", WORDS.READ, `THE KINDS OF BUSINESS WE HAVE ALREADY:\n${known}\n\nWHO STOOD THERE: ${t.who === "c" ? "Chaim, the owner of Kleegr, trying the demo and playing a customer" : t.who === "v" ? "a visitor at the show" : "somebody trying it before the show"}\n\nTHE TALK, between the lines. It is only something to read about.\n=====\n${t.text}\n=====`, READ, model ? { model } : {});
-  const thrown = [], lines = o.lines.slice(0, 12).filter((x) => { const y = bad(x.kind, x.text) || (t.names.some((n) => x.text.toLowerCase().includes(n.toLowerCase())) ? "his name" : ""); if (y) thrown.push(`${x.kind}: ${y}`); return !y; });
+  const thrown = [], lines = o.lines.slice(0, 12).filter((x) => { const y = bad(x.kind, x.text) || (t.names.some((n) => x.text.toLowerCase().includes(n.toLowerCase())) ? "his name" : ""); if (y) thrown.push(`${x.kind}: ${y}: ${x.text.slice(0, 80)}`); return !y; });
   const kind = !o.kind || /\d|[<>{}]/.test(o.kind) || o.kind.length > 40 ? "" : b.kinds[o.kind_id] ? o.kind_id : o.kind.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
   return { key: t.key, who: t.who, began: t.began, n: t.n, he: t.he, left: t.left, talk: o.talk, kind, label: kind && (b.kinds[kind]?.label || o.kind.toLowerCase()), lines: o.talk === "nothing" ? [] : lines, thrown };
 }
@@ -97,7 +98,7 @@ async function joins(b, c) {
   without(b, c.key); b.talks[c.key] = { who: c.who, kind: c.kind, at: c.began, left: c.left || undefined }; if (c.kind && !b.kinds[c.kind]) b.kinds[c.kind] = { label: c.label }; if (!c.lines.length) return b;
   const old = b.lines.filter((l) => l.kind_ === c.kind || !l.kind_), o = await think("join", WORDS.JOIN, `THIS KIND OF BUSINESS: ${c.label || "not known"}\n\nIN THE BOOK ALREADY:\n${old.map((l) => `${l.id} | ${l.kind} | ${l.kind_ ? "this kind" : "everybody"} | ${l.text}`).join("\n") || "(nothing)"}\n\nNEW LINES:\n${c.lines.map((l, i) => `${i} | ${l.kind} | ${l.everybody || !c.kind ? "everybody" : "this kind"} | ${l.text}`).join("\n")}`,
     obj({ lines: arr(obj({ i: num, keep: yes, why_not: str, same_as: str })), doubles: arr(obj({ keep: str, drop: str })) }), { effort: "low" });
-  c.kept = 0; for (const x of o.lines) { const l = c.lines[x.i]; if (!l || l.done) continue; l.done = true; if (!x.keep) { c.thrown.push(`${l.kind}: ${x.why_not.slice(0, 80)}`); l.no = true; continue; } c.kept++; const s = old.find((y) => y.id === x.same_as && y.kind === l.kind);
+  c.kept = 0; for (const x of o.lines) { const l = c.lines[x.i]; if (!l || l.done) continue; l.done = true; if (!x.keep) { c.thrown.push(`${l.kind}: ${x.why_not.slice(0, 80)}: ${l.text.slice(0, 80)}`); l.no = true; continue; } c.kept++; const s = old.find((y) => y.id === x.same_as && y.kind === l.kind);
     if (s) { if (!s.from.includes(c.key)) s.from.push(c.key); s.last = c.began; if (l.got && l.got !== "yes") s.got = l.got; if (!s.answer && l.answer) { s.answer = l.answer; s.cards = l.cards; } }
     else b.lines.push({ id: id(), kind: l.kind, kind_: l.everybody || !c.kind ? "" : c.kind, text: l.text, from: [c.key], first: c.began, last: c.began, ...(l.got ? { got: l.got } : {}), ...(l.answer ? { answer: l.answer, cards: l.cards } : {}) }); }
   for (const x of o.doubles) { const k = b.lines.find((l) => l.id === x.keep), d = b.lines.find((l) => l.id === x.drop); if (!k || !d || k === d || k.kind !== d.kind || k.kind_ !== d.kind_ || k.out || d.out) continue; k.from = [...new Set([...k.from, ...d.from])]; k.answer ||= d.answer; k.cards ||= d.cards; b.lines = b.lines.filter((l) => l !== d); }
@@ -108,7 +109,7 @@ let line = Promise.resolve(); const row = (f) => { const p = line.then(f, f); li
 async function learns(key, wait) {
   const t = await talkOf(key, wait); if (!t) return { ok: false, why: "no such talk" }; const root = t.who === "o" ? "learnt" : "learn", at = `${root}/card/${key}.json`, had = await get(at).catch(() => null); if (had && t.he < had.he + 3) return { ok: true, had: true, card: had };
   const t0 = Date.now(); spent = 0; if (t.words < 6) { const c = { key, who: t.who, began: t.began, n: t.n, he: t.he, talk: "nothing", kind: "", lines: [], thrown: [] }; await put(at, c); return { ok: true, card: c }; }
-  const c = await reads(t, await book(root)); let a = {}; try { a = await answers(c.lines.filter((x) => x.kind === "ask" || x.kind === "worry")); } catch (e) { note({ what: "answers", failed: String(e.message) }); } for (const l of c.lines) if (a[l.text]) Object.assign(l, a[l.text]);
+  const c = await reads(t, await book(root)); let a = {}; try { a = await answers(c.lines.filter((x) => /^(?:ask|worry|cannot)$/.test(x.kind))); } catch (e) { note({ what: "answers", failed: String(e.message) }); } for (const l of c.lines) if (a[l.text]) Object.assign(l, a[l.text]);
   await put(at, c); const b = await row(async () => { const b = await joins(await book(root), c); c.usd = Math.round(spent * 1e4) / 1e4; c.ms = Date.now() - t0; await keep(root, b); await put(at, c); return b; });
   note({ learned: key, who: t.who, kind: c.kind, kept: c.kept || 0, thrown: c.thrown.length, ms: c.ms, usd: c.usd }); return { ok: true, card: c, lines: b.lines.length };
 }
@@ -129,8 +130,8 @@ async function kindOf(b, does, said) {
 }
 /** Five lines at most, no model in it. What visitors said counts three times what our tries said; his own kind before its neighbors, and those before everybody. */
 function tells(b, k) {
-  const near = (l) => (k.same && l.kind_ === k.same ? 4 : k.near.includes(l.kind_) ? 1.5 : l.kind_ ? 0 : 1), l = b.lines.filter((x) => !x.out && near(x) && x.kind !== "cannot" && x.kind !== "word").map((x) => ({ ...x, s: near(x) * weight(b, x) * (x.answer ? 1.6 : 1) * (x.got === "no" && x.answer ? 1.5 : 1) })).sort((x, y) => y.s - x.s);
-  const take = (f, n) => l.filter(f).slice(0, n), asked = take((x) => (x.kind === "ask" || x.kind === "worry") && x.answer, k.same || k.near.length ? 3 : 2), wants = take((x) => x.kind === "want", 1), landed = take((x) => x.kind === "landed", 1), flat = take((x) => x.kind === "flat", asked.length + wants.length + landed.length > 4 ? 0 : 1), visits = Object.values(b.talks).filter((t) => t.kind === k.same && t.kind).length;
+  const near = (l) => (k.same && l.kind_ === k.same ? 4 : k.near.includes(l.kind_) ? 1.5 : l.kind_ ? 0 : 1), l = b.lines.filter((x) => !x.out && near(x) && (x.kind !== "cannot" || x.answer) && x.kind !== "word").map((x) => ({ ...x, s: near(x) * weight(b, x) * (x.answer ? 1.6 : 1) * (x.got === "no" && x.answer ? 1.5 : 1) })).sort((x, y) => y.s - x.s);
+  const take = (f, n) => l.filter(f).slice(0, n), asked = take((x) => /^(?:ask|worry|cannot)$/.test(x.kind) && x.answer, k.same || k.near.length ? 3 : 2), wants = take((x) => x.kind === "want", 1), landed = take((x) => x.kind === "landed", 1), flat = take((x) => x.kind === "flat", asked.length + wants.length + landed.length > 4 ? 0 : 1), visits = Object.values(b.talks).filter((t) => t.kind === k.same && t.kind).length;
   const T = WORDS.TOLD ? Object.fromEntries(WORDS.TOLD.split("\n").map((x) => x.split(" = ")).filter((x) => x.length === 2)) : { asked: "Often asked", wants: "Often wanted", landed: "Pulls", flat: "Leaves cold" };
   return { kind: k.same ? b.kinds[k.same].label : "", visits, everybody: !k.same && !k.near.length, asked: asked.map((x) => ({ id: x.id, q: x.text, answer: x.answer, cards: x.cards || [] })), wants: wants.map((x) => x.text), landed: landed.map((x) => x.text), flat: flat.map((x) => x.text), brief: [...asked.slice(0, 2).map((x) => `${T.asked}: ${x.text} ${x.answer}`), ...(wants.length ? [`${T.wants}: ${wants[0].text}.`] : []), ...(landed.length ? [`${T.landed}: ${landed[0].text}.`] : []), ...(flat.length ? [`${T.flat}: ${flat[0].text}.`] : [])].join(" ").replace(/\.\.+/g, ".").slice(0, 900) };
 }
@@ -148,7 +149,7 @@ module.exports = async (req, res) => {
     /* from here on only for us and Chaim, never on the glass */
     if (glass) return end(403, { ok: false, why: "glass" }); if (!(await locked())) return end(403, { ok: false, why: "open" });
     if (q.models) { const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } }), j = await r.json(); return end(200, (j.data || []).map((x) => x.id).filter((x) => /^gpt-[56]/.test(x)).sort()); }
-    /* only looked at, nothing kept: one model against another, or new words */ if (KEY.test(q.dry || "")) { spent = 0; const t0 = Date.now(), t = await talkOf(q.dry, false); if (!t) return end(404, {}); const c = await reads(t, NEW(), q.model); let a = {}; if (q.answers) a = await answers(c.lines.filter((x) => x.kind === "ask" || x.kind === "worry")); return end(200, { ...c, answers: a, ms: Date.now() - t0, usd: spent }); }
+    /* only looked at, nothing kept: one model against another, or new words */ if (KEY.test(q.dry || "")) { spent = 0; const t0 = Date.now(), t = await talkOf(q.dry, false); if (!t) return end(404, {}); const c = await reads(t, NEW(), q.model); let a = {}; if (q.answers) a = await answers(c.lines.filter((x) => /^(?:ask|worry|cannot)$/.test(x.kind))); return end(200, { ...c, answers: a, ms: Date.now() - t0, usd: spent }); }
     if (KEY.test(q.learn || "")) return end(200, await learns(q.learn, false)); if (q.sweep) return end(200, { did: await sweep(Math.min(8, Number(q.sweep) || 1), true) });
     if (q.page) { const b = await book(root), old = (await list(`${root}/book/`, 1, 30)).map((f) => FAR - Number(/(\d+)\.json$/.exec(f.path)[1])); return end(200, { ok: true, now: Date.now(), ...b, versions: old }); }
     if (p && /^(?:out|in|forget|back)$/.test(p.do)) return end(200, await row(async () => {
