@@ -198,6 +198,7 @@ press Contacts
 # kleegr.phone-price Phone rules
 go /settings/phones
 press More about (845) 555-0100
+press Edit configuration
 # site.redirect A short address
 go /urls?tab=redirects
 press Add
@@ -224,11 +225,18 @@ press Contact type
 go /settings/log
 # phone.caller-name Your name when you call
 go /settings/phones
+press Trust Center
 # ai.ask-files A file in Ask AI
 go /ask-ai
 press Add a file
+press Add files or photos
+press Price list.csv
+type ask anything = Which is the most expensive?
+press Send
+wait 2500
 # text.abroad Texts abroad
 go /settings/phones
+press Messaging
 # field-job.invoice A job
 go /field-services/jobs
 press New job
@@ -237,24 +245,43 @@ press *JKJoel Klein near Create and find
 type job = New valve
 press Create and find a time
 see New valve
+see Use this time
 # post.accounts Connect accounts
 go /marketing/email?tab=social
 press Accounts
 # build.plans Plans in the documents
 go /documents
 press New
+press Upload existing PDF
+press Agreement, blank.pdf
 # staffing.client-view What a client sees
 go /memberships?tab=portal
+press See their side
+press Bills
 # whatsapp.several-numbers A second WhatsApp number
 go /settings/whatsapp
+press Add
+type second office = Service line
+press Connect
+see Service line
 # phone.one-after Ring one after the other
 go /settings/phones
+press *Voice
+choose rings at = One after the other
 # form.what-next What happens after a form
-go /sites?tab=forms
-press Contact
+go /automations?tab=workflows
+press Create workflow
+press Start from Scratch
+press Choose what starts it
+type search triggers = form
+press Form submitted
+press Save trigger
 # site.sale-page A page for the sale
 go /sites?tab=websites
-press New
+press Create
+type name = The sale
+press Save
+see The sale
 # pages all
 /ask-ai
 /ai/managed
