@@ -4,9 +4,10 @@
  */
 import * as play from '@/agents/story/play';
 import { comesFor } from '@/agents/story/glass';
+import { thinksUp, unwrote } from '@/agents/story/deeper';
 import { tells } from '@/agents/story/told';
 import { gate } from '../gate';
-import { mind } from '../mind';
+import { mind, useMind } from '../mind';
 import { see } from '../see';
 import type { Told } from '@/agents/story/types';
 import type { Beat, Result, Tool, ToolCtx } from '../types';
@@ -40,4 +41,7 @@ export const tool: Tool<{ move: play.Move; about?: string; words?: string; who?:
 /** What he complains about is no answer to his customer: "We forget to order it and then they yell at us" went out to her as his own words (written try, Dec 27, 7:50 PM). Then Kleegr's own answer goes out. */
 const COMPLAINS = /\b(?:they|them|their|nobody|everybody|customers?|my (?:guys?|people|workers?|team|wife|partner))\b|\b(?:i|we)(?:'m| am| are)? (?:always |never |just )?(?:forget|lose|miss|hate|have to|spend|run|chase|don'?t|can'?t|busy)\b/i, NOTHING = /^\W*(?:ok(?:ay)?|yes|yeah|no|sure|hm+|next|go on|continue|nice|wow|cool|i don'?t know|whatever|nothing)\W*$/i;
 const answers = (w?: string): string | undefined => (w && !NOTHING.test(w) && !COMPLAINS.test(w) ? w : undefined);
-mind.over(() => { play.leftAlone(); });
+mind.over(() => { play.leftAlone(); unwrote(); });
+/* a trade nobody prepared: while all of Kleegr goes by, a deeper one writes his customer. A moment after the card, his Kleegr stands there by then */
+let soon: ReturnType<typeof setTimeout> | undefined;
+if (typeof window !== 'undefined') useMind.subscribe((s, p) => { if (s.him === p.him || !s.him.does) return; clearTimeout(soon); soon = setTimeout(() => { if (mind.him.does) void thinksUp(mind.him, mind.visit.talk.filter((x) => x.who === 'he').map((x) => x.text)); }, 600); });
