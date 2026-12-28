@@ -2,6 +2,7 @@
  * Is it a wish at all? "They call me at night, a leak, no heat, and then I forget who called" is his trouble, no order: nothing is made of it, and the mind hears what would show him the way out of it (`instead`).
  * The mind asks `do` with whatever he said; what isn't clear comes back as not done, and nothing half stays on the screen (main chat, Dec 27, 7:39 PM).
  */
+import { isCase } from '@/agents/story/scene';
 import { CANS } from '@/agents/profile/can';
 import { meantBy } from '@/agents/profile/heard';
 import { handOf } from '@/agents/profile/mind';
@@ -37,6 +38,7 @@ const RULE: Record<string, string> = { 'went.quiet': "if somebody doesn't answer
 export const plainly = (said: string): string | undefined => PLAIN.find(([r]) => r.test(said.replace(/[\u2018\u2019]/g, "'")))?.[1];
 /** What shows him the way out of the trouble he told, as a call: 'do his_call'. */
 export function rather(said: string): string | undefined {
+  /* a case of his own ("a pipe burst at a customer at 2 in the morning"): just that one happens */ if (isCase(said)) return 'story start, with the case he told in scene';
   const first = plainly(said); if (first) return first; const w = said.toLowerCase(), id = meantBy(said), him = visitor.get().profile, hers = (him?.sees ?? []).find((x) => id && CANS.find((c) => c.id === x.id)?.ends.includes(id)), c = hers ? CANS.find((x) => x.id === hers.id) : id ? CANS.filter((x) => x.ends.includes(id) && !x.for && x.wow > 0).sort((a, b) => a.ends.indexOf(id) - b.ends.indexOf(id) || b.wow - a.wow)[0] : undefined;
   /* he speaks of calls himself: nothing shows it like his own call */ if (/\bcall(?:s|ed|ing)?\b|\bphones?\b|\bpicks? up\b/.test(w) && !/\bcall(?:s|ed|ing)? (?:out|in sick)\b/.test(w)) return /\b(?:miss\w*|(?:nobody|no one|don'?t|can'?t) (?:called|calls?|pick\w*|answer\w*|get to)|call(?:ed)? back)\b/.test(w) ? 'do missed_call' : 'do customer_calls'; /* the call comes in, gets answered and stands there in writing. That he plays the customer himself comes only when he wants to (MIND, 8:30 PM: "I'm confused") */
   if (!c) return LAST.find(([r]) => r.test(said))?.[1]; const hand = handOf(c); return hand === 'do make_rule' ? `do make_rule, words "${RULE[c.id] ?? RULE['missed.text']}"` : hand === 'show other' ? `show other, "${c.name}"` : hand;

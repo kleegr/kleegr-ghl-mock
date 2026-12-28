@@ -31,6 +31,7 @@ export interface Tale {
   id: string; /** Which businesses: their Kleegr (the key), or a word of what he does. */ kits?: string[]; hears?: RegExp;
   /** Who comes. The first one who isn't one of his people. */ who: [first: string, last: string][]; /** A store or an office writes, not a person. */ firm?: string;
   in: { way: 'whatsapp' | 'call' | 'sms' | 'email'; says: string; subject?: string; /** A photo goes along, when there's a real one of it. */ pic?: string; /** What stands about them on their page then. */ about: Record<string, string> };
+  /** A case he told himself (scene.ts): when it came in, when somebody is there, and the hour in his words. */ from?: number; at?: number; hour?: string; /** They only ask how it stands, or it changes: settled, and no bill. */ quick?: boolean;
   answer: string; yes: string; /** When it was a call: the WhatsApp that goes out after it, and what comes back. */ after?: [out: string, back: string];
   card: string; /** Which of his boards. Nothing said: the first. 'tickets': the board of what's broken. */ board?: RegExp | 'tickets'; steps: { new: Step; yes: Step; /** Nobody looked whether the second one is true after a yes: only when its name says so. */ says?: boolean; done: Step; paid: Step };
   /** Who has it, where it stands, and when: the next free hour today, or a working day. */ has: { on: 'crew' | 'calendar' | 'tasks'; calendar?: /** By its name, or which one of them. */ RegExp | number; who?: RegExp; title: string; soon?: boolean; hour?: number; minutes?: number };
