@@ -386,13 +386,11 @@ whatsapp.both-ways [first] The official WhatsApp line beside yours: WhatsApp's o
 whatsapp.customers-see [yes] What your customers notice: Nothing changes for your customers. Same number, same WhatsApp, and they get a normal WhatsApp back.
 whatsapp.missed-calls [yes] WhatsApp calls in the chat: When somebody calls you on WhatsApp, a line stands in that customer's chat, also when nobody picked up.
 whatsapp.calls [soon] WhatsApp calls inside Kleegr: Talking on WhatsApp calls inside Kleegr isn't for everybody yet. The team here tells you when.
-whatsapp.app [soon] WhatsApp, the whole page: A whole page that looks and works like WhatsApp, inside Kleegr. It isn't for everybody yet, the team here tells you when.
 whatsapp.to-many [no] One WhatsApp to a whole list: No, not one WhatsApp to a whole list. WhatsApp can shut a number for that. For many people there's email and text.
 whatsapp.by-itself [yes] WhatsApp in an automation: A reminder or a first answer can go out on WhatsApp by itself. When he writes back, it stands in the same chat.
 whatsapp.ai [first] The AI on WhatsApp: Yes, on WhatsApp's own business line the AI can answer too: it asks what he needs, books him, and gives the hard ones to a person.
 whatsapp.by-text [yes] A phone without internet: Kleegr runs on a smartphone or a computer. For a phone without internet, ask the team here what they can do for you.
-status.post [soon] Status Planner: You write a WhatsApp Status once, and it goes up now, tomorrow at nine, or every week. Not for everybody yet.
-status.viewers [soon] Seen by: You see by name who looked at your Status, and write to just those people. It isn't for everybody yet.
+status.post [no] Your WhatsApp Status: No, your WhatsApp Status you still put up on your phone. What comes into Kleegr is your chats and your groups.
 mail.connect [first] Connect Gmail, Connect Outlook: You connect your own Gmail or Outlook. What a customer writes there stands on that customer here, and you answer with your own address.
 mail.who-sees [yes] Everyone on the team has access, Change: You pick who in the office may see an address: everybody, or only the people you choose.
 mail.private [soon] A whole mailbox inside Kleegr: A full mailbox inside Kleegr, that only your bookkeeper opens, isn't for everybody yet. Who sees which address, that you choose today.
