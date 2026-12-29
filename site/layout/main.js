@@ -15,12 +15,14 @@ const joins_1 = req("src/cam/joins.ts");
 const reel_1 = req("src/cam/reel.ts");
 const where_1 = req("src/cam/where.ts");
 const one_1 = req("src/stage/one.ts");
+const idle_1 = req("src/stage/idle.ts");
 const row_1 = req("src/stage/row.ts");
 const ball_1 = req("src/stage/ball.ts");
 const arrives_1 = req("src/stage/arrives.ts");
 const pull_1 = req("src/stage/pull.ts");
 const state_1 = req("src/stage/state.ts");
 const swing_1 = req("src/stage/swing.ts");
+const comes_1 = req("src/stage/comes.ts");
 const lives_1 = req("src/body/lives.ts");
 const room_1 = req("src/stage/room.ts");
 const word_1 = req("src/strong/word.ts");
@@ -209,7 +211,7 @@ else {
 }
 else if (!keeps)
     ball_1.ball.touches(); };
-/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = (0, reel_1.reel)({ mid, tests, ready: () => !pulls.up && !pulls.moving, asleep: () => !!ai()?.get().paused, asks: () => asks, free: () => !inside()?.klRun?.on && !big && records === 'off' && (ai()?.get().paused ? /* on Pause the film plays, whatever he did before (Chaim, Dec 28, 11:48 PM: "When you pause it should play the full video") */ true : !here && (ai()?.get().state ?? 'off') === 'off'), note: (w) => tries()?.note?.(w) });
+/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = !/[?&]film\b/.test(location.search) ? (0, idle_1.idle)({ runs: () => (tests && !/[?&]idle\b/.test(location.search) ? undefined : runs()), paused: () => !!ai()?.get().paused, dirty: () => traces, clean: () => clears('Kleegr shows itself: nothing of the last one stays'), note: (w) => tries()?.note?.(w), free: () => !!ai() && !big && records === 'off' && ai().get().state === 'off' && !html.hasAttribute('data-writes') && document.activeElement !== $('words') && (!here || !!inside()?.klWhose?.his || !!runs()?.idle || performance.now() - last > 15_000) }) : (0, reel_1.reel)({ mid, tests, ready: () => !pulls.up && !pulls.moving, asleep: () => !!ai()?.get().paused, asks: () => asks, free: () => !inside()?.klRun?.on && !big && records === 'off' && (ai()?.get().paused ? /* on Pause the film plays, whatever he did before (Chaim, Dec 28, 11:48 PM: "When you pause it should play the full video") */ true : !here && (ai()?.get().state ?? 'off') === 'off'), note: (w) => tries()?.note?.(w) });
 /** What goes on in the middle, for him: the film (CAMERA: another word for each part of it), or he shows around (DEMONSTRATION: src/run). */ setInterval(() => { ball_1.ball.watches(film.on ? film.part : null); {
     const run = inside()?.klRun;
     ball_1.ball.tours(!!run?.on, run?.word);
@@ -266,7 +268,14 @@ const reads = () => here && !!inside()?.klWhose?.his && !inside()?.klRun?.on && 
     return false; under = 0; finger = performance.now(); touched(); tries()?.note?.('his page is back'); return true; };
 let shown_ = false;
 const hesGone = () => cam_1.cam.open && !!nobodySince && performance.now() - nobodySince > LEFT && (ai()?.get().state ?? 'off') === 'off';
-setInterval(() => { const a = ai()?.get(); if (inside()?.klRun?.on) {
+setInterval(() => { const a = ai()?.get(); if (runs()?.idle) { /* he only touched the robot or the row: soon nobody is there again */
+    if (here && performance.now() - last > 8000) {
+        here = asks = false;
+        delete html.dataset.here;
+        ball_1.ball.leaves();
+    }
+    return;
+} if (inside()?.klRun?.on) {
     shown_ = true;
     if (!hesGone())
         last = performance.now();
@@ -303,6 +312,12 @@ else if (a && (a.state !== 'off' || film.on))
  * HE LEFT, AND NOTHING OF HIM STAYS FOR THE NEXT ONE (Dec 28: a number left by hand still stood there). Two ways besides the minute and a half without a touch above, and both go through the one door, `empties`:
  * the camera saw him in this visit and now sees nobody, and nobody talks, writes or touches: ten seconds, in the middle of a talk thirty, on Pause a minute (then it stays on Pause); and whenever the film comes up over his Kleegr, whatever the reason: what was made before is gone under it.
  */
+/** Nothing of the last one stays. */ const clears = (why) => { tries()?.note?.(why); const p = !!ai()?.get().paused; empties(); if (p)
+    ai()?.pause(true); talked = traces = false; sawAt = 0; if (here) {
+    here = false;
+    delete html.dataset.here;
+    ball_1.ball.leaves();
+} left = performance.now(); };
 let traces = false, sawAt = 0, wordN = 0, spokeAt = 0;
 setInterval(() => {
     const a = ai()?.get(), t = performance.now();
@@ -321,21 +336,11 @@ setInterval(() => {
     if (!traces || /^(?:starting|on|saving)$/.test(records) || reads() || t < under)
         return;
     const still = t - Math.max(last, finger, spokeAt), gone = cam_1.cam.open && sawAt > 0 && t - sawAt > (a.paused ? 60_000 : a.state === 'off' ? 10_000 : 30_000) && still > (a.paused ? 60_000 : a.state === 'off' ? 10_000 : 30_000);
+    if (runs()?.idle && !film.on)
+        return;
     if (!gone && !(film.on && a.state === 'off' && /* on Pause it plays too, and a wave brings him back to where he was */ !a.paused))
         return;
-    tries()?.note?.(gone ? 'he left: nothing of him stays' : 'the film is up: nothing of the last one stays');
-    const p = a.paused;
-    empties();
-    if (p)
-        ai()?.pause(true);
-    talked = traces = false;
-    sawAt = 0;
-    if (here) {
-        here = false;
-        delete html.dataset.here;
-        ball_1.ball.leaves();
-    }
-    left = performance.now();
+    clears(gone ? 'he left: nothing of him stays' : 'the film is up: nothing of the last one stays');
 }, 500);
 /* ── the AI ── */
 /** What he wrote stands there until the answer begins, then only the answer: lying at the left of him and at the right, standing in one place. */
@@ -569,6 +574,12 @@ $('pause').addEventListener('click', () => {
     }
     const yes = !a.get().paused, k = runs(), talk = a.get().state !== 'off';
     tries()?.note?.(yes ? 'paused' : 'goes on');
+    if (yes && k?.idle) { /* it stands still, and Go on = on from right there */
+        stopped = null;
+        a.pause(true);
+        tells();
+        return;
+    }
     if (yes) {
         stopped = k?.on || talk || /* he was reading: Go on brings his page back */ reads() ? { demo: !!k?.on, talk } : null;
         if (stopped)
@@ -640,7 +651,7 @@ const hisHand = () => {
         return;
     showsNow = !!s;
     const top = room.at.mid, end = top + room.mid, y = s ? Math.max(top + 6, b.top + s.y * z) : 0, y2 = s ? Math.min(end - 6, b.top + (s.y + s.h) * z) : 0;
-    ball_1.ball.shows(s && y2 - y > 8 ? { x: b.left + s.x * z, y, w: s.w * z, h: y2 - y, r: s.r * z } : first.points() ? { ...first.points(), r: 20 } : null);
+    ball_1.ball.shows(nears.looks(s && y2 - y > 8 ? { x: b.left + s.x * z, y, w: s.w * z, h: y2 - y, r: s.r * z } : first.points() ? { ...first.points(), r: 20 } : null));
     if (s && s.aims !== aims) {
         aims = s.aims;
         ball_1.ball.aims();
@@ -689,8 +700,9 @@ const pulls = (0, pull_1.pull)({ base: () => base, stands: () => { lands = true;
     }
     finally {
         lands = false;
-    } }, mid, low: $('low'), ball: { lifts: (s, h) => ball_1.ball.lifts(s, h), next: (f) => ball_1.ball.next(f), acts: (n, p) => ball_1.ball.acts(n, p), hangs: (p) => ball_1.ball.hangs(p), plays: (ms) => ball_1.ball.plays(ms) }, looks: hisHand, free: () => !pulls.moving, note: (w) => tries()?.note?.(w) });
-/* his light and his shadow on the edge, and the edge gives under him (one.ts, LOOKS) */ (0, one_1.one)({ room: () => room, body: () => ball_1.ball.hands, mid, shelf: $('shelf'), off: () => big }); /* the arrow from "win big" to the code */
+    } }, mid, low: $('low'), ball: { lifts: (s, h) => ball_1.ball.lifts(s, h), next: (f) => ball_1.ball.next(f), acts: (n, p) => ball_1.ball.acts(n, p), hangs: (p) => ball_1.ball.hangs(p), plays: (ms) => ball_1.ball.plays(ms) }, looks: hisHand, falls: (dt) => nears.falls(dt), free: () => !pulls.moving, note: (w) => tries()?.note?.(w) });
+/** In A he goes up to what happens (comes.ts). */ const nears = (0, comes_1.comes)({ home: spot, free: () => room.show === 'A' && !big && !swings.moving && !state_1.state.paused, lifts: (s) => ball_1.ball.lifts(s, (0, room_1.handsOf)(room)), next: (f) => ball_1.ball.next(f), shade: $('floor') });
+/* his light and his shadow on the edge, and the edge gives under him (one.ts, LOOKS) */ (0, one_1.one)({ room: () => room, body: () => ball_1.ball.hands, mid, shelf: $('shelf'), off: () => big || swings.moving }); /* the arrow from "win big" to the code */
 (0, row_1.row)($('win'), $('code'));
 /** "It doesn't show me anywhere that it's for me and that I can also work on it" (Chaim, Dec 27, 8:58 AM). He stands there, nobody talks, and he never pressed anything in his Kleegr: the robot looks there and its light presses something in the menu, without a word. Twice in a visit at most. */
 let pressed = false, hints = 0, still = 0;
@@ -2023,6 +2035,39 @@ function one(o) {
 
 },
 "src/stage/one.css":function(exports,req,module){const e=document.createElement('style');e.textContent="/* His light and his shadow on the edge of his Kleegr (one.ts). --r: how big he is, --u: one unit of the glass. */\n#one{position:absolute;inset:0;pointer-events:none;overflow:hidden}#one i{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}\n/* the white frame takes his color where he is, brighter at its upper side, like glass */\n#one .rim{width:calc(var(--r)*3);height:calc(var(--u)*9);background:linear-gradient(#fff9,#fff0 45%),radial-gradient(closest-side,#7d5cff 0,#8a78ff 40%,#a9a6ff8c 70%,#c3bcff00)}\n/* his light on the page, violet and never grey, and right at the edge a hair of shadow */\n#one .cast{width:calc(var(--r)*2.7);height:calc(var(--r)*.24);background:radial-gradient(50% calc(var(--u)*7) at 50% 0,#2a128a40 0,#2a128a00),radial-gradient(50% 100% at 50% 0,#7a4cff33 0,#7a5cff17 50%,#7a5cff00)}#one[data-way=\"-1\"] .cast{background:radial-gradient(50% calc(var(--u)*7) at 50% 100%,#2a128a40 0,#2a128a00),radial-gradient(50% 100% at 50% 100%,#7a4cff33 0,#7a5cff17 50%,#7a5cff00)}\n#one .under{width:calc(var(--r)*.56);height:calc(var(--r)*.13);border-radius:50%;background:radial-gradient(closest-side,#3a1aa673 0,#4a2ab833 55%,#5b34c800)}\n";document.head.append(e)
+},
+"src/stage/idle.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.idle = idle;
+function idle(o) {
+    let was = false, since = -1e9, hold = 0;
+    const now = () => performance.now();
+    const ticks = () => {
+        const r = o.runs();
+        if (!r?.idles)
+            return;
+        if (!!r.idle !== was) {
+            was = !!r.idle;
+            if (was) {
+                since = now();
+                o.note?.('nobody is there: Kleegr shows itself');
+            }
+        }
+        if (o.paused() || now() < hold)
+            return;
+        const yes = o.free() && !(r.on && !r.idle);
+        /* first everything of the last one goes, once, then it begins: emptied in the middle it would begin twice */ if (yes && !r.idle && !r.on && o.dirty())
+            o.clean();
+        r.idles(yes);
+    };
+    setInterval(ticks, 250);
+    return {
+        /** Somebody is there. Only touching him or the page is no reason: a finger in his Kleegr stops it by itself, and he's glad about the other. */ off(why) { if (why === 'a touch')
+            return; hold = now() + 1500; o.runs()?.idles?.(false); },
+        /** It has just begun: whoever empties what the last one left does it now. */ get on() { return was && now() - since < 1300; }, /** Nothing lies over his Kleegr. */ get shown() { return false; }, get part() { return o.runs()?.idle ? o.runs()?.part ?? '' : ''; },
+    };
+}
+
 },
 "src/stage/row.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -7433,7 +7478,9 @@ function swing(o) {
             h.edge = (y - Y) / r;
             h.y = h.edge - 0.1;
         }
-        o.ball.lifts({ x: X, y: Y, r }, h);
+        const f = o.falls(Math.min(0.05, Math.max(0.001, T - m.t)));
+        m.t = T;
+        o.ball.lifts({ x: X + f.x, y: Y + f.y, r }, h);
         const has = (g) => T >= g[0] && T <= g[1], low = has(w.low);
         o.ball.hangs(low || has(w.top) ? { x: X, y: low ? y + a.mid : y, half: (low ? 0.86 : 0.95) * r } : null);
         state_1.state.at(p);
@@ -7448,7 +7495,7 @@ function swing(o) {
             return;
         }
         const to = state_1.state.show;
-        on = { to, from: now(), set: false, a: o.room('A'), b: o.room('B') };
+        on = { to, from: now(), t: 0, set: false, a: o.room('A'), b: o.room('B') };
         o.ball.plays(2600);
         o.ball.acts(exports.WAYS[to].act, { sure: true, k: 1, pace: 1 });
         o.note?.(to === 'B' ? 'the change: he pulls the screen down and swings up' : 'the change: he pushes the screen up and goes down');
@@ -7542,7 +7589,7 @@ function leaning(W, H, under = false) {
         return { kind: 'tall', under: true, W, H, top: F, mid, low: Z, at: { mid: gap, low: gap + mid, top: gap + mid + Z }, z, high: mid / z, page: NEAR, ...three, ...cards(Z / 2 - ch / 2 + 31 * u), sign: { right: 12 * u, y: 2 * u, size: 15 * u },
             face: { x: cx, y, r: R }, says: box(e, (Z - bh) / 2, cx - 1.72 * R - e, bh), grown: box(m + 30 * u, 20 * u, mw - 60 * u, 96 * u), line: Math.min(50 * u, 0.2 * bh), more: { y: (Z - bh) / 2 + 16 * u, size: 23 * u, pad: 0 }, font: 36 * u, split: false, lean: { ...lean, bar: { ...bar, y: gap + mid + Z + y0 }, hop: { x: cx, y, r: R }, hands: 0.9 } };
     }
-    const low = Z + gap, R = Math.min((low - 14 * u) / 1.56, 192 * u), { bar, ...three } = foot(W, m, y0, D), by = 16 * u, bh = Math.min(low - 32 * u, 270 * u), bw = cx - 1.22 * R - 12 * u - e, line = Math.min(0.145 * bw, 0.172 * bh), pad = Math.max(12 * u, (bh - 5.5 * line) / 2);
+    const low = Z + gap, R = Math.min((low - 14 * u) / 1.56, 192 * u), { bar, ...three } = foot(W, m, y0, D), by = 16 * u, bh = Math.min(low - 32 * u, 270 * u), bw = cx - 1.22 * R - 12 * u - e, line = Math.min(0.143 * bw, 0.153 * bh), pad = (bh - 5.6 * line) / 2;
     return { kind: 'tall', W, H, top: F, mid, low, at: at(F, mid, low), z, high: mid / z, page: NEAR, ...three, ...cards(low - 22 * u - ch), sign: { right: 14 * u, y: 8 * u, size: 20 * u },
         face: { x: cx, y: low - 0.56 * R, r: R }, says: box(e, by, bw, bh), grown: box(m + 34 * u, low + 22 * u, mw - 68 * u, 104 * u), line, more: { y: by + pad + 3.62 * line, size: 0.5 * line, pad }, font: 38 * u, split: false,
         lean: { ...lean, bar: { ...bar, y: low + mid + y0 }, hop: up(low, (low - 14 * u) / 2.76), hands: 0.84 } };
@@ -7577,6 +7624,74 @@ function roomOf(W, H, /** Only on a phone: the middle stands there big. */ big =
 }
 /** Where his long film stands while nobody talks (Chaim, Dec 28, 10:16 PM): in his Kleegr's place, 16 to 9 and whole. He leans over its upper edge: over it stays the strip his hands hang down in, so they never lie on the picture or on its small button. In pixels of the middle (#mid). */
 function filmOf(r) { const W = r.lean?.page.w ?? r.W, h = Math.min(r.mid - (r.lean ? 0.17 * r.face.r : 0), (W * 9) / 16), w = (h * 16) / 9; return box((W - w) / 2, r.mid - h, w, h); }
+
+},
+"src/stage/comes.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.toward = toward;
+exports.comes = comes;
+/** What his arm does by itself, how much of the rest he goes, and how far he stays under the lit thing: in parts of him, and of the way. */ const ARM = 3.6, GOES = 0.62, UNDER = 2.3;
+/** How far from where he stands, for that thing. */
+function toward(h, b) {
+    const px = Math.max(b.x, Math.min(b.x + b.w, h.x)), low = b.y + b.h, d = Math.hypot(px - h.x, low - h.y);
+    if (low > h.y - ARM * h.r && d < ARM * 1.5 * h.r)
+        return { x: 0, y: 0 };
+    /* sideways his own feet take him (body.ts, `slides`), between his words and the buttons: both together he went half off the glass */ return { x: 0, y: Math.min(0, low + UNDER * h.r - h.y) * GOES };
+}
+function comes(o) {
+    let box = null, to = { x: 0, y: 0 }, had = 0, on = false, t0 = 0, last = 0;
+    const d = { x: 0, y: 0, vx: 0, vy: 0 };
+    /** One picture further; `home`: somebody else moves him now, quickly back to nothing. */
+    const goes = (dt, home = false) => { const k = home ? 420 : 46, c = 2 * Math.sqrt(k) * (home ? 1 : 0.78), T = home ? { x: 0, y: 0 } : to; for (let n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n; n > 0; n--) {
+        d.vx += ((T.x - d.x) * k - d.vx * c) * h;
+        d.vy += ((T.y - d.y) * k - d.vy * c) * h;
+        d.x += d.vx * h;
+        d.y = Math.min(0, d.y + d.vy * h);
+    } };
+    const shade = (r) => { if (o.shade)
+        o.shade.style.opacity = d.y > -4 ? '' : String(Math.max(0.12, 1 + d.y / (4 * r))); };
+    const step = (ms) => {
+        if (!on)
+            return;
+        if (!o.free()) {
+            on = false;
+            return;
+        }
+        const h = o.home(), dt = Math.min(0.05, Math.max(0.001, (ms - last) / 1000));
+        last = ms;
+        if (!box && performance.now() - had > 900)
+            to = { x: 0, y: 0 };
+        goes(dt);
+        const up = Math.min(1, -d.y / (2 * h.r));
+        if (!to.x && !to.y && Math.hypot(d.x, d.y) < 0.6 && Math.hypot(d.vx, d.vy) < 8) {
+            d.x = d.y = d.vx = d.vy = 0;
+            on = false;
+            o.lifts(h);
+            shade(h.r);
+            return;
+        }
+        o.lifts({ x: h.x + d.x, y: h.y + d.y + Math.sin((ms - t0) / 430) * 0.07 * h.r * up, r: h.r });
+        shade(h.r);
+        o.next(step);
+    };
+    return {
+        /** That thing is lit now, null: nothing. Gives it back, so it stands in one line. */
+        looks(b) { box = b; if (b)
+            had = performance.now(); if (!o.free())
+            return b; const h = o.home(); if (b) {
+            const n = toward(h, b); /* a thing that trembles doesn't move him */
+            if (Math.hypot(n.x - to.x, n.y - to.y) > 0.45 * h.r || (!n.x && !n.y))
+                to = n;
+        } if (!on && (to.x || to.y || d.x || d.y)) {
+            on = true;
+            t0 = last = performance.now();
+            o.next(step);
+        } return b; },
+        /** The change begins from where he is: how far he still is from his place (stage/swing.ts, in every picture). */ falls(dt) { goes(dt, true); to = { x: 0, y: 0 }; const h = o.home(); if (Math.hypot(d.x, d.y) < 0.6)
+            d.x = d.y = d.vx = d.vy = 0; shade(h.r); return d; },
+        get up() { return on; },
+    };
+}
 
 },
 "src/body/lives.ts":function(exports,req,module){"use strict";
