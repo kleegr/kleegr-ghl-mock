@@ -126,7 +126,7 @@ build.machines [yes] Where is my excavator: Every machine and tool has its page:
 shops.places [yes] Four stores in one Kleegr: Four stores, one system: each has its own number, people and orders, and you see all four next to each other.
 shops.inbox [yes] Which store did he write to: Whichever store he calls or writes to, it lands in one place, and it says which store and who's answering.
 shops.reviews [first] Stars for every store: Each store asks for its own reviews on its own Google page, and you read all of them in one place.
-shops.stock [no] Is it in the other store: What lies on which shelf, that Kleegr doesn't know. That stays in your register or stock program, and our team looks if the two can talk.
+shops.stock [no] Is it in the other store: How many there are of a thing, yes. In which of your stores or on which shelf, no. That stays in your register or stock program, and our team looks if the two can talk.
 shops.special-order [yes] Special orders: He orders a sofa, pays half, and the day it comes in he hears it from you, with what's left to pay.
 shops.complaints [plan] Complaints from every store: Something came broken? It gets a number, somebody's name and a clock, and you see which store has how many open.
 shops.staff-tasks [plan] Open and close, each store: Every morning each store gets its list, and at nine you see who opened, who counted, and who didn't.
@@ -337,9 +337,10 @@ kleegr.two-places [yes] Two offices or two stores: Two offices can sit in one Kl
 kleegr.found [no] Do new people find me there: No, strangers don't look for a salon or a plumber in Kleegr. They find you on Google, and here they book, write and come back.
 kleegr.goes-down [yes] When it goes down: Nobody can promise it never goes down. What runs by itself runs on the servers, not on your computer, so your own internet doesn't stop it.
 kleegr.lost-phone [yes] A phone got lost: Take that login away or give it a new password, right now. And call us, 845-335-3343, so we look at it with you.
-kleegr.this-talk [yes] What you say here: Yes, so our team can help you. You can press “Don’t save.”
+kleegr.this-talk [yes] What you say here: What we say here is kept in writing, so our team can help you after. Your voice isn't kept, and no picture of you either.
 phone.take-along [first] Your number when you leave: A business number can normally move to another phone company, like any number. How that goes from here, ask our team before you stop.
 app.bill [first] Invoices in the app: Still standing by the customer, you write the bill on your phone and send it before you're back in the car.
+app.card-scan [yes] Scan Business Card: Somebody gives you his card? Hold the phone over it, and he's in your Kleegr with name, number and email.
 app.move-visit [yes] Calendar in the app: He calls you in the car to move it? Send him a link from your phone, and he picks the new time himself.
 app.quick [switch] Quick Actions, Search: One line on top finds any customer, talk or job. And for what you do all day there's one press on the first page.
 email.hebrew [no] Hebrew letters: You can write Hebrew letters, but emails and bills are built from left to right. So a long Hebrew text doesn't come out nicely.
@@ -388,7 +389,7 @@ whatsapp.missed-calls [yes] WhatsApp calls in the chat: When somebody calls you 
 whatsapp.calls [soon] WhatsApp calls inside Kleegr: Talking on WhatsApp calls inside Kleegr isn't for everybody yet. The team here tells you when.
 whatsapp.to-many [no] One WhatsApp to a whole list: No, not one WhatsApp to a whole list. WhatsApp can shut a number for that. For many people there's email and text.
 whatsapp.by-itself [yes] WhatsApp in an automation: A reminder or a first answer can go out on WhatsApp by itself. When he writes back, it stands in the same chat.
-whatsapp.ai [soon] The AI on WhatsApp: The AI doesn't answer on WhatsApp yet. Today it answers your phone, your texts and the chat on your website. WhatsApp your people answer, all of them out of one inbox.
+whatsapp.ai [first] The AI on WhatsApp: Yes, the AI answers on WhatsApp too. He writes, it asks what you need to know, makes the task and gives it to the right man.
 whatsapp.by-text [yes] A phone without internet: Kleegr runs on a smartphone or a computer. For a phone without internet, ask the team here what they can do for you.
 status.post [yes] WhatsApp Status: Yes, you put up your WhatsApp Status right from Kleegr: now, on a day you pick, or every week by itself.
 status.viewers [yes] Who saw your Status: You see by name who looked at your Status, and you can write to just those people.
@@ -401,7 +402,7 @@ klticket.board [plan] Tickets: Every complaint gets a number, one person who has
 klticket.by-itself [plan] Tickets from email and WhatsApp: A mail to your service address becomes a ticket by itself, and so can a WhatsApp chat. Nobody types it in.
 klticket.clock [plan] Minus Timer: You say how fast a customer has to get an answer, by how urgent it is. When it runs late, the card blinks.
 ai-link.connect [yes] Kleegr inside your AI app: The AI app you already use, like Claude or ChatGPT, can look into your Kleegr. You ask there who still didn't answer you.
-ai-link.assistant [soon] A voice note from the car to your own assistant: Sending your own Kleegr a voice note on WhatsApp isn't there yet. What you have today: open the app on your phone, press the voice button and tell it: put Klein in for Tuesday.
+ai-link.assistant [first] A voice note from the car to your own assistant: Yes, today. You send your own Kleegr a voice note on WhatsApp, like to a secretary, and it does it: put Klein in for Tuesday.
 custom.how [build] When it isn't there: we build it: When it isn't there, our team can build it. You hear the price and the time before we start.
 custom.units [build] Every unit in every building: For an office that sells new buildings we made a list of every apartment: floor, size, price, and if it's free, held or sold.
 custom.hiring [build] A hiring desk: For a staffing company we built a hiring desk: the open jobs, who applied, who's placed where, and the hours.
@@ -422,6 +423,11 @@ kleegr.phone-price [plan] What the phone costs: It's for the whole office, not f
 kleegr.by-use [yes] What's billed by use: On top of the plan come texts, phone minutes and the AI, by how much you use. You can set a limit on the AI.
 kleegr.setup-price [yes] Setup and Custom Work: You hear the price before anything begins, and you say yes or no. The team right here can tell you exactly.
 kleegr.offer [yes] The show's offer: Book by December 31 and you get a two hundred fifty dollar credit, and a chance to win publicity. Scan the code with your phone, or take one of the tablets right here.
+kleegr.where [first] In another country: You open it anywhere, it runs in the browser. Calls and texts are open in the USA and Canada, any other country our team opens for you first.
+kleegr.no-ai [yes] Without any AI: Then you leave the AI off. The inbox, the calendar, the bills, the reminders, all of it works without it.
+kleegr.small [yes] One man alone: You're the boss, the office and the phone. So you're the one who needs somebody to pick up when you can't.
+kleegr.next [yes] How you go on from here: You leave your name and number here, say when it's good for you, and our team calls you and shows you your own business in it. That's free.
+kleegr.raffle [yes] Win big, the raffle: Win big, that's the raffle. Book a free demo and you're in it. The one who wins gets a free interview ad with an influencer he picks himself.
 kleegr.start [yes] How it begins: Days, not weeks. With AI our team has it up and running fast, and they do it with you.
 kleegr.training [yes] Training your people: Our team shows your people how to work with it. Each one gets only the screens he needs, and starts with the inbox.
 kleegr.move-over [build] Moving in your old list: Our team brings in your customers from the old system or a spreadsheet, and cleans the list first.
@@ -429,7 +435,7 @@ kleegr.leave [yes] Month to month: It's month to month. If you leave, you take y
 kleegr.security [yes] Who can see your customers: Only the people you give a login. You choose what each one may open, and you can shut a login off any time.
 kleegr.look [yes] What you can change in the look: Your words, your logo, your own order in the menu. The system's color stays, but your customers see yours.
 kleegr.support [yes] Who helps you when you're stuck: Our own team, all day long. You call or write on WhatsApp, and it's the people who set it up with you.
-kleegr.not-there [no] What Kleegr doesn't do: It doesn't show where a truck is now, count what's on your shelves, or pay wages. Better you hear that from me today.
+kleegr.not-there [no] What Kleegr doesn't do: It doesn't show where a truck is now, it doesn't pay wages, and it doesn't run a warehouse. Better you hear that from me today.
 auto.what [yes] Workflows: You say it once: when this happens, do that. From then on it happens by itself, also at night and when your computer is off.
 auto.build-by-talking [yes] Build using AI: You tell it what should happen, the way you'd tell your secretary, and it builds the steps in front of you.
 auto.done-for-me [build] Set up by our team: You tell us how your office works, and our team builds the rules for you. You only say yes to the words.
@@ -580,7 +586,7 @@ field-job.invoice [switch] Invoice from a job: The work is done, you press one b
 field-job.live-location [no] Where a truck is right now: No, it doesn't show where a truck is right now. You see where each man should be and what he last tapped.
 field-job.repeating [soon] Repeating jobs: A job that repeats by itself, like every three months, isn't there yet. It can remind you and the customer when it's time.
 field-job.own-jobs [soon] Workers see only their own jobs: Not yet. Today a man who has the schedule can also see the others' jobs. What you can hide is the rest, like the money.
-field-job.truck-stock [no] Parts in the truck: It doesn't count what's in the truck. What your man used goes on the job, and from there on the bill.
+field-job.truck-stock [no] Parts in the truck: How many you have altogether, yes. How many lie in which truck, no. What your man used goes on the job, and from there on the bill.
 field-job.wages [no] Paying wages: It counts the hours, it doesn't pay anybody. You get a file with the hours for your payroll.
 money.invoice [yes] Invoices: You write the bill in a minute and send it by text or email. He presses Pay on his phone.
 money.parts [yes] Deposit and payment schedule: Half now, half at the end, or in three parts. Each part has its own day, and he gets a reminder when it's due.
@@ -633,7 +639,7 @@ paper.extra [yes] Extra work on paper: He wants one more thing in the middle of 
 paper.anybody [yes] Public Documents: One paper with one link that anybody can sign: a waiver, camp rules, a yes to pictures. Whoever signs stands in your list.
 paper.after [yes] What happens after signing: He signed, and the rest moves by itself: the bill goes out, the office gets a task, and the job goes one step further.
 product.list [yes] Products: Your price list in one place. You use it for bills, estimates, bookings and the store, so a price is never typed twice.
-product.stock [yes] Inventory: You put in how many you have. At zero your online store stops selling it, or keeps on, as you choose.
+product.stock [yes] Inventory, how many are left: Yes, it keeps how many you have of each thing, by size and color, and you see what runs low. What's sold in your online store comes off by itself, the rest somebody puts in.
 product.register [no] Register and warehouse: It's not a cash register for a store and not a warehouse. It takes payments, makes bills, and knows your customers.
 product.import [yes] Import products: Your list comes in from a spreadsheet, all at once. Nobody types three hundred items.
 product.collections [yes] Collections: You put things together that belong together: gifts under fifty, for the holidays, new this week.
