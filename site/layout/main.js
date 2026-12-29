@@ -15,10 +15,12 @@ const joins_1 = req("src/cam/joins.ts");
 const reel_1 = req("src/cam/reel.ts");
 const where_1 = req("src/cam/where.ts");
 const ball_1 = req("src/stage/ball.ts");
+const pull_1 = req("src/stage/pull.ts");
 const lives_1 = req("src/body/lives.ts");
 const room_1 = req("src/stage/room.ts");
 const word_1 = req("src/strong/word.ts");
 const stays_1 = req("src/stage/stays.ts");
+const words_1 = req("src/stage/words.ts");
 req("src/stage/music.ts");
 const $ = (id) => document.getElementById(id), html = document.documentElement, frame = $('kleegr'), mid = $('mid');
 const inside = () => { try {
@@ -27,7 +29,8 @@ const inside = () => { try {
 catch {
     return null;
 } }, ai = () => inside()?.klAi;
-let room, big = false, at = 0.5;
+let room, big = false, at = 0.5; /** Without him pulling at it (pull.ts). */
+let base, /** It just landed: he goes on with what he does. */ lands = false;
 const put = (e, b) => { Object.assign(e.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` }); };
 function place() {
     const W = innerWidth, H = innerHeight;
@@ -37,7 +40,7 @@ function place() {
     }
     if (big && (W >= H || W >= room_1.PHONE))
         big = false;
-    const r = (room = (0, room_1.roomOf)(W, H, big)), P = r.lean;
+    const r = (room = pulls ? pulls.of((base = (0, room_1.roomOf)(W, H, big))) : (base = (0, room_1.roomOf)(W, H, big))), P = r.lean;
     html.toggleAttribute('data-lean', !!P);
     html.dataset.kind = r.kind;
     html.dataset.side = r.split ? 'split' : 'middle';
@@ -90,7 +93,7 @@ function place() {
     b.style.width = b.style.height = `${n * 0.77}px`;
     if (big)
         mid.scrollLeft = at * room_1.PAGE * r.z - W / 2;
-    if (!big)
+    if (!big && !lands)
         ball_1.ball.place(spot(), (0, room_1.handsOf)(r));
     if (!html.dataset.says)
         say();
@@ -131,7 +134,7 @@ const field2 = () => { const i = $('words'), on = !big && (document.activeElemen
 const stands = () => room.face, spot = () => ({ ...stands(), y: room.at.low + stands().y });
 /** His shadow, under his feet. */ const shade = () => { const f = stands(), h = (0, room_1.handsOf)(room), b = room_1.OVER ? { y: f.y + (h.floor - 0.1) * f.r, h: 0.2 * f.r } : { y: f.y + f.r * 0.92, h: 0.3 * f.r }; put($('floor'), { x: f.x - f.r * 0.95, w: 1.9 * f.r, ...b }); };
 /** How big the words are that stand there: the hello, or what he wrote and its answer. */ const big_ = () => room.line * (html.dataset.says ? (room.split ? 0.74 : 0.8) : 1);
-/** The one line keeps its place. Its answers come in pages (page()); only what he wrote himself may get a little smaller. */
+/** The one line keeps its place. Its answers come in whole sentences (words.ts); only what he wrote himself may get a little smaller. */
 function fits() { const b = $('says'); let f = big_(); const out = () => over() || (room.split && $('ask').offsetHeight > b.clientHeight + 1); b.style.fontSize = `${f}px`; while (f > 9 && out()) {
     f *= 0.95;
     b.style.fontSize = `${f}px`;
@@ -237,7 +240,11 @@ setInterval(() => { const a = ai()?.get(); if (inside()?.klRun?.on) {
 else if (!here || (a?.state ?? 'off') !== 'off')
     shown_ = false; if (a && !a.paused && !a.away && a.state !== 'off' && (a.level > 0.05 || a.state === 'talks' || a.state === 'thinks'))
     last = performance.now(); if (/^(?:starting|on|saving)$/.test(records))
-    last = performance.now(); /* in a talk: the camera sees him stand here, so he's there, also while he only looks (Chaim, 10:19 PM: "he keeps going back to waiting even though I'm here"). Without a talk the film comes, somebody there or not (his table of 10:34 PM) */ /* in a talk: the camera sees him stand here, so he's there, also while he only looks (Chaim, 10:19 PM: "he keeps going back to waiting even though I'm here"). Without a talk the film comes, somebody there or not (his table of 10:34 PM) */ if (a && !a.paused && a.state !== 'off' && (cam_1.cam.gaze()?.near ?? 0) > 0.3)
+    last = performance.now(); /* he plays with it himself (Chaim, 11:28 PM): what he opened isn't taken away while he only looks at it. The camera sees him: three minutes after his last touch; else the minute and a half */ /* he plays with it himself (Chaim, 11:28 PM): what he opened isn't taken away while he only looks at it. The camera sees him: three minutes after his last touch; else the minute and a half */ if (inside()?.klWhose?.his) {
+    shown_ = false;
+    if ((cam_1.cam.gaze()?.near ?? 0) > 0.3 && performance.now() - finger < 180_000)
+        last = performance.now();
+} /* in a talk: the camera sees him stand here, so he's there, also while he only looks (Chaim, 10:19 PM: "he keeps going back to waiting even though I'm here"). Without a talk the film comes, somebody there or not (his table of 10:34 PM) */ /* in a talk: the camera sees him stand here, so he's there, also while he only looks (Chaim, 10:19 PM: "he keeps going back to waiting even though I'm here"). Without a talk the film comes, somebody there or not (his table of 10:34 PM) */ if (a && !a.paused && a.state !== 'off' && (cam_1.cam.gaze()?.near ?? 0) > 0.3)
     last = performance.now(); if (here && performance.now() - last > (a?.paused ? RESTS : hesGone() ? LEFT : shown_ && !inside()?.klRun?.waits ? SHOWN : ended || shown_ ? OVER_ : AWAY)) {
     here = asks = false;
     delete html.dataset.here;
@@ -294,10 +301,18 @@ setInterval(() => {
 /** Lying, what he wrote stands at the left of it and its answer at the right. Standing there's one line: his words until the answer is there. */
 /** Somebody is close and nobody talks. */ const SEE = ['See a demo', 'Just watch, or talk to me'];
 const HELLO = ['Ask me anything', 'about Kleegr', $('more').textContent.trim()];
-const say = (he = '', it = '') => { const q = he ? `\u201c${he}\u201d` : '', is = he || it ? (it ? 'it' : 'he') : ''; if (is)
+/** His words of this answer that stand over him, whole sentences only (words.ts). It shows only what he wrote about. Who talks hears it (Chaim turned subtitles down), unless he doesn't hear it well (`big`); `?words` behind the address shows them while it talks too, at its own pace. */
+const spoken = /[?&]words\b/.test(location.search), over = () => { const b = $('says'), l = $('line'); return b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1 || (room.split && l.offsetHeight > b.clientHeight + 1); };
+const words = new words_1.Words((w, small) => { const l = $('line'), b = $('says'), was = l.textContent, size = b.style.fontSize, is = html.dataset.says; html.dataset.says = 'it'; b.style.fontSize = `${big_() * small}px`; l.textContent = w; const yes = !over(); l.textContent = was; b.style.fontSize = size; if (is)
     html.dataset.says = is;
 else
-    delete html.dataset.says; page(it); const c = !is && near, a = is ? q : c ? SEE[0] : room.split ? `${HELLO[0]} ${HELLO[1]}` : HELLO[0], b = is ? shown : c ? (room.split ? SEE[1] : '') : room.split ? HELLO[2] : HELLO[1]; {
+    delete html.dataset.says; return yes; });
+const live = () => /^(?:talks|thinks|opens)$/.test(ai()?.get().state ?? 'off');
+let hisLine = '';
+const say = (he = '', it = '') => { hisLine = he; words.takes(it, performance.now(), live()); const q = he ? `\u201c${he}\u201d` : '', is = words.shown ? 'it' : he ? 'he' : ''; if (is)
+    html.dataset.says = is;
+else
+    delete html.dataset.says; const c = !is && near, a = is ? q : c ? SEE[0] : room.split ? `${HELLO[0]} ${HELLO[1]}` : HELLO[0], b = is ? words.shown : c ? (room.split ? SEE[1] : '') : room.split ? HELLO[2] : HELLO[1]; {
     const m = c ? SEE[1] : HELLO[2];
     if ($('more').textContent !== m)
         $('more').textContent = m;
@@ -306,67 +321,16 @@ else
     $('line').textContent = b;
     fits();
 } };
-/**
- * A LONG ANSWER goes by in big letters, a line or two at a time, at the pace one reads, and stays at its last words: nobody standing there reads small ones. `whole` is all of it so far, `from` where the page he reads begins.
- * It shows only what he wrote about. Who talks hears it (Chaim turned subtitles down); `?words` behind the address shows them while it talks too, at its own pace.
- */
-let whole = '', from = 0, since = 0, shown = '';
-const READS = 0.27, /** Letters it says in a second. */ SPEAKS = 15, /** Letters at least: a page doesn't end after "Yes." */ FEW = 24, spoken = /[?&]words\b/.test(location.search);
-const over = () => { const b = $('says'), l = $('line'); return b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1 || (room.split && l.offsetHeight > b.clientHeight + 1); };
-function page(it) {
-    if (!it) {
-        whole = shown = '';
-        from = 0;
-        return;
-    }
-    if (!it.startsWith(whole.slice(0, 40))) {
-        from = 0;
-        since = performance.now();
-    }
-    else if (!whole)
-        since = performance.now();
-    whole = it;
-    shown = cut(it.slice(from));
-}
-/** As much of it as stands there in big letters; it rather ends where a sentence does. */
-function cut(t, all = false) {
-    const l = $('line'), was = l.textContent, b = $('says'), size = b.style.fontSize;
-    b.style.fontSize = `${big_()}px`;
-    const fit = (w) => { l.textContent = w; return !over(); }, w = t.match(/\S+\s*/g) ?? [];
-    let n = w.length;
-    if (!fit(t.trim())) {
-        let lo = 1, hi = w.length;
-        while (lo < hi) {
-            const m = (lo + hi + 1) >> 1;
-            if (fit(w.slice(0, m).join('').trim()))
-                lo = m;
-            else
-                hi = m - 1;
-        }
-        n = lo;
-        for (let i = n; i > 0; i--) {
-            const x = w.slice(0, i).join('').trim();
-            if (x.length < FEW)
-                break;
-            if (/[.!?:]["\u201d]?$/.test(x)) {
-                n = i;
-                break;
-            }
-        } /* no page with two words left on it */
-        const rest = w.slice(n).join('').trim();
-        if (all && n === lo && rest.length < 26 && n > 4)
-            n = Math.ceil((w.length) / 2);
-    }
-    l.textContent = was;
-    b.style.fontSize = size;
-    return w.slice(0, n).join('');
-}
-setInterval(() => { if (!whole || html.dataset.says !== 'it')
-    return; const a = ai()?.get(); if (a?.paused) {
-    since += 200;
+setInterval(() => { const a = ai()?.get(); if (!words.whole || !a)
+    return; if (a.paused) {
+    words.holds(200);
     return;
-} const rest = whole.slice(from + shown.length).trim(), long = a?.hears ? shown.length / SPEAKS : 0.5 + (shown.match(/\S+/g)?.length ?? 0) * READS; if (!rest || performance.now() - since < Math.max(1.3, long) * 1000)
-    return; from += shown.length; since = performance.now(); shown = cut(whole.slice(from), true); $('line').textContent = shown; fits(); }, 200);
+} /* a light word of ours (src/strong/word.ts) only goes on, whoever put it there takes it away */ /* a light word of ours (src/strong/word.ts) only goes on, whoever put it there takes it away */ const n = words.tick(performance.now(), { live: live() || words.whole !== a.says, voice: a.hears, over: a.state === 'off' }); if (n === 'new')
+    say(hisLine, words.whole);
+else if (n === 'done') {
+    came = a.says;
+    say();
+} }, 200);
 let wrote = false, came = '', his = '', felt = 0, feels = 0, heard = 0, told = '', hushed = '', moved = 0;
 let calm = false;
 function tells() {
@@ -452,7 +416,7 @@ function tells() {
     }
     else if (a.hears) {
         wrote = false;
-        if ((spoken || a.big) && a.says && a.state === 'talks')
+        if ((spoken || a.big) && a.says && (a.state === 'talks' ? a.says !== came || words.whole === a.says : /* done talking: the last whole sentence stays a moment, then what he asked */ words.whole === a.says))
             say('', a.says);
         else
             say();
@@ -540,8 +504,8 @@ addEventListener('touchstart', two, { passive: false });
 const looks = (e, x, y, keeps = false) => { if (!keeps && (e.isTrusted || window.klTest))
     touched(); const f = stands(); ball_1.ball.sees((x - f.x) / (innerWidth * 0.4), (y - (room.at.low + f.y)) / (innerHeight * 0.28)); };
 /** What is shown on his Kleegr, and what opens there: the AI looks and leans over, and its light goes there. */
-let stood = '', taps = 0, saw = '';
-setInterval(() => {
+let stood = '', taps = 0, aims = 0, saw = '', showsNow = false;
+const hisHand = () => {
     { /* his shadow goes where he goes */
         const x = Math.round((ball_1.ball.hands?.slides.x ?? 0) * stands().r), f = $('floor').style, t = x ? `translateX(${x}px)` : '';
         if (f.transform !== t)
@@ -550,12 +514,17 @@ setInterval(() => {
     const w = inside(), b = frame.getBoundingClientRect(), z = room.z, s = big ? null : ai()?.shows?.() ?? null;
     if (!w)
         return;
+    showsNow = !!s;
+    const top = room.at.mid, end = top + room.mid, y = s ? Math.max(top + 6, b.top + s.y * z) : 0, y2 = s ? Math.min(end - 6, b.top + (s.y + s.h) * z) : 0;
+    ball_1.ball.shows(s && y2 - y > 8 ? { x: b.left + s.x * z, y, w: s.w * z, h: y2 - y, r: s.r * z } : null);
+    if (s && s.aims !== aims) {
+        aims = s.aims;
+        ball_1.ball.aims();
+    }
     if (s && s.taps !== taps) {
         taps = s.taps;
         ball_1.ball.taps();
     }
-    const top = room.at.mid, end = top + room.mid, y = s ? Math.max(top + 6, b.top + s.y * z) : 0, y2 = s ? Math.min(end - 6, b.top + (s.y + s.h) * z) : 0;
-    ball_1.ball.shows(s && y2 - y > 8 ? { x: b.left + s.x * z, y, w: s.w * z, h: y2 - y, r: s.r * z } : null);
     const l = s || big ? null : ai()?.get().look ?? null, k = l ? `${l.x.toFixed(2)} ${l.y.toFixed(2)}` : '';
     if (k !== saw) {
         saw = k;
@@ -569,7 +538,19 @@ setInterval(() => {
         if (!first && performance.now() - last > 700)
             ball_1.ball.opens({ x: innerWidth / 2, y: top + room.mid * 0.4 });
     }
-}, 90);
+};
+setInterval(hisHand, 90);
+Object.assign(window, { klHand: hisHand });
+/**
+ * HE PULLS THE SCREEN UP AND LETS IT DOWN (Chaim, Dec 28, 11:32 PM; src/stage/pull.ts): up when he begins to show or build something, down when it's talk again, and a small one for fun while nobody is there.
+ */
+let own = -1e9;
+const pulls = (0, pull_1.pull)({ base: () => base, stands: () => { lands = true; try {
+        place();
+    }
+    finally {
+        lands = false;
+    } }, ball: { acts: (n, p) => ball_1.ball.acts(n, p), plays: (ms) => ball_1.ball.plays(ms), lifts: (r) => { room = r; $('low').style.setProperty('--pull', `${r.low - parseFloat($('low').style.height)}px`); ball_1.ball.lifts(spot(), (0, room_1.handsOf)(r)); } }, mid, box: $('room'), frame, shelf: $('shelf'), hangs: ['pause', 'again', 'talk', 'write'].map((x) => document.getElementById(x)).filter((x) => !!x), looks: hisHand, note: (w) => tries()?.note?.(w), sees: () => { const a = ai()?.get(), run = !!inside()?.klRun?.on, t = performance.now(); return { here: here || (a?.state ?? 'off') !== 'off', still: big || !!a?.paused || html.hasAttribute('data-writes') || up !== 0 || a?.rests === 'call', low: !here || html.hasAttribute('data-asks') || film.on, shows: run || showsNow || !!a?.busy || t - (ball_1.ball.opened ?? -1e9) < 1500, finger: t - own }; } });
 /** "It doesn't show me anywhere that it's for me and that I can also work on it" (Chaim, Dec 27, 8:58 AM). He stands there, nobody talks, and he never pressed anything in his Kleegr: the robot looks there and its light presses something in the menu, without a word. Twice in a visit at most. */
 let pressed = false, hints = 0, still = 0;
 setInterval(() => { const a = ai()?.get(), t = performance.now(); if (!here) {
@@ -593,8 +574,10 @@ frame.addEventListener('load', () => {
     const w = inside();
     if (!w || !w.document)
         return;
-    w.addEventListener('pointerdown', (e) => { if (e.isTrusted || window.klTest)
-        pressed = true; cam_1.cam.hint('page'); finger = performance.now(); const b = frame.getBoundingClientRect(); looks(e, b.left + e.clientX * room.z, b.top + e.clientY * room.z); }, { capture: true, passive: true });
+    w.addEventListener('pointerdown', (e) => { if (e.isTrusted || window.klTest) {
+        pressed = true;
+        own = performance.now();
+    } cam_1.cam.hint('page'); finger = performance.now(); const b = frame.getBoundingClientRect(); looks(e, b.left + e.clientX * room.z, b.top + e.clientY * room.z); }, { capture: true, passive: true });
     w.addEventListener('touchstart', two, { passive: false, capture: true });
     w.addEventListener('focusin', later);
     w.addEventListener('focusout', later);
@@ -667,11 +650,11 @@ setInterval(() => { const m = inside()?.klMoment; if (!m || m === fed)
 (0, stays_1.stays)({ frame, src: frame.src, stands: () => !!inside()?.klGo, nobody: () => !here && records === 'off' && (ai()?.get().state ?? 'off') === 'off', still: () => { if (records !== 'off')
         return false; const a = ai()?.get(), quiet = performance.now() - last; return (!here && (a?.state ?? 'off') === 'off') || quiet > 120_000 || (!!a?.paused && quiet > 15_000); } });
 tries()?.version('The show page: his Kleegr in the middle');
-Object.assign(window, { klSight: () => cam_1.cam.track(), klStage: { get room() { return room; }, get big() { return big; }, grow, shrink, ball: ball_1.ball, say } });
+Object.assign(window, { klSight: () => cam_1.cam.track(), klStage: { get room() { return room; }, pull: (is) => pulls.starts(is), get big() { return big; }, grow, shrink, ball: ball_1.ball, say } });
 /* a recording by LOG's part (log.js), when one runs: nothing moves by itself meanwhile. No button for it on the glass any more (Chaim, Dec 28, 11:48 PM: "The record button, you can remove") */ tries()?.record?.listen((s) => { records = /^(?:starting|on|saving)$/.test(s) ? s : 'off'; });
 
 },
-"src/stage/stage.css":function(exports,req,module){const e=document.createElement('style');e.textContent="@font-face{font-family:Inter;font-weight:500;font-display:block;src:url(./assets/Inter-Medium.ttf) format('truetype')}\n@font-face{font-family:Inter;font-weight:700;font-display:block;src:url(./assets/Inter-Bold.ttf) format('truetype')}\n@font-face{font-family:Caveat;font-weight:400 700;font-display:block;src:url(./assets/Caveat.woff2) format('woff2')}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;touch-action:manipulation;font-family:Inter,system-ui,sans-serif;color:#1d1535;-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;margin:0;border:0;padding:0;background:none}button{cursor:pointer}\n#top,#mid,#low{position:absolute;left:0;width:100%;overflow:hidden}\n#top{top:0;background:#fff}#top img{position:absolute;display:block}#sign{position:absolute;font:600 27px/1 Arial,\"Noto Sans Hebrew\",sans-serif;color:#4a4467}\n/* by hand and a little crooked, right beside the code, as it stood there from Dec 25 to 27 */\n#win{position:absolute;margin:0;font-family:Caveat,cursive;font-weight:700;letter-spacing:-.01em;line-height:1;color:#8c26f2;white-space:nowrap;transform:translateY(-54%) rotate(-3deg)}\n/* the middle: only his Kleegr. A phone's finger moves it when it's big */\n#mid{background:#f9fafb}#mid[data-big]{overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain}#mid[data-big]::-webkit-scrollbar{display:none}\n#room{position:relative;overflow:hidden}#kleegr{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#f9fafb}\n#opens{position:absolute;inset:0;width:100%;height:100%;display:none}html[data-kind=phone] #mid:not([data-big]) #opens{display:block}\n/* the AI: a quiet room of light, it stands in the middle of it, in front of everything but the button and the field */\n#low{background:radial-gradient(ellipse calc(var(--r)*2.3) calc(var(--r)*.5) at var(--cx) 100%,#fff 0,#fff0 100%),radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.6)),linear-gradient(#f8f6ff,#ece5ff 70%,#dcd1ff);box-shadow:inset 0 1px 0 #e4dff3}#low>*{position:absolute;z-index:2}\n#ball{position:absolute;inset:0;z-index:1;pointer-events:none}#ball canvas{position:absolute;left:0;top:0;width:100%;height:100%}#face{border-radius:50%}\n#low>#floor{z-index:0;border-radius:50%;background:none;pointer-events:none}#bar,#glow,#says,#more{pointer-events:none}/* his shadow goes with him now: limbs.ts, Shade */\n#says{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-weight:700;letter-spacing:-.016em;line-height:1.16;color:#170b33;text-wrap:balance;white-space:pre-wrap}#ask::after{content:' '}\nhtml[data-says=he] #line{display:none}html[data-says=it] #ask{display:none}\nhtml[data-side=split] #says{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);white-space:normal}html[data-side=split] #ask{display:block;text-align:right}html[data-side=split] #line{display:block;text-align:left}\nhtml[data-side=split]:not([data-says]) #says{align-items:end}html[data-side=split]:not([data-says]) #line{font-size:.59em;font-weight:500;letter-spacing:-.01em;line-height:1.9;color:#5b4f86}html[data-side=split][data-says] #says{font-weight:600}html[data-side=split][data-says=he] #line{visibility:hidden}\n#talk{display:flex;align-items:center;justify-content:center;gap:.5em;border-radius:999px;background:linear-gradient(#8458ff,#5f2fec);color:#fff;font-weight:700;letter-spacing:-.015em;white-space:nowrap;touch-action:manipulation}#talk:active{background:#5a2be0}#talk svg{width:.92em;height:.92em}\n#beams{display:none;align-items:center;gap:.14em;height:.95em}#beams b{width:.16em;height:100%;border-radius:1em;background:#fff;transform:scaleY(.16)}\nhtml[data-is=on] #talk{background:#0d8a68}html[data-is=on] #talk svg{display:none}html[data-is=on] #beams{display:flex}html[data-is=opens] #talk{background:#8a68f0}html[data-is=on]:not([data-side=split]) #talk{gap:.36em}html[data-is=on]:not([data-side=split]) #talk span{font-size:.88em}\n#write{display:flex;align-items:center;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #dbd6ec}#write:focus-within{box-shadow:inset 0 0 0 3px #6a3cf5}#talk{box-shadow:inset 0 .05em 0 #ffffff4d,0 .28em .8em #5b2fe04d}#write{transition:left .2s,top .2s,width .2s;box-shadow:inset 0 0 0 2px #d5caf6,0 .28em .8em #5b34c826}html[data-kind=phone][data-writes]:not([data-lean]) #talk{visibility:hidden}\n#words{flex:1;min-width:0;height:100%;outline:0;font-weight:500;letter-spacing:-.01em;-webkit-user-select:text;user-select:text}#words::placeholder{color:#746d8a;opacity:1}\n#write button{display:grid;place-items:center;border-radius:50%;background:#e9e5f5;color:#6f6787;flex:none}#write button svg{width:42%;height:42%}#write:has(#words:not(:placeholder-shown)) button{background:#6a3cf5;color:#fff}\n/* where there's little room beside it, the field looks like the button's brother until somebody writes: then it's wide, with the arrow */\n#write .pen{display:none;width:1.05em;height:1.05em;flex:none;color:#6a3cf5}html:not([data-side=split]):not([data-writes]) #write{justify-content:center;gap:.42em;padding:0!important}html:not([data-side=split]):not([data-writes]) #write .pen{display:block}html:not([data-side=split]):not([data-writes]) #write button{display:none}html:not([data-side=split]):not([data-writes]) #words{flex:none;width:5.35em;font-weight:700;letter-spacing:-.02em}html:not([data-side=split]):not([data-writes]) #words::placeholder{color:#3a2d63}\n/* on the phone, the page big: one row with the button stays */\nhtml[data-big] #ball,html[data-big] .over,html[data-big] #face,html[data-big] #floor,html[data-big] #says,html[data-big] #write{display:none}html[data-big] #top,html[data-big] #sign{display:none}\n#more{display:none;position:absolute;left:0;right:0;margin:0;text-align:center;font-weight:600;letter-spacing:-.01em;line-height:1.3;color:#4a3c7c;white-space:nowrap;pointer-events:none}html[data-more]:not([data-says]) #more{display:block}html[data-more]:not([data-says]) #says{align-items:flex-start;box-sizing:border-box;padding-top:var(--pad)}\n\n/* while it builds something in his Kleegr, a soft light goes around the screen (Chaim, Dec 27, 3:27 PM). Over the edge only, nothing on the page is covered */\n@property --around{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes around{to{--around:360deg}}\n#glow{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s}#glow::before,#glow::after{content:'';position:absolute;inset:0;padding:var(--edge);background:conic-gradient(from var(--around),#6a3cf5,#b26bff 14%,#4db2ff 30%,#6a3cf5 48%,#d44dff 64%,#4db2ff 82%,#6a3cf5);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:around 2.6s linear infinite paused}\n#glow::after{padding:0;opacity:.6;-webkit-mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask-composite:add}html[data-builds] #glow{opacity:1}html[data-builds] #glow::before,html[data-builds] #glow::after{animation-play-state:running}\n\n/* two small ones at the bottom left, for him and not for his visitors: pause and record (Chaim, Dec 28, 1:58 PM) */\n.small{display:grid;place-items:center;border-radius:999px;background:#fff;color:#6a3cf5;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.small[hidden]{display:none}.small:active{background:#efe9ff}.small svg{width:48%;height:48%;grid-area:1/1}\n/* a finger finds them easily: they take presses a little beside them too */ .small::before{content:'';position:absolute;inset:-14%}\n#pause .b{display:none}html[data-paused] #pause .a{display:none}html[data-paused] #pause .b{display:block}html[data-paused] #pause{background:#6a3cf5;color:#fff;box-shadow:0 .1em .7em #5b34c833}\nhtml[data-paused] #talk{background:#8a68f0}html[data-paused] #beams b{transform:scaleY(.16)!important}html[data-big] .small{display:none}\n\n/* HE STANDS ON TOP (Chaim, Dec 28, 9:14 PM): the camera sits over the glass, so who looks up looks at him and who looks down reads the page. room.ts, OVER */\nhtml[data-over] #low{box-shadow:inset 0 -1px 0 #e4dff3}html[data-over][data-big] #low{box-shadow:inset 0 1px 0 #e4dff3}html[data-over] #top{background:linear-gradient(#fff,#f1ecff);box-shadow:inset 0 1px 0 #e6e0f6}html[data-over] #sign{z-index:3;pointer-events:none}\n#floor{transition:transform .12s linear}\n\n/* ── HE LEANS ON KLEEGR (Chaim, Dec 28, 10:01 PM: \"Number 2\"): one room of light from top to bottom, his Kleegr a card in it, everything one presses or scans in one row at the bottom. html[data-lean] is set by main.ts where he does; --u is one thousand-eightieth of the glass. LOOKS ── */\nhtml[data-lean] body{background:linear-gradient(#f9f7ff,#eee8ff 46%,#ded3ff)}html[data-lean] #low,html[data-lean] #top{background:none;box-shadow:none;overflow:visible}html[data-lean] #top{z-index:1}\n/* light behind him; it fades out before the edge, or one sees where his part ends */\nhtml[data-lean] #low::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.7));-webkit-mask:linear-gradient(#000 55%,#0000);mask:linear-gradient(#000 55%,#0000)}\nhtml[data-lean] #mid{border-radius:calc(var(--u)*20);box-shadow:0 0 0 calc(var(--u)*7) #fff,0 0 0 calc(var(--u)*8.5) #cfc3f7,0 calc(var(--u)*22) calc(var(--u)*50) #4a2bb03d}html[data-lean] #glow{border-radius:inherit}\n#bar{display:none}html[data-lean] #bar{display:block;position:absolute;border-radius:calc(var(--u)*30);background:#fff;box-shadow:0 0 0 1.5px #d9cff8,0 calc(var(--u)*12) calc(var(--u)*34) #4a2bb02e}\nhtml[data-lean] .small{color:#7a5cf0;box-shadow:inset 0 0 0 1.5px #d9d0f6}html[data-lean] .small svg{width:44%;height:44%}html[data-lean][data-paused] #pause{color:#fff;box-shadow:0 .1em .7em #5b34c833}\nhtml[data-lean] #write{background:#f7f4ff}html[data-lean] #write:focus-within{background:#fff}\n/* who writes has the field right under his hands, over the page's upper edge: no keyboard of a tablet covers it there and nothing moves up. The row at the bottom stays */ html[data-lean][data-writes] #write{z-index:5;background:#fff;box-shadow:inset 0 0 0 3px #6a3cf5,0 calc(var(--u)*14) calc(var(--u)*40) #3d1f9a52}\n/* what one sees of him takes a finger, no more */ html[data-lean] #face{border-radius:50% 50% 0 0/64% 64% 0 0}html[data-lean] #top{pointer-events:none}#win,#code{pointer-events:auto;cursor:pointer}\n/* nothing of him ever lies over the small two, in no pose: his arm goes behind them */ html[data-lean] #low>.small{z-index:5;background:#fff}html[data-lean][data-paused] #low>#pause{background:#6a3cf5}\n/* SHOW DEMO, big and plain in the middle of the film, only for a while (Chaim, Dec 28, 11:48 PM) */\n#demo{position:absolute;z-index:3;left:calc(var(--film-x) + var(--film-w)/2);top:calc(var(--film-y) + var(--film-h)/2);font-size:clamp(20px,calc(var(--film-w)*.052),58px);display:flex;align-items:center;gap:.42em;padding:.5em .85em .5em .55em;transform:translate(-50%,-50%);border-radius:999px;background:linear-gradient(#8a5cff,#5a28ea);color:#fff;font-weight:700;letter-spacing:-.015em;white-space:nowrap;box-shadow:inset 0 .05em 0 #ffffff59,0 0 0 .14em #fff,0 .35em 1.3em #1d0f5a80;touch-action:manipulation;animation:comes .32s cubic-bezier(.3,1.4,.5,1)}#demo[hidden]{display:none}#demo:active{filter:brightness(.92)}/* a finger beside it means it too */#demo::before{content:'';position:absolute;inset:-.5em}\n#demo i{display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:#fff;color:#5a28ea;flex:none}#demo i svg{width:54%;height:54%;margin-left:6%}@keyframes comes{from{opacity:0;transform:translate(-50%,-50%) scale(.86)}}\nhtml[data-lean] #talk::after,html[data-lean] #write::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 .1em #8a5cffb3,0 0 1.3em .2em #8a5cff80;font-size:var(--sign,1em);opacity:0;pointer-events:none}html[data-lean][data-asks] #talk::after,html[data-lean][data-asks]:not([data-writes]) #write::after{animation:breathes 3.6s ease-in-out infinite}html[data-lean][data-asks] #write::after{animation-delay:1.8s!important}\n@keyframes breathes{0%,100%{opacity:0}50%{opacity:1}}@media (prefers-reduced-motion:reduce){#demo{animation:none}html[data-lean][data-asks] #talk::after{animation:none;opacity:.6}}\n/* TALK TO ME is its twin, up there beside him, and the row at the bottom is clean: logo, win big, code (Chaim, Dec 28, 11:28 PM) */\nhtml[data-lean] #talk{position:absolute;z-index:5;flex-direction:column;gap:.4em;border-radius:calc(var(--u)*30);background:#fff;color:#4a24c9;letter-spacing:-.01em;box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .3em .9em #5b34c826;transition:background-color .3s}\nhtml[data-lean] #talk svg{width:2.4em;height:2.4em;padding:.56em;border-radius:50%;background:linear-gradient(#8458ff,#5f2fec);color:#fff;flex:none}html[data-lean] #talk:active{filter:brightness(.92)}\nhtml[data-lean][data-side=split] #talk,html[data-lean][data-kind=phone] #talk{flex-direction:row;border-radius:999px}html[data-lean][data-side=split] #talk svg,html[data-lean][data-kind=phone] #talk svg{width:1.5em;height:1.5em;padding:.33em}\nhtml[data-lean][data-is=on] #talk{background:#0d8a68;color:#fff;box-shadow:0 .3em 1em #0d8a6859}html[data-lean][data-is=on] #talk #beams{height:2em}html[data-lean][data-side=split] #talk #beams,html[data-lean][data-kind=phone] #talk #beams{height:1.05em}html[data-lean][data-is=opens] #talk{background:#8a68f0;color:#fff}html[data-lean][data-is=on] #talk span{font-size:1em}\n/* WRITE TO ME, the other of the pair: the same card; a press opens the wide field over the page's edge */\n#write .name{display:none}html[data-lean]:not([data-writes]) #write{z-index:5;flex-direction:column;gap:.4em;border-radius:calc(var(--u)*30);background:#fff;color:#4a24c9;font-size:var(--sign)!important;font-weight:700;letter-spacing:-.01em;white-space:nowrap;box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .3em .9em #5b34c826;padding:0!important;justify-content:center;transition:none}html[data-lean]:not([data-writes]) #write .name{display:block;pointer-events:none}html[data-lean]:not([data-writes]) #write .pen{display:block;width:2.4em;height:2.4em;padding:.56em;border-radius:50%;background:linear-gradient(#8458ff,#5f2fec);color:#fff}html[data-lean]:not([data-writes]) #write button{display:none}\nhtml[data-lean][data-side=split]:not([data-writes]) #write,html[data-lean][data-kind=phone]:not([data-writes]) #write{flex-direction:row;border-radius:999px}html[data-lean][data-side=split]:not([data-writes]) #write .pen,html[data-lean][data-kind=phone]:not([data-writes]) #write .pen{width:1.5em;height:1.5em;padding:.33em}\nhtml[data-lean]:not([data-writes]) #words{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border-radius:inherit}\n";document.head.append(e)
+"src/stage/stage.css":function(exports,req,module){const e=document.createElement('style');e.textContent="@font-face{font-family:Inter;font-weight:500;font-display:block;src:url(./assets/Inter-Medium.ttf) format('truetype')}\n@font-face{font-family:Inter;font-weight:700;font-display:block;src:url(./assets/Inter-Bold.ttf) format('truetype')}\n@font-face{font-family:Caveat;font-weight:400 700;font-display:block;src:url(./assets/Caveat.woff2) format('woff2')}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;touch-action:manipulation;font-family:Inter,system-ui,sans-serif;color:#1d1535;-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;margin:0;border:0;padding:0;background:none}button{cursor:pointer}\n#top,#mid,#low{position:absolute;left:0;width:100%;overflow:hidden}\n#top{top:0;background:#fff}#top img{position:absolute;display:block}#sign{position:absolute;font:600 27px/1 Arial,\"Noto Sans Hebrew\",sans-serif;color:#4a4467}\n/* by hand and a little crooked, right beside the code, as it stood there from Dec 25 to 27 */\n#win{position:absolute;margin:0;font-family:Caveat,cursive;font-weight:700;letter-spacing:-.01em;line-height:1;color:#8c26f2;white-space:nowrap;transform:translateY(-54%) rotate(-3deg)}\n/* the middle: only his Kleegr. A phone's finger moves it when it's big */\n#mid{background:#f9fafb}#mid[data-big]{overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain}#mid[data-big]::-webkit-scrollbar{display:none}\n/* while he pulls it up or down: what is below its lower edge is cut here */ #shelf{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}#shelf>#mid{pointer-events:auto}#room{position:relative;overflow:hidden}#kleegr{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#f9fafb}\n#opens{position:absolute;inset:0;width:100%;height:100%;display:none}html[data-kind=phone] #mid:not([data-big]) #opens{display:block}\n/* the AI: a quiet room of light, it stands in the middle of it, in front of everything but the button and the field */\n#low{background:radial-gradient(ellipse calc(var(--r)*2.3) calc(var(--r)*.5) at var(--cx) 100%,#fff 0,#fff0 100%),radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.6)),linear-gradient(#f8f6ff,#ece5ff 70%,#dcd1ff);box-shadow:inset 0 1px 0 #e4dff3}#low>*{position:absolute;z-index:2}\n#ball{position:absolute;inset:0;z-index:1;pointer-events:none}#ball canvas{position:absolute;left:0;top:0;width:100%;height:100%}#face{border-radius:50%}\n#low>#floor{z-index:0;border-radius:50%;background:none;pointer-events:none}#bar,#glow,#says,#more{pointer-events:none}/* his shadow goes with him now: limbs.ts, Shade */\n#says{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-weight:700;letter-spacing:-.016em;line-height:1.16;color:#170b33;text-wrap:balance;white-space:pre-wrap}#ask::after{content:' '}\nhtml[data-says=he] #line{display:none}html[data-says=it] #ask{display:none}\nhtml[data-side=split] #says{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);white-space:normal}html[data-side=split] #ask{display:block;text-align:right}html[data-side=split] #line{display:block;text-align:left}\nhtml[data-side=split]:not([data-says]) #says{align-items:end}html[data-side=split]:not([data-says]) #line{font-size:.59em;font-weight:500;letter-spacing:-.01em;line-height:1.9;color:#5b4f86}html[data-side=split][data-says] #says{font-weight:600}html[data-side=split][data-says=he] #line{visibility:hidden}\n#talk{display:flex;align-items:center;justify-content:center;gap:.5em;border-radius:999px;background:linear-gradient(#8458ff,#5f2fec);color:#fff;font-weight:700;letter-spacing:-.015em;white-space:nowrap;touch-action:manipulation}#talk:active{background:#5a2be0}#talk svg{width:.92em;height:.92em}\n#beams{display:none;align-items:center;gap:.14em;height:.95em}#beams b{width:.16em;height:100%;border-radius:1em;background:#fff;transform:scaleY(.16)}\nhtml[data-is=on] #talk{background:#0d8a68}html[data-is=on] #talk svg{display:none}html[data-is=on] #beams{display:flex}html[data-is=opens] #talk{background:#8a68f0}html[data-is=on]:not([data-side=split]) #talk{gap:.36em}html[data-is=on]:not([data-side=split]) #talk span{font-size:.88em}\n#write{display:flex;align-items:center;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #dbd6ec}#write:focus-within{box-shadow:inset 0 0 0 3px #6a3cf5}#talk{box-shadow:inset 0 .05em 0 #ffffff4d,0 .28em .8em #5b2fe04d}#write{transition:left .2s,top .2s,width .2s;box-shadow:inset 0 0 0 2px #d5caf6,0 .28em .8em #5b34c826}html[data-kind=phone][data-writes]:not([data-lean]) #talk{visibility:hidden}\n#words{flex:1;min-width:0;height:100%;outline:0;font-weight:500;letter-spacing:-.01em;-webkit-user-select:text;user-select:text}#words::placeholder{color:#746d8a;opacity:1}\n#write button{display:grid;place-items:center;border-radius:50%;background:#e9e5f5;color:#6f6787;flex:none}#write button svg{width:42%;height:42%}#write:has(#words:not(:placeholder-shown)) button{background:#6a3cf5;color:#fff}\n/* where there's little room beside it, the field looks like the button's brother until somebody writes: then it's wide, with the arrow */\n#write .pen{display:none;width:1.05em;height:1.05em;flex:none;color:#6a3cf5}html:not([data-side=split]):not([data-writes]) #write{justify-content:center;gap:.42em;padding:0!important}html:not([data-side=split]):not([data-writes]) #write .pen{display:block}html:not([data-side=split]):not([data-writes]) #write button{display:none}html:not([data-side=split]):not([data-writes]) #words{flex:none;width:5.35em;font-weight:700;letter-spacing:-.02em}html:not([data-side=split]):not([data-writes]) #words::placeholder{color:#3a2d63}\n/* on the phone, the page big: one row with the button stays */\nhtml[data-big] #ball,html[data-big] .over,html[data-big] #face,html[data-big] #floor,html[data-big] #says,html[data-big] #write{display:none}html[data-big] #top,html[data-big] #sign{display:none}\n#more{display:none;position:absolute;left:0;right:0;margin:0;text-align:center;font-weight:600;letter-spacing:-.01em;line-height:1.3;color:#4a3c7c;white-space:nowrap;pointer-events:none}html[data-more]:not([data-says]) #more{display:block}html[data-more]:not([data-says]) #says{align-items:flex-start;box-sizing:border-box;padding-top:var(--pad)}\n\n/* while it builds something in his Kleegr, a soft light goes around the screen (Chaim, Dec 27, 3:27 PM). Over the edge only, nothing on the page is covered */\n@property --around{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes around{to{--around:360deg}}\n#glow{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s}#glow::before,#glow::after{content:'';position:absolute;inset:0;padding:var(--edge);background:conic-gradient(from var(--around),#6a3cf5,#b26bff 14%,#4db2ff 30%,#6a3cf5 48%,#d44dff 64%,#4db2ff 82%,#6a3cf5);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:around 2.6s linear infinite paused}\n#glow::after{padding:0;opacity:.6;-webkit-mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask-composite:add}html[data-builds] #glow{opacity:1}html[data-builds] #glow::before,html[data-builds] #glow::after{animation-play-state:running}\n\n/* two small ones at the bottom left, for him and not for his visitors: pause and record (Chaim, Dec 28, 1:58 PM) */\n.small{display:grid;place-items:center;border-radius:999px;background:#fff;color:#6a3cf5;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.small[hidden]{display:none}.small:active{background:#efe9ff}.small svg{width:48%;height:48%;grid-area:1/1}\n/* a finger finds them easily: they take presses a little beside them too */ .small::before{content:'';position:absolute;inset:-14%}\n#pause .b{display:none}html[data-paused] #pause .a{display:none}html[data-paused] #pause .b{display:block}html[data-paused] #pause{background:#6a3cf5;color:#fff;box-shadow:0 .1em .7em #5b34c833}\nhtml[data-paused] #talk{background:#8a68f0}html[data-paused] #beams b{transform:scaleY(.16)!important}html[data-big] .small{display:none}\n\n/* HE STANDS ON TOP (Chaim, Dec 28, 9:14 PM): the camera sits over the glass, so who looks up looks at him and who looks down reads the page. room.ts, OVER */\nhtml[data-over] #low{box-shadow:inset 0 -1px 0 #e4dff3}html[data-over][data-big] #low{box-shadow:inset 0 1px 0 #e4dff3}html[data-over] #top{background:linear-gradient(#fff,#f1ecff);box-shadow:inset 0 1px 0 #e6e0f6}html[data-over] #sign{z-index:3;pointer-events:none}\n#floor{transition:transform .12s linear}\n\n/* ── HE LEANS ON KLEEGR (Chaim, Dec 28, 10:01 PM: \"Number 2\"): one room of light from top to bottom, his Kleegr a card in it, everything one presses or scans in one row at the bottom. html[data-lean] is set by main.ts where he does; --u is one thousand-eightieth of the glass. LOOKS ── */\nhtml[data-lean] body{background:linear-gradient(#f9f7ff,#eee8ff 46%,#ded3ff)}html[data-lean] #low,html[data-lean] #top{background:none;box-shadow:none;overflow:visible}html[data-lean] #top{z-index:1}\n/* light behind him; it fades out before the edge, or one sees where his part ends */\nhtml[data-lean] #low::before{transform:translateY(var(--pull,0px));content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.7));-webkit-mask:linear-gradient(#000 55%,#0000);mask:linear-gradient(#000 55%,#0000)}\nhtml[data-lean] #mid{border-radius:calc(var(--u)*20);box-shadow:0 0 0 calc(var(--u)*7) #fff,0 0 0 calc(var(--u)*8.5) #cfc3f7,0 calc(var(--u)*22) calc(var(--u)*50) #4a2bb03d}html[data-lean] #glow{border-radius:inherit}\n#bar{display:none}html[data-lean] #bar{display:block;position:absolute;border-radius:calc(var(--u)*30);background:#fff;box-shadow:0 0 0 1.5px #d9cff8,0 calc(var(--u)*12) calc(var(--u)*34) #4a2bb02e}\nhtml[data-lean] .small{color:#7a5cf0;box-shadow:inset 0 0 0 1.5px #d9d0f6}html[data-lean] .small svg{width:44%;height:44%}html[data-lean][data-paused] #pause{color:#fff;box-shadow:0 .1em .7em #5b34c833}\nhtml[data-lean] #write{background:#f7f4ff}html[data-lean] #write:focus-within{background:#fff}\n/* who writes has the field right under his hands, over the page's upper edge: no keyboard of a tablet covers it there and nothing moves up. The row at the bottom stays */ html[data-lean][data-writes] #write{z-index:5;background:#fff;box-shadow:inset 0 0 0 3px #6a3cf5,0 calc(var(--u)*14) calc(var(--u)*40) #3d1f9a52}\n/* what one sees of him takes a finger, no more */ html[data-lean] #face{border-radius:50% 50% 0 0/64% 64% 0 0}html[data-lean] #top{pointer-events:none}#win,#code{pointer-events:auto;cursor:pointer}\n/* nothing of him ever lies over the small two, in no pose: his arm goes behind them */ html[data-lean] #low>.small{z-index:5;background:#fff}html[data-lean][data-paused] #low>#pause{background:#6a3cf5}\n/* SHOW DEMO, big and plain in the middle of the film, only for a while (Chaim, Dec 28, 11:48 PM) */\n#demo{position:absolute;z-index:3;left:calc(var(--film-x) + var(--film-w)/2);top:calc(var(--film-y) + var(--film-h)/2);font-size:clamp(20px,calc(var(--film-w)*.052),58px);display:flex;align-items:center;gap:.42em;padding:.5em .85em .5em .55em;transform:translate(-50%,-50%);border-radius:999px;background:linear-gradient(#8a5cff,#5a28ea);color:#fff;font-weight:700;letter-spacing:-.015em;white-space:nowrap;box-shadow:inset 0 .05em 0 #ffffff59,0 0 0 .14em #fff,0 .35em 1.3em #1d0f5a80;touch-action:manipulation;animation:comes .32s cubic-bezier(.3,1.4,.5,1)}#demo[hidden]{display:none}#demo:active{filter:brightness(.92)}/* a finger beside it means it too */#demo::before{content:'';position:absolute;inset:-.5em}\n#demo i{display:grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:#fff;color:#5a28ea;flex:none}#demo i svg{width:54%;height:54%;margin-left:6%}@keyframes comes{from{opacity:0;transform:translate(-50%,-50%) scale(.86)}}\nhtml[data-lean] #talk::after,html[data-lean] #write::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 .1em #8a5cffb3,0 0 1.3em .2em #8a5cff80;font-size:var(--sign,1em);opacity:0;pointer-events:none}html[data-lean][data-asks] #talk::after,html[data-lean][data-asks]:not([data-writes]) #write::after{animation:breathes 3.6s ease-in-out infinite}html[data-lean][data-asks] #write::after{animation-delay:1.8s!important}\n@keyframes breathes{0%,100%{opacity:0}50%{opacity:1}}@media (prefers-reduced-motion:reduce){#demo{animation:none}html[data-lean][data-asks] #talk::after{animation:none;opacity:.6}}\n/* TALK TO ME is its twin, up there beside him, and the row at the bottom is clean: logo, win big, code (Chaim, Dec 28, 11:28 PM) */\nhtml[data-lean] #talk{position:absolute;z-index:5;flex-direction:column;gap:.4em;border-radius:calc(var(--u)*30);background:#fff;color:#4a24c9;letter-spacing:-.01em;box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .3em .9em #5b34c826;transition:background-color .3s}\nhtml[data-lean] #talk svg{width:2.4em;height:2.4em;padding:.56em;border-radius:50%;background:linear-gradient(#8458ff,#5f2fec);color:#fff;flex:none}html[data-lean] #talk:active{filter:brightness(.92)}\nhtml[data-lean][data-side=split] #talk,html[data-lean][data-kind=phone] #talk{flex-direction:row;border-radius:999px}html[data-lean][data-side=split] #talk svg,html[data-lean][data-kind=phone] #talk svg{width:1.5em;height:1.5em;padding:.33em}\nhtml[data-lean][data-is=on] #talk{background:#0d8a68;color:#fff;box-shadow:0 .3em 1em #0d8a6859}html[data-lean][data-is=on] #talk #beams{height:2em}html[data-lean][data-side=split] #talk #beams,html[data-lean][data-kind=phone] #talk #beams{height:1.05em}html[data-lean][data-is=opens] #talk{background:#8a68f0;color:#fff}html[data-lean][data-is=on] #talk span{font-size:1em}\n/* WRITE TO ME, the other of the pair: the same card; a press opens the wide field over the page's edge */\n#write .name{display:none}html[data-lean]:not([data-writes]) #write{z-index:5;flex-direction:column;gap:.4em;border-radius:calc(var(--u)*30);background:#fff;color:#4a24c9;font-size:var(--sign)!important;font-weight:700;letter-spacing:-.01em;white-space:nowrap;box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .3em .9em #5b34c826;padding:0!important;justify-content:center;transition:none}html[data-lean]:not([data-writes]) #write .name{display:block;pointer-events:none}html[data-lean]:not([data-writes]) #write .pen{display:block;width:2.4em;height:2.4em;padding:.56em;border-radius:50%;background:linear-gradient(#8458ff,#5f2fec);color:#fff}html[data-lean]:not([data-writes]) #write button{display:none}\nhtml[data-lean][data-side=split]:not([data-writes]) #write,html[data-lean][data-kind=phone]:not([data-writes]) #write{flex-direction:row;border-radius:999px}html[data-lean][data-side=split]:not([data-writes]) #write .pen,html[data-lean][data-kind=phone]:not([data-writes]) #write .pen{width:1.5em;height:1.5em;padding:.33em}\nhtml[data-lean]:not([data-writes]) #words{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border-radius:inherit}\n";document.head.append(e)
 },
 "src/assets/kleegr-logo.svg":function(exports,req,module){exports.default="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjU4LjgzNTIwNSA1NDciIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iS2xlZWdyIj4KICA8dGl0bGU+S2xlZWdyPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ia2xlZWdyR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4YjNkZjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjQ1IiBzdG9wLWNvbG9yPSIjNzQ3MGRlIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRhOTNkNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yNC4wMDAwMDAsNTcxLjAwMDAwMCkgc2NhbGUoMC4xMDAwMDAsLTAuMTAwMDAwKSIKZmlsbD0idXJsKCNrbGVlZ3JHcmFkKSIgc3Ryb2tlPSJub25lIj4KPHBhdGggZD0iTTI0MCAzNTgwIGwwIC0yMTMwIDM5NSAwIDM5NSAwIDAgNzUwIGMwIDY0MyAyIDc1MCAxNCA3NTAgOCAwIDI5NQotMzM3IDYzOCAtNzUwIGw2MjMgLTc1MCA1MDggMCBjMzE3IDAgNTA3IDQgNTA1IDkgLTEgNiAtMzI0IDM2NiAtNzE2IDgwMgpsLTcxNCA3OTIgMzUgMzYgYzI1IDI2IDEwMTIgMTEyMiAxMjUwIDEzODkgbDIwIDIyIC00ODQgMCAtNDg1IDAgLTU4MiAtNjcwCmMtMzIwIC0zNjkgLTU4OSAtNjcwIC01OTcgLTY3MCAtMTMgMCAtMTUgMTU3IC0xNSAxMjc1IGwwIDEyNzUgLTM5NSAwIC0zOTUgMAowIC0yMTMweiIvPgo8cGF0aCBkPSJNMzcyMiAzNTgzIGwzIC0yMTI4IDM5OCAtMyAzOTcgLTIgMCAyMTMwIDAgMjEzMCAtNDAwIDAgLTQwMCAwIDIKLTIxMjd6Ii8+CjxwYXRoIGQ9Ik02MTY4IDQ0ODkgYy01ODEgLTU2IC05OTEgLTM2OCAtMTE1OCAtODc5IC05NyAtMjk3IC0xMTcgLTcxNiAtNTAKLTEwNzMgMTEwIC01ODMgNDg2IC05NTEgMTA4MSAtMTA1OSAxMjEgLTIyIDE0MSAtMjMgODU5IC0yMyBsNzM1IDAgMCAzMDUgMAozMDUgLTY4NSA1IGMtNjYxIDYgLTY4OCA3IC03NjIgMjcgLTc5IDIzIC0xNjEgNjAgLTIxMSA5NyAtNDIgMzEgLTk2IDEwOAotMTE3IDE2OSAtMTUgNDIgLTYwIDI2OSAtNjAgMzAxIDAgMyAyNzIgNiA2MDUgNiBsNjA1IDAgLTIgMzA4IC0zIDMwNyAtNjAyIDMKYy00NzIgMiAtNjAzIDUgLTYwMyAxNSAwIDYgNyA1MyAxNSAxMDIgMjcgMTY2IDcwIDI1OSAxNTggMzQzIDYwIDU2IDExMCA4NAoxOTQgMTA5IDUxIDE1IDE0MCAxOCA3NjMgMjIgbDcwNSA2IDAgMzA1IDAgMzA1IC02OTAgMSBjLTM3OSAxIC03MjkgLTIgLTc3NwotN3oiLz4KPHBhdGggZD0iTTc4NjAgNDE5MSBsMCAtMzEwIDcwMyAtNCBjNzcyIC00IDc1NCAtMiA4NzUgLTY3IDEzNyAtNzMgMjIzIC0yMzEKMjQ3IC00NTIgbDcgLTY4IC02MDEgMCAtNjAxIDAgMCAtMzEwIDAgLTMxMCA2MDAgMCA2MDAgMCAwIC0yMiBjMCAtMTMgLTExCi04MCAtMjQgLTE1MCAtMzggLTIwMCAtOTggLTI5MCAtMjQzIC0zNTkgLTEzMSAtNjIgLTEzMSAtNjIgLTg4MCAtNjYgbC02ODMKLTQgMCAtMzEwIDAgLTMxMCA3NDMgNCBjNzAzIDQgNzQ4IDUgODUzIDI1IDY2MiAxMjYgMTAzNCA1NDkgMTEwNSAxMjU2IDE3CjE3MCA3IDQ3NyAtMjEgNjM2IC01NSAzMjEgLTE4NyA1ODMgLTM4NiA3NjkgLTE4MyAxNzEgLTQwNiAyNzggLTY5OCAzMzMgLTEwNQoyMCAtMTUwIDIxIC04NTMgMjUgbC03NDMgNCAwIC0zMTB6Ii8+CjxwYXRoIGQ9Ik0xMjEyMSA0NDg5IGMtMzQ4IC0zNyAtNjI1IC0xNTcgLTg0MSAtMzY1IC0yMjEgLTIxMyAtMzQ3IC01MDAgLTM4OQotODg2IC0xNiAtMTQ0IC0xMyAtNDI3IDUgLTU3MCA0OCAtMzc0IDE3MiAtNjQwIDM5NiAtODUzIDE5MSAtMTgxIDQxMyAtMjg1CjcyOCAtMzQxIDgwIC0xNSAxODcgLTE4IDY3OSAtMjEgbDU4NCAtNSAtNiAtMTA2IGMtNyAtMTE0IC0zMyAtMjM2IC02NiAtMjk5Ci0yMSAtNDMgLTkyIC0xMTMgLTEzOCAtMTM2IC0xNiAtOCAtNTUgLTIzIC04OCAtMzMgLTU0IC0xNiAtMTI4IC0xOCAtNzc3IC0yMQpsLTcxOCAtNCAwIC0zMDUgMCAtMzA0IDc5MyAwIGM0NzEgMCA4MjAgNCA4NjIgMTAgNDk0IDcxIDgxNiAzOTIgOTEyIDkxMCAxNgo4OCAxOCAyMjAgMjAgMTcxOCBsNCAxNjIyIC05MzggLTEgYy01MTYgLTEgLTk3NiAtNiAtMTAyMiAtMTB6IG0xMTU5IC0xNTE1CmwwIC04NzUgLTQ4MiAzIGMtNTM2IDQgLTUzMiA0IC02NzggNzUgLTExMyA1NCAtMjMzIDE3OCAtMjk0IDMwNCAtODQgMTc2Ci0xMTggMzg4IC05OCA2MTMgMTUgMTU0IDQxIDI1NyA5OCAzNzQgOTUgMTk3IDI4NiAzNDEgNDk0IDM3MSAzMCA1IDI1OSA5IDUwOAoxMCBsNDUyIDEgMCAtODc2eiIvPgo8cGF0aCBkPSJNMTQ1NjAgMjk3NSBsMCAtMTUyNSAzOTggMiAzOTcgMyAzIDExOTggMiAxMTk4IDIzMyAtMyBjMjIwIC0zIDIzNAotNCAyNzcgLTI2IDEzNyAtNzEgMTcwIC0xNTYgMTcwIC00MzUgbDAgLTE0NyAzOTMgMiAzOTIgMyAzIDI2NSBjMyAyODcgLTUKMzU4IC01NCA0ODcgLTg2IDIzMSAtMjgzIDQwMSAtNTQ5IDQ3NSAtNzkgMjIgLTg4IDIyIC04NzIgMjYgbC03OTMgMyAwIC0xNTI2eiIvPgo8cGF0aCBkPSJNNzY1NyAzMzgwIGMtNzQgLTEzIC0xNzEgLTYzIC0yMjUgLTExNyAtMTk1IC0xOTUgLTE0MyAtNTI4IDEwMQotNjQ4IDE3OCAtODggMzYwIC01NiA0OTAgODUgNzkgODQgMTAyIDE0NyAxMDIgMjc1IDAgMTI3IC0yNCAxOTEgLTEwMCAyNzMKLTY0IDcwIC0xMzEgMTA4IC0yMjIgMTI3IC03NSAxNiAtNzcgMTYgLTE0NiA1eiIvPgo8L2c+Cjwvc3ZnPgo=";Object.defineProperty(exports,'__esModule',{value:true})
 },
@@ -1774,9 +1757,11 @@ const light_1 = req("src/light/light.ts");
 const body_1 = req("src/body/body.ts");
 let body = null, spot = { x: 0, y: 0, r: 60 }, finger = { x: 0, y: 0, t: -1e9 }, /** Whoever stands there, as the camera sees him: -1 to 1 from its middle, and how near. */ man = { x: 0, y: 0, near: 0, tilt: 0, many: 1, t: -1e9 }, rests = false, is = 'off', mic = () => 0;
 /** It leans over to what it shows, in halves of itself. */ let lean = { x: 0, y: 0, till: 0 };
+let tapT = -1e9;
 let shows = null, glance = 0, voice = () => 0;
 let lastIs = null, works = false, face = null, hands = null, stand = null;
 /** WAITING IS ONLY: NOBODY THERE, OR PAUSE (Chaim, Dec 28, 10:19 PM: "He keeps on going back to this position like he's waiting even though I'm here and talking with him"). One place decides it, ten times a second. As long as a talk is open he's with him, however long the silence, whether the camera finds the face or not; and a line that drops for a moment is no goodbye. */
+/** He plays by himself for a moment, though nobody is there (stage/pull.ts). */ let playsTill = -1e9, played = false;
 let gone = true, /** The page itself said goodbye to him. */ byed = false, lazy = true, told = true, talkAt = -1e9, sawAt = -1e9; /** After a talk, after a face: so long nobody has left yet. */
 const STILL = 12_000, LOST = 5_000, /** Nothing at all of anybody. */ LONG = 90_000;
 /** He shows Kleegr around in its order, without a word (window.klRun.on). */ let tours = false;
@@ -1786,7 +1771,7 @@ const nobody = () => { if (rests)
     return false;
 } if (!gone && t - talkAt > LONG && t - sawAt > LONG)
     gone = true; return gone && t - talkAt > (byed ? 1500 : STILL) && t - sawAt > (byed ? 1500 : LOST); };
-const minds = () => { const n = nobody(); if (n !== told) {
+const minds = () => { const n = nobody() && now() > playsTill; if (n !== told) {
     told = n;
     try {
         window.klTry?.note?.('pose', n ? `waiting, ${rests ? 'on Pause' : 'nobody there'}` : 'with him');
@@ -1795,7 +1780,9 @@ const minds = () => { const n = nobody(); if (n !== told) {
 } if (n === lazy)
     return; lazy = n; if (rests)
     return; sense.alone(n); if (n) {
-    hands?.does('wave', true);
+    if (!played)
+        hands?.does('wave', true);
+    played = false;
     body?.look(null);
 } hands?.waits(n); };
 const now = () => performance.now(), there = () => now() - man.t < 1600, at = () => { const on = shows || now() < lean.till; const s = hands?.slides ?? { x: 0, y: 0, size: 1 }; return { x: spot.x + (on ? lean.x * spot.r * 0.3 : 0) + s.x * spot.r, y: s.y * spot.r + spot.y + (on ? lean.y * spot.r * 0.07 : 0), r: spot.r * s.size }; };
@@ -1886,6 +1873,10 @@ exports.ball = {
         stand = h;
         hands?.stands(h, s);
     } body?.stands(); },
+    /** The edge he leans on goes up or down right now, and he with it (stage/pull.ts). */
+    lifts(s, h) { const a = at(); spot = s; stand = h; hands?.lifts(h, s); const b = at(); body?.goes(b.x - a.x, b.y - a.y, b.r - a.r); },
+    /** Nobody is there, and for so long he doesn't wait but plays. */ plays(ms) { if (rests || !nobody())
+        return; playsTill = now() + ms; played = true; minds(); hands?.acts.wakes(); },
     /** The camera sees somebody: where his face is, -1 to 1 from the left and the top of the glass, and how near, 0 to 1. Again at least once a second; null: nobody. Its eyes go with him. */
     follows(p) { if (rests) {
         man.t = -1e9;
@@ -1972,7 +1963,7 @@ exports.ball = {
         if (!l)
             return;
         if (!s) {
-            if (!shows)
+            if (!shows || now() - tapT < 420 /* the push is seen to its end, though what he pressed is gone */)
                 return;
             shows = null;
             hands?.shows(null, 1);
@@ -2016,7 +2007,7 @@ exports.ball = {
         if (shows)
             this.shows(null);
     } },
-    /** That is pressed. */ taps() { body?.tap(); hands?.taps(); },
+    /** That is pressed. */ taps() { tapT = now(); body?.tap(); hands?.taps(); }, /** It's pressed in a moment. */ aims() { hands?.aims(); },
     /** It builds something on the page: turned there, both hands at it. */ works(on) { works = on; },
     /** A movement it made up itself (src/body/plan.ts), or from here on it does what the man in front of it does. */ moves(p) { if (rests || !hands)
         return false; const f = p?.follow; hands.follow = f === true; if (f === true)
@@ -2027,7 +2018,7 @@ exports.ball = {
     /** One act of his whole body, by its name (src/body/acts.ts): k how strong, 0 to 1. false: not now. */ acts(name, o) { return !rests && !!hands?.acts.starts(name, o); },
     /** The words he's saying and at which one he is: his hands talk along. */ speaks(m) { hands?.acts.speaks(m); },
     /** Another page stands there: it looks up at it, and is pleased. */
-    opens(s) { const l = body; if (!l || is === 'listens')
+    opened: -1e9, opens(s) { this.opened = now(); const l = body; if (!l || is === 'listens')
         return; l.look(s, 1.5); leans(s, 1300); hands?.turns(s.x, s.y, 1.5); if (is !== 'thinks')
         setTimeout(() => { if (!shows && is !== 'thinks')
             l.look('you', 4); }, 1500); },
@@ -3602,6 +3593,8 @@ class Light {
         return this.when(air ? .95 : .8, no);
     }
     /** It simply stands there, whole, in its place: nothing comes flying together (his design: nothing flies around). */
+    /** Its home goes, with everything it is doing (stage/pull.ts lifts the edge it leans on): no spring behind, nothing begins anew. */ goes(dx, dy, dr) { if (this.aside || this.put)
+        return; this.x.x += dx; this.y.x += dy; this.r.x += dr; }
     stands() { ++this.runNo; this.settle(); const h = this.homeAt(); this.x.set(h.x); this.y.set(h.y); this.r.set(h.r); for (let i = 0; i < 32; i++)
         this.back.set([h.x, h.y, h.r], i * 3); this.there.set(1); this.eyes.on.set(1); for (let i = 0; i < this.N; i++)
         this.jump(i, this.mem[i], 0, 0, 0); this.fade.fill(1); this.look('you', 3); }
@@ -5176,6 +5169,7 @@ const CHIN = (t, lx, ly) => { const d = Math.sin(t * 0.47) > 0.8 ? 1 : 0, f = (i
 /** The same at an edge, like the boy in Chaim's picture: the elbow on it beside him, the cheek in the hand; the other arm lies along it. */
 const ELBOW = (t, lx, ly) => { const d = Math.sin(t * 0.47) > 0.8 ? 1 : 0, f = (i) => 0.4 + 0.07 * i + d * 0.14 * Math.sin(t * 13 - i * 0.9); return { l: { c: [f(0), f(1), f(2), f(3)], apart: 0.05, out: 0.1, bent: 0.6, face: -1, x: 0.6 - lx * 0.04, y: 0.3 + ly * 0.04, turn: -0.12, size: 1.3 }, r: { ...moves_1.LOOSE, x: 0.02, y: 0, turn: -1.52, size: 1 } }; };
 /** What the rest of him does when his hands do that. */ const ALONG = { cheer: 'jump', thumbs: 'bounce', idea: 'perks', gasp: 'startled', giggle: 'laughs', clap: 'bounce', oops: 'caught' };
+/** A push of the finger: in, it stays a blink, out and a little off it. */ const push = (t) => (t < 0 || t > 0.52 ? 0 : t < 0.07 ? t / 0.07 : t < 0.15 ? 1 : t < 0.3 ? 1 - 1.55 * ((t - 0.15) / 0.15) : -0.55 * (1 - (t - 0.3) / 0.22));
 class Body {
     l;
     r;
@@ -5216,6 +5210,7 @@ class Body {
     puffs = 0;
     home = { x: 0, y: 0, r: 60 }; /** Where his hands may be, and where the ball is at rest, in pixels of the glass. */
     stands(s, home) { this.stand = s; this.home = home; this.limbs.anew(); this.l.born = this.r.born = false; }
+    /** The edge goes up or down under his hands and he goes with it (stage/pull.ts): nothing begins anew. */ lifts(s, home) { this.stand = s; this.home = home; }
     /** He shows around: his finger stays on the thing till the next one comes. */ tours = false;
     /** He tells a joke with a straight face: nothing moves till it's out. */ still = false; /** The man begins to speak: what he was doing just so lets go. */
     letsGo() { if (this.move && !this.sure && this.now - this.move.at > 0.5)
@@ -5314,7 +5309,10 @@ class Body {
     } if (![p.x, p.y].every(Number.isFinite))
         return; const was = this.seen, dt = was ? Math.max(0.01, this.now - was.at) : 1; this.seen = { p, at: this.now, y: p.y, v: was && dt < 0.5 ? (p.y - was.y) / dt / Math.max(0.05, p.w || 0.25) : 0 }; }
     get mirror() { return this.follow && this.seen && this.now - this.seen.at < 0.9 ? this.seen.p : null; }
-    /** It's pressed. */ taps() { this.tapAt = this.now; }
+    /** It's pressed. */ taps() { this.tapAt = this.now; const a = this.acts.is; if (!/^(?:pulls|pushes|laughs|jump)$/.test(a))
+        this.acts.starts('pokes', { sure: true, k: 1 }); }
+    aimAt = -9; /** It will be pressed in a moment: his arm shoots there. */
+    aims() { this.aimAt = this.now; }
     /** It turns there for so long: a page that opened. */ turns(x, y, s) { this.to = { x, y, till: this.now + s }; }
     get busy() { return this.plan ? 'made up' : this.move?.is ?? (this.spot ? 'shows' : ''); }
     /** How it stands. The body goes first, the hands come after. */
@@ -5481,7 +5479,7 @@ class Body {
                 if (p.x > w.gap)
                     p.y = Math.min(p.y, w.low);
             }
-            if (leans && !B0 && p.y > 0.36)
+            if (leans && !B0 && !act?.holds && p.y > 0.36)
                 p = { ...p, y: 0.36 + (p.y - 0.36) * 0.35 }; /* over the edge, not under it */
             // the ball turns, its hands with it: they go around it, and behind
             const go = this.round, turned = Math.abs(i.yaw), a = go >= 0 ? (go < 0.5 ? 2 * go * go : 1 - 2 * (1 - go) * (1 - go)) * Math.PI * 2 : i.yaw * (B0 ? 1 : lim(0.35 + (turned - 0.95) * 0.9, 0.35, 1)), X = s * p.x, z = Math.sin(a) * -X, co = Math.cos(a), ct = Math.cos(i.tilt), sn = Math.sin(i.tilt), px = X * co, py = p.y + (go >= 0 || turned > 1.2 ? -z * 0.1 : 0);
@@ -5492,7 +5490,7 @@ class Body {
             // what it shows: its finger goes to it, touches it, and after a while comes home; the light stays around it
             const S0 = N ? null : this.spot, age = t - this.spotAt;
             if (S0 && s === this.with && !i.rests) {
-                const tap = t - this.tapAt, press = tap < 0.5 ? Math.sin(lim(tap / 0.34) * Math.PI) : 0, stay = this.tours || age < 4.2 || tap < 1.2, U = SIZE * r * 1.02, reach = U * (0.98 + 0.05 * Math.sin(t * 5) * (age > 0.7 ? 1 : 0));
+                const tap = t - this.tapAt, press = push(tap), stay = this.tours || age < 4.2 || tap < 1.2, U = SIZE * r * 1.02, reach = U * (0.98 + 0.05 * Math.sin(t * 5) * (age > 0.7 ? 1 : 0));
                 if (stay) {
                     let tx, ty, a0;
                     if (this.from === 'right') {
@@ -5520,8 +5518,8 @@ class Body {
                     x = tx - Math.sin(a0) * reach + 0.315 * U * s * Math.cos(a0);
                     y = ty + Math.cos(a0) * reach + 0.315 * U * s * Math.sin(a0);
                     p = { ...p, ...moves_1.POINT, size: 1.02 };
-                    size = 1.02 - 0.07 * press;
-                    k = 72;
+                    size = 1.02 - 0.09 * press;
+                    k = tap < 0.6 ? 1500 : t - this.aimAt < 0.5 ? 620 : 72;
                 }
                 else {
                     const dx = S0.x + S0.w / 2 - i.x, dy = S0.y + S0.h / 2 - i.y, under = dy > 0, a1 = Math.atan2(dx, -dy), a0 = under && a1 * s < 0 ? a1 + s * Math.PI * 2 : a1, up = i.talks ? 0.35 + 0.65 * lim(Math.sin(age * 0.9) * 3 - 1.2) : 1;
@@ -5567,7 +5565,7 @@ class Body {
                 h.y.set(y);
                 h.turn.set(turn);
             }
-            const fast = mine || act?.quick ? 1 : 0, soft = k || (C && !m ? 58 /* the camera sees him only about six times a second: he glides from one to the next */ : 95 + 60 * fast);
+            const fast = mine || act?.quick ? 1 : 0, soft = k || (act?.holds ? 1800 : 0) || (C && !m ? 58 /* the camera sees him only about six times a second: he glides from one to the next */ : 95 + 60 * fast);
             h.x.go(x, dt, soft);
             h.y.go(y, dt, soft);
             h.turn.go(turn, dt, fast ? 170 : 95);
@@ -6081,7 +6079,7 @@ exports.stunt = stunt;
 },
 "src/body/acts.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Acts = exports.acted = exports.FINGERS = exports.LEANING = exports.ACTS = void 0;
+exports.Acts = exports.acted = exports.FINGERS = exports.LEANING = exports.ACTS = exports.at = void 0;
 const moves_1 = req("src/body/moves.ts");
 const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), sin = Math.sin, KEYS = ['x', 'y', 'yaw', 'down', 'tilt', 'sq'];
 const at = (l, t) => { if (!l)
@@ -6091,6 +6089,7 @@ const at = (l, t) => { if (!l)
         const [a, u] = l[i - 1], [b, v, e] = l[i], k = (t - a) / (b - a);
         return u + (v - u) * (e === 'i' ? k * k : e === 'o' ? k * (2 - k) : e === 'l' ? k : k * k * (3 - 2 * k));
     } return l[l.length - 1][1]; };
+exports.at = at;
 /** To and fro n times from a to b, dying away. */ const shakes = (a, b, n, k, keep = 0.8) => { const o = a > 0 ? [[0, 0], [a, 0]] : [[0, 0]], d = (b - a) / (n + 0.5); for (let i = 0; i < n; i++)
     o.push([a + d * (i + 0.5), k * (i % 2 ? -1 : 1) * keep ** i]); o.push([b, 0]); return o; };
 /* ── shapes of his hands ── */
@@ -6136,9 +6135,11 @@ exports.ACTS = {
     /** On his heels, on his toes, hands behind him, whistling. */ rocks: { s: 3.6, big: 1, face: [[0.2, 'smirk']], y: [0, 0.06, -0.02, 0.07, -0.02, 0.06, 0].map((v, i) => [i * 0.6, v]), down: [0, -0.1, 0.08, -0.1, 0.08, -0.1, 0].map((v, i) => [i * 0.6, v]), sq: [0, 0.03, -0.02, 0.03, -0.02, 0.03, 0].map((v, i) => [i * 0.6, v]), l: [[0, { ...moves_1.LOOSE, x: 0.74, y: 0.6, turn: 2.2 }], [3.2, null]], r: [[0, { ...moves_1.LOOSE, x: 0.74, y: 0.6, turn: 2.2 }], [3.2, null]] },
     /** After something hard: hands on his knees, he gets his breath back. */
     /** Gone behind something, and slowly up again: is it still there? */ ducks: { s: 3.0, big: 3, face: [[0, 'startled'], [1.0, 'peers'], [2.1, 'giggles']], y: [[0, 0], [0.12, 0.05], [0.42, -0.5, 'i'], [2.0, -0.42], [2.3, 0.08], [3.0, 0]], sq: [[0, 0], [0.12, 0.05], [0.45, -0.17], [2.0, -0.14], [2.3, 0.1], [3.0, 0]], yaw: [[0, 0], [1.0, 0], [1.3, 0.35], [1.7, -0.35], [2.0, 0], [3, 0]], l: [[0, { ...moves_1.FLAT, x: 0.4, y: 0.1, turn: -0.2, face: -1 }], [1.0, null]], r: [[0, { ...moves_1.FLAT, x: 0.4, y: 0.1, turn: -0.2, face: -1 }], [1.0, null]] },
+    /** A push of his finger goes through all of him. */ pokes: { s: 0.6, big: 1, y: [[0, 0], [0.07, -0.05], [0.18, -0.045], [0.36, 0.03], [0.6, 0]], down: [[0, 0], [0.07, 0.1], [0.18, 0.08], [0.4, -0.02], [0.6, 0]], sq: [[0, 0], [0.07, -0.05], [0.3, 0.04], [0.6, 0]] },
+    /* he handles the screen (src/stage/pull.ts has the edge on the same clock). Without an edge there's nothing to hold */ pulls: { s: 0.9, big: 2, y: [[0, 0], [0.2, -0.05], [0.5, 0.05], [0.9, 0]] }, pushes: { s: 0.9, big: 2, y: [[0, 0], [0.2, 0.05], [0.5, -0.05], [0.9, 0]] }, dips: { s: 0.9, big: 2, y: [[0, 0], [0.4, -0.05], [0.9, 0]] }, tugs: { s: 0.9, big: 2, y: [[0, 0], [0.4, 0.05], [0.9, 0]] },
     puffs: { s: 3.4, big: 2, face: [[0, 'phew']], y: [[0, 0], [0.35, -0.24], ...[0.65, 0.95, 1.25, 1.55, 1.85, 2.15].map((t, i) => [t, i % 2 ? -0.26 : -0.17]), [2.6, -0.1], [3.4, 0]], sq: [[0, 0], [0.35, -0.08], ...[0.65, 0.95, 1.25, 1.55, 1.85, 2.15].map((t, i) => [t, i % 2 ? -0.09 : 0.03]), [2.6, 0], [3.4, 0]], down: [[0, 0], [0.35, 0.32], [1.7, 0.26], [2.6, -0.04], [3.4, 0]], l: [[0, KNEES], [2.4, null]], r: [[0, KNEES], [1.7, { ...moves_1.FLAT, x: 0.24, y: -0.52, turn: -0.95, face: -1 }], [2.1, { ...moves_1.FLAT, x: 0.8, y: -0.5, turn: 0.3, face: -1 }], [2.5, null]] },
 };
-const GRIP = { ...moves_1.LOOSE, c: [0.5, 0.52, 0.55, 0.6], x: 0.72, edge: 0.03, turn: 0.12, face: -1, size: 1 }, DRUM = { ...GRIP, x: 0.8, turn: 0.35, drums: true }, SLAP = (t, up) => [t, up ? { ...moves_1.FLAT, x: 0.86, y: 0.02, turn: 0.5, size: 1.06 } : { ...moves_1.FLAT, x: 0.8, edge: 0.0, turn: 0.9, face: -1, size: 1.06 }], BANG = (t, up) => [t, up ? { ...moves_1.FIST, x: 0.88, y: -0.12, turn: 0.1, size: 1.06 } : { ...moves_1.FIST, x: 0.8, edge: 0.02, turn: 0.4, size: 1.06 }];
+const GRIP = { ...moves_1.LOOSE, c: [0.5, 0.52, 0.55, 0.6], x: 0.72, edge: 0.03, turn: 0.12, face: -1, size: 1 }, HOLD = { ...GRIP, holds: true }, DRUM = { ...GRIP, x: 0.8, turn: 0.35, drums: true }, SLAP = (t, up) => [t, up ? { ...moves_1.FLAT, x: 0.86, y: 0.02, turn: 0.5, size: 1.06 } : { ...moves_1.FLAT, x: 0.8, edge: 0.0, turn: 0.9, face: -1, size: 1.06 }], BANG = (t, up) => [t, up ? { ...moves_1.FIST, x: 0.88, y: -0.12, turn: 0.1, size: 1.06 } : { ...moves_1.FIST, x: 0.8, edge: 0.02, turn: 0.4, size: 1.06 }];
 /** The same ones when he leans over the edge of his Kleegr, big, without legs and with his head right under the line: down instead of up, to the side, and his hands on the edge. */
 exports.LEANING = {
     jump: { s: 1.7, big: 3, face: [[0, 'excited']], y: [[0, 0], [0.3, -0.62], [0.36, -0.6], [0.62, 0.06, 'o'], [0.86, -0.16], [1.1, 0.05], [1.36, -0.05], [1.7, 0]], sq: [[0, 0], [0.3, -0.13], [0.5, 0.15], [0.66, 0.05], [0.86, -0.1], [1.1, 0.06], [1.7, 0]], tilt: [[0, 0], [0.62, 0], [0.86, 0.1], [1.1, -0.09], [1.36, 0.04], [1.7, 0]], l: [[0, GRIP], [0.34, UP], [1.2, null]], r: [[0, GRIP], [0.34, UP], [1.2, null]] },
@@ -6154,6 +6155,14 @@ exports.LEANING = {
     taps: { s: 3.4, big: 1, face: [[0.2, 'eye_roll']], tilt: [[0, 0], [0.5, 0.1], [2.8, 0.1], [3.4, 0]], yaw: [[0, 0], [0.8, 0], [1.2, 0.35], [2.1, 0.35], [2.5, 0], [3.4, 0]], y: [[0, 0], [0.5, -0.05], [2.8, -0.05], [3.4, 0]], l: [[0, GRIP], [3, null]], r: [[0, DRUM], [3, null]] },
     rocks: { s: 3.8, big: 1, face: [[0.2, 'smirk']], x: [0, 0.1, -0.1, 0.1, -0.08, 0].map((v, i) => [i * 0.76, v]), tilt: [0, 0.12, -0.12, 0.12, -0.1, 0].map((v, i) => [i * 0.76, v]), l: [[0, DRUM], [3.4, null]], r: [[0, DRUM], [3.4, null]] },
     bows: { ...exports.ACTS.bows, y: [[0, 0], [0.2, 0.04], [0.8, -0.34], [1.05, -0.44], [1.45, -0.34], [2.1, 0.03], [2.8, 0]], down: [[0, 0], [0.2, -0.1], [0.8, 0.34], [1.45, 0.3], [2.1, -0.08], [2.8, 0]], r: [[0.1, { ...moves_1.FLAT, x: 0.62, edge: 0.0, turn: -1.3, face: -1 }], [0.95, WIDE], [1.6, null]] },
+    /** Hands on the edge, down to get under it, and up with it: one pull, and with all of him the second one. */
+    pulls: { s: 1.55, big: 2, face: [[0.05, 'determined'], [0.98, 'proud']], y: [[0, 0], [0.24, -0.15], [0.32, -0.17], [0.58, 0.0, 'o'], [0.7, -0.06], [0.94, 0.04, 'o'], [1.16, -0.04], [1.55, 0]], sq: [[0, 0], [0.26, -0.1], [0.34, -0.11], [0.56, 0.05], [0.7, -0.05], [0.92, 0.06], [1.14, -0.05], [1.55, 0]], down: [[0, 0], [0.24, 0.16], [0.6, -0.08], [0.7, 0.05], [0.94, -0.16], [1.55, 0]], tilt: [[0, 0], [0.32, 0.06], [0.6, -0.05], [0.72, 0.05], [0.96, -0.02], [1.55, 0]], l: [[0, GRIP], [0.2, HOLD], [1.24, null]], r: [[0, GRIP], [0.2, HOLD], [1.24, null]] },
+    /** Over it, his weight on both hands, and down it goes; it lands, and he pops up behind it. */
+    pushes: { s: 1.5, big: 2, face: [[0.05, 'playful'], [0.86, 'happy']], y: [[0, 0], [0.22, 0.06], [0.32, 0.06], [0.66, -0.14, 'i'], [0.84, 0.03, 'o'], [1.08, -0.04], [1.5, 0]], sq: [[0, 0], [0.24, 0.05], [0.62, -0.08], [0.7, -0.12], [0.86, 0.05], [1.1, -0.05], [1.5, 0]], down: [[0, 0], [0.26, 0.12], [0.66, 0.2], [0.86, -0.12], [1.5, 0]], l: [[0, GRIP], [0.18, HOLD], [1.0, null]], r: [[0, GRIP], [0.18, HOLD], [1.0, null]] },
+    /** For himself: down with it, a look over it to both sides, and it slips out of his hands. */
+    dips: { s: 3.3, big: 2, face: [[0.1, 'playful'], [0.9, 'peers'], [2.2, 'oops'], [2.7, 'giggles']], y: [[0, 0], [0.26, 0.08], [0.75, -0.08], [1.1, 0.02], [2.05, 0.02], [2.3, 0.03, 'o'], [2.6, -0.08], [3.3, 0]], sq: [[0, 0], [0.26, 0.03], [0.75, -0.07], [1.1, 0], [2.1, -0.05], [2.34, 0.05], [2.6, -0.06], [3.3, 0]], yaw: [[0, 0], [0.9, 0], [1.2, 0.36], [1.5, 0.34], [1.8, -0.34], [2.05, -0.3], [2.3, 0], [3.3, 0]], tilt: [[0, 0], [0.9, 0], [1.2, 0.08], [1.8, -0.08], [2.3, 0], [3.3, 0]], l: [[0, GRIP], [0.22, HOLD], [2.12, { ...moves_1.OPEN, x: 1.08, y: -0.34, turn: 0.4, size: 1.05 }], [2.75, null]], r: [[0, GRIP], [0.22, HOLD], [2.12, { ...moves_1.OPEN, x: 1.08, y: -0.34, turn: 0.4, size: 1.05 }], [2.75, null]] },
+    /** It doesn't give. Once more, with everything. Then it has to stay. */
+    tugs: { s: 3.0, big: 2, face: [[0.05, 'determined'], [1.0, 'indignant'], [1.75, 'phew']], y: [[0, 0], [0.3, -0.14], [0.5, 0.07, 'o'], [0.66, 0.04], [0.92, -0.16], [1.14, 0.1, 'o'], [1.28, 0.05], [1.42, 0.11], [1.62, -0.02], [2.2, -0.12], [3.0, 0]], sq: [[0, 0], [0.3, -0.1], [0.5, 0.05], [0.66, 0.02], [0.92, -0.12], [1.14, 0.06], [1.28, 0.01], [1.42, 0.07], [1.66, -0.08], [2.2, -0.06], [3.0, 0]], tilt: [[0, 0], [0.5, 0.05], [0.9, 0], [1.14, 0.09], [1.28, -0.07], [1.42, 0.08], [1.62, 0], [3.0, 0]], down: [[0, 0], [0.3, 0.14], [0.5, -0.08], [0.92, 0.16], [1.14, -0.12], [1.66, 0.1], [3.0, 0]], l: [[0, GRIP], [0.2, HOLD], [2.4, null]], r: [[0, GRIP], [0.2, HOLD], [1.72, { ...moves_1.FLAT, x: 0.62, y: -0.62, turn: -0.7, face: -1 }], [2.4, null]] },
     puffs: { ...exports.ACTS.puffs, y: [[0, 0], [0.35, -0.16], ...[0.65, 0.95, 1.25, 1.55, 1.85, 2.15].map((t, i) => [t, i % 2 ? -0.18 : -0.08]), [2.6, -0.05], [3.4, 0]], down: [[0, 0], [0.35, 0.1], [2.6, 0], [3.4, 0]], l: [[0, GRIP], [2.4, null]] },
 };
 /** For the checks. */ exports.FINGERS = COUNT;
@@ -6225,7 +6234,7 @@ class Acts {
         for (const q of this.runs)
             q.out = true;
         this.runs = this.runs.slice(-2);
-        this.runs.push({ a, faces: o.faced ? [] : [...(a.face ?? [])], name, from: t, k: lim(o.k ?? 0.9, 0.2, 1.15) * (0.92 + 0.16 * this.rnd()), side: o.side ?? (this.rnd() < 0.5 ? 1 : -1), pace: 0.94 + 0.14 * this.rnd(), w: 1, out: false });
+        this.runs.push({ a, faces: o.faced ? [] : [...(a.face ?? [])], name, from: t, k: lim(o.k ?? 0.9, 0.2, 1.15) * (0.92 + 0.16 * this.rnd()), side: o.side ?? (this.rnd() < 0.5 ? 1 : -1), pace: o.pace ?? 0.94 + 0.14 * this.rnd(), w: 1, out: false });
         this.lastAt = t;
         if (a.big > 1)
             this.bigAt = t;
@@ -6237,6 +6246,8 @@ class Acts {
     }
     /** He's spoken to, or something else counts now: what he was doing lets go. */ letsGo() { for (const r of this.runs)
         r.out = true; }
+    /** He was waiting, and now he's himself again, this very moment. */ wakes() { if (this.ctx)
+        this.ctx = { ...this.ctx, rests: false }; }
     /** Which one, for whoever wants to know. */ get is() { const r = this.runs[this.runs.length - 1]; return r && !r.out ? r.name : ''; }
     /** The face he makes now, how strongly, for how long: his body feels the same. */
     feels(f, k, s) {
@@ -6422,7 +6433,7 @@ class Acts {
                 if (T >= a)
                     p = h;
             if (p)
-                return { p: this.lies(p, side), quick: true };
+                return { p: this.lies(p, side), quick: true, holds: p.holds };
         }
         if (c.still)
             return null;
@@ -6567,8 +6578,8 @@ class Acts {
                 r.w = Math.max(0, r.w - dt / 0.26);
             const T = (t - r.from) * r.pace, m = r.w * r.w * (3 - 2 * r.w) * r.k;
             for (const k of KEYS)
-                o[k] += at(r.a[k], T) * m * (k === 'sq' ? 1.35 : 1) * (k === 'x' || k === 'yaw' || k === 'tilt' ? r.side : 1);
-            this.foot = Math.max(this.foot, at(r.a.foot, T) * r.w);
+                o[k] += (0, exports.at)(r.a[k], T) * m * (k === 'sq' ? 1.35 : 1) * (k === 'x' || k === 'yaw' || k === 'tilt' ? r.side : 1);
+            this.foot = Math.max(this.foot, (0, exports.at)(r.a.foot, T) * r.w);
             if (r.faces.length && T >= r.faces[0][0]) {
                 const f = r.faces.shift()[1];
                 if (!r.out)
@@ -6597,6 +6608,132 @@ class Acts {
     lean = new S(0, 30, 0.7);
 }
 exports.Acts = Acts;
+
+},
+"src/stage/pull.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.EDGE = exports.drop = void 0;
+exports.reach = reach;
+exports.lifted = lifted;
+exports.pull = pull;
+const acts_1 = req("src/body/acts.ts");
+/** Where the words over him end. */ const words = (r) => r.says.y + r.says.h;
+/** So far it goes up on this glass, in pixels. 0: not here (lying his words stand beside him, on a phone there's no room). */
+function reach(r) { if (!r.lean || r.kind !== 'tall')
+    return 0; const hangs = Math.min(r.small.y, r.again.y, r.talk.y, r.write.y); return Math.max(0, Math.round(Math.min(0.42 * (r.low - words(r)), hangs - words(r) - 8 * r.lean.u, 0.3 * r.mid))); }
+/** And down, for fun: more of him is seen. */ const drop = (r) => (r.lean && r.kind !== 'phone' ? Math.round(Math.min(0.42 * r.face.r, 0.24 * r.mid)) : 0);
+exports.drop = drop;
+/** The same room with the edge d pixels higher (below 0: lower). What hangs on the edge, the small ones at the left and the two signs at the right, goes along; the row at the bottom stays. */
+function lifted(r, d) {
+    const L = r.lean;
+    if (!L || !d)
+        return r;
+    const low = r.low - d;
+    if (d < 0)
+        return { ...r, low, mid: r.mid + d, at: { ...r.at, mid: r.at.mid - d } };
+    const over = Math.min(r.low - 1.56 * r.face.r - words(r), 40 * L.u), R = Math.min(r.face.r, Math.max(0.5 * r.face.r, (low - words(r) - over) / 1.56)), k = R / r.face.r, y = (b) => ({ ...b, y: b.y - d });
+    return { ...r, low, mid: r.mid + d, high: (r.mid + d) / r.z, at: { ...r.at, mid: r.at.mid - d }, face: { x: r.face.x, y: low - 0.56 * R, r: R }, small: y(r.small), again: y(r.again), grown: y(r.grown), talk: y(r.talk), write: y(r.write), lean: { ...L, hop: { x: L.hop.x, r: L.hop.r * k, y: low - 1.7 * L.hop.r * k } } };
+}
+/** How the edge goes while his body does it (acts.ts, the same names, the same clock): 1 = all the way up, 0 = where it belongs, below 0 = `drop`. */
+exports.EDGE = {
+    /* he takes hold, leans into it, two pulls, and it sits */ pulls: [[0, 0], [0.24, 0], [0.32, -0.03], [0.6, 0.56, 'o'], [0.68, 0.54], [0.94, 1.025, 'o'], [1.1, 1]],
+    /* both hands on top, his weight on it, and it lands */ pushes: [[0, 1], [0.22, 1], [0.3, 1.025], [0.66, -0.05, 'i'], [0.8, 0.018], [0.94, 0]],
+    /* down with it, he looks over, and lets go: it springs back by itself */ dips: [[0, 0], [0.3, 0], [0.75, -0.9], [0.9, -0.84], [2.0, -1], [2.12, -1], [2.36, 0.05, 'i'], [2.5, -0.05], [2.64, 0]],
+    /* he tries, it doesn't give; he spits into his hands, no; once more */ tugs: [[0, 0], [0.34, 0], [0.5, 0.05], [0.66, 0], [0.95, 0], [1.12, 0.07], [1.3, 0.02], [1.42, 0.08], [1.62, 0]],
+};
+function pull(o) {
+    let d = 0, up = false, moves = null, lastAt = -1e9, showAt = -1e9, playAt = 0, alone = 0;
+    const now = () => performance.now();
+    const target = () => (up ? reach(o.base()) : 0);
+    const step = (t) => {
+        const m = moves;
+        if (!m)
+            return;
+        const r = o.base(), T = Math.max(0, (t - m.from) / 1000), l = exports.EDGE[m.is], p = (0, acts_1.at)(l, T), end = T >= l[l.length - 1][0];
+        d = Math.round((p > 0 || m.is === 'pulls' || m.is === 'pushes' ? p * (m.is === 'tugs' || m.is === 'dips' ? Math.max(70, reach(r)) : reach(r)) : p * (0, exports.drop)(r)) * 2) / 2;
+        if (end) {
+            moves = null;
+            up = m.is === 'pulls';
+            d = target();
+            const s = o.mid.style;
+            s.transform = s.willChange = '';
+            o.shelf.style.height = o.shelf.style.overflow = ''; /* its new place and no more transform in one picture: nothing may glide there */
+            o.hangs.forEach((e) => { e.style.transition = 'none'; e.style.transform = ''; });
+            setTimeout(() => o.hangs.forEach((e) => (e.style.transition = '')), 120);
+            o.stands();
+            o.ball.lifts(lifted(r, d));
+            o.looks();
+            return;
+        }
+        if (d !== m.last) {
+            m.last = d;
+            o.mid.style.transform = `translate3d(0,${r.at.mid - d - m.t0}px,0)`;
+            for (const e of o.hangs)
+                e.style.transform = d - m.h > 0.2 || d - m.h < -0.2 ? `translate3d(0,${-(d - m.h)}px,0)` : '';
+            o.ball.lifts(lifted(r, d));
+            o.looks();
+        }
+        requestAnimationFrame(step);
+    };
+    const starts = (is) => {
+        const r = o.base();
+        if (moves || !r.lean || (is === 'pulls' && (up || !reach(r))) || (is === 'pushes' && !up) || ((is === 'dips' || is === 'tugs') && (up || !(0, exports.drop)(r))))
+            return false;
+        if (is === 'dips' || is === 'tugs')
+            o.ball.plays(4200);
+        /* the hands are busy with something bigger: then it goes without them, never the other way round */ o.ball.acts(is, { sure: true, k: 1, pace: 1 });
+        const L = lifted(r, target()), tall = is === 'pulls' ? reach(r) : is === 'pushes' ? 0 : 0, h = L.mid + tall; /* what is below the lower edge while it goes is cut there, not by a mask */
+        const s = o.shelf.style;
+        s.height = `${r.at.mid + r.mid + 9 * r.lean.u}px`;
+        s.overflow = 'hidden';
+        if (tall) {
+            o.mid.style.height = o.box.style.height = `${h}px`;
+            o.frame.style.height = `${Math.round(h / r.z)}px`;
+        }
+        o.mid.style.willChange = 'transform';
+        moves = { is, from: now(), h: d, t0: L.at.mid, last: NaN };
+        lastAt = now();
+        o.note?.(`the screen: he ${is === 'pulls' ? 'pulls it up' : is === 'pushes' ? 'pushes it down' : is === 'dips' ? 'plays with it, down and up' : 'plays with it, it is stuck'}`);
+        requestAnimationFrame(step);
+        return true;
+    };
+    setInterval(() => {
+        const t = now(), s = o.sees();
+        if (s.shows)
+            showAt = t;
+        if (moves || document.hidden)
+            return;
+        if (s.here || s.still) {
+            alone = 0;
+        }
+        else if (!alone) {
+            alone = t;
+            playAt = t + 14_000 + Math.random() * 20_000;
+        }
+        if (s.still || s.finger < 20_000) {
+            playAt = Math.max(playAt, t + 20_000); /* he writes: his field stands at the edge, so it lies where it is */
+            return;
+        }
+        if (up) {
+            if (s.low ? t - lastAt > 1500 : t - showAt > 9000 && t - lastAt > 7000)
+                starts('pushes');
+            return;
+        }
+        if (s.here && !s.low && s.shows && t - lastAt > 4000) {
+            starts('pulls');
+            return;
+        }
+        if (alone && !s.shows && t > playAt) {
+            playAt = t + 38_000 + Math.random() * 50_000;
+            starts(Math.random() < 0.62 ? 'dips' : 'tugs');
+        }
+    }, 150);
+    return { /** The room as it stands right now. */ of: (r) => { if (moves) {
+            moves = null;
+            o.mid.style.transform = o.mid.style.willChange = o.shelf.style.height = o.shelf.style.overflow = '';
+            o.hangs.forEach((e) => (e.style.transform = ''));
+        } d = up ? reach(r) : 0; up = d > 0; return lifted(r, d); }, starts, get up() { return up; }, get moving() { return !!moves; }, get d() { return d; } };
+}
 
 },
 "src/body/lives.ts":function(exports,req,module){"use strict";
@@ -6870,6 +7007,123 @@ function stays(o) {
     }
     setTimeout(() => { void s.register('keeper.js', { scope: './', updateViaCache: 'none' }).catch(() => undefined); }, 9000);
 }
+
+},
+"src/stage/words.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Words = void 0;
+exports.next = next;
+exports.asked = asked;
+/** So long the last page stays, ms. */ const STAYS = 3500, /** No letter for so long: what is there is all of it. */ STILL = 1200, /** Seconds for a word one reads, letters in a second that he says. */ READS = 0.27, SPEAKS = 15, /** Letters at least before a comma. */ FEW = 18;
+/** "Mr.", "a.m.", "2.": no sentence ends there. */ const NOT = /(?:^|[\s("\u201c])(?:(?:mr|mrs|ms|dr|st|no|inc|vs|etc|e\.g|i\.e|a\.m|p\.m|[a-z]|\d{1,2})\.)$/i;
+/** Where the sentences end, and where one could take a breath. */
+function ends(t) {
+    const whole = [], breath = [];
+    for (const m of t.matchAll(/\S+\s*/g)) {
+        const w = m[0].trimEnd(), at = m.index + m[0].length, upTo = t.slice(0, m.index + w.length);
+        if (/[.!?\u2026]+["'\u201d\u2019)]*$/.test(w) && !NOT.test(upTo))
+            whole.push(at);
+        else if (/[,;:]["'\u201d\u2019)]*$|^[\u2013\u2014-]+$|[\u2013\u2014]$/.test(w))
+            breath.push(at);
+    }
+    return { whole, breath };
+}
+/** The next page out of `t`. `open`: more of it is still coming, so what has no end yet waits ('' = nothing whole is there yet). */
+function next(t, fits, open = false) {
+    const e = ends(t), whole = !open && t.trim() && e.whole[e.whole.length - 1] !== t.length ? [...e.whole, t.length] : e.whole, upTo = (n) => t.slice(0, n), good = (l, small) => l.filter((n) => fits(upTo(n).trim(), small)).pop();
+    const all = good(whole, 1);
+    if (all)
+        return upTo(all);
+    const first = whole[0];
+    if (first && fits(upTo(first).trim(), 0.72))
+        return upTo(first);
+    const commas = e.breath.filter((n) => (!first || n < first) && upTo(n).trim().length >= FEW && (first ? t.slice(n, first).trim().length >= 12 : true));
+    if (!first && open && !commas.some((n) => !fits(t.trim(), 0.72) && n < t.length))
+        return '';
+    const part = good(commas, 1) ?? good(commas, 0.72);
+    if (part)
+        return upTo(part);
+    if (!first)
+        return '';
+    return upTo(first); /* no comma in all of it: the glass makes it smaller (fits, main.ts) */
+}
+/** What he asked or offered last. */
+function asked(t) { let from = 0, is = ''; for (const n of ends(t).whole) {
+    const s = t.slice(from, n).trim();
+    if (/\?["'\u201d\u2019)]*$/.test(s))
+        is = s;
+    from = n;
+} return is; }
+class Words {
+    whole = '';
+    shown = '';
+    from = 0;
+    since = 0;
+    grew = 0;
+    is = 'reads';
+    fits;
+    constructor(fits) { this.fits = fits; }
+    clear() { this.whole = this.shown = ''; this.from = 0; this.is = 'reads'; }
+    /** All of it so far. `live`: he's still at it. */
+    takes(it, now, live) {
+        if (!it) {
+            this.clear();
+            return;
+        }
+        if (it === this.whole)
+            return;
+        const goes = !!this.whole && it.startsWith(this.whole.slice(0, 40));
+        if (!goes) {
+            this.clear();
+            this.since = now;
+        }
+        else if (this.is === 'asks') {
+            this.shown = '';
+            this.is = 'reads';
+            this.since = now;
+        }
+        this.whole = it;
+        this.grew = now;
+        const had = this.shown;
+        this.shown = next(it.slice(this.from), this.fits, live);
+        if (!had)
+            this.since = now;
+    }
+    /** Time goes on. `voice`: he's heard, not only read. `over`: the talk is over. 'new': other words stand there now; 'done': nothing is left to say. */
+    tick(now, o) {
+        if (!this.whole)
+            return '';
+        const open = o.live && now - this.grew < STILL, long = o.voice ? (this.shown.length / SPEAKS) * 1000 : 500 + (this.shown.match(/\S+/g)?.length ?? 0) * READS * 1000, stood = now - this.since;
+        if (this.is === 'reads') {
+            const rest = this.whole.slice(this.from + this.shown.length);
+            if (rest.trim()) {
+                if (this.shown && stood < Math.max(1300, long))
+                    return '';
+                const n = next(rest, this.fits, open);
+                if (!n)
+                    return '';
+                this.from += this.shown.length;
+                this.shown = n;
+                this.since = now;
+                return 'new';
+            }
+            if (o.live || stood < Math.max(STAYS, long))
+                return '';
+            const q = asked(this.whole);
+            if (!q)
+                return o.voice || o.over ? 'done' : '';
+            const same = q === this.shown.trim();
+            this.is = 'asks';
+            this.from = this.whole.length;
+            this.shown = q;
+            this.since = now;
+            return same ? '' : 'new';
+        }
+        return o.over && stood > 2 * STAYS ? 'done' : '';
+    }
+    /** On Pause nothing goes on. */ holds(ms) { this.since += ms; this.grew += ms; }
+}
+exports.Words = Words;
 
 },
 "src/stage/music.ts":function(exports,req,module){"use strict";
