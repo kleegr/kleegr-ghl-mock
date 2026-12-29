@@ -6965,6 +6965,8 @@ function pull(o) {
         o.mid.style.willChange = 'transform';
         moves = { is, from: now(), h: d, t0: L.at.mid, last: NaN };
         lastAt = now();
+        if (tall)
+            showAt = lastAt; /* up is for showing: not down again before it began */
         o.note?.(`the screen: he ${is === 'pulls' ? 'pulls it up' : is === 'pushes' ? 'pushes it down' : is === 'dips' ? 'plays with it, down and up' : 'plays with it, it is stuck'}`);
         o.ball.next(step);
         const m = moves, l = exports.EDGE[is];
