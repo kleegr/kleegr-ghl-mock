@@ -1,0 +1,5329 @@
+(()=>{const M={"src/stage/main.ts":function(exports,req,module){"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+/**
+ * THE GLASS (Chaim, Dec 27, 8:46 PM: "I want to have the logo on top, the QR code on top. The main system should always be in the center, nothing else, just the main system ... and the AI should be at the bottom"; Dec 28, 9:14 PM, turned around: "the whole AI agent will be on top, the screen will be in the center, and the bottom will be the QR code with the logo", room.ts, OVER). It's the same from the first second to the last.
+ * His Kleegr in the middle is a page of its own (k.html), PAGE wide on every device: what it measures, what a finger drags and what opens is right in there by itself.
+ */
+req("src/stage/stage.css");
+const kleegr_logo_svg_1 = __importDefault(req("src/assets/kleegr-logo.svg"));
+const kleegr_show_code_svg_1 = __importDefault(req("src/assets/kleegr-show-code.svg"));
+const cam_1 = req("src/cam/index.ts");
+const joins_1 = req("src/cam/joins.ts");
+const reel_1 = req("src/cam/reel.ts");
+const ball_1 = req("src/stage/ball.ts");
+const room_1 = req("src/stage/room.ts");
+const stays_1 = req("src/stage/stays.ts");
+req("src/stage/music.ts");
+const $ = (id) => document.getElementById(id), html = document.documentElement, frame = $('kleegr'), mid = $('mid');
+const inside = () => { try {
+    return frame.contentWindow;
+}
+catch {
+    return null;
+} }, ai = () => inside()?.klAi;
+let room, big = false, at = 0.5;
+const put = (e, b) => { Object.assign(e.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` }); };
+function place() {
+    const W = innerWidth, H = innerHeight;
+    if (room && W === room.W && H < room.H && field()) { /* only the keyboard came: the glass keeps its size */
+        lift();
+        return;
+    }
+    if (big && (W >= H || W >= room_1.PHONE))
+        big = false;
+    const r = (room = (0, room_1.roomOf)(W, H, big));
+    html.dataset.kind = r.kind;
+    html.dataset.side = r.split ? 'split' : 'middle';
+    html.toggleAttribute('data-over', room_1.OVER);
+    html.toggleAttribute('data-big', big);
+    mid.toggleAttribute('data-big', big);
+    Object.assign($('top').style, { top: `${r.at.top}px`, height: `${r.top}px` });
+    Object.assign(mid.style, { top: `${r.at.mid}px`, height: `${r.mid}px` });
+    Object.assign($('low').style, { top: `${r.at.low}px`, height: `${r.low}px` });
+    Object.assign($('room').style, { width: `${room_1.PAGE * r.z}px`, height: `${r.mid}px` });
+    Object.assign(frame.style, { width: `${room_1.PAGE}px`, height: `${Math.round(r.high)}px`, transform: r.z === 1 ? 'none' : `scale(${r.z})` });
+    if (r.more) {
+        html.dataset.more = '';
+        $('says').style.setProperty('--pad', `${r.more.pad}px`);
+        Object.assign($('more').style, { top: `${r.more.y}px`, fontSize: `${r.more.size}px` });
+    }
+    else
+        delete html.dataset.more;
+    put($('logo'), r.logo);
+    put($('code'), r.code);
+    Object.assign($('win').style, { right: `${r.win.right}px`, top: `${r.win.y}px`, fontSize: `${r.win.size}px` });
+    Object.assign($('sign').style, { right: `${r.sign.right}px`, top: `${r.sign.y}px`, fontSize: `${r.sign.size}px` });
+    put($('face'), { x: r.face.x - r.face.r, y: r.face.y - r.face.r, w: 2 * r.face.r, h: 2 * r.face.r });
+    put($('says'), r.says);
+    put($('talk'), r.talk);
+    {
+        const s = r.small, two = $('rec');
+        put($('pause'), s);
+        put(two, { ...s, x: s.x + s.w + s.gap });
+        two.style.fontSize = `${Math.round(s.h * 0.4)}px`;
+    }
+    field2();
+    shade();
+    for (const [k, v] of [['--cx', r.face.x], ['--cy', r.face.y], ['--r', r.face.r], ['--gap', 2 * (r.write.x - r.face.x) + 16]])
+        $('low').style.setProperty(k, `${v}px`);
+    $('mid').style.setProperty('--edge', `${Math.max(3, 5 * Math.min(1.2, r.W / 1080))}px`);
+    $('talk').style.fontSize = big ? '18px' : `${r.font}px`;
+    const n = r.write.h;
+    Object.assign($('write').style, { paddingLeft: `${n * 0.38}px`, paddingRight: `${n * 0.11}px` });
+    $('write').style.fontSize = `${Math.max(r.kind === 'phone' ? 16 : 0, r.split ? r.font * 0.86 : r.font * 0.92)}px`;
+    const b = $('write').querySelector('button');
+    b.style.width = b.style.height = `${n * 0.77}px`;
+    if (big)
+        mid.scrollLeft = at * room_1.PAGE * r.z - W / 2;
+    if (!big)
+        ball_1.ball.place(spot(), (0, room_1.handsOf)(r, onIt));
+    if (!html.dataset.says)
+        say();
+    fits();
+}
+/** The field is as big as the button. Who writes gets room for a whole sentence, and it goes back when it's empty. */
+const field2 = () => { const i = $('words'), on = !big && (document.activeElement === i || !!i.value); html.toggleAttribute('data-writes', on); put($('write'), on ? room.grown : room.write); const up = on && !!room.up; if (up !== onIt) {
+    onIt = up;
+    shade();
+    ball_1.ball.place(spot(), (0, room_1.handsOf)(room, onIt));
+} };
+/** He stands on the field while somebody writes in it, and jumps down after. */ let onIt = false;
+const stands = () => (onIt && room.up) || room.face, spot = () => ({ ...stands(), y: room.at.low + stands().y });
+/** His shadow, under his feet. */ const shade = () => { const f = stands(), h = (0, room_1.handsOf)(room, onIt), b = room_1.OVER ? { y: f.y + (h.floor - 0.1) * f.r, h: 0.2 * f.r } : { y: f.y + f.r * 0.92, h: 0.3 * f.r }; put($('floor'), { x: f.x - f.r * 0.95, w: 1.9 * f.r, ...b }); };
+/** How big the words are that stand there: the hello, or what he wrote and its answer. */ const big_ = () => room.line * (html.dataset.says ? (room.split ? 0.74 : 0.8) : 1);
+/** The one line keeps its place. Its answers come in pages (page()); only what he wrote himself may get a little smaller. */
+function fits() { const b = $('says'); let f = big_(); const out = () => over() || (room.split && $('ask').offsetHeight > b.clientHeight + 1); b.style.fontSize = `${f}px`; while (f > 9 && out()) {
+    f *= 0.95;
+    b.style.fontSize = `${f}px`;
+} }
+/* ── the keyboard on the glass: where he writes stays above it, on every page ── */
+let up = 0;
+const WRITES = 'textarea,[contenteditable=true],input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]):not([type=file])';
+/** Where he writes now, as far down as it is without the lift. */
+function field() {
+    const e = document.activeElement;
+    if (!e)
+        return null;
+    if (e !== frame) {
+        const b = e.matches(WRITES) ? e.closest('#write') ?? e : null, r = b?.getBoundingClientRect();
+        return r ? { top: r.top + up, bottom: r.bottom + up } : null;
+    }
+    try {
+        const i = inside()?.document.activeElement;
+        if (!i?.matches(WRITES))
+            return null;
+        const r = i.getBoundingClientRect(), t = frame.getBoundingClientRect().top + up;
+        return { top: t + r.top * room.z, bottom: t + r.bottom * room.z };
+    }
+    catch {
+        return null;
+    }
+}
+function lift() { const v = window.visualViewport, e = v && v.height < room.H - 90 ? field() : null, n = e ? Math.round(Math.max(0, Math.min(e.top - v.offsetTop - 8, e.bottom + 16 - v.offsetTop - v.height))) : 0; if (n === up)
+    return; up = n; document.body.style.transform = up ? `translateY(${-up}px)` : ''; }
+const later = () => [40, 350, 800].forEach((t) => setTimeout(() => { if (innerWidth !== room.W || innerHeight !== room.H)
+    place(); lift(); }, t));
+window.visualViewport?.addEventListener('resize', lift);
+window.visualViewport?.addEventListener('scroll', lift);
+addEventListener('focusin', later);
+addEventListener('focusout', later);
+const tries = () => window.klTry;
+/* ── somebody is there, or nobody ── */
+let records = 'off', last = 0, here = false, left = performance.now();
+const AWAY = 90_000, /** Paused: he only talks with somebody beside it. */ RESTS = 600_000, /** So long after the last one it plays by itself. */ PLAYS = 7_000, /** In our own tests by sound nothing moves by itself. */ tests = /[?&]test\b/.test(location.search);
+const touched = () => { last = performance.now(); film.off('a touch'); inside()?.klPlays?.(false); if (!here) {
+    here = true;
+    html.dataset.here = '';
+    ball_1.ball.greets();
+} };
+/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = (0, reel_1.reel)({ mid, tests, free: () => !here && !big && records === 'off' && (ai()?.get().state ?? 'off') === 'off' && !ai()?.get().paused, note: (w) => tries()?.note?.(w) });
+/** Everything of the last one goes: his page, his words, what the AI knows of him, his visit in the log. */
+const empties = () => { ended = 0; if (ai()?.get().paused)
+    ai()?.pause(false, true); if (ai()?.get().hears)
+    ai()?.press(); $('words').value = ''; $('words').blur(); asked = wrote = false; his = came = ''; field2(); inside()?.klFresh?.(); say(); tries()?.next(); if (big)
+    shrink(); };
+/** A TALK THAT ENDED IS OVER. At a full booth the next one stands there after 40 seconds, and he was greeted with the last one's business and phone number (Dec 28, 4:13 PM). His page stays until somebody presses again; that one is somebody new. Pause and a lost line end nothing. */
+let ended = 0, talked = false;
+setInterval(() => { const a = ai()?.get(); if (!a)
+    return; if (a.state !== 'off') {
+    if (a.hears)
+        talked = true;
+    ended = 0;
+}
+else if (talked) {
+    talked = false;
+    if (!a.why)
+        ended = performance.now();
+} }, 150);
+/** He begins: with the first page, or, after a talk that ended, as somebody new. Who writes a moment after it is still the same one. */ const begins = (writes = false) => { touched(); if (ended && !/^(?:starting|on|saving)$/.test(records) && !(writes && performance.now() - ended < 20_000))
+    empties();
+else
+    inside()?.klHome?.(); };
+setInterval(() => { const a = ai()?.get(); if (a && !a.paused && a.state !== 'off' && (a.level > 0.05 || a.state === 'talks' || a.state === 'thinks'))
+    last = performance.now(); if (/^(?:starting|on|saving)$/.test(records))
+    last = performance.now(); if (here && performance.now() - last > (a?.paused ? RESTS : AWAY)) {
+    here = false;
+    delete html.dataset.here;
+    empties();
+    ball_1.ball.leaves();
+    left = performance.now();
+}
+else if (a && (a.state !== 'off' || film.on))
+    inside()?.klPlays?.(false);
+else if (!here && !tests && a?.state === 'off' && !big && !document.hidden && performance.now() - left > PLAYS)
+    inside()?.klPlays?.(true); }, 1000);
+/* ── the AI ── */
+/** Lying, what he wrote stands at the left of it and its answer at the right. Standing there's one line: his words until the answer is there. */
+const HELLO = ['Ask me anything', 'about Kleegr', $('more').textContent.trim()];
+const say = (he = '', it = '') => { const q = he ? `\u201c${he}\u201d` : '', is = he || it ? (it ? 'it' : 'he') : ''; if (is)
+    html.dataset.says = is;
+else
+    delete html.dataset.says; page(it); const a = is ? q : room.split ? `${HELLO[0]} ${HELLO[1]}` : HELLO[0], b = is ? shown : room.split ? HELLO[2] : HELLO[1]; if ($('ask').textContent !== a || $('line').textContent !== b) {
+    $('ask').textContent = a;
+    $('line').textContent = b;
+    fits();
+} };
+/**
+ * A LONG ANSWER goes by in big letters, a line or two at a time, at the pace one reads, and stays at its last words: nobody standing there reads small ones. `whole` is all of it so far, `from` where the page he reads begins.
+ * It shows only what he wrote about. Who talks hears it (Chaim turned subtitles down); `?words` behind the address shows them while it talks too, at its own pace.
+ */
+let whole = '', from = 0, since = 0, shown = '';
+const READS = 0.27, /** Letters it says in a second. */ SPEAKS = 15, /** Letters at least: a page doesn't end after "Yes." */ FEW = 24, spoken = /[?&]words\b/.test(location.search);
+const over = () => { const b = $('says'), l = $('line'); return b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1 || (room.split && l.offsetHeight > b.clientHeight + 1); };
+function page(it) {
+    if (!it) {
+        whole = shown = '';
+        from = 0;
+        return;
+    }
+    if (!it.startsWith(whole.slice(0, 40))) {
+        from = 0;
+        since = performance.now();
+    }
+    else if (!whole)
+        since = performance.now();
+    whole = it;
+    shown = cut(it.slice(from));
+}
+/** As much of it as stands there in big letters; it rather ends where a sentence does. */
+function cut(t, all = false) {
+    const l = $('line'), was = l.textContent, b = $('says'), size = b.style.fontSize;
+    b.style.fontSize = `${big_()}px`;
+    const fit = (w) => { l.textContent = w; return !over(); }, w = t.match(/\S+\s*/g) ?? [];
+    let n = w.length;
+    if (!fit(t.trim())) {
+        let lo = 1, hi = w.length;
+        while (lo < hi) {
+            const m = (lo + hi + 1) >> 1;
+            if (fit(w.slice(0, m).join('').trim()))
+                lo = m;
+            else
+                hi = m - 1;
+        }
+        n = lo;
+        for (let i = n; i > 0; i--) {
+            const x = w.slice(0, i).join('').trim();
+            if (x.length < FEW)
+                break;
+            if (/[.!?:]["\u201d]?$/.test(x)) {
+                n = i;
+                break;
+            }
+        } /* no page with two words left on it */
+        const rest = w.slice(n).join('').trim();
+        if (all && n === lo && rest.length < 26 && n > 4)
+            n = Math.ceil((w.length) / 2);
+    }
+    l.textContent = was;
+    b.style.fontSize = size;
+    return w.slice(0, n).join('');
+}
+setInterval(() => { if (!whole || html.dataset.says !== 'it')
+    return; const a = ai()?.get(); if (a?.paused) {
+    since += 200;
+    return;
+} const rest = whole.slice(from + shown.length).trim(), long = a?.hears ? shown.length / SPEAKS : 0.5 + (shown.match(/\S+/g)?.length ?? 0) * READS; if (!rest || performance.now() - since < Math.max(1.3, long) * 1000)
+    return; from += shown.length; since = performance.now(); shown = cut(whole.slice(from), true); $('line').textContent = shown; fits(); }, 200);
+let wrote = false, came = '', his = '', felt = 0, feels = 0, heard = 0, told = '', hushed = '', moved = 0;
+function tells() {
+    const a = ai()?.get();
+    if (!a)
+        return;
+    const on = a.hears && a.state !== 'opens';
+    html.dataset.is = on ? 'on' : a.state === 'opens' ? 'opens' : 'off';
+    const w = $('talk').querySelector('span');
+    w.textContent = on && a.rests === 'call' ? 'On the phone' : on ? 'I\u2019m listening' : a.state === 'opens' && !wrote ? 'One second' : 'Talk to me';
+    $('talk').setAttribute('aria-label', on ? 'Stop listening' : 'Talk to me');
+    html.toggleAttribute('data-paused', a.paused);
+    $('pause').setAttribute('aria-label', a.paused ? 'Go on' : 'Pause');
+    ball_1.ball.rests(a.paused);
+    ball_1.ball.is(a.state, () => ai()?.get().level ?? 0, () => ai()?.get().mic ?? 0);
+    builds(!!a.busy && BUILDS.test(a.busy));
+    ball_1.ball.works('builds' in html.dataset);
+    {
+        const q = a.rests ?? '';
+        if (q !== hushed) {
+            hushed = q;
+            if (q === 'told')
+                ball_1.ball.does('hush');
+        }
+    }
+    // who writes reads the answer there. Who talks hears it, and nothing repeats what it says (he turned subtitles down)
+    // his face goes with what he says and with what it says itself (src/face)
+    if (a.he && a.he.n !== heard) {
+        heard = a.he.n;
+        ball_1.ball.he(a.he.text);
+    }
+    if (a.says !== told) {
+        told = a.says;
+        if (a.state !== 'off')
+            ball_1.ball.says(told);
+    }
+    if (a.mood && a.mood.n !== felt) {
+        felt = a.mood.n;
+        ball_1.ball.feel(a.mood.is, a.mood.for);
+    }
+    {
+        const m = ai()?.moved?.();
+        if (m && m.n !== moved) {
+            moved = m.n;
+            ball_1.ball.moves(m.plan);
+        }
+    }
+    /* VOICE's better head brings one word beside what it says next */ const own = a.face;
+    if (own && own.n !== feels) {
+        feels = own.n;
+        if (own.is)
+            ball_1.ball.feel(own.is);
+    }
+    if (wrote && !a.hears) {
+        if (a.says && a.says !== came)
+            say(his, a.says);
+        else if (a.why)
+            say(his, why(a.why));
+    }
+    else if (!a.hears && a.why && asked)
+        say('', why(a.why));
+    else if (a.hears) {
+        wrote = false;
+        if ((spoken || a.big) && a.says && a.state === 'talks')
+            say('', a.says);
+        else
+            say();
+    }
+}
+/** What changes something in his Kleegr, not what only shows it. Short ones still glow long enough to be seen. */ const BUILDS = /^(?:business|rule|list|customer|do|meeting|simple)$/;
+let glows;
+function builds(yes) { if (yes) {
+    clearTimeout(glows);
+    glows = undefined;
+    html.dataset.builds = '';
+}
+else if ('builds' in html.dataset && !glows)
+    glows = setTimeout(() => { glows = undefined; delete html.dataset.builds; ball_1.ball.works(false); }, 1800); }
+let asked = false;
+const why = (w) => ({ mic: 'The microphone is off. Write to me, or touch anything.', net: 'No internet right now. Touch anything.' }[w] ?? 'I can\u2019t talk right now. Touch anything.');
+const talk = () => { begins(); asked = true; wrote = false; ai()?.press(); };
+/* already as the finger comes down: the page stands there when the talk begins */ for (const id of ['talk', 'face', 'words'])
+    $(id).addEventListener('pointerdown', () => begins(id === 'words'));
+$('talk').addEventListener('click', talk);
+$('face').addEventListener('click', talk);
+$('pause').addEventListener('click', () => { touched(); const a = ai(); if (!a)
+    return; {
+    const yes = !a.get().paused;
+    a.pause(yes);
+    tries()?.note?.(yes ? 'paused' : 'goes on');
+} tells(); });
+$('write').addEventListener('submit', (e) => { e.preventDefault(); const i = $('words'), w = i.value.trim(); if (!w)
+    return; begins(true); i.value = ''; i.blur(); asked = wrote = true; his = w; came = ai()?.get().says ?? ''; field2(); say(w); ai()?.write(w); });
+$('words').addEventListener('focus', field2);
+$('words').addEventListener('blur', () => setTimeout(field2, 60)); /* the field stays where it is until the press on the arrow is over */
+$('write').querySelector('button').addEventListener('mousedown', (e) => e.preventDefault());
+(() => { const b = [...document.querySelectorAll('#beams b')]; let s = 0; const step = (t) => { requestAnimationFrame(step); if (html.dataset.is !== 'on')
+    return; const a = ai()?.get(); s += (Math.max(a?.mic ?? 0, a?.level ?? 0) - s) * 0.3; b.forEach((x, i) => { x.style.transform = `scaleY(${(0.16 + s * (0.5 + 0.4 * Math.sin(t / 110 + i * 1.7))).toFixed(3)})`; }); }; requestAnimationFrame(step); })();
+/* ── a phone: small it's the whole glass. The first tap makes the page big, two fingers make it small again ── */
+const grow = (x) => { big = true; at = x; place(); }, shrink = () => { big = false; place(); };
+$('opens').addEventListener('click', (e) => { touched(); grow((e.clientX + mid.scrollLeft) / innerWidth); });
+const two = (e) => { if (big && e.touches.length >= 2) {
+    e.preventDefault();
+    shrink();
+} };
+addEventListener('touchstart', two, { passive: false });
+/* ── his Kleegr ── */
+const looks = (e, x, y) => { if (e.isTrusted || window.klTest)
+    touched(); const f = stands(); ball_1.ball.sees((x - f.x) / (innerWidth * 0.4), (y - (room.at.low + f.y)) / (innerHeight * 0.28)); };
+/** What is shown on his Kleegr, and what opens there: the AI looks and leans over, and its light goes there. */
+let stood = '', taps = 0, saw = '';
+setInterval(() => {
+    const w = inside(), b = frame.getBoundingClientRect(), z = room.z, s = big ? null : ai()?.shows?.() ?? null;
+    if (!w)
+        return;
+    if (s && s.taps !== taps) {
+        taps = s.taps;
+        ball_1.ball.taps();
+    }
+    const top = room.at.mid, end = top + room.mid, y = s ? Math.max(top + 6, b.top + s.y * z) : 0, y2 = s ? Math.min(end - 6, b.top + (s.y + s.h) * z) : 0;
+    ball_1.ball.shows(s && y2 - y > 8 ? { x: b.left + s.x * z, y, w: s.w * z, h: y2 - y, r: s.r * z } : null);
+    const l = s || big ? null : ai()?.get().look ?? null, k = l ? `${l.x.toFixed(2)} ${l.y.toFixed(2)}` : '';
+    if (k !== saw) {
+        saw = k;
+        if (l)
+            ball_1.ball.opens({ x: b.left + l.x * b.width, y: Math.min(end - 6, Math.max(top + 6, b.top + l.y * b.height)) });
+    }
+    const p = w.klPath?.() ?? '';
+    if (p !== stood) {
+        const first = !stood;
+        stood = p;
+        if (!first && performance.now() - last > 700)
+            ball_1.ball.opens({ x: innerWidth / 2, y: top + room.mid * 0.4 });
+    }
+}, 90);
+/** "It doesn't show me anywhere that it's for me and that I can also work on it" (Chaim, Dec 27, 8:58 AM). He stands there, nobody talks, and he never pressed anything in his Kleegr: the robot looks there and its light presses something in the menu, without a word. Twice in a visit at most. */
+let pressed = false, hints = 0, still = 0;
+setInterval(() => { const a = ai()?.get(), t = performance.now(); if (!here) {
+    pressed = false;
+    hints = 0;
+    still = t;
+    return;
+} if (!a || a.paused || a.level > 0.04 || a.mic > 0.35 || /^(?:talks|thinks|opens)$/.test(a.state) || a.busy || t - last < 2500 || document.activeElement === $('words')) {
+    still = t;
+    return;
+} if (!pressed && !big && !tests && hints < 2 && t - still > 6500 && inside()?.klHint?.()) {
+    hints++;
+    still = t + 9000;
+} }, 400);
+addEventListener('pointerdown', (e) => looks(e, e.clientX, e.clientY), { capture: true, passive: true });
+frame.addEventListener('load', () => {
+    const w = inside();
+    if (!w || !w.document)
+        return;
+    w.addEventListener('pointerdown', (e) => { if (e.isTrusted || window.klTest)
+        pressed = true; const b = frame.getBoundingClientRect(); looks(e, b.left + e.clientX * room.z, b.top + e.clientY * room.z); }, { capture: true, passive: true });
+    w.addEventListener('touchstart', two, { passive: false, capture: true });
+    w.addEventListener('focusin', later);
+    w.addEventListener('focusout', later);
+    const t = setInterval(() => { const a = w.klAi; if (!a)
+        return; clearInterval(t); a.on(tells); tells(); }, 60);
+});
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+if (room_1.OVER)
+    document.body.append($('sign')); /* the three letters stay where they belong, in the corner on top */
+$('logo').src = kleegr_logo_svg_1.default;
+$('code').src = kleegr_show_code_svg_1.default;
+place();
+ball_1.ball.mount($('ball'));
+ball_1.ball.place(spot(), (0, room_1.handsOf)(room));
+addEventListener('resize', place);
+void document.fonts?.ready.then(fits);
+frame.src = `/show-try/k.html${location.search}`;
+/** How the camera stands, in the log of his visit: nobody could say why the robot didn't look at his finger (Dec 28, 3:49 PM). Only when something changes in it, and once for each visitor. */
+let eyed = '';
+setInterval(() => { if (!here) {
+    eyed = '';
+    return;
+} cam_1.cam.now((h) => { const w = h.open ? `open${h.level ? `, step ${h.level}` : ''}, ${cam_1.cam.gaze() ? 'it sees somebody' : 'it sees nobody'}` : h.no ? `not open: not allowed or no camera (${h.why || 'none'})` : `not open (${h.why || 'the browser asks, or it was never asked'})`; if (w !== eyed) {
+    eyed = w;
+    tries()?.note?.(`camera ${w}`);
+} }); }, 4000);
+(0, joins_1.joins)(ball_1.ball, { here: () => here, state: () => { const a = ai()?.get(); return !a ? 'off' : a.paused ? 'thinks' : a.state; }, note: (w) => tries()?.note?.(w), sees: (w) => ai()?.sees?.(w), looks: (p) => !!ai()?.looks?.(p), happened: (text) => { inside()?.klMoment?.happened({ kind: 'sign', by: 'he', text }); }, meets: (how) => { if (big || document.activeElement === $('words'))
+        return; ai()?.someone?.(how, () => { begins(); asked = false; wrote = false; }); }, talks: () => { const a = ai()?.get(); return !!a && !a.paused && /^(?:listens|thinks|talks)$/.test(a.state); } });
+(0, stays_1.stays)({ frame, src: frame.src, stands: () => !!inside()?.klGo, nobody: () => !here && records === 'off' && (ai()?.get().state ?? 'off') === 'off', still: () => { if (records !== 'off')
+        return false; const a = ai()?.get(), quiet = performance.now() - last; return (!here && (a?.state ?? 'off') === 'off') || quiet > 120_000 || (!!a?.paused && quiet > 15_000); } });
+tries()?.version('The show page: his Kleegr in the middle');
+Object.assign(window, { klSight: () => cam_1.cam.track(), klStage: { get room() { return room; }, get big() { return big; }, grow, shrink, ball: ball_1.ball, say } });
+/* ── record: he talks to the AI, and we listen to it later (LOG's part, log.js). Only on his own devices, a visitor never sees it. Red only while sound really comes in, "Saved" only when it really is ── */
+{
+    const b = $('rec'), t = b.querySelector('span'), two = (n) => String(n).padStart(2, '0');
+    let gone;
+    const R = tries()?.record;
+    const words = (why = '') => { const s = Math.floor(R?.secs ?? 0); t.textContent = { off: '', starting: 'One second', on: `${room.split ? '' : 'Recording '}${Math.floor(s / 60)}:${two(s % 60)}`, saving: 'Saving', waiting: /no internet/.test(why) || !navigator.onLine ? 'Kept here, it goes up when the internet is back' : 'Still saving', saved: 'Saved', failed: why || 'Not recorded' }[records]; };
+    R?.listen((s, why) => { records = s; b.hidden = !R.can && s === 'off'; html.dataset.rec = s; b.setAttribute('aria-label', s === 'on' ? 'Stop recording' : 'Record'); words(why); clearTimeout(gone); if (s === 'saved' || s === 'failed')
+        gone = setTimeout(() => { if (records === s) {
+            records = 'off';
+            html.dataset.rec = 'off';
+            words();
+        } }, s === 'saved' ? 3500 : 7000); });
+    setInterval(() => { if (R && b.hidden && R.can)
+        b.hidden = false; if (records === 'on') {
+        words();
+        b.style.setProperty('--loud', String(1 + Math.min(1, R.level) * 0.5));
+    } }, 250);
+    b.addEventListener('click', () => { touched(); if (!R)
+        return; if (records === 'on' || records === 'starting')
+        R.stop();
+    else if (records !== 'saving')
+        R.start(); });
+}
+
+},
+"src/stage/stage.css":function(exports,req,module){const e=document.createElement('style');e.textContent="@font-face{font-family:Inter;font-weight:500;font-display:block;src:url(./assets/Inter-Medium.ttf) format('truetype')}\n@font-face{font-family:Inter;font-weight:700;font-display:block;src:url(./assets/Inter-Bold.ttf) format('truetype')}\n@font-face{font-family:Caveat;font-weight:400 700;font-display:block;src:url(./assets/Caveat.woff2) format('woff2')}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;touch-action:manipulation;font-family:Inter,system-ui,sans-serif;color:#1d1535;-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;margin:0;border:0;padding:0;background:none}button{cursor:pointer}\n#top,#mid,#low{position:absolute;left:0;width:100%;overflow:hidden}\n#top{top:0;background:#fff}#top img{position:absolute;display:block}#sign{position:absolute;font:600 27px/1 Arial,\"Noto Sans Hebrew\",sans-serif;color:#4a4467}\n/* by hand and a little crooked, right beside the code, as it stood there from Dec 25 to 27 */\n#win{position:absolute;margin:0;font-family:Caveat,cursive;font-weight:700;letter-spacing:-.01em;line-height:1;color:#8c26f2;white-space:nowrap;transform:translateY(-54%) rotate(-3deg)}\n/* the middle: only his Kleegr. A phone's finger moves it when it's big */\n#mid{background:#f9fafb}#mid[data-big]{overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain}#mid[data-big]::-webkit-scrollbar{display:none}\n#room{position:relative;overflow:hidden}#kleegr{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#f9fafb}\n#opens{position:absolute;inset:0;width:100%;height:100%;display:none}html[data-kind=phone] #mid:not([data-big]) #opens{display:block}\n/* the AI: a quiet room of light, it stands in the middle of it, in front of everything but the button and the field */\n#low{background:radial-gradient(circle at var(--cx) var(--cy),#e6dcff 0,#efe9ff calc(var(--r)*1.5),#f8f6ff calc(var(--r)*3.2),#fbfaff 100%);box-shadow:inset 0 1px 0 #e4dff3}#low>*{position:absolute;z-index:2}\n#ball{position:absolute;inset:0;z-index:1;pointer-events:none}#ball canvas{position:absolute;left:0;top:0;width:100%;height:100%}#face{border-radius:50%}\n#low>#floor{z-index:0;border-radius:50%;background:radial-gradient(closest-side,#5b34c838,#5b34c800)}\n#says{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-weight:700;letter-spacing:-.022em;line-height:1.16;color:#1a1033;text-wrap:balance;white-space:pre-wrap}#ask::after{content:' '}\nhtml[data-says=he] #line{display:none}html[data-says=it] #ask{display:none}\nhtml[data-side=split] #says{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);white-space:normal}html[data-side=split] #ask{display:block;text-align:right}html[data-side=split] #line{display:block;text-align:left}\nhtml[data-side=split]:not([data-says]) #says{align-items:end}html[data-side=split]:not([data-says]) #line{font-size:.59em;font-weight:500;letter-spacing:-.01em;line-height:1.9;color:#5b4f86}html[data-side=split][data-says] #says{font-weight:600}html[data-side=split][data-says=he] #line{visibility:hidden}\n#talk{display:flex;align-items:center;justify-content:center;gap:.5em;border-radius:999px;background:#6a3cf5;color:#fff;font-weight:700;letter-spacing:-.02em;white-space:nowrap;touch-action:manipulation}#talk:active{background:#5a2be0}#talk svg{width:.92em;height:.92em}\n#beams{display:none;align-items:center;gap:.14em;height:.95em}#beams b{width:.16em;height:100%;border-radius:1em;background:#fff;transform:scaleY(.16)}\nhtml[data-is=on] #talk{background:#0d8a68}html[data-is=on] #talk svg{display:none}html[data-is=on] #beams{display:flex}html[data-is=opens] #talk{background:#8a68f0}html[data-is=on]:not([data-side=split]) #talk{gap:.36em}html[data-is=on]:not([data-side=split]) #talk span{font-size:.88em}\n#write{display:flex;align-items:center;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #dbd6ec}#write:focus-within{box-shadow:inset 0 0 0 3px #6a3cf5}#talk,#write{box-shadow:0 .1em .7em #5b34c81f}#write{transition:left .2s,top .2s,width .2s;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814}html[data-kind=phone][data-writes] #talk{visibility:hidden}\n#words{flex:1;min-width:0;height:100%;outline:0;font-weight:500;letter-spacing:-.01em;-webkit-user-select:text;user-select:text}#words::placeholder{color:#746d8a;opacity:1}\n#write button{display:grid;place-items:center;border-radius:50%;background:#e9e5f5;color:#6f6787;flex:none}#write button svg{width:42%;height:42%}#write:has(#words:not(:placeholder-shown)) button{background:#6a3cf5;color:#fff}\n/* where there's little room beside it, the field looks like the button's brother until somebody writes: then it's wide, with the arrow */\n#write .pen{display:none;width:1.05em;height:1.05em;flex:none;color:#6a3cf5}html:not([data-side=split]):not([data-writes]) #write{justify-content:center;gap:.42em;padding:0!important}html:not([data-side=split]):not([data-writes]) #write .pen{display:block}html:not([data-side=split]):not([data-writes]) #write button{display:none}html:not([data-side=split]):not([data-writes]) #words{flex:none;width:5.35em;font-weight:700;letter-spacing:-.02em}html:not([data-side=split]):not([data-writes]) #words::placeholder{color:#3a2d63}\n/* on the phone, the page big: one row with the button stays */\nhtml[data-big] #ball,html[data-big] #face,html[data-big] #floor,html[data-big] #says,html[data-big] #write{display:none}html[data-big] #top,html[data-big] #sign{display:none}\n#more{display:none;position:absolute;left:0;right:0;margin:0;text-align:center;font-weight:500;letter-spacing:-.01em;line-height:1.3;color:#5b4f86;white-space:nowrap;pointer-events:none}html[data-more]:not([data-says]) #more{display:block}html[data-more]:not([data-says]) #says{align-items:flex-start;box-sizing:border-box;padding-top:var(--pad)}\n\n/* while it builds something in his Kleegr, a soft light goes around the screen (Chaim, Dec 27, 3:27 PM). Over the edge only, nothing on the page is covered */\n@property --around{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes around{to{--around:360deg}}\n#glow{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s}#glow::before,#glow::after{content:'';position:absolute;inset:0;padding:var(--edge);background:conic-gradient(from var(--around),#6a3cf5,#b26bff 14%,#4db2ff 30%,#6a3cf5 48%,#d44dff 64%,#4db2ff 82%,#6a3cf5);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:around 2.6s linear infinite paused}\n#glow::after{padding:0;opacity:.6;-webkit-mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask-composite:add}html[data-builds] #glow{opacity:1}html[data-builds] #glow::before,html[data-builds] #glow::after{animation-play-state:running}\n\n/* two small ones at the bottom left, for him and not for his visitors: pause and record (Chaim, Dec 28, 1:58 PM) */\n.small{display:grid;place-items:center;border-radius:999px;background:#fff;color:#6a3cf5;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.small[hidden]{display:none}.small:active{background:#efe9ff}.small svg{width:48%;height:48%;grid-area:1/1}\n/* a finger finds them easily: they take presses a little beside them too */ .small::before{content:'';position:absolute;inset:-14%}\n#pause .b{display:none}html[data-paused] #pause .a{display:none}html[data-paused] #pause .b{display:block}html[data-paused] #pause{background:#6a3cf5;color:#fff;box-shadow:0 .1em .7em #5b34c833}\n#rec i{width:34%;height:34%;border-radius:50%;background:#e5484d;grid-area:1/1;transition:border-radius .2s}#rec svg{display:none;color:#0d8a68}#rec span{position:absolute;left:calc(100% + .5em);white-space:nowrap;font-weight:600;letter-spacing:-.01em;color:#5b4f86;pointer-events:none}#rec span:empty{display:none}\nhtml[data-rec=on] #rec{box-shadow:inset 0 0 0 3px #e5484d}html[data-rec=on] #rec i{border-radius:22%;transform:scale(var(--loud,1));transition:transform .2s}html[data-rec=starting] #rec i,html[data-rec=saving] #rec i{opacity:.35}html[data-rec=saved] #rec i,html[data-rec=waiting] #rec i{display:none}html[data-rec=saved] #rec svg,html[data-rec=waiting] #rec svg{display:block}\nhtml[data-paused] #talk{background:#8a68f0}html[data-paused] #beams b{transform:scaleY(.16)!important}html[data-big] .small{display:none}html[data-kind=phone] #rec span{font-size:13px}\n\n/* HE STANDS ON TOP (Chaim, Dec 28, 9:14 PM): the camera sits over the glass, so who looks up looks at him and who looks down reads the page. room.ts, OVER */\nhtml[data-over] #low{box-shadow:inset 0 -1px 0 #e4dff3}html[data-over][data-big] #low{box-shadow:inset 0 1px 0 #e4dff3}html[data-over] #top{box-shadow:inset 0 1px 0 #ebe7f6}html[data-over] #sign{z-index:3;pointer-events:none}\nhtml[data-over][data-kind=tall][data-writes] #talk{visibility:hidden}\n";document.head.append(e)
+},
+"src/assets/kleegr-logo.svg":function(exports,req,module){exports.default="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjU4LjgzNTIwNSA1NDciIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iS2xlZWdyIj4KICA8dGl0bGU+S2xlZWdyPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ia2xlZWdyR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4YjNkZjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjQ1IiBzdG9wLWNvbG9yPSIjNzQ3MGRlIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRhOTNkNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yNC4wMDAwMDAsNTcxLjAwMDAwMCkgc2NhbGUoMC4xMDAwMDAsLTAuMTAwMDAwKSIKZmlsbD0idXJsKCNrbGVlZ3JHcmFkKSIgc3Ryb2tlPSJub25lIj4KPHBhdGggZD0iTTI0MCAzNTgwIGwwIC0yMTMwIDM5NSAwIDM5NSAwIDAgNzUwIGMwIDY0MyAyIDc1MCAxNCA3NTAgOCAwIDI5NQotMzM3IDYzOCAtNzUwIGw2MjMgLTc1MCA1MDggMCBjMzE3IDAgNTA3IDQgNTA1IDkgLTEgNiAtMzI0IDM2NiAtNzE2IDgwMgpsLTcxNCA3OTIgMzUgMzYgYzI1IDI2IDEwMTIgMTEyMiAxMjUwIDEzODkgbDIwIDIyIC00ODQgMCAtNDg1IDAgLTU4MiAtNjcwCmMtMzIwIC0zNjkgLTU4OSAtNjcwIC01OTcgLTY3MCAtMTMgMCAtMTUgMTU3IC0xNSAxMjc1IGwwIDEyNzUgLTM5NSAwIC0zOTUgMAowIC0yMTMweiIvPgo8cGF0aCBkPSJNMzcyMiAzNTgzIGwzIC0yMTI4IDM5OCAtMyAzOTcgLTIgMCAyMTMwIDAgMjEzMCAtNDAwIDAgLTQwMCAwIDIKLTIxMjd6Ii8+CjxwYXRoIGQ9Ik02MTY4IDQ0ODkgYy01ODEgLTU2IC05OTEgLTM2OCAtMTE1OCAtODc5IC05NyAtMjk3IC0xMTcgLTcxNiAtNTAKLTEwNzMgMTEwIC01ODMgNDg2IC05NTEgMTA4MSAtMTA1OSAxMjEgLTIyIDE0MSAtMjMgODU5IC0yMyBsNzM1IDAgMCAzMDUgMAozMDUgLTY4NSA1IGMtNjYxIDYgLTY4OCA3IC03NjIgMjcgLTc5IDIzIC0xNjEgNjAgLTIxMSA5NyAtNDIgMzEgLTk2IDEwOAotMTE3IDE2OSAtMTUgNDIgLTYwIDI2OSAtNjAgMzAxIDAgMyAyNzIgNiA2MDUgNiBsNjA1IDAgLTIgMzA4IC0zIDMwNyAtNjAyIDMKYy00NzIgMiAtNjAzIDUgLTYwMyAxNSAwIDYgNyA1MyAxNSAxMDIgMjcgMTY2IDcwIDI1OSAxNTggMzQzIDYwIDU2IDExMCA4NAoxOTQgMTA5IDUxIDE1IDE0MCAxOCA3NjMgMjIgbDcwNSA2IDAgMzA1IDAgMzA1IC02OTAgMSBjLTM3OSAxIC03MjkgLTIgLTc3NwotN3oiLz4KPHBhdGggZD0iTTc4NjAgNDE5MSBsMCAtMzEwIDcwMyAtNCBjNzcyIC00IDc1NCAtMiA4NzUgLTY3IDEzNyAtNzMgMjIzIC0yMzEKMjQ3IC00NTIgbDcgLTY4IC02MDEgMCAtNjAxIDAgMCAtMzEwIDAgLTMxMCA2MDAgMCA2MDAgMCAwIC0yMiBjMCAtMTMgLTExCi04MCAtMjQgLTE1MCAtMzggLTIwMCAtOTggLTI5MCAtMjQzIC0zNTkgLTEzMSAtNjIgLTEzMSAtNjIgLTg4MCAtNjYgbC02ODMKLTQgMCAtMzEwIDAgLTMxMCA3NDMgNCBjNzAzIDQgNzQ4IDUgODUzIDI1IDY2MiAxMjYgMTAzNCA1NDkgMTEwNSAxMjU2IDE3CjE3MCA3IDQ3NyAtMjEgNjM2IC01NSAzMjEgLTE4NyA1ODMgLTM4NiA3NjkgLTE4MyAxNzEgLTQwNiAyNzggLTY5OCAzMzMgLTEwNQoyMCAtMTUwIDIxIC04NTMgMjUgbC03NDMgNCAwIC0zMTB6Ii8+CjxwYXRoIGQ9Ik0xMjEyMSA0NDg5IGMtMzQ4IC0zNyAtNjI1IC0xNTcgLTg0MSAtMzY1IC0yMjEgLTIxMyAtMzQ3IC01MDAgLTM4OQotODg2IC0xNiAtMTQ0IC0xMyAtNDI3IDUgLTU3MCA0OCAtMzc0IDE3MiAtNjQwIDM5NiAtODUzIDE5MSAtMTgxIDQxMyAtMjg1CjcyOCAtMzQxIDgwIC0xNSAxODcgLTE4IDY3OSAtMjEgbDU4NCAtNSAtNiAtMTA2IGMtNyAtMTE0IC0zMyAtMjM2IC02NiAtMjk5Ci0yMSAtNDMgLTkyIC0xMTMgLTEzOCAtMTM2IC0xNiAtOCAtNTUgLTIzIC04OCAtMzMgLTU0IC0xNiAtMTI4IC0xOCAtNzc3IC0yMQpsLTcxOCAtNCAwIC0zMDUgMCAtMzA0IDc5MyAwIGM0NzEgMCA4MjAgNCA4NjIgMTAgNDk0IDcxIDgxNiAzOTIgOTEyIDkxMCAxNgo4OCAxOCAyMjAgMjAgMTcxOCBsNCAxNjIyIC05MzggLTEgYy01MTYgLTEgLTk3NiAtNiAtMTAyMiAtMTB6IG0xMTU5IC0xNTE1CmwwIC04NzUgLTQ4MiAzIGMtNTM2IDQgLTUzMiA0IC02NzggNzUgLTExMyA1NCAtMjMzIDE3OCAtMjk0IDMwNCAtODQgMTc2Ci0xMTggMzg4IC05OCA2MTMgMTUgMTU0IDQxIDI1NyA5OCAzNzQgOTUgMTk3IDI4NiAzNDEgNDk0IDM3MSAzMCA1IDI1OSA5IDUwOAoxMCBsNDUyIDEgMCAtODc2eiIvPgo8cGF0aCBkPSJNMTQ1NjAgMjk3NSBsMCAtMTUyNSAzOTggMiAzOTcgMyAzIDExOTggMiAxMTk4IDIzMyAtMyBjMjIwIC0zIDIzNAotNCAyNzcgLTI2IDEzNyAtNzEgMTcwIC0xNTYgMTcwIC00MzUgbDAgLTE0NyAzOTMgMiAzOTIgMyAzIDI2NSBjMyAyODcgLTUKMzU4IC01NCA0ODcgLTg2IDIzMSAtMjgzIDQwMSAtNTQ5IDQ3NSAtNzkgMjIgLTg4IDIyIC04NzIgMjYgbC03OTMgMyAwIC0xNTI2eiIvPgo8cGF0aCBkPSJNNzY1NyAzMzgwIGMtNzQgLTEzIC0xNzEgLTYzIC0yMjUgLTExNyAtMTk1IC0xOTUgLTE0MyAtNTI4IDEwMQotNjQ4IDE3OCAtODggMzYwIC01NiA0OTAgODUgNzkgODQgMTAyIDE0NyAxMDIgMjc1IDAgMTI3IC0yNCAxOTEgLTEwMCAyNzMKLTY0IDcwIC0xMzEgMTA4IC0yMjIgMTI3IC03NSAxNiAtNzcgMTYgLTE0NiA1eiIvPgo8L2c+Cjwvc3ZnPgo=";Object.defineProperty(exports,'__esModule',{value:true})
+},
+"src/assets/kleegr-show-code.svg":function(exports,req,module){exports.default="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNSAyNSIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTEwLjAyIDAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMS4wMiAwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNS4wMiAwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOS4wMiAxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNS4wMiAxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiAyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTUuMDIgMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek04LjAyIDQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek05LjAyIDQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiA0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTQuMDIgNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek05LjAyIDUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiA1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTQuMDIgNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiA1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiA2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTAuMDIgNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEyLjAyIDYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNC4wMiA2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgNy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEwLjAyIDcuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMS4wMiA3LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgNy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEzLjAyIDcuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNC4wMiA3LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMC4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMi4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNC4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNi4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTAuMDIgOC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEzLjAyIDguNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjAuMDIgOC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIzLjAyIDguNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek01LjAyIDkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek04LjAyIDkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMS4wMiA5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiA5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTcuMDIgOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE4LjAyIDkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiA5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMC4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTQuMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek02LjAyIDEwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNy4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek05LjAyIDEwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNC4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE2LjAyIDEwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTcuMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xOS4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIyLjAyIDEwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjMuMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTAuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xLjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMi4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTUuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek03LjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEwLjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNy4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE5LjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjAuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTAuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xLjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNS4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTYuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek03LjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNy4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE4LjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTI0LjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMS4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIuMDIgMTMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek00LjAyIDEzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMTMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDEzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMTMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNy4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE4LjAyIDEzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMTMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTAuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yLjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMy4wMiAxNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTYuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek03LjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTEuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiAxNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNy4wMiAxNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE4LjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTkuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMi4wMiAxNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIzLjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjQuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xLjAyIDE1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMi4wMiAxNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTMuMDIgMTUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek00LjAyIDE1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNy4wMiAxNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMTUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiAxNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEzLjAyIDE1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjAuMDIgMTUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAxNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTAuMDIgMTYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yLjAyIDE2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNC4wMiAxNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTUuMDIgMTYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek02LjAyIDE2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMTYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAxNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDE2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMTYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMS4wMiAxNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMTcuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMS4wMiAxNy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIxLjAyIDE3LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjMuMDIgMTcuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiAxNy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMTguNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAxOC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDE4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMTguNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAxOC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTI0LjAyIDE4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOS4wMiAxOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEwLjAyIDE5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTEuMDIgMTkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAxOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDE5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMTkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiAxOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMjAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAyMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEyLjAyIDIwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMjAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMS4wMiAyMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIzLjAyIDIwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjQuMDIgMjAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAyMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDIxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMjEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAyMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDIxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMjEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xOS4wMiAyMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIwLjAyIDIxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMjEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMi4wMiAyMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMjIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAyMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDIyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMjIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAyMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDIyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMjIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMC4wMiAyMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTI0LjAyIDIyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOS4wMiAyMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEwLjAyIDIzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMjMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAyMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDIzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTUuMDIgMjMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiAyMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIwLjAyIDIzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMjMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAyMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek05LjAyIDI0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTEuMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiAyNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDI0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTUuMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiAyNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE3LjAyIDI0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTguMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xOS4wMiAyNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIzLjAyIDI0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjQuMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAweiIgZmlsbD0iIzBmMTcyYiIvPjxyZWN0IHg9IjAuNSIgeT0iMC41IiB3aWR0aD0iNiIgaGVpZ2h0PSI2IiByeD0iLjU1IiBzdHJva2U9IiMwZjE3MmIiLz48cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiByeD0iLjQ1IiBmaWxsPSIjMGYxNzJiIi8+PHJlY3QgeD0iMTguNSIgeT0iMC41IiB3aWR0aD0iNiIgaGVpZ2h0PSI2IiByeD0iLjU1IiBzdHJva2U9IiMwZjE3MmIiLz48cmVjdCB4PSIyMCIgeT0iMiIgd2lkdGg9IjMiIGhlaWdodD0iMyIgcng9Ii40NSIgZmlsbD0iIzBmMTcyYiIvPjxyZWN0IHg9IjAuNSIgeT0iMTguNSIgd2lkdGg9IjYiIGhlaWdodD0iNiIgcng9Ii41NSIgc3Ryb2tlPSIjMGYxNzJiIi8+PHJlY3QgeD0iMiIgeT0iMjAiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHJ4PSIuNDUiIGZpbGw9IiMwZjE3MmIiLz48cmVjdCB4PSIxNi41IiB5PSIxNi41IiB3aWR0aD0iNCIgaGVpZ2h0PSI0IiByeD0iLjQiIHN0cm9rZT0iIzBmMTcyYiIvPjxjaXJjbGUgY3g9IjE4LjUiIGN5PSIxOC41IiByPSIuNTUiIGZpbGw9IiMwZjE3MmIiLz48L3N2Zz4K";Object.defineProperty(exports,'__esModule',{value:true})
+},
+"src/cam/index.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.cam = void 0;
+const load_1 = req("src/cam/load.ts");
+/** The camera's picture for each step of load.ts. */ const size = (l) => (l ? { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: l === 1 ? 15 : 10, max: 15 } } : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
+const ears = new Set(), log = [], clock = () => performance.now(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+let mind = null, starting = null, stream = null, busy = false, wants = false, tries = 0, again, seen = 0, why = '', gone = false, no = false, asks = [], video = null, way = '';
+/** How much of it this screen can carry. */ const load = new load_1.Load((navigator.hardwareConcurrency ?? 4) <= 4);
+let set = null, talks = false, ran = 0;
+const level = () => set ?? load.level;
+/** Smaller or bigger while it runs: the same camera, nobody is asked again. A camera that can't just gets looked at less often. */ function turns() { note(`step ${level()} now, the page every ${Math.round(load.gap)} ms`); mind?.postMessage({ level: level() }); if (level() !== 3 && !('klCamera' in window))
+    void stream?.getVideoTracks()[0]?.applyConstraints(size(level())).catch(() => undefined); }
+/** Every picture of the page, while the camera is open. */ function runs() { requestAnimationFrame(runs); const t = clock(), gap = t - ran; ran = t; if (stream && mind && !document.hidden && load.put(t, gap, talks) && set === null)
+    turns(); }
+let to = null, at = null, was = 0;
+let wavedAt = -1e9;
+const tells = (s) => { if (s.is === 'waves') { /* two finders tell it */
+    if (clock() - wavedAt < 4000)
+        return;
+    wavedAt = clock();
+} log.push({ t: Math.round(clock()), is: s.is }); if (log.length > 200)
+    log.shift(); ears.forEach((f) => { try {
+    f(s);
+}
+catch { /* theirs */ } }); };
+const heard = (e) => {
+    seen = clock();
+    const d = e.data;
+    if (d === 1)
+        return;
+    if ('gaze' in d)
+        to = d.gaze ?? null;
+    else if (d.sign) {
+        if (d.sign.is === 'leaves') {
+            does = [];
+            more?.postMessage({ clear: true });
+        }
+        tells(d.sign);
+    }
+    else if (d.ended)
+        back('the picture ended');
+    else if (d.next !== undefined)
+        setTimeout(shot, d.next);
+    else if (d.turn !== undefined) {
+        turn = d.turn;
+        films.forEach((f) => f.put());
+    }
+    else if ('still' in d) {
+        const u = d.still ? url(d.still) : '';
+        stills.splice(0).forEach((f) => f(u));
+    }
+    else if (d.how) {
+        const h = d.how;
+        asks.splice(0).forEach((f) => f(h));
+    }
+};
+/* ── what he does: his face, his hands ── */
+/** The second corner (signs.worker.ts). It comes when everything else stands and only where there's room for it: more than four processors' worth of screen, step 0 or 1. */
+let more = null, does = [], asked = false, signsAre = 'not asked for';
+function signs() {
+    if (asked || !mind || level() > 1 || window.klNoSigns)
+        return;
+    asked = true;
+    signsAre = 'loads';
+    const w = (more = new Worker(new URL('./signs.worker.ts', location.href), { type: 'module' })), c = new MessageChannel(), t0 = clock(), off = (why) => { signsAre = why; note(`no signs of his face and hands: ${why}`); w.terminate(); more = null; does = []; };
+    w.onerror = (e) => { e.preventDefault?.(); off(e.message || 'it fell over'); };
+    w.onmessage = (e) => { const d = e.data; if (d.look) {
+        looked?.(d);
+        return;
+    } if (d.ready) {
+        signsAre = 'on';
+        mind?.postMessage({ port: c.port2 }, [c.port2]);
+        note(`it knows his face and hands too, after ${Math.round((clock() - t0) / 100) / 10} s`);
+    }
+    else if (d.bad)
+        off(d.bad);
+    else if (d.act)
+        tells({ is: d.act });
+    else if (d.now)
+        does = d.now;
+    else if (d.ms)
+        signsAre = `on, ${d.ms} ms a look`; };
+    w.postMessage({ begin: c.port1 }, [c.port1]);
+}
+/** For our own tries. */ let looked = null;
+/* ── what the AI he talks with sees ── */
+/** How far the camera's picture has to be turned to stand upright. */ let turn = 0;
+const stills = [], films = new Set();
+const url = (b) => { let s = ''; for (let i = 0; i < b.length; i += 8192)
+    s += String.fromCharCode(...b.subarray(i, i + 8192)); return `data:image/jpeg;base64,${btoa(s)}`; };
+/** A small copy of the camera's track, apart from our own finder: the same camera, nobody is asked again. Screwed in sideways, it's turned upright first, by a small canvas. */
+class Film {
+    f;
+    mine = [];
+    iv;
+    pad = null;
+    had = false;
+    constructor(f) {
+        this.f = f;
+    }
+    put() {
+        this.drop();
+        const from = stream?.getVideoTracks()[0];
+        if (!from || from.readyState !== 'live') {
+            if (this.had) {
+                this.had = false;
+                this.f(null);
+            }
+            return;
+        }
+        this.had = true;
+        const t = from.clone();
+        this.mine.push(t);
+        if (!('klCamera' in window))
+            void t.applyConstraints({ width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 8, max: 10 } }).catch(() => undefined);
+        if (!turn) {
+            this.f(t);
+            return;
+        }
+        const v = (this.pad = document.createElement('video')), c = document.createElement('canvas'), x = c.getContext('2d');
+        v.muted = v.playsInline = true;
+        v.srcObject = new MediaStream([t]);
+        void v.play().catch(() => undefined);
+        this.iv = setInterval(() => { const a = v.videoWidth, b = v.videoHeight; if (!a)
+            return; const [w, h] = turn % 180 ? [b, a] : [a, b], k = Math.min(1, 640 / Math.max(w, h)), W = Math.round((w * k) / 2) * 2, H = Math.round((h * k) / 2) * 2; if (c.width !== W || c.height !== H) {
+            c.width = W;
+            c.height = H;
+        } x.setTransform(k, 0, 0, k, W / 2, H / 2); x.rotate((turn * Math.PI) / 180); x.drawImage(v, -a / 2, -b / 2); }, 160);
+        const out = c.captureStream(6).getVideoTracks()[0];
+        this.mine.push(out);
+        this.f(out);
+    }
+    drop() { clearInterval(this.iv); this.mine.splice(0).forEach((t) => t.stop()); if (this.pad) {
+        this.pad.srcObject = null;
+        this.pad = null;
+    } }
+}
+function worker() {
+    return (starting ??= new Promise((ok, bad) => { const w = new Worker(new URL('./worker.ts', location.href), { type: 'module' }), t = setTimeout(() => bad(new Error('slow')), 25_000); w.onerror = (e) => { clearTimeout(t); bad(new Error(e.message || 'it fell over')); }; w.onmessage = (e) => { clearTimeout(t); if (!e.data.ready) {
+        bad(new Error(e.data.bad));
+        return;
+    } w.onmessage = heard; w.onerror = () => { w.terminate(); mind = null; starting = null; more?.terminate(); more = null; does = []; asked = false; back('it fell over'); }; ok((mind = w)); }; w.postMessage({ begin: true }); }).catch((x) => { starting = null; throw x; }));
+}
+/** Old browsers: a picture at a time out of a small unseen video. */
+async function shot() { const w = mind, v = video; if (!w || !v || !stream)
+    return; if (document.hidden || v.readyState < 2) {
+    setTimeout(shot, 500);
+    return;
+} try {
+    const p = await createImageBitmap(v);
+    seen = clock();
+    w.postMessage({ pic: p }, [p]);
+}
+catch (x) {
+    why = String(x);
+    setTimeout(shot, 1000);
+} }
+/** The talk opens its microphone now. */ let waits = () => false;
+let notes = (_) => undefined;
+const note = (w) => { try {
+    notes(`camera: ${w}`);
+}
+catch { /* theirs */ } };
+let lastNo = '', /** The question was passed over once already. */ passed = false;
+/** Allowed already? */ const may = async () => { try {
+    return (await navigator.permissions.query({ name: 'camera' })).state;
+}
+catch {
+    return 'not known';
+} };
+/** Opens it. `fake`: a camera of our own tests (window.klCamera gives a stream). */
+async function opens() {
+    if (stream || busy || no || document.hidden)
+        return;
+    if (waits()) {
+        clearTimeout(again);
+        again = setTimeout(() => void opens(), 900);
+        return;
+    }
+    busy = true;
+    clearTimeout(again);
+    try {
+        const fake = window.klCamera, m = navigator.mediaDevices;
+        if (!fake && !m?.getUserMedia) {
+            no = true;
+            note('this browser has none');
+            return;
+        }
+        if (!tries)
+            note(`asks for it (${fake ? 'a film' : await may()})`);
+        const got = fake ? await fake() : await m.getUserMedia({ audio: false, video: { facingMode: 'user', ...size(level()) } }), track = got.getVideoTracks()[0];
+        stream = got;
+        lastNo = '';
+        {
+            const s = track.getSettings();
+            note(`open, ${s.width}x${s.height}, ${Math.round(s.frameRate ?? 0)} a second, ${s.facingMode ?? 'one side'}, step ${level()}`);
+        }
+        let w;
+        try {
+            w = await worker();
+            w.postMessage({ level: level() });
+        }
+        catch (x) {
+            closes();
+            throw x;
+        }
+        if (!wants) {
+            closes();
+            return;
+        }
+        track.addEventListener('ended', () => { if (stream === got)
+            back('it was taken away'); });
+        seen = clock();
+        const T = window.MediaStreamTrackProcessor;
+        let sent = false;
+        if (T)
+            try {
+                const r = new T({ track }).readable;
+                w.postMessage({ stream: r }, [r]);
+                sent = true;
+                way = 'straight';
+            }
+            catch (x) {
+                why = String(x);
+            }
+        if (!sent) {
+            way = 'by the page';
+            const v = (video = document.createElement('video'));
+            v.muted = v.playsInline = v.autoplay = true;
+            v.srcObject = got;
+            v.setAttribute('aria-hidden', 'true');
+            v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1';
+            document.body.append(v);
+            await v.play().catch(() => undefined);
+            void shot();
+        }
+        films.forEach((f) => f.put());
+        tries = 0;
+        note(`the finder is ready, pictures come ${way}`);
+        looks0 = null;
+        setTimeout(signs, 6000);
+        clearTimeout(sums);
+        sums = setTimeout(sum, 10_000);
+    }
+    catch (x) {
+        const name = x?.name ?? '';
+        why = `${name} ${x?.message ?? x}`.trim();
+        if (why !== lastNo)
+            note(`doesn't open: ${(lastNo = why)}`);
+        if (name === 'NotAllowedError' || name === 'SecurityError') {
+            no = true; // he passed the question over, or the microphone's lay on it: that's no "no". Once more, with the first touch after a while
+            if (!passed && (await may()) === 'prompt') {
+                passed = true;
+                note('the question was passed over, it asks once more later');
+                setTimeout(() => { no = false; tries = 0; lastNo = ''; }, 20_000);
+            }
+            void navigator.permissions?.query({ name: 'camera' }).then((p) => { p.onchange = () => { if (p.state === 'granted') {
+                no = false;
+                void opens();
+            } }; }).catch(() => undefined);
+        }
+        else
+            later();
+    }
+    finally {
+        busy = false;
+    }
+}
+function closes() { to = null; stream?.getTracks().forEach((t) => t.stop()); stream = null; if (video) {
+    video.srcObject = null;
+    video.remove();
+    video = null;
+} mind?.postMessage({ fresh: true }); films.forEach((f) => f.put()); stills.splice(0).forEach((f) => f('')); }
+/** It tries again after 2, 5, 15 seconds, then every half minute, the whole day. */ function later() { clearTimeout(again); if (wants)
+    again = setTimeout(() => void opens(), [2, 5, 15, 30][Math.min(3, tries++)] * 1000); }
+function back(w) { why = w; note(w); closes(); later(); }
+/** In words, how it went since the last time: ten seconds after it opened, then each minute while somebody is there. */
+let looks0 = null, sums;
+function sum() {
+    sums = setTimeout(sum, 60_000);
+    if (!stream || document.hidden)
+        return;
+    exports.cam.now((h) => {
+        const n = { t: clock(), looks: Number(h.looks ?? 0), faces: Number(h.faces ?? 0), hands: Number(h.hands ?? 0) }, o = looks0 && looks0.looks <= n.looks ? looks0 : { t: n.t - 10_000, looks: 0, faces: 0, hands: 0 }, l = n.looks - o.looks, first = !looks0;
+        looks0 = n;
+        if (!first && !n.faces && !n.hands)
+            return;
+        if (!first && n.faces === o.faces && n.hands === o.hands)
+            return;
+        note(`${(l / Math.max(1, (n.t - o.t) / 1000)).toFixed(1)} looks a second, a face in ${l ? Math.round(((n.faces - o.faces) / l) * 100) : 0} of 100, a hand in ${l ? Math.round(((n.hands - o.hands) / l) * 100) : 0}; ${Math.round(Number(h.ms ?? 0))} ms a look, ${h.kind}, ${h.how2 ?? ''}, turned ${h.turn}, step ${h.level}, the page every ${h.page} ms${h.dark ? ', it is dark' : ''}, signs ${signsAre}${h.bad ? `, ${h.bad}` : ''}`);
+    });
+}
+/** Smooth from look to look, and no jump when somebody comes or goes. */
+function gaze() {
+    const t = clock(), dt = Math.min(0.1, (t - was) / 1000);
+    was = t;
+    if (!to || t - seen > 2500) {
+        at = null;
+        return null;
+    }
+    if (!at)
+        return (at = { ...to });
+    const k = 1 - Math.exp(-dt / [0.055, 0.07, 0.12, 0.12][level()]), n = to;
+    at = { x: at.x + (n.x - at.x) * k, y: at.y + (n.y - at.y) * k, near: at.near + (n.near - at.near) * k * 0.5, lean: at.lean + (n.lean - at.lean) * k * 0.6, many: n.many, says: n.says, hand: n.hand };
+    return at;
+}
+exports.cam = {
+    /** What he does right now, only what's plain: signs.ts. */ get does() { return !to || clock() - seen > 2500 ? [] : does; }, /** For our own tries: every look's numbers. */ watch(f) { looked = f; more?.postMessage({ debug: true }); },
+    gaze, on(f) { ears.add(f); return () => { ears.delete(f); }; }, talk(on) { talks = on; mind?.postMessage({ talk: on }); }, /** The camera gives a picture as a mirror does: he goes left and it looks right. For our team. */ mirror(on) { try {
+        localStorage.setItem('kl.cam.mirror', on ? '1' : '');
+    }
+    catch { /* until it's closed */ } mind?.postMessage({ mirror: on }); },
+    /** The camera may be opened. It asks the browser once, never inside somebody else's page. */
+    start(o = {}) { if (wants)
+        return; waits = o.waits ?? waits; notes = o.note ?? notes; let ours = true; try {
+        ours = window.top === window || !!window.top?.location.href;
+    }
+    catch {
+        ours = false;
+    } if (!ours)
+        return; wants = true; requestAnimationFrame(runs); void opens().then(() => { let m = ''; try {
+        m = localStorage.getItem('kl.cam.mirror') ?? '';
+    }
+    catch { /* no */ } if (m)
+        mind?.postMessage({ mirror: true }); }); },
+    /** For tests: this step and no other (0 to 3), null = by itself again. */ load(l) { set = l; turns(); },
+    /** The picture itself, for the line that sees (src/live): a copy of its own, null = not open. */ track() { const t = stream?.getVideoTracks()[0]; return t?.readyState === 'live' ? t.clone() : null; },
+    /** It's open and pictures come. */ get open() { return !!stream && !!mind && clock() - seen < 3000; },
+    film(f) { const m = new Film(f); films.add(m); m.put(); note('the talk sees him now'); return () => { if (!films.delete(m))
+        return; m.drop(); note('the talk sees nothing any more'); }; },
+    /** `side`: how many points its longer side has at most. */ still(side = 512) { if (!exports.cam.open)
+        return Promise.resolve(''); mind.postMessage({ still: side }); return new Promise((ok) => { stills.push(ok); setTimeout(() => { const i = stills.indexOf(ok); if (i >= 0) {
+        stills.splice(i, 1);
+        ok('');
+    } }, 1500); }); },
+    stop() { wants = false; clearTimeout(again); closes(); }, log,
+    now(f) { const mine = { open: !!stream, way, why, no, signs: signsAre, level: level(), page: Math.round(load.gap), log: log.slice(-12) }; if (!mind) {
+        f(mine);
+        return;
+    } asks.push((h) => f({ ...h, how2: h.way, ...mine })); mind.postMessage({ how: true }); },
+};
+if (typeof window !== 'undefined') {
+    Object.assign(window, { klCam: exports.cam });
+    addEventListener('pointerdown', () => { mind?.postMessage({ touched: true }); if (wants && !stream && !no && !busy) {
+        clearTimeout(again);
+        again = setTimeout(() => void opens(), 4000);
+    } }, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { mind?.postMessage({ rest: document.hidden }); if (document.hidden) {
+        gone = true;
+        return;
+    } if (!gone) { /* it was opened behind another window: only now it may */
+        if (wants && !stream)
+            void opens();
+        return;
+    } if (gone) {
+        gone = false;
+        seen = clock();
+        void wait(1500).then(() => { if (wants && !document.hidden && (!stream || clock() - seen > 1200)) {
+            closes();
+            void opens();
+        } });
+    } });
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (wants && !stream && !no) {
+        tries = 0;
+        later();
+    } });
+    // it stands still without saying so: the camera hangs
+    setInterval(() => { if (stream && mind && !document.hidden && clock() - seen > 7000)
+        back('no picture came for a while'); }, 3000);
+}
+
+},
+"src/cam/load.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Load = void 0;
+/** How long it watches before it believes it, and after a change not at all, ms. */ const WATCH = 4000, SETTLES = 1500;
+/** The page is smooth, slow, hardly moves: ms from one picture to the next. */ const FINE = 21, SLOW = 27, STUCK = 75;
+class Load {
+    level; /** The middle of the last watch, 0 = none yet. */
+    gap = 0;
+    gaps = [];
+    from = -1;
+    trial = null;
+    rests = 0;
+    blames = 0;
+    up = 0;
+    smooth = 0;
+    constructor(/** Few processors: it starts small. */ weak) { this.level = weak ? 1 : 0; }
+    /** One picture of the page, `gap` ms after the last one. True: the level is another one now. `talks`: they talk with each other, then it never goes up. */
+    put(t, gap, talks) {
+        if (this.from < 0 || gap > 1500) {
+            this.again(t);
+            return false;
+        }
+        if (t < this.from)
+            return false;
+        this.gaps.push(gap);
+        if (t - this.from < WATCH || this.gaps.length < 5)
+            return false;
+        const l = this.gaps.sort((a, b) => a - b), g = (this.gap = l[l.length >> 1]), was = this.level;
+        this.gaps = [];
+        this.from = t;
+        if (g < FINE)
+            this.smooth ||= t;
+        else
+            this.smooth = 0;
+        if (this.trial) {
+            // down: did it help? else it's back where it was, and lets it be for some minutes. up: is it still smooth?
+            const { was: old, gap: before } = this.trial;
+            this.trial = null;
+            if (this.level > old ? g > before * 0.85 : g > SLOW) {
+                if (old > this.level)
+                    this.up = t + 600_000;
+                else
+                    this.rests = t + 180_000 * Math.min(8, ++this.blames);
+                this.level = old;
+            }
+            else if (this.level === 3)
+                this.up = t + 300_000;
+        }
+        else if (g > SLOW && t > this.rests && this.level < (g > STUCK ? 3 : 2)) {
+            this.trial = { was, gap: g };
+            this.level++;
+            this.up = Math.max(this.up, t + 60_000);
+        }
+        else if (this.level && !talks && t > this.up && (this.level === 3 || (this.smooth && t - this.smooth > 60_000))) {
+            this.trial = { was, gap: g };
+            this.level--;
+        }
+        if (this.level === was)
+            return false;
+        this.again(t);
+        return true;
+    }
+    again(t) { this.gaps = []; this.from = t + SETTLES; }
+}
+exports.Load = Load;
+
+},
+"src/cam/joins.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.joins = joins;
+const index_1 = req("src/cam/index.ts");
+function joins(ball, o) {
+    let was = false;
+    const step = () => { requestAnimationFrame(step); const g = index_1.cam.gaze(); if (!g) {
+        if (was)
+            ball.follows(null);
+        was = false;
+        return;
+    } was = true; ball.follows({ x: g.x * 1.15, y: g.y, near: g.near, many: g.many, hand: g.hand, tilt: g.x * 0.09 + Math.max(-0.16, Math.min(0.16, g.lean * 0.009)) }); };
+    requestAnimationFrame(step);
+    index_1.cam.on((e) => {
+        // which face he makes to it: src/face/sense.ts
+        const quiet = o.state() === 'off';
+        if (e.is === 'comes' && quiet && !o.here())
+            ball.greets();
+        else {
+            ball.seen(e.is === 'points' ? 'finger' : e.is);
+            if (e.is === 'leaves' && quiet && !o.here())
+                setTimeout(() => { if (!index_1.cam.gaze() && !o.here())
+                    ball.leaves(); }, 1800);
+            else if (e.is === 'closer' && quiet)
+                ball.feel('hop');
+        }
+    });
+    // only what stays true, not every blink: he came, went, waved, said yes or no with his head, a thumb, somebody joined or left. How a talk began by itself he hears in its own hello
+    const TELLS = { yes: 'He nodded.', no: 'He shook his head.', thumb: 'He held a thumb up.', away: 'He turned away to the side.', back: 'He looks at you again.', leaves: 'He walked away from the screen.' };
+    let toldAt = {}, lot = 0, lotAt = 0, lotIs = 0;
+    index_1.cam.on((e) => { const w = TELLS[e.is], t = performance.now(); if (!w || o.state() === 'off' || t - (toldAt[e.is] ?? -1e9) < 8000)
+        return; toldAt[e.is] = t; o.happened?.(w); });
+    setInterval(() => { const n = index_1.cam.gaze()?.many ?? 0, t = performance.now(); if (n !== lotIs) {
+        lotIs = n;
+        lotAt = t;
+    } if (o.state() === 'off') {
+        lot = n;
+        return;
+    } if (!n || n === lot || t - lotAt < 2500)
+        return; if (lot)
+        o.happened?.(n > lot ? `Somebody else joined him, they are ${n} now.` : n === 1 ? 'The one beside him left, he is alone now.' : `One of them left, they are ${n} now.`); lot = n; }, 500);
+    // in a full hall not everybody who passes: he waves, or he stands within a big step, looks over and stays for a second and a half. Once for each man; whoever stopped the talk himself isn't talked to again, unless he waves
+    let met = false, near = 0, hello = -1e9, ended = -1e9, talked = false;
+    index_1.cam.on((e) => { if (e.is === 'leaves') {
+        met = false;
+        near = 0;
+    }
+    else if (e.is === 'waves' && (o.state() !== 'off' || performance.now() - Math.max(hello, ended) > 4000)) {
+        met = true;
+        hello = performance.now();
+        o.meets?.('waves');
+    } });
+    setInterval(() => { const t = performance.now(), g = index_1.cam.gaze(), off = o.state() === 'off'; if (!off) {
+        talked = met = true;
+        return;
+    } if (talked) {
+        talked = false;
+        ended = t;
+    } if (o.here())
+        met = true; if (!g || met || g.near < 0.5 || index_1.cam.does.includes('away') || t - hello < 12_000) {
+        near = 0;
+        return;
+    } near ||= t; if (t - near > 1500 && stood) {
+        met = true;
+        hello = t;
+        o.meets?.('stands');
+    } }, 150);
+    let stood = false;
+    index_1.cam.on((e) => { if (e.is === 'stands')
+        stood = true;
+    else if (e.is === 'leaves' || e.is === 'comes')
+        stood = false; });
+    let on = false;
+    setInterval(() => { const t = o.state() !== 'off'; if (t !== on)
+        index_1.cam.talk((on = t)); }, 500);
+    // for the AI, in short words: only what is really seen, only the newest, and only what stays for a moment. Whether it's worth a word is the AI's own business
+    const SHORT = { yes: 'nodding', no: 'shaking the head', thumb: 'a thumb held up', waves: 'waving', surprised: 'looking surprised', laughs: 'laughing', closer: 'just came closer', back: 'looking at you again' }, WHILE = { smiles: 'smiling', laughs: 'laughing', points: 'pointing up', away: 'looking away', 'talks away': 'talking to somebody at the side' };
+    const short = new Map(); /** Where on the glass, as he sees it. */
+    const where = (g) => [g.y < -0.35 ? 'up' : g.y > 0.35 ? 'down' : '', g.x < -0.3 ? 'to the left' : g.x > 0.3 ? 'to the right' : ''].filter(Boolean).join(' ') || 'in the middle';
+    let heldTill = 0, want = '', since = 0, said = '', people = 0, grew = '', grewTill = 0, here = 0, gone = 0;
+    index_1.cam.on((e) => { const w = SHORT[e.is]; if (w)
+        short.set(w, performance.now() + 4000); });
+    setInterval(() => {
+        if (!o.sees)
+            return;
+        const t = performance.now(), g = index_1.cam.gaze();
+        if (g?.hand)
+            heldTill = t + 6000;
+        if (g) {
+            here ||= t;
+            gone = 0;
+            if (g.many !== people && g.many > 0) {
+                if (people) {
+                    grew = g.many > people ? 'somebody else just joined' : 'one of them just left';
+                    grewTill = t + 8000;
+                }
+                people = g.many;
+            }
+        }
+        else {
+            gone ||= t;
+            if (t - gone > 6000)
+                here = people = 0;
+        }
+        for (const [w, till] of short)
+            if (t > till)
+                short.delete(w);
+        const does = index_1.cam.does, now = new Set([...short.keys(), ...does.map((d) => WHILE[d] ?? '').filter(Boolean)]);
+        if (now.has('laughing'))
+            now.delete('smiling');
+        if (now.has('talking to somebody at the side'))
+            now.delete('looking away');
+        const min = here ? (t - here) / 60_000 : 0, long = min >= 10 ? 'there for more than ten minutes' : min >= 5 ? 'there for more than five minutes' : min >= 2 ? 'there for a few minutes' : '';
+        const w = !index_1.cam.open ? '' : ['on', ...(!g ? ['nobody in front'] : [g.many > 1 ? `${g.many} people in front, you look at one of them` : 'one person in front, you look at each other', g.near > 0.86 ? 'very close' : '', g.hand ? `he holds up a finger or a hand, and your eyes follow it live this very moment, now ${where(g)}` : t < heldTill ? 'your eyes just followed his finger or his hand' : '', t < grewTill ? grew : '', ...now, long])].filter(Boolean).join(', ');
+        if (w !== want) {
+            want = w;
+            since = t;
+        }
+        if (want !== said && t - since > (!g && /people|person/.test(said) ? /* lost for a moment, on a slow screen: he hasn't left */ 3500 : short.size || g?.hand ? 300 : !/people|person/.test(said) ? 400 : 1200)) {
+            said = want;
+            o.sees(want);
+        }
+    }, 400);
+    // now and then a small picture, only while they talk: when the talk begins, when something is really different in front of it, and (src/mind/mind.ts, `glance`) as he begins to say something and the last one is old. When it wants one itself it takes it: src/mind/tools/look.ts
+    let last = -1e9, sight = '', stays = 0, had = '', busy = false, runs = false;
+    const takes = async (why) => { if (busy || !o.looks)
+        return; busy = true; last = performance.now(); try {
+        const p = await index_1.cam.still();
+        if (p && o.talks?.() && o.looks(p))
+            o.note?.(`camera: it looked (${why}), ${Math.round(p.length * 0.75 / 1000)} KB`);
+    }
+    finally {
+        busy = false;
+    } };
+    setInterval(() => {
+        const t = performance.now(), on = !!o.talks?.() && index_1.cam.open;
+        if (!on) {
+            runs = false;
+            return;
+        }
+        const g = index_1.cam.gaze(), now = !g ? 'nobody' : g.hand ? 'a hand' : `${Math.min(3, g.many)} there`;
+        if (now !== sight) {
+            sight = now;
+            stays = t;
+        }
+        if (!runs) {
+            if (g || t - last > 6000) {
+                runs = true;
+                had = sight;
+                void takes('the talk begins');
+            }
+            return;
+        }
+        if (sight !== had && t - stays > (sight === 'a hand' ? 700 : 1500) && t - last > 9000) {
+            had = sight;
+            if (sight !== 'nobody')
+                void takes(sight);
+        }
+    }, 300);
+    const early = [], note = (w) => { if (!o.note)
+        return; if (window.klTry) {
+        early.splice(0).forEach((x) => o.note(x));
+        o.note(w);
+    }
+    else if (early.length < 9)
+        early.push(w); };
+    setTimeout(() => index_1.cam.start({ waits: () => o.state() === 'opens', note }), 2500);
+}
+
+},
+"src/cam/reel.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.reel = reel;
+/**
+ * THE LONG FILM while nobody is there (Chaim, Dec 28, 7:57 PM: "I think we should play our long video that we have developed that goes over each feature. This should be playing by default unless someone comes by. It should change right away").
+ * It lies over his Kleegr in the middle and nowhere else: the logo, the code and the robot stay as they are. Without a sound, as on kleegr.com: every line of it stands in the picture, and the quiet music goes on.
+ * It goes the moment the camera sees somebody, a finger touches the glass, or somebody writes or talks. It asks no AI anything. The file comes once, after the page stands, and stays on the device. Does it not come, everything is as without it.
+ */
+const index_1 = req("src/cam/index.ts");
+/** The main video of kleegr.com and kleegr.com/show (1 min 38 s), smaller and without its sound. On the branch files-camera; another film = another name here. */
+const FILM = '/cam/reel/main-45877e1a.mp4', BOX = 'kleegr-film';
+/** So long nobody is seen, touches or talks until it begins, ms. */ const QUIET = 7000, OUT = 90; /** Never quite 1: then Chrome gives a film to the screen by a way of its own, and on a computer without a graphics chip the robot was gone as long as it played (Dec 28). */
+const FULL = '0.999';
+function reel(o) {
+    const quick = /[?&]film\b/.test(location.search), idle = quick && o.tests ? 1500 : QUIET;
+    if (o.tests && !quick)
+        return { off: () => undefined, on: false };
+    const box = document.createElement('div'), v = document.createElement('video');
+    box.id = 'reel';
+    box.setAttribute('aria-hidden', 'true');
+    box.append(v);
+    Object.assign(box.style, { position: 'absolute', inset: '0', zIndex: '2', opacity: '0', pointerEvents: 'none', background: '#fff', overflow: 'hidden' });
+    Object.assign(v.style, { width: '100%', height: '100%', display: 'block' });
+    v.muted = true;
+    v.defaultMuted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.disablePictureInPicture = true;
+    o.mid.append(box);
+    let on = false, seen = performance.now(), stops, file = 'no', again = 0, bad = 0;
+    // once, and kept on the device: the next opening of the page has it at once, also without internet
+    const gets = async () => {
+        if (file !== 'no' || performance.now() < again)
+            return;
+        file = 'comes';
+        try {
+            const c = await caches.open(BOX).catch(() => null);
+            let r = await c?.match(FILM);
+            if (!r) {
+                r = await fetch(FILM, { signal: AbortSignal.timeout(120_000) });
+                if (!r.ok || r.redirected || !/^video\//.test(r.headers.get('content-type') ?? ''))
+                    throw new Error(`${r.status}`);
+                const keep = r.clone();
+                void (async () => { for (const k of (await c?.keys()) ?? [])
+                    await c.delete(k); await c?.put(FILM, keep); })().catch(() => undefined);
+            }
+            v.src = URL.createObjectURL(await r.blob());
+            file = 'here';
+            bad = 0;
+        }
+        catch (e) {
+            file = 'no';
+            again = performance.now() + Math.min(600_000, 20_000 * 2 ** bad++);
+            if (bad === 1)
+                o.note?.(`film: it didn't come (${e.message})`);
+        }
+    };
+    /** Somebody is within about two and a half meters. In a full hall there's always somebody further off, and it would never play. */ const comes = () => { const g = index_1.cam.gaze(); return !!g && (g.near > 0.17 || !!g.hand); };
+    /** Standing it fills the middle (a twentieth is cut off at each side); lying it stands whole in it, on its own color. */
+    const fits = () => { const w = o.mid.clientWidth, h = o.mid.clientHeight; v.style.objectFit = Math.abs(w / h / (16 / 9) - 1) < 0.16 ? 'cover' : 'contain'; }, pic = document.createElement('canvas'), c2 = pic.getContext('2d', { willReadFrequently: true });
+    pic.width = 16;
+    pic.height = 9;
+    setInterval(() => { if (!on || !c2 || v.style.objectFit === 'cover')
+        return; try {
+        c2.drawImage(v, 0, 0, 16, 9);
+        const p = c2.getImageData(0, 0, 16, 9).data;
+        let dark = 0;
+        for (let i = 0; i < 9; i++)
+            for (const x of [0, 15])
+                if (p[(i * 16 + x) * 4 + 1] < 110)
+                    dark++;
+        box.style.background = dark > 9 ? '#333' : '#fff';
+    }
+    catch { /* no picture yet */ } }, 200);
+    const begins = () => { if (on || file !== 'here')
+        return; on = true; clearTimeout(stops); fits(); void v.play().then(() => { if (!on) {
+        v.pause();
+        return;
+    } box.style.transition = 'opacity .6s,background .3s'; box.style.opacity = FULL; box.style.pointerEvents = 'auto'; }, () => { on = false; seen = performance.now() + 20_000; }); };
+    const off = (why) => { seen = performance.now(); if (!on)
+        return; on = false; const was = box.style.opacity === FULL; box.style.transition = `opacity ${OUT}ms`; box.style.opacity = '0'; box.style.pointerEvents = 'none'; stops = setTimeout(() => { v.pause(); try {
+        v.currentTime = 0;
+    }
+    catch { /* not there yet */ } }, OUT + 40); if (was)
+        o.note?.(`film: away, ${why}`); };
+    addEventListener('resize', fits);
+    document.addEventListener('visibilitychange', () => { if (document.hidden)
+        off('the page is hidden'); });
+    setInterval(() => { if (document.hidden)
+        return; if (comes()) {
+        off('the camera sees somebody');
+        return;
+    } if (!o.free()) {
+        off('somebody is there');
+        return;
+    } const t = performance.now(); if (file === 'no' && t > 4000)
+        void gets(); if (!on && t - seen > idle)
+        begins(); }, 50);
+    return { off, get on() { return on || (file !== 'no' && !comes() && o.free()); } };
+}
+
+},
+"src/stage/ball.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ball = void 0;
+/**
+ * THE AI ITSELF: the ball of light in the center of the bottom, with a small face (src/light/light.ts draws the ball, src/face its face: faces.ts which there are, sense.ts which one fits when). Chaim, Dec 28: "I want people to actually see that it's talking, expressing emotions, and performing actions. It should feel alive, not like a static character."
+ * In here stands how it behaves. It knows nothing of the pages: main.ts tells it what happens.
+ */
+const face_1 = req("src/face/face.ts");
+const faces_1 = req("src/face/faces.ts");
+const words_1 = req("src/face/words.ts");
+const sense_1 = req("src/face/sense.ts");
+const light_1 = req("src/light/light.ts");
+const body_1 = req("src/body/body.ts");
+let body = null, spot = { x: 0, y: 0, r: 60 }, finger = { x: 0, y: 0, t: -1e9 }, /** Whoever stands there, as the camera sees him: -1 to 1 from its middle, and how near. */ man = { x: 0, y: 0, near: 0, tilt: 0, t: -1e9 }, rests = false, is = 'off', mic = () => 0;
+/** It leans over to what it shows, in halves of itself. */ let lean = { x: 0, y: 0, till: 0 };
+let shows = null, glance = 0, voice = () => 0;
+let works = false, face = null, hands = null, stand = null;
+const now = () => performance.now(), there = () => now() - man.t < 1600, at = () => { const on = shows || now() < lean.till; const s = hands?.slides ?? { x: 0, y: 0, size: 1 }; return { x: spot.x + (on ? lean.x * spot.r * 0.3 : 0) + s.x * spot.r, y: s.y * spot.r + spot.y + (on ? lean.y * spot.r * (lean.y < 0 ? 0.07 : 0.2) : 0), r: spot.r * s.size }; };
+const leans = (s, ms) => { const dx = s.x - spot.x, dy = s.y - spot.y, m = Math.hypot(dx, dy) || 1, k = Math.min(1, m / (spot.r * 3)); lean = { x: (dx / m) * k, y: (dy / m) * k, till: now() + ms }; };
+/** What fits, in a face and small moves. */
+const sense = new sense_1.Sense({
+    show: (f, k, sec) => face?.show(f, k, sec), base: (f, k) => face?.base(f, k),
+    move: (m) => { const l = body; if (!l || rests)
+        return; if (m === 'lift')
+        face?.lifts(0.8);
+    else {
+        l[m]();
+        if (m === 'wave')
+            hands?.does('wave', true);
+    } }, does: (m, sure) => (rests ? false : hands?.does(m, sure) ?? false),
+    /** Something hurts: whatever it was doing ends, in the middle, too. */ stops: () => hands?.stops(),
+    look: (at_, sec) => {
+        const l = body;
+        if (!l || shows)
+            return;
+        if (at_ === 'him') {
+            l.look('you', sec);
+            return;
+        }
+        const side = (Math.random() - 0.5) * 2, to = at_ === 'page' ? { x: spot.x + side * spot.r * 1.2, y: spot.y - spot.r * 3.2 } : at_ === 'up' ? { x: spot.x + side * spot.r * 2.5, y: spot.y - spot.r * 4 } : { x: spot.x + (side < 0 ? -1 : 1) * spot.r * 4, y: spot.y - spot.r * side };
+        l.look(to, sec);
+        if (at_ !== 'around')
+            leans(to, sec * 850);
+    },
+});
+/** Ten times a second. Talking, it also looks over to what it talks about, and back to him. */
+function lives() {
+    const l = body, t = now();
+    if (!l)
+        return;
+    if (hands) {
+        hands.still = sense.jokes && is === 'talks';
+        if (is === 'listens' && mic() > 0.4)
+            hands.letsGo();
+    }
+    if (works && !shows && !rests && hands?.busy === '')
+        hands.does('work', true);
+    sense.tick(t / 1000, is === 'listens' ? mic() : 0, voice());
+    if (is === 'talks' && !rests && shows && t > glance) {
+        glance = t + 3400 + Math.random() * 1600;
+        const s = shows;
+        l.look(s, 1.3);
+        setTimeout(() => { if (is === 'talks')
+            l.look('you', 9); }, 1300);
+    }
+}
+exports.ball = {
+    mount(host) {
+        const canvas = document.createElement('canvas');
+        host.replaceChildren(canvas);
+        face = new face_1.Face(host);
+        hands = new body_1.Body(host);
+        hands.onface = (w) => { if (faces_1.NAMES.includes(w))
+            face?.show(w, 0.9, 3);
+        else {
+            const q = Object.prototype.hasOwnProperty.call(words_1.WORDS, w) ? words_1.WORDS[w] : null;
+            if (q)
+                face?.show(q[0], Math.max(0.6, q[1]), 3);
+        } };
+        if (stand)
+            hands.stands(stand, spot);
+        body = new light_1.Light({ host, canvas, face, body: hands, line: false, size: () => [host.clientWidth || 1, host.clientHeight || 1], who: () => (now() - finger.t < 2600 ? { x: finger.x, y: finger.y } : there() ? { x: man.x, y: Math.max(-1.6, man.y * 1.6), tilt: man.tilt } : null) });
+        body.mouth = true;
+        body.places({ home: at, side: at });
+        body.stands();
+        body.prepare();
+        setInterval(lives, 100);
+    },
+    place(s, /** Where its hands may be, in parts of it: never on a button. */ h) { spot = s; if (h) {
+        stand = h;
+        hands?.stands(h, s);
+    } body?.stands(); },
+    /** The camera sees somebody: where his face is, -1 to 1 from the left and the top of the glass, and how near, 0 to 1. Again at least once a second; null: nobody. Its eyes go with him. */
+    follows(p) { /* a number that is none takes the whole face away for good */ if (p && ![p.x, p.y, p.near ?? 0, p.tilt ?? 0].every(Number.isFinite))
+        return; sense.gaze(p ? { x: p.x, y: p.y, near: p.near ?? 0.5, many: p.many, hand: p.hand } : null); if (!p) {
+        man.t = -1e9;
+        return;
+    } const c = (v) => Math.max(-1, Math.min(1, v)); man = { x: c(p.x), y: c(p.y), near: p.near ?? 0.5, tilt: p.tilt ?? 0, t: now() }; },
+    /** Paused: it stands there quiet with calm eyes. */ rests(on) { if (rests === on)
+        return; rests = on; sense.rest(on); if (on) {
+        shows = null;
+        hands?.shows(null, 1);
+        void body?.point(null);
+    } body?.rests(on); },
+    /** A finger came down there, -1 to 1 from it: it looks. */ sees(x, y) { if (!Number.isFinite(x) || !Number.isFinite(y))
+        return; finger = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)), t: now() }; },
+    /** Somebody comes: it's glad and rocks hello. Everybody is gone: it looks around by itself again. */
+    greets() { sense.alone(false); hands?.sits(false); body?.look('you', 5); sense.sees('comes'); body?.hop(); }, leaves() { sense.alone(true); hands?.sits(true); shows = null; hands?.shows(null, 1); void body?.point(null); body?.look(null); },
+    is(what, talks, hears) {
+        const was = is;
+        is = what;
+        if (what !== 'off')
+            hands?.sits(false);
+        mic = hears;
+        const l = body;
+        voice = talks;
+        if (!l || was === what)
+            return;
+        if (was === 'thinks')
+            l.think(false);
+        sense.state(what);
+        if (what === 'opens') {
+            l.look('you', 4);
+        }
+        else if (what === 'listens') {
+            l.talk(false);
+            l.listen(hears);
+            l.look('you', 1e6);
+        }
+        else if (what === 'talks') {
+            l.talk(talks);
+            l.look('you', 1e6);
+            glance = now() + 1500;
+        }
+        else {
+            l.talk(false);
+            l.listen(false);
+            if (what === 'thinks') {
+                l.think(true);
+                l.look('you', 1e6);
+            }
+            else
+                l.look(null);
+        }
+    },
+    /** On his Kleegr something is shown there now (pixels of the glass): it leans over, looks there, and some of its light goes around it. null: it's over. */
+    shows(s) {
+        const l = body;
+        if (!l)
+            return;
+        if (!s) {
+            if (!shows)
+                return;
+            shows = null;
+            hands?.shows(null, 1);
+            void l.point(null);
+            l.look('you', 4);
+            return;
+        }
+        const far = shows ? Math.abs(shows.x - s.x) + Math.abs(shows.y - s.y) + Math.abs(shows.w - s.w) + Math.abs(shows.h - s.h) : 1e9;
+        if (far < 1)
+            return;
+        const same = far < 60;
+        shows = s;
+        hands?.shows(s, innerWidth);
+        if (same) {
+            l.follow(s);
+            return;
+        }
+        leans({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, 2600);
+        void l.point(s);
+        glance = now() + 1600;
+    },
+    /** That is pressed. */ taps() { body?.tap(); hands?.taps(); },
+    /** It builds something on the page: turned there, both hands at it. */ works(on) { works = on; },
+    /** A movement it made up itself (src/body/plan.ts). */ moves(p) { return !rests && !!hands?.plays(p); },
+    /** One move of its hands or its body: moves.ts knows them. */ does(m, sure = true) { if (!rests)
+        hands?.does(m, sure); },
+    /** Another page stands there: it looks up at it, and is pleased. */
+    opens(s) { const l = body; if (!l || is === 'listens')
+        return; l.look(s, 1.5); leans(s, 1300); hands?.turns(s.x, s.y, 1.5); if (is !== 'thinks')
+        setTimeout(() => { if (!shows && is !== 'thinks')
+            l.look('you', 4); }, 1500); },
+    /** What it feels, for so many seconds, or one move. */
+    feel(m, s) { const l = body; if (!l)
+        return; if (/^(?:nod|shake|wave|hop)$/.test(m))
+        l[m]();
+    else
+        sense.named(m, s); },
+    /** What he said, whole; what it says itself, as far as it's written. Its face goes with it. */ he(text) { sense.he(text); }, says(text) { sense.it(text); },
+    /** What the camera saw him do (src/cam). */ seen(e) { sense.sees(e); },
+    /** For our own checks: any face, by its name. */ face(f, k = 0.9, s = 4) { face?.show(f, k, s); }, sense,
+    get body() { return body; }, get hands() { return hands; },
+};
+
+},
+"src/face/face.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Face = void 0;
+/**
+ * HIS FACE, ALIVE. It knows how it feels (show), and does the rest by itself: every part goes where it should like something soft with weight, so one feeling flows into the next, also when it's interrupted; it blinks, its eyes are never quite still, its mouth follows its own voice and keeps the feeling while it talks.
+ * light.ts asks it in every picture (step, draw). What it should feel, and when, comes from sense.ts by way of src/stage/ball.ts.
+ */
+const faces_1 = req("src/face/faces.ts");
+const draw_1 = req("src/face/draw.ts");
+const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), KEYS = Object.keys(faces_1.CALM);
+/** How quick a part is, and how much it swings over. The eyes first, the brows with them, the mouth a little later, the head last: like a man. */
+const HOW = { up: [330, 0.82], lo: [300, 0.86], lean: [220, 0.9], big: [230, 0.55], pupil: [120, 0.7], gx: [120, 0.85], gy: [120, 0.85], away: [90, 1], brow: [130, 1], high: [210, 0.62], slope: [170, 0.75], bow: [150, 0.66], open: [190, 0.7], wide: [170, 0.68], round: [220, 0.85], tilt: [60, 0.62], near: [70, 0.6], blush: [16, 1], tear: [22, 1], sweat: [40, 1], zz: [20, 1], star: [110, 0.8], heart: [150, 0.6], dark: [70, 0.78], tongue: [190, 0.7], bounce: [60, 1], shiver: [60, 1], sway: [20, 1] };
+class Part {
+    x;
+    k;
+    d;
+    v = 0;
+    constructor(x, k, d) {
+        this.x = x;
+        this.k = k;
+        this.d = d;
+    }
+    go(to, dt) { const n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n, c = 2 * this.d * Math.sqrt(this.k); for (let i = 0; i < n; i++) {
+        this.v += ((to - this.x) * this.k - this.v * c) * h;
+        this.x += this.v * h;
+    } return this.x; }
+}
+class Face {
+    /** How it is when nothing happens: sense.ts makes it a little warmer or more careful. */ rest = faces_1.CALM;
+    name = 'calm';
+    strength = 0;
+    till = 0;
+    want = faces_1.CALM;
+    now_ = 0;
+    parts = new Map();
+    f = structuredClone(faces_1.CALM);
+    blinkAt = 1.4;
+    twice = false;
+    shut = 0;
+    flick = { x: 0, y: 0, at: 0 };
+    flash = 0;
+    flashAt = -9;
+    says = { v: 0, at: 0, wide: 1, round: 0 };
+    loud = 0;
+    mouth = { open: new Part(0, 620, 0.62), wide: new Part(1, 260, 0.6), round: new Part(0, 260, 0.8) };
+    off = 0;
+    canvas;
+    c;
+    size = 0;
+    px = 1;
+    clean = true;
+    constructor(host) { const c = (this.canvas = document.createElement('canvas')); c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;will-change:transform'; host.append(c); this.c = c.getContext('2d'); }
+    /** It feels that, so strongly (0 to 1), for so many seconds; then it goes back by itself. */
+    show(name, strength = 0.8, seconds = 2.6) {
+        if (name !== this.name && Math.abs(strength) > 0.35 && this.now_ - this.blinkAt < -0.25 && Math.random() < 0.55)
+            this.blinkAt = this.now_ + 0.02; /* most people blink when their face changes */
+        this.name = name;
+        this.strength = strength;
+        this.till = this.now_ + seconds;
+        this.want = (0, faces_1.at)(name, strength, this.rest);
+    }
+    /** How it is by itself from now on. */ base(name, k) { this.rest = k > 0.01 ? (0, faces_1.at)(name, k) : faces_1.CALM; if (this.now_ >= this.till)
+        this.want = this.rest;
+    else
+        this.want = (0, faces_1.at)(this.name, this.strength, this.rest); }
+    /** Up with the brows for a moment: to underline a word, to greet. */ lifts(k = 1) { this.flash = k; this.flashAt = this.now_; }
+    /** Shuts both eyes once. */ blinks() { this.blinkAt = this.now_; }
+    get over() { return this.now_ >= this.till; }
+    step(s) {
+        const { t, dt } = s;
+        this.now_ = t;
+        if (t >= this.till && this.name !== 'calm') {
+            this.name = 'calm';
+            this.want = this.rest;
+        }
+        const w = this.want;
+        // small life: eyes jump a little now and then, brows and corners of the mouth are never quite still
+        if (t > this.flick.at) {
+            const q = Math.random() < 0.4 ? 0 : 0.09;
+            this.flick = { x: (Math.random() - 0.5) * 2 * q, y: (Math.random() - 0.5) * 1.4 * q, at: t + 0.5 + Math.random() * 1.9 };
+        }
+        const breath = Math.sin(t * 1.3) * 0.5 + Math.sin(t * 0.71 + 2) * 0.5, up = lim(1 - Math.abs(t - this.flashAt - 0.16) / 0.3) * this.flash;
+        if (s.talks && s.talk > 0.62 && s.talk > this.loud + 0.16 && t - this.flashAt > 1.5)
+            this.lifts(0.3 + 0.3 * Math.random());
+        this.loud += (s.talk - this.loud) * Math.min(1, dt * 5);
+        for (const k of KEYS) {
+            const to = w[k], how = HOW[k] ?? [150, 0.8];
+            for (let i = 0; i < (Array.isArray(to) ? 2 : 1); i++) {
+                let v = Array.isArray(to) ? to[i] : to;
+                if (s.rests) {
+                    const c = faces_1.CALM[k];
+                    v = Array.isArray(c) ? c[i] : c;
+                    if (k === 'up')
+                        v = -0.08;
+                    else if (k === 'bow')
+                        v = 0.3;
+                    else if (k === 'wide')
+                        v = 0.62;
+                }
+                else if (k === 'high')
+                    v += up * 0.9 + breath * 0.05;
+                else if (k === 'brow')
+                    v = Math.max(v, up * 0.8);
+                else if (k === 'bow')
+                    v += breath * 0.03;
+                else if (k === 'up' && s.hears)
+                    v -= 0.03;
+                const id = `${k}${i}`;
+                let p = this.parts.get(id);
+                if (!p)
+                    this.parts.set(id, (p = new Part(v, how[0], how[1])));
+                const x = p.go(v, dt);
+                if (Array.isArray(to))
+                    this.f[k][i] = x;
+                else
+                    this.f[k] = x;
+            }
+        }
+        // blinking
+        const b = t - this.blinkAt;
+        this.shut = b < 0 ? 0 : b < 0.065 ? b / 0.065 : b < 0.1 ? 1 : lim(1 - (b - 0.1) / 0.13);
+        if (b > 0.24) {
+            this.twice = !this.twice && Math.random() < 0.2;
+            this.blinkAt = t + (this.twice ? 0.05 : 1.7 + Math.random() * 3.6);
+        }
+        // its mouth: shut in every pause, every syllable gets another shape, and the smile stays in it
+        const v = s.talks ? lim((s.talk - 0.035) * 1.9) : 0, S = this.says;
+        if (v > S.v + 0.05 && t - S.at > 0.11) {
+            S.at = t;
+            const k = Math.random();
+            S.wide = k < 0.36 ? 1.12 : k < 0.66 ? 0.62 : 0.9;
+            S.round = k < 0.36 ? 0 : k < 0.66 ? 1 : 0.35;
+        }
+        S.v = v > S.v ? v : S.v + (v - S.v) * Math.min(1, dt * 14);
+        const k = lim(v * 5), m = this.mouth, f = this.f;
+        this.off += ((s.talks ? 1 : 0) - this.off) * Math.min(1, dt * 9);
+        m.open.go(0.7 * Math.pow(v, 0.8) * k, dt);
+        m.wide.go(S.wide * 0.92, dt);
+        m.round.go(S.round, dt);
+        {
+            const q = this.off;
+            f.open = f.open * (1 - q * 0.9) + Math.max(0, m.open.x) * q;
+            f.wide = f.wide + (Math.min(1.1, f.wide) * 0.45 + m.wide.x * 0.55 - f.wide) * k * q;
+            f.round = f.round * (1 - q) + m.round.x * k * q;
+            f.bow = f.bow * (1 - q * 0.25) - 0.3 * k * m.round.x * q;
+            f.tongue *= 1 - q;
+            f.teeth *= 1 - q;
+            f.wave *= 1 - q * 0.8;
+        }
+        const z = f.sway, sh = f.shiver;
+        return { gx: f.gx + this.flick.x, gy: f.gy + this.flick.y, away: lim(f.away), tilt: f.tilt + z * 0.12 * Math.sin(t * 1.7) + sh * 0.02 * Math.sin(t * 41) + f.bounce * 0.05 * Math.sin(t * 7.5), near: f.near, up: f.bounce * (s.talks ? 0.3 : 1) * 0.55 * Math.sin(t * 15) };
+    }
+    /** x, y, r: the ball in pixels of the glass. */
+    draw(x, y, r, o) {
+        const c = this.c;
+        if (!c)
+            return;
+        if (o.on < 0.02 || r < 4) {
+            this.hide();
+            return;
+        }
+        const need = r * 0.84, px = Math.min(2, Math.max(1, o.px));
+        let half = this.size; /* it breathes: a new size only when the old one doesn't fit any more */
+        if (need > half || need < half * 0.6)
+            half = Math.ceil(need * 1.12);
+        if (half !== this.size || px !== this.px) {
+            this.size = half;
+            this.px = px;
+            this.canvas.width = this.canvas.height = Math.round(half * 2 * px);
+            this.canvas.style.width = this.canvas.style.height = `${half * 2}px`;
+        }
+        const X = Math.round(x - half), Y = Math.round(y - half);
+        this.canvas.style.transform = `translate(${X}px,${Y}px)`;
+        c.setTransform(this.px, 0, 0, this.px, 0, 0);
+        c.clearRect(0, 0, half * 2, half * 2);
+        this.clean = false;
+        (0, draw_1.paint)(c, this.f, { x: x - X, y: y - Y, r, turn: o.turn, lx: o.lx, ly: o.ly, yaw: o.yaw ?? 0, down: o.down ?? 0, on: o.on, blink: this.shut, t: o.t });
+    }
+    hide() { if (this.clean || !this.c)
+        return; this.c.setTransform(1, 0, 0, 1, 0, 0); this.c.clearRect(0, 0, this.canvas.width, this.canvas.height); this.clean = true; }
+}
+exports.Face = Face;
+
+},
+"src/face/faces.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.NAMES = exports.FACES = exports.CALM = void 0;
+exports.at = at;
+exports.CALM = { up: [-1, -1], lo: [1, 1], lean: 0, big: 1, pupil: 1, gx: 0, gy: 0, away: 0, brow: [0, 0], high: [0, 0], slope: [0, 0], bow: 0.5, open: 0, wide: 1, round: 0, skew: 0, side: 0, wave: 0, teeth: 0, tongue: 0, blush: 0, tilt: 0, near: 1, star: 0, heart: 0, tear: 0, sweat: 0, zz: 0, dark: 0, bounce: 0, shiver: 0, sway: 0 };
+const is = (p) => ({ ...exports.CALM, ...p });
+const all = (l) => Object.fromEntries(Object.entries(l).map(([k, p]) => [k, is(p)]));
+exports.FACES = all({
+    calm: {},
+    // glad
+    smile: { lo: [0.72, 0.72], bow: 0.72, wide: 1.12, blush: 0.12 },
+    happy: { up: [-0.92, -0.92], lo: [0.42, 0.42], bow: 0.86, wide: 1.25, blush: 0.4 },
+    beam: { up: [-0.72, -0.72], lo: [-0.36, -0.36], bow: 0.62, open: 0.6, wide: 1.25, blush: 0.55, tongue: 0.3 },
+    laughs: { up: [-0.7, -0.7], lo: [-0.42, -0.42], bow: 0.6, open: 0.84, wide: 1.32, blush: 0.5, tongue: 0.4, brow: [0.5, 0.5], high: [0.35, 0.35], bounce: 1 },
+    tears_of_joy: { up: [-0.62, -0.62], lo: [-0.44, -0.44], bow: 0.6, open: 0.9, wide: 1.35, blush: 0.55, tongue: 0.45, brow: [0.6, 0.6], high: [0.35, 0.35], slope: [-0.4, -0.4], tear: 0.9, bounce: 1, tilt: 0.1 },
+    giggles: { up: [-0.7, -0.7], lo: [-0.36, -0.36], bow: 1, wide: 0.86, blush: 0.7, bounce: 0.45, tilt: 0.06 },
+    excited: { big: 1.12, pupil: 1.1, star: 1, bow: 0.62, open: 0.62, wide: 1.2, blush: 0.4, tongue: 0.25, brow: [0.6, 0.6], high: [0.6, 0.6], near: 1.04 },
+    loves_it: { up: [-0.9, -0.9], lo: [0.66, 0.66], heart: 1, bow: 0.92, wide: 1.2, blush: 0.6, big: 1.08 },
+    proud: { up: [0.32, 0.32], lo: [0.5, 0.5], bow: 0.8, wide: 1.1, brow: [0.5, 0.5], high: [0.45, 0.45], blush: 0.3, gy: -0.25 },
+    cool: { dark: 1, bow: 0.5, wide: 0.95, skew: 0.55, brow: [0.5, 0.7], high: [0.2, 0.6], tilt: -0.07 },
+    thankful: { up: [-0.86, -0.86], lo: [0.8, 0.8], pupil: 1.16, star: 0.85, bow: 0.66, wide: 0.92, brow: [0.55, 0.55], high: [0.2, 0.2], slope: [-0.7, -0.7], blush: 0.4, tilt: 0.09 },
+    shy: { up: [-0.35, -0.35], lo: [0.7, 0.7], gx: -0.45, gy: 0.6, away: 0.85, bow: 0.8, wide: 0.72, blush: 0.95, tilt: 0.12 },
+    relieved: { up: [0.3, 0.3], lo: [0.46, 0.46], bow: 0.45, wide: 0.8, open: 0.16, round: 0.2, brow: [0.45, 0.45], high: [0.25, 0.25], slope: [-0.5, -0.5], sweat: 0.55, near: 0.97 },
+    phew: { up: [-0.7, -0.7], lo: [-0.36, -0.36], bow: 0.58, open: 0.5, wide: 1.2, sweat: 0.9, blush: 0.2 },
+    // playful
+    wink: { up: [-1, 0.24], lo: [0.8, 0.42], bow: 0.84, wide: 1.1, skew: 0.35, blush: 0.25, tilt: 0.09, brow: [0.45, 0] },
+    playful: { up: [-1, -0.7], lo: [0.86, -0.36], bow: 0.8, open: 0.34, wide: 1.1, tongue: 1, tilt: 0.12, brow: [0.6, 0], high: [0.6, 0], blush: 0.25 },
+    smirk: { up: [-0.52, -0.62], lo: [0.74, 0.68], gx: 0.35, away: 0.35, bow: 0.42, wide: 0.86, skew: 0.95, side: 0.12, brow: [0.45, 0.8], high: [0, 0.7], tilt: -0.05 },
+    silly: { big: 1.08, pupil: 0.86, gx: 0, gy: -0.1, bow: 0.5, open: 0.4, wide: 1.05, tongue: 1, skew: 0.4, tilt: -0.17, brow: [0.7, 0.7], high: [0.8, 0.1], slope: [-0.2, 0.4] },
+    eye_roll: { up: [-0.55, -0.55], gy: -1.05, gx: 0.35, away: 1, bow: 0.02, wide: 0.74, skew: 0.35, brow: [0.55, 0.55], high: [0.5, 0.5], tilt: 0.06 },
+    deadpan: { up: [-0.28, -0.28], lo: [0.72, 0.72], bow: 0, wide: 0.85, brow: [0.55, 0.55], high: [-0.1, -0.1] },
+    kiss: { up: [-1, 0.24], lo: [0.8, 0.42], bow: 0.1, open: 0.2, wide: 0.42, round: 1, blush: 0.6, tilt: 0.08 },
+    // curious, and thinking
+    curious: { up: [-1, -0.86], big: 1.06, pupil: 1.08, bow: 0.3, wide: 0.7, side: 0.08, brow: [0.85, 0.6], high: [0.95, 0.05], slope: [-0.15, 0.2], tilt: 0.14, near: 1.035 },
+    interested: { big: 1.06, pupil: 1.1, bow: 0.44, wide: 0.86, brow: [0.45, 0.45], high: [0.4, 0.4], tilt: 0.05, near: 1.02 },
+    peers: { up: [-0.42, -0.42], lo: [0.55, 0.55], pupil: 1.02, bow: 0.12, wide: 0.6, brow: [0.7, 0.7], high: [-0.15, 0.25], slope: [0.35, 0.1], near: 1.07, tilt: -0.06 },
+    asks: { bow: 0.12, open: 0.22, wide: 0.5, round: 0.8, brow: [0.7, 0.7], high: [0.6, 0.6], slope: [-0.35, -0.35], tilt: 0.12, big: 1.05 },
+    thinks: { up: [-0.72, -0.72], gx: 0.5, gy: -0.85, away: 1, bow: 0.06, wide: 0.56, side: 0.16, skew: 0.3, brow: [0.55, 0.75], high: [0.05, 0.6], slope: [0.25, -0.1], tilt: -0.07 },
+    puzzled: { up: [-0.8, -1], bow: -0.12, wide: 0.66, wave: 0.8, brow: [0.8, 0.8], high: [-0.05, 0.7], slope: [0.45, -0.15], tilt: 0.13 },
+    doubts: { up: [-0.36, -0.7], lo: [0.7, 0.8], gx: 0.3, away: 0.3, bow: -0.06, wide: 0.7, skew: 0.35, brow: [0.8, 0.8], high: [-0.2, 0.75], slope: [0.35, 0], tilt: -0.08 },
+    idea: { big: 1.12, star: 1, gy: -0.3, away: 0.4, bow: 0.6, open: 0.4, wide: 0.92, brow: [0.8, 0.8], high: [1, 1], near: 1.04 },
+    // surprised
+    wow: { big: 1.18, pupil: 0.94, bow: 0, open: 0.62, wide: 0.58, round: 1, brow: [0.7, 0.7], high: [0.95, 0.95] },
+    amazed: { big: 1.24, pupil: 0.84, bow: 0.1, open: 0.95, wide: 0.7, round: 0.9, brow: [0.85, 0.85], high: [1.15, 1.15], near: 0.95 },
+    impressed: { big: 1.05, bow: 0.55, open: 0.2, round: 0.4, wide: 0.66, brow: [0.75, 0.75], high: [0.9, 0.9], tilt: 0.05 },
+    mind_blown: { big: 1.22, pupil: 0.74, open: 1, wide: 0.72, round: 1, bow: 0, brow: [0.8, 0.8], high: [1.2, 1.2], shiver: 0.35, near: 1.06 },
+    startled: { big: 1.25, pupil: 0.72, bow: -0.1, open: 0.3, wide: 0.7, round: 0.5, wave: 0.4, brow: [0.8, 0.8], high: [1, 1], slope: [-0.4, -0.4], near: 0.92, shiver: 0.3 },
+    oops: { big: 1.05, pupil: 0.88, bow: 0.04, open: 0.42, wide: 1.05, teeth: 1, brow: [0.8, 0.8], high: [0.35, 0.35], slope: [-0.6, -0.6], sweat: 0.6, near: 0.96 },
+    // with somebody who has it hard
+    cares: { up: [-0.84, -0.84], lo: [0.92, 0.92], lean: -0.2, pupil: 1.1, bow: 0.08, wide: 0.72, brow: [0.75, 0.75], high: [0.12, 0.12], slope: [-0.85, -0.85], tilt: 0.11, near: 1.02 },
+    comforts: { up: [-0.74, -0.74], lo: [0.8, 0.8], lean: -0.12, pupil: 1.06, bow: 0.38, wide: 0.82, brow: [0.55, 0.55], high: [0.1, 0.1], slope: [-0.7, -0.7], tilt: 0.12, blush: 0.12 },
+    worried: { up: [-0.92, -0.92], lean: -0.2, bow: -0.34, wide: 0.7, wave: 0.3, brow: [0.8, 0.8], high: [0.25, 0.25], slope: [-0.95, -0.95], tilt: 0.05 },
+    sad: { up: [-0.56, -0.56], lean: -0.42, gy: 0.35, away: 0.4, bow: -0.5, wide: 0.7, brow: [0.75, 0.75], high: [0.05, 0.05], slope: [-0.95, -0.95], tilt: 0.1, near: 0.97 },
+    cries: { up: [-0.6, -0.6], lean: -0.42, pupil: 1.12, bow: -0.62, wide: 0.72, wave: 0.2, brow: [0.8, 0.8], high: [0.1, 0.1], slope: [-1, -1], tear: 1, tilt: 0.11, near: 0.97, shiver: 0.12 },
+    sorry: { up: [-0.62, -0.62], lean: -0.36, gy: 0.2, away: 0.3, bow: -0.22, wide: 0.66, brow: [0.7, 0.7], high: [0.08, 0.08], slope: [-0.85, -0.85], tilt: 0.12, blush: 0.2, near: 0.98 },
+    pleads: { big: 1.12, pupil: 1.2, star: 0.9, bow: -0.16, wide: 0.5, brow: [0.75, 0.75], high: [0.2, 0.2], slope: [-0.95, -0.95], tilt: 0.08 },
+    scared: { big: 1.18, pupil: 0.72, bow: -0.3, open: 0.3, wide: 0.8, wave: 0.7, brow: [0.85, 0.85], high: [0.7, 0.7], slope: [-0.9, -0.9], shiver: 0.8, near: 0.92, sweat: 0.5 },
+    // on his side: that can't be
+    cross: { up: [-0.6, -0.6], lean: 0.6, bow: -0.34, wide: 0.74, brow: [0.9, 0.9], high: [-0.3, -0.3], slope: [0.8, 0.8], near: 1.02 },
+    indignant: { up: [-0.8, -0.8], lean: 0.32, bow: -0.2, open: 0.22, wide: 0.72, round: 0.3, brow: [0.85, 0.85], high: [-0.15, -0.15], slope: [0.7, 0.7], shiver: 0.12 },
+    determined: { up: [-0.72, -0.72], lo: [0.8, 0.8], lean: 0.28, bow: 0.42, wide: 1.02, skew: 0.2, brow: [0.8, 0.8], high: [-0.15, -0.15], slope: [0.55, 0.55], near: 1.05 },
+    // tired, unwell
+    sleepy: { up: [-0.06, -0.06], lo: [0.72, 0.72], bow: 0.2, wide: 0.6, tilt: 0.12, sway: 0.7, near: 0.98 },
+    yawns: { up: [0.1, 0.1], lo: [0.34, 0.34], bow: -0.05, open: 1, wide: 0.66, round: 1, brow: [0.5, 0.5], high: [0.5, 0.5], slope: [-0.4, -0.4], tilt: 0.08 },
+    sleeps: { up: [0.44, 0.44], lo: [0.58, 0.58], bow: 0.3, wide: 0.6, zz: 1, tilt: 0.16, sway: 0.5, near: 0.97 },
+    dizzy: { up: [-0.6, -0.9], lo: [0.85, 0.7], pupil: 0.8, bow: 0, wide: 0.86, wave: 1, sway: 1, brow: [0.6, 0.6], high: [0.5, -0.1], slope: [-0.4, 0.2], tilt: 0.06 },
+    unwell: { up: [-0.3, -0.3], lo: [0.76, 0.76], lean: -0.22, bow: -0.3, wide: 0.7, wave: 0.6, brow: [0.7, 0.7], high: [0, 0], slope: [-0.8, -0.8], sweat: 0.6, sway: 0.4, tilt: 0.12 },
+    freezing: { big: 1, up: [-0.5, -0.5], bow: 0, open: 0.34, wide: 0.9, teeth: 1, brow: [0.7, 0.7], high: [0.1, 0.1], slope: [-0.7, -0.7], shiver: 1 },
+});
+exports.NAMES = Object.keys(exports.FACES);
+/** What can't be there by half: an eye that's shut, a tongue, teeth, a heart, glasses. */ const WHOLE = new Set(['heart', 'star', 'dark', 'teeth', 'tongue', 'zz']);
+/** The face at a strength from 0 to 1, over the one it always has. */
+function at(name, k, over = exports.CALM) {
+    const f = exports.FACES[name], out = {};
+    for (const key of Object.keys(exports.CALM)) {
+        const a = over[key], b = f[key];
+        out[key] = Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * ((key === 'up' || key === 'lo') && f.lo[i] - f.up[i] < 0.6 ? 1 : k)) : a + (b - a) * (WHOLE.has(key) ? 1 : k);
+    }
+    return out;
+}
+
+},
+"src/face/draw.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.paint = paint;
+const INK = '#1a0e4e', /** A soft light around its thin lines: they stay clear among the thousand points. */ LIGHT = '#dfe4ff', TAU = Math.PI * 2, lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k;
+/** All sizes in parts of the ball: small, he wants it so. */ const EYE_W = 0.102, EYE_H = 0.138, APART = 0.247, HIGH = -0.1, MOUTH_W = 0.112, MOUTH_Y = 0.33, N = 18;
+const U = Array.from({ length: N + 1 }, (_, i) => Math.sin((i / N - 0.5) * Math.PI)), ROUND = U.map((u) => Math.sqrt(Math.max(0, 1 - u * u)));
+/** A place on the ball that turns with its head: a to the side, b down. How much narrower it looks from here comes back too. */
+function spot(p, a, b) {
+    const A = a + p.lx * 0.36 + p.yaw, B = b + p.ly * 0.31 + p.down, X = Math.sin(A) * Math.cos(B), Y = Math.sin(B), c = Math.cos(p.turn), s = Math.sin(p.turn), t = Math.min(1, (Math.abs(p.yaw) + Math.abs(p.down)) * 2), v = lim((Math.cos(A) * Math.cos(B) - 0.12) / 0.2);
+    return { x: p.x + (X * c - Y * s) * p.r * 0.96, y: p.y + (Y * c + X * s) * p.r * 0.96, k: Math.max(0.45 - 0.33 * t, Math.cos(A) / Math.cos(APART)), h: 1 - t * (1 - Math.max(0.35, Math.cos(B - Math.sign(B) * 0.12))), p: v > 0.99 ? p : { ...p, on: p.on * v } };
+}
+function line(c, top, low, w) { c.beginPath(); for (let i = 0; i <= N; i++)
+    i ? c.lineTo(U[i] * w, top[i]) : c.moveTo(U[i] * w, top[i]); for (let i = N; i >= 0; i--)
+    c.lineTo(U[i] * w, low[i]); c.closePath(); }
+const A1 = new Float32Array(N + 1), A2 = new Float32Array(N + 1);
+function star(c, x, y, r, turn = 0) { c.beginPath(); for (let i = 0; i < 8; i++) {
+    const a = turn + (i / 8) * TAU - Math.PI / 2, q = i & 1 ? r * 0.36 : r;
+    c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+} c.closePath(); c.fill(); }
+function heart(c, x, y, r) { c.beginPath(); c.moveTo(x, y + r * 0.95); c.bezierCurveTo(x - r * 1.5, y - r * 0.05, x - r * 0.85, y - r * 1.15, x, y - r * 0.42); c.bezierCurveTo(x + r * 0.85, y - r * 1.15, x + r * 1.5, y - r * 0.05, x, y + r * 0.95); c.closePath(); c.fill(); }
+function drop(c, x, y, r) { const g = c.createLinearGradient(x, y - r * 1.7, x, y + r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(120,206,255,.98)'); c.fillStyle = g; c.beginPath(); c.moveTo(x, y - r * 1.8); c.bezierCurveTo(x + r * 0.5, y - r * 0.8, x + r, y - r * 0.4, x + r, y + r * 0.1); c.arc(x, y + r * 0.1, r, 0, Math.PI); c.bezierCurveTo(x - r, y - r * 0.4, x - r * 0.5, y - r * 0.8, x, y - r * 1.8); c.fill(); c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(x - r * 0.32, y + r * 0.1, r * 0.24, 0, TAU); c.fill(); }
+function eye(c, f, p, i) {
+    const s = i ? 1 : -1, q = spot(p, s * APART, HIGH);
+    p = q.p;
+    const size = f.big * (0.4 + 0.6 * p.on), w0 = p.r * EYE_W * size * q.k, h = p.r * EYE_H * size * (1 - 0.1 * Math.abs(p.ly)) * q.h;
+    if (p.on < 0.02)
+        return;
+    // a blink brings both lids together a little under the middle, wherever they are
+    const up = mix(f.up[i], 0.22, p.blink * lim((f.lo[i] - f.up[i]) * 1.2)), lo = mix(f.lo[i], 0.3, p.blink * lim((f.lo[i] - f.up[i]) * 1.2)), gap = lo - up, shut = 1 - lim((gap - 0.16) / 0.85), w = w0 * (1 + 0.12 * shut), t = w0 * 0.3 * shut;
+    for (let j = 0; j <= N; j++) {
+        const inner = -s * U[j], r = ROUND[j];
+        A2[j] = h * lo * r;
+        A1[j] = Math.min(A2[j], Math.max(-h * r, h * (up * r + f.lean * inner * r * 1.1 + Math.abs(f.lean) * 0.25 * r)));
+    }
+    c.save();
+    c.translate(q.x, q.y);
+    c.rotate(p.turn);
+    c.lineJoin = c.lineCap = 'round';
+    line(c, A1, A2, w);
+    c.globalAlpha = p.on;
+    c.strokeStyle = 'rgba(38,16,112,.10)';
+    c.lineWidth = t + w0 * 0.42;
+    c.stroke();
+    c.lineWidth = t + w0 * 0.22;
+    c.stroke();
+    const g = c.createLinearGradient(0, -h, 0, h);
+    g.addColorStop(0.35, '#fff');
+    g.addColorStop(1, shut > 0.6 ? '#fff' : '#ddd9ff');
+    c.fillStyle = g;
+    c.fill();
+    if (t > 0.2) {
+        c.strokeStyle = '#fff';
+        c.lineWidth = t;
+        c.stroke();
+    }
+    if (shut < 0.97) {
+        c.clip();
+        const seen = lim((gap - 0.34) / 0.42), pw = w * 0.79 * f.pupil, ph = h * 0.79 * f.pupil, mid = h * lim((up + lo) * 0.5, -0.4, 0.4) * 0.5, x = p.lx * w * 0.25, y = p.ly * h * 0.24 + mid, hr = lim(f.heart);
+        c.globalAlpha = p.on * seen * (1 - hr);
+        const k = c.createLinearGradient(0, y - ph * 0.15, 0, y + ph * 1.12);
+        k.addColorStop(0, '#170d46');
+        k.addColorStop(1, '#6a3fee');
+        c.fillStyle = k;
+        c.beginPath();
+        c.ellipse(x, y, pw, ph, 0, 0, TAU);
+        c.fill();
+        c.fillStyle = '#fff';
+        const st = lim(f.star), al = p.on * seen * (1 - hr), g1 = lim(1 - st * 1.9), gs = lim(st * 1.9 - 0.45, 0, 1.3); /* the light in it: a round spot shrinks and a star grows out of it */
+        c.globalAlpha = al;
+        if (g1 > 0.02) {
+            c.beginPath();
+            c.ellipse(x - pw * 0.32, y - ph * 0.4, pw * 0.34 * g1, ph * 0.34 * g1, 0, 0, TAU);
+            c.fill();
+        }
+        if (gs > 0.02)
+            star(c, x - pw * 0.18, y - ph * 0.24, pw * 0.58 * gs * (1 + 0.08 * Math.sin(p.t * 5 + i)), 0.12 * Math.sin(p.t * 1.7));
+        c.globalAlpha = al * 0.85;
+        c.beginPath();
+        c.ellipse(x + pw * 0.36, y + ph * 0.4, pw * (0.17 + 0.1 * st), ph * (0.17 + 0.1 * st), 0, 0, TAU);
+        c.fill();
+        if (hr > 0.02) {
+            c.globalAlpha = p.on * seen * hr;
+            c.fillStyle = '#ff4f8b';
+            heart(c, x, y, pw * (0.62 + 0.22 * hr) * (1 + 0.07 * Math.sin(p.t * 6)));
+        }
+    }
+    c.restore();
+}
+function brow(c, f, p, i) {
+    const s = i ? 1 : -1, q = spot(p, s * (APART + 0.012), HIGH - EYE_H * f.big - 0.07 - 0.062 * f.high[i]);
+    p = q.p;
+    const on = lim(f.brow[i]) * p.on;
+    if (on < 0.03)
+        return;
+    const w = p.r * EYE_W * 0.98 * q.k, h = p.r * EYE_H;
+    c.save();
+    c.translate(q.x, q.y);
+    c.rotate(p.turn);
+    c.lineCap = 'round';
+    const inn = f.slope[i] * h * 0.4, arch = h * (0.2 + 0.1 * Math.max(0, f.high[i])) * (1 - 0.75 * Math.abs(f.slope[i]));
+    c.beginPath();
+    c.moveTo(-s * w, inn);
+    c.quadraticCurveTo(0, -arch * 1.7, s * w, -inn * 0.7);
+    c.globalAlpha = on * 0.34;
+    c.strokeStyle = LIGHT;
+    c.lineWidth = p.r * 0.068;
+    c.stroke();
+    c.globalAlpha = on * 0.94;
+    c.strokeStyle = INK;
+    c.lineWidth = p.r * 0.028;
+    c.stroke();
+    c.restore();
+}
+function mouth(c, f, p) {
+    const q = spot(p, f.side * 0.5, MOUTH_Y);
+    p = q.p;
+    if (p.on < 0.02)
+        return;
+    const w = p.r * MOUTH_W * Math.max(0.28, f.wide) * lim(q.k * 1.02, 0.5 - 0.35 * Math.min(1, Math.abs(p.yaw) * 2), 1), o = Math.max(0, f.open), r = lim(f.round), t = p.r * 0.0165, W0 = p.r * MOUTH_W;
+    for (let j = 0; j <= N; j++) {
+        const u = U[j], k = 1 - u * u, e = ROUND[j], b = f.bow * w * 0.62 * k - f.skew * u * W0 * 0.24 - Math.max(0, f.skew) * Math.max(0, u) * W0 * 0.1 + f.wave * W0 * 0.13 * Math.sin((u + 0.08 * Math.sin(p.t * 3)) * 5.4) * (0.35 + 0.65 * k);
+        A1[j] = b - o * w * mix(0.16 * k, 0.92 * e, r);
+        A2[j] = b + o * w * mix(1.06, 1.08, r) * e;
+    }
+    const low = w * (f.bow * 0.62 + o * 1.06);
+    c.save();
+    c.translate(q.x, q.y - o * p.r * 0.018);
+    c.rotate(p.turn);
+    c.globalAlpha = p.on;
+    c.lineJoin = c.lineCap = 'round';
+    line(c, A1, A2, w);
+    c.globalAlpha = p.on * 0.3;
+    c.strokeStyle = LIGHT;
+    c.lineWidth = t * 4.6;
+    c.stroke();
+    c.globalAlpha = p.on;
+    const out = lim((f.tongue - 0.5) * 2);
+    if (out > 0.02) {
+        const tw = Math.min(w * 0.46, W0 * 0.5), len = W0 * (0.2 + 0.62 * out), x = w * 0.14;
+        c.fillStyle = '#ff6f9f';
+        c.beginPath();
+        c.moveTo(x - tw, low - W0 * 0.3);
+        c.lineTo(x - tw, low + len - tw);
+        c.arc(x, low + len - tw, tw, Math.PI, 0, true);
+        c.lineTo(x + tw, low - W0 * 0.3);
+        c.closePath();
+        c.fill();
+    }
+    line(c, A1, A2, w);
+    if (o > 0.015) {
+        c.fillStyle = INK;
+        c.fill();
+        if (o > 0.12 && (f.teeth > 0.03 || f.tongue > 0.03)) {
+            c.save();
+            c.clip();
+            if (f.tongue > 0.03 && f.tongue < 0.75) {
+                c.globalAlpha = p.on * lim(f.tongue * 2.4) * lim((o - 0.12) * 4);
+                c.fillStyle = '#f0608f';
+                c.beginPath();
+                c.ellipse(0, low + o * w * 0.12, w * 0.62, o * w * 0.6, 0, 0, TAU);
+                c.fill();
+            }
+            if (f.teeth > 0.03) {
+                c.globalAlpha = p.on * lim(f.teeth);
+                c.fillStyle = '#fff';
+                c.fillRect(-w * 1.1, -w * 1.2, w * 2.2, w * 3);
+                c.strokeStyle = 'rgba(26,14,78,.75)';
+                c.lineWidth = t * 0.55;
+                const m = w * (f.bow * 0.3 + o * 0.46);
+                c.beginPath();
+                c.moveTo(-w, m);
+                c.lineTo(w, m);
+                for (const x of [-0.5, 0, 0.5]) {
+                    c.moveTo(x * w, -w);
+                    c.lineTo(x * w, w * 2);
+                }
+                c.stroke();
+            }
+            c.restore();
+            line(c, A1, A2, w);
+        }
+    }
+    if (out > 0.02) { /* the lip lies over the tongue only above */
+        c.beginPath();
+        for (let j = 0; j <= N; j++)
+            j ? c.lineTo(U[j] * w, A1[j]) : c.moveTo(U[j] * w, A1[j]);
+    }
+    c.strokeStyle = INK;
+    c.lineWidth = t * 2;
+    c.stroke();
+    c.restore();
+}
+function cheeks(c, f, p) { for (const s of [-1, 1]) {
+    const q = spot(p, s * (APART + 0.12), 0.13), r = p.r * 0.115, on = lim(f.blush) * q.p.on * 0.62;
+    if (on < 0.02)
+        continue;
+    const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+    g.addColorStop(0, `rgba(255,96,160,${on.toFixed(3)})`);
+    g.addColorStop(1, 'rgba(255,96,160,0)');
+    c.globalAlpha = 1;
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(q.x, q.y, r, r * 0.74, p.turn, 0, TAU);
+    c.fill();
+} }
+function extras(c, f, p) {
+    if (f.tear > 0.03)
+        for (const s of f.bounce > 0.5 ? [-1, 1] : [1]) {
+            const run = f.bounce > 0.5 ? 0.12 : (p.t * 0.28) % 1, q = spot(p, s * (APART + 0.06), 0.03 + run * 0.24), a = f.bounce > 0.5 ? 1 : lim(run * 6) * lim((1 - run) * 4);
+            c.globalAlpha = q.p.on * lim(f.tear) * a;
+            drop(c, q.x, q.y, p.r * 0.026);
+        }
+    if (f.sweat > 0.03) {
+        const run = 0.5 + 0.5 * Math.sin(p.t * 1.6), q = spot(p, APART + 0.27, -0.3 + run * 0.035);
+        c.globalAlpha = q.p.on * lim(f.sweat);
+        drop(c, q.x, q.y, p.r * 0.031);
+    }
+    if (f.zz > 0.03)
+        for (let i = 0; i < 3; i++) {
+            const k = (p.t * 0.32 + i / 3) % 1, z = p.r * (0.034 + 0.03 * k), x = p.x + p.r * (0.36 + 0.26 * k + 0.02 * Math.sin(p.t * 2 + i * 2)), y = p.y - p.r * (0.34 + 0.36 * k);
+            c.globalAlpha = p.on * lim(f.zz) * lim(k * 5) * lim((1 - k) * 2.4);
+            c.strokeStyle = INK;
+            c.lineWidth = z * 0.34;
+            c.lineCap = c.lineJoin = 'round';
+            c.beginPath();
+            c.moveTo(x - z, y - z);
+            c.lineTo(x + z, y - z);
+            c.lineTo(x - z, y + z);
+            c.lineTo(x + z, y + z);
+            c.stroke();
+        }
+    if (f.dark > 0.02) {
+        const k = lim(f.dark), down = (1 - k) * -0.5, a = spot(p, -APART, HIGH + down), b = spot(p, APART, HIGH + down);
+        c.globalAlpha = Math.min(a.p.on, b.p.on) * lim(k * 1.6);
+        c.fillStyle = INK;
+        c.strokeStyle = INK;
+        c.lineWidth = p.r * 0.024;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(a.x, a.y - p.r * 0.05);
+        c.lineTo(b.x, b.y - p.r * 0.05);
+        c.stroke();
+        for (const q of [a, b]) {
+            const w = p.r * 0.152 * q.k, h = p.r * 0.112;
+            c.save();
+            c.translate(q.x, q.y);
+            c.rotate(p.turn);
+            c.beginPath();
+            c.moveTo(-w, -h * 0.72);
+            c.quadraticCurveTo(0, -h * 0.9, w, -h * 0.72);
+            c.bezierCurveTo(w * 1.06, h * 0.5, w * 0.55, h * 1.05, 0, h * 1.05);
+            c.bezierCurveTo(-w * 0.55, h * 1.05, -w * 1.06, h * 0.5, -w, -h * 0.72);
+            c.closePath();
+            c.fill();
+            c.clip();
+            c.fillStyle = 'rgba(170,150,255,.42)';
+            c.beginPath();
+            c.moveTo(-w * 0.75, -h);
+            c.lineTo(-w * 0.2, -h);
+            c.lineTo(-w * 0.75, h * 1.1);
+            c.lineTo(-w * 1.3, h * 1.1);
+            c.closePath();
+            c.fill();
+            c.restore();
+        }
+    }
+}
+/** The whole face. The canvas is clean already. */
+function paint(c, f, p) { if (p.on < 0.02)
+    return; cheeks(c, f, p); if (f.dark < 0.9) {
+    eye(c, f, p, 0);
+    eye(c, f, p, 1);
+} brow(c, f, p, 0); brow(c, f, p, 1); mouth(c, f, p); extras(c, f, p); c.globalAlpha = 1; }
+
+},
+"src/face/words.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.WORDS = void 0;
+exports.bodily = bodily;
+exports.asked = asked;
+exports.hears = hears;
+exports.says = says;
+/** He asks for a face ("show me a sad face", "smile!", "can you wink?"). */
+const NAMED = [
+    [/\b(?:laugh|crack up)\b/, 'laughs'], [/\b(?:cry|crying|tears?)\b/, 'cries'], [/\b(?:sad|unhappy)\b/, 'sad'], [/\bwink/, 'wink'], [/\b(?:angry|mad|upset|cross)\b/, 'cross'], [/\b(?:surpris\w*|shock\w*|wow)\b/, 'wow'], [/\bmind ?blown\b/, 'mind_blown'], [/\b(?:scared|afraid|frighten\w*)\b/, 'scared'], [/\b(?:tongue|silly|crazy|goofy|funny)\b/, 'playful'], [/\b(?:cool|sunglass\w*|glasses)\b/, 'cool'],
+    [/\b(?:curious|interested)\b/, 'curious'], [/\b(?:think\w*)\b/, 'thinks'], [/\b(?:confus\w*|puzzled)\b/, 'puzzled'], [/\b(?:sleep\w*|tired)\b/, 'sleeps'], [/\byawn/, 'yawns'], [/\b(?:in love|hearts?|love)\b/, 'loves_it'], [/\b(?:shy|embarrass\w*|blush\w*)\b/, 'shy'], [/\b(?:proud)\b/, 'proud'], [/\b(?:sorry|guilty)\b/, 'sorry'], [/\b(?:worr\w*|nervous)\b/, 'worried'], [/\b(?:excited|star)\b/, 'excited'], [/\b(?:roll your eyes|eye ?roll)\b/, 'eye_roll'], [/\b(?:sick|ill)\b/, 'unwell'], [/\b(?:dizzy|drunk)\b/, 'dizzy'], [/\b(?:cold|freez\w*)\b/, 'freezing'], [/\b(?:serious|poker|straight)\b/, 'deadpan'], [/\b(?:smil\w*|happy|cheerful|grin)\b/, 'beam'], [/\bnod\b/, 'smile', 'nod'], [/\bshake your head\b/, 'doubts', 'shake'], [/\b(?:blink|close your eyes|shut your eyes)\b/, 'relieved'],
+];
+const ASKS = /\b(?:make|do|show|give|can you|could you|let me see|try|be|look|put on|look like)\b.{0,40}\b(?:face|emoji|emotion|expression|reaction|smil\w*|laugh|wink|cry|frown|yawn|blink|nod|tongue|eyes|shake your head)\b|^(?:now |please |ok(?:ay)? |and )*(?:smile|laugh|wink|cry|yawn|blink|nod|be (?:sad|happy|angry|curious|funny|serious|surprised|silly|shy|scared))\b|\b(?:look|act|be|get) (?:sad|happy|angry|mad|curious|funny|serious|surprised|silly|shy|scared|sleepy|excited|cool|confused)\b/;
+/** He asks its hands or its body for something: "wave to my son", "give me five", "turn around". */
+const BODY = [
+    [/\bhigh[- ]?five\b|\b(?:give|gimme) (?:me )?(?:a )?five\b/, 'highfive', 'beam'], [/\bthumbs? ?up\b/, 'thumb', 'proud'], [/\b(?:clap|applau\w*)\b/, 'clap', 'excited'], [/\bshrug/, 'shrug', 'puzzled'], [/\b(?:turn|spin|go|twirl) (?:yourself )?(?:a?round|in a circle)\b|\b(?:twirl|do a spin|spin)\b/, 'spin', 'happy'], [/\b(?:dance|dancing)\b/, 'dance', 'excited'], [/\bhands? up\b|\b(?:raise|lift) your hands?\b/, 'cheer', 'happy'], [/\b(?:show me|where are|move|have) (?:your )?hands?\b/, 'cheer', 'happy'], [/\bwav(?:e|ing)\b|\bsay (?:hi|hello|bye|goodbye)\b/, 'wave', 'beam'],
+];
+const TELLS = /^(?:(?:hey|ok(?:ay)?|now|please|and|so|kleegr|assistant|can|could|would|will|you|do|try to|try|just|also|then|let me see|let's see|show me|i want you to|want you to|go ahead and)[ ,]+)*(?:give|gimme|wave|clap|applaud|shrug|turn|spin|twirl|do|dance|raise|lift|hands?|thumbs?|high|say|show me|where are|move|your|you|have|how|a|go)\b/;
+function bodily(text) { const t = flat(text).replace(/[?!.]+$/, ''); if (t.length > 70 || !TELLS.test(t) || /\b(?:don't|stop|not|page|screen|customers?|clients?|lights?)\b/.test(t))
+    return null; for (const [re, does, face] of BODY)
+    if (re.test(t))
+        return { face, k: 0.85, s: 3, w: 10, does }; return null; }
+/** What he says. */ const HE = [
+    // it's hard for him, or for somebody of his
+    [/\b(?:my|our) (?:\w+ ){0,2}(?:wife|husband|father|mother|dad|mom|son|daughter|brother|sister|kid|child|baby|friend|partner|uncle|aunt|zaid\w*|bubb\w*|tatty|mommy|rebbe)\b.{0,24}\b(?:passed|died|dead|niftar|cancer|hospital|very sick|is sick|not well|accident|stroke|dying)\b|\bpassed away\b|\b(?:levaya|sitting shiva|shivah?)\b/, 'sad', 0.72, 5, { w: 8, hard: true }],
+    [/\bi(?:'m| am| was| got| have been|'ve been)?\s?(?:now |just |really |so |very |also |currently |been )*(?:unemployed|out of (?:work|a job)|laid off|fired|let go|broke|bankrupt|depressed|sick(?! of| and tired)|not well|struggling|drowning|divorced|homeless|lonely|exhausted|burn(?:t|ed) out|overwhelmed|desperate|stuck)\b|\b(?:look\w*|search\w*|need|want|find\w*) (?:for )?(?:a |some )?(?:new )?(?:job|parnassah?|parnusseh?)\b|\blost my (?:job|business|company|house|money|parnassah?)\b|\b(?:don't|do not|didn't) have (?:a |any )?(?:job|work|money)\b|\b(?:can't|cannot|can not|couldn't) (?:pay|afford|make ends|sleep|cope|take it any)/, 'cares', 0.85, 5, { w: 8, hard: true }],
+    [/\bi(?:'m| am) not (?:so |very |really )?(?:happy|good|okay|ok|fine)\b|\b(?:terrible|horrible|awful) (?:day|week|month|year)\b|\bnebach\b|\bcry(?:ing)?\b|\bit(?:'s| is) (?:very |so |really )?hard (?:for me|these days|to live)\b/, 'cares', 0.8, 4.5, { w: 8, hard: true }],
+    // it did something wrong
+    [/\b(?:you(?:'re| are) not (?:listening|following|looking|answering|hearing|helping|smiling)|you didn't|you don't (?:listen|hear|understand|answer|get)|that's not what i|not what i (?:said|asked|meant)|i (?:said|told you)|i already (?:said|told)|wrong (?:page|business|one|name)|that's wrong|stop (?:telling|talking|it|that)|enough|i can't hear you|it doesn't work|does(?:n't| not) work|makes no sense|not true|you're scripted|same (?:thing|story) again)\b|^no,? (?:no,? )*(?:i'm|it's|that's|not)\b/, ['sorry', 'oops', 'sorry'], 0.75, 3.4, { w: 7 }],
+    // he laughs, he jokes
+    [/\b(?:ha(?:ha)+|hah|lol|lmao|hilarious)\b|\b(?:that's|you're|you are|this is|so) (?:so |very |really |pretty )*funny\b|\b(?:just |only )?(?:kidding|joking)\b|\ba joke\b/, ['laughs', 'giggles', 'tears_of_joy'], 0.85, 3, { w: 7, light: true }],
+    [/\b(?:are you (?:real|human|a (?:real )?(?:person|robot|man|computer|human))|do you (?:sleep|eat|have (?:a )?(?:wife|kids|feelings|name))|how old are you|are you married|who made you|you're (?:a )?(?:robot|cute|adorable|handsome|sweet))\b/, ['smirk', 'giggles', 'shy'], 0.85, 3, { w: 6 }],
+    // he likes it
+    [/\b(?:i love (?:it|this|that|you)|love it|loving it|in love with)\b/, 'loves_it', 0.85, 2.8, { w: 7 }],
+    [/\b(?:amazing|incredible|unbelievable|awesome|fantastic|wow|impressive|genius|gevaldig|geshmak|mamash|insane|out of this world|blows? my mind|mind[- ]?blowing)\b/, ['excited', 'beam', 'proud'], 0.8, 2.8, { w: 7, move: 'hop' }],
+    [/\b(?:thank you|thanks|yasher koach|ye?yasher|appreciate)\b/, 'thankful', 0.8, 2.6, { w: 6, move: 'nod' }],
+    [/\b(?:beautiful|gorgeous|very nice|nice|great|good job|well done|perfect|excellent|brilliant|i like (?:it|this|that)|smart|clever|shkoyach)\b/, ['happy', 'proud', 'shy', 'smile'], 0.75, 2.6, { w: 6 }],
+    [/\b(?:mazel tov|got (?:married|engaged)|just had a (?:baby|boy|girl)|(?:my|our) (?:wedding|simcha|chasun\w*)|bar mitzvah|congratulations|best (?:month|year|week)|business is (?:good|great|booming)|baruch hashem|boruch hashem|bh)\b/, 'beam', 0.8, 3, { w: 6, move: 'hop' }],
+    // his business hurts
+    [/\b(?:nobody|no one|never|don't|doesn't|won't|didn't) (?:ever |even )?(?:pays?|paid|answers?|calls? (?:me )?back|picks? up|shows? up|show(?:ed)?)\b|\bno[- ]shows?\b|\b(?:stole|steals?|stealing|cheat\w*|ripped off|rip-?off|chutzpah)\b/, ['indignant', 'cross'], 0.7, 3, { w: 6 }],
+    [/\b(?:miss(?:ed|ing|es)?|los(?:e|t|ing|es)|forget|forgot\w*|slip\w* through|fall(?:s|ing)? through)\b.{0,30}\b(?:calls?|customers?|clients?|leads?|jobs?|patients?|money|orders?|appointments?|messages?|track|papers?|everything)\b|\b(?:headache|nightmare|mess|chaos|disaster|crazy|problems?|frustrat\w*|annoy\w*|hate|drives? me|behind on|late payments?|too much (?:work|paper\w*)|no time|too busy|slow season|expensive|short on)\b/, ['worried', 'cares', 'oops'], 0.7, 3.2, { w: 5 }],
+    [/\b(?:oy|oy vey|gevalt|ouch|oh no|yikes|chas v'?shalom)\b/, ['worried', 'oops'], 0.75, 2.6, { w: 5 }],
+    // big, good, new
+    [/\b(?:\d[\d,]{2,}|[2-9]\d|hundreds?|thousands?|millions?|dozens|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b.{0,22}\b(?:employees|people|workers|trucks|drivers|customers|clients|calls|locations|stores|branches|patients|students|years|orders|apartments|units|jobs|cars|guys|a day|a week|a month|dollars)\b/, ['impressed', 'wow'], 0.8, 2.8, { w: 5, move: 'lift' }],
+    [/\b(?:i don't believe|not sure|i doubt|really\?|sounds too|too good|why should i|what's the catch|prove|skeptic\w*|i don't trust|scam|waste of)\b/, ['smirk', 'curious', 'determined'], 0.7, 2.8, { w: 5 }],
+    [/\b(?:secret|between us|don't tell|surprise)\b/, ['peers', 'smirk'], 0.8, 2.8, { w: 5 }],
+    [/\b(?:good ?bye|bye|see you|have a (?:good|great|nice)|take care|zei gezunt|good (?:night|shabbos)|gut shabbos|kol tuv)\b/, 'happy', 0.8, 3, { w: 5, move: 'wave' }],
+    [/^(?:hey|hi|hello|shalom|sholom|good (?:morning|afternoon|evening)|gut\w* morgen|what's up|how are you|vos machst|ma nishma)\b|\bshalom aleichem\b/, ['happy', 'beam'], 0.8, 2.6, { w: 5, move: 'wave' }],
+    [/\bfollow (?:my|the|this) (?:finger|hand)\b|\blook (?:at|over|up|down|here|there|left|right)\b|\bdo you see\b|\bcan you see\b|\bguess (?:what|who)\b/, ['peers', 'curious'], 0.8, 3, { w: 5 }],
+    [/\bi(?:'m| am| have| own| run| do|'ve got| got| sell| work| manage| fix| make| build)\b.{2,}/, ['curious', 'interested', 'impressed'], 0.75, 3, { w: 4, move: 'nod' }],
+    [/\b(?:show me|let me see|let's see|demonstrate|go ahead|do it|yes please|sure|of course|let's go|yalla|come on)\b/, ['excited', 'determined', 'happy'], 0.65, 2.4, { w: 4, move: 'nod' }],
+    [/^(?:no|nope|nah)\b/, ['curious', 'puzzled'], 0.65, 2.4, { w: 4 }], [/^(?:yes|yeah|yep|yup|right|exactly|correct|ok|okay|mm-?hmm|uh-?huh)\b/, ['smile', 'happy'], 0.7, 2, { w: 4, move: 'nod' }],
+    [/\?\s*$|^(?:what|how|why|when|where|who|which|can|could|does|do|is|are|will|would)\b/, ['curious', 'interested', 'thinks'], 0.65, 2.4, { w: 3 }],
+];
+/** What it says itself: its face goes with its own words, and a little before them. */ const ITSELF = [
+    [/\b(?:i'm (?:so |really |very )?sorry|sorry (?:to hear|about)|that's (?:hard|rough|tough|not easy)|not easy|i hear you|hang in there|refuah|condolences|hashem should)\b/, 'comforts', 0.8, 3.6, { w: 5 }],
+    [/\b(?:sorry|my (?:fault|mistake|bad)|i got (?:that|it) wrong|excuse me|pardon)\b/, 'sorry', 0.75, 2.6, { w: 5 }],
+    [/\b(?:ha(?:ha)*|just kidding|i'm kidding|kidding|joking|a joke|don't tell anybody|between us|trust me on)\b/, ['giggles', 'wink', 'smirk'], 0.8, 2.4, { w: 5 }],
+    [/\bi (?:don't|do not) (?:sleep|eat|get tired|take (?:off|lunch|vacation)|need coffee)\b|\bi(?:'m| am) (?:a |only a |just a )?(?:ball|robot|computer|the best looking)\b/, ['cool', 'smirk', 'playful'], 0.85, 2.8, { w: 5 }],
+    [/\b(?:mazel tov|congrat\w*|amazing|beautiful|love (?:it|that)|baruch hashem|fantastic)\b/, ['beam', 'excited'], 0.75, 2.6, { w: 4 }],
+    [/\b(?:wow|no way|whoa|get out|really\?|seriously\?)\b/, ['wow', 'impressed'], 0.8, 2.2, { w: 4, move: 'lift' }],
+    // a trouble that is taken away is good news: 'the bill goes out without you chasing', 'no more missed calls'
+    [/\b(?:no more|never(?: again| have to| has to)?|stop|instead of|without (?:you|anyone|anybody|you ever)|nobody (?:has to|needs to|gets?)|no one (?:has to|needs to|gets?)|(?:you|they|it|we) (?:don't|doesn't|won't)(?: have to| need to| ever)?|nothing(?: gets?| ever)?|no|not one)(?: [\w']+){0,2}? (?:miss\w*|los(?:e|es|t|ing)|chas(?:e|ing)|slip(?:s|ping)?|fall(?:s|ing)?|forget(?:s|ting)?|forgotten|headaches?|wait(?:ing)?|ring(?:s|ing)? out)\b/, ['happy', 'proud', 'smile'], 0.65, 2.2, { w: 3 }],
+    [/\b(?:oy|oy vey|ouch|that hurts|missed calls?|rings? out|walks? away|calls? the next (?:guy|one)|nobody (?:answers|picks up|calls)|goes to your competitor|lost|losing|chas(?:ing|e)|falls? through|headache)\b/, ['worried', 'oops', 'eye_roll'], 0.65, 2.2, { w: 3 }],
+    [/\b(?:imagine|picture (?:this|it)|what if|think about it|you know what|here's the thing|listen to this|i got an idea|wait)\b/, ['idea', 'peers'], 0.75, 2.4, { w: 4 }],
+    [/\b(?:watch(?: this)?|look(?: at this)?|let me show|i'll show|see that|there (?:you|it|he|she) (?:go|goes|is)|ready\?|let's (?:go|do|build|see|make))\b/, ['excited', 'determined', 'happy'], 0.65, 2.4, { w: 4 }],
+    [/\b(?:done|booked|paid|all set|taken care|by itself|while you sleep|don't (?:have to )?worry|relax|never (?:again|miss)|no more|that's it|sorted)\b/, ['proud', 'happy', 'relieved', 'wink'], 0.7, 2.4, { w: 3 }],
+    [/\b(?:that's a (?:car|truck|vacation|salary)|every (?:year|month|week)|thousand|dollars|money|how much is that)\b/, ['smirk', 'impressed', 'excited'], 0.65, 2.4, { w: 3 }],
+    [/\b(?:i can't (?:see|hear)|i don't (?:know|see|hear)|no idea|not sure|good question)\b/, ['puzzled', 'shy', 'thinks'], 0.75, 2.4, { w: 4 }],
+    [/^(?:hm+|let me think|let's see|well)\b/, 'thinks', 0.65, 1.8, { w: 3 }],
+    [/\b(?:thank you|thanks)\b/, 'thankful', 0.7, 2.2, { w: 3, move: 'nod' }], [/\b(?:bye|good luck|take care|see you|zei gezunt|have a (?:good|great))\b/, 'happy', 0.8, 3, { w: 4, move: 'wave' }],
+    [/^(?:hey|hi|hello|shalom|sholom|good (?:morning|afternoon|evening)|welcome|there (?:you|he) (?:are|is))\b/, ['happy', 'beam'], 0.75, 2.4, { w: 4, move: 'lift' }],
+    [/\?\s*$/, ['curious', 'asks', 'interested', 'peers'], 0.7, 2.8, { w: 3 }], [/!\s*$/, ['happy', 'smile', 'excited'], 0.55, 2, { w: 2 }],
+];
+/** "I'm not unemployed", "no problem", "not a joke": the word is there, the thing isn't. */ const NOT = /\b(?:not|no|never|isn't|aren't|wasn't|don't|without|no more|anymore)\s+(?:\w+\s+)?$/;
+const flat = (t) => t.toLowerCase().replace(/[\u2018\u2019]/g, '\'').replace(/[\u201c\u201d"]/g, '').replace(/\b(that|it|he|she|what|there) is\b/g, '$1\'s').replace(/\b(you|we|they) are\b/g, '$1\'re').replace(/\b(do|does|did|is|are|was) not\b/g, '$1n\'t').replace(/\s+/g, ' ').trim();
+function first(lines, t, pick) {
+    for (const [re, f, k, s, more] of lines) {
+        const m = re.exec(t);
+        if (!m)
+            continue;
+        if (NOT.test(t.slice(0, m.index)) && !/^(?:not|no|nobody|never|don't|you|i |what)/.test(m[0]) && (more?.w ?? 0) > 3)
+            continue;
+        return { face: Array.isArray(f) ? pick(f) : f, k, s, w: 4, ...more };
+    }
+    return null;
+}
+/** He asks to see a face: exactly that one, and clearly. */
+function asked(text) { const t = flat(text); if (t.length > 120 || !ASKS.test(t) || /\bface ?(?:book|time)\b|\b(?:don't|stop|not)\b.{0,12}\b(?:laugh|smil|cry|wink)/.test(t))
+    return null; for (const [re, face, move] of NAMED)
+    if (re.test(t))
+        return { face, k: 1, s: 4.2, w: 10, move }; return null; }
+function hears(text, pick) { const t = flat(text); if (!t)
+    return null; return bodily(text) ?? asked(text) ?? first(HE, t, pick) ?? { face: pick(['interested', 'smile', 'curious']), k: 0.55, s: 2, w: 2, move: t.length > 25 ? 'nod' : undefined, dull: true }; }
+function says(text, pick) { const t = flat(text); return t ? first(ITSELF, t, pick) : null; }
+/** One word for a feeling, from whoever knows it (the mind that thinks for him, a tool): never spoken. */
+exports.WORDS = { calm: ['calm', 0, 1], glad: ['happy', 0.75, 2.8], happy: ['happy', 0.75, 2.8], laughing: ['laughs', 0.8, 2.6], laughs: ['laughs', 0.8, 2.6], joking: ['giggles', 0.8, 2.6], funny: ['playful', 0.8, 2.6], joke: ['giggles', 0.8, 2.6], dry: ['giggles', 0.8, 2.6], teasing: ['smirk', 0.85, 2.6], sly: ['smirk', 0.85, 2.8], wink: ['wink', 0.9, 1.4], curious: ['curious', 0.8, 3], surprised: ['wow', 0.8, 2.2], wow: ['wow', 0.8, 2.2], impressed: ['impressed', 0.85, 2.6], caring: ['cares', 0.85, 4], sad: ['sad', 0.65, 3.6], worried: ['worried', 0.7, 3], sorry: ['sorry', 0.8, 3], thinking: ['thinks', 0.7, 2.4], thinks: ['thinks', 0.7, 2.4], doubtful: ['doubts', 0.75, 2.6], proud: ['proud', 0.75, 2.4], excited: ['excited', 0.75, 2.6], shy: ['shy', 0.8, 2.6], thankful: ['thankful', 0.8, 2.6], indignant: ['indignant', 0.7, 2.6], determined: ['determined', 0.75, 2.6], oops: ['oops', 0.8, 2.4], cool: ['cool', 0.9, 3], sleeps: ['sleeps', 1, 6] };
+
+},
+"src/face/sense.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Sense = void 0;
+const moves_1 = req("src/body/moves.ts");
+const words_1 = req("src/face/words.ts");
+/** Letters it says in a second. */ const PACE = 15.5;
+class Sense {
+    out;
+    rnd;
+    t = 0;
+    till = 0;
+    weight = 0;
+    lately = [];
+    big = -99;
+    hardTill = -1;
+    soft = '';
+    is = 'off';
+    isAt = 0;
+    here = false;
+    left = -99;
+    rests = false;
+    constructor(out, rnd = Math.random) {
+        this.out = out;
+        this.rnd = rnd;
+    }
+    /** What happened last and why, for our own checks. */ log = [];
+    pick = (l) => { const fresh = l.filter((f) => !this.lately.includes(f)), q = fresh.length ? fresh : l.filter((f) => f !== this.lately[this.lately.length - 1]); return (q.length ? q : l)[Math.floor(this.rnd() * (q.length || l.length))]; };
+    /** Something hard was said a moment ago. */ get hard() { return this.t < this.hardTill; }
+    feel(x, why) {
+        if (this.rests)
+            return false;
+        if (x.hard) {
+            this.hardTill = this.t + 45;
+            this.joke = 0;
+            this.out.stops?.();
+        }
+        if (x.light)
+            this.hardTill = -1;
+        let { face, k } = x, move = x.move;
+        if (this.hard && x.w < 10 && CHEERFUL.has(face)) {
+            face = 'comforts';
+            k = 0.7;
+            move = undefined;
+        }
+        if (this.t < this.till && x.w < this.weight)
+            return false;
+        if (x.dull && this.t - this.big < 1.2)
+            return false;
+        // big ones are seldom: the next one is quieter, but what he asked for or what's hard for him stays as it is
+        if (x.w < 7 && BIG.has(face)) {
+            if (this.t - this.big < 7)
+                k *= 0.72;
+        }
+        if (BIG.has(face) || x.w > 6)
+            this.big = this.t;
+        this.weight = x.w;
+        this.till = this.t + Math.min(x.s, 1.1 + x.w * 0.22);
+        this.lately.push(face);
+        if (this.lately.length > 3)
+            this.lately.shift();
+        this.log.push({ t: this.t, face, k: Math.round(k * 100) / 100, why });
+        if (this.log.length > 120)
+            this.log.shift();
+        this.out.show(face, k, x.s, why);
+        if (move)
+            this.out.move(move);
+        // its hands go with a face that is strong enough, not with every one: a man's do too
+        if (x.does)
+            this.out.does?.(x.does, true);
+        else {
+            const h = HANDS[face];
+            if (h && k >= 0.55 && move !== 'wave' && this.rnd() < h[1] * (x.w >= 6 ? 1.25 : 1))
+                this.out.does?.(h[0]);
+        }
+        return true;
+    }
+    /* ── the talk ── */
+    /** His sentence, as soon as it is there in letters. */ his = '';
+    he(text) { const w = text.trim(); if (!w || w === this.his)
+        return; this.his = w; this.joke = 0; this.told = -99; const x = (0, words_1.hears)(w, this.pick); if (x)
+        this.feel(x, `he: ${w.slice(0, 60)}`); }
+    whole = '';
+    read = 0;
+    head = 0;
+    row = [];
+    asksHim = false;
+    /** Everything it says so far in this answer. It comes much faster than it's said, so each sentence waits until its voice gets there. */
+    it(text) {
+        if (!text.startsWith(this.whole.slice(0, 24)) || text.length < this.whole.length || !this.whole) {
+            this.read = 0;
+            this.head = 0;
+            this.row = [];
+        }
+        this.whole = text;
+        const re = /[^.!?\u2026]*[.!?\u2026]+["')\]]*\s*/g;
+        re.lastIndex = this.read;
+        let m;
+        while ((m = re.exec(text)) && m[0]) {
+            if (/\b(?:mr|mrs|dr|st)\.\s*$/i.test(m[0]))
+                continue;
+            this.row.push({ at: this.read, end: re.lastIndex, text: m[0].trim() });
+            this.read = re.lastIndex;
+        }
+    }
+    /** Its feeling in one word, from the mind itself. Unknown words do nothing. */ named(word, s) {
+        const is = word.toLowerCase().trim(), hand = (0, moves_1.named)(is), w = words_1.WORDS[is];
+        if (hand && !(this.hard && hand !== 'heart' && hand !== 'please'))
+            this.out.does?.(hand, true);
+        if (!w || !w[1])
+            return;
+        this.told = this.t;
+        if (JOKES.test(is) && !this.hard) {
+            this.joke = 1;
+            this.jokeAt = this.t;
+            this.feel({ face: 'deadpan', k: 0.8, s: 9, w: 6 }, `named ${word}: dry`);
+            return;
+        }
+        this.feel({ face: w[0], k: w[1], s: s ?? w[2], w: 6 }, `named ${word}`);
+    }
+    /** The head named a feeling: for a few seconds its words are not read for another one. */ told = -99;
+    /** 0 no joke, 1 it's coming, 2 it's being said and through at `jokeAt`. */ joke = 0;
+    jokeAt = 0; /** He's telling one: his body stands still for it (code/HUMOR.md: "The stillness is the joke"). */
+    get jokes() { return this.joke > 0; }
+    grins() { this.joke = 0; this.weight = 0; this.feel({ face: this.pick(['smirk', 'giggles', 'wink', 'playful']), k: 0.85, s: 2.6, w: 6 }, 'the joke is out: it grins'); }
+    /** What it did on the page worked, or didn't. */ did(ok) { this.feel(ok ? { face: this.pick(['happy', 'proud', 'smile']), k: 0.6, s: 1.8, w: 3 } : { face: 'oops', k: 0.65, s: 1.8, w: 3 }, ok ? 'it worked' : 'it did not work'); }
+    state(s) {
+        const was = this.is;
+        if (s === was)
+            return;
+        this.is = s;
+        this.isAt = this.t;
+        this.talked = 0;
+        this.still = 0;
+        if (s === 'opens')
+            this.feel({ face: 'happy', k: 0.7, s: 1.8, w: 4, move: 'hop' }, 'he pressed');
+        else if (s === 'off') {
+            this.whole = this.his = '';
+            this.row = [];
+            this.next = this.t + 5;
+            this.hardTill = -1;
+        }
+        else if (s === 'thinks' && was === 'listens')
+            this.nods = this.t;
+        if (s !== 'talks' && was === 'talks') {
+            this.row = [];
+            if (this.joke === 2)
+                this.grins();
+            else if (this.asksHim)
+                this.feel({ face: this.pick(['curious', 'interested']), k: 0.6, s: 3.5, w: 2 }, 'it asked and waits');
+            this.asksHim = false;
+        }
+    }
+    /* ── what the camera sees ── */
+    sees(e) {
+        const free = this.is !== 'thinks', f = (x, why) => this.feel(x, `camera: ${why}`);
+        if (e === 'comes') {
+            const back = this.t - this.left < 7;
+            this.here = true;
+            this.next = this.t + 7;
+            f(back ? { face: 'beam', k: 0.85, s: 2.4, w: 5, move: 'hop' } : { face: this.pick(['happy', 'beam', 'impressed']), k: 0.8, s: 2.8, w: 5, move: this.is === 'off' ? 'wave' : 'lift' }, back ? 'he is back' : 'somebody comes');
+        }
+        else if (e === 'leaves') {
+            this.here = false;
+            this.left = this.t;
+            if (this.is === 'off') {
+                f({ face: this.pick(['smile', 'pleads']), k: 0.5, s: 2.2, w: 4 }, 'he leaves');
+                this.out.does?.('wave');
+            }
+            this.next = this.t + 7;
+        }
+        else if (e === 'stands') {
+            if (this.is === 'off')
+                f({ face: 'curious', k: 0.75, s: 3, w: 3 }, 'he stays');
+        }
+        else if (e === 'closer')
+            f({ face: this.pick(['impressed', 'curious', 'wow']), k: 0.7, s: 2.2, w: 5, move: 'lift' }, 'he comes closer');
+        else if (!free && !/^(?:smiles|laughs)$/.test(e))
+            return;
+        else if (e === 'yes')
+            f({ face: this.pick(['happy', 'smile']), k: 0.75, s: 2, w: 5, move: 'nod' }, 'he nods');
+        else if (e === 'no')
+            f({ face: this.pick(['puzzled', 'curious', 'doubts']), k: 0.8, s: 3, w: 5 }, 'he shakes his head');
+        else if (e === 'smiles')
+            f({ face: this.pick(['happy', 'smile', 'beam']), k: 0.75, s: 2.4, w: 5, light: true }, 'he smiles');
+        else if (e === 'laughs')
+            f({ face: this.pick(['laughs', 'giggles', 'beam']), k: 0.8, s: 2.6, w: 6, light: true }, 'he laughs');
+        else if (e === 'waves')
+            f({ face: 'beam', k: 0.8, s: 2.4, w: 6, move: 'wave' }, 'he waves');
+        else if (e === 'thumb')
+            f({ face: this.pick(['proud', 'wink', 'happy']), k: 0.85, s: 2.4, w: 6, move: 'nod', does: 'thumb' }, 'thumb up');
+        else if (e === 'finger')
+            f({ face: this.pick(['peers', 'curious']), k: 0.7, s: 3, w: 5 }, 'he holds up a finger');
+        else if (e === 'surprised')
+            f({ face: this.pick(['wow', 'impressed']), k: 0.75, s: 2, w: 5, move: 'lift' }, 'he is surprised');
+        else if (e === 'sad')
+            f({ face: 'cares', k: 0.7, s: 3.4, w: 5 }, 'he looks sad');
+        else if (e === 'holds')
+            f({ face: 'peers', k: 0.8, s: 3, w: 5 }, 'he shows something');
+    }
+    g = null;
+    gAt = -99;
+    turns = [];
+    far = 0;
+    played = -99;
+    finger = -99;
+    close_ = -99;
+    many = 0;
+    wayX = 0;
+    /** Where he is, in every picture; null: nobody. How he moves says something too. */
+    gaze(g) {
+        const t = this.t;
+        if (g?.hand) {
+            this.g = null;
+            this.gAt = -99;
+            if (t > this.finger) {
+                this.finger = t + 2.8;
+                this.feel({ face: this.pick(['peers', 'curious', 'impressed', 'interested']), k: 0.75, s: 3, w: 5 }, 'camera: it follows his finger');
+            }
+            return;
+        }
+        if (!g) {
+            if (this.g) {
+                this.g = null;
+                this.gAt = t;
+            }
+            return;
+        }
+        const was = this.g, n = { x: g.x, y: g.y, near: g.near, many: g.many ?? 1 };
+        if (!was) {
+            const gone = t - this.gAt;
+            if (gone > 0.7 && gone < 5 && n.near > 0.35 && t - this.played > 9 && this.is !== 'thinks' && this.is !== 'talks') {
+                this.played = t;
+                this.feel({ face: this.pick(['beam', 'giggles', 'startled']), k: 0.85, s: 2.2, w: 5, move: 'lift' }, 'camera: gone and there again');
+            }
+            this.g = n;
+            this.far = this.wayX = n.x;
+            this.turns = [];
+            this.many = n.many;
+            return;
+        }
+        // side to side a few times: he plays with it
+        if (Math.abs(n.x - this.far) > 0.3) {
+            const d = Math.sign(n.x - this.far);
+            if (d !== this.turns[this.turns.length - 1]?.d)
+                this.turns.push({ t, x: n.x, d });
+            this.far = n.x;
+        }
+        else if (this.turns.length && (n.x - this.far) * this.turns[this.turns.length - 1].d > 0)
+            this.far = n.x;
+        this.turns = this.turns.filter((q) => t - q.t < 4.5);
+        if (this.turns.length >= 4 && t - this.played > 9) {
+            this.played = t;
+            this.turns = [];
+            this.feel({ face: this.pick(['giggles', 'playful', 'laughs']), k: 0.8, s: 2.6, w: 5 }, 'camera: he moves to and fro');
+        }
+        if (n.near > 0.86 && t - this.close_ > 14) {
+            this.close_ = t;
+            this.feel({ face: this.pick(['startled', 'wow', 'shy']), k: 0.65, s: 2, w: 5 }, 'camera: very close');
+        }
+        if (n.many > this.many && t - this.played > 6) {
+            this.played = t;
+            this.feel({ face: this.pick(['impressed', 'happy']), k: 0.7, s: 2.2, w: 3, move: 'lift' }, 'camera: one more came');
+        }
+        this.many = n.many;
+        this.g = n;
+    }
+    /* ── time goes by ── */
+    talked = 0;
+    still = 0;
+    nods = 0;
+    small = 0;
+    next = 5;
+    lastIdle = -1;
+    wide = 0;
+    rest(on) { this.rests = on; this.next = this.t + 4; }
+    /** Somebody touched it, or everybody is gone: main.ts knows. */ alone(yes) { this.here = !yes; this.next = this.t + (yes ? 5 : 8); if (yes)
+        this.hardTill = -1; }
+    /** Ten times a second. mic and level: how loud he talks, and it. */
+    tick(t, mic, level) {
+        const dt = Math.min(0.5, Math.max(0, t - this.t));
+        this.t = t;
+        if (t >= this.till)
+            this.weight = 0;
+        if (this.rests)
+            return;
+        // how it is by itself: warm in a talk, careful after something hard, else calm
+        const soft = this.hard ? 'cares' : this.is === 'off' ? (this.here ? 'smile' : '') : this.is === 'listens' ? 'interested' : 'smile';
+        if (soft !== this.soft) {
+            this.soft = soft;
+            this.out.base((soft || 'calm'), soft === 'cares' ? 0.45 : soft === 'interested' ? 0.6 : soft ? 0.5 : 0);
+        }
+        if (this.is === 'talks' || this.row.length)
+            this.reads(dt, level);
+        if (this.joke === 1 && t - this.jokeAt > 9)
+            this.joke = 0;
+        if (this.joke === 2 && t >= this.jokeAt && (level < 0.05 || t > this.jokeAt + 1))
+            this.grins();
+        if (this.is === 'listens')
+            this.listens(dt, mic);
+        else if (this.is === 'thinks')
+            this.thinks();
+        else if (this.is === 'off')
+            this.idles();
+    }
+    /** Its own words, when its voice gets to them; the face comes a breath before the word. */
+    reads(dt, level) {
+        if (this.is === 'talks') {
+            if (level > 0.03 || this.t - this.isAt < 0.4)
+                this.head += dt * PACE;
+            else
+                this.head += dt * 2;
+        }
+        else if (this.is !== 'thinks' && this.is !== 'opens')
+            this.head += dt * 20; /* he wrote, and reads the answer */
+        else
+            return;
+        while (this.row.length && this.head > this.row[0].at - 4) {
+            const s = this.row.shift();
+            if (this.head > s.end + 30)
+                continue;
+            if (this.joke === 1) {
+                this.joke = 2;
+                this.jokeAt = this.t + (s.end - s.at) / PACE;
+            }
+            const x = this.t - this.told < 6 ? null : (0, words_1.says)(s.text, this.pick);
+            this.asksHim = /\?\s*["']?$/.test(s.text);
+            if (this.joke)
+                continue;
+            if (x)
+                this.feel(x, `it: ${s.text.slice(0, 60)}`);
+            else if (this.t > this.small) {
+                this.small = this.t + 3.2;
+                this.feel({ face: this.pick(['smile', 'interested', 'happy']), k: 0.5, s: 1.8, w: 1 }, 'it talks on');
+            }
+        }
+    }
+    /** He talks: it's with him. A brow when he begins, a small one now and then, a nod where he takes a breath. */
+    listens(dt, mic) {
+        if (mic > 0.12) {
+            if (this.still > 0.7 || !this.talked) {
+                this.out.move('lift');
+                this.small = this.t + 2.2 + this.rnd() * 1.6;
+            }
+            this.talked += dt;
+            this.still = 0;
+        }
+        else if (this.talked)
+            this.still += dt;
+        if (mic > 0.8 && this.t - this.wide > 6) {
+            this.wide = this.t;
+            this.feel({ face: 'impressed', k: 0.5, s: 1.4, w: 2 }, 'he gets loud');
+        }
+        if (this.talked > 0.8 && this.still > 0.22 && this.still < 0.6 && this.t - this.nods > 2.6) {
+            this.nods = this.t;
+            this.out.move('nod');
+        }
+        if (this.talked > 1.4 && this.still < 0.4 && this.t > this.small) {
+            this.small = this.t + 2.6 + this.rnd() * 2.4;
+            this.feel({ face: this.pick(this.hard ? ['cares', 'comforts'] : ['interested', 'curious', 'smile', 'impressed', 'peers']), k: 0.55, s: 1.9, w: 2 }, 'he talks on');
+        }
+        if (!this.talked && this.t - this.isAt > 7 && this.t > this.small) {
+            this.small = this.t + 6 + this.rnd() * 4;
+            this.feel({ face: this.pick(['curious', 'peers', 'smile', 'asks']), k: 0.6, s: 2.6, w: 1 }, 'he says nothing');
+        }
+    }
+    /** It thinks or builds: only when his words don't stand on its face any more. */ thinks() { if (this.t < this.till || this.t < this.small || this.t - this.isAt < 0.35)
+        return; this.small = this.t + 2.3 + this.rnd() * 1.4; this.feel({ face: this.pick(['thinks', 'determined', 'thinks', 'peers']), k: 0.65, s: 2, w: 1 }, 'it thinks'); if (this.rnd() < 0.4)
+        this.out.look('page', 1.2); }
+    /** Nobody talks. Seldom, small, and never the same thing twice. */
+    idles() {
+        if (this.t < this.next || this.t < this.till || this.row.length)
+            return;
+        const some = !!this.g || this.here;
+        this.next = this.t + (some ? 5.5 : 7) + this.rnd() * 5;
+        const l = some ? MET : ALONE;
+        let i = Math.floor(this.rnd() * l.length);
+        if (i === this.lastIdle)
+            i = (i + 1) % l.length;
+        this.lastIdle = i;
+        const [look, face, k, s, move] = l[i];
+        this.out.look(look, s);
+        this.feel({ face, k, s, w: 1, move }, some ? 'it wonders about him' : 'nobody there');
+    }
+}
+exports.Sense = Sense;
+/** Which face takes its hands along, and how often. */ const HANDS = { excited: ['cheer', 0.45], tears_of_joy: ['giggle', 0.6], laughs: ['giggle', 0.35], giggles: ['giggle', 0.55], proud: ['thumb', 0.5], thankful: ['heart', 0.6], loves_it: ['heart', 0.7], cool: ['hips', 0.5], determined: ['hips', 0.5], idea: ['idea', 0.8], thinks: ['think', 0.7], puzzled: ['shrug', 0.5], doubts: ['shrug', 0.45], asks: ['you', 0.5], interested: ['ear', 0.12], wow: ['gasp', 0.5], amazed: ['gasp', 0.7], mind_blown: ['gasp', 0.9], startled: ['gasp', 0.4], oops: ['oops', 0.6], cares: ['heart', 0.75], comforts: ['heart', 0.5], sorry: ['please', 0.6], pleads: ['please', 0.6], impressed: ['clap', 0.15] };
+const MET = [['him', 'curious', 0.85, 2.8], ['him', 'happy', 0.7, 2, 'lift'], ['page', 'impressed', 0.6, 2.2], ['him', 'peers', 0.75, 2.6], ['him', 'wink', 0.9, 1], ['him', 'smirk', 0.7, 2.2], ['page', 'curious', 0.7, 2.2], ['him', 'asks', 0.6, 2.4, 'nod']];
+const ALONE = [['up', 'curious', 0.8, 2.6], ['him', 'happy', 0.75, 2, 'wave'], ['around', 'interested', 0.6, 2.8], ['page', 'impressed', 0.55, 2.2], ['up', 'thinks', 0.5, 2.4], ['around', 'relieved', 0.55, 1.8], ['him', 'wink', 0.9, 1], ['him', 'smile', 0.8, 2.2, 'hop'], ['around', 'peers', 0.6, 2.4]];
+/** Words for a joke that comes. */ const JOKES = /^(?:joking|joke|dry|funny|teasing)$/;
+/** Not in front of somebody who has it hard. */ const CHEERFUL = new Set(['laughs', 'tears_of_joy', 'giggles', 'beam', 'excited', 'playful', 'silly', 'smirk', 'wink', 'cool', 'eye_roll', 'loves_it', 'proud', 'phew', 'mind_blown', 'happy', 'impressed']);
+/** Seldom ones. */ const BIG = new Set(['laughs', 'tears_of_joy', 'beam', 'excited', 'wow', 'amazed', 'mind_blown', 'cool', 'playful', 'silly', 'loves_it', 'cries', 'startled', 'scared', 'indignant', 'cross', 'eye_roll']);
+
+},
+"src/body/moves.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.moveOf = exports.does = exports.named = exports.MOVES = exports.SOFT = exports.FLAT = exports.THUMB = exports.POINT = exports.FIST = exports.LOOSE = exports.OPEN = void 0;
+const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), sin = Math.sin, both = (p) => ({ l: p, r: p });
+/** Shapes. */ exports.OPEN = { c: [0.03, 0, 0.03, 0.06], apart: 0.9, out: 0.6, bent: 0, face: 1 }, exports.LOOSE = { c: [0.24, 0.32, 0.38, 0.42], apart: 0.3, out: 0.32, bent: 0.25, face: -1 }, exports.FIST = { c: [1, 1, 1, 1], apart: 0, out: 0.35, bent: 0.75, face: 1 }, exports.POINT = { c: [0, 0.96, 1, 1], apart: 0, out: 0.35, bent: 0.7, face: 1 }, exports.THUMB = { c: [1, 1, 1, 1], apart: 0, out: 1, bent: 0, face: 1 }, exports.FLAT = { c: [0.05, 0.02, 0.05, 0.1], apart: 0.2, out: 0.4, bent: 0.1, face: 1 }, exports.SOFT = { c: [0.16, 0.12, 0.16, 0.22], apart: 0.45, out: 0.5, bent: 0.1, face: 1 };
+exports.MOVES = {
+    /** Hello, goodbye. */ wave: { s: 2.1, big: 2, one: true, do: (t) => ({ r: { ...exports.OPEN, x: 1.16, y: -0.62, turn: 0.18 + 0.42 * sin(t * 11) * lim(t * 3) }, tilt: 0.05 }) },
+    /** Good. */ thumb: { s: 1.9, big: 2, one: true, do: (t) => ({ r: { ...exports.THUMB, x: 0.98, y: -0.02 - 0.1 * lim(t * 5) + 0.05 * sin(lim(t * 3 - 1) * Math.PI), turn: 1.42, size: 1.08 } }) },
+    /** Two of them. */ thumbs: { s: 2, big: 3, do: (t) => ({ ...both({ ...exports.THUMB, x: 1.02, y: -0.04 + 0.05 * sin(t * 9) * lim(1.3 - t), turn: 1.42, size: 1.05 }), up: t < 0.3 ? 0.5 : 0 }) },
+    /** Who knows? */ shrug: { s: 2, big: 2, do: (t, k) => ({ ...both({ ...exports.SOFT, x: 1.2, y: -0.14 - 0.1 * lim(t * 4) * lim((1 - k) * 4), turn: 1.2 }), tilt: 0.12 }) },
+    /** One finger at its chin. */ think: { s: 3.4, big: 1, one: true, do: (t) => ({ r: { ...exports.POINT, x: 0.3, y: 0.66 + 0.02 * sin(t * 5), turn: -0.32, size: 0.92, c: [0.12 + 0.1 * lim(sin(t * 5)), 0.9, 1, 1] }, l: { ...exports.LOOSE, x: 0.62, y: 0.78, turn: -1.2 } }) },
+    /** That's it! */ idea: { s: 1.9, big: 2, one: true, do: (t) => ({ r: { ...exports.POINT, x: 0.96, y: -0.5 - 0.12 * lim(t * 6), turn: 0.08, size: 1.05 }, up: t < 0.12 ? 0.7 : 0 }) },
+    clap: { s: 2, big: 3, do: (t) => { const a = Math.abs(sin(t * 13)); return both({ ...exports.FLAT, x: 0.13 + 0.3 * a, y: 0.52, turn: -0.42 + 0.3 * a, face: 0.62 }); } },
+    /** From the heart: he has it hard, or it says thank you. */ heart: { s: 3, big: 1, one: true, do: (t) => ({ r: { ...exports.FLAT, x: 0.2, y: 0.62 + 0.015 * sin(t * 2.4), turn: -1.05, face: -1, size: 1.02 }, tilt: 0.05 }) },
+    /** Please, sorry, thank you. */ please: { s: 2.4, big: 2, do: (t) => ({ ...both({ ...exports.FLAT, x: 0.07, y: 0.6 + 0.02 * sin(t * 6), turn: -0.12, face: 0.5 }), down: 0.16 }) },
+    /** It laughs behind its hand. */ giggle: { s: 2.1, big: 2, one: true, do: (t) => ({ r: { ...exports.SOFT, x: 0.16, y: 0.46 + 0.02 * sin(t * 22), turn: -0.75, face: -1, size: 0.95 } }) },
+    /** Oh no: to its forehead. */ oops: { s: 1.9, big: 2, one: true, do: (t) => ({ r: { ...exports.FLAT, x: 0.3, y: -0.52, turn: -0.6, face: -1, size: 0.98 }, down: 0.14 * lim(t * 4), yaw: 0.16 * sin(t * 6) * lim(1.4 - t) }) },
+    /** Both to its cheeks: no! really? */ gasp: { s: 1.9, big: 3, do: (t) => ({ ...both({ ...exports.SOFT, x: 0.74, y: 0.2, turn: -0.22, size: 0.95 }), up: t < 0.12 ? 0.5 : 0 }) },
+    /** Up with them. */ cheer: { s: 1.8, big: 3, do: (t) => ({ ...both({ ...exports.OPEN, x: 1.02, y: -0.82 + 0.06 * sin(t * 14), turn: 0.3 + 0.12 * sin(t * 14) }), up: t < 0.12 || (t > 0.55 && t < 0.67) ? 0.8 : 0 }) },
+    /** Ready to work: fists at its hips. */ hips: { s: 2.4, big: 1, do: () => both({ ...exports.FIST, x: 0.98, y: 0.34, turn: -1.25, size: 0.9 }) },
+    /** A hand behind its ear: tell me. */ ear: { s: 2.6, big: 2, one: true, do: (t) => ({ r: { ...exports.SOFT, x: 1.0, y: -0.16 + 0.015 * sin(t * 3), turn: 0.16, face: 0.62 }, yaw: -0.24, tilt: 0.1 }) },
+    /** Quiet now. */ hush: { s: 2, big: 2, one: true, do: () => ({ r: { ...exports.POINT, x: 0.03, y: 0.62, turn: -0.04, size: 0.92 } }) },
+    /** You. */ you: { s: 1.5, big: 1, one: true, do: (t) => ({ r: { ...exports.SOFT, x: 0.86, y: 0.16 - 0.08 * lim(t * 5), turn: 0.5, size: 1.12 } }) },
+    /** Come, look. */ look: { s: 1.9, big: 1, one: true, do: (t) => ({ r: { ...exports.FLAT, x: 1.14, y: -0.6 - 0.06 * lim(t * 4), turn: 0.55 }, yaw: 0.3, down: -0.24 }) },
+    highfive: { s: 2.6, big: 3, one: true, do: (t) => ({ r: { ...exports.OPEN, x: 0.92, y: -0.28, turn: 0.06, size: 1.34 + 0.06 * sin(t * 4) } }) },
+    /** Around once. */ spin: { s: 1.7, big: 3, do: () => ({ ...both({ ...exports.SOFT, x: 1.2, y: -0.2, turn: 1.0 }) }) },
+    /** It builds something on the page: both hands up there, at it. */ work: { s: 3, big: 1, do: (t) => ({ l: { ...exports.SOFT, x: 0.86, y: -0.72 + 0.07 * sin(t * 9), turn: -0.12, c: [0.3, 0.4, 0.45, 0.5], face: -1 }, r: { ...exports.SOFT, x: 0.86, y: -0.72 + 0.07 * sin(t * 9 + 2.4), turn: -0.12, c: [0.3, 0.4, 0.45, 0.5], face: -1 }, down: -0.42, yaw: 0.34 * sin(t * 1.4) }) },
+    dance: { s: 5.2, big: 3, do: (t) => { const w = sin(t * 6.4), u = Math.abs(w); return { l: { ...exports.SOFT, x: 1.06, y: w > 0 ? -0.72 : 0.0, turn: 0.2 + 0.3 * w }, r: { ...exports.SOFT, x: 1.06, y: w > 0 ? 0.0 : -0.72, turn: 0.2 - 0.3 * w }, yaw: 0.3 * w, tilt: 0.18 * w, up: u < 0.12 ? 0.22 : 0 }; } },
+};
+/** The mind may name a move in its own word, beside what it says. */ const ALSO = { waves: 'wave', hello: 'wave', bye: 'wave', 'thumbs up': 'thumb', approve: 'thumb', shrugs: 'shrug', applause: 'clap', claps: 'clap', applaud: 'clap', 'high five': 'highfive', turn: 'spin', twirl: 'spin', point: 'look', points: 'look', facepalm: 'oops', quiet: 'hush', listening: 'ear' };
+const named = (w) => ((0, exports.does)(w) ? w : Object.prototype.hasOwnProperty.call(ALSO, w) ? ALSO[w] : null);
+exports.named = named;
+const does = (w) => Object.prototype.hasOwnProperty.call(exports.MOVES, w);
+exports.does = does;
+const moveOf = (w) => exports.MOVES[w];
+exports.moveOf = moveOf;
+
+},
+"src/light/light.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Light = void 0;
+/**
+ * THE LIGHT (Chaim, Dec 27): thousands of points of light with two eyes. It looks, listens, talks, flies somewhere and circles it, turns into things, bursts into a page of Kleegr and comes back.
+ * What the others call stands in README.md. In here every point knows two places, where it comes from and where it goes, and both may move meanwhile: so anything can be interrupted at any moment without a jump.
+ */
+const shapes_1 = req("src/light/shapes.ts");
+const gl_1 = req("src/light/gl.ts");
+const read_1 = req("src/light/read.ts");
+const sound_1 = req("src/light/sound.ts");
+const BALL = 0, RING = 1, DUST = 2, SHAPE = 3, SPOT = 4, PAGE = 5, AIR = 6, SPARK = 7;
+const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), fract = (x) => x - Math.floor(x), ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), out = (k) => 1 - Math.pow(1 - k, 3.2);
+const COLORS = [[.50, .14, .93], [.38, .20, .95], [.25, .30, .96], [.14, .43, .94], [.08, .62, .95], [.90, .24, .74]], LEVELS = [[7600, 1.5], [5200, 1.25], [3800, 1], [2500, 1], [1700, 1], [1200, 1]];
+/** A number that goes where it should like something with weight. */
+class Spring {
+    x;
+    k;
+    d;
+    to;
+    v = 0;
+    constructor(x, k = 90, d = .72, to = x) {
+        this.x = x;
+        this.k = k;
+        this.d = d;
+        this.to = to;
+    }
+    step(dt) { const n = Math.max(1, Math.ceil(dt / .017)), h = dt / n, c = 2 * this.d * Math.sqrt(this.k); for (let i = 0; i < n; i++) {
+        this.v += ((this.to - this.x) * this.k - this.v * c) * h;
+        this.x += this.v * h;
+    } return this.x; }
+    set(x) { this.x = this.to = x; this.v = 0; }
+}
+class Light {
+    canvas;
+    paint;
+    /** Where it lives when it's alone, and where it goes when a page stands open. A place may be an empty box of the page: it fills it. */
+    homeAt = () => ({ x: this.W / 2, y: this.H * .44, r: Math.min(this.W * .23, this.H * .15) });
+    sideAt = () => ({ x: this.W / 2, y: this.H * .86, r: Math.min(this.W * .115, this.H * .075) });
+    W = 1;
+    H = 1;
+    N;
+    n;
+    level = 0;
+    o;
+    // every point
+    u;
+    P;
+    V;
+    D;
+    seed;
+    mem;
+    r0;
+    r1;
+    s0;
+    s1;
+    q0;
+    q1;
+    t0;
+    du;
+    sw;
+    ez;
+    c0;
+    c1;
+    own;
+    fade;
+    at;
+    rgb;
+    // the ball
+    x = new Spring(0, 46, .78);
+    y = new Spring(0, 46, .74);
+    r = new Spring(100, 80, .62);
+    puff = new Spring(1, 190, .36);
+    there = new Spring(0, 60, 1);
+    full = new Spring(1, 40, 1);
+    lx = new Spring(0, 110, .85);
+    ly = new Spring(0, 110, .85);
+    tilt = new Spring(0, 70, .6);
+    /** Its body turned away from him, to the side and down, in radians: the face goes around the ball with it. */ yaw = new Spring(0, 34, .84);
+    down = new Spring(0, 42, .86);
+    round = 0;
+    back = new Float32Array(3 * 32);
+    bi = 0;
+    hist = new Float32Array(64);
+    heard = new Float32Array(64);
+    hi = 0;
+    spin = 0;
+    hearK = new Spring(0, 40, 1);
+    thinkK = new Spring(0, 40, 1);
+    gather = 1;
+    boxes;
+    forms;
+    bx = 0;
+    fx = 0;
+    base = { is: 'air', form: 0 };
+    voice = new sound_1.Loud();
+    ear = new sound_1.Loud();
+    now = 0;
+    aside = false;
+    put = null;
+    spotAt = -1;
+    run = 0;
+    held = new Map();
+    // its face
+    eyes = { lid: new Spring(0, 260, .9), shut: new Spring(0, 1500, 1), low: new Spring(0, 160, .7), arc: new Spring(0, 420, .9), big: new Spring(1, 200, .5), pupil: new Spring(1, 120, .6), on: new Spring(0, 120, .8), x: new Spring(0, 80, .8), y: new Spring(0, 80, .8), s: new Spring(1, 90, .7), odd: new Spring(0, 90, .7), zz: new Spring(0, 60, 1) };
+    /** It has a mouth too: one sees from far away that it talks, and that it's glad (src/look). */ mouth = false; /** How big its face is on it, and whether the mouth is dark like the middle of its eyes. */
+    look2 = { size: .56, dark: true };
+    lips = { on: new Spring(0, 90, .9), open: new Spring(0, 620, .62), bow: new Spring(.7, 150, .6), wide: new Spring(1, 190, .6), round: new Spring(0, 260, .8) };
+    says = { v: 0, at: 0, wide: 1, round: 0 };
+    act = { nod: -9, shake: -9, wave: -9 };
+    mood = 'calm';
+    moodTill = 0;
+    blinkAt = 1;
+    blinks = 0;
+    gaze = null;
+    gazeTill = 0;
+    idleTo = [0, 0];
+    idleAt = 0;
+    face = { on: 1, x: 0, y: 0, s: 1, w: 1 };
+    away = 0;
+    raf = 0;
+    last = 0;
+    slow = 0;
+    frames = 0;
+    spent = 0;
+    since = 0;
+    sparkAt = 0;
+    sparkI = 0;
+    jobs = [];
+    runNo = 0;
+    ends = null;
+    calm;
+    /** Pictures a second, for our own tests. */ fps = 0;
+    constructor(o = {}) {
+        this.o = o;
+        this.canvas = o.canvas ?? document.createElement('canvas');
+        const c = this.canvas;
+        if (!o.canvas) {
+            c.setAttribute('aria-hidden', 'true');
+            c.dataset.light = '';
+            c.style.cssText = `position:${o.host ? 'absolute' : 'fixed'};left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:60`;
+            (o.host ?? document.body).appendChild(c);
+        }
+        let p = o.paint ?? null;
+        try {
+            p ??= (0, gl_1.paintGL)(c);
+        }
+        catch {
+            p = null;
+        }
+        if (!p) {
+            if (c.parentNode) {
+                const f = c.cloneNode();
+                c.replaceWith(f);
+                this.canvas = f;
+            }
+            p = (0, gl_1.paint2D)(this.canvas);
+        }
+        this.paint = p;
+        this.calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const nav = typeof navigator === 'undefined' ? null : navigator;
+        this.level = p.name === '2d' || p.name === 'none' ? 3 : p.soft ? 3 : nav && ((nav.deviceMemory ?? 8) <= 3 || (nav.hardwareConcurrency ?? 8) <= 4) ? 2 : nav && (nav.hardwareConcurrency ?? 8) < 8 ? 1 : 0;
+        try {
+            const l = Number(localStorage.getItem('kl.light3'));
+            if (localStorage.getItem('kl.light3') !== null && l >= 0 && l < LEVELS.length)
+                this.level = l;
+        }
+        catch { /* it finds out again */ }
+        const N = this.N = o.points ?? LEVELS[0][0], f = (k) => new Float32Array(N * k);
+        this.n = Math.min(N, LEVELS[this.level][0]);
+        this.u = f(3);
+        this.P = f(3);
+        this.V = f(2);
+        this.D = f(3);
+        this.seed = f(4);
+        this.mem = new Uint8Array(N);
+        this.r0 = new Uint8Array(N);
+        this.r1 = new Uint8Array(N);
+        this.s0 = new Uint8Array(N);
+        this.s1 = new Uint8Array(N);
+        this.q0 = f(4);
+        this.q1 = f(4);
+        this.t0 = f(1);
+        this.du = f(1).fill(.001);
+        this.sw = f(1);
+        this.ez = new Uint8Array(N);
+        this.c0 = f(3);
+        this.c1 = f(3);
+        this.own = f(3);
+        this.fade = f(1).fill(1);
+        this.at = f(6);
+        this.rgb = new Uint8Array(N * 4).fill(255);
+        const order = (0, shapes_1.shuffle)(N);
+        for (let i = 0; i < N; i++) {
+            const j = order[i], y = 1 - 2 * (j + .5) / N, r = Math.sqrt(1 - y * y), a = j * 2.39996323, deep = i % 7 === 3 ? .35 + .6 * Math.random() : 1;
+            this.u[i * 3] = Math.cos(a) * r * deep;
+            this.u[i * 3 + 1] = y * deep;
+            this.u[i * 3 + 2] = Math.sin(a) * r * deep;
+            for (let k = 0; k < 4; k++)
+                this.seed[i * 4 + k] = Math.random();
+            const m = i % 25;
+            this.mem[i] = m < 4 ? RING : m < 6 ? DUST : BALL;
+            // the colors lie on it like on a planet: purple above, blue below, a little pink
+            const k = clamp((y + 1) * 2.1 + (Math.random() - .5) * 1.9, 0, 4.99), b = Math.random() < .055 ? 5 : Math.floor(k);
+            this.own.set(COLORS[b], i * 3);
+            this.c0.set(COLORS[b], i * 3);
+            this.c1.set(COLORS[b], i * 3);
+            this.r0[i] = this.r1[i] = AIR;
+            this.q1[i * 4] = this.q0[i * 4] = Math.random();
+            this.q1[i * 4 + 1] = this.q0[i * 4 + 1] = Math.random();
+            this.q1[i * 4 + 2] = this.q0[i * 4 + 2] = Math.random();
+        }
+        this.boxes = Array.from({ length: 8 }, () => ({ el: null, x: 0, y: 0, w: 10, h: 10, r: 10, on: new Spring(0, 60, 1), born: 0, speed: .4, frame: false, tap: -9 }));
+        this.forms = Array.from({ length: 4 }, () => ({ c: null, q: null, born: 0, on: new Spring(0, 50, 1), x: 0, y: 0, s: 1, yaw: 0, pitch: 0, ms: [], body: { x: 0, y: 0, turn: 0, size: 1, alpha: 1 }, what: '', pic: null, stay: false, size: 0 }));
+        this.measure();
+        const h = this.homeAt();
+        this.x.set(h.x);
+        this.y.set(h.y);
+        this.r.set(h.r);
+        for (let i = 0; i < 32; i++)
+            this.back.set([h.x, h.y, h.r], i * 3);
+        for (let i = 0; i < N; i++) {
+            this.goal(i, AIR, 0, this.q1);
+            this.P.set(this.g3, i * 3);
+        }
+        if (o.by !== 'hand') {
+            this.last = performance.now();
+            this.raf = requestAnimationFrame(this.frame);
+        }
+    }
+    // ── what the others call. Everything answers with a promise: true = it stands there, false = something else came in between ──
+    /** Who or what it looks at: 'you' (the person), an element, a point on the screen {x, y}, or null, then it looks around by itself. */
+    look(at = null, seconds = 1e9) { this.gaze = at; this.gazeTill = this.now + seconds; }
+    /** Somebody talks to it. Give it their loudness 0 to 1 every time you have one, or their sound (AnalyserNode) once. false = they're done. */
+    listen(s = true) { const was = this.ear.on; this.ear.set(s); if (!was && this.ear.on) {
+        this.puff.v -= 1.1;
+        this.look('you');
+        this.think(false);
+    } }
+    /** It talks: its own loudness, or its sound once (him.sound()). false = it's done. */
+    talk(s = true) { this.voice.set(s); if (this.voice.on) {
+        this.ear.set(null);
+        this.think(false);
+    } }
+    /** It's thinking or building: it looks up and turns fast. */
+    think(on = true) { this.thinkK.to = on ? 1 : 0; if (on) {
+        this.ear.set(null);
+        this.feel('thinks', 1e9);
+    }
+    else if (this.mood === 'thinks')
+        this.feel('calm'); }
+    feel(m, seconds = 2.4) { this.mood = m; this.moodTill = this.now + seconds; if (m === 'happy' || m === 'wow' || m === 'laughs')
+        this.puff.v += m === 'wow' ? 3.4 : 2.2; }
+    /** Paused: it stands there quiet, breathes slowly, its eyes calm and half open, until he wants it again. */ rests(on = true) { this.resting = on; if (on) {
+        this.puff.v -= 1.4;
+        this.unpoint();
+    }
+    else {
+        this.puff.v += 2.6;
+        this.look('you', 4);
+    } }
+    resting = false;
+    /** Yes. */ nod() { this.act.nod = this.now; } /** No. */
+    shake() { this.act.shake = this.now; } /** Hello: it rocks from side to side. */
+    wave() { this.act.wave = this.now; }
+    /** A part of its points flies there and runs around it, and it looks there. null = they come back. `from`: they come out of that place (a word he said) and not out of the ball. */
+    point(at = null, from = null) {
+        this.runNo++;
+        if (!at) {
+            this.unpoint();
+            return this.when(.5);
+        }
+        this.wake();
+        const old = this.spotAt, b = this.box(at, true), k = this.boxes[b];
+        k.speed = clamp(1000 / (2 * (k.w + k.h) + 1), .16, .6);
+        this.spotAt = b;
+        if (old >= 0)
+            this.boxes[old].on.to = 0;
+        this.look(at instanceof Object && 'getBoundingClientRect' in at ? at : { x: k.x + k.w / 2, y: k.y + k.h / 2 });
+        this.puff.v += 1.3;
+        const want = clamp((k.w + k.h) / 4200, .07, .17), src = from ? this.box(from, false) : -1;
+        let q = 0;
+        for (let i = 0; i < this.N; i++) {
+            const was = this.r1[i] === SPOT && old >= 0 && this.s1[i] === old;
+            if (!was && (old >= 0 || this.hash(i) > want || this.r1[i] === PAGE))
+                continue;
+            const s = this.seed[i * 4 + 1], line = (q++) % 5 < 2;
+            if (src >= 0)
+                this.jump(i, PAGE, src, this.seed[i * 4], .15 + .7 * this.seed[i * 4 + 2]);
+            this.to(i, SPOT, b, line ? this.seed[i * 4] : s * s, (this.seed[i * 4 + 2] - .5) * 2, line ? 1 : 0, i & 1 ? .5 : 0, line ? .24 + .26 * s : .3 * s, line ? .5 : .42, .42 * (k.x + k.w / 2 < this.x.x ? -1 : 1), 0);
+        }
+        return this.when(.75);
+    }
+    /** The spot it circles moved with the page: it stays with it. */
+    follow(s) { if (this.spotAt >= 0)
+        Object.assign(this.boxes[this.spotAt], { el: null, x: s.x, y: s.y, w: s.w, h: s.h }); }
+    /** Somebody presses what it circles: it closes in and springs open. */
+    tap() { if (this.spotAt >= 0)
+        this.boxes[this.spotAt].tap = this.now; this.puff.v += 1.4; }
+    /** It turns into a thing (phone, whatsapp, text, calendar, money, done, star, person, pipeline, automation, mail, reminder, paper), or, with any other words, into those words: a name. */
+    become(what, o = {}) {
+        this.wake();
+        const name = String(what), known = !o.words && Object.prototype.hasOwnProperty.call(shapes_1.THINGS, name) ? shapes_1.THINGS[name] : null;
+        if (o.at)
+            this.go(o.at);
+        this.runNo++;
+        if (this.base.is === 'shape' && this.forms[this.base.form].what === name && !o.size)
+            return this.when(.05);
+        const f = this.fx = (this.fx + 1) % this.forms.length, F = this.forms[f], c = this.ready(name, known), was = this.base.is === 'shape' ? this.forms[this.base.form] : null;
+        if (was)
+            was.on.to = 0;
+        Object.assign(F, { c, q: c.pts, born: this.now, what: name, stay: true, size: o.size ?? 0 });
+        F.on.set(0);
+        F.pic = { cut: c, corners: new Float32Array(c.thing.parts.length * 12), alphas: new Float32Array(c.thing.parts.length), on: 0, wipe: 9, shine: -1 };
+        F.ms = c.thing.parts.map(() => ({ x: 0, y: 0, turn: 0, size: 1, alpha: 1 }));
+        this.base = { is: 'shape', form: f };
+        this.full.to = 0;
+        this.r.to = this.spotFor().r;
+        this.puff.v -= 2.4;
+        const writes = !!c.thing.writes, side = Math.random() < .5 ? -1 : 1;
+        for (let i = 0; i < this.N; i++) {
+            if (this.mem[i] === DUST) {
+                if (this.r1[i] !== DUST)
+                    this.to(i, DUST, 0, 0, 0, 0, 0, .1, .8, .3, 0);
+                continue;
+            }
+            if (this.r1[i] === PAGE || this.r1[i] === SPOT)
+                continue;
+            const X = c.pts[i * 4], Y = c.pts[i * 4 + 1], s = this.seed[i * 4 + 3], d = writes ? (X / c.wide + .5) * .62 + s * .1 : .02 + .2 * fract(Math.atan2(Y, X) / TAU + .25) + s * .14;
+            this.toShape(i, f, d, writes ? .5 : .58, side * (writes ? .16 : .34));
+        }
+        this.later(writes ? .3 : .42, () => { if (this.base.is !== 'shape' || this.forms[this.base.form] !== F)
+            return; /* something else came meanwhile: it would stay behind for good */ /* something else came meanwhile: it would stay behind for good */ F.on.to = 1; if (!writes)
+            this.puff.v += 1.8; });
+        return this.when(writes ? 1.25 : .9);
+    }
+    /** It bursts and becomes this page or piece: the points fly to where its words and pictures are, then it stands there for real. Show the element in the same moment, it stays unseen until the light is there. */
+    open(el, o = {}) {
+        this.wake();
+        this.unpoint();
+        const no = ++this.runNo;
+        this.look(el, 2.2);
+        this.settle();
+        if (!o.stay) {
+            this.aside = true;
+            this.put = null;
+        }
+        this.held.get(el)?.cancel();
+        this.held.delete(el);
+        const slow = this.calm ? .4 : 1;
+        try {
+            el.animate([{ opacity: 0, scale: '.965' }, { opacity: 0, scale: '.965', offset: .42 }, { opacity: 1, scale: '1' }], { duration: 1050 * slow, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+        }
+        catch { /* an old screen: it's simply there */ }
+        this.bursts(el);
+        return this.when(1.05, no);
+    }
+    /** Only the flight of it, for a page that comes by itself. */
+    bursts(el) { this.puff.v -= 2.2; this.eyes.big.v += 3; this.settle(); const b = this.box(el, false); this.fly(b, el, 1); this.sweep(); this.later(.16, () => { this.puff.v += 3.4; }); this.later(.70, () => this.melt(b)); }
+    /** They go out where they lie, and light up in the ball again. */
+    melt(b) { const B = this.boxes[b]; for (let i = 0; i < this.N; i++)
+        if (this.r1[i] === PAGE && this.s1[i] === b) {
+            this.gone[i] = 1;
+        } B.born = this.now; this.later(.32, () => { for (let i = 0; i < this.N; i++)
+        if (this.gone[i] && this.r1[i] === PAGE) {
+            if (this.base.is === 'shape') {
+                const c = this.forms[this.base.form].c;
+                this.jump(i, SHAPE, this.base.form, c.pts[i * 4], c.pts[i * 4 + 1]);
+                this.q1.set(c.pts.subarray(i * 4, i * 4 + 4), i * 4);
+                this.q0.set(c.pts.subarray(i * 4, i * 4 + 4), i * 4);
+                this.c1.set(c.rgb.subarray(i * 3, i * 3 + 3), i * 3);
+                this.c0.set(c.rgb.subarray(i * 3, i * 3 + 3), i * 3);
+            }
+            else {
+                this.jump(i, this.mem[i], 0, 0, 0);
+                this.c1.set(this.own.subarray(i * 3, i * 3 + 3), i * 3);
+                this.c0.set(this.own.subarray(i * 3, i * 3 + 3), i * 3);
+            }
+            this.fade[i] = -this.seed[i * 4 + 1] * 1.6;
+            this.gone[i] = 0;
+        } this.dirty = true; }); }
+    gone = new Uint8Array(LEVELS[0][0]);
+    /** Only the way back, for a page that goes by itself. */
+    returns(el) { this.settle(); const b = this.box(el, false); this.fly(b, el, 0); this.sweep(); this.later(.1, () => this.land(b, .34)); this.later(.46, () => { this.puff.v += 3; }); }
+    /** The page dissolves into light and flies back into it. It holds the element unseen: take it away when the promise answers. */
+    close(el) {
+        this.wake();
+        this.unpoint();
+        const no = ++this.runNo;
+        try {
+            this.held.get(el)?.cancel();
+            this.held.set(el, el.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.97' }], { duration: 380, easing: 'ease-in', fill: 'forwards' }));
+        }
+        catch { /* gone at once */ }
+        this.returns(el);
+        return this.when(.95, no);
+    }
+    /** A piece gets built: a handful of points flies out, draws it, and it pops up. Many at once are fine. */
+    make(el) {
+        this.wake();
+        const b = this.box(el, true), k = this.boxes[b], born = this.now;
+        k.speed = .9;
+        try {
+            el.animate([{ opacity: 0, scale: '.86' }, { opacity: 0, scale: '.86', offset: .5 }, { opacity: 1, scale: '1.035', offset: .8 }, { opacity: 1, scale: '1' }], { duration: 760, easing: 'ease-out', fill: 'backwards' });
+        }
+        catch { /* it's there */ }
+        this.look({ x: k.x + k.w / 2, y: k.y + k.h / 2 }, 1.1);
+        this.puff.v += 1.6;
+        const pick = Math.random(), mine = [];
+        for (let i = 0; i < this.N; i++) {
+            if (this.r1[i] === SPOT || this.r1[i] === PAGE || fract(this.hash(i) + pick) > .085)
+                continue;
+            mine.push(i);
+            this.to(i, SPOT, b, this.seed[i * 4], (this.seed[i * 4 + 2] - .5) * 1.4, 1, 0, .16 * this.seed[i * 4 + 3], .42, .5, 0);
+        }
+        this.later(.72, () => { k.on.to = 0; for (const i of mine)
+            if (this.r1[i] === SPOT && this.s1[i] === b && k.born === born)
+                this.toBase(i, .25 * this.seed[i * 4 + 1], .55, -.4); });
+        return new Promise((r) => this.later(.62, () => r(true)));
+    }
+    /** A spark runs from one place to the other: a customer on his way, two parts that belong together. */
+    send(from, to, color) {
+        this.wake();
+        const a = this.box(from, false), b = this.box(to, true), k = this.boxes[b], born = this.now, pick = Math.random(), mine = [];
+        k.speed = .8;
+        for (let i = 0; i < this.N; i++) {
+            if (this.r1[i] === SPOT || this.r1[i] === PAGE || fract(this.hash(i) + pick) > .035)
+                continue;
+            mine.push(i);
+            const s = this.seed[i * 4 + 1];
+            this.jump(i, PAGE, a, .5 + (this.seed[i * 4] - .5) * .2, .5 + (s - .5) * .2);
+            this.to(i, SPOT, b, this.seed[i * 4], (this.seed[i * 4 + 2] - .5) * 1.6, 1, 0, .22 * s * s, .62, .22, 0);
+            if (color)
+                this.c1.set(color, i * 3);
+        }
+        this.later(1.15, () => { k.on.to = 0; for (const i of mine)
+            if (this.r1[i] === SPOT && this.s1[i] === b && k.born === born)
+                this.toBase(i, .2 * this.seed[i * 4 + 1], .6, .4); });
+        return new Promise((r) => this.later(.8, () => r(true)));
+    }
+    /** Everything flies together into the ball: from a thing, from a page, out of the air. Big and alone, unless { aside: true }. */
+    home(o = {}) {
+        const no = ++this.runNo, air = this.base.is === 'air';
+        this.aside = !!o.aside;
+        this.put = null;
+        this.unpoint();
+        this.settle();
+        this.there.to = 1;
+        for (let i = 0; i < this.N; i++)
+            if (this.r1[i] !== this.mem[i])
+                this.toBase(i, (air ? .3 : .2) * this.seed[i * 4 + 3], air ? .72 : .6, .45);
+        this.later(air ? .55 : .45, () => { this.puff.v += air ? 4.4 : 2.6; });
+        this.look('you', 3);
+        return this.when(air ? .95 : .8, no);
+    }
+    /** It simply stands there, whole, in its place: nothing comes flying together (his design: nothing flies around). */
+    stands() { ++this.runNo; this.settle(); const h = this.homeAt(); this.x.set(h.x); this.y.set(h.y); this.r.set(h.r); for (let i = 0; i < 32; i++)
+        this.back.set([h.x, h.y, h.r], i * 3); this.there.set(1); this.eyes.on.set(1); for (let i = 0; i < this.N; i++)
+        this.jump(i, this.mem[i], 0, 0, 0); this.fade.fill(1); this.look('you', 3); }
+    /** Nobody there: it falls apart and hangs in the air over the whole screen. home() brings it back. */
+    air() { const no = ++this.runNo; this.unpoint(); this.settle(); this.base = { is: 'air', form: 0 }; this.there.to = 0; this.puff.v += 4; for (let i = 0; i < this.N; i++)
+        this.to(i, AIR, 0, this.seed[i * 4], this.seed[i * 4 + 1], this.seed[i * 4 + 2], 0, .25 * this.seed[i * 4 + 3], 1.3, .5, 1); return this.when(1.3, no); }
+    /** Where it lives: 'home' alone and big, 'side' while a page stands there. An empty element, or x, y and r in pixels. */
+    places(p) { if (p.home)
+        this.homeAt = this.asPlace(p.home); if (p.side)
+        this.sideAt = this.asPlace(p.side); if (this.base.is === 'air' && !this.there.x) {
+        const h = this.where();
+        this.x.set(h.x);
+        this.y.set(h.y);
+        this.r.set(h.r);
+    } }
+    /** It flies there and stays until home() or open(). null = back to its own place. */
+    go(p) { this.put = p ? this.asPlace(p) : null; return this.when(.7); }
+    /** One eye shuts for a moment. */
+    wink() { this.winkAt = this.now; }
+    /** How full it is. */
+    swell(k) { this.puff.to = clamp(k, .6, 1.6); }
+    /** It comes up to the glass and knocks on it from inside. */
+    knock(times = 3) { this.look('you', 2.4); for (let i = 0; i < times; i++)
+        this.later(i * .26, () => { this.puff.v += 4.6; this.ringAt = this.now; }); }
+    /** It was a thing long enough: the ball again. What circles something stays there. */
+    again() { if (this.base.is !== 'shape')
+        return; this.runNo++; this.settle(); this.sweep(); this.later(.42, () => { this.puff.v += 2.4; }); }
+    /** Whatever it is right now, it's the ball again, at once. */
+    gathers() { this.wake(); this.unpoint(); this.settle(); }
+    /** What's still lying around as a thing goes home. */
+    sweep() { for (let i = 0; i < this.N; i++)
+        if (this.r1[i] === SHAPE && this.base.is !== 'shape')
+            this.toBase(i, .2 * this.seed[i * 4 + 3], .58, .4); }
+    /** A little happy hop. */
+    hop() { this.y.v -= this.r.x * 5.5; this.feel('happy', 1.6); }
+    end() { cancelAnimationFrame(this.raf); this.held.forEach((a) => a.cancel()); this.held.clear(); this.paint.end(); this.canvas.remove(); }
+    /** For our own tests: how good it draws right now. */
+    get state() { return { is: this.base.is, what: this.base.is === 'shape' ? this.forms[this.base.form].what : '', points: this.n, level: this.level, fps: Math.round(this.fps), paint: this.paint.name, x: this.x.x, y: this.y.x, r: this.r.x }; }
+    // ── inside ──
+    hash(i) { return fract(this.seed[i * 4 + 3] * 7.13 + .37); }
+    asPlace(p) { if (typeof p === 'function')
+        return p; if ('getBoundingClientRect' in p)
+        return () => { const b = this.rect(p); return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.min(b.width, b.height) * .34 }; }; return () => p; }
+    rect(e) { if (this.o.rect)
+        return this.o.rect(e); const r = e.getBoundingClientRect(), o = this.off(); return { left: r.left - o[0], top: r.top - o[1], width: r.width, height: r.height }; }
+    off() { if (!this.o.host)
+        return [0, 0]; const b = this.canvas.getBoundingClientRect(); return [b.left, b.top]; }
+    where() { return this.put ? this.put() : this.aside ? this.sideAt() : this.homeAt(); }
+    spotFor() { return this.where(); }
+    wake() { if (this.base.is === 'air')
+        void this.home({ aside: this.aside }); }
+    settle() { if (this.base.is === 'shape')
+        this.forms[this.base.form].on.to = 0; this.base = { is: 'ball', form: 0 }; this.full.to = 1; }
+    unpoint() { if (this.spotAt < 0)
+        return; const b = this.spotAt; this.spotAt = -1; this.boxes[b].on.to = 0; this.look('you', 2.5); for (let i = 0; i < this.N; i++)
+        if (this.r1[i] === SPOT && this.s1[i] === b)
+            this.toBase(i, .22 * this.seed[i * 4 + 1], .55, -.4); }
+    later(s, f) { this.jobs.push({ at: this.now + s, f }); }
+    when(s, no = this.runNo) { return new Promise((r) => this.later(s, () => r(no === this.runNo))); }
+    kept = new Map();
+    ready(name, known) { if (this.paint.name === 'none')
+        return { pts: new Float32Array(this.N * 4), rgb: new Float32Array(this.N * 3), n: this.N, sheet: this.canvas, cols: 1, rows: 1, wide: 1, thing: known ? known() : (0, shapes_1.words)(name) }; let c = this.kept.get(name); if (!c) {
+        c = (0, shapes_1.cut)(known ? known() : (0, shapes_1.words)(name), this.N, this.o.make);
+        this.kept.set(name, c);
+        if (this.kept.size > 24)
+            this.kept.delete(this.kept.keys().next().value);
+    } return c; }
+    /** Draws the things before they're needed, one at a time, so that nothing ever waits. */
+    prepare(list = Object.keys(shapes_1.THINGS)) { const l = [...list], one = () => { const w = l.shift(); if (!w)
+        return; this.ready(w, Object.prototype.hasOwnProperty.call(shapes_1.THINGS, w) ? shapes_1.THINGS[w] : null); setTimeout(one, 60); }; setTimeout(one, 60); }
+    box(at, frame) { let b = this.bx; for (let k = 0; k < 8; k++) {
+        b = this.bx = (this.bx + 1) % 8;
+        if (b !== this.spotAt && this.now - this.boxes[b].born > 2.2)
+            break;
+    } const B = this.boxes[b], el = at && 'getBoundingClientRect' in at ? at : null; B.el = el; B.born = this.now; B.on.set(0); B.on.to = frame ? 1 : 0; B.frame = frame && this.o.line !== false; B.tap = -9; B.r = 12; if (el) {
+        try {
+            B.r = Math.max(6, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8);
+        }
+        catch {
+            B.r = 10;
+        }
+        this.measureBox(B);
+    }
+    else if (at)
+        Object.assign(B, { x: at.x, y: at.y, w: at.w, h: at.h, r: at.r ?? 12 }); return b; }
+    measureBox(B) { if (!B.el)
+        return; if (!B.el.isConnected) {
+        B.el = null;
+        return;
+    } const r = this.rect(B.el); if (r.width || r.height) {
+        B.x = r.left;
+        B.y = r.top;
+        B.w = r.width;
+        B.h = r.height;
+    } }
+    /** A point gets a new goal. Where it is right now is where it starts. */
+    to(i, role, slot, a, b, c, d, wait, dur, swirl, ez) {
+        const q = i * 4, k = i * 3, e = this.k(i);
+        if (this.calm) {
+            swirl = 0;
+        }
+        // from now on the old goal is the last one, and what's missing to it melts away
+        if (e < 1) {
+            this.goal(i, this.r1[i], this.s1[i], this.q1);
+            this.D[k] = this.P[k] - this.g[0];
+            this.D[k + 1] = this.P[k + 1] - this.g[1];
+            this.D[k + 2] = this.P[k + 2] - this.g[2];
+            for (let j = 0; j < 3; j++)
+                this.c0[k + j] += (this.c1[k + j] - this.c0[k + j]) * e;
+        }
+        else {
+            this.c0[k] = this.c1[k];
+            this.c0[k + 1] = this.c1[k + 1];
+            this.c0[k + 2] = this.c1[k + 2];
+        }
+        this.r0[i] = this.r1[i];
+        this.s0[i] = this.s1[i];
+        for (let j = 0; j < 4; j++)
+            this.q0[q + j] = this.q1[q + j];
+        this.r1[i] = role;
+        this.s1[i] = slot;
+        this.q1[q] = a;
+        this.q1[q + 1] = b;
+        this.q1[q + 2] = c;
+        this.q1[q + 3] = d;
+        this.t0[i] = this.now + wait;
+        this.du[i] = dur;
+        this.sw[i] = swirl;
+        this.ez[i] = ez;
+        if (role !== SHAPE && role !== PAGE)
+            for (let j = 0; j < 3; j++)
+                this.c1[k + j] = this.own[k + j];
+    }
+    /** Put somewhere at once, unseen, and lit up there. */
+    jump(i, role, slot, a, b) { const q = i * 4; this.r0[i] = this.r1[i] = role; this.s0[i] = this.s1[i] = slot; this.q0[q] = this.q1[q] = a; this.q0[q + 1] = this.q1[q + 1] = b; this.t0[i] = -9; this.du[i] = .001; this.D.fill(0, i * 3, i * 3 + 3); this.goal(i, role, slot, this.q1); this.P.set(this.g3, i * 3); this.V[i * 2] = this.V[i * 2 + 1] = 0; this.fade[i] = 0; }
+    toShape(i, f, wait, dur, swirl) { const c = this.forms[f].c, q = i * 4; this.to(i, SHAPE, f, c.pts[q], c.pts[q + 1], c.pts[q + 2], c.pts[q + 3], wait, dur, swirl, 0); this.c1.set(c.rgb.subarray(i * 3, i * 3 + 3), i * 3); }
+    toBase(i, wait, dur, swirl) { if (this.base.is === 'shape' && this.mem[i] !== DUST)
+        this.toShape(i, this.base.form, wait, dur, swirl);
+    else if (this.base.is === 'air')
+        this.to(i, AIR, 0, this.seed[i * 4], this.seed[i * 4 + 1], this.seed[i * 4 + 2], 0, wait, dur + .4, swirl, 0);
+    else
+        this.to(i, this.mem[i], 0, 0, 0, 0, 0, wait, dur, swirl, 0); }
+    /** Points to the places of a page's words, or (out = 0) out of them. */
+    fly(b, el, outward) {
+        const bits = (0, read_1.read)(el, 260, (e) => this.rect(e), this.W, this.H), B = this.boxes[b], w = bits.map((k) => (k.line ? Math.sqrt(k.w * B.w * Math.min(k.h * B.h, 16)) * 6 + k.w * B.w : (k.w * B.w + k.h * B.h) * .55)), sum = w.reduce((a, c) => a + c, 0) || 1;
+        let j = 0, used = 0;
+        const share = outward ? .40 : .34, many = Math.round(this.N * share);
+        let q = 0;
+        const far = Math.hypot(this.W, this.H) * .6;
+        for (let i = 0; i < this.N; i++) {
+            if (this.mem[i] === DUST || this.hash(i) > share + .08)
+                continue;
+            let fx, fy, rgb;
+            q++;
+            if (q % 6 === 0) {
+                const v = this.seed[i * 4] * 2 * (B.w + B.h);
+                [fx, fy] = v < B.w ? [v / B.w, 0] : v < B.w + B.h ? [1, (v - B.w) / B.h] : v < 2 * B.w + B.h ? [(v - B.w - B.h) / B.w, 1] : [0, (v - 2 * B.w - B.h) / B.h];
+                rgb = null;
+            }
+            else {
+                const at = ((q * .6180339) % 1) * sum;
+                j = 0;
+                used = 0;
+                while (j < w.length - 1 && used + w[j] < at)
+                    used += w[j++];
+                const k = bits[j], s = this.seed[i * 4 + 1], z = this.seed[i * 4 + 2];
+                rgb = k.rgb;
+                if (k.line) {
+                    fx = k.x + k.w * s;
+                    fy = k.y + k.h * (.22 + .56 * z);
+                }
+                else {
+                    const v = s * 2 * (k.w * B.w + k.h * B.h), a = k.w * B.w, h = k.h * B.h;
+                    [fx, fy] = v < a ? [k.x + v / B.w, k.y] : v < a + h ? [k.x + k.w, k.y + (v - a) / B.h] : v < 2 * a + h ? [k.x + (v - a - h) / B.w, k.y + k.h] : [k.x, k.y + (v - 2 * a - h) / B.h];
+                }
+            }
+            if (outward) {
+                const d = Math.hypot(B.x + fx * B.w - this.x.x, B.y + fy * B.h - this.y.x) / far;
+                this.to(i, PAGE, b, fx, fy, 0, 0, .14 + .2 * d + .1 * this.seed[i * 4 + 3], .46 + .12 * d, .16 * (this.x.x < this.W / 2 ? 1 : -1), 1);
+            }
+            else
+                this.jump(i, PAGE, b, fx, fy);
+            if (rgb)
+                this.c1.set(rgb, i * 3), !outward && this.c0.set(rgb, i * 3);
+            if (q >= many)
+                break;
+        }
+    }
+    land(b, spread) { const B = this.boxes[b], y0 = this.y.x < B.y + B.h / 2 ? 0 : 1; for (let i = 0; i < this.N; i++)
+        if (this.r1[i] === PAGE && this.s1[i] === b)
+            this.toBase(i, spread * (.7 * Math.abs(y0 - this.q1[i * 4 + 1]) + .3 * this.seed[i * 4 + 3]), .62, .4 * (this.q1[i * 4] < .5 ? -1 : 1)); }
+    k(i) { return clamp((this.now - this.t0[i]) / this.du[i]); }
+    /** Where a goal is right now: x, y, depth, how bright, how big. */
+    g = new Float32Array(5);
+    g3 = this.g.subarray(0, 3);
+    cs = [1, 0, 1, 0];
+    goal(i, role, slot, Q) {
+        const g = this.g, q = i * 4, S = this.seed, s0 = S[q], s1 = S[q + 1], s2 = S[q + 2], t = this.now, B = this.back;
+        if (role === BALL) {
+            const j = ((this.bi - ((s0 * 7) | 0) + 32) & 31) * 3, R = B[j + 2] * this.puff.x, a = this.cs, ux = this.u[i * 3], uy = this.u[i * 3 + 1], uz = this.u[i * 3 + 2], X = ux * a[0] + uz * a[1], Z0 = uz * a[0] - ux * a[1], Y = uy * a[2] - Z0 * a[3], Z = Z0 * a[2] + uy * a[3];
+            const far = 1 - (Y * .34 + Z * .94), L = this.hist[(this.hi - ((far * 13) | 0) + 64) & 63], E = this.heard[(this.hi - (((2 - far) * 9) | 0) + 64) & 63];
+            let d = 1 + .035 * Math.sin(t * 1.5 + Y * 2.7) + .026 * Math.sin(X * 3.3 - t * 1.1 + Z * 2.1) + L * (.11 + .075 * Math.sin(far * 8 - t * 9) + .05 * (s1 - .5)) - E * (.04 + .04 * Math.sin(far * 7 + t * 7));
+            if (this.mood === 'sleeps' || this.resting)
+                d += .05 * Math.sin(t * 1.6);
+            d *= 1 + this.thinkK.x * .05 * Math.sin(Y * 9 - t * 9);
+            const nx = this.sx, ny = this.sy, st = this.st;
+            let ox = X * d, oy = Y * d;
+            if (st > .001) {
+                const al = ox * nx + oy * ny;
+                ox = ox * (1 - st * .4) + nx * al * st * 1.4;
+                oy = oy * (1 - st * .4) + ny * al * st * 1.4;
+            }
+            g[0] = B[j] + ox * R;
+            g[1] = B[j + 1] + oy * R;
+            g[2] = Z;
+            const k = (Z + 1) * .5, tw = s2 > .93 ? .5 + .5 * Math.sin(t * 5 + s1 * 40) : 0;
+            g[3] = (.13 + .82 * k * k + .1 * L) * this.full.x;
+            g[4] = (.62 + .72 * k + tw * .9 + L * .28) * (.7 + .6 * s1);
+            return;
+        }
+        if (role === RING) {
+            const j = ((this.bi - ((s0 * 11) | 0) + 32) & 31) * 3, sh = this.base.is === 'shape' ? 1.32 : 1, R = B[j + 2] * (1 + (this.puff.x - 1) * 1.4) * sh * (this.r.x < this.W * .15 ? .93 : 1), h = this.hearK.x, th = this.thinkK.x, a = s1 * TAU + t * (.34 + .05 * s2) + this.whirl * (i & 32 ? 1 : -1), c = Math.cos(a), s = Math.sin(a), rr = 1.33 + .09 * s2 * s2, tl = (i & 32 ? -.36 : -.36 + th * 1.5) + .1 * Math.sin(t * .5), ct = Math.cos(tl), sn = Math.sin(tl), ox = c * rr, oy = s * rr * (.30 + .05 * Math.sin(t * .7));
+            const from = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) / Math.PI, E = this.heard[(this.hi - ((from * 26) | 0) + 64) & 63], hr = 1.38 + (E * .46 * (1 - from * .35) + .022) * (s2 * 2 - 1) + .02 * Math.sin(a * 6 + t * 3), hx = c * hr, hy = s * hr;
+            g[0] = B[j] + (ox * ct - oy * sn) * R * (1 - h) + hx * R * h;
+            g[1] = B[j + 1] + (oy * ct + ox * sn) * R * (1 - h) + hy * R * h;
+            g[2] = s * (1 - h) + .6 * h;
+            const k = (g[2] + 1) * .5;
+            g[3] = (.22 + .74 * k) * (this.base.is === 'shape' ? .8 : 1);
+            g[4] = (.6 + .75 * k + E * h * .5) * (.75 + .5 * s0);
+            return;
+        }
+        if (role === DUST) {
+            const j = ((this.bi - ((s0 * 20) | 0) + 32) & 31) * 3, a = s0 * TAU + t * (.10 + .14 * s1) * (i & 1 ? 1 : -1), R = B[j + 2] * (1.42 + s2 * .7 + .1 * Math.sin(t * .8 + s1 * 9) + this.voice.level * .28 * (i & 2 ? 1 : .3) - this.hearK.x * .22), e = (s1 - .5) * 2.3;
+            g[0] = B[j] + Math.cos(a) * Math.cos(e) * R;
+            g[1] = B[j + 1] + (Math.sin(e) * .95 + Math.sin(a) * .22) * R;
+            g[2] = Math.sin(a);
+            g[3] = i % 3 ? 0 : (.20 + .22 * Math.sin(t * 1.1 + s1 * 30)) * (1.2 - s2);
+            g[4] = .55 + .5 * s0;
+            return;
+        }
+        if (role === SHAPE) {
+            const F = this.forms[slot], c = F.c;
+            if (!c) {
+                g[0] = this.x.x;
+                g[1] = this.y.x;
+                g[2] = 0;
+                g[3] = 0;
+                g[4] = 1;
+                return;
+            }
+            let x = Q[q], y = Q[q + 1];
+            const pi = Q[q + 2], m = F.ms[pi], p = c.thing.parts[pi], z0 = (s0 - .5) * .07;
+            let al = 1;
+            if (p?.move) {
+                const ax = ((p.at?.[0] ?? 50) - 50) / 100, ay = ((p.at?.[1] ?? 50) - 50) / 100, dx = (x - ax) * m.size, dy = (y - ay) * m.size, co = Math.cos(m.turn), si = Math.sin(m.turn);
+                x = ax + dx * co - dy * si + m.x / 100;
+                y = ay + dx * si + dy * co + m.y / 100;
+                al = m.alpha;
+            }
+            this.lay(F, x, y, z0);
+            const edge = Q[q + 3], fl = .5 + .5 * Math.sin(t * 2.4 + s1 * 50);
+            g[3] = (edge ? .95 : .5 + .4 * fl) * al;
+            g[4] = (edge ? .98 : .72 + .4 * fl) * clamp(F.s / 330, .75, 1.5);
+            if (c.thing.writes) {
+                g[0] += (s2 - .5) * 1.5;
+            }
+            return;
+        }
+        if (role === SPOT) {
+            const k = this.boxes[slot], line = Q[q + 2] > .5, w = k.w + 8, h = k.h + 8, r = Math.min(k.r + 4, w / 2, h / 2), L = 2 * (w + h) - (8 - TAU) * r, age = t - k.born;
+            const run = k.speed * 2.6 * (1 - Math.exp(-Math.max(0, age - .2) / 1.3)), rest = clamp((age - 1.1) / 1.5), far = Q[q] * (.30 + .20 * rest);
+            let u = line ? Q[q] + t * .012 : run + Q[q + 3] - far, nx = 0, ny = 0, x = 0, y = 0;
+            u = fract(u) * L;
+            const hw = w - 2 * r, hh = h - 2 * r, arc = r * Math.PI / 2;
+            if (u < hw) {
+                x = r + u;
+                y = 0;
+                ny = -1;
+            }
+            else if ((u -= hw) < arc) {
+                const a = -Math.PI / 2 + u / r;
+                nx = Math.cos(a);
+                ny = Math.sin(a);
+                x = w - r + nx * r;
+                y = r + ny * r;
+            }
+            else if ((u -= arc) < hh) {
+                x = w;
+                y = r + u;
+                nx = 1;
+            }
+            else if ((u -= hh) < arc) {
+                const a = u / r;
+                nx = Math.cos(a);
+                ny = Math.sin(a);
+                x = w - r + nx * r;
+                y = h - r + ny * r;
+            }
+            else if ((u -= arc) < hw) {
+                x = w - r - u;
+                y = h;
+                ny = 1;
+            }
+            else if ((u -= hw) < arc) {
+                const a = Math.PI / 2 + u / r;
+                nx = Math.cos(a);
+                ny = Math.sin(a);
+                x = r + nx * r;
+                y = h - r + ny * r;
+            }
+            else if ((u -= arc) < hh) {
+                x = 0;
+                y = h - r - u;
+                nx = -1;
+            }
+            else {
+                u -= hh;
+                const a = Math.PI + u / r;
+                nx = Math.cos(a);
+                ny = Math.sin(a);
+                x = r + nx * r;
+                y = r + ny * r;
+            }
+            const tp = t - k.tap, hit = tp < .9 ? (tp < .11 ? -9 * tp / .11 : 26 * Math.exp(-(tp - .11) * 7) * Math.sin((tp - .11) * 9 + .4) * (.5 + s2)) : 0, f = line ? 0 : Q[q], lane = hit + 2 + (line ? Q[q + 1] : Q[q + 1] * (1.2 + 9 * f * f * (1 - rest)) + f * 3 * (1 - rest));
+            g[0] = k.x - 4 + x + nx * lane;
+            g[1] = k.y - 4 + y + ny * lane;
+            g[2] = 1;
+            g[3] = line ? .42 + .22 * Math.sin(t * 2 + s2 * 20) : (1 - f * .8) * (1 - rest) + (.55 + .25 * Math.sin(t * 1.6 + s2 * 20)) * rest;
+            g[4] = line ? .7 : (1.45 - f * .85) * (1 - rest) + .85 * rest;
+            return;
+        }
+        if (role === PAGE) {
+            const k = this.boxes[slot];
+            g[0] = k.x + Q[q] * k.w + Math.sin(t * 5 + s1 * 30) * .7;
+            g[1] = k.y + Q[q + 1] * k.h + Math.cos(t * 4 + s2 * 30) * .7;
+            g[2] = 1;
+            g[3] = .78;
+            g[4] = .9;
+            return;
+        }
+        // in the air: slowly drifting over the whole screen, near ones bigger
+        const de = Q[q + 2];
+        g[0] = (fract(Q[q] + t * .006 * (.4 + de) + .02 * Math.sin(t * .3 + s1 * 9)) * 1.1 - .05) * this.W;
+        g[1] = (fract(Q[q + 1] - t * .009 * (.4 + de)) * 1.1 - .05) * this.H;
+        g[2] = de;
+        g[3] = (.16 + .5 * de * de) * (.6 + .4 * Math.sin(t * 1.3 + s1 * 40)) * (i % 3 ? .55 : 1);
+        g[4] = .6 + 1.5 * de * de * de;
+    }
+    /** A place on a thing, turned and with depth. */
+    lay(F, x, y, z) { const b = F.body, co = Math.cos(b.turn), si = Math.sin(b.turn), X = (x * co - y * si) * b.size + b.x / 100, Y = (x * si + y * co) * b.size + b.y / 100, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw), Z = z * cy - X * sy, f = 1 / (1 - Z * .28), Y2 = Y * Math.cos(F.pitch); this.g[0] = F.x + (X * cy + z * sy) * F.s * f; this.g[1] = F.y + Y2 * F.s * f; this.g[2] = Z * 2; }
+    sx = 0;
+    sy = 0;
+    st = 0;
+    whirl = 0;
+    measure() { const [w, h] = this.o.size ? this.o.size() : this.o.host ? [this.o.host.clientWidth, this.o.host.clientHeight] : [innerWidth, innerHeight]; this.W = Math.max(1, w); this.H = Math.max(1, h); const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1; this.paint.size(this.W, this.H, Math.min(LEVELS[this.level][1], dpr)); }
+    frame = (ms) => { this.raf = requestAnimationFrame(this.frame); const dt = (ms - this.last) / 1000; this.last = ms; if (dt <= 0)
+        return; this.watch(dt); this.step(Math.min(dt, .1)); this.draw(); };
+    /** Draws less when the screen can't keep up. When less doesn't help, something else is slow there, and it goes back to looking its best. */
+    watch(dt) {
+        if (dt > .5) {
+            this.frames = 0;
+            this.spent = 0;
+            return;
+        }
+        this.frames++;
+        this.spent += dt;
+        if (this.spent < .9)
+            return;
+        this.fps = this.frames / this.spent;
+        this.frames = 0;
+        this.spent = 0;
+        if (this.now < 2 || this.now < this.leave)
+            return;
+        if (this.before) {
+            const was = this.before;
+            this.before = 0;
+            if (this.fps < was * 1.15) {
+                this.sets(this.level - 1);
+                this.leave = this.now + 60;
+                return;
+            }
+        }
+        if (this.fps > 43) {
+            this.slow = 0;
+            return;
+        }
+        if (++this.slow < 2 || this.level >= LEVELS.length - 1)
+            return;
+        this.slow = 0;
+        this.before = this.fps;
+        this.sets(this.level + 1);
+        this.leave = this.now + 1;
+    }
+    before = 0;
+    leave = 0;
+    sets(l) { this.level = l; this.n = Math.min(this.N, LEVELS[l][0]); this.measure(); this.dirty = true; try {
+        localStorage.setItem('kl.light3', String(l));
+    }
+    catch { /* only for now */ } }
+    step(dt) {
+        this.now += dt;
+        const t = this.now;
+        if (this.jobs.length) {
+            const due = this.jobs.filter((j) => j.at <= t);
+            if (due.length) {
+                this.jobs = this.jobs.filter((j) => j.at > t);
+                due.sort((a, b) => a.at - b.at).forEach((j) => j.f());
+            }
+        }
+        if (++this.since > 20) {
+            this.since = 0;
+            this.measure();
+        }
+        const p = this.where();
+        this.x.to = p.x;
+        this.y.to = p.y;
+        this.r.to = p.r;
+        this.x.step(dt);
+        this.y.step(dt);
+        this.r.step(dt);
+        this.puff.step(dt);
+        this.puff.x = clamp(this.puff.x, .6, 1.75);
+        this.there.step(dt);
+        this.full.step(dt);
+        this.hearK.to = this.ear.on ? 1 : 0;
+        this.hearK.step(dt);
+        this.thinkK.step(dt);
+        const talk = this.voice.step(t, dt), hear = this.ear.step(t, dt);
+        if (talk > .5 && this.voice.on)
+            this.puff.v += talk * dt * 5;
+        // the past of where it was and how loud it was: the points further back come after it
+        this.hold += dt;
+        let k = 0;
+        while (this.hold > 1 / 60 && k++ < 7) {
+            this.hold -= 1 / 60;
+            this.bi = (this.bi + 1) & 31;
+            this.back[this.bi * 3] = this.x.x;
+            this.back[this.bi * 3 + 1] = this.y.x;
+            this.back[this.bi * 3 + 2] = this.r.x;
+            this.hi = (this.hi + 1) & 63;
+            this.hist[this.hi] = talk;
+            this.heard[this.hi] = hear;
+        }
+        this.spin += dt * (.20 + this.thinkK.x * 1.5 + talk * .3);
+        this.whirl += dt * this.thinkK.x * 3.2;
+        const sp = Math.hypot(this.x.v, this.y.v);
+        this.st += (clamp(sp / (this.r.x + 1) * .05, 0, .34) - this.st) * Math.min(1, dt * 12);
+        if (sp > 4) {
+            this.sx = this.x.v / sp;
+            this.sy = this.y.v / sp;
+        }
+        this.faces(t, dt);
+        const yaw = this.spin + this.lx.x * .5 + this.yaw.x + this.round, pit = -this.ly.x * .4 - this.down.x + .12;
+        this.cs = [Math.cos(yaw), Math.sin(yaw), Math.cos(pit), Math.sin(pit)];
+        for (const B of this.boxes) {
+            if (B.on.to || B.on.x > .01 || t - B.born < 2.6)
+                this.measureBox(B);
+            B.on.step(dt);
+        }
+        this.forms.forEach((F, i) => { F.on.step(dt); if (F.c && (F.on.x > .003 || t - F.born < 3 || (this.base.is === 'shape' && this.base.form === i)))
+            this.pose(F, t); });
+        const a = this.at, c = this.rgb, melt = Math.exp(-dt * 7), g = this.g, V = this.V, P = this.P, f60 = 1 / Math.max(.004, dt * 60), big = this.n < 1300 ? 1.6 : this.n < 2000 ? 1.45 : this.n < 3000 ? 1.22 : this.n < 6000 ? 1 : .9, scale = clamp(this.r.x / 150, .72, 1.5) * big, wide = clamp(this.W / 700, .8, 1.35) * big;
+        let front = 0;
+        for (let i = 0; i < this.n; i++) {
+            const e = this.k(i), j = i * 3;
+            this.goal(i, this.r1[i], this.s1[i], this.q1);
+            let x = g[0], y = g[1], z = g[2], al = g[3], s = g[4] * (this.r1[i] <= DUST ? scale : wide);
+            const K = e >= 1 ? 1 : this.ez[i] ? out(e) : ease(e);
+            if (e < 1) {
+                this.goal(i, this.r0[i], this.s0[i], this.q0);
+                const s2 = g[4] * (this.r0[i] <= DUST ? scale : wide), X = g[0], Y = g[1], dx = x - X, dy = y - Y, w = this.sw[i] * 4 * K * (1 - K) * (.6 + .8 * this.seed[i * 4]);
+                x = X + dx * K - dy * w;
+                y = Y + dy * K + dx * w;
+                z = g[2] + (z - g[2]) * K;
+                al = g[3] + (al - g[3]) * K;
+                s = s2 + (s - s2) * K + Math.sin(e * Math.PI) * .35;
+            }
+            if (this.D[j] || this.D[j + 1]) {
+                this.D[j] *= melt;
+                this.D[j + 1] *= melt;
+                this.D[j + 2] *= melt;
+                x += this.D[j];
+                y += this.D[j + 1];
+                if (Math.abs(this.D[j]) + Math.abs(this.D[j + 1]) < .05)
+                    this.D[j] = this.D[j + 1] = 0;
+            }
+            const vx = (x - P[j]) * f60, vy = (y - P[j + 1]) * f60;
+            V[i * 2] += (vx - V[i * 2]) * .55;
+            V[i * 2 + 1] += (vy - V[i * 2 + 1]) * .55;
+            P[j] = x;
+            P[j + 1] = y;
+            P[j + 2] = z;
+            if (this.gone[i]) {
+                if (this.r1[i] !== PAGE)
+                    this.gone[i] = 0;
+                else
+                    this.fade[i] = Math.max(0, this.fade[i] - dt * 4);
+            }
+            else if (this.fade[i] < 1)
+                this.fade[i] = Math.min(1, this.fade[i] + dt * 5);
+            const o = i * 6;
+            a[o] = x;
+            a[o + 1] = y;
+            a[o + 2] = s * 1.75;
+            a[o + 3] = clamp(al * this.fade[i]);
+            const v2 = Math.abs(V[i * 2]) + Math.abs(V[i * 2 + 1]);
+            a[o + 4] = v2 > 1.6 ? V[i * 2] : 0;
+            a[o + 5] = v2 > 1.6 ? V[i * 2 + 1] : 0;
+            const m = i * 4;
+            if (e < 1 || this.dirty) {
+                c[m] = 255 * (this.c0[j] + (this.c1[j] - this.c0[j]) * K);
+                c[m + 1] = 255 * (this.c0[j + 1] + (this.c1[j + 1] - this.c0[j + 1]) * K);
+                c[m + 2] = 255 * (this.c0[j + 2] + (this.c1[j + 2] - this.c0[j + 2]) * K);
+            }
+            else if (this.done[i] !== this.t0[i]) {
+                c[m] = 255 * this.c1[j];
+                c[m + 1] = 255 * this.c1[j + 1];
+                c[m + 2] = 255 * this.c1[j + 2];
+                this.done[i] = this.t0[i];
+            }
+            front++;
+        }
+        this.dirty = false;
+        this.run = fract(this.run + dt * .4);
+    }
+    /** Its face leans closer or shrinks back: how big the ball is for it. */ closer = 1;
+    winkAt = -9;
+    ringAt = -9;
+    hold = 0;
+    dirty = true;
+    done = new Float32Array(LEVELS[0][0]).fill(-99);
+    /** A thing stands where the ball would be, sways a little, and its parts do what they do. */
+    pose(F, t) {
+        const c = F.c, th = c.thing, age = t - F.born, my = this.base.is === 'shape' && this.forms[this.base.form] === F;
+        if (my || !F.stay) {
+            const w = Math.max(.6, th.wide ?? 1), alone = this.r.x > this.W * .15, h = F.size || (th.writes ? (alone ? this.H * .26 : this.r.x * 1.7) : this.r.x * 2.35);
+            F.s = Math.min(h, this.W * .9 / w);
+            const half = Math.min(this.W / 2, F.s * w / 2 + 14);
+            F.x = clamp(this.x.x, half, this.W - half);
+            F.y = clamp(this.y.x + (th.writes ? this.r.x * .1 : 0), F.s / 2, this.H - F.s / 2);
+            F.s *= 1 + (this.puff.x - 1) * .8;
+        }
+        F.yaw = th.spins ? (age < 1 ? 0 : ((age - 1) * 2.1 + Math.PI / 2) % Math.PI - Math.PI / 2) : .18 * Math.sin(age * .8) * clamp(age - .8) * (th.writes ? .55 : 1) + this.lx.x * .2;
+        F.pitch = .05 * Math.sin(age * .7 + 1);
+        const zero = (m) => { m.x = m.y = m.turn = 0; m.size = m.alpha = 1; }, on = Math.max(0, age - .55);
+        zero(F.body);
+        th.body?.(on, F.body);
+        F.body.y += 1.2 * Math.sin(age * 1.8);
+        if (this.voice.on)
+            F.body.size *= 1 + this.voice.level * .06;
+        const pic = F.pic, g = this.g, W = c.wide * 1.12 / 2, H = 1.12 / 2;
+        pic.on = clamp(F.on.x) * .93;
+        pic.wipe = th.writes ? age * 1.55 - .5 : 9;
+        pic.shine = fract(age * .28 - .18) * 3.2 - .9;
+        th.parts.forEach((p, i) => { const m = F.ms[i]; zero(m); p.move?.(on, m); m.alpha = clamp(m.alpha); pic.alphas[i] = m.alpha; const ax = ((p.at?.[0] ?? 50) - 50) / 100, ay = ((p.at?.[1] ?? 50) - 50) / 100, co = Math.cos(m.turn), si = Math.sin(m.turn); for (let k = 0; k < 4; k++) {
+            const x0 = (k & 1 ? W : -W) - ax, y0 = (k >> 1 ? H : -H) - ay, dx = x0 * m.size, dy = y0 * m.size;
+            this.lay(F, ax + dx * co - dy * si + m.x / 100, ay + dx * si + dy * co + m.y / 100, 0);
+            pic.corners[i * 12 + k * 3] = g[0];
+            pic.corners[i * 12 + k * 3 + 1] = g[1];
+            pic.corners[i * 12 + k * 3 + 2] = 1 - g[2] * .14;
+        } });
+    }
+    leant = null;
+    /** Where it looks, how it feels, and that it blinks. */
+    faces(t, dt) {
+        /* what its face and its body lean on top was only for one picture */ if (this.leant !== null) {
+            this.tilt.to = this.leant;
+            this.leant = null;
+        }
+        const E = this.eyes;
+        if (this.gaze && t > this.gazeTill)
+            this.gaze = null;
+        if (t > this.moodTill)
+            this.mood = this.thinkK.to ? 'thinks' : 'calm';
+        let gx = 0, gy = 0;
+        const G = this.gaze;
+        if (this.mood === 'thinks' && !this.o.face) {
+            gx = .55 * Math.sin(t * .9);
+            gy = -.8;
+        }
+        else if (G === 'you' || (!G && (this.voice.on || this.ear.on))) {
+            const w = this.o.who?.();
+            gx = w ? w.x * .85 : .07 * Math.sin(t * .7);
+            gy = w ? w.y * .6 : .06;
+        }
+        else if (G) {
+            let x = 0, y = 0;
+            if ('getBoundingClientRect' in G) {
+                const b = this.rect(G);
+                x = b.left + b.width / 2;
+                y = b.top + b.height / 2;
+            }
+            else if ('w' in G) {
+                x = G.x + G.w / 2;
+                y = G.y + G.h / 2;
+            }
+            else {
+                x = G.x;
+                y = G.y;
+            }
+            const dx = (x - this.x.x) / (this.W * .42), dy = (y - this.y.x) / (this.H * .3), m = Math.max(1, Math.hypot(dx, dy));
+            gx = dx / m;
+            gy = dy / m;
+        }
+        else if (this.o.who?.()) {
+            const w = this.o.who();
+            gx = w.x * .85;
+            gy = w.y * .6;
+        }
+        else {
+            if (t > this.idleAt) {
+                this.idleAt = t + 1.1 + Math.random() * 2.6;
+                const k = Math.random();
+                this.idleTo = k < .45 ? [0, .05] : [(Math.random() - .5) * 1.7, (Math.random() - .55) * .9];
+                if (k > .82)
+                    this.tilt.to = (Math.random() - .5) * .3;
+                else
+                    this.tilt.to = 0;
+            }
+            [gx, gy] = this.idleTo;
+        }
+        {
+            const n = t - this.act.nod, h = t - this.act.shake;
+            if (n < .95)
+                gy += .85 * Math.sin(n / .95 * TAU * 2) * (1 - n * .5) + .12;
+            if (h < 1.1)
+                gx += .8 * Math.sin(h / 1.1 * TAU * 2) * (1 - h * .5);
+        }
+        const face = this.o.face, F = face?.step({ t, dt, talk: this.voice.level, talks: this.voice.on, hears: this.ear.on, rests: this.resting });
+        if (F) {
+            const a = G && G !== 'you' ? F.away * .25 : F.away, k = 1 - a;
+            gx = gx * k + F.gx * (a || 1) * (a ? 1 : .6);
+            gy = gy * k + F.gy * (a || 1) * (a ? 1 : .6);
+            this.y.v += this.r.x * F.up;
+            this.closer = F.near;
+        }
+        if (this.resting) {
+            gx = 0;
+            gy = .22;
+            this.mood = 'calm';
+        }
+        this.lx.to = clamp(gx, -1, 1);
+        this.ly.to = clamp(gy, -1, 1);
+        this.lx.step(dt);
+        this.ly.step(dt);
+        if (this.ear.on)
+            this.tilt.to = .13 * Math.sin(t * .8);
+        else if (this.voice.on)
+            this.tilt.to = .06 * Math.sin(t * 1.7) + .05 * Math.sin(t * 4.3) * this.voice.level;
+        if (t - this.act.wave < 1.5)
+            this.tilt.to = .34 * Math.sin((t - this.act.wave) * 10.5) * (1 - (t - this.act.wave) / 1.7);
+        else if (this.mood === 'laughs')
+            this.tilt.to = .07 * Math.sin(t * 15);
+        else if (this.mood === 'sorry')
+            this.tilt.to = .12;
+        const B = this.o.body, st = B?.step(this.stance(t, dt));
+        if (st) {
+            this.yaw.to = st.yaw;
+            this.down.to = st.down;
+            if (!st.free) {
+                const n = Math.round((this.yaw.x - st.yaw) / TAU);
+                if (n)
+                    this.yaw.x -= n * TAU; /* once around is where it was */
+                const m = Math.round(this.tilt.x / TAU);
+                if (m)
+                    this.tilt.x -= m * TAU;
+            }
+            if (st.up)
+                this.y.v -= this.r.x * 5.5 * st.up;
+            const go = B.round;
+            this.round = go < 0 ? 0 : (go < .5 ? 2 * go * go : 1 - 2 * (1 - go) * (1 - go)) * TAU;
+            this.yaw.step(dt);
+            this.down.step(dt);
+        }
+        const lean = this.resting ? undefined : G === 'you' || !G ? this.o.who?.()?.tilt : undefined;
+        if (lean !== undefined && t - this.act.wave >= 1.5)
+            this.tilt.to = lean + (this.ear.on || this.voice.on ? this.tilt.to * .5 : 0);
+        if (F && !this.resting) {
+            this.leant = this.tilt.to;
+            this.tilt.to = st?.free ? st.tilt + F.tilt * .5 : clamp(this.tilt.to + F.tilt + (st?.tilt ?? 0), -.42, .42);
+        }
+        this.tilt.step(dt);
+        const m = this.mood, hap = m === 'happy' || m === 'laughs' ? 1 : 0, sorry = m === 'sorry' ? 1 : 0;
+        if (m === 'laughs' && !this.voice.on)
+            this.y.v += this.r.x * .55 * Math.sin(t * 15);
+        E.low.to = m === 'happy' && !this.mouth ? 0 : m === 'happy' ? .17 : this.voice.on ? .05 : 0;
+        E.arc.to = this.mouth ? (m === 'laughs' ? 1 : 0) : hap;
+        E.big.to = m === 'wow' ? 1.18 : this.ear.on ? 1.08 : 1;
+        E.pupil.to = m === 'wow' ? (this.mouth ? .95 : .82) : m === 'curious' || this.ear.on ? 1.1 : 1;
+        E.odd.to = m === 'curious' ? 1 : 0;
+        E.zz.to = m === 'sleeps' ? 1 : 0;
+        let shut = 0;
+        const lid = this.resting ? .46 : m === 'thinks' ? .16 : m === 'curious' ? .05 : sorry ? .2 : 0;
+        if (t > this.blinkAt) {
+            const k = t - this.blinkAt;
+            if (k < .12) {
+                shut = 1;
+            }
+            else if (m !== 'sleeps') {
+                this.blinkAt = t + (this.blinks++ % 4 === 2 ? .16 : 1.7 + Math.random() * 3.4);
+            }
+        }
+        E.shut.to = shut;
+        E.lid.to = lid;
+        const f = this.base.is === 'shape' ? this.forms[this.base.form].c?.thing.eyes ?? null : null, sh = this.base.is === 'shape';
+        E.on.to = this.there.to && (!sh || f) ? 1 : 0;
+        for (const s of [E.lid, E.shut, E.low, E.arc, E.big, E.pupil, E.on, E.odd, E.zz])
+            s.step(dt);
+        { // the mouth follows the sound itself: shut in every pause, and every syllable gets another shape
+            const L = this.lips, on = this.voice.on, v = on ? clamp((this.voice.level - .035) * 1.9) : 0, S = this.says, ball = !sh && !!this.there.to;
+            if (v > S.v + .05 && t - S.at > .11) {
+                S.at = t;
+                const k = Math.random();
+                S.wide = k < .36 ? 1.12 : k < .66 ? .62 : .9;
+                S.round = k < .36 ? 0 : k < .66 ? 1 : .35;
+            }
+            S.v = v > S.v ? v : S.v + (v - S.v) * Math.min(1, dt * 14);
+            const k = clamp(v * 5);
+            L.on.to = this.mouth && ball ? 1 : 0;
+            L.open.to = on ? .7 * Math.pow(v, .8) : m === 'laughs' ? .42 + .1 * Math.sin(t * 15) : m === 'wow' ? .65 : 0;
+            L.bow.to = this.resting ? .3 : sorry ? -.4 : on ? (hap ? .5 : .4) - .3 * k * S.round : m === 'thinks' ? .05 : m === 'curious' ? .2 : hap ? .8 : m === 'wow' ? 0 : this.ear.on ? .45 : .5;
+            const w = this.resting ? .62 : m === 'thinks' ? .55 : m === 'wow' ? .55 : m === 'curious' ? .65 : sorry ? .7 : hap ? 1.22 : this.ear.on ? .9 : 1;
+            L.wide.to = on ? Math.min(1, w) + (S.wide * .92 - Math.min(1, w)) * k : w;
+            L.round.to = on ? S.round * k : m === 'wow' ? 1 : 0;
+            for (const s of [L.on, L.open, L.bow, L.wide, L.round])
+                s.step(dt);
+        }
+        // on a thing the eyes sit where the thing has room for them
+        if (sh && f) {
+            this.mix.to = 1;
+            this.fs = f;
+            this.eyeOn = this.base.form;
+        }
+        else if (!sh)
+            this.mix.to = 0;
+        this.mix.step(dt);
+    }
+    mix = new Spring(0, 70, .9);
+    fs = { x: 50, y: 50, s: 1 }; /** the thing they sit on, or sat on last */
+    eyeOn = 0;
+    stance(t, dt) { const o = this.eyes.on.x; return { t, dt, x: this.x.x, y: this.y.x, r: this.r.x, tilt: this.tilt.x, yaw: this.yaw.x, on: clamp(o) * clamp(this.full.x) * (this.base.is === 'shape' ? 0 : 1), talk: this.voice.level, talks: this.voice.on, hears: this.ear.on, thinks: this.thinkK.to > .5, rests: this.resting, px: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, W: this.W, H: this.H }; }
+    drawn = 0;
+    draw() {
+        const p = this.paint, t = this.now, R = this.r.x * this.puff.x * this.closer, on = clamp(this.there.x) * clamp(this.full.x), talk = this.voice.level, hear = this.ear.level;
+        p.clear();
+        if (on > .01)
+            p.ball({ x: this.x.x, y: this.y.x, r: R * (1 + talk * .05), on, talk: clamp(Math.max(talk * 1.1, 1 - (t - this.ringAt) * 1.6)), hear: clamp(this.hearK.x * (.25 + hear)), hot: clamp(talk * .8 + (this.puff.x - 1) * 1.6), ear: clamp(this.hearK.x), mind: clamp(this.thinkK.x), sx: this.sx, sy: this.sy, sk: this.st * .5 }, t);
+        for (const B of this.boxes)
+            if (B.frame && B.on.x > .02)
+                p.frame({ x: B.x - 4, y: B.y - 4, w: B.w + 8, h: B.h + 8, r: B.r + 4, on: clamp(B.on.x), run: fract((t - B.born) * B.speed) });
+        for (const F of this.forms)
+            if (F.c && F.pic && F.on.x > .01)
+                p.pic(F.pic);
+        p.dots(this.at, this.rgb, 0, this.n);
+        const E = this.eyes, eo = clamp(E.on.x), own = this.o.face;
+        if (this.o.body) {
+            this.o.body.draw(this.stance(t, clamp(t - this.drawn, 0, .1)));
+            this.drawn = t;
+        }
+        if (own) {
+            if (this.base.is === 'shape' || clamp(this.mix.x) > .02)
+                own.hide();
+            else {
+                own.draw(this.x.x, this.y.x - talk * .035 * R, R * (1 + talk * .05), { turn: this.tilt.x, lx: this.lx.x, ly: this.ly.x, yaw: this.yaw.x + this.round, down: this.down.x, on: eo * clamp(this.full.x), t, px: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1 });
+                return;
+            }
+        }
+        if (eo < .02)
+            return;
+        const F = this.forms[this.eyeOn], left = this.base.is === 'shape' ? 0 : 1, mx = clamp(this.mix.x), T = this.tilt.x, e = { x: 0, y: 0, w: 0, h: 0, on: eo, lid: 0, low: 0, arc: 0, pupil: E.pupil.x * (this.mouth ? 1.2 : 1), turn: 0, lx: this.lx.x * (this.mouth ? .7 : 1), ly: this.ly.x * (this.mouth ? .7 : 1) }, nod = talk * .035;
+        const z = this.mouth ? this.look2.size : 1, apart = this.mouth ? .335 * (.4 + .6 * z) : .335;
+        for (const s of [-1, 1]) {
+            const a = this.lx.x * .52 + s * apart, b = this.ly.x * .44 - (this.mouth ? .10 : .09) - nod, X = Math.sin(a) * Math.cos(b), Y = Math.sin(b), k = Math.cos(a) / Math.cos(.335);
+            let x = this.x.x + (X * Math.cos(T) - Y * Math.sin(T)) * R * .96, y = this.y.x + (Y * Math.cos(T) + X * Math.sin(T)) * R * .96, w = R * (this.mouth ? .182 * z : .172) * Math.max(.45, k), h = R * (this.mouth ? .245 * z : .235) * (1 - .12 * Math.abs(this.ly.x)), tu = T;
+            if (mx > .01 && F.c) {
+                const q = this.fs, S = F.s * .5 * q.s, ex = (q.x - 50) / 100 + s * .16 * q.s * 1.1 + this.lx.x * .035, ey = (q.y - 50) / 100 + this.ly.x * .025;
+                this.lay(F, ex, ey, .06);
+                x += (this.g[0] + (this.x.x - F.x) * left - x) * mx;
+                y += (this.g[1] + (this.y.x - F.y) * left - y) * mx;
+                w += (S * .15 * Math.max(.3, Math.cos(F.yaw)) - w) * mx;
+                h += (S * .205 - h) * mx;
+                tu = T * (1 - mx) + F.body.turn * mx;
+            }
+            const wk = t - this.winkAt, zz = Math.max(clamp(E.zz.x), s > 0 ? clamp(Math.min(wk / .06, (.5 - wk) / .07)) : 0);
+            const od = 1 + s * .13 * E.odd.x, big = E.big.x * od * (.4 + .6 * eo), bl = clamp(E.lid.x);
+            e.x = x;
+            e.y = y;
+            e.w = w * big * (1 + .08 * clamp(E.shut.x));
+            e.h = h * big * (1 - .92 * clamp(E.shut.x) * (1 - clamp(E.arc.x)) * (1 - zz));
+            e.lid = bl;
+            e.low = clamp(E.low.x, 0, .5);
+            e.arc = zz > .02 ? -zz : clamp(E.arc.x);
+            e.turn = tu + s * .05 * E.odd.x;
+            p.eye(e);
+        }
+        const L = this.lips, lo = clamp(L.on.x) * eo * (1 - mx);
+        if (lo > .02 && p.mouth) {
+            const a = this.lx.x * .52, b = this.ly.x * .44 + .14 + .21 * z / .62 - nod, X = Math.sin(a) * Math.cos(b), Y = Math.sin(b);
+            p.mouth({ x: this.x.x + (X * Math.cos(T) - Y * Math.sin(T)) * R * .96, y: this.y.x + (Y * Math.cos(T) + X * Math.sin(T)) * R * .96 - Math.max(0, L.open.x) * R * .03, w: R * .20 * z * Math.max(.3, L.wide.x) * Math.max(.5, Math.cos(a)), open: Math.max(0, L.open.x), bow: L.bow.x, on: lo, turn: T, round: clamp(L.round.x), thick: .15, plain: true, dark: this.look2.dark });
+        }
+    }
+}
+exports.Light = Light;
+
+},
+"src/light/shapes.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.THINGS = exports.DARK = exports.GREEN = exports.PINK = exports.SKY = exports.BLUE = exports.INDIGO = exports.VIOLET = exports.PURPLE = void 0;
+exports.words = words;
+exports.cut = cut;
+exports.shuffle = shuffle;
+exports.PURPLE = '#8b3df0', exports.VIOLET = '#6d4df2', exports.INDIGO = '#5a5ff0', exports.BLUE = '#3f8ae8', exports.SKY = '#35b6ee', exports.PINK = '#e255c0', exports.GREEN = '#19b765', exports.DARK = '#1c1552';
+const TAU = Math.PI * 2, out = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3), pop = (t) => { const x = Math.min(1, Math.max(0, t)); return x === 0 ? 0 : 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2); };
+const box = (c, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+const fade = (c, a, b, x0 = 15, y0 = 10, x1 = 85, y1 = 90) => { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+const line = (c, x, y, w, h = 4, color = 'rgba(255,255,255,.92)') => { c.fillStyle = color; box(c, x, y, w, h, h / 2); c.fill(); };
+const bubble = (c, a, b) => { c.fillStyle = fade(c, a, b); box(c, 10, 14, 80, 60, 24); c.fill(); c.beginPath(); c.moveTo(22, 62); c.quadraticCurveTo(22, 80, 11, 88); c.quadraticCurveTo(34, 88, 46, 72); c.closePath(); c.fill(); };
+/** Three dots that hop one after the other: somebody writes. */
+const dots = (y) => [0, 1, 2].map((i) => ({ at: [36 + i * 14, y], draw: (c) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(36 + i * 14, y, 4.4, 0, TAU); c.fill(); }, move: (t, m) => { m.y = -5 * Math.max(0, Math.sin(t * 6 - i * .75)); } }));
+const wave = (side, i) => ({ at: [50, 44], draw: (c) => { c.strokeStyle = i ? exports.SKY : exports.BLUE; c.lineWidth = 4.5; c.lineCap = 'round'; c.beginPath(); c.arc(50, 44, 33 + i * 9, side > 0 ? -.55 : Math.PI - .55, side > 0 ? .55 : Math.PI + .55); c.stroke(); }, move: (t, m) => { const k = (t * 1.5 - i * .22) % 1; m.alpha = k < 0 ? 0 : Math.sin(k * Math.PI); m.size = .94 + .1 * k; } });
+const star = (c, x, y, r) => { c.beginPath(); for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .47 : r;
+    c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+} c.closePath(); };
+const soft = (c, color, w) => { c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = color; c.stroke(); };
+const gear = (c, x, y, r, n, color) => { c.fillStyle = color; c.beginPath(); for (let i = 0; i < n * 4; i++) {
+    const a = (i - .5) / (n * 4) * TAU, q = i % 4 < 2 ? r : r * .78;
+    c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+} c.closePath(); c.fill(); soft(c, color, r * .1); };
+exports.THINGS = {
+    /** It rings: it shakes in short bursts, and waves go out on both sides. */
+    phone: () => ({
+        eyes: { x: 50, y: 37, s: .52 }, body: (t, m) => { const k = t % 1.5; if (k < .8)
+            m.turn = .1 * Math.sin(k * 46) * Math.sin(k / .8 * Math.PI); },
+        parts: [{ draw: (c) => { c.fillStyle = fade(c, exports.PURPLE, exports.BLUE, 28, 5, 72, 95); box(c, 27, 4, 46, 92, 11); c.fill(); } }, { draw: (c) => { c.fillStyle = '#f3efff'; box(c, 31, 11, 38, 74, 5); c.fill(); } },
+            { at: [50, 70], draw: (c) => { c.fillStyle = exports.GREEN; c.beginPath(); c.arc(50, 70, 9.5, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(45.6, 70.4); c.lineTo(48.8, 73.4); c.lineTo(54.6, 66.8); c.stroke(); }, move: (t, m) => { m.size = 1 + .13 * Math.sin(t * 8.4); } }, wave(1, 0), wave(-1, 0), wave(1, 1), wave(-1, 1)],
+    }),
+    whatsapp: () => ({ eyes: { x: 50, y: 35, s: .74 }, wide: 1, parts: [{ draw: (c) => bubble(c, '#3ddc7f', '#12a457') }, ...dots(61)] }),
+    text: () => ({ eyes: { x: 50, y: 35, s: .74 }, parts: [{ draw: (c) => bubble(c, exports.SKY, exports.INDIGO) }, ...dots(61)] }),
+    /** The days fill up one after the other, then a tick. */
+    calendar: () => ({
+        eyes: { x: 50, y: 23, s: .5 }, parts: [{ draw: (c) => { c.fillStyle = '#efeaff'; box(c, 10, 12, 80, 80, 11); c.fill(); soft(c, fade(c, exports.PURPLE, exports.BLUE), 3); } }, { draw: (c) => { c.fillStyle = fade(c, exports.PURPLE, exports.BLUE, 10, 0, 90, 0); box(c, 9, 10, 82, 27, 11); c.fill(); c.fillRect(9, 24, 82, 13); c.fillStyle = exports.DARK; box(c, 27, 4, 6, 14, 3); c.fill(); box(c, 67, 4, 6, 14, 3); c.fill(); } },
+            ...Array.from({ length: 9 }, (_, i) => { const x = 19 + (i % 3) * 22.5, y = 43 + Math.floor(i / 3) * 15.4, k = [4, 0, 7, 2, 5, 3, 8, 1, 6][i]; return { at: [x + 8.5, y + 5.6], draw: (c) => { c.fillStyle = [exports.PURPLE, exports.SKY, exports.GREEN, exports.INDIGO, exports.PINK, exports.BLUE][k % 6]; box(c, x, y, 17, 11.4, 3.6); c.fill(); }, move: (t, m) => { const a = (t % 6) - .5 - k * .28; m.size = a < 0 ? .3 : pop(a * 2.6); m.alpha = a < 0 ? .14 : 1; } }; })],
+    }),
+    money: () => ({ spins: true, eyes: null, parts: [{ draw: (c) => { c.fillStyle = fade(c, '#ffd257', '#f2990d'); c.beginPath(); c.arc(50, 50, 45, 0, TAU); c.fill(); } }, { draw: (c) => { c.fillStyle = fade(c, '#ffe694', '#ffc02e'); c.beginPath(); c.arc(50, 50, 36, 0, TAU); c.fill(); } }, { draw: (c) => { c.fillStyle = '#a65f00'; c.font = '800 56px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 50, 53); } }] }),
+    done: () => ({ eyes: null, parts: [{ draw: (c) => { c.fillStyle = fade(c, '#34d98a', '#0f9f56'); c.beginPath(); c.arc(50, 50, 44, 0, TAU); c.fill(); } }, { at: [50, 50], draw: (c) => { c.strokeStyle = '#fff'; c.lineWidth = 11; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(29, 52); c.lineTo(44, 66); c.lineTo(72, 35); c.stroke(); }, move: (t, m) => { m.size = pop(t * 2.2 - .2); } }] }),
+    star: () => ({ eyes: { x: 50, y: 50, s: .62 }, body: (t, m) => { m.turn = .07 * Math.sin(t * 2.2); }, parts: [{ draw: (c) => { const g = fade(c, '#ffd64d', '#ff9f1a', 30, 5, 70, 95); c.fillStyle = g; star(c, 50, 52, 42); c.fill(); soft(c, g, 9); } }, ...[[14, 16], [87, 20], [82, 84], [15, 80]].map(([x, y], i) => ({ at: [x, y], draw: (c) => { c.fillStyle = [exports.PURPLE, exports.SKY, exports.PINK, exports.INDIGO][i]; star(c, x, y, 7); c.fill(); }, move: (t, m) => { const k = Math.sin(t * 3 + i * 1.7); m.size = .6 + .4 * k; m.alpha = .45 + .55 * k; m.turn = t * .8; } }))] }),
+    person: () => ({ eyes: { x: 50, y: 33, s: .62 }, parts: [{ draw: (c) => { c.fillStyle = fade(c, exports.INDIGO, exports.SKY, 10, 60, 90, 96); c.beginPath(); c.moveTo(12, 95); c.bezierCurveTo(12, 62, 88, 62, 88, 95); c.closePath(); c.fill(); } }, { draw: (c) => { c.fillStyle = fade(c, exports.PURPLE, exports.INDIGO, 25, 8, 75, 62); c.beginPath(); c.arc(50, 34, 28, 0, TAU); c.fill(); } }] }),
+    /** A card walks through the steps. */
+    pipeline: () => ({
+        eyes: null, wide: 1.25, parts: [...[0, 1, 2].map((i) => ({ draw: (c) => { const x = -9 + i * 41; c.fillStyle = ['#eee6ff', '#e6eaff', '#e0f3ff'][i]; box(c, x, 8, 36, 84, 7); c.fill(); c.fillStyle = [exports.PURPLE, exports.INDIGO, exports.SKY][i]; box(c, x, 8, 36, 11, 5); c.fill(); for (let k = 0; k < [2, 1, 2][i]; k++) {
+                    c.fillStyle = '#fff';
+                    box(c, x + 4, 45 + k * 21, 28, 17, 4);
+                    c.fill();
+                    line(c, x + 8, 50 + k * 21, 15, 3, [exports.PURPLE, exports.INDIGO, exports.SKY][i]);
+                    line(c, x + 8, 56 + k * 21, 9, 2.6, '#c9c3e8');
+                } } })),
+            { at: [9, 32], draw: (c) => { c.fillStyle = exports.PINK; box(c, -5, 23, 28, 18, 4); c.fill(); line(c, -1, 28, 15, 3); line(c, -1, 34, 9, 2.8, 'rgba(255,255,255,.7)'); }, move: (t, m) => { const k = (t % 5) / 5 * 3.4, s = Math.min(2, Math.floor(k)), f = Math.min(1, Math.max(0, (k - s - .55) / .4)), e = f * f * (3 - 2 * f); m.x = (Math.min(2, s + (s < 2 ? e : 0))) * 41; m.y = s < 2 ? -7 * Math.sin(e * Math.PI) : 0; m.turn = s < 2 ? .1 * Math.sin(e * Math.PI) : 0; m.alpha = k > 3.2 ? 1 - (k - 3.2) / .2 : Math.min(1, k * 5); } }],
+    }),
+    automation: () => ({ eyes: { x: 42, y: 42, s: .5 }, parts: [{ at: [42, 42], draw: (c) => gear(c, 42, 42, 36, 9, fade(c, exports.PURPLE, exports.INDIGO, 8, 8, 76, 76)), move: (t, m) => { m.turn = t * .7; } }, { at: [42, 42], draw: (c) => { c.fillStyle = '#efeaff'; c.beginPath(); c.arc(42, 42, 19, 0, TAU); c.fill(); } }, { at: [79.5, 77], draw: (c) => { gear(c, 79.5, 77, 18.5, 7, fade(c, exports.SKY, exports.BLUE, 60, 60, 98, 98)); c.fillStyle = '#fff'; c.beginPath(); c.arc(79.5, 77, 6.4, 0, TAU); c.fill(); }, move: (t, m) => { m.turn = -t * .7 * 9 / 7 + .22; } }] }),
+    mail: () => ({ eyes: { x: 50, y: 40, s: .5 }, wide: 1.2, parts: [{ draw: (c) => { c.fillStyle = fade(c, exports.PURPLE, exports.BLUE); box(c, -6, 14, 112, 72, 10); c.fill(); } }, { at: [50, 16], draw: (c) => { c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 5; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 22); c.lineTo(50, 62); c.lineTo(100, 22); c.stroke(); } }] }),
+    reminder: () => ({ eyes: { x: 50, y: 46, s: .6 }, body: (t, m) => { const k = t % 1.8; m.turn = .2 * Math.sin(k * 15) * Math.exp(-k * 2.4); }, parts: [{ at: [50, 84], draw: (c) => { c.fillStyle = '#ff9f1a'; c.beginPath(); c.arc(50, 84, 9, 0, TAU); c.fill(); }, move: (t, m) => { const k = t % 1.8; m.x = -5 * Math.sin(k * 15 - .5) * Math.exp(-k * 2.4); } }, { draw: (c) => { c.fillStyle = fade(c, '#ffd64d', '#ffab1f', 30, 5, 70, 85); c.beginPath(); c.moveTo(12, 80); c.quadraticCurveTo(22, 72, 22, 46); c.bezierCurveTo(22, 4, 78, 4, 78, 46); c.quadraticCurveTo(78, 72, 88, 80); c.closePath(); c.fill(); c.beginPath(); c.arc(50, 11, 6, 0, TAU); c.fill(); } }] }),
+    /** His business: the lamp in the door goes on. */
+    house: () => ({ eyes: { x: 50, y: 50, s: .52 }, parts: [{ draw: (c) => { c.fillStyle = fade(c, '#efe8ff', '#dfe8ff', 20, 30, 80, 96); box(c, 17, 34, 66, 60, 7); c.fill(); soft(c, fade(c, exports.PURPLE, exports.BLUE), 3); } }, { draw: (c) => { const g = fade(c, exports.PURPLE, exports.INDIGO, 10, 0, 90, 50); c.fillStyle = g; c.beginPath(); c.moveTo(50, 5); c.lineTo(95, 41); c.lineTo(5, 41); c.closePath(); c.fill(); soft(c, g, 7); } }, { draw: (c) => { c.fillStyle = fade(c, exports.SKY, exports.BLUE, 40, 60, 60, 94); box(c, 40, 64, 20, 30, 4); c.fill(); } }, { at: [55, 80], draw: (c) => { c.fillStyle = '#ffd257'; c.beginPath(); c.arc(55, 80, 2.6, 0, TAU); c.fill(); }, move: (t, m) => { m.size = 1 + .25 * Math.sin(t * 4); } }] }),
+    /** A price, a form, a bill: a sheet whose lines write themselves. */
+    paper: () => ({ eyes: { x: 50, y: 27, s: .5 }, parts: [{ draw: (c) => { c.fillStyle = '#f5f2ff'; box(c, 17, 4, 66, 92, 8); c.fill(); soft(c, fade(c, exports.PURPLE, exports.BLUE), 3.4); } }, ...[0, 1, 2, 3].map((i) => ({ at: [26, 48 + i * 12], draw: (c) => line(c, 26, 46 + i * 12, [44, 36, 47, 24][i], 5, [exports.INDIGO, exports.SKY, '#b9a6f7', exports.GREEN][i]), move: (t, m) => { const k = out(((t % 6) - .3 - i * .35) * 2.4); m.size = Math.max(.02, k); m.alpha = k; } }))] }),
+};
+/** A name or a few words, in one to three lines, as big as they get. */
+function words(s) {
+    const all = s.trim().split(/\s+/), long = Math.max(...all.map((w) => w.length)), want = Math.max(long, s.length > 11 ? Math.ceil(s.length / (s.length > 26 ? 3 : 2)) + 1 : s.length), rows = [];
+    for (const w of all) {
+        const last = rows[rows.length - 1];
+        if (last !== undefined && (last + ' ' + w).length <= want)
+            rows[rows.length - 1] = last + ' ' + w;
+        else
+            rows.push(w);
+    }
+    const n = rows.length, size = 100 / n * .86, wide = Math.max(...rows.map((r) => r.length)) * size * .64 / 100;
+    return { writes: true, wide, eyes: null, parts: [{ draw: (c) => {
+                    c.textAlign = 'center';
+                    c.textBaseline = 'middle';
+                    let f = size;
+                    c.font = `800 ${f}px Inter, system-ui, sans-serif`;
+                    const most = Math.max(...rows.map((r) => c.measureText(r).width));
+                    if (most > wide * 98) {
+                        f *= wide * 98 / most;
+                        c.font = `800 ${f}px Inter, system-ui, sans-serif`;
+                    }
+                    const w = Math.min(most, wide * 98), g = c.createLinearGradient(50 - w / 2, 0, 50 + w / 2, 0);
+                    g.addColorStop(0, exports.PURPLE);
+                    g.addColorStop(.5, exports.INDIGO);
+                    g.addColorStop(1, '#2f8fe6');
+                    c.fillStyle = g;
+                    rows.forEach((r, i) => c.fillText(r, 50, 50 + (i - (n - 1) / 2) * f * 1.12));
+                } }] };
+}
+const page = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+/** Reads the points of a thing out of its drawing: half of them on the edges, so that one sees from afar what it is. */
+function cut(thing, n, make = page) {
+    const wide = Math.max(.6, thing.wide ?? 1), H = thing.writes ? 300 : 230, W = Math.round(H * wide * 1.12), k = thing.parts.length, cols = Math.min(k, wide > 2 ? 1 : 4), rows = Math.ceil(k / cols), sheet = make(W * cols, H * rows), sc = sheet.getContext('2d'), one = make(W, H), oc = one.getContext('2d', { willReadFrequently: true });
+    const set = (c) => { c.setTransform(H / 112, 0, 0, H / 112, W / 2 - 50 * H / 112, H / 2 - 50 * H / 112); };
+    const edge = [], fill = [];
+    let ne = 0, nf = 0;
+    thing.parts.forEach((p, i) => {
+        sc.save();
+        sc.setTransform(1, 0, 0, 1, 0, 0);
+        sc.beginPath();
+        sc.rect((i % cols) * W, Math.floor(i / cols) * H, W, H);
+        sc.clip();
+        sc.setTransform(H / 112, 0, 0, H / 112, (i % cols) * W + W / 2 - 50 * H / 112, Math.floor(i / cols) * H + H / 2 - 50 * H / 112);
+        p.draw(sc);
+        sc.restore();
+        oc.setTransform(1, 0, 0, 1, 0, 0);
+        oc.globalCompositeOperation = 'source-over';
+        oc.clearRect(0, 0, W, H);
+        set(oc);
+        oc.save();
+        p.draw(oc);
+        oc.restore();
+        // what lies under another part that stands still gets no points
+        oc.globalCompositeOperation = 'destination-out';
+        for (const q of thing.parts.slice(i + 1))
+            if (!q.move) {
+                oc.save();
+                q.draw(oc);
+                oc.restore();
+            }
+        const d = oc.getImageData(0, 0, W, H).data, a = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3]), e = [], f = [];
+        for (let y = 0; y < H; y++)
+            for (let x = 0; x < W; x++)
+                if (a(x, y) > 120) {
+                    const q = (y * W + x) * 4, near = a(x - 3, y) < 120 || a(x + 3, y) < 120 || a(x, y - 3) < 120 || a(x, y + 3) < 120;
+                    (near ? e : f).push(x, y, d[q] << 16 | d[q + 1] << 8 | d[q + 2]);
+                }
+        edge.push(e);
+        fill.push(f);
+        ne += e.length / 3;
+        nf += f.length / 3;
+    });
+    const pts = new Float32Array(n * 4), rgb = new Float32Array(n * 3), order = shuffle(n);
+    let j = 0;
+    const want = Math.round(n * Math.min(.62, ne ? .46 : 0));
+    const put = (list, total, many, isEdge) => { let done = 0; list.forEach((l, i) => { const have = l.length / 3, take = total ? Math.round(many * have / total) : 0; for (let q = 0; q < take && j < n; q++, done++) {
+        const at = Math.min(have - 1, Math.floor((q + Math.random()) * have / take)) * 3, o = order[j++], c = l[at + 2];
+        pts[o * 4] = (l[at] + Math.random() - W / 2) / H * 1.12;
+        pts[o * 4 + 1] = (l[at + 1] + Math.random() - H / 2) / H * 1.12;
+        pts[o * 4 + 2] = i;
+        pts[o * 4 + 3] = isEdge;
+        rgb[o * 3] = (c >> 16) / 255;
+        rgb[o * 3 + 1] = (c >> 8 & 255) / 255;
+        rgb[o * 3 + 2] = (c & 255) / 255;
+    } }); return done; };
+    put(edge, ne, want, 1);
+    while (j < n && nf + ne > 0)
+        if (!put(nf ? fill : edge, nf || ne, n - j, nf ? 0 : 1))
+            break;
+    for (let q = j; q < n; q++) {
+        const o = order[q], s = order[q % Math.max(1, j)];
+        pts.copyWithin(o * 4, s * 4, s * 4 + 4);
+        rgb.copyWithin(o * 3, s * 3, s * 3 + 3);
+    }
+    return { pts, rgb, n, sheet, cols, rows, wide: W / H, thing };
+}
+function shuffle(n) { const o = new Uint32Array(n); for (let i = 0; i < n; i++)
+    o[i] = i; for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1)), x = o[i];
+    o[i] = o[j];
+    o[j] = x;
+} return o; }
+
+},
+"src/light/gl.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.paintGL = paintGL;
+exports.paint2D = paint2D;
+const QUAD = `attribute vec2 p; uniform vec4 at; uniform vec2 view; varying vec2 v; void main(){ v=p*at.zw; vec2 s=at.xy+p*at.zw; gl_Position=vec4(s.x/view.x*2.-1.,1.-s.y/view.y*2.,0.,1.); }`;
+const HEAD = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;`;
+/** The ball's inside: glass with slow colors in it, a glow around it, and rings that go out when it talks and come in when it hears. */
+const ORB = `${HEAD} uniform float R,t,on,talk,hear,hot,ear,mind; uniform vec4 squash,cheek;
+void main(){ vec2 p=v/R; p-=squash.xy*dot(p,squash.xy)*squash.z; float d=length(p); if(d>2.5) discard;
+ vec3 A=vec3(.47,.17,.95),B=vec3(.19,.42,.97),C=vec3(.12,.70,.97),D=vec3(.90,.30,.80);
+ vec2 q=p+.28*vec2(sin(p.y*2.6+t*.63),cos(p.x*2.9-t*.51)); float m=.5+.5*sin(q.x*2.1+q.y*1.5+t*.43), n=pow(.5+.5*sin(q.y*2.7-q.x*1.9+t*.71),3.), w=pow(.5+.5*sin(q.x*3.1+q.y*2.2-t*.57),5.);
+ A=mix(A,vec3(.10,.50,.95),ear*.75); D=mix(D,C,ear); A=mix(A,vec3(.40,.16,.92),mind); vec3 c=mix(mix(mix(A,B,m),C,n*.62),D,w*.42);
+ float in_=smoothstep(1.02,.93,d), z=sqrt(max(0.,1.-d*d)), rim=pow(1.-z,1.6);
+ float body=in_*(.52+.36*rim); c=mix(c,vec3(1.),in_*(.42*pow(max(0.,dot(normalize(vec3(p,z+.001)),normalize(vec3(-.45,-.62,.64)))),7.)+.10*z));
+ vec2 ck=vec2(abs(p.x-cheek.x)-cheek.z,p.y-cheek.y); c=mix(c,vec3(1.,.36,.62),cheek.w*exp(-dot(ck*vec2(1.,1.35),ck*vec2(1.,1.35))*34.)*in_); body=max(body,cheek.w*exp(-dot(ck,ck)*34.)*in_*.9);
+ float glow=(1.-in_)*exp(-max(d-.96,0.)*3.1)*(.30+.30*hot+.12*ear)*smoothstep(2.5,1.3,d); vec3 g=mix(A,B,.5+.5*sin(p.x*1.3+p.y*.8+t*.3)); g=mix(g,C,ear*.55);
+ float r=0.; if(talk+hear>.01&&d>1.){ float k=(d-1.)/1.35; r=talk*pow(.5+.5*sin((k*3.-t*1.5)*6.283),9.)*(1.-k)*(1.-k)*.30+hear*pow(.5+.5*sin((k*3.+t*1.2)*6.283),9.)*(1.-k)*k*.42; r*=step(k,1.); }
+ float a=(body+glow+max(0.,r))*on; gl_FragColor=vec4(mix(mix(g,c,in_),mix(B,C,.4),r/(r+glow+body+.001))*a,a); }`;
+/** One eye. All in halves of its own height. */
+const EYE = `${HEAD} uniform vec2 half_,look; uniform float one,on,lid,low,arc,pupil,turn; uniform vec3 ink;
+float el(vec2 p,vec2 r){ float k=length(p/r), m=length(p/(r*r)); return k*(k-1.)/max(m,.0001); }
+void main(){ float s=sin(turn),k=cos(turn); vec2 p=mat2(k,-s,s,k)*v; float px=1.1/one; vec2 h=half_; float d=el(p,h);
+ // cheeks push the lower lid up, tired or thinking pulls the upper one down, both are round
+ float bow=p.x*p.x/(h.x*h.x); float top=(-h.y+2.*h.y*lid)-p.y+bow*h.y*.10, bot=p.y-(h.y-2.*h.y*low)-bow*h.y*.22*step(.001,low); float e=max(d,max(top,bot));
+ float a=smoothstep(px,-px,e), sh=smoothstep(h.x*.6,0.,e)*(1.-a)*.34*smoothstep(.25,1.,h.y/h.x);
+ vec2 c=look*vec2(h.x*.34,h.y*.32); vec2 q=p-c; vec2 pr=vec2(h.x*.66,h.y*.66)*pupil; float pd=el(q,pr), pa=smoothstep(px,-px,pd);
+ vec3 w=mix(vec3(1.),vec3(.87,.85,1.),smoothstep(-.1,1.1,p.y/h.y)); w=mix(w,vec3(.74,.70,.98),smoothstep(h.y*.34,0.,-top)*step(.02,lid)*.8); vec3 i=mix(ink,vec3(.45,.25,.96),smoothstep(-.05,1.1,q.y/pr.y)*.9);
+ vec3 o=mix(w,i,pa); float g1=smoothstep(px,-px,el(q-pr*vec2(-.32,-.40),pr*.36)), g2=smoothstep(px,-px,el(q-pr*vec2(.36,.40),pr*.17)); o=mix(o,vec3(1.),max(g1,g2*.85));
+ vec3 sc=vec3(.17,.07,.48); vec4 open=vec4(o*a+sc*sh,a+sh);
+ // glad: the eyes are two bows. Shut (below 0): the same bows upside down
+ vec2 b=vec2(p.x,p.y*(arc<0.?-1.:1.))-vec2(0.,h.y*(arc<0.?.34:.52)); float bd=abs(length(b/vec2(1.,1.12))-h.x*.98); float ang=smoothstep(.10,-.10,b.y/h.x+.12); vec2 l=vec2(abs(b.x)-h.x*.975,b.y+h.x*.12); float str=mix(length(l),bd,step(b.y,-h.x*.12))-h.x*.27; float ba=smoothstep(px,-px,str), bs=smoothstep(h.x*.5,0.,str)*(1.-ba)*.34; vec4 bow_=vec4(vec3(1.)*ba+sc*bs,ba+bs);
+ gl_FragColor=mix(open,bow_,abs(arc))*on; }`;
+/** The mouth: a line of light that smiles, and opens as loud as it talks. `bow`: how much it smiles (below 0 it's sorry), `open`: how far it stands open, `round`: an o and not a laugh, all in halves of its width. A brow is the same line, never open, in `skin`. */
+const MOUTH = `${HEAD} uniform float w,open,bow,one,on,turn,round_,thick,plain; uniform vec3 ink,skin;
+void main(){ float s=sin(turn),k=cos(turn); vec2 p=mat2(k,-s,s,k)*v; float px=1.1/one, u=clamp(p.x/w,-1.,1.), c=1.-u*u, q=sqrt(max(c,0.)), m=bow*w*.62*c, up=m-open*w*mix(.16*c,.92*q,round_), lo=m+open*w*mix(1.06,1.08,round_)*q, t=w*thick;
+ float n=1./sqrt(1.+pow(bow*1.24*u,2.)); float d=max((up-p.y),(p.y-lo))*n; d=max(d,(abs(p.x)-w)); float cap=length(vec2(max(abs(p.x)-w,0.),p.y)); float o=(abs(p.x)>w?cap:max(d,0.)+min(d,0.))-t;
+ float a=smoothstep(px,-px,o), i=smoothstep(px,-px,o+t*1.55)*smoothstep(.06,.26,open); float bot=w*(bow*.62+open*mix(1.06,1.08,round_)); vec2 tg=(p-vec2(0.,bot))/vec2(w*.60,max(open,.01)*w*.74); float tongue=smoothstep(1.06,.94,length(tg));
+ vec3 in_=mix(mix(ink,vec3(1.,.42,.62),tongue),skin,plain);
+ float sh=smoothstep(w*.34,0.,o)*(1.-a)*.30*step(.5,skin.r); vec3 sc=vec3(.17,.07,.48); gl_FragColor=vec4(mix(skin,in_,i)*a+sc*sh,a+sh)*on; }`;
+/** A rounded frame that glows softly, with a brighter spot running around it. */
+const FRAME = `${HEAD} uniform vec2 half_; uniform float r,on,run; void main(){ vec2 q=abs(v)-half_+r; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r; float a=exp(-abs(d)*.16)*.30+smoothstep(1.8,.6,abs(d))*.75; a*=smoothstep(26.,10.,abs(d));
+ float an=atan(v.y/half_.y,v.x/half_.x)/6.2832; float h=pow(1.-fract(an-run),6.)+pow(1.-fract(an-run+.5),6.); vec3 c=mix(vec3(.545,.24,.94),vec3(.25,.55,.93),.5+.5*sin(an*12.566+1.)); a*=on*(.42+.8*h); a=min(a,1.); gl_FragColor=vec4(c*a,a); }`;
+/** p = x, y, how far, which corner */
+const PIC_V = `attribute vec4 p; uniform vec2 view; uniform vec4 cell; varying vec2 v; void main(){ v=cell.xy+vec2(mod(p.w,2.),floor(p.w*.5+.01))*cell.zw; gl_Position=vec4((p.x/view.x*2.-1.)*p.z,(1.-p.y/view.y*2.)*p.z,0.,p.z); }`;
+const PIC = `${HEAD} uniform sampler2D s; uniform float on,wipe,shine; uniform vec4 cell; void main(){ vec2 u=(v-cell.xy)/cell.zw; vec4 c=texture2D(s,v); float k=on*smoothstep(wipe+.08,wipe-.02,u.x); float g=smoothstep(.13,.0,abs(u.x+u.y*.35-shine))*.42; c.rgb+=g*c.a*(1.-c.rgb/max(c.a,.001)); gl_FragColor=c*k; }`;
+/** A point: a small light, white in its middle. Fast ones become a line, as long as they are fast. */
+const DOT_V = `attribute vec4 a; attribute vec2 b; attribute vec4 c; uniform vec2 view; uniform float px,most; varying vec4 col; varying vec3 w; varying float r;
+void main(){ float l=length(b), len=min(l*1.5,46.), full=a.z*2.+len+2.; float ps=min(full*px,most); gl_PointSize=ps; r=a.z; w=vec3(l>.01?b/l:vec2(1.,0.),len); col=vec4(c.rgb,a.w/(1.+len*.022/max(a.z,.6))); gl_Position=vec4(a.x/view.x*2.-1.-(l>.01?b.x/l*len*.5/view.x*2.:0.),1.-a.y/view.y*2.+(l>.01?b.y/l*len*.5/view.y*2.:0.),0.,1.); if(a.w<.004) gl_Position=vec4(9.); }`;
+const DOT = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec4 col; varying vec3 w; varying float r;
+void main(){ float full=r*2.+w.z+2.; vec2 q=(gl_PointCoord-.5)*full; float s=clamp(dot(q,w.xy),-w.z*.5,w.z*.5); float d=length(q-w.xy*s); float tail=w.z>.5?.12+.88*(s/w.z+.5):1.; float a=smoothstep(r+.6,r*.35,d)*tail*col.a; float core=smoothstep(r*.62,0.,d)*.55*tail; gl_FragColor=vec4(mix(col.rgb,vec3(1.),core)*a,a); }`;
+function paintGL(canvas, given) {
+    const o = { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
+    const g = given ?? canvas.getContext('webgl', o);
+    if (!g)
+        return null;
+    const fw = g.getExtension('OES_standard_derivatives');
+    const prog = (vs, fs) => {
+        const mk = (k, s) => { const x = g.createShader(k); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS) && !g.isContextLost())
+            throw new Error(g.getShaderInfoLog(x) ?? 'shader'); return x; };
+        const p = g.createProgram();
+        g.attachShader(p, mk(g.VERTEX_SHADER, vs));
+        g.attachShader(p, mk(g.FRAGMENT_SHADER, fs));
+        g.bindAttribLocation(p, 0, vs.includes('attribute vec4 a;') ? 'a' : 'p');
+        g.linkProgram(p);
+        const u = {};
+        return { p, u: (n) => (n in u ? u[n] : (u[n] = g.getUniformLocation(p, n))) };
+    };
+    let P, quad, free, bAt, bRgb, most = 64, tex = new Map(), W = 1, H = 1, px = 1, room = 0;
+    void fw;
+    const start = () => {
+        P = { orb: prog(QUAD, ORB), eye: prog(QUAD, EYE), mouth: prog(QUAD, MOUTH), frame: prog(QUAD, FRAME), pic: prog(PIC_V, PIC), dot: prog(DOT_V, DOT) };
+        quad = g.createBuffer();
+        g.bindBuffer(g.ARRAY_BUFFER, quad);
+        g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+        free = g.createBuffer();
+        bAt = g.createBuffer();
+        bRgb = g.createBuffer();
+        room = 0;
+        tex = new Map();
+        most = g.getParameter(g.ALIASED_POINT_SIZE_RANGE)[1];
+        g.disable(g.DEPTH_TEST);
+        g.enable(g.BLEND);
+        g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+        g.clearColor(0, 0, 0, 0);
+    };
+    start();
+    canvas.addEventListener?.('webglcontextlost', (e) => e.preventDefault());
+    canvas.addEventListener?.('webglcontextrestored', start);
+    const info = g.getExtension('WEBGL_debug_renderer_info'), name = String(g.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : g.RENDERER) ?? '');
+    const on = (q, x, y, w, h) => { g.useProgram(q.p); g.bindBuffer(g.ARRAY_BUFFER, quad); g.enableVertexAttribArray(0); g.disableVertexAttribArray(1); g.disableVertexAttribArray(2); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.uniform4f(q.u('at'), x, y, w, h); g.uniform2f(q.u('view'), W, H); };
+    const strip = () => g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    const picture = (c) => {
+        let t = tex.get(c);
+        if (t) {
+            g.bindTexture(g.TEXTURE_2D, t);
+            return;
+        }
+        t = g.createTexture();
+        tex.set(c, t);
+        if (tex.size > 14) {
+            const [k, v] = tex.entries().next().value;
+            g.deleteTexture(v);
+            tex.delete(k);
+        }
+        g.bindTexture(g.TEXTURE_2D, t);
+        g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+        g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c.sheet);
+        for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]])
+            g.texParameteri(g.TEXTURE_2D, k, v);
+    };
+    const four = new Float32Array(16);
+    return {
+        soft: /swiftshader|llvmpipe|software|basic render/i.test(name), name,
+        size(w, h, p) { W = w; H = h; px = p; const a = Math.max(1, Math.round(w * p)), b = Math.max(1, Math.round(h * p)); if (canvas.width !== a || canvas.height !== b) {
+            canvas.width = a;
+            canvas.height = b;
+        } g.viewport(0, 0, a, b); },
+        clear() { g.clear(g.COLOR_BUFFER_BIT); },
+        ball(b, t) { const k = 2.5; on(P.orb, b.x, b.y, b.r * k, b.r * k); g.uniform1f(P.orb.u('R'), b.r); g.uniform1f(P.orb.u('t'), t); g.uniform1f(P.orb.u('on'), b.on); g.uniform1f(P.orb.u('talk'), b.talk); g.uniform1f(P.orb.u('hear'), b.hear); g.uniform1f(P.orb.u('hot'), b.hot); g.uniform1f(P.orb.u('ear'), b.ear); g.uniform1f(P.orb.u('mind'), b.mind); g.uniform4f(P.orb.u('squash'), b.sx, b.sy, b.sk, 0); g.uniform4f(P.orb.u('cheek'), b.cx ?? 0, b.cy ?? 0, b.cw ?? 0, b.ck ?? 0); strip(); },
+        eye(e) { const q = P.eye, k = Math.max(e.w, e.h) * 1.75; on(q, e.x, e.y, k, k); g.uniform2f(q.u('half_'), e.w, e.h); g.uniform2f(q.u('look'), e.lx, e.ly); g.uniform1f(q.u('one'), px); g.uniform1f(q.u('on'), e.on); g.uniform1f(q.u('lid'), e.lid); g.uniform1f(q.u('low'), e.low); g.uniform1f(q.u('arc'), e.arc); g.uniform1f(q.u('pupil'), e.pupil); g.uniform1f(q.u('turn'), e.turn); g.uniform3f(q.u('ink'), .085, .05, .27); strip(); },
+        mouth(m) { const q = P.mouth, k = m.w * (1.7 + m.open * 1.2); on(q, m.x, m.y, k, k); g.uniform1f(q.u('w'), m.w); g.uniform1f(q.u('open'), m.open); g.uniform1f(q.u('bow'), m.bow); g.uniform1f(q.u('one'), px); g.uniform1f(q.u('on'), m.on); g.uniform1f(q.u('turn'), m.turn); g.uniform1f(q.u('round_'), m.round ?? 0); g.uniform1f(q.u('thick'), m.thick ?? .125); g.uniform1f(q.u('plain'), m.plain ? 1 : 0); if (m.dark)
+            g.uniform3f(q.u('skin'), .11, .06, .32);
+        else
+            g.uniform3f(q.u('skin'), 1, 1, 1); g.uniform3f(q.u('ink'), .16, .05, .30); strip(); },
+        frame(f) { const q = P.frame; on(q, f.x + f.w / 2, f.y + f.h / 2, f.w / 2 + 28, f.h / 2 + 28); g.uniform2f(q.u('half_'), f.w / 2, f.h / 2); g.uniform1f(q.u('r'), Math.min(f.r, f.w / 2, f.h / 2)); g.uniform1f(q.u('on'), f.on); g.uniform1f(q.u('run'), f.run); strip(); },
+        pic(p) {
+            const q = P.pic, c = p.cut, n = c.thing.parts.length;
+            g.useProgram(q.p);
+            picture(c);
+            g.uniform1i(q.u('s'), 0);
+            g.uniform2f(q.u('view'), W, H);
+            g.uniform1f(q.u('wipe'), p.wipe);
+            g.uniform1f(q.u('shine'), p.shine);
+            g.bindBuffer(g.ARRAY_BUFFER, free);
+            g.enableVertexAttribArray(0);
+            g.disableVertexAttribArray(1);
+            g.disableVertexAttribArray(2);
+            for (let i = 0; i < n; i++) {
+                const a = p.alphas[i] * p.on;
+                if (a < .004)
+                    continue;
+                const u = (i % c.cols) / c.cols, v = Math.floor(i / c.cols) / c.rows, du = 1 / c.cols, dv = 1 / c.rows;
+                for (let k = 0; k < 4; k++) {
+                    four[k * 4] = p.corners[i * 12 + k * 3];
+                    four[k * 4 + 1] = p.corners[i * 12 + k * 3 + 1];
+                    four[k * 4 + 2] = p.corners[i * 12 + k * 3 + 2];
+                    four[k * 4 + 3] = k;
+                }
+                g.bufferData(g.ARRAY_BUFFER, four, g.STREAM_DRAW);
+                g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0);
+                g.uniform4f(q.u('cell'), u, v, du, dv);
+                g.uniform1f(q.u('on'), a);
+                strip();
+            }
+        },
+        dots(at, rgb, from, n) {
+            if (n <= 0)
+                return;
+            const q = P.dot;
+            g.useProgram(q.p);
+            g.uniform2f(q.u('view'), W, H);
+            g.uniform1f(q.u('px'), px);
+            g.uniform1f(q.u('most'), most);
+            if (room !== at.length) {
+                room = at.length;
+                g.bindBuffer(g.ARRAY_BUFFER, bAt);
+                g.bufferData(g.ARRAY_BUFFER, at.byteLength, g.DYNAMIC_DRAW);
+                g.bindBuffer(g.ARRAY_BUFFER, bRgb);
+                g.bufferData(g.ARRAY_BUFFER, rgb.byteLength, g.DYNAMIC_DRAW);
+            }
+            const la = 0, lb = g.getAttribLocation(q.p, 'b'), lc = g.getAttribLocation(q.p, 'c');
+            g.bindBuffer(g.ARRAY_BUFFER, bAt);
+            g.bufferSubData(g.ARRAY_BUFFER, 0, at.subarray(from * 6, (from + n) * 6));
+            g.enableVertexAttribArray(la);
+            g.enableVertexAttribArray(lb);
+            g.enableVertexAttribArray(lc);
+            g.vertexAttribPointer(la, 4, g.FLOAT, false, 24, 0);
+            g.vertexAttribPointer(lb, 2, g.FLOAT, false, 24, 16);
+            g.bindBuffer(g.ARRAY_BUFFER, bRgb);
+            g.bufferSubData(g.ARRAY_BUFFER, 0, rgb.subarray(from * 4, (from + n) * 4));
+            g.vertexAttribPointer(lc, 4, g.UNSIGNED_BYTE, true, 0, 0);
+            g.drawArrays(g.POINTS, 0, n);
+        },
+        end() { g.getExtension('WEBGL_lose_context')?.loseContext(); },
+    };
+}
+/** The same on a screen without WebGL: fewer points, no glass, but it lives. */
+function paint2D(canvas) {
+    const c = canvas.getContext?.('2d');
+    if (!c?.createRadialGradient) {
+        const no = () => undefined;
+        return { soft: true, name: 'none', size: no, clear: no, ball: no, eye: no, frame: no, pic: no, dots: no, end: no };
+    }
+    let px = 1, W = 1, H = 1;
+    // the glass inside, reckoned as in ORB on a few points and drawn big and soft; the points as small stamps, round and with a light middle
+    const S = 64, mk = (w, h = w) => { try {
+        const e = document.createElement('canvas');
+        e.width = w;
+        e.height = h;
+        const k = e.getContext('2d');
+        return k ? [e, k] : null;
+    }
+    catch {
+        return null;
+    } };
+    const glass = mk(S), data = glass?.[1].createImageData(S, S), halo = mk(256), stamps = new Map();
+    let drawn = -1, bx = 0, by = 0, br = 0;
+    if (halo) {
+        const g = halo[1].createRadialGradient(128, 128, 0, 128, 128, 128), n = 24;
+        for (let i = 0; i <= n; i++) {
+            const d = i / n * 2.5, e = Math.max(0, Math.min(1, (2.5 - d) / 1.2));
+            g.addColorStop(i / n, `rgba(112,80,246,${(d < .94 ? 0 : Math.exp(-Math.max(d - .96, 0) * 3.1) * .24 * e * e * (3 - 2 * e)).toFixed(4)})`);
+        }
+        halo[1].fillStyle = g;
+        halo[1].fillRect(0, 0, 256, 256);
+    }
+    const inside = (t, ear, mind) => {
+        if (!glass || !data)
+            return;
+        const mix = (a, b, k) => a + (b - a) * k, up = (x) => .5 + .5 * Math.sin(x);
+        const A = [.47, .17, .95].map((v, i) => mix(mix(v, [.10, .50, .95][i], ear * .75), [.40, .16, .92][i], mind)), B = [.19, .42, .97], C = [.12, .70, .97], D = [.90, .30, .80].map((v, i) => mix(v, C[i], ear));
+        for (let j = 0; j < S; j++)
+            for (let i = 0; i < S; i++) {
+                const x = (i + .5) / S * 2 - 1, y = (j + .5) / S * 2 - 1, dd = Math.min(1, x * x + y * y), z = Math.sqrt(1 - dd), rim = Math.pow(1 - z, 1.6), qx = x + .28 * Math.sin(y * 2.6 + t * .63), qy = y + .28 * Math.cos(x * 2.9 - t * .51);
+                const m = up(qx * 2.1 + qy * 1.5 + t * .43), n = up(qy * 2.7 - qx * 1.9 + t * .71) ** 3 * .62, w = up(qx * 3.1 + qy * 2.2 - t * .57) ** 5 * .42, l = Math.max(0, (x * -.45 + y * -.62 + z * .64) / Math.sqrt(dd + z * z) / 1.0), shine = .42 * l ** 7 + .10 * z, o = (j * S + i) * 4;
+                for (let k = 0; k < 3; k++)
+                    data.data[o + k] = 255 * mix(mix(mix(mix(A[k], B[k], m), C[k], n), D[k], w), 1, shine);
+                data.data[o + 3] = 255 * (.52 + .36 * rim);
+            }
+        glass[1].putImageData(data, 0, 0);
+    };
+    const stamp = (r, g, b) => {
+        const key = (r >> 4) << 8 | (g >> 4) << 4 | b >> 4, was = stamps.get(key);
+        if (was)
+            return was;
+        const e = mk(24);
+        if (!e)
+            return null;
+        const k = e[1], f = k.createRadialGradient(12, 12, 0, 12, 12, 11), pale = (v, q) => Math.round(v + (255 - v) * q);
+        f.addColorStop(0, `rgba(${pale(r, .55)},${pale(g, .55)},${pale(b, .55)},1)`);
+        f.addColorStop(.35, `rgba(${pale(r, .22)},${pale(g, .22)},${pale(b, .22)},1)`);
+        f.addColorStop(.62, `rgba(${r},${g},${b},.92)`);
+        f.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        k.fillStyle = f;
+        k.fillRect(0, 0, 24, 24);
+        stamps.set(key, e[0]);
+        return e[0];
+    };
+    const oval = (x, y, a, b, t, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, Math.max(.1, a), Math.max(.1, b), t, 0, 7); c.fill(); };
+    return {
+        soft: true, name: '2d', size(w, h, p) { W = w; H = h; px = p; const a = Math.round(w * p), b = Math.round(h * p); if (canvas.width !== a || canvas.height !== b) {
+            canvas.width = a;
+            canvas.height = b;
+        } }, clear() { c.setTransform(px, 0, 0, px, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); },
+        ball(b, t) {
+            bx = b.x;
+            by = b.y;
+            br = b.r * 1.07;
+            if (Math.abs(t - drawn) > .09) {
+                drawn = t;
+                inside(t, b.ear, b.mind);
+            }
+            c.globalAlpha = Math.min(1, b.on * (1 + b.hot * .8));
+            c.imageSmoothingEnabled = true;
+            c.imageSmoothingQuality = 'high';
+            if (halo)
+                c.drawImage(halo[0], b.x - b.r * 2.5, b.y - b.r * 2.5, b.r * 5, b.r * 5);
+            for (const [much, way] of [[b.talk, 1], [b.hear, -1]])
+                if (much > .02)
+                    for (let i = 0; i < 3; i++) {
+                        const k = (((t * .5 * way + i / 3) % 1) + 1) % 1;
+                        c.globalAlpha = Math.min(.4, much * (way > 0 ? (1 - k) * (1 - k) * .4 : (1 - k) * k));
+                        c.strokeStyle = '#4a8cf7';
+                        c.lineWidth = b.r * .07;
+                        c.beginPath();
+                        c.arc(b.x, b.y, b.r * (1 + k * 1.2), 0, 7);
+                        c.stroke();
+                    }
+            c.globalAlpha = b.on;
+            c.save();
+            c.beginPath();
+            c.arc(b.x, b.y, b.r * .985, 0, 7);
+            c.clip();
+            if (glass)
+                c.drawImage(glass[0], b.x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+            if (b.ck)
+                for (const q of [-1, 1]) {
+                    const X = b.x + ((b.cx ?? 0) + q * (b.cw ?? 0)) * b.r, Y = b.y + (b.cy ?? 0) * b.r, e = b.r * .3, f = c.createRadialGradient(X, Y, 0, X, Y, e);
+                    f.addColorStop(0, `rgba(255,92,158,${(.9 * b.ck).toFixed(3)})`);
+                    f.addColorStop(1, 'rgba(255,92,158,0)');
+                    c.fillStyle = f;
+                    c.fillRect(X - e, Y - e, 2 * e, 2 * e);
+                }
+            c.restore();
+        },
+        eye(e) { c.globalAlpha = e.on; if (Math.abs(e.arc) > .5) {
+            const up = e.arc > 0 ? 1 : -1;
+            c.strokeStyle = '#fff';
+            c.lineWidth = e.w * .5;
+            c.lineCap = 'round';
+            c.beginPath();
+            c.arc(e.x, e.y + e.h * .4 * up, e.w, Math.PI * (up > 0 ? 1.04 : .04), Math.PI * (up > 0 ? 1.96 : .96));
+            c.stroke();
+            return;
+        } const k = Math.max(.06, 1 - e.lid - e.low * .7), y = e.y + e.h * (e.lid - e.low * .7); oval(e.x, y, e.w, e.h * k, e.turn, '#fff'); oval(e.x + e.lx * e.w * .36, y + e.ly * e.h * .34 * k, e.w * .6 * e.pupil, e.h * .6 * k * e.pupil, e.turn, '#1c1552'); if (k > .5)
+            oval(e.x + e.lx * e.w * .36 - e.w * .2, y + e.ly * e.h * .34 - e.h * .24, e.w * .2, e.h * .2, 0, '#fff'); },
+        mouth(m) {
+            const w = m.w, o = m.round ?? 0, n = 14, up = [], lo = [];
+            for (let i = 0; i <= n; i++) {
+                const u = Math.sin((i / n - .5) * Math.PI), k = 1 - u * u, q = Math.sqrt(k), b = m.bow * w * .62 * k;
+                up.push([u * w, b - m.open * w * (.16 * k * (1 - o) + .92 * q * o)]);
+                lo.push([u * w, b + m.open * w * (1.06 + .02 * o) * q]);
+            }
+            c.save();
+            c.translate(m.x, m.y);
+            c.rotate(m.turn);
+            c.globalAlpha = m.on;
+            c.beginPath();
+            up.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+            if (m.open > .02) {
+                for (let i = n; i >= 0; i--)
+                    c.lineTo(lo[i][0], lo[i][1]);
+                c.closePath();
+            }
+            if (m.plain && m.open > .02) {
+                c.fillStyle = m.dark ? '#1c0f52' : '#fff';
+                c.fill();
+            }
+            else if (m.open > .1) {
+                c.fillStyle = '#290d4d';
+                c.fill();
+                c.save();
+                c.clip();
+                c.fillStyle = '#ff6b9e';
+                c.beginPath();
+                c.ellipse(0, w * (m.bow * .62 + m.open * 1.06), w * .6, m.open * w * .74, 0, 0, 7);
+                c.fill();
+                c.restore();
+                up.forEach(([x, y], i) => (i ? c.lineTo(x, y) : (c.beginPath(), c.moveTo(x, y))));
+                for (let i = n; i >= 0; i--)
+                    c.lineTo(lo[i][0], lo[i][1]);
+                c.closePath();
+            }
+            c.strokeStyle = m.dark ? '#1c0f52' : '#fff';
+            c.lineWidth = w * 2 * (m.thick ?? .125);
+            c.lineCap = c.lineJoin = 'round';
+            c.stroke();
+            c.restore();
+        },
+        frame(f) { c.globalAlpha = f.on * .8; c.strokeStyle = '#7a4df2'; c.lineWidth = 2.5; c.strokeRect(f.x, f.y, f.w, f.h); },
+        pic(p) { const t = p.cut, w = t.sheet.width / t.cols, h = t.sheet.height / t.rows; t.thing.parts.forEach((_, i) => { const a = p.alphas[i] * p.on, k = p.corners, o = i * 12; if (a < .01)
+            return; c.save(); c.globalAlpha = a; c.transform((k[o + 3] - k[o]) / w, (k[o + 4] - k[o + 1]) / w, (k[o + 6] - k[o]) / h, (k[o + 7] - k[o + 1]) / h, k[o], k[o + 1]); const q = Math.max(0, Math.min(1, p.wipe + .05)); if (q > 0)
+            c.drawImage(t.sheet, (i % t.cols) * w, Math.floor(i / t.cols) * h, w * q, h, 0, 0, w * q, h); c.restore(); }); },
+        dots(at, rgb, from, n) { for (let i = from; i < from + n; i++) {
+            const o = i * 6, a = at[o + 3];
+            if (a < .02)
+                continue;
+            const e = stamp(rgb[i * 4], rgb[i * 4 + 1], rgb[i * 4 + 2]);
+            if (!e)
+                return;
+            const out = br && Math.hypot(at[o] - bx, at[o + 1] - by) > br ? .38 : 1; /* the ring is faint beside the ball */
+            c.globalAlpha = (a > 1 ? 1 : a) * out;
+            const s = at[o + 2] + .7;
+            c.drawImage(e, at[o] - s, at[o + 1] - s, s * 2, s * 2);
+        } }, end() { },
+    };
+}
+
+},
+"src/light/read.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.read = read;
+const BRAND = [[.545, .24, .94], [.36, .36, .95], [.25, .55, .92], [.2, .7, .93]];
+const plain = (e) => e.getBoundingClientRect();
+function read(el, most = 260, rect = plain, W = innerWidth, H = innerHeight) {
+    const all = rect(el), R = all.left + all.width, B = all.top + all.height, out = [];
+    if (all.width < 2 || all.height < 2)
+        return out;
+    const add = (r, line, rgb) => { const x = Math.max(r.left, all.left, 0), y = Math.max(r.top, all.top, 0), X = Math.min(r.left + r.width, R, W), Y = Math.min(r.top + r.height, B, H); if (X - x < 3 || Y - y < 2)
+        return; out.push({ x: (x - all.left) / all.width, y: (y - all.top) / all.height, w: (X - x) / all.width, h: (Y - y) / all.height, line, rgb }); };
+    try {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), texts = [], boxes = [];
+        let n, seen = 0;
+        while ((n = walk.nextNode()) && seen++ < 6000) {
+            if (n.nodeType === 3) {
+                if (n.nodeValue.trim())
+                    texts.push(n);
+            }
+            else if (/^(?:IMG|SVG|BUTTON|INPUT|CANVAS|VIDEO|TR|LI)$/i.test(n.tagName) || n.hasAttribute('data-light'))
+                boxes.push(n);
+        }
+        const some = (l, k) => (l.length <= k ? l : Array.from({ length: k }, (_, i) => l[Math.floor(i * l.length / k)])), range = document.createRange();
+        some(texts, Math.round(most * .7)).forEach((t, i) => { range.selectNodeContents(t); add(rect(range), true, BRAND[i % 4]); });
+        some(boxes, Math.round(most * .3)).forEach((b, i) => add(rect(b), false, BRAND[(i + 1) % 4]));
+    }
+    catch { /* a page from somewhere else can't be read: rows of lines will do */ }
+    if (out.length < 5)
+        for (let i = 0; i < 9; i++)
+            out.push({ x: .06, y: .08 + i * .1, w: [.5, .82, .7, .88, .6, .78, .84, .45, .7][i], h: .03, line: true, rgb: BRAND[i % 4] });
+    return out;
+}
+
+},
+"src/light/sound.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Loud = void 0;
+class Loud {
+    level = 0;
+    from = null;
+    wave = null;
+    top = .12;
+    /** true = it's on but nobody knows how loud: it moves by itself, like speech. */
+    set(s) { this.from = s; }
+    get on() { return this.from !== null && this.from !== undefined && this.from !== false; }
+    step(t, dt) {
+        const s = this.from;
+        let v = 0;
+        if (typeof s === 'number')
+            v = s;
+        else if (typeof s === 'function')
+            v = s();
+        else if (s === true)
+            v = Math.max(0, .42 + .4 * Math.sin(t * 17) * Math.sin(t * 5.3) + .3 * Math.sin(t * 8.1)) * (Math.sin(t * 1.9) > -.86 ? 1 : 0);
+        else if (s && typeof s === 'object') {
+            const n = Math.min(1024, s.fftSize);
+            if (this.wave?.length !== n)
+                this.wave = new Float32Array(n);
+            s.getFloatTimeDomainData(this.wave);
+            let q = 0;
+            for (let i = 0; i < n; i++)
+                q += this.wave[i] * this.wave[i];
+            q = Math.sqrt(q / n);
+            this.top = Math.max(.05, q, this.top * Math.pow(.86, dt));
+            v = q < .004 ? 0 : Math.pow(q / this.top, .7);
+        }
+        v = Math.min(1, Math.max(0, v));
+        this.level += (v - this.level) * (1 - Math.exp(-dt * (v > this.level ? 38 : 13)));
+        return this.level;
+    }
+}
+exports.Loud = Loud;
+
+},
+"src/body/body.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Body = void 0;
+/**
+ * HIS HANDS AND HOW HE STANDS (Chaim, Dec 28, 7:57 PM: "it could actually talk and show on the screen. I want this body to be able to turn around, make more movements, and be more active").
+ * Two arms with hands, two legs that stand on the floor (limbs.ts). By themselves they hang there and breathe; when he talks they talk with him; what he shows he goes to with one finger, and his body turns there; then he turns back to whoever he talks with.
+ * light.ts asks it in every picture (step, draw), src/stage/ball.ts tells it what happens. Everything goes on springs, so a move can be broken off at any moment.
+ */
+const hand_1 = req("src/body/hand.ts");
+const moves_1 = req("src/body/moves.ts");
+const limbs_1 = req("src/body/limbs.ts");
+const plan_1 = req("src/body/plan.ts");
+class S {
+    x;
+    k;
+    d;
+    v = 0;
+    constructor(x, k = 120, d = 0.74) {
+        this.x = x;
+        this.k = k;
+        this.d = d;
+    }
+    go(to, dt, k = this.k) { const n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n, c = 2 * this.d * Math.sqrt(k); for (let i = 0; i < n; i++) {
+        this.v += ((to - this.x) * k - this.v * c) * h;
+        this.x += this.v * h;
+    } return this.x; }
+    set(x) { this.x = x; this.v = 0; }
+}
+const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+/** How big a hand is, in parts of the ball. */ const SIZE = 0.31;
+class Hand {
+    side;
+    x = new S(0, 95, 0.78);
+    y = new S(0, 95, 0.76);
+    turn = new S(2.7, 95, 0.7);
+    size = new S(0.9, 130, 0.62);
+    c = [0, 1, 2, 3].map((i) => new S(0.3, 210 - i * 22, 0.72));
+    apart = new S(0.3, 150);
+    out = new S(0.3, 170);
+    bent = new S(0.3, 170);
+    face = new S(-1, 85, 0.85);
+    born = false;
+    back = false;
+    el;
+    g;
+    half = 0;
+    px = 1;
+    clean = true;
+    constructor(host, side) {
+        this.side = side;
+        const e = (this.el = document.createElement('canvas'));
+        e.setAttribute('aria-hidden', 'true');
+        e.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;will-change:transform;z-index:2';
+        host.append(e);
+        this.g = e.getContext('2d');
+    }
+    draw(size, on, px, turn) {
+        const g = this.g;
+        if (!g)
+            return;
+        if (on < 0.02 || size < 3) {
+            this.hide();
+            return;
+        }
+        const need = Math.ceil(size * this.size.x * 1.6) + 3;
+        let h = this.half;
+        if (need > h || need < h * 0.55)
+            h = Math.ceil(need * 1.15);
+        px = Math.min(2, Math.max(1, px));
+        if (h !== this.half || px !== this.px) {
+            this.half = h;
+            this.px = px;
+            this.el.width = this.el.height = Math.round(h * 2 * px);
+            this.el.style.width = this.el.style.height = `${h * 2}px`;
+        }
+        const X = Math.round(this.x.x - h), Y = Math.round(this.y.x - h);
+        this.el.style.transform = `translate(${X}px,${Y}px)`;
+        g.setTransform(this.px, 0, 0, this.px, 0, 0);
+        g.clearRect(0, 0, h * 2, h * 2);
+        this.clean = false;
+        const l = { x: this.x.x - X, y: this.y.x - Y, size: size * this.size.x, turn, side: this.side, on, c: this.c.map((s) => s.x), apart: lim(this.apart.x, 0, 1.6), out: this.out.x, bent: lim(this.bent.x), face: this.face.x };
+        (0, hand_1.hand)(g, l);
+    }
+    /** Behind him or in front. */ behind(yes) { if (yes === this.back)
+        return; this.back = yes; this.el.style.zIndex = yes ? '-1' : '2'; }
+    hide() { this.born = false; if (this.clean || !this.g)
+        return; this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.el.width, this.el.height); this.clean = true; }
+}
+class Body {
+    l;
+    r;
+    now = 0;
+    move = null;
+    stand = { x: 1.12, y: 0.3, low: 0.5, gap: 0, far: 1.5, floor: 1.6, walk: 0.2 };
+    limbs;
+    wx = 0;
+    sit = new S(0, 70, 0.72);
+    lazy = false;
+    idle = { at: 9, x: 0 };
+    /** What it shows, in pixels of the glass. */ spot = null;
+    spotAt = -9;
+    tapAt = -9;
+    from = 'below';
+    with = 1; /** Page or thing it looks at, for a moment. */
+    to = null;
+    loud = 0;
+    beatAt = -9;
+    beat = { l: 0, r: 0, kind: 0 };
+    up = 0;
+    spins = -9;
+    lastBig = -99;
+    last = '';
+    /** For our own checks. */ log = [];
+    constructor(host) { this.limbs = new limbs_1.Limbs(host); this.l = new Hand(host, -1); this.r = new Hand(host, 1); }
+    home = { x: 0, y: 0, r: 60 }; /** Where his hands may be, and where the ball is at rest, in pixels of the glass. */
+    stands(s, home) { this.stand = s; this.home = home; this.limbs.anew(); this.l.born = this.r.born = false; }
+    /** He tells a joke with a straight face: nothing moves till it's out. */ still = false; /** The man begins to speak: what he was doing just so lets go. */
+    letsGo() { if (this.move && !this.sure && this.now - this.move.at > 0.5)
+        this.move = null; }
+    sure = false;
+    /** One move. Seldom ones only now and then, unless he asked for it (`sure`). */
+    does(is, sure = false) {
+        if ((this.plan || this.still) && !sure)
+            return false;
+        const m = (0, moves_1.moveOf)(is), t = this.now;
+        if (!sure) {
+            if (this.spot && t - this.spotAt < 4)
+                return false;
+            if (this.move && t - this.move.at < this.move.s * 0.8 && (0, moves_1.moveOf)(this.move.is).big >= m.big)
+                return false;
+            if (is === this.last && t - this.lastBig < 9)
+                return false;
+            if (m.big > 1 && t - this.lastBig < (m.big === 3 ? 7 : 3))
+                return false;
+        }
+        this.sure = sure;
+        this.move = { is, at: t, s: m.s, side: m.one && Math.random() < 0.4 ? -1 : 1 };
+        if (m.big > 1)
+            this.lastBig = t;
+        this.last = is;
+        if (is === 'spin')
+            this.spins = t;
+        this.log.push({ t, is });
+        if (this.log.length > 80)
+            this.log.shift();
+        return true;
+    }
+    /** It shows that: a finger goes there. null: back. */
+    shows(s, W) {
+        const was = this.spot;
+        this.spot = s;
+        if (!s)
+            return;
+        const jump = !was || Math.abs(was.x - s.x) + Math.abs(was.y - s.y) + Math.abs(was.w - s.w) + Math.abs(was.h - s.h) > 60;
+        if (!jump)
+            return;
+        this.spotAt = this.now;
+        const c = s.x + s.w / 2;
+        this.from = c < W * 0.24 && s.w < W * 0.3 ? 'right' : 'below';
+        this.with = this.from === 'right' ? 1 : c < W / 2 ? -1 : 1;
+        if (this.move)
+            this.move = null;
+    }
+    /** A movement somebody made up himself, step by step (plan.ts). false: nothing in it. */
+    plays(p) { const q = (0, plan_1.planned)(p); if (!q)
+        return false; this.plan = { ...q, from: this.now, step: -1, next: null }; this.move = null; this.log.push({ t: this.now, is: `made up, ${q.s.toFixed(1)} s` }); return true; }
+    /** He wants something else, or that's enough. */ stops() { this.plan = null; this.move = null; }
+    plan = null; /** A new step wants another face. */
+    onface = () => { };
+    /** Slides sideways and how big it is, for whoever places the ball. */ get slides() { const n = this.plan?.next, w = this.stand, leg = w.floor - 1; return { x: this.wx, y: lim(this.sit.x, 0, 1.05) * leg * 0.93 + (n ? ((1 - Math.cos(n.tilt)) / 2) * leg : 0), size: n?.size ?? 1 }; }
+    /** Nobody is there, or he's told to pause: he sits down. */ sits(yes) { this.lazy = yes; }
+    /** It's pressed. */ taps() { this.tapAt = this.now; }
+    /** It turns there for so long: a page that opened. */ turns(x, y, s) { this.to = { x, y, till: this.now + s }; }
+    get busy() { return this.plan ? 'made up' : this.move?.is ?? (this.spot ? 'shows' : ''); }
+    /** How it stands. The body goes first, the hands come after. */
+    step(i) {
+        this.now = i.t;
+        const t = i.t;
+        this.walks(i);
+        const st = { yaw: 0, down: 0, tilt: 0, up: 0, free: false };
+        if (i.rests) {
+            this.move = null;
+            this.plan = null;
+            return st;
+        }
+        if (this.plan) {
+            const P = this.plan, k = t - P.from;
+            if (k > P.s)
+                this.plan = null;
+            else {
+                const n = (P.next = P.at(k));
+                if (n.no !== P.step) {
+                    P.step = n.no;
+                    st.up = n.up * 1.5;
+                    if (n.face)
+                        this.onface(n.face);
+                }
+                return { ...st, yaw: n.yaw, down: n.down, tilt: n.tilt, free: true };
+            }
+        }
+        if (this.move && t - this.move.at > this.move.s)
+            this.move = null;
+        const m = this.move;
+        // to what it shows, and back to him when it talks with him; now and then over there again
+        const S0 = this.spot, at = S0 ? { x: S0.x + S0.w / 2, y: S0.y + S0.h / 2 } : this.to && t < this.to.till ? this.to : null;
+        if (at) {
+            const age = t - this.spotAt, dx = at.x - i.x, dy = at.y - i.y, d = Math.hypot(dx, dy) || 1, there = !S0 ? 1 : age < 1.7 || !i.talks ? 1 : 0.42 + 0.4 * lim(Math.sin(age * 0.9) * 3 - 1.6);
+            st.yaw = lim((dx / d) * 0.75 + this.with * 0.42, -0.95, 0.95) * there;
+            st.down = lim((dy / d) * 0.62, -0.62, 0.4) * there;
+            st.tilt = lim(dx / d, -1, 1) * 0.13 * there;
+        }
+        if (m) {
+            const q = (0, moves_1.moveOf)(m.is).do(t - m.at, (t - m.at) / m.s);
+            st.yaw += (q.yaw ?? 0) * m.side;
+            st.down += q.down ?? 0;
+            st.tilt += (q.tilt ?? 0) * m.side;
+            if (q.up && t - this.up > 0.4) {
+                this.up = t;
+                st.up = q.up;
+            }
+        }
+        return st;
+    }
+    /** Where he walks to, and whether he sits: a few steps toward what he shows, now and then one just so. */
+    walks(i) {
+        const w = this.stand.walk, n = this.plan?.next, S0 = this.spot;
+        let to = 0;
+        if (n)
+            to = n.x * w;
+        else if (S0)
+            to = lim((S0.x + S0.w / 2 - this.home.x) / i.r, -w, w);
+        else if (!i.rests && !this.lazy && !i.hears) {
+            if (i.t > this.idle.at)
+                this.idle = { at: i.t + 5 + Math.random() * 8, x: Math.random() < 0.5 ? 0 : (Math.random() - 0.5) * Math.min(1, 1.6 * w) };
+            to = this.idle.x;
+        }
+        const d = to - this.wx, v = n ? 5 : 1.7;
+        this.wx += lim(d * 6, -v, v) * i.dt;
+        const m = this.move;
+        this.sit.go(n ? n.low : i.rests || (this.lazy && !m && !S0 && !i.talks) ? 1 : S0 || m ? 0 : 0.05 + 0.05 * Math.sin(i.t * 1.35), i.dt);
+    }
+    /** Goes around once, 0 to 1; -1: not now. */ get round() { const k = (this.now - this.spins) / 1.15; return k >= 0 && k < 1 ? k : -1; }
+    draw(i) {
+        if (i.on < 0.02) {
+            this.hide();
+            return;
+        }
+        const { t, dt, r } = i, m = this.move, q = m ? (0, moves_1.moveOf)(m.is).do(t - m.at, (t - m.at) / m.s) : null, one = m ? (0, moves_1.moveOf)(m.is).one : false, w = this.stand;
+        // it talks: a hand goes up a little with a loud word, one, the other, both
+        this.loud += (i.talk - this.loud) * Math.min(1, dt * 4);
+        const B = this.beat;
+        if (this.still)
+            this.beatAt = -9;
+        else if (i.talks && i.talk > 0.3 && i.talk > this.loud + 0.07 && t - this.beatAt > 0.5 + 0.5 * B.kind) {
+            this.beatAt = t;
+            const k = Math.random();
+            B.kind = Math.random();
+            B.l = k < 0.42 ? 0 : 1;
+            B.r = k > 0.3 && k < 0.62 ? 0 : 1;
+            if (k > 0.9)
+                B.l = B.r = 0;
+        }
+        const hold = i.talks ? lim(1.25 - (t - this.beatAt) * 0.8) : 0;
+        const low = lim(this.sit.x, 0, 1.05), N0 = this.plan?.next, floor = this.home.y + w.floor * this.home.r;
+        this.limbs.show(true);
+        this.limbs.legs({ t, dt, x: i.x, y: i.y, r, tilt: i.tilt, yaw: this.round >= 0 ? this.round * Math.PI * 2 : i.yaw, on: i.on, floor, leg: (w.floor - 1.07) * this.home.r * 1.08, low, l: N0?.fl, r2: N0?.fr, taps: i.hears && !N0 && !m ? 0 : 0 });
+        for (const h of [this.l, this.r]) {
+            const s = h.side, N = this.plan?.next, own = N ? (s === 1 ? N.r : N.l) : undefined, mine = own ?? (q ? (m.side === 1 ? (s === 1 ? q.r : q.l) : s === 1 ? q.l : q.r) : undefined), breath = Math.sin(t * 1.35 + (s > 0 ? 0.6 : 0)) * 0.02, b = (s > 0 ? B.r : B.l) * hold;
+            const rest = { ...moves_1.LOOSE, x: w.x, y: w.y + breath, turn: 2.62 + 0.05 * Math.sin(t * 0.9 + s), size: 0.86 };
+            let p = rest;
+            if (i.rests)
+                p = { ...rest, y: w.y + 0.06 + breath, size: 0.8 };
+            else if (mine)
+                p = { ...rest, ...mine, size: mine.size ?? 1 };
+            else if (m && !one)
+                p = rest;
+            else if (i.talks && b > 0.02)
+                p = { ...rest, ...moves_1.SOFT, x: w.x - 0.04 + 0.05 * b, y: w.y - 0.22 * b - 0.1 * i.talk, turn: 2.62 + (0.95 - 2.62) * lim(b * 1.4), size: 0.92 + 0.08 * b, face: b > 0.35 ? 1 : -1 };
+            else if (i.hears)
+                p = { ...rest, x: w.x - 0.06, turn: 2.3, c: [0.3, 0.36, 0.4, 0.44] };
+            // never on a button: beside the ball it stays above `low`, and inside `far`
+            const inBall = Math.hypot(p.x, p.y) < 0.95;
+            if (!inBall) {
+                p.x = Math.min(p.x, w.far);
+                if (p.x > w.gap)
+                    p.y = Math.min(p.y, w.low);
+            }
+            // the ball turns, its hands with it: they go around it, and behind
+            const go = this.round, turned = Math.abs(i.yaw), a = go >= 0 ? (go < 0.5 ? 2 * go * go : 1 - 2 * (1 - go) * (1 - go)) * Math.PI * 2 : i.yaw * lim(0.35 + (turned - 0.95) * 0.9, 0.35, 1), X = s * p.x, z = Math.sin(a) * -X, co = Math.cos(a), ct = Math.cos(i.tilt), sn = Math.sin(i.tilt), px = X * co, py = p.y + (go >= 0 || turned > 1.2 ? -z * 0.1 : 0);
+            let x = i.x + (px * ct - py * sn) * r, y = i.y + (py * ct + px * sn) * r, turn = s * p.turn + i.tilt * 0.6, k = 0, size = p.size * (go >= 0 ? 1 - z * 0.12 : 1);
+            h.behind(z > 0.3);
+            // what it shows: its finger goes to it, touches it, and after a while comes home; the light stays around it
+            const S0 = N ? null : this.spot, age = t - this.spotAt;
+            if (S0 && s === this.with && !i.rests) {
+                const tap = t - this.tapAt, press = tap < 0.5 ? Math.sin(lim(tap / 0.34) * Math.PI) : 0, stay = age < 4.2 || tap < 1.2, U = SIZE * r * 1.02, reach = U * (0.98 + 0.05 * Math.sin(t * 5) * (age > 0.7 ? 1 : 0));
+                if (stay) {
+                    let tx, ty, a0;
+                    if (this.from === 'right') {
+                        tx = Math.min(S0.x + S0.w + 3 - press * Math.min(26, S0.w * 0.3), i.W - U * 1.6);
+                        ty = S0.y + S0.h / 2;
+                        a0 = -1.32;
+                    }
+                    else {
+                        const wide = S0.w > U * 7;
+                        tx = lim(wide ? S0.x + S0.w * (i.x < S0.x + S0.w / 2 ? 0.4 : 0.6) : S0.x + S0.w / 2, U, i.W - U);
+                        ty = S0.y + S0.h + 3 - press * Math.min(22, S0.h * 0.6);
+                        a0 = lim(Math.atan2(tx - i.x, i.y - ty) * 0.6, -0.6, 0.6);
+                    }
+                    turn = a0; /* the tip of its finger lies there, not the middle of its hand */
+                    x = tx - Math.sin(a0) * reach + 0.315 * U * s * Math.cos(a0);
+                    y = ty + Math.cos(a0) * reach + 0.315 * U * s * Math.sin(a0);
+                    p = { ...p, ...moves_1.POINT, size: 1.02 };
+                    size = 1.02 - 0.07 * press;
+                    k = 72;
+                }
+                else {
+                    const dx = S0.x + S0.w / 2 - i.x, dy = S0.y + S0.h / 2 - i.y, a0 = Math.atan2(dx, -dy), up = i.talks ? 0.35 + 0.65 * lim(Math.sin(age * 0.9) * 3 - 1.2) : 1;
+                    p = { ...p, ...moves_1.POINT };
+                    const X2 = lim(Math.sin(a0) * 1.12 + s * 0.35, -w.far, w.far), Y2 = Math.min(-Math.cos(a0) * 1.0, w.low);
+                    x = i.x + (s * p.x * (1 - up) + X2 * up) * r;
+                    y = i.y + (w.y * (1 - up) + Y2 * up) * r;
+                    turn = up > 0.5 ? a0 : s * 2.3;
+                    if (up <= 0.5)
+                        p = { ...p, ...moves_1.LOOSE };
+                    size = 0.98;
+                }
+            }
+            // no hand lower than his own feet, so none on a button under him
+            if (!k)
+                y = Math.min(y, floor - SIZE * r * 0.62);
+            if (turned > 1 && !k)
+                k = 420;
+            if (!h.born) {
+                h.born = true;
+                h.x.set(x);
+                h.y.set(y);
+                h.turn.set(turn);
+            }
+            h.x.go(x, dt, k || 95 + 60 * (mine ? 1 : 0));
+            h.y.go(y, dt, k || 95 + 60 * (mine ? 1 : 0));
+            h.turn.go(turn, dt, mine ? 170 : 95);
+            h.size.go(size, dt);
+            for (let j = 0; j < 4; j++)
+                h.c[j].go(p.c[j], dt);
+            h.apart.go(p.apart, dt);
+            h.out.go(p.out, dt);
+            h.bent.go(p.bent, dt);
+            h.face.go(p.face, dt);
+            h.draw(SIZE * r, i.on, i.px, h.turn.x);
+            {
+                const zs = Math.sin(a) * -s * 0.86, sx = s * 0.88 * co, sy = 0.1, U = SIZE * r * h.size.x * 0.4;
+                this.limbs.arm(s, { x: i.x + (sx * ct - sy * sn) * r, y: i.y + (sy * ct + sx * sn) * r }, { x: h.x.x - Math.sin(h.turn.x) * U, y: h.y.x + Math.cos(h.turn.x) * U }, r, z > 0.3 || zs > 0.45, i.on);
+            }
+        }
+    }
+    hide() { this.l.hide(); this.r.hide(); this.limbs.show(false); }
+}
+exports.Body = Body;
+
+},
+"src/body/hand.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.hand = hand;
+const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+/** Where the fingers grow, how long, how thick. */ const ROOT = [[-0.315, -0.3], [-0.108, -0.36], [0.108, -0.345], [0.305, -0.26]], LONG = [0.62, 0.7, 0.64, 0.5], FAT = [0.205, 0.21, 0.205, 0.185], TH = 0.215;
+const RIM = '#6442d2';
+/** The joints of a finger, seen from in front: a bent one gets shorter, then comes back over the palm. */
+function joints(i, s) {
+    const b = lim(s.c[i], -0.1, 1), a = (i - 1.45) * 0.2 * s.apart, [x, y] = ROOT[i], L = LONG[i], q = [], parts = [0.46, 0.3, 0.24], turn = [1.45, 1.75, 0.9];
+    let X = x, Y = y, w = 0;
+    q.push(X, Y);
+    for (let k = 0; k < 3; k++) {
+        w += b * turn[k];
+        const d = Math.cos(w) * L * parts[k], side = Math.sin(a);
+        X += side * d;
+        Y -= Math.cos(a) * d;
+        q.push(X, Y);
+    }
+    return q;
+}
+function thumb(s) { const a = -(0.12 + 1.42 * lim(s.out, 0, 1.15)), x = -0.3, y = 0.14, L1 = 0.27, L2 = 0.29, b = lim(s.bent) * 2.1, X = x + Math.sin(a) * L1, Y = y - Math.cos(a) * L1; return [x + 0.08, y + 0.05, X, Y, X + Math.sin(a + b) * L2, Y - Math.cos(a + b) * L2]; }
+function path(c, q, n = q.length) { c.beginPath(); c.moveTo(q[0], q[1]); if (n >= 8) {
+    c.lineTo((q[0] + q[2]) / 2, (q[1] + q[3]) / 2);
+    c.quadraticCurveTo(q[2], q[3], (q[2] + q[4]) / 2, (q[3] + q[5]) / 2);
+    c.quadraticCurveTo(q[4], q[5], q[6], q[7]);
+}
+else
+    for (let i = 2; i < n; i += 2)
+        c.lineTo(q[i], q[i + 1]); }
+function palm(c) { c.beginPath(); c.moveTo(-0.36, -0.3); c.bezierCurveTo(-0.3, -0.42, 0.28, -0.44, 0.39, -0.25); c.bezierCurveTo(0.45, 0.02, 0.4, 0.24, 0.26, 0.36); c.bezierCurveTo(0.12, 0.45, -0.14, 0.45, -0.27, 0.34); c.bezierCurveTo(-0.42, 0.2, -0.43, -0.12, -0.36, -0.3); c.closePath(); }
+/** Its middle stands at x, y of this canvas. */
+function hand(c, h) {
+    if (h.on < 0.02 || h.size < 2)
+        return;
+    const s = h.size * (0.5 + 0.5 * h.on), wide = Math.sign(h.face || 1) * Math.max(0.42, Math.abs(h.face)), back = h.face < 0, line = Math.min(0.06, Math.max(0.034, 1.15 / s)), F = [0, 1, 2, 3].map((i) => joints(i, h)), T = thumb(h);
+    c.save();
+    c.translate(h.x, h.y);
+    c.rotate(h.turn);
+    c.scale(s * h.side * Math.abs(wide), s);
+    c.lineCap = c.lineJoin = 'round';
+    c.globalAlpha = h.on;
+    const g = c.createLinearGradient(-0.2, -1, 0.25, 0.5);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.55, '#f5f2ff');
+    g.addColorStop(1, '#cfc6ff');
+    const stroke = (q, w, ink, n) => { path(c, q, n); c.lineWidth = w; c.strokeStyle = ink; c.stroke(); };
+    // a soft light behind all of it, so that it stands clear on a page and among the points
+    c.globalAlpha = h.on * 0.13;
+    for (const q of F)
+        stroke(q, 0.42, '#3c1fb0');
+    stroke(T, 0.42, '#3c1fb0');
+    palm(c);
+    c.lineWidth = 0.22;
+    c.strokeStyle = '#3c1fb0';
+    c.stroke();
+    c.globalAlpha = h.on;
+    const rim = (q, w) => stroke(q, w + line * 2, RIM), under = [0, 1, 2, 3].filter((i) => back || h.c[i] < 0.62), over = [0, 1, 2, 3].filter((i) => !back && h.c[i] >= 0.62);
+    if (back) {
+        rim(T, TH);
+        stroke(T, TH, g);
+    }
+    for (const i of [3, 2, 1, 0])
+        if (under.includes(i)) {
+            rim(F[i], FAT[i]);
+            stroke(F[i], FAT[i], g);
+        }
+    palm(c);
+    c.lineWidth = line * 2;
+    c.strokeStyle = RIM;
+    c.stroke();
+    c.fillStyle = g;
+    c.fill();
+    // where a finger grows out of the palm there's no line
+    c.lineCap = 'butt';
+    for (const i of under) {
+        const q = F[i], m = h.c[i] > 0.5 ? 0.3 : 0.62;
+        c.beginPath();
+        c.moveTo(q[0] - (q[2] - q[0]) * 0.35, q[1] - (q[3] - q[1]) * 0.35 + 0.05);
+        c.lineTo(q[0] + (q[2] - q[0]) * m, q[1] + (q[3] - q[1]) * m);
+        c.lineWidth = FAT[i];
+        c.strokeStyle = g;
+        c.stroke();
+    }
+    c.lineCap = 'round';
+    for (const i of [3, 2, 1, 0])
+        if (over.includes(i)) {
+            rim(F[i], FAT[i]);
+            stroke(F[i], FAT[i], g);
+        }
+    if (!back) {
+        rim(T, TH);
+        stroke(T, TH, g);
+        c.beginPath();
+        c.arc(T[0] + 0.04, T[1] + 0.02, TH * 0.62, 0, 7);
+        c.fillStyle = g;
+        c.fill();
+    }
+    c.restore();
+}
+
+},
+"src/body/limbs.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Limbs = void 0;
+/**
+ * HIS ARMS AND LEGS (Chaim, Dec 28, 8:14 PM: "add to him hands and legs so it makes him a little bit more characteristic"). Soft round tubes in the ball's own violet, white shoes like his hands. The arm goes from his shoulder to wherever his hand is, however far; the feet stand on the floor and take steps by themselves when he moves over them, so any movement somebody makes up walks right.
+ * Plain SVG lines, one sheet behind him and one in front: nothing to paint anew that doesn't move.
+ */
+const NS = 'http://www.w3.org/2000/svg', lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), f1 = (x) => (Math.round(x * 10) / 10).toString();
+const RIM = '#5b38cf', SKIN = '#8f6dff', LIGHT = '#b9a3ff';
+const set = (e, a) => { for (const k in a) {
+    const v = String(a[k]);
+    if (e.getAttribute(k) !== v)
+        e.setAttribute(k, v);
+} };
+const sheet = (host, z) => { const s = document.createElementNS(NS, 'svg'); set(s, { 'aria-hidden': 'true', width: '100%', height: '100%' }); s.style.cssText = `position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:${z}`; host.append(s); return s; };
+/** One arm or leg: its edge, itself, a little light along it. */
+class Tube {
+    g = document.createElementNS(NS, 'g');
+    l;
+    at = null;
+    constructor() { this.l = [RIM, SKIN, LIGHT].map((c) => { const p = document.createElementNS(NS, 'path'); set(p, { fill: 'none', stroke: c, 'stroke-linecap': 'round' }); this.g.append(p); return p; }); }
+    hide() { set(this.g, { opacity: '0' }); }
+    draw(on, a, q, b, w, k) { if (this.at !== on) {
+        on.prepend(this.g);
+        this.at = on;
+    } const d = `M${f1(a.x)} ${f1(a.y)}Q${f1(q.x)} ${f1(q.y)} ${f1(b.x)} ${f1(b.y)}`, line = Math.max(1, w * 0.13); set(this.l[0], { d, 'stroke-width': f1(w + line * 2) }); set(this.l[1], { d, 'stroke-width': f1(w) }); const o = w * 0.2; set(this.l[2], { d: `M${f1(a.x - o)} ${f1(a.y - o * 0.4)}Q${f1(q.x - o)} ${f1(q.y - o * 0.4)} ${f1(b.x - o)} ${f1(b.y - o * 0.4)}`, 'stroke-width': f1(w * 0.24) }); set(this.g, { opacity: k.toFixed(2) }); }
+}
+/** The arm drawn out (Chaim, 8:22 PM: "almost like a telescopic stick"): four pieces, each one sliding out of the thicker one before it, a ring at every end. They come out one after the other. */
+class Stick {
+    g = document.createElementNS(NS, 'g');
+    l = [];
+    at = null;
+    on = false;
+    constructor() { for (let i = 0; i < 4; i++) {
+        const q = [RIM, SKIN, LIGHT, RIM, '#e9e2ff'].map((c, k) => { const p = document.createElementNS(NS, 'path'); set(p, { fill: 'none', stroke: c, 'stroke-linecap': k === 2 || (i === 0 && k < 2) ? 'round' : 'butt' }); return p; });
+        this.l.push(q);
+    } for (const q of [...this.l].reverse())
+        this.g.append(...q); }
+    hide() { if (this.on) {
+        this.on = false;
+        set(this.g, { opacity: '0' });
+    } }
+    draw(on, a, b, w, least, k) {
+        if (this.at !== on) {
+            on.prepend(this.g);
+            this.at = on;
+        }
+        this.on = true;
+        set(this.g, { opacity: k.toFixed(2) });
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, first = Math.min(d, least), rest = (d - first) / 3, at = (s, o = 0) => `${f1(a.x + ux * s - uy * o)} ${f1(a.y + uy * s + ux * o)}`;
+        for (let i = 0; i < 4; i++) {
+            const from = i ? first + rest * (i - 1) - w * 0.4 : 0, to = i ? first + rest * i : first, W = w * [1, 0.8, 0.63, 0.48][i], line = Math.max(1, w * 0.13), q = this.l[i], path = `M${at(from)}L${at(to)}`;
+            set(q[0], { d: path, 'stroke-width': f1(W + line * 2) });
+            set(q[1], { d: path, 'stroke-width': f1(W) });
+            set(q[2], { d: `M${at(from + W * 0.4, W * 0.2)}L${at(to - W * 0.4, W * 0.2)}`, 'stroke-width': f1(W * 0.22) });
+            const r = `M${at(to - W * 0.32)}L${at(to + line * 0.4)}`;
+            set(q[3], { d: `M${at(to - W * 0.32 - line)}L${at(to + line * 1.4)}`, 'stroke-width': f1(W * 1.22 + line * 2), opacity: i < 3 ? 1 : 0 });
+            set(q[4], { d: r, 'stroke-width': f1(W * 1.22), opacity: i < 3 ? 1 : 0 });
+        }
+    }
+}
+/** One shoe. Its ankle is 0,0; from in front (0) it's round, from the side (±1) long, `sole` 1: he sits and one sees it from below. */
+class Shoe {
+    g = document.createElementNS(NS, 'g');
+    a;
+    b;
+    at = null;
+    constructor() { const p = (fill) => { const e = document.createElementNS(NS, 'path'); set(e, { fill, stroke: RIM, 'stroke-linejoin': 'round' }); this.g.append(e); return e; }; this.a = p('#fbfaff'); this.b = p('#b7a6ff'); }
+    draw(on, at, s, turn, side, sole, k) {
+        if (this.at !== on) {
+            on.append(this.g);
+            this.at = on;
+        }
+        const w = 0.19 + 0.05 * Math.abs(side), x = side * 0.1, h = 0.15 + sole * 0.12, t = -0.06 - sole * 0.1, n = (v) => f1(v * s), l = x - w, r = x + w;
+        set(this.a, { d: `M${n(l)} ${n(h)}C${n(l - 0.02)} ${n(t + 0.03 - 0.03 * side)} ${n(-0.09 + x * 0.3)} ${n(t)} ${n(x * 0.5)} ${n(t)}C${n(0.09 + x * 0.3)} ${n(t)} ${n(r + 0.02)} ${n(t + 0.03 + 0.03 * side)} ${n(r)} ${n(h)}Z`, 'stroke-width': f1(Math.max(1, s * 0.022)) });
+        const y = h - 0.02, u = sole > 0.5 ? { a: t + 0.07, b: h - 0.04 } : { a: y, b: y + 0.055 }, m = sole > 0.5 ? 0.06 : -0.012;
+        set(this.b, { d: `M${n(l + m + 0.04)} ${n(u.a)}H${n(r - m - 0.04)}Q${n(r - m)} ${n(u.a)} ${n(r - m)} ${n((u.a + u.b) / 2)}Q${n(r - m)} ${n(u.b)} ${n(r - m - 0.04)} ${n(u.b)}H${n(l + m + 0.04)}Q${n(l + m)} ${n(u.b)} ${n(l + m)} ${n((u.a + u.b) / 2)}Q${n(l + m)} ${n(u.a)} ${n(l + m + 0.04)} ${n(u.a)}Z`, 'stroke-width': f1(Math.max(1, s * 0.022)) });
+        set(this.g, { transform: `translate(${f1(at.x)} ${f1(at.y)}) rotate(${f1((turn * 180) / Math.PI)})`, opacity: k.toFixed(2) });
+    }
+}
+class Foot {
+    side;
+    x = 0;
+    y = 0;
+    turn = 0;
+    from = 0;
+    to = 0;
+    go = -1;
+    lift = 0;
+    born = false;
+    tube = new Tube();
+    shoe = new Shoe();
+    constructor(side) {
+        this.side = side;
+    }
+}
+class Limbs {
+    back;
+    front;
+    arms = { l: new Tube(), r: new Tube() };
+    sticks = { l: new Stick(), r: new Stick() };
+    feet = [new Foot(-1), new Foot(1)];
+    shown = true;
+    lastX = 0;
+    vx = 0;
+    constructor(host) { this.back = sheet(host, -1); this.front = sheet(host, 1); }
+    anew() { for (const f of this.feet)
+        f.born = false; }
+    show(on) { if (on === this.shown)
+        return; this.shown = on; this.back.style.display = this.front.style.display = on ? '' : 'none'; if (!on)
+        this.anew(); }
+    /** From his shoulder to the wrist of that hand. */
+    arm(side, shoulder, wrist, r, behind, on, /** Which way his elbow goes: 1 out and down, -1 up. */ way = 1) {
+        const dx = wrist.x - shoulder.x, dy = wrist.y - shoulder.y, d = Math.hypot(dx, dy) || 1, L = r * 0.92, off = d < L ? Math.sqrt(L * L - d * d) * 0.62 : Math.min(d * 0.05, r * 0.2), nx = -dy / d, ny = dx / d;
+        let s = nx * side * 0.8 + ny * way * 0.6 >= 0 ? 1 : -1;
+        if (d >= L)
+            s = ny >= 0 ? 1 : -1;
+        const n = side === 1 ? 'r' : 'l';
+        if (d > L * 1.7) {
+            this.arms[n].hide();
+            this.sticks[n].draw(behind ? this.back : this.front, shoulder, wrist, r * 0.105, L * 0.9, on);
+            return;
+        }
+        this.sticks[n].hide();
+        this.arms[n].draw(behind ? this.back : this.front, shoulder, { x: (shoulder.x + wrist.x) / 2 + nx * off * s, y: (shoulder.y + wrist.y) / 2 + ny * off * s }, wrist, r * lim(0.105 * Math.sqrt(L / Math.max(L, d * 0.75)), 0.066, 0.105), on);
+    }
+    legs(i) {
+        const { r, t } = i, sn = Math.sin(i.tilt), co = Math.cos(i.tilt), turned = lim((1 - co) * 1.6 - 0.35), L = i.leg, v = (i.x - this.lastX) / Math.max(0.008, i.dt);
+        this.lastX = i.x;
+        this.vx += (lim(v, -6 * r, 6 * r) - this.vx) * Math.min(1, i.dt * 12);
+        const cy = Math.cos(i.yaw), sy = Math.sin(i.yaw), sits = lim((i.low - 0.6) / 0.4);
+        const air = Math.max(0, i.floor - r * 0.16 - i.y - (r * 0.9 + L * 1.02)); // he's in the air as far as his legs don't reach
+        for (const [n, f] of this.feet.entries()) {
+            const s = f.side, other = this.feet[1 - n], want = s === 1 ? i.r2 : i.l, wide = 0.33 + 0.16 * sits, home = i.x - sn * r * 0.62 * (1 - turned) + (want?.x !== undefined ? want.x * r : s * wide * r * (cy < 0 ? -1 : 1) * (0.35 + 0.65 * Math.abs(cy)));
+            if (!f.born) {
+                f.born = true;
+                f.x = f.to = home;
+                f.go = -1;
+            }
+            if (air > r * 0.03 || want?.x !== undefined || turned > 0.2) {
+                f.x += (home - f.x) * Math.min(1, i.dt * 14);
+                f.to = f.x;
+                f.go = -1;
+                f.lift *= 0.8;
+            }
+            else {
+                const far = home + this.vx * 0.13 - f.x;
+                if (f.go < 0 && Math.abs(far) > r * 0.17 && (other.go < 0 || other.go > 0.6)) {
+                    f.go = 0;
+                    f.from = f.x;
+                }
+                if (f.go >= 0) {
+                    f.to = home + this.vx * 0.1;
+                    f.go += i.dt / 0.2;
+                    const k = lim(f.go), e = k * k * (3 - 2 * k);
+                    f.x = f.from + (f.to - f.from) * e;
+                    f.lift = Math.sin(k * Math.PI) * 0.17;
+                    if (k >= 1)
+                        f.go = -1;
+                }
+                else
+                    f.lift *= Math.pow(0.0001, i.dt);
+            }
+            const depth = -sy * s * 0.07, tap = i.taps > 0 && s === 1 ? Math.max(0, Math.sin(t * 7.5)) * 0.24 * i.taps : 0;
+            let X = f.x, Y = i.floor - r * (0.17 + f.lift + (want?.up ?? 0) - depth) - air, turn = f.go >= 0 ? lim(this.vx / r, -1, 1) * 0.22 * Math.cos(lim(f.go) * Math.PI) * -1 : -s * tap;
+            // head over heels: they go with him
+            if (turned > 0) {
+                const lx = s * 0.33 * r, ly = r * 0.9 + L * 0.9, bx = i.x + lx * co - ly * sn, by = i.y + ly * co + lx * sn;
+                X += (bx - X) * turned;
+                Y += (by - Y) * turned;
+                turn += i.tilt * turned;
+            }
+            const hx = s * 0.3 * cy, hy = 0.9, hip = { x: i.x + (hx * co - hy * sn) * r, y: i.y + (hy * co + hx * sn) * r }, dx = X - hip.x, dy = Y - hip.y, d = Math.hypot(dx, dy) || 1, bend = d < L ? Math.sqrt(L * L - d * d) * 0.7 : 0, out = sy > 0.45 ? 1 : sy < -0.45 ? -1 : s, nx = -dy / d, ny = dx / d, w = (nx * out >= 0 ? 1 : -1) * bend, sheet = sits > 0.5 ? this.front : this.back;
+            f.tube.draw(sheet, hip, { x: (hip.x + X) / 2 + nx * w, y: (hip.y + Y) / 2 + ny * w }, { x: X, y: Y - r * 0.02 }, r * 0.12, i.on);
+            f.shoe.draw(sheet, { x: X, y: Y }, r, turn, lim(sy * 1.3 + s * 0.24, -1, 1), sits, i.on);
+        }
+    }
+}
+exports.Limbs = Limbs;
+
+},
+"src/body/plan.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.planned = planned;
+/**
+ * MOVING FREELY (Chaim, Dec 28, 8:04 PM: "I want to see you dancing", and it said "I'm just the voice on this screen"). Whoever talks makes the movement up himself, step by step, out of positions: where each hand is and how it's shaped, how the body turns, leans, jumps, slides. Nothing in here knows a dance.
+ * Everything is measured on its own body: 0,0 its middle, -1 and 1 its edges, y down. What comes in may be anything, so every number is held inside what can be seen, and nothing in here ever throws.
+ */
+const moves_1 = req("src/body/moves.ts");
+const two = { c: [0, 0, 1, 1], apart: 1.5, out: 0.35, bent: 0.75, face: 1 };
+const SHAPES = { open: moves_1.OPEN, soft: moves_1.SOFT, loose: moves_1.LOOSE, relaxed: moves_1.LOOSE, fist: moves_1.FIST, point: moves_1.POINT, one: moves_1.POINT, thumb: moves_1.THUMB, flat: moves_1.FLAT, two, peace: two, three: { ...two, c: [0, 0, 0, 1], apart: 0.9 }, four: { ...moves_1.OPEN, out: 0.2, bent: 0.9, apart: 0.7 }, five: moves_1.OPEN, call: { c: [1, 1, 1, 0.02], apart: 0.9, out: 0.8, bent: 0, face: 1 }, horns: { c: [0, 1, 1, 0], apart: 0.9, out: 0.35, bent: 0.75, face: 1 }, ok: { c: [0.5, 0.04, 0.02, 0.04], apart: 1, out: 0.35, bent: 0.35, face: 1 }, pinch: { c: [0.42, 0.5, 0.55, 0.6], apart: 0.1, out: 0.3, bent: 0.3, face: 1 } };
+const num = (v, a, b, or) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN; return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : or; }, has = (v) => v !== undefined && v !== null && v !== '';
+const RAD = Math.PI / 180, KEYS = ['left', 'right', 'turn', 'nod', 'lean', 'jump', 'low', 'x', 'size', 'face', 'do', 'left_foot', 'right_foot'];
+function handAt(h, side, was) {
+    if (!has(h))
+        return was;
+    const a = typeof h === 'string' ? { shape: h } : typeof h === 'object' ? h : {}, sh = SHAPES[String(a.shape ?? '').toLowerCase().trim()] ?? (was ? null : moves_1.SOFT), form = sh ? { ...sh, c: [...sh.c] } : { c: was.c, apart: was.apart, out: was.out, bent: was.bent, face: Math.abs(was.face ?? 1) };
+    // x is said as one sees it from in front; in here each hand counts from the middle to its own side
+    const x = has(a.x) ? num(a.x, -1.6, 1.6, side) * side : was?.x ?? 1.1, y = num(a.y, -1.7, 1.15, was?.y ?? 0.1), turn = has(a.turn) ? num(a.turn, -720, 720, 0) * RAD * side : was?.turn ?? 0.15;
+    return { ...form, face: a.back ? -1 : form.face, x, y, turn, size: num(a.size, 0.6, 1.7, 1), abs: true };
+}
+const footAt = (f) => { if (!f || typeof f !== 'object')
+    return undefined; const a = f; return { x: has(a.x) ? num(a.x, -1.3, 1.3, 0) : undefined, up: num(a.up, 0, 1, 0) }; };
+/** The whole of it, made safe: how long it takes, and how it is at any moment. null: nothing in it that moves. */
+function planned(p) {
+    try {
+        const raw = p?.steps ?? p, l = (Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : []).filter((q) => q && typeof q === 'object' && KEYS.some((k) => has(q[k]))).slice(0, 40);
+        if (!l.length)
+            return null;
+        const times = Math.round(num(p?.times, 1, 12, 1)), list = [];
+        let t = 0, was = { yaw: 0, down: 0, tilt: 0, up: 0, x: 0, size: 1, face: '', low: 0, no: 0 }, base = 0;
+        for (let n = 0; n < times && t < 24; n++) {
+            if (n)
+                base = Math.round(was.yaw / 360 / RAD) * 360; /* around again, and not back */
+            for (const q of l) {
+                const name = typeof q.do === 'string' ? (0, moves_1.named)(q.do.toLowerCase().trim()) : null, m = name ? (0, moves_1.moveOf)(name) : undefined, s = num(q.s, 0.12, 6, m ? Math.min(m.s, 2) : 0.5);
+                if (t + s > 30)
+                    break;
+                was = { l: handAt(q.left, -1, was.l), r: handAt(q.right, 1, was.r), yaw: has(q.turn) ? (base + num(q.turn, -1440, 1440, 0)) * RAD : was.yaw, down: has(q.nod) ? num(q.nod, -50, 50, 0) * RAD : was.down, tilt: has(q.lean) ? num(q.lean, -720, 720, 0) * RAD : was.tilt, up: num(q.jump, 0, 1, 0), x: has(q.x) ? num(q.x, -1, 1, 0) : was.x, size: has(q.size) ? num(q.size, 0.7, 1.15, 1) : was.size, face: typeof q.face === 'string' ? q.face.toLowerCase().trim() : '', low: has(q.low) ? num(q.low, 0, 1, 0) : was.low, fl: footAt(q.left_foot), fr: footAt(q.right_foot), no: list.length };
+                list.push({ from: t, s, do: m, now: was });
+                t += s;
+            }
+        }
+        if (!list.length)
+            return null;
+        const end = t;
+        return { s: end + 0.15, at(time) { let i = list.length - 1; while (i > 0 && list[i].from > time)
+                i--; const e = list[i]; if (!e.do)
+                return e.now; const k = Math.max(0, time - e.from), d = e.do.do(k, Math.min(1, k / e.s)); return { ...e.now, l: d.l ? { ...d.l, abs: true } : e.now.l, r: d.r ? { ...d.r, abs: true } : e.now.r, yaw: e.now.yaw + (d.yaw ?? 0), down: e.now.down + (d.down ?? 0), tilt: e.now.tilt + (d.tilt ?? 0), up: Math.max(e.now.up, d.up ?? 0) }; } };
+    }
+    catch {
+        return null;
+    }
+}
+
+},
+"src/stage/room.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.PHONE = exports.OVER = exports.PAGE = void 0;
+exports.handsOf = handsOf;
+exports.roomOf = roomOf;
+/**
+ * WHERE EVERYTHING STANDS on the glass, from the top down: the AI, the real Kleegr, and the row with the logo, "win big" and the code (Chaim, Dec 28, 9:14 PM: "the whole AI agent will be on top, the screen will be in the center, and the bottom will be the QR code with the logo ... when I look up, I'm looking directly into the AI. I look down and I'm looking to the screen": the camera sits over the glass).
+ * `?old` behind the address, or OVER = false in here, is the order from before: the row on top, the AI at the bottom. All in pixels of this glass.
+ * The middle is always one page of a computer, PAGE wide, made smaller to fit: never folded, on no device.
+ */
+exports.PAGE = 1692;
+/** He stands over his Kleegr, on its upper edge. */ exports.OVER = !(typeof location !== 'undefined' && /[?&]old\b/.test(location.search));
+/** Narrower than this and standing: a phone in a hand. */ exports.PHONE = 500;
+const box = (x, y, w, h) => ({ x, y, w, h });
+/** The top as in the picture Chaim sent on Dec 28, 12:26 PM ("the top part is really good"): measured there, for a glass 1080 wide. The logo, "win big" beside the code, the three letters in the corner. TOP high. */
+const TOP = 171;
+const crown = (W, k) => ({ logo: box(36 * k, 45 * k, 250 * k, 250 * 0.329 * k), code: box(W - 222 * k, 28 * k, 118 * k, 118 * k), win: { right: 240 * k, y: 87 * k, size: 62 * k }, sign: { right: 13 * k, y: 9 * k, size: 24 * k } });
+/** How long his legs are, in parts of the ball. */ const LEG = 0.64;
+/** Where its hands hang and how low they may come, in parts of the ball: never on the button, the field or the words. */
+function handsOf(r, /** He stands on the field. */ up = false) {
+    const f = up && r.up ? r.up : r.face, page = exports.OVER ? 1 : -1, S = r.small, over = (S.y - f.y) / f.r - 0.24;
+    if (exports.OVER && r.kind !== 'wide') {
+        const t = ((up ? r.grown.y : r.talk.y) - f.y) / f.r, s = r.kind === 'phone' || up ? f.x / f.r : (f.x - (r.talk.x + r.talk.w)) / f.r;
+        return { x: r.kind === 'phone' ? 1.05 : 0.95, y: Math.min(0.46, over), low: Math.min(over, t - 0.28), gap: r.kind === 'phone' ? 0 : 0.6, far: r.kind === 'phone' ? Math.max(1.12, s - 0.24) : 1.6, floor: r.kind === 'phone' || up ? t - 0.03 : (r.low - f.y) / f.r - 0.07, walk: r.kind === 'phone' ? 0.12 : up ? 0.5 : Math.max(0.05, s - 0.62), page };
+    }
+    const top = (r.talk.y - f.y) / f.r, side = Math.min(f.x, r.kind === 'phone' ? f.x : f.x - (r.talk.x + r.talk.w)) / f.r;
+    if (r.kind === 'phone')
+        return { x: 1.1, y: Math.min(0.44, top - 0.5), low: top - 0.3, gap: 0, floor: top - 0.03, walk: side - 1.3, far: Math.max(1.12, side - 0.24), page };
+    if (r.kind === 'wide')
+        return { x: Math.min(1.2, side - 0.2), y: 0.3, low: 0.7, gap: 0, floor: (r.low - f.y) / f.r - 0.06, walk: Math.max(0, side - 1.3), far: Math.max(1.05, side - 0.17), page };
+    return { x: 0.9, y: 0.5, low: top - 0.28, gap: side - 0.09, far: 1.6, floor: Math.min(1.68, (r.low - f.y) / f.r - 0.08), walk: Math.max(0.12, side - 1.12), page };
+}
+/** Who stands over whom. On a phone with the page big the one row stays under it, at his thumb. */
+const at = (top, mid, low, over = exports.OVER) => (over ? { low: 0, mid: low, top: low + mid } : { top: 0, mid: top, low: top + mid });
+function roomOf(W, H, /** Only on a phone: the middle stands there big. */ big = false) {
+    const cx = W / 2;
+    if (W >= H) {
+        // lying: a thin top, the page as big as on a computer, and one row at the bottom with the AI in its center
+        const u = Math.max(Math.min(1.3, W / exports.PAGE, H / 900), Math.min(0.5, W / exports.PAGE)), t = 0.62 * u, top = Math.round(TOP * t), low = Math.round(240 * u), mid = H - top - low, z = W / exports.PAGE, r = 86 * u, y = 93 * u, side = 166 * u, w = Math.min(430 * u, cx - side - 20 * u), bar = 86 * u, by = 109 * u;
+        return { kind: 'wide', W, H, top, mid, low, at: at(top, mid, low), z, high: mid / z, ...crown(W, t), face: { x: cx, y, r }, says: box(20 * u, 30 * u, W - 40 * u, 68 * u), talk: box(cx - side - w, by, w, bar), write: box(cx + side, by, w, bar), grown: box(cx + side, by, cx - side - 24 * u, bar), line: 39 * u, font: 35 * u, small: { ...box(22 * u, low - 74 * u, 54 * u, 54 * u), gap: 12 * u }, split: true };
+    }
+    const phone = W < exports.PHONE, u = W / 1080, z = W / exports.PAGE;
+    if (phone && big) {
+        // the page as high as the glass allows, one row under it: he moves it with a finger
+        const low = 64, mid = H - low;
+        return { ...roomOf(W, H), top: 0, mid, low, at: at(0, mid, low, false), z: mid / 1058, high: 1058, talk: box(10, 8, W - 20, 48) };
+    }
+    const mid = Math.round(1058 * z), rest = H - mid;
+    if (phone) {
+        // a phone: the same, only that the two stand under it, still at its left and at its right
+        const k = u * 1.45, top = Math.round(TOP * k), low = rest - top, r = Math.min(W * 0.32, low * 0.182), bar = 54, gap = 8, all = 30 + r * 0.3 + 2 * r + r * LEG + bar, y = Math.max(10, (low - all) * 0.48), fy = y + 30 + r * 1.3, by = fy + r * (1 + LEG), w = (W - 24 - gap) / 2;
+        if (exports.OVER) {
+            // the two at his thumb, right over the page; he stands on them, the line over his head
+            const y2 = low - bar - 10, line = 30, R = Math.min(W * 0.32, (y2 - line - 40) / (2.08 + LEG)), Y = y2 - R * (1.03 + LEG), head = Y - R, wy = Math.max(10, (head - line) * 0.5);
+            return { kind: 'phone', W, H, top, mid, low, at: at(top, mid, low), z, high: 1058, ...crown(W, k), face: { x: cx, y: Y, r: R }, says: box(12, 8, W - 24, Math.max(line, wy + line - 8)), talk: box(12, y2, w, bar), write: box(12 + w + gap, y2, w, bar), grown: box(12, y2, W - 24, bar), line: 22, font: 17.5, small: { ...box(12, y2 - 44, 36, 36), gap: 8 }, split: false };
+        }
+        return { kind: 'phone', W, H, top, mid, low, at: at(top, mid, low), z, high: 1058, ...crown(W, k), face: { x: cx, y: fy, r }, says: box(12, Math.max(4, y - 34), W - 24, 30 + Math.min(34, y)), talk: box(12, by, w, bar), write: box(12 + w + gap, by, w, bar), grown: box(12, by, W - 24, bar), line: 22, font: 17.5, small: { ...box(12, low - 46, 36, 36), gap: 8 }, split: false };
+    }
+    // standing, as the show screen, whose lower edge is about two feet above the floor: all of it as high as it goes. The line, under it the AI, big, in the center of the glass, the button and the field at both sides of it
+    const k = Math.min(u, (rest * 0.17) / TOP), top = Math.round(TOP * k), low = rest - top, v = Math.min(u, low / 1000), r = Math.min(258 * u, low * 0.28), line = 70 * v, small = 31 * v, y = Math.max(26 * u, (low - line * 1.2 - small * 1.5 - 44 * v - 2 * r) * 0.34), fy = y + line * 1.2 + small * 1.5 + 44 * v + r, bar = Math.max(56, 122 * u), by = fy + 0.4 * r - bar / 2;
+    if (exports.OVER) {
+        // he stands on the upper edge of his Kleegr, as big as before, between the button and the field: a hand reaches them, and his face is where one looks up to. The line over his head
+        const R = Math.min(246 * u, (low - 218 * v) / 2.76), Y = low - 1.75 * R, words = line * 1.2 + small * 1.5, wy = Math.max(22 * u, (Y - R - words) * 0.42), y2 = low - bar - 22 * u, w2 = Math.min(390 * u, cx - 26 * u - 0.72 * R), from2 = Math.max(12 * u, wy - 60 * v), s = 68 * u;
+        // who writes: the field over the whole width, and he hops up on it
+        const r3 = Math.min(R, (y2 - 8 * u - (wy + words) - 0.1 * R) / 2.72);
+        return { kind: 'tall', W, H, top, mid, low, at: at(top, mid, low), z, high: 1058, ...crown(W, k), face: { x: cx, y: Y, r: R }, up: { x: cx, y: y2 - 6 * u - 1.68 * r3, r: r3 }, says: box(40 * u, from2, W - 80 * u, wy + words - from2), talk: box(26 * u, y2, w2, bar), write: box(W - 26 * u - w2, y2, w2, bar), grown: box(26 * u, y2, W - 52 * u, bar), line, more: { y: wy + line * 1.2 + 6 * v, size: small, pad: wy - from2 }, font: Math.min(42 * u, w2 * 0.134), small: { ...box(26 * u, y2 - s - 16 * u, s, s), gap: 14 * u }, split: false };
+    }
+    const up = Math.max(0, by - fy), half = Math.sqrt(Math.max(0, r * r - up * up)), w = Math.min(390 * u, cx - half - 34 * u + 0.2 * bar - 26 * u), side = cx - 26 * u - w, gy = Math.min(low - bar - 14 * u, fy + r + 40 * v), from = Math.max(24 * u, y - 60 * v);
+    return { kind: 'tall', W, H, top, mid, low, at: at(top, mid, low), z, high: 1058, ...crown(W, k), face: { x: cx, y: fy - r * 0.04, r: r * 0.88 }, says: box(40 * u, from, W - 80 * u, y + line * 1.2 + small * 1.5 - from), talk: box(cx - side - w, by, w, bar), write: box(cx + side, by, w, bar), grown: box(56 * u, gy, W - 112 * u, bar), line, more: { y: y + line * 1.2 + 6 * v, size: small, pad: y - from }, font: Math.min(42 * u, w * 0.134), small: { ...box(26 * u, low - 94 * u, 68 * u, 68 * u), gap: 14 * u }, split: false };
+}
+
+},
+"src/stage/stays.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.screen = void 0;
+exports.stays = stays;
+/**
+ * A WHOLE DAY ALONE (STRATEGY, Dec 28: nobody of us stands there with a keyboard). The screen doesn't fall asleep; his Kleegr comes back when it didn't load; without internet the page opens from the device (keeper.js); and a newer version comes by itself, only while nobody is there.
+ * What a page can't do: open the browser again when it closed itself, or stop a screen that was told in its own settings to switch off.
+ */
+const q = new URLSearchParams(location.search), tests = q.has('test');
+/** This is the screen at the show: ?screen behind the address, remembered on the device. It goes full screen with the first touch of the day. */
+exports.screen = (() => { try {
+    if (q.has('screen'))
+        localStorage.setItem('kl.screen', '1');
+    return localStorage.getItem('kl.screen') === '1';
+}
+catch {
+    return q.has('screen');
+} })();
+let awake = false, asking = false;
+async function wake() {
+    const w = navigator.wakeLock;
+    if (awake || asking || !w || document.visibilityState !== 'visible')
+        return;
+    asking = true;
+    try {
+        const l = await w.request('screen');
+        awake = true;
+        l.addEventListener('release', () => { awake = false; });
+    }
+    catch { /* the next touch, or in a moment */ }
+    asking = false;
+}
+const full = () => { if (!exports.screen || tests || document.fullscreenElement)
+    return; const e = document.documentElement; try {
+    void (e.requestFullscreen?.({ navigationUI: 'hide' }) ?? e.webkitRequestFullscreen?.());
+}
+catch { /* it stays as it is */ } };
+/** The time this version was made, as it lies on the server. null: no internet, or something else came. */
+const made = async () => { try {
+    const r = await fetch(`made.txt?${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) }), t = (await r.text()).trim();
+    return r.ok && /^20\d\d-\d\d-\d\dT/.test(t) ? t : null;
+}
+catch {
+    return null;
+} };
+function stays(o) {
+    void wake();
+    setInterval(() => void wake(), 15_000);
+    document.addEventListener('visibilitychange', () => { awake = false; void wake(); });
+    for (const n of ['pointerup', 'keydown'])
+        addEventListener(n, () => { void wake(); full(); }, { capture: true, passive: true });
+    o.frame.addEventListener('load', () => { try {
+        o.frame.contentWindow.addEventListener('pointerup', () => { void wake(); full(); }, { capture: true, passive: true });
+    }
+    catch { /* it didn't come: below */ } });
+    // his Kleegr didn't come (the internet went in the middle): again. A slow line gets its time: as long as it's still coming nobody starts it anew before 90 seconds
+    let came = 0, began = performance.now();
+    o.frame.addEventListener('load', () => { came = performance.now(); });
+    setInterval(() => { const t = performance.now(); if (o.stands() || document.hidden) {
+        began = t;
+        return;
+    } if (came > began ? t - came < 12_000 : t - began < 90_000)
+        return; began = t; came = 0; o.frame.src = o.src; }, 3000);
+    if (tests)
+        return;
+    // the newest version, and a page that grew too big over the day: only while nobody is there, and never twice in ten minutes
+    let mine = null, seen = performance.now();
+    const again = () => { try {
+        if (Date.now() - Number(sessionStorage.getItem('kl.again') ?? 0) < 600_000)
+            return;
+        sessionStorage.setItem('kl.again', String(Date.now()));
+    }
+    catch {
+        return;
+    } location.reload(); };
+    // once for each version, however long ago the last time was: a page that stays the old one all the same doesn't turn in circles. It opens anew by itself, so Chrome lets it keep the sound it got with the first touch
+    const newer = (t) => { try {
+        if (sessionStorage.getItem('kl.for') === t)
+            return;
+        sessionStorage.setItem('kl.for', t);
+    }
+    catch {
+        return;
+    } location.reload(); };
+    const look = async () => { const t = await made(); if (!t)
+        return; mine ??= t; if (t !== mine && o.still())
+        newer(t); };
+    void look();
+    setInterval(() => { if (!document.hidden && (o.still() || !mine))
+        void look(); }, 45_000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden)
+        seen = performance.now();
+    else if (performance.now() - seen > 20_000 && o.still())
+        void look(); });
+    setInterval(() => { const m = performance.memory; if (m && m.usedJSHeapSize > 0.7 * m.jsHeapSizeLimit && o.nobody())
+        again(); }, 60_000);
+    const s = navigator.serviceWorker;
+    if (!s)
+        return;
+    if (q.has('nokeep')) {
+        void s.getRegistration('./').then((r) => r?.unregister());
+        return;
+    }
+    setTimeout(() => { void s.register('keeper.js', { scope: './', updateViaCache: 'none' }).catch(() => undefined); }, 9000);
+}
+
+},
+"src/stage/music.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+/** HOW LOUD, 0 to 1: its normal volume. The one number to change. (For a try without touching the code: ?music=0.5 behind the address, ?music=0 for none.) */
+const LOUD = 0.2;
+/** What's left of it while somebody speaks, and while he's on the phone. 0.25 = about 21 dB under the robot's voice: it's there, and every word is clear. (0.06 couldn't be heard any more, and he took it for stopped; at three times 0.25 he found it too loud.) */ const TALK = 0.25, CALL = 0.1;
+/** Seconds it stays down after the last word, so it doesn't go up between two sentences, and how quickly it's back after that. */ const HOLD = 1, UP = 1.2;
+/** Where the piece begins and how long one round is, in seconds. */ const FROM = 1, ROUND = 4838400 / 44100;
+const asked = new URLSearchParams(location.search).get('music'), loud = asked === null || !Number.isFinite(Number(asked)) ? LOUD : Math.max(0, Math.min(1, Number(asked)));
+let piece = null, ctx = null, gain = null, out = null, given = null, want = -1, quietAt = -1e9, /** It has played: then nobody but the tablet itself can have stopped it. */ ran = false, askedAt = 0, /** He pressed pause: it stops too, really, and goes on from the same place. Nothing else can start it meanwhile. */ held = false, heldAt = 0;
+let clock = -1, clockAt = 0, anew = 0, told = -1, heardAt = 0;
+const note = (w) => { try {
+    window.klTry?.note?.(w);
+}
+catch { /* no log here */ } };
+/** How loud it may be this moment, as a part of LOUD. */
+function part() {
+    let w = null;
+    try {
+        w = document.getElementById('kleegr').contentWindow;
+    }
+    catch { /* the middle isn't there yet */ }
+    const ai = w?.klAi, a = ai?.get(), call = w?.kleegrCall?.(), t = performance.now();
+    if (!ai || !a)
+        return held ? 0 : 1;
+    if (a.paused !== held) {
+        held = a.paused;
+        heldAt = t;
+        if (!held)
+            resumes();
+    }
+    if (held)
+        return 0;
+    if (out && given !== ai) {
+        given = ai;
+        ai.music?.(out.stream);
+    }
+    if (!a.hears)
+        heardAt = 0;
+    else if (!heardAt)
+        heardAt = t;
+    else if (t - heardAt > 4000 && told !== a.visit) {
+        told = a.visit;
+        note(`music: ${ctx?.state}, ${t - clockAt < 500 ? 'plays' : 'STANDS STILL'}, at ${(gain?.gain.value ?? 0).toFixed(3)} of ${loud}${a.song ? ', comes loud into the microphone' : ''}`);
+    }
+    if (a.rests === 'call' || (call && call !== 'over'))
+        return CALL;
+    if (a.state === 'talks' || a.state === 'thinks' || a.state === 'opens' || a.his)
+        quietAt = t;
+    return t - quietAt < HOLD * 1000 || a.song ? TALK : 1;
+}
+/** The only one that starts it. */ function resumes() { if (ctx && !held && !document.hidden && ctx.state !== 'running')
+    void ctx.resume().catch(() => undefined); }
+function follow() {
+    if (!ctx || !gain)
+        return;
+    const now = performance.now(), p = part() * loud, runs = ctx.state === 'running';
+    if (ctx.currentTime !== clock || !runs || document.hidden) {
+        clock = ctx.currentTime;
+        clockAt = now;
+    }
+    if (held) {
+        if (runs && now - heldAt > 350)
+            void ctx.suspend();
+    }
+    else if (runs)
+        ran = true;
+    else if (ran && !document.hidden && now - askedAt > 3000) {
+        askedAt = now;
+        resumes();
+    }
+    // a tablet may take the loudspeaker away when the microphone opens: it says "running" and nothing moves any more. Then it's built anew, from the same place
+    if (!held && now - clockAt > 2000 && now - anew > 5000) {
+        anew = now;
+        note('music stood still, begun anew');
+        room(ctx.currentTime);
+        return;
+    }
+    if (p === want)
+        return;
+    const g = gain.gain, t = ctx.currentTime, was0 = want === 0 && ran;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.setTargetAtTime(p, t, p < want ? 0.12 : was0 ? 0.5 : UP);
+    want = p;
+}
+/** The sound room, and the piece in it, going round. */
+function room(from = 0) {
+    if (!piece)
+        return;
+    void ctx?.close().catch(() => undefined);
+    ctx = new AudioContext({ latencyHint: 'playback' });
+    gain = ctx.createGain();
+    gain.gain.value = 0;
+    want = 0;
+    given = null;
+    clock = -1;
+    clockAt = performance.now();
+    out = ctx.createMediaStreamDestination();
+    gain.connect(ctx.destination);
+    gain.connect(out);
+    const s = ctx.createBufferSource();
+    s.buffer = piece;
+    s.loop = true;
+    s.loopStart = FROM;
+    s.loopEnd = FROM + ROUND;
+    s.connect(gain);
+    s.start(0, FROM + (from % ROUND));
+    resumes();
+}
+async function start() {
+    if (!(loud > 0))
+        return;
+    const r = await fetch('/api/v-more?music=1');
+    if (!r.ok)
+        return;
+    piece = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer());
+    room();
+    setInterval(follow, 60);
+    // every touch asks again until it plays, also after the tablet took the sound away
+    const go = () => { part(); resumes(); }, on = (w) => ['pointerup', 'touchend', 'click', 'keydown'].forEach((e) => w.addEventListener(e, go, { capture: true, passive: true }));
+    on(window);
+    const f = document.getElementById('kleegr'), inner = () => { try {
+        on(f.contentWindow);
+    }
+    catch { /* never */ } };
+    inner();
+    f.addEventListener('load', inner);
+    document.addEventListener('visibilitychange', () => { if (document.hidden)
+        void ctx.suspend();
+    else
+        go(); });
+}
+// after the page stands: the first screen waits for nothing
+setTimeout(() => { void start().catch(() => undefined); }, 1500);
+/** For our own tests. */ Object.assign(window, { klMusic: { get is() { return { state: ctx?.state ?? 'none', now: gain?.gain.value ?? 0, want, loud, part: part() }; }, get node() { return gain; } } });
+
+}},C={};const req=(n)=>{if(C[n])return C[n].exports;const m=C[n]={exports:{}};M[n](m.exports,req,m);return m.exports};req("src/stage/main.ts")})();
