@@ -60,7 +60,7 @@
         case 'rec': rec[r.id] = r.t; break; case 'tape': if (r.on) { tapes.push(it = { k: 'tape', t: r.t, on: true, id: r.id, n: tapes.length + 1 }); items.push(it); } else { it = tapes.filter(function (x) { return x.id === r.id; })[0]; if (it) { it.to = r.t; items.push({ k: 'tape', t: r.t, on: false, id: r.id, n: it.n, ms: r.ms, why: r.why }); } } break; case 'pic': items.push({ k: 'pic', t: r.t, i: r.i, why: r.why, ms: r.ms }); break;
         case 'booked': head.booked = r.what || true; items.push({ k: 'other', t: r.t, text: 'He booked: ' + r.what }); break;
         case 'note': if (r.what === 'recording saved') tapes.forEach(function (x) { if (x.id === r.more) x.saved = true; }); items.push({ k: 'note', t: r.t, text: r.what + (r.more ? ': ' + (typeof r.more === 'string' ? r.more : JSON.stringify(r.more)) : '') }); break;
-        case 'report': it = items.filter(function (x) { return x.k === 'report' && x.rid === r.rid; })[0]; if (!it) items.push(it = { k: 'report', rid: r.rid, t: r.from === undefined ? r.t : r.from }); it.text = (r.kind === 'message' ? 'For us: ' : r.kind === 'missing' ? 'It could not: ' : r.kind === 'down' ? '' : 'About the robot: ') + (r.kind === 'message' && r.words ? r.words : r.wants || r.words || (r.said || []).join(' ')); break;
+        case 'report': if (noReport(r)) break; it = items.filter(function (x) { return x.k === 'report' && x.rid === r.rid; })[0]; if (!it) items.push(it = { k: 'report', rid: r.rid, t: r.from === undefined ? r.t : r.from }); it.text = (r.kind === 'message' ? 'For us: ' : r.kind === 'missing' ? 'It could not: ' : r.kind === 'down' ? '' : 'About the robot: ') + (r.kind === 'message' && r.words ? r.words : r.wants || r.words || (r.said || []).join(' ')); break;
         case 'hole': items.push({ k: 'hole', t: Math.max(0, r.t - r.ms), ms: r.ms, text: (r.ms / 1000).toFixed(1) + ' seconds: nobody talks and nothing moves (' + r.what + ')' }); break;
         case 'look': items.push({ k: 'other', t: r.t, text: r.what === 'is back' ? 'The page is in front again' : 'The page is not in front any more' }); break;
         case 'end': end = r; break;
@@ -130,6 +130,15 @@
     return { head: head, items: items, flags: flags, sum: sum, begins: begins, voices: his, rec: rec, tapes: tapes.map(function (x) { return { id: x.id, n: x.n, from: x.t, to: x.to === undefined ? null : x.to, saved: !!x.saved }; }) };
   }
   var PLACE = { '/': 'Dashboard', '/opportunities': 'Opportunities', '/field-services/schedule': 'the schedule', '/launchpad': 'Launchpad' };
+  /* No report at all: the small ear read one sentence and took "you can call me, 845 ..." for something about the robot (NIGHT 125). His call and his number stand on the team's list. A message for us always stays, and so does every sentence with one word about how it talks, looks or works. */
+  function noReport(r) {
+    if (!r || r.kind === 'message' || r.kind === 'down') return false; if (/^\W*none\W*$/i.test(r.wants || '')) return true;
+    var w = String(r.words || (r.said || []).join(' ')), n = /(?:\d|\b(?:oh|zero|one|two|three|four|five|six|seven|eight|nine)\b)(?:[\s().,-]*(?:\d|\b(?:oh|zero|one|two|three|four|five|six|seven|eight|nine|double)\b)){6,}/i, call = /\b(?:(?:you|your (?:team|people|office)|they|somebody|someone|the team)\s+)?(?:(?:can|could|should|may|will|to|please|just)\s+)*(?:call|text|phone|ring|reach|write|contact)(?:s|ed)?\s+me\b(?: back)?|\bmy (?:phone |cell )?number(?: is|'s)?\b|\bgive me a (?:call|ring)\b/ig;
+    if (!call.test(w)) return false; var had = n.test(w), rest = w.replace(n, ' ').replace(call, ' ');
+    if (/\b(?:you|your|you're|voice|music|robot|screen|letters|demo|loud|fast|slow|quiet|wrong|broken|stupid|smart|repeat\w*|talk\w*|too|stop|never|don'?t|again)\b/i.test(rest.replace(/\b(?:let|have|tell|ask) (?:your (?:team|people|office)|somebody|someone)(?: from (?:your|the) \w+)?/ig, ' '))) return false;
+    /* 'you call me Time' is a name */ if (!had && !/\bme\b\s*(?:$|[.,!?]|back|please|today|tomorrow|tonight|about|when|later|in\b|on\b|at\b)/i.test(w)) return false;
+    return had || rest.replace(/[^a-z' ]/ig, ' ').trim().split(/\s+/).filter(Boolean).length < 6;
+  }
   function place(p) { if (PLACE[p]) return PLACE[p]; var x = String(p || '').split('/').filter(Boolean), l = x[0] === 'lists' ? 'a list' : x[0] === 'automations' && x[1] ? 'an automation' : x[0] || 'a page'; return l === 'phone' ? 'the phone' : /^(?:a|an) /.test(l) ? l : l.charAt(0).toUpperCase() + l.slice(1).replace(/-/g, ' '); }
   function talkingAt(items, t) { var on = false; items.forEach(function (x) { if (x.k === 'line' && x.t <= t) on = x.open; }); return on; }
 
@@ -155,5 +164,5 @@
     });
     return out;
   }
-  return { place: place, join: join, build: build, saysNo: saysNo, claim: claim, denies: denies, clean: clean, fromOld: fromOld };
+  return { noReport: noReport, place: place, join: join, build: build, saysNo: saysNo, claim: claim, denies: denies, clean: clean, fromOld: fromOld };
 });
