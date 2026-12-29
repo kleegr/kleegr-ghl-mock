@@ -40,7 +40,7 @@
     rows.forEach(function (r) {
       var it; switch (r.k) {
         case 'open': if (r.old) head.old = true; if (!head.size) Object.assign(head, { name: r.name || head.name, size: r.size, turn: r.turn, version: r.version, agent: r.agent, model: r.model, page: r.page, touch: r.touch }); if (r.paused) items.push({ k: 'note', t: r.t, text: 'still on Pause from before', still: true }); if (r.behind) items.push({ k: 'other', t: r.t, text: 'The page is not in front any more', from: true }); break;
-        case 'used': voiceCents(r.usage); break;
+        case 'used': voiceCents(r.usage); break; case 'door': (head.doors = head.doors || {})[String(r.what).replace('/api/', '')] = r.counts || 'not counted'; break;
         case 'version': head.version = r.what; break; case 'model': head.model = r.what; break; case 'who': head.device = r.device; head.whoSaid = r.what; head.name = r.name || head.name; break;
         case 'size': items.push({ k: 'other', t: r.t, text: 'The screen is ' + r.turn + ' now, ' + r.what }); break;
         case 'voice': voices.push({ from: r.from, to: r.to }); break; case 'plays': plays.push({ from: r.from, to: r.to }); break; case 'he on': on[r.id] = r.t; break; case 'he off': off[r.id] = r.t; break; case 'heard': heard[r.id] = r.t; break;
