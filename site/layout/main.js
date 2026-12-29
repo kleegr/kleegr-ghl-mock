@@ -128,11 +128,16 @@ else if (said !== null || t - closeAt > (is ? 600 : 2500)) {
     close = is;
     closeAt = t;
 } demo_(); }, 200);
+let turns = 0;
 /** Pressed: nobody has to say a word. A talk that's on ends, he goes on showing without his voice. */ const shows = () => { const k = runs(); touched(); tries()?.note?.('pressed show demo'); if (!k?.begin)
     return; if (ai()?.get().paused)
     ai()?.pause(false, true); /* that puts Pause on again by itself, for the way back to the start; here it has to go, or the showing ends in its first step (Chaim, Dec 28, 11:33 PM) */ /* that puts Pause on again by itself, for the way back to the start; here it has to go, or the showing ends in its first step (Chaim, Dec 28, 11:33 PM) */ if (ai()?.get().paused)
     ai()?.pause(false); /* he can't talk anyway right now: a press on the talk would only try it anew */ /* he can't talk anyway right now: a press on the talk would only try it anew */ if ((ai()?.get().state ?? 'off') !== 'off' && !ai()?.get().away)
-    ai()?.press(); k.begin(); demo_(); };
+    ai()?.press(); /* first he pulls it up, then it begins: one height from the first word on (V11). Unless he presses something else in that second */ /* first he pulls it up, then it begins: one height from the first word on (V11). Unless he presses something else in that second */ const n = ++turns, goes = () => { if (n !== turns)
+    return; k.begin?.(); demo_(); }; if (pulls.starts('pulls'))
+    setTimeout(goes, 1150);
+else
+    goes(); };
 const field2 = () => { const i = $('words'), on = !big && (document.activeElement === i || !!i.value); html.toggleAttribute('data-writes', on); put($('write'), on ? room.grown : room.write); };
 const stands = () => room.face, spot = () => ({ ...stands(), y: room.at.low + stands().y });
 /** His shadow, under his feet. */ const shade = () => { const f = stands(), h = (0, room_1.handsOf)(room), b = room_1.OVER ? { y: f.y + (h.floor - 0.1) * f.r, h: 0.2 * f.r } : { y: f.y + f.r * 0.92, h: 0.3 * f.r }; put($('floor'), { x: f.x - f.r * 0.95, w: 1.9 * f.r, ...b }); };
@@ -234,7 +239,7 @@ else if (talked) {
     if (!a.why)
         ended = performance.now();
 } }, 150);
-/** He begins: with the first page, or, after a talk that ended, as somebody new. Who writes a moment after it is still the same one. */ const begins = (writes = false, keeps = false) => { touched(keeps); if (ended && !/^(?:starting|on|saving)$/.test(records) && !(writes && performance.now() - ended < 20_000))
+/** He begins: with the first page, or, after a talk that ended, as somebody new. Who writes a moment after it is still the same one. */ const begins = (writes = false, keeps = false) => { turns++; touched(keeps); if (ended && !/^(?:starting|on|saving)$/.test(records) && !(writes && performance.now() - ended < 20_000))
     empties();
 else
     inside()?.klHome?.(); };
@@ -508,7 +513,7 @@ $('demo').addEventListener('click', shows);
 $('talk').addEventListener('click', talk);
 $('face').addEventListener('click', talk);
 /** START OVER (Chaim, Dec 28, 9:39 PM: "restart the whole chat as if no one was there before"): the talk is closed, everything of him is gone, the first page stands there and he waits for whoever comes. Whoever records goes on recording. */
-const startsOver = (/** He asked for it in words, or somebody else stands here now (src/mind/tools/start_over.ts): he says hello as to somebody new. */ talks = false) => { asks = false; film.off('starts over'); tries()?.note?.('starts over'); empties(/^(?:starting|on|saving)$/.test(records)); talked = false; here = false; delete html.dataset.here; ball_1.ball.leaves(); left = last = performance.now(); tells(); if (!talks)
+const startsOver = (/** He asked for it in words, or somebody else stands here now (src/mind/tools/start_over.ts): he says hello as to somebody new. */ talks = false) => { turns++; asks = false; film.off('starts over'); tries()?.note?.('starts over'); empties(/^(?:starting|on|saving)$/.test(records)); talked = false; here = false; delete html.dataset.here; ball_1.ball.leaves(); left = last = performance.now(); tells(); if (!talks)
     return; touched(); const from = performance.now(), iv = setInterval(() => { const a = ai()?.get(); if (a && a.state === 'off' && !a.paused) {
     clearInterval(iv);
     asked = true;
@@ -523,6 +528,7 @@ $('again').addEventListener('click', () => startsOver());
         return; touched(); tries()?.note?.('pressed win big'); inside()?.klHis?.('/free-demo'); });
 /** What Pause has stopped, for going on: the demo, with his voice or without, or a talk. Nothing: the film was there, and it stays. */ let stopped = null;
 $('pause').addEventListener('click', () => {
+    turns++;
     const a = ai();
     if (!a) {
         touched();
