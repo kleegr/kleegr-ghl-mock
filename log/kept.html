@@ -5,7 +5,7 @@
 <script>
 (async function () {
   'use strict';
-  var o = document.getElementById('o'), found = 0, seen = { visits: 0, parts: 0, pictures: 0, letters: 0 }, D = '/api/log', out = function (x) { o.textContent += x + '\n'; }, json = function (u) { return fetch(D + u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); }); };
+  var o = document.getElementById('o'), found = 0, missed = 0, seen = { visits: 0, parts: 0, pictures: 0, letters: 0 }, D = '/api/log', out = function (x) { o.textContent += x + '\n'; }, json = function (u) { return fetch(D + u).catch(function (e) { throw new Error(u + ': ' + e.message); }).then(function (r) { if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); }); };
   var zipped = function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
   /* a card's last digit is reckoned out of the others: that tells it from any other long number */
   var card = function (d) { for (var s = 0, i = 0; i < d.length; i++) { var n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0 && /^[2-6]/.test(d); };
@@ -26,7 +26,7 @@
       var v = list[i], name = v.key.split('-')[1] + ' (' + v.who + ', ' + ny(v.began).slice(11) + ')', b; document.getElementById('r').textContent = 'Visit ' + (i + 1) + ' of ' + list.length; seen.visits++;
       b = await again('?visit=' + v.key); var files = [].concat(b.words || [], b.media || []).filter(function (x, n, l) { return l.indexOf(x) === n; });
       for (var j = 0; j < files.length; j++) {
-        var r = await fetch(D + '?file=' + encodeURIComponent(files[j]), { cache: 'no-store' }); if (!r.ok) { out('could not be read: ' + files[j]); continue; } var p = JSON.parse(await zipped(await r.arrayBuffer())); seen.parts++;
+        var r = null; for (var g = 0; g < 4 && !(r && r.ok); g++) try { r = await fetch(D + '?file=' + encodeURIComponent(files[j])); } catch (e) { r = null; await new Promise(function (ok) { setTimeout(ok, 800); }); } if (!r || !r.ok) { missed++; out('could not be read: ' + files[j]); continue; } var p = JSON.parse(await zipped(await r.arrayBuffer())); seen.parts++;
         look(JSON.stringify((p.rows || []).filter(function (x) { return x.k !== 'brain'; })), 'the lines of ' + name, sure); look(JSON.stringify(p.lead || ''), 'what goes to the list of ' + name, sure);
         for (var n = 0; n < (p.pics || []).length; n++) { var bin = atob(p.pics[n].b), u = new Uint8Array(bin.length); for (var q = 0; q < bin.length; q++) u[q] = bin.charCodeAt(q); var wins = JSON.parse(await zipped(u)); seen.pictures++; (Array.isArray(wins) ? wins : [wins]).forEach(function (w) { look(words(w.html || ''), 'a picture of ' + name + ' at ' + Math.round((p.pics[n].t || 0) / 1000) + ' s', sure); }); }
       }
@@ -38,7 +38,7 @@
     var dbs = indexedDB.databases ? await indexedDB.databases() : [];
     for (var z of dbs) { var db = await new Promise(function (ok, no) { var r = indexedDB.open(z.name); r.onsuccess = function () { ok(r.result); }; r.onerror = no; }), l = [], c = 0; for (var s of Array.from(db.objectStoreNames)) { l = await new Promise(function (ok, no) { var r = db.transaction(s).objectStore(s).getAll(); r.onsuccess = function () { ok(r.result); }; r.onerror = no; }); for (var y of l) { c++; look(words(await deep(y)), 'this browser, store ' + z.name); } } db.close(); out('this browser, store ' + z.name + ': ' + c + ' things looked at'); }
     out(seen.visits + ' visits, ' + seen.parts + ' parts, ' + seen.pictures + ' pictures, ' + Math.round(seen.letters / 1000) + ' thousand letters');
-    document.getElementById('r').textContent = found ? found + ' places keep a number that could be a card' : 'Nothing found. No card number is kept in any of it.';
+    document.getElementById('r').textContent = found ? found + ' places keep a number that could be a card' : missed ? 'Nothing found, but ' + missed + ' pieces could not be read' : 'Nothing found. No card number is kept in any of it.';
   } catch (e) { document.getElementById('r').textContent = 'It could not look through everything: ' + e.message; }
 })();
 </script></body></html>
