@@ -742,7 +742,7 @@ const pulls = (0, pull_1.pull)({ base: () => base, stands: () => { lands = true;
     finally {
         lands = false;
     } }, mid, low: $('low'), ball: { lifts: (s, h) => ball_1.ball.lifts(s, h), next: (f) => ball_1.ball.next(f), acts: (n, p) => ball_1.ball.acts(n, p), hangs: (p) => ball_1.ball.hangs(p), plays: (ms) => ball_1.ball.plays(ms) }, looks: hisHand, falls: (dt) => nears.falls(dt), free: () => !pulls.moving, note: (w) => tries()?.note?.(w) });
-/** In A he goes up to what happens (comes.ts). */ const nears = (0, comes_1.comes)({ home: spot, free: () => room.show === 'A' && !big && !swings.moving && !state_2.state.paused, lifts: (s) => ball_1.ball.lifts(s, (0, room_1.handsOf)(room)), next: (f) => ball_1.ball.next(f), shade: $('floor') });
+/** In A he goes up to what happens (comes.ts). */ const nears = (0, comes_1.comes)({ home: spot, free: () => room.show === 'A' && /* on a phone he'd stand behind the words and the buttons */ room.kind !== 'phone' && !swings.moving && !state_2.state.paused, lifts: (s) => ball_1.ball.lifts(s, (0, room_1.handsOf)(room)), next: (f) => ball_1.ball.next(f), shade: $('floor') });
 /* his light and his shadow on the edge, and the edge gives under him (one.ts, LOOKS) */ (0, one_1.one)({ room: () => room, body: () => ball_1.ball.hands, mid, shelf: $('shelf'), off: () => big || swings.moving }); /* the arrow from "win big" to the code */
 (0, row_1.row)($('win'), $('code'));
 /** "It doesn't show me anywhere that it's for me and that I can also work on it" (Chaim, Dec 27, 8:58 AM). He stands there, nobody talks, and he never pressed anything in his Kleegr: the robot looks there and its light presses something in the menu, without a word. Twice in a visit at most. */
