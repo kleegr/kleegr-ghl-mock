@@ -42,7 +42,7 @@ async function costs(one, since) {
   const by = new Map(); let cursor = '', more = true;
   for (let n = 0; more && n < 40; n++) {
     const r = await ask(`${API}?${new URLSearchParams({ prefix: one ? `cost/${one}/` : 'cost/', limit: '1000', ...(cursor ? { cursor } : {}) })}`, { headers: { 'x-vercel-blob-store-id': STORE } }); if (!r.ok) throw new Error(`store ${r.status}`); const j = await r.json(); let old = false;
-    for (const b of j.blobs) { const m = /^cost\/(\d{13}-\w+)\/([\w-]+)\.(\d+)\.(\d+)\.([ae])\./.exec(b.pathname); if (!m) continue; /* the newest talk stands first */ if (since && FAR - Number(m[1].slice(0, 13)) < since) { old = true; break; } let c = by.get(m[1]); if (!c) by.set(m[1], (c = { usd: 0, about: false, doors: {} })); const d = (c.doors[m[2]] = c.doors[m[2]] || { usd: 0, n: 0 }); c.usd += m[3] / 1e6; d.usd += m[3] / 1e6; d.n += Number(m[4]); if (m[5] === 'e') c.about = true; }
+    for (const b of j.blobs) { const m = /^cost\/(\d{13}-\w+)\/([\w-]+)\.(\d+)\.(\d+)\.([ae])\./.exec(b.pathname); if (!m || /* the first minutes: refusals were counted there */ Date.parse(b.uploadedAt) < Date.parse('2026-12-29T07:25:00Z')) continue; /* the newest talk stands first */ if (since && FAR - Number(m[1].slice(0, 13)) < since) { old = true; break; } let c = by.get(m[1]); if (!c) by.set(m[1], (c = { usd: 0, about: false, doors: {} })); const d = (c.doors[m[2]] = c.doors[m[2]] || { usd: 0, n: 0 }); c.usd += m[3] / 1e6; d.usd += m[3] / 1e6; d.n += Number(m[4]); if (m[5] === 'e') c.about = true; }
     more = j.hasMore && !old; cursor = j.cursor;
   }
   return by;

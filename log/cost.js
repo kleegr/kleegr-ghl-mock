@@ -23,13 +23,13 @@ function asked(url, o) {
 }
 function wrap(real, als) {
   return async function (url, o) {
-    const at = als.getStore(); let q = null; if (at) try { q = asked(url, o); } catch { /* it only counts */ } if (!q) return real(url, o);
+    const at = als.getStore(); let q = null; if (at) try { q = asked(url, o); } catch { /* it only counts */ } if (!q) return real(url, o); at.asked++;
     const adds = (usd, sure) => { at.usd += usd; at.n++; if (!sure) at.sure = false; }; if (q.what === 'audio/speech') { const r = await real(url, o); /* about a cent and a half a minute, 900 letters */ if (r.ok) adds(q.letters * 0.015 / 900, false); return r; }
     let r; try { r = await real(url, o); } catch (e) { /* called off before it answered: it had read it all the same */ if (/abort|timeout/i.test(String(e && e.name))) adds(dollars(q.model, q.tier, guess(q, '')), false); throw e; }
     if (!r.ok || !r.body) return r;
     try {
       const rd = r.body.getReader(), d = new TextDecoder(); let got = '', over = false, passed; const through = new Promise((f) => { passed = f; }); at.open.add(through);
-      const done = () => { if (over) return; over = true; try { const u = usageIn(got), model = (u && last(got.replace(/\\"/g, ''), 'model')) || q.model, tier = (u && last(got, 'service_tier')) || q.tier; if (u) { if (u.input_tokens) usual.set(q.key, (u.input_tokens_details?.cached_tokens || 0) / u.input_tokens); adds(dollars(/^gpt-/.test(model) ? model : q.model, tier === 'auto' ? q.tier : tier, u), true); } else adds(dollars(q.model, q.tier, guess(q, got)), false); } catch { /* it only counts */ } got = ''; passed(); at.open.delete(through); };
+      const done = () => { if (over) return; over = true; try { const u = usageIn(got), model = (u && last(got.replace(/\\"/g, ''), 'model')) || q.model, tier = (u && last(got, 'service_tier')) || q.tier; if (u) { if (u.input_tokens) usual.set(q.key, (u.input_tokens_details?.cached_tokens || 0) / u.input_tokens); adds(dollars(/^gpt-/.test(model) ? model : q.model, tier === 'auto' ? q.tier : tier, u), true); } /* no credit, or it broke before a word: the stream opens all the same and says so in its second line (seen live, 3 times out of 3 false, Dec 29, 2:07 AM) */ else if (!/"type"\s*:\s*"(?:response\.failed|error)"/.test(got)) adds(dollars(q.model, q.tier, guess(q, got)), false); } catch { /* it only counts */ } got = ''; passed(); at.open.delete(through); };
       const s = new ReadableStream({ async pull(c) { let x; try { x = await rd.read(); } catch (e) { done(); throw e; } if (x.done) { done(); c.close(); return; } try { if (got.length < 8e6) got += d.decode(x.value, { stream: true }); } catch { /* it only counts */ } c.enqueue(x.value); }, cancel(why) { done(); return rd.cancel(why); } });
       return new Response(s, { status: r.status, statusText: r.statusText, headers: r.headers });
     } catch { return r; }
@@ -44,9 +44,9 @@ async function lay(name, at, put) {
 module.exports = function (name, door, put) {
   if (typeof door !== 'function') return door; const g = globalThis; if (!g[MARK]) { const als = new AsyncLocalStorage(); g[MARK] = als; g.fetch = wrap(g.fetch.bind(g), als); } const als = g[MARK];
   const counted = async function (req, res) {
-    let k = ''; try { k = String(req.headers['x-kl-talk'] || ''); } catch { /* nobody's */ } const at = { key: KEY.test(k) ? k : '', usd: 0, n: 0, sure: true, open: new Set() };
+    let k = ''; try { k = String(req.headers['x-kl-talk'] || ''); } catch { /* nobody's */ } const at = { key: KEY.test(k) ? k : '', usd: 0, n: 0, asked: 0, sure: true, open: new Set() };
     try { res.setHeader('x-kl-counts', at.key ? 'his' : 'nobody'); } catch { /* only so that one can see it's there */ }
-    try { return await als.run(at, () => door(req, res)); } finally { /* he has his answer already */ const ends = (async () => { try { if (at.open.size) await Promise.race([Promise.all(at.open), new Promise((f) => setTimeout(f, 1500))]); await als.run(undefined, () => lay(name, at, put)); } catch { /* it only counts */ } })(); let c; try { c = g[Symbol.for('@vercel/request-context')]?.get?.(); } catch { /* not there */ } if (c && c.waitUntil) c.waitUntil(ends); else await ends; }
+    try { return await als.run(at, () => door(req, res)); } finally { /* he has his answer already */ const ends = (async () => { try { if (at.open.size) await Promise.race([Promise.all(at.open), new Promise((f) => setTimeout(f, 1500))]); /* one line in Vercel's own log, so one can see whose it was, also when OpenAI refused */ if (at.asked) console.log(JSON.stringify({ cost: name, talk: at.key || 'nobody', asked: at.asked, counted: at.n, usd: Math.round(at.usd * 1e6) / 1e6, sure: at.sure })); await als.run(undefined, () => lay(name, at, put)); } catch { /* it only counts */ } })(); let c; try { c = g[Symbol.for('@vercel/request-context')]?.get?.(); } catch { /* not there */ } if (c && c.waitUntil) c.waitUntil(ends); else await ends; }
   };
   return Object.assign(counted, door);
 };
