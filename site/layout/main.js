@@ -5027,7 +5027,8 @@ exports.PAGE = 1692;
 const box = (x, y, w, h) => ({ x, y, w, h });
 /** The top as in the picture Chaim sent on Dec 28, 12:26 PM ("the top part is really good"): measured there, for a glass 1080 wide. The logo, "win big" beside the code, the three letters in the corner. TOP high. */
 const TOP = 171;
-const crown = (W, k) => ({ logo: box(36 * k, 45 * k, 250 * k, 250 * 0.329 * k), code: box(W - 222 * k, 28 * k, 118 * k, 118 * k), win: { right: 240 * k, y: 87 * k, size: 62 * k }, sign: { right: 13 * k, y: 9 * k, size: 24 * k } });
+/** The three letters stay up in the corner of the glass; without them the code stands as far from the edge as the logo. */ const EDGE = exports.OVER ? 154 : 222;
+const crown = (W, k) => ({ logo: box(36 * k, 45 * k, 250 * k, 250 * 0.329 * k), code: box(W - EDGE * k, 28 * k, 118 * k, 118 * k), win: { right: (EDGE + 18) * k, y: 87 * k, size: 62 * k }, sign: { right: 13 * k, y: 9 * k, size: 24 * k } });
 /** How long his legs are, in parts of the ball. */ const LEG = 0.64;
 /** Where its hands hang and how low they may come, in parts of the ball: never on the button, the field or the words. */
 function handsOf(r, /** He stands on the field. */ up = false) {

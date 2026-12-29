@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><title>LAYOUT, for our own eyes</title><style>body{margin:0;background:#888}iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0;background:#fff}</style><body><script>
 // look.html?w=1080&h=1920&s=.48&do=first|last|menu|right|talk|write|says|sits|wave&q=test&at=3
-const q=new URLSearchParams(location.search),w=+q.get('w')||1080,h=+q.get('h')||1920,s=+q.get('s')||.5,f=document.createElement('iframe');f.src='index.html?'+(q.get('q')??'test')+(q.get('old')!==null?'&old':'');Object.assign(f.style,{width:w+'px',height:h+'px',transform:`scale(${s})`});f.allow='autoplay';document.body.append(f);
+const q=new URLSearchParams(location.search),w=+q.get('w')||1080,h=+q.get('h')||1920,s=+q.get('s')||.5,f=document.createElement('iframe');f.src='index.html?'+(q.get('q')??'test')+(q.get('old')!==null?'&old':'');Object.assign(f.style,{width:w+'px',height:h+'px',transform:`scale(${s})`});f.allow='autoplay';f.setAttribute('aria-hidden','true');document.body.append(f);
 const act=(d)=>{const W=f.contentWindow,S=W.klStage;if(!S)return 'no stage';const r=S.room,b=S.ball,t=r.at.mid,z=r.z,P=(x,y,a,c)=>({x:x*z,y:t+y*z,w:a*z,h:c*z,r:6});b.greets();
  if(d==='first')b.shows(P(700,20,260,46));if(d==='last')b.shows(P(900,980,300,56));if(d==='menu')b.shows(P(20,420,200,40));if(d==='right')b.shows(P(1480,300,170,44));if(d==='none')b.shows(null);
  if(d==='talk'){let n=0;b.is('talks',()=>.35+.35*Math.sin(performance.now()/90),()=>0);}
