@@ -12,15 +12,15 @@ const kleegr_logo_svg_1 = __importDefault(req("src/assets/kleegr-logo.svg"));
 const kleegr_show_code_svg_1 = __importDefault(req("src/assets/kleegr-show-code.svg"));
 const cam_1 = req("src/cam/index.ts");
 const joins_1 = req("src/cam/joins.ts");
-const reel_1 = req("src/cam/reel.ts");
+const idle_1 = req("src/stage/idle.ts");
+const state_1 = req("src/stage/state.ts");
 const where_1 = req("src/cam/where.ts");
 const one_1 = req("src/stage/one.ts");
-const idle_1 = req("src/stage/idle.ts");
 const row_1 = req("src/stage/row.ts");
 const ball_1 = req("src/stage/ball.ts");
 const arrives_1 = req("src/stage/arrives.ts");
 const pull_1 = req("src/stage/pull.ts");
-const state_1 = req("src/stage/state.ts");
+const state_2 = req("src/stage/state.ts");
 const swing_1 = req("src/stage/swing.ts");
 const comes_1 = req("src/stage/comes.ts");
 const clear_1 = req("src/stage/clear.ts");
@@ -50,7 +50,7 @@ function place() {
     }
     if (big && (W >= H || W >= room_1.PHONE))
         big = false;
-    const r = (room = pulls ? pulls.of((base = (0, room_1.roomOf)(W, H, big, swings?.stands ?? state_1.state.show))) : (base = (0, room_1.roomOf)(W, H, big, swings?.stands ?? state_1.state.show))), P = r.lean;
+    const r = (room = pulls ? pulls.of((base = (0, room_1.roomOf)(W, H, big, swings?.stands ?? state_2.state.show))) : (base = (0, room_1.roomOf)(W, H, big, swings?.stands ?? state_2.state.show))), P = r.lean;
     html.toggleAttribute('data-lean', !!P);
     html.toggleAttribute('data-under', !!r.under);
     html.dataset.kind = r.kind;
@@ -127,15 +127,15 @@ setInterval(() => {
     }
     const a = ai()?.get(), talks = (a?.state ?? 'off') !== 'off' && !a?.away || html.hasAttribute('data-writes'), finger_ = t - Math.max(own, last);
     html.toggleAttribute('data-asks', close && !talks && !a?.paused && !big);
-    /* a talk that began by any door brings him up; whoever is gone lets him go down again */ state_1.state.pauses(!!a?.paused);
-    state_1.state.looks(close);
+    /* a talk that began by any door brings him up; whoever is gone lets him go down again */ state_2.state.pauses(!!a?.paused);
+    state_2.state.looks(close);
     if (!a?.paused) {
-        if (talks && state_1.state.show === 'A')
-            state_1.state.brings(html.hasAttribute('data-writes') ? 'write' : 'wave');
-        else if (!talks && !here && !close && state_1.state.show === 'B' && !state_1.state.moving)
-            state_1.state.leaves('gone');
+        if (talks && state_2.state.show === 'A')
+            state_2.state.brings(html.hasAttribute('data-writes') ? 'write' : 'wave');
+        else if (!talks && !here && !close && state_2.state.show === 'B' && !state_2.state.moving)
+            state_2.state.leaves('gone');
     }
-    state_1.state.ticks({ talks: talks || (state_1.state.show === 'B' && !!runs()?.on && !runs()?.idle), finger: finger_, his: !!inside()?.klWhose?.his });
+    state_2.state.ticks({ talks: talks || (state_2.state.show === 'B' && !!runs()?.on && !runs()?.idle), finger: finger_, his: !!inside()?.klWhose?.his });
 }, 200);
 /** HIS MENU: folded while the robot shows, all of it as soon as the man himself is at it, and not before his finger is off the glass, or the page goes away under his press. The page inside knows how (k.tsx, klMenu). */ let lifted_ = -1e9;
 const menus = () => { const w = inside(); if (!w?.klMenu || (!!w.klWhose?.his && lifted_ < finger))
@@ -195,7 +195,7 @@ const tries = () => window.klTry;
 /* ── somebody is there, or nobody ── */
 let records = 'off', last = 0, /** His last finger in his Kleegr. */ finger = -1e9, here = false, left = performance.now();
 const AWAY = 90_000, /** Paused: he only talks with somebody beside it. */ RESTS = 600_000, /** No talk, and the camera sees nobody any more for so long: he left. */ LEFT = 15_000, /** The talk is over, and nobody touches anything: back to the film. */ OVER_ = 40_000, /** He has shown everything by himself, to the last page: then soon. */ SHOWN = 8_000, /** In our own tests by sound nothing moves by itself. */ tests = /[?&]test\b/.test(location.search);
-/** The camera saw somebody come up, and the robot says hello by himself: the long film goes on until that one answers, with a word, a wave or a finger (Chaim, Dec 28, 10:16 PM). */ let asks = false, asksOf = 0, hisAt = -1e9, /** Since when he is on Pause. */ pausedAt = 0, wasPaused = false;
+/** The camera saw somebody come up, and the robot says hello by himself: the long film goes on until that one answers, with a word, a wave or a finger (Chaim, Dec 28, 10:16 PM). */ let asks = false, asksOf = 0, hisAt = -1e9, /** Since when he is on Pause. */ pausedAt = 0, wasPaused = false, /** It played by itself a moment ago. */ played = false, /** He pressed to talk or write, or wants to leave his number: a visit, not only a finger in Kleegr. */ begun = false;
 const answers = (why) => { if (asks) {
     asks = false;
     tries()?.note?.(`he answers: ${why}`);
@@ -212,8 +212,8 @@ else {
 }
 else if (!keeps)
     ball_1.ball.touches(); };
-/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = !/[?&]film\b/.test(location.search) ? (0, idle_1.idle)({ runs: () => (tests && !/[?&]idle\b/.test(location.search) ? undefined : runs()), paused: () => !!ai()?.get().paused, dirty: () => traces, clean: () => clears('Kleegr shows itself: nothing of the last one stays'), note: (w) => tries()?.note?.(w), free: () => !!ai() && !big && records === 'off' && ai().get().state === 'off' && !html.hasAttribute('data-writes') && document.activeElement !== $('words') && (!here || !!inside()?.klWhose?.his || !!runs()?.idle || performance.now() - last > 15_000) }) : (0, reel_1.reel)({ mid, tests, ready: () => !pulls.up && !pulls.moving, asleep: () => !!ai()?.get().paused, asks: () => asks, free: () => !inside()?.klRun?.on && !big && records === 'off' && (ai()?.get().paused ? /* on Pause the film plays, whatever he did before (Chaim, Dec 28, 11:48 PM: "When you pause it should play the full video") */ true : !here && (ai()?.get().state ?? 'off') === 'off'), note: (w) => tries()?.note?.(w) });
-/** What goes on in the middle, for him: the film (CAMERA: another word for each part of it), or he shows around (DEMONSTRATION: src/run). */ setInterval(() => { ball_1.ball.watches(film.on ? film.part : null); {
+/** What plays while nobody is there: his real Kleegr by itself (idle.ts); with ?film his long film, as before. */ const film = (0, idle_1.idle)({ mid, tests, run: () => runs(), ready: () => !pulls.up && !pulls.moving, asleep: () => !!ai()?.get().paused, asks: () => asks, alone: () => !big && records === 'off' && (ai()?.get().paused ? true : !here && (ai()?.get().state ?? 'off') === 'off'), free: () => !big && records === 'off' && ai()?.get().state === 'off' && !html.hasAttribute('data-writes') && !(here && begun), note: (w) => tries()?.note?.(w) });
+/** What goes on in the middle, for him: the film (CAMERA: another word for each part of it), or he shows around (DEMONSTRATION: src/run). */ setInterval(() => { ball_1.ball.watches(film.shown ? film.part : null); {
     const run = inside()?.klRun;
     ball_1.ball.tours(!!run?.on, run?.word);
 } tops(); }, 200);
@@ -228,7 +228,12 @@ const empties = (/** The log goes on with this try. */ same = false) => { ended 
 setInterval(() => { const a = ai()?.get(), t = performance.now(); if (!!a?.paused !== wasPaused) {
     wasPaused = !!a?.paused;
     pausedAt = t;
-} if (cam_1.cam.gaze()) {
+    if (wasPaused && played) { /* Pause while it played by itself: Go on, and it plays on. Nobody's visit begins by that */
+        stopped = null;
+        here = asks = false;
+        delete html.dataset.here;
+    }
+} played = !!runs()?.idle; if (cam_1.cam.gaze()) {
     sawHim = here;
     nobodySince = 0;
 }
@@ -255,7 +260,7 @@ else if (talked) {
     if (!a.why)
         ended = performance.now();
 } }, 150);
-/** He begins: with the first page, or, after a talk that ended, as somebody new. Who writes a moment after it is still the same one. */ const begins = (writes = false, keeps = false) => { turns++; touched(keeps); if (ended && !/^(?:starting|on|saving)$/.test(records) && !(writes && performance.now() - ended < 20_000))
+/** He begins: with the first page, or, after a talk that ended, as somebody new. Who writes a moment after it is still the same one. */ const begins = (writes = false, keeps = false) => { turns++; begun = true; touched(keeps); if (ended && !/^(?:starting|on|saving)$/.test(records) && !(writes && performance.now() - ended < 20_000))
     empties();
 else
     inside()?.klHome?.(); };
@@ -267,16 +272,47 @@ const READS = 180_000, TURNED = 45_000;
 let under = 0;
 const reads = () => here && !!inside()?.klWhose?.his && !inside()?.klRun?.on && !ai()?.get().paused && (ai()?.get().state ?? 'off') === 'off', lies = (ms) => { here = asks = false; delete html.dataset.here; stopped = null; under = performance.now() + ms; ball_1.ball.leaves(); left = performance.now(); tries()?.note?.('the film lies over his page, it stays under it'); }, uncovers = () => { if (performance.now() > under || !film.shown)
     return false; under = 0; finger = performance.now(); touched(); tries()?.note?.('his page is back'); return true; };
+/**
+ * HE TAKES IT BACK (Chaim, Dec 29, 7:37 and 7:38 AM): a finger, and it's the man's at once; a whole minute without one (typing is a finger too), and Kleegr goes on by itself. The showing counts it (src/run, `idles`) and keeps his page for a minute more. In here only his VISIT ends with it: nobody's here any more, and when that second minute is over too, everything of him goes.
+ * After a talk, or with the page for his number, the showing waits till that visit is over (`begun`).
+ */
+const old = /[?&]film\b/.test(location.search), KEPT = 60_000, /** The talk is over, and he touches nothing. */ DONE = 15_000;
+let /** He made something in there with his own finger. */ hadHis = false;
+/** true: he's at it himself, or it was just taken back: nothing else is asked then. */ const gives = () => {
+    if (!here) {
+        begun = hadHis = false;
+        return false;
+    }
+    if (inside()?.klWhose?.his)
+        hadHis = true;
+    const a = ai()?.get(), t = performance.now(), f = Math.max(finger, worked), k = runs(), back = !!k?.idle && t - Math.max(last, f) > 1500;
+    if (old || !a || a.paused || a.state !== 'off' || big || /^(?:starting|on|saving)$/.test(records) || k?.on && !k.idle)
+        return false;
+    if (!back) {
+        if (ended && ended > f)
+            return false;
+        if (t - Math.max(last, f) < state_1.FINGER + 500)
+            return true;
+    }
+    if (hadHis || begun)
+        under = t + KEPT;
+    else
+        traces = false;
+    here = asks = begun = hadHis = false;
+    delete html.dataset.here;
+    stopped = null;
+    left = t;
+    $('words').blur();
+    ball_1.ball.leaves();
+    tries()?.note?.('a minute without a finger: Kleegr goes on by itself');
+    return true;
+};
+for (const id of ['win', 'code'])
+    $(id).addEventListener('pointerdown', () => { begun = true; });
 let shown_ = false;
 const hesGone = () => cam_1.cam.open && !!nobodySince && performance.now() - nobodySince > LEFT && (ai()?.get().state ?? 'off') === 'off';
-setInterval(() => { const a = ai()?.get(); if (runs()?.idle) { /* he only touched the robot or the row: soon nobody is there again */
-    if (here && performance.now() - last > 8000) {
-        here = asks = false;
-        delete html.dataset.here;
-        ball_1.ball.leaves();
-    }
-    return;
-} if (inside()?.klRun?.on) {
+setInterval(() => { if (gives())
+    return; const a = ai()?.get(); if (inside()?.klRun?.on) {
     shown_ = true;
     if (!hesGone())
         last = performance.now();
@@ -294,7 +330,7 @@ else if (!here || (a?.state ?? 'off') !== 'off')
         lies(saw ? 20_000 : 60_000);
     return;
 } /* in a talk: the camera sees him stand here, so he's there, also while he only looks (Chaim, 10:19 PM: "he keeps going back to waiting even though I'm here"). Without a talk the film comes, somebody there or not (his table of 10:34 PM) */ /* in a talk: the camera sees him stand here, so he's there, also while he only looks (Chaim, 10:19 PM: "he keeps going back to waiting even though I'm here"). Without a talk the film comes, somebody there or not (his table of 10:34 PM) */ if (a && !a.paused && a.state !== 'off' && (cam_1.cam.gaze()?.near ?? 0) > 0.3)
-    last = performance.now(); if (here && performance.now() - last > (a?.paused ? RESTS : hesGone() ? LEFT : shown_ && !inside()?.klRun?.waits ? SHOWN : ended || shown_ ? OVER_ : AWAY)) {
+    last = performance.now(); if (here && performance.now() - last > (a?.paused ? RESTS : hesGone() ? LEFT : shown_ && !inside()?.klRun?.waits ? SHOWN : ended && !old ? DONE : ended || shown_ ? OVER_ : AWAY)) {
     here = asks = false;
     delete html.dataset.here;
     { /* ten minutes on Pause: he's forgotten, and it stays on Pause (Dec 28, 10:01 PM: it greeted him by itself) */
@@ -313,12 +349,6 @@ else if (a && (a.state !== 'off' || film.on))
  * HE LEFT, AND NOTHING OF HIM STAYS FOR THE NEXT ONE (Dec 28: a number left by hand still stood there). Two ways besides the minute and a half without a touch above, and both go through the one door, `empties`:
  * the camera saw him in this visit and now sees nobody, and nobody talks, writes or touches: ten seconds, in the middle of a talk thirty, on Pause a minute (then it stays on Pause); and whenever the film comes up over his Kleegr, whatever the reason: what was made before is gone under it.
  */
-/** Nothing of the last one stays. */ const clears = (why) => { tries()?.note?.(why); const p = !!ai()?.get().paused; empties(); if (p)
-    ai()?.pause(true); talked = traces = false; sawAt = 0; if (here) {
-    here = false;
-    delete html.dataset.here;
-    ball_1.ball.leaves();
-} left = performance.now(); };
 let traces = false, sawAt = 0, wordN = 0, spokeAt = 0;
 setInterval(() => {
     const a = ai()?.get(), t = performance.now();
@@ -337,11 +367,21 @@ setInterval(() => {
     if (!traces || /^(?:starting|on|saving)$/.test(records) || reads() || t < under)
         return;
     const still = t - Math.max(last, finger, spokeAt), gone = cam_1.cam.open && sawAt > 0 && t - sawAt > (a.paused ? 60_000 : a.state === 'off' ? 10_000 : 30_000) && still > (a.paused ? 60_000 : a.state === 'off' ? 10_000 : 30_000);
-    if (runs()?.idle && !film.on)
+    if (!gone && !(film.on && !here && a.state === 'off' && /* on Pause it plays too, and a wave brings him back to where he was */ !a.paused))
         return;
-    if (!gone && !(film.on && a.state === 'off' && /* on Pause it plays too, and a wave brings him back to where he was */ !a.paused))
-        return;
-    clears(gone ? 'he left: nothing of him stays' : 'the film is up: nothing of the last one stays');
+    tries()?.note?.(gone ? 'he left: nothing of him stays' : 'Kleegr shows itself: nothing of the last one stays');
+    const p = a.paused;
+    empties();
+    if (p)
+        ai()?.pause(true);
+    talked = traces = false;
+    sawAt = 0;
+    if (here) {
+        here = false;
+        delete html.dataset.here;
+        ball_1.ball.leaves();
+    }
+    left = performance.now();
 }, 500);
 /* ── the AI ── */
 /** What he wrote stands there until the answer begins, then only the answer: lying at the left of him and at the right, standing in one place. */
@@ -382,7 +422,7 @@ else if (n === 'done') {
     setInterval(() => dry(performance.now()), out_1.EVERY);
 }
 /** Show demo brings a line over his head for its last page (src/run, word). Whoever talks or writes comes first. */ let top_ = '';
-const tops = () => { const w = runs()?.word || (state_1.state.show === 'A' && runs()?.on ? runs()?.says : '') || '', a = ai()?.get(); if (!w && !top_)
+const tops = () => { const w = runs()?.word || (state_2.state.show === 'A' && runs()?.on ? runs()?.says : '') || '', a = ai()?.get(); if (!w && !top_)
     return; if (!a || a.paused || (a.state !== 'off' && !a.away)) {
     top_ = '';
     return;
@@ -546,8 +586,8 @@ const talk = () => { cam_1.cam.hint('me'); begins(); asked = true; wrote = false
 /* already as the finger comes down: the page stands there when the talk begins */ for (const id of ['talk', 'face', 'words'])
     $(id).addEventListener('pointerdown', () => begins(id === 'words'));
 for (const id of ['talk', 'face'])
-    $(id).addEventListener('click', () => state_1.state.brings('talk'));
-$('words').addEventListener('focus', () => state_1.state.brings('write'));
+    $(id).addEventListener('click', () => state_2.state.brings('talk'));
+$('words').addEventListener('focus', () => state_2.state.brings('write'));
 $('talk').addEventListener('click', talk);
 $('face').addEventListener('click', talk);
 /** START OVER (Chaim, Dec 28, 9:39 PM: "restart the whole chat as if no one was there before"): the talk is closed, everything of him is gone, the first page stands there and he waits for whoever comes. Whoever records goes on recording. */
@@ -702,7 +742,7 @@ const pulls = (0, pull_1.pull)({ base: () => base, stands: () => { lands = true;
     finally {
         lands = false;
     } }, mid, low: $('low'), ball: { lifts: (s, h) => ball_1.ball.lifts(s, h), next: (f) => ball_1.ball.next(f), acts: (n, p) => ball_1.ball.acts(n, p), hangs: (p) => ball_1.ball.hangs(p), plays: (ms) => ball_1.ball.plays(ms) }, looks: hisHand, falls: (dt) => nears.falls(dt), free: () => !pulls.moving, note: (w) => tries()?.note?.(w) });
-/** In A he goes up to what happens (comes.ts). */ const nears = (0, comes_1.comes)({ home: spot, free: () => room.show === 'A' && !big && !swings.moving && !state_1.state.paused, lifts: (s) => ball_1.ball.lifts(s, (0, room_1.handsOf)(room)), next: (f) => ball_1.ball.next(f), shade: $('floor') });
+/** In A he goes up to what happens (comes.ts). */ const nears = (0, comes_1.comes)({ home: spot, free: () => room.show === 'A' && !big && !swings.moving && !state_2.state.paused, lifts: (s) => ball_1.ball.lifts(s, (0, room_1.handsOf)(room)), next: (f) => ball_1.ball.next(f), shade: $('floor') });
 /* his light and his shadow on the edge, and the edge gives under him (one.ts, LOOKS) */ (0, one_1.one)({ room: () => room, body: () => ball_1.ball.hands, mid, shelf: $('shelf'), off: () => big || swings.moving }); /* the arrow from "win big" to the code */
 (0, row_1.row)($('win'), $('code'));
 /** "It doesn't show me anywhere that it's for me and that I can also work on it" (Chaim, Dec 27, 8:58 AM). He stands there, nobody talks, and he never pressed anything in his Kleegr: the robot looks there and its light presses something in the menu, without a word. Twice in a visit at most. */
@@ -860,6 +900,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.cam = void 0;
 const load_1 = req("src/cam/load.ts");
 const where_1 = req("src/cam/where.ts");
+const aside_1 = req("src/cam/aside.ts");
 /** The camera's picture for each step of load.ts. */ const size = (l) => (l ? { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: l === 1 ? 15 : 10, max: 15 } } : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
 const ears = new Set(), log = [], clock = () => performance.now(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 let mind = null, starting = null, stream = null, busy = false, wants = false, tries = 0, again, seen = 0, why = '', gone = false, no = false, asks = [], video = null, way = '';
@@ -893,6 +934,7 @@ const heard = (e) => {
         return;
     if (d.turned) {
         where.put({ t: clock(), down: d.turned[0], side: d.turned[1], sure: false });
+        aside.put(clock(), d.turned[1], false, to);
         return;
     }
     if ('gaze' in d)
@@ -935,6 +977,7 @@ function signs() {
     w.onerror = (e) => { e.preventDefault?.(); off(e.message || 'it fell over'); };
     w.onmessage = (e) => { const d = e.data; if (d.at) {
         where.put({ t: clock(), down: d.at[0], side: d.at[1], sure: true });
+        aside.put(clock(), d.at[1], true, to);
         looked?.(d);
         return;
     } if (d.body !== undefined) {
@@ -961,7 +1004,8 @@ function signs() {
         signsAre = `on, ${d.ms} ms a look`; };
     w.postMessage({ begin: c.port1, /* our own tries, on a computer without a graphics chip */ any: !!window.klSignsAnyway }, [c.port1]);
 }
-/** Where he looks: at the character, at the page, away. */ const where = new where_1.Where();
+/** Where he looks: at the character, at the page, away. */ const where = new where_1.Where(); /** Whom he talks to. */
+const aside = new aside_1.Aside();
 /** For our own tries. */ let looked = null;
 /* ── what the AI he talks with sees ── */
 /** How far the camera's picture has to be turned to stand upright. */ let turn = 0;
@@ -1187,7 +1231,7 @@ function gaze() {
     if (!at)
         return (at = { ...to });
     const k = 1 - Math.exp(-dt / [0.055, 0.07, 0.12, 0.12][level()]), n = to;
-    at = { x: at.x + (n.x - at.x) * k, y: at.y + (n.y - at.y) * k, near: at.near + (n.near - at.near) * k * 0.5, lean: at.lean + (n.lean - at.lean) * k * 0.6, many: n.many, says: n.says, hand: n.hand };
+    at = { x: at.x + (n.x - at.x) * k, y: at.y + (n.y - at.y) * k, near: at.near + (n.near - at.near) * k * 0.5, lean: at.lean + (n.lean - at.lean) * k * 0.6, many: n.many, says: n.says, hand: n.hand, over: n.over };
     return at;
 }
 exports.cam = {
@@ -1196,6 +1240,7 @@ exports.cam = {
         where.above = yes;
         where.fresh();
     } },
+    /** WAS THAT SENTENCE FOR US? (Chaim, Dec 28, 5:00 PM: "You don't have to talk to me right now", and at a stand two men talk to each other.) `ms`: so long ago he began it. 'aside': they're two or more, he was turned to the side nearly all the time and nobody else looked over. 'us': he looked over. '': not known, then it's as if nobody had asked. A fact, no verdict: what he said decides. */ meant(ms) { return stream && clock() - seen < 2500 ? aside.was(clock() - ms, clock()) : ''; },
     /** For our own tries: as if the eyes had told it. */ acts(is) { if (window.klTest)
         tells({ is }); },
     /** "Follow my movements": his head and hands, 8 to 20 times a second, as long as somebody listens. null = he isn't seen. The way back ends it. Without a graphics chip nothing comes: then FACE goes by his head alone (ball.follows). */
@@ -1483,10 +1528,45 @@ class Where {
 exports.Where = Where;
 
 },
+"src/cam/aside.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Aside = void 0;
+/** TWO MEN TALK TO EACH OTHER: which way his head stood while he said that sentence. Only sums (scripts/check-aside.mjs). It never says so when it isn't sure: an answer that doesn't come is worse than one too many. */
+/** So far to the side he looks at somebody beside him, and so little he looks over. */ const SIDE = 30, FRONT = 20, /** So long a second man counts after he was last seen: one who turns all the way isn't found in every look. */ TWO = 4000;
+class Aside {
+    l = [];
+    twoAt = -1e9;
+    /** `side`: how far his head is turned, in degrees. `sure`: from the finder that knows faces well. */
+    put(t, side, sure, g) { if (g && g.many > 1)
+        this.twoAt = t; this.l.push({ t, side: Math.abs(side), sure, over: !!g?.over }); while (this.l.length > 400 || t - this.l[0].t > 30_000)
+        this.l.shift(); }
+    was(from, t) {
+        let l = this.l.filter((q) => q.t >= from - 150 && q.t <= t);
+        const fine = l.filter((q) => q.sure);
+        if (fine.length >= 3)
+            l = fine;
+        if (l.length < 3)
+            return '';
+        const part = (f) => l.filter(f).length / l.length;
+        if (part((q) => q.side < FRONT) > 0.4)
+            return 'us';
+        if (this.twoAt < from - TWO)
+            return '';
+        const end = l.slice(-Math.max(2, Math.round(l.length * 0.25)));
+        // turned away nearly all the time, also at the end: whoever wants an answer looks over then
+        return part((q) => q.side > SIDE) > 0.7 && end.every((q) => q.side > FRONT) && part((q) => q.over) < 0.3 ? 'aside' : '';
+    }
+    clear() { this.l = []; this.twoAt = -1e9; }
+}
+exports.Aside = Aside;
+
+},
 "src/cam/joins.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.joins = joins;
 const index_1 = req("src/cam/index.ts");
+const state_1 = req("src/stage/state.ts");
+const who_1 = req("src/cam/who.ts");
 function joins(ball, o) {
     let was = false;
     const step = () => { requestAnimationFrame(step); const g = o.asleep?.() ? null : index_1.cam.gaze(); if (!g) {
@@ -1501,9 +1581,7 @@ function joins(ball, o) {
         if (o.asleep?.() && e.is !== 'waves')
             return;
         const quiet = o.state() === 'off';
-        if (e.is === 'comes' && quiet && !o.here())
-            ball.greets();
-        else {
+        {
             ball.seen(e.is === 'points' ? 'finger' : e.is);
             if (e.is === 'leaves' && quiet && !o.here())
                 setTimeout(() => { if (!index_1.cam.gaze() && !o.here())
@@ -1531,6 +1609,29 @@ function joins(ball, o) {
     let toldAt = {}, lot = 0, lotAt = 0, lotIs = 0;
     index_1.cam.on((e) => { const w = TELLS[e.is], t = performance.now(); if (!w || o.state() === 'off' || o.asleep?.() || t - (toldAt[e.is] ?? -1e9) < 8000)
         return; toldAt[e.is] = t; o.happened?.(w); });
+    // another man in front. The one who stood with him all the time is his company: he only hears of it. Somebody comes after nobody stood there: that may be he again, and nobody can know
+    let empty = false;
+    index_1.cam.on((e) => {
+        if (o.state() === 'off' || o.asleep?.()) {
+            empty = false;
+            return;
+        }
+        if (e.is === 'leaves')
+            empty = true;
+        else if (e.is === 'comes' && empty) {
+            empty = false;
+            o.happened?.('Somebody stands in front of you again. It may be he, it may be somebody else: you do not know.');
+        }
+        else if (e.is === 'partner') {
+            o.note?.('camera: the one beside him stands in front now');
+            o.happened?.('He stepped away, and the one who stood with him all the time stands in front of you now.');
+        }
+        else if (e.is === 'other') {
+            o.note?.('camera: another man stands in front now, everything of the last one goes'); /* nobody has asked him for a word yet: he waves, and talks after a press or a wave (Dec 29, 7:34 AM) */
+            window.klStartOver?.();
+            setTimeout(() => ball.acts('hails', { sure: true, k: 1 }), 900);
+        }
+    });
     setInterval(() => { const n = index_1.cam.gaze()?.many ?? 0, t = performance.now(); if (n !== lotIs) {
         lotIs = n;
         lotAt = t;
@@ -1540,39 +1641,47 @@ function joins(ball, o) {
     } if (!n || n === lot || t - lotAt < 2500)
         return; if (lot)
         o.happened?.(n > lot ? `Somebody else joined him, they are ${n} now.` : n === 1 ? 'The one beside him left, he is alone now.' : `One of them left, they are ${n} now.`); lot = n; }, 500);
-    // in a full hall not everybody who passes: he waves, or he stands within a big step, looks over and stays for a second and a half. Once for each man; whoever stopped the talk himself isn't talked to again, unless he waves
-    // a wave begins a talk only when it's meant for him: he stands within some steps, looks over, and isn't talking to somebody beside him with his hands (Chaim, Dec 29, 7:34 AM)
-    const meant = () => { const g = index_1.cam.gaze(); return !!g && g.near > 0.12 && !index_1.cam.does.includes('away') && !index_1.cam.does.includes('talks away') && index_1.cam.looks.at !== 'away'; };
-    let met = false, near = 0, hello = -1e9, ended = -1e9, talked = false;
-    index_1.cam.on((e) => { if (e.is === 'leaves') {
-        met = false;
-        near = 0;
-    }
-    else if (e.is === 'waves' && !copier.follow && (o.state() !== 'off' || performance.now() - Math.max(hello, ended) > 4000 && meant())) {
-        met = true;
-        hello = performance.now();
-        o.meets?.('waves');
-    } });
-    setInterval(() => { const t = performance.now(), g = index_1.cam.gaze(), off = o.state() === 'off'; if (!off) {
-        talked = met = true;
-        return;
-    } if (talked) {
-        talked = false;
-        ended = t;
-    } if (o.here())
-        met = true; if (!g || met || g.near < 0.5 || index_1.cam.does.includes('away') || t - hello < 12_000) {
-        near = 0;
-        return;
-    } near ||= t; if (t - near > 1500 && stood) {
-        met = true; /* he is seen, and nobody talks to him before he wants it */
-        o.meets?.('stands');
-    } }, 150);
-    // on Pause nobody wakes him by standing there, also nobody new (Chaim, Dec 28, 11:28 PM: "when I pause ... I pause the robot"): only a wave, or a finger on him or his buttons
-    let stood = false;
+    /**
+     * IN A FULL HALL (Chaim, Dec 29, 7:34 AM). A WAVE is meant for him: he comes up and says hello. Somebody STANDS close and looks over: the switch is told (state.looks), the glass changes, he waves without a word; he only talks after Talk to me, Write to me or a wave ("What I do not want is for the robot to start talking to me just because it hears me speaking"). Who WALKS BY changes nothing. On Pause nothing but a wave or a finger.
+     */
+    const who = new who_1.Watch();
+    let stood = false, ended = -1e9, talked = false, hello = -1e9, byAt = 0, by = 0, was_ = false;
     index_1.cam.on((e) => { if (e.is === 'stands')
         stood = true;
     else if (e.is === 'leaves' || e.is === 'comes')
         stood = false; });
+    // meant for him: he stands within some steps, looks over, and isn't talking to somebody beside him with his hands (VOICE)
+    const meant = () => { const g = index_1.cam.gaze(); return !!g && g.near > 0.12 && !index_1.cam.does.includes('away') && !index_1.cam.does.includes('talks away') && index_1.cam.looks.at !== 'away'; };
+    /** First he climbs, then he says it: not a word on the way up. */ const up = async () => { const from = performance.now(), k0 = state_1.state.k; state_1.state.brings('wave'); for (;;) {
+        const t = performance.now() - from;
+        if (state_1.state.k > 0.98 || t > 2600 || t > 350 && state_1.state.k === k0)
+            return;
+        await new Promise((ok) => setTimeout(ok, 50));
+    } };
+    index_1.cam.on((e) => { const t = performance.now(); if (e.is !== 'waves' || copier.follow || o.state() === 'off' && (t - Math.max(hello, ended) < 4000 || !meant()))
+        return; hello = t; o.note?.('camera: somebody waves'); void up().then(() => o.meets?.('waves')); });
+    state_1.state.hears((s, why) => { if (s === 'B' && why === 'near') {
+        o.note?.('camera: somebody stands there and looks');
+        ball.greets();
+        setTimeout(() => ball.acts('hails', { sure: true, k: 1 }), 1500);
+    } });
+    setInterval(() => {
+        const t = performance.now(), g = index_1.cam.gaze();
+        if (o.state() !== 'off')
+            talked = true;
+        else if (talked) {
+            talked = false;
+            ended = t;
+        }
+        const is = who.put(g ? { near: g.near, stood, away: index_1.cam.does.includes('away') || index_1.cam.looks.at === 'away' } : null, t);
+        if (is !== was_)
+            state_1.state.looks((was_ = is));
+        if (who.by > by && t - byAt > 300_000) {
+            o.note?.(`camera: ${who.by - by} walked by without stopping`);
+            by = who.by;
+            byAt = t;
+        }
+    }, 150);
     setInterval(() => index_1.cam.above(o.above?.() ?? true), 1000);
     let on = false;
     setInterval(() => { const t = o.state() !== 'off'; if (t !== on)
@@ -1615,7 +1724,7 @@ function joins(ball, o) {
         if (now.has('talking to somebody at the side'))
             now.delete('looking away');
         const min = here ? (t - here) / 60_000 : 0, long = min >= 10 ? 'there for more than ten minutes' : min >= 5 ? 'there for more than five minutes' : min >= 2 ? 'there for a few minutes' : '';
-        const at = index_1.cam.looks.at, w = !index_1.cam.open ? '' : ['on', ...(!g ? ['nobody in front'] : [g.many > 1 ? `${g.many} people in front, you look at one of them` : at === 'page' ? 'one person in front, he looks at the page right now and not at you' : at === 'me' ? 'one person in front, he looks at you' : 'one person in front', g.near > 0.86 ? 'very close' : '', g.hand ? `he holds up a finger or a hand, and your eyes follow it live this very moment, now ${where(g)}` : t < heldTill ? 'your eyes just followed his finger or his hand' : '', t < grewTill ? grew : '', ...now, long])].filter(Boolean).join(', ');
+        const at = index_1.cam.looks.at, w = !index_1.cam.open ? '' : ['on', ...(!g ? ['nobody in front'] : [g.many > 1 ? `${g.many} people in front, you look at one of them${at === 'me' ? ', and he looks at you' : at === 'page' ? ', and he looks at the page' : ''}` : at === 'page' ? 'one person in front, he looks at the page right now and not at you' : at === 'me' ? 'one person in front, he looks at you' : 'one person in front', g.near > 0.86 ? 'very close' : '', g.hand ? `he holds up a finger or a hand, and your eyes follow it live this very moment, now ${where(g)}` : t < heldTill ? 'your eyes just followed his finger or his hand' : '', t < grewTill ? grew : '', ...now, long])].filter(Boolean).join(', ');
         if (w !== want) {
             want = w;
             since = t;
@@ -1672,8 +1781,132 @@ function joins(ball, o) {
 }
 
 },
+"src/stage/state.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.state = exports.FINGER = exports.EMPTY = exports.LOOKS = exports.REST = void 0;
+/** Not more than one change in so long; a press never waits. */ exports.REST = 10_000;
+/** Somebody has to stand there and look for so long. */ exports.LOOKS = 1500;
+/** The talk is over or nobody is there, for so long. Whoever plays with his finger has longer. */ exports.EMPTY = 15_000, exports.FINGER = 60_000;
+const now = () => performance.now();
+let show = 'A', k = 0, why = '', since = -1e9, near = false, nearAt = 0, emptyAt = 0, paused = false;
+const hears = new Set();
+const goes = (to, w) => { if (to === show)
+    return false; show = to; why = w; since = now(); emptyAt = nearAt = 0; hears.forEach((f) => { try {
+    f(to, w);
+}
+catch { /* theirs */ } }); return true; };
+exports.state = {
+    /** Which of the two it is, or is on its way to. */ get show() { return show; },
+    /** How far the change is: 0 all of A, 1 all of B, in between while he pulls. */ get k() { return k; }, get moving() { return k !== (show === 'B' ? 1 : 0); },
+    /** The same in ARCHITECTURE's words (code/TWO-STATES.md): 'show' = A, 'near' = B. */ get is() { return show === 'A' ? 'show' : 'near'; }, asks(to, w) { return to === 'near' ? this.brings(w || 'near') : this.leaves(w || 'over'); }, on(f) { return this.hears(f); },
+    /** Who asked for it, and when it began (performance.now). */ get why() { return why; }, get since() { return since; },
+    /** Somebody stands close right now (CAMERA says so). */ get near() { return near; }, get paused() { return paused; },
+    /** B, please. A press or a wave comes at once, also on Pause (it ends the Pause); `near` waits its turn. false: it is B already, or not now. */
+    brings(w) { if (w === 'near' && (paused || now() - since < exports.REST))
+        return false; return goes('B', w); },
+    /** A, please, at once: Start over. Everything else goes by itself (`ticks`). */
+    leaves(w) { return goes('A', w); },
+    /** CAMERA: somebody stands close and looks this way, or not any more. */
+    looks(yes) { if (yes !== near) {
+        near = yes;
+        nearAt = yes ? now() : 0;
+    } },
+    /** Pause stands everything still, this too. */ pauses(yes) { paused = yes; emptyAt = 0; if (near)
+        nearAt = now(); },
+    /** Five times a second, from main.ts. `talks`: a talk is open, or somebody writes. `finger`: how long ago his own finger was on the glass, in ms. `his`: his Kleegr is in his hands, then nobody's coming changes where it stands. */
+    ticks(o) {
+        const t = now();
+        if (paused || this.moving) {
+            emptyAt = 0;
+            return;
+        }
+        if (show === 'A') {
+            if (near && nearAt && t - nearAt > exports.LOOKS && !o.his && o.finger > exports.FINGER)
+                this.brings('near');
+            return;
+        }
+        if (o.talks || near || o.finger < exports.FINGER) {
+            emptyAt = 0;
+            return;
+        }
+        emptyAt ||= t;
+        if (t - emptyAt > exports.EMPTY && t - since > exports.REST)
+            goes('A', why === 'near' ? 'gone' : 'over');
+    },
+    /** pull.ts, in every picture of the change. */ at(n) { k = Math.max(0, Math.min(1, n)); },
+    /** Whenever it changes, before anything has moved. Gives back how to stop listening. */ hears(f) { hears.add(f); return () => { hears.delete(f); }; },
+};
+if (typeof window !== 'undefined')
+    Object.assign(window, { klState: exports.state });
+
+},
+"src/cam/who.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Watch = void 0;
+/** Within a big step. */ const CLOSE = 0.5, /** Still counts as close: he leans back. */ STILL = 0.32, /** A look that misses him, or he glances aside: that isn't gone. */ MISS = 2500, /** So long nobody in the picture: the next one is somebody else. */ OUT = 4000;
+class Watch {
+    at = -1e9;
+    is = false;
+    seenAt = -1e9;
+    there = false;
+    met = false; /** So many walked by and never stopped to look. */
+    by = 0;
+    /** Does somebody stand close and look over? */ put(g, t) {
+        if (g) {
+            this.seenAt = t;
+            this.there = true;
+            if (this.is ? g.near > STILL && !g.away : g.near >= CLOSE && g.stood && !g.away) {
+                this.at = t;
+                this.is = this.met = true;
+            }
+        }
+        if (this.is && t - this.at > MISS)
+            this.is = false;
+        if (this.there && t - this.seenAt > OUT) {
+            this.there = false;
+            if (!this.met)
+                this.by++;
+            this.met = false;
+        }
+        return this.is;
+    }
+}
+exports.Watch = Watch;
+
+},
+"src/stage/idle.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.idle = idle;
+/**
+ * WHAT PLAYS WHILE NOBODY TALKS: HIS REAL KLEEGR, not a film any more (Chaim, Dec 29, 7:34 AM: "Maybe we do not need the video at all. Instead, we can have the actual demo system running continuously").
+ * It stands where the film stood, with the same four names, so nothing else on the glass had to change. What is shown, and how, is DEMONSTRATION's (window.klRun in his Kleegr); here is only WHEN: the page is open and nobody's visit goes on, no talk, no Pause. It begins on an empty page: whatever the last one made is gone first (`clean`).
+ * The way back: `?film` in the address, and his long film plays as before (src/cam/reel.ts).
+ */
+const cam_1 = req("src/cam/index.ts");
+const reel_1 = req("src/cam/reel.ts");
+function idle(o) {
+    if (/[?&]film\b/.test(location.search)) {
+        const f = (0, reel_1.reel)({ ...o, free: () => !o.run()?.on && o.alone() });
+        return { off: f.off, get on() { return f.on; }, get shown() { return f.shown; }, get part() { return f.part; } };
+    }
+    const now = () => performance.now();
+    let told = false, nearAt = -1e9;
+    // for src/stage/music.ts: the film's music, alone. No picture hangs on it, and it never lies over anything
+    const none = document.createElement('video'), film = { video: none, sound: reel_1.SOUND, shown: false, loud: true, get near() { return now() - nearAt < 2500; } };
+    Object.assign(window, { klFilm: film });
+    /** In our own tests it only runs with ?idle: they look at something else. */ const may = () => (!o.tests || /[?&]idle\b/.test(location.search)) && o.free(), runs = () => !!o.run()?.idle;
+    setInterval(() => { const g = cam_1.cam.gaze(); if (g && g.near > 0.17)
+        nearAt = now(); o.run()?.idles?.(may()); if (!told && runs()) {
+        told = true;
+        o.note?.(`Kleegr shows itself, ${(now() / 1000).toFixed(0)} s after the page`);
+    } }, 100);
+    return { off: () => undefined, shown: false, get on() { return runs() || may(); }, get part() { return runs() ? o.run()?.part ?? '' : ''; } };
+}
+
+},
 "src/cam/reel.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.SOUND = void 0;
 exports.reel = reel;
 /**
  * HIS LONG FILM while nobody talks and nothing is pressed, also when somebody stands there and looks (Chaim, Dec 28, 10:34 PM: "If somebody stands there but doesn't talk, it's almost like nobody is there because if nobody is there the video plays. It's the same thing: still, people should want to see"). It is the film as it is, nothing of ours on it but the small button (10:32 PM). (Before that,Chaim, Dec 28, 10:16 PM: "While he is waiting for the people, the following video from the link below should be played with his own music. When someone comes, that music will slow down and he will start trying to see if that person wants to talk to him ... this video will only be there playing while no one talks. On the actual video there should be a small play and pause so I can also pause that music as well").)
@@ -1686,6 +1919,7 @@ const index_1 = req("src/cam/index.ts");
 const store_1 = req("src/cam/store.ts");
 /** The very file of his page (kleegr-features.vercel.app), on our own site (branch files-film); his page is only the second way. Since Dec 28, 11:38 PM with the music he likes better ("I like it better than the other music"): the same picture to the letter, other sound, as loud as the first. Another film = a new name, its size, and PARTS below. */
 const FILM = { from: ['/film/kleegr-features-c44acfdc.mp4', 'https://kleegr-features.vercel.app/kleegr-features-2.mp4'], size: 96_706_921, type: 'video/mp4' }, BOX = 'kleegr-film', /** Its sound alone and its first picture, made out of that very file. One big file less to open twice. (Dec 28, 11:33 PM it broke off for him: the file was moved at its other address that very minute. Nothing here hangs on that address any more.) */ SOUND = '/film/kleegr-features-c44acfdc-sound.m4a', PICTURE = '/film/kleegr-features-c44acfdc.jpg';
+exports.SOUND = SOUND;
 /** So long nobody touches or talks until it begins, ms. */ const QUIET = 7000, OUT = 90, /** The page has just come up and nobody is there: a few seconds, no more. */ FRESH = 2500, /** After the robot's Pause: at once, only not under the same finger. */ ASLEEP = 900; /** Never quite 1: then Chrome gives a film to the screen by a way of its own, and on a computer without a graphics chip the robot was gone as long as it played (Dec 28). */
 const FULL = '0.999';
 /** The picture has stood for so long (the hall's Wi-Fi): it stays as it is, and goes on when AHEAD seconds of it are here, not in little pieces. */ const STUCK = 1500, AHEAD = 8, /** Slow internet at the beginning: so long its first picture stands there, then he waits as without it, and it's not tried again without the film for LATER. */ STANDS = 25_000, LATER = 120_000;
@@ -2037,39 +2271,6 @@ function one(o) {
 
 },
 "src/stage/one.css":function(exports,req,module){const e=document.createElement('style');e.textContent="/* His light and his shadow on the edge of his Kleegr (one.ts). --r: how big he is, --u: one unit of the glass. */\n#one{position:absolute;inset:0;pointer-events:none;overflow:hidden}#one i{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}\n/* the white frame takes his color where he is, brighter at its upper side, like glass */\n#one .rim{width:calc(var(--r)*3);height:calc(var(--u)*9);background:linear-gradient(#fff9,#fff0 45%),radial-gradient(closest-side,#7d5cff 0,#8a78ff 40%,#a9a6ff8c 70%,#c3bcff00)}\n/* his light on the page, violet and never grey, and right at the edge a hair of shadow */\n#one .cast{width:calc(var(--r)*2.7);height:calc(var(--r)*.24);background:radial-gradient(50% calc(var(--u)*7) at 50% 0,#2a128a40 0,#2a128a00),radial-gradient(50% 100% at 50% 0,#7a4cff33 0,#7a5cff17 50%,#7a5cff00)}#one[data-way=\"-1\"] .cast{background:radial-gradient(50% calc(var(--u)*7) at 50% 100%,#2a128a40 0,#2a128a00),radial-gradient(50% 100% at 50% 100%,#7a4cff33 0,#7a5cff17 50%,#7a5cff00)}\n#one .under{width:calc(var(--r)*.56);height:calc(var(--r)*.13);border-radius:50%;background:radial-gradient(closest-side,#3a1aa673 0,#4a2ab833 55%,#5b34c800)}\n";document.head.append(e)
-},
-"src/stage/idle.ts":function(exports,req,module){"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.idle = idle;
-function idle(o) {
-    let was = false, since = -1e9, hold = 0;
-    const now = () => performance.now();
-    const ticks = () => {
-        const r = o.runs();
-        if (!r?.idles)
-            return;
-        if (!!r.idle !== was) {
-            was = !!r.idle;
-            if (was) {
-                since = now();
-                o.note?.('nobody is there: Kleegr shows itself');
-            }
-        }
-        if (o.paused() || now() < hold)
-            return;
-        const yes = o.free() && !(r.on && !r.idle);
-        /* first everything of the last one goes, once, then it begins: emptied in the middle it would begin twice */ if (yes && !r.idle && !r.on && o.dirty())
-            o.clean();
-        r.idles(yes);
-    };
-    setInterval(ticks, 250);
-    return {
-        /** Somebody is there. Only touching him or the page is no reason: a finger in his Kleegr stops it by itself, and he's glad about the other. */ off(why) { if (why === 'a touch')
-            return; hold = now() + 1500; o.runs()?.idles?.(false); },
-        /** It has just begun: whoever empties what the last one left does it now. */ get on() { return was && now() - since < 1300; }, /** Nothing lies over his Kleegr. */ get shown() { return false; }, get part() { return o.runs()?.idle ? o.runs()?.part ?? '' : ''; },
-    };
-}
-
 },
 "src/stage/row.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -7567,65 +7768,6 @@ function pull(o) {
             o.hangs.forEach((e) => (e.style.transform = ''));
         } d = up ? reach(r) : 0; up = d > 0; return lifted(r, d); }, starts, /** A finger comes down on the glass, and it's off again. */ holds, goes, get up() { return up; }, get moving() { return !!moves; }, get d() { return d; } };
 }
-
-},
-"src/stage/state.ts":function(exports,req,module){"use strict";
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.state = exports.FINGER = exports.EMPTY = exports.LOOKS = exports.REST = void 0;
-/** Not more than one change in so long; a press never waits. */ exports.REST = 10_000;
-/** Somebody has to stand there and look for so long. */ exports.LOOKS = 1500;
-/** The talk is over or nobody is there, for so long. Whoever plays with his finger has longer. */ exports.EMPTY = 15_000, exports.FINGER = 60_000;
-const now = () => performance.now();
-let show = 'A', k = 0, why = '', since = -1e9, near = false, nearAt = 0, emptyAt = 0, paused = false;
-const hears = new Set();
-const goes = (to, w) => { if (to === show)
-    return false; show = to; why = w; since = now(); emptyAt = nearAt = 0; hears.forEach((f) => { try {
-    f(to, w);
-}
-catch { /* theirs */ } }); return true; };
-exports.state = {
-    /** Which of the two it is, or is on its way to. */ get show() { return show; },
-    /** How far the change is: 0 all of A, 1 all of B, in between while he pulls. */ get k() { return k; }, get moving() { return k !== (show === 'B' ? 1 : 0); },
-    /** The same in ARCHITECTURE's words (code/TWO-STATES.md): 'show' = A, 'near' = B. */ get is() { return show === 'A' ? 'show' : 'near'; }, asks(to, w) { return to === 'near' ? this.brings(w || 'near') : this.leaves(w || 'over'); }, on(f) { return this.hears(f); },
-    /** Who asked for it, and when it began (performance.now). */ get why() { return why; }, get since() { return since; },
-    /** Somebody stands close right now (CAMERA says so). */ get near() { return near; }, get paused() { return paused; },
-    /** B, please. A press or a wave comes at once, also on Pause (it ends the Pause); `near` waits its turn. false: it is B already, or not now. */
-    brings(w) { if (w === 'near' && (paused || now() - since < exports.REST))
-        return false; return goes('B', w); },
-    /** A, please, at once: Start over. Everything else goes by itself (`ticks`). */
-    leaves(w) { return goes('A', w); },
-    /** CAMERA: somebody stands close and looks this way, or not any more. */
-    looks(yes) { if (yes !== near) {
-        near = yes;
-        nearAt = yes ? now() : 0;
-    } },
-    /** Pause stands everything still, this too. */ pauses(yes) { paused = yes; emptyAt = 0; if (near)
-        nearAt = now(); },
-    /** Five times a second, from main.ts. `talks`: a talk is open, or somebody writes. `finger`: how long ago his own finger was on the glass, in ms. `his`: his Kleegr is in his hands, then nobody's coming changes where it stands. */
-    ticks(o) {
-        const t = now();
-        if (paused || this.moving) {
-            emptyAt = 0;
-            return;
-        }
-        if (show === 'A') {
-            if (near && nearAt && t - nearAt > exports.LOOKS && !o.his && o.finger > exports.FINGER)
-                this.brings('near');
-            return;
-        }
-        if (o.talks || near || o.finger < exports.FINGER) {
-            emptyAt = 0;
-            return;
-        }
-        emptyAt ||= t;
-        if (t - emptyAt > exports.EMPTY && t - since > exports.REST)
-            goes('A', why === 'near' ? 'gone' : 'over');
-    },
-    /** pull.ts, in every picture of the change. */ at(n) { k = Math.max(0, Math.min(1, n)); },
-    /** Whenever it changes, before anything has moved. Gives back how to stop listening. */ hears(f) { hears.add(f); return () => { hears.delete(f); }; },
-};
-if (typeof window !== 'undefined')
-    Object.assign(window, { klState: exports.state });
 
 },
 "src/stage/swing.ts":function(exports,req,module){"use strict";
