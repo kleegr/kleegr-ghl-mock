@@ -59,6 +59,8 @@
     var z = setTimeout(function () { if (v.due) v.due(); close().then(function () { return send(true); }); }, 4000); v.due = function () { v.due = null; clearTimeout(z); var more = V !== v ? [] : V.heard2.filter(function (x) { return !x[2] && x[0] > told && x[3] < told; }); if (!more.length) return; more.forEach(function (x) { x[2] = r.rid; }); row(Object.assign({ said: g.concat(more.map(function (x) { return x[1]; })) }, r)); };
     close().then(function () { return send(true); }); return true;
   }
+  /* He spoke on while the AI was writing its report, so its words stop in the middle and the page throws them away. What he told it counts all the same: his own sentences are here. */
+  function cutReport(a) { var of = function (n) { var m = new RegExp('"' + n + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)').exec(a || ''); return m ? m[1].replace(/\\(["\\\/])/g, '$1') : ''; }; report({ kind: of('kind'), wants: of('what') || of('wants'), words: of('his') || of('words'), why: 'he spoke on, so the report stops in the middle' }); }
   /* OpenAI says no (credit, key, stop of the month): that goes into the reports at once, by itself, whoever stands in front of it */
   var downAt = -1e9;
   function down(why, said, door) {
@@ -203,7 +205,7 @@
     else if (t === 'output_audio_buffer.cleared') { aiOn = 0; aiEnd = now(); row({ k: 'cut', id: e.response_id }); }
     else if (t === 'conversation.item.truncated') row({ k: 'cut', item: e.item_id, ms: e.audio_end_ms });
     else if (t === 'response.output_audio_transcript.done' || t === 'response.audio_transcript.done' || t === 'response.output_text.done' || t === 'response.text.done') { var w = flat(e.transcript || e.text); aiAt = now(); if (w) aiLast = w; if (w) row({ k: 'ai', id: e.response_id, item: e.item_id, text: w, quiet: /text\.done$/.test(t) || undefined }); }
-    else if (t === 'response.function_call_arguments.done') { calls[e.call_id] = { at: now(), name: e.name }; busy++; toolAt = now(); /* told to be quiet, it is quiet: no fault, until he says something again */ if (e.name === 'quiet') hush = now(); row({ k: 'tool', id: e.call_id, of: e.response_id, name: e.name, args: str(e.arguments) }); }
+    else if (t === 'response.function_call_arguments.done') { calls[e.call_id] = { at: now(), name: e.name, args: e.name === 'report' ? str(e.arguments) : '' }; busy++; toolAt = now(); /* told to be quiet, it is quiet: no fault, until he says something again */ if (e.name === 'quiet') hush = now(); row({ k: 'tool', id: e.call_id, of: e.response_id, name: e.name, args: str(e.arguments) }); }
     else if (t === 'response.done') { thinks = 0; var r = e.response || {}; if (r.status && r.status !== 'completed') row({ k: r.status === 'cancelled' ? 'cut' : 'err', id: r.id, what: 'the answer ended: ' + r.status + ' ' + str(r.status_details && (r.status_details.reason || r.status_details.error)) }); if (r.usage) row({ k: 'used', id: r.id, usage: r.usage }); }
     else if (t === 'error') row({ k: 'err', what: 'AI: ' + str(e.error && (e.error.message || e.error)) });
     else if (/rate_limits|output_item|content_part|item\.(added|created|done|retrieved)|input_audio_buffer/.test(t)) return;
@@ -216,7 +218,7 @@
     if (o.type === 'response.cancel') return void row({ k: 'stops', what: 'the page stops its answer' });
     if (o.type === 'response.create') { if (o.response && o.response.instructions) row({ k: 'told', how: 'for this answer', text: flat(o.response.instructions) }); return; }
     if (o.type !== 'conversation.item.create') return; var i = o.item || {};
-    if (i.type === 'function_call_output') { var c = calls[i.call_id]; delete calls[i.call_id]; busy = Math.max(0, busy - 1); toolAt = now(); row({ k: 'back', id: i.call_id, name: c && c.name, ms: c ? Math.round(now() - c.at) : undefined, out: str(i.output) }); setTimeout(function () { pic('after the AI did something'); }, 350); return; }
+    if (i.type === 'function_call_output') { var c = calls[i.call_id]; delete calls[i.call_id]; busy = Math.max(0, busy - 1); toolAt = now(); row({ k: 'back', id: i.call_id, name: c && c.name, ms: c ? Math.round(now() - c.at) : undefined, out: str(i.output) }); if (c && c.name === 'report' && /talked on/.test(str(i.output))) safe(cutReport)(c.args); setTimeout(function () { pic('after the AI did something'); }, 350); return; }
     if (i.type !== 'message') return; var w = flat((i.content || []).map(function (x) { return str(x.text || x.transcript); }).join(' ')); if (!w) return;
     if (i.role === 'user' && !/^\[/.test(w)) { him(); heEnd = heAt = now(); says(w, true); row({ k: 'he', id: i.id || 'w' + V.n, text: w, typed: true }); pic('he wrote something'); } else row({ k: 'told', text: w });
   }
