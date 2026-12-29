@@ -18,6 +18,13 @@ if (mode === 'off') {
 } else if (mode === 'lost') { await wait(14_000); line(is()); const r = w.document.getElementById('reel'); line(`nothing of it: ${op() === 0 && r.style.pointerEvents === 'none'}; its page plays by itself or stands: ${w.frames[0].klPath?.()}`); line('DONE'); }
 else {
   await until('nobody there: the film plays', () => op() > 0.9 && F().video.currentTime > 0.2, 40_000); line(is()); const vb = F().video.getBoundingClientRect(), bb = w.document.getElementById('reel-plays').getBoundingClientRect(), mb = w.document.getElementById('mid').getBoundingClientRect(); line(`film ${[vb.x, vb.y, vb.width, vb.height].map(Math.round)}, middle ${[mb.x, mb.y, mb.width, mb.height].map(Math.round)}, button ${[bb.x, bb.y, bb.width].map(Math.round)}`);
+  if (mode === 'pause') {
+    const sound = () => { const m = w.klMusic.is; return `film's music ${m.film.toFixed(3)} at ${m.at?.toFixed(1)}, his ${m.now.toFixed(3)}, picture at ${F().video.currentTime.toFixed(1)}${F().video.paused ? ' STANDS' : ''}, paused ${ai().get().paused}, button "${w.document.getElementById('reel-plays').getAttribute('aria-label')}"`; }; await until('a real press on the small button', () => w.navigator.userActivation.hasBeenActive, 60_000); await wait(3000); line(sound());
+    click(); await wait(1500); line(`music off | ${sound()}`); await wait(2000); line(`the picture goes on | ${sound()}`); click(); await wait(1500); line(`music on | ${sound()}`);
+    there = true; await until('somebody comes', () => F().near); await wait(5000); w.document.getElementById('talk').dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true })); await wait(1500); line(`he pressed Talk, film ${op()} | ${sound()}`); w.document.getElementById('pause').click(); await until('Pause: the film comes', () => op() > 0.9); await wait(2500); line(sound());
+    there = false; await wait(6000); there = true; await wait(9000); line(`somebody new stood there 9 s: film ${op()} | ${sound()}`); click(); await wait(1200); line(`music off on Pause | ${sound()}`); click(); await wait(1200); line(`and on | ${sound()}`); await wait(1500);
+    w.klCam.acts('waves'); await until('a wave: awake, the film gone', () => !ai().get().paused && op() < 0.05); await wait(1200); line(sound());
+  }
   if (mode === 'end') { await until('the camera is open', () => w.klCam?.open, 30_000); await ends(); }
   if (mode === 'all') {
     await until('the camera is open', () => w.klCam?.open, 30_000); if (q.has('touch')) { line('WAITING for a real press on the small button'); await until('pressed', () => w.navigator.userActivation.hasBeenActive, 60_000); await wait(2500); line(is()); if (!F().loud) { click(); } await wait(2500); line(is()); }
