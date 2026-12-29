@@ -164,6 +164,13 @@
     if (!hole) { if (waits && !talking && t - since > 2000 && t - since < 60000) { hole = since; holeOf = flat(g.busy) || (busy ? 'a tool' : g.state); } return; }
     if (waits && !talking && since <= hole && t - hole < 60000) return; row({ k: 'hole', ms: Math.round(Math.min(talking ? t : since > hole ? since : t, t) - hole), what: holeOf }); hole = 0;
   }
+  /* What he REALLY hears of the robot. An answer is made while he may still be talking and is held until he's through, so what comes over the line says nothing about when it sounds. klAi.loud() is the loudspeaker itself. */
+  var plays = null;
+  function sounding() {
+    var w = windowsNow(), i, l = 0, t = now(); for (i = 0; i < w.length; i++) try { if (w[i].win.klAi && w[i].win.klAi.loud) { l = w[i].win.klAi.loud(); break; } } catch (e) { /* not that one */ }
+    if (l > .02) { if (!plays) plays = { v: V, from: t }; plays.to = t; } else if (plays && t - plays.to > 600) { if (V && plays.v === V && plays.to - plays.from > 60) row({ k: 'plays', from: Math.round(plays.from - V.t0), to: Math.round(plays.to - V.t0) }, plays.from); plays = null; }
+  }
+  setInterval(function () { try { sounding(); } catch (e) { plays = null; } }, 50);
   setInterval(function () { try { tape.along(); } catch (e) { /* as it was */ } try { holes(); } catch (e) { hole = 0; } }, 100);
   setInterval(safe(beat), 5000);
   setInterval(safe(function () { var w = windowsNow(), g, i; for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { g = w[i].win.klAi.get(); break; } } catch (e) { /* not that one */ } /* 'off' there means many things, the doors themselves say when the key is gone */ if (g && g.why === 'money') down('money', ''); }), 1000);

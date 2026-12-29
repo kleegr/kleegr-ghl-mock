@@ -33,17 +33,17 @@
 
   /** rows > { head, items, flags, sum } */
   function build(rows, more) {
-    more = more || {}; var head = {}, items = [], byId = {}, heard = {}, on = {}, off = {}, voices = [], ais = {}, press = {}, end = null, lastT = 0, talkOn = false, cuts = {}, rec = {}, saysOn = [], tapes = [];
+    more = more || {}; var head = {}, items = [], byId = {}, heard = {}, on = {}, off = {}, voices = [], plays = [], ais = {}, press = {}, end = null, lastT = 0, talkOn = false, cuts = {}, rec = {}, saysOn = [], tapes = [];
     rows.forEach(function (r) { lastT = Math.max(lastT, r.t || 0); });
     rows.forEach(function (r) {
       var it; switch (r.k) {
         case 'open': if (r.old) head.old = true; if (!head.size) Object.assign(head, { name: r.name || head.name, size: r.size, turn: r.turn, version: r.version, agent: r.agent, model: r.model, page: r.page, touch: r.touch }); if (r.paused) items.push({ k: 'note', t: r.t, text: 'still on Pause from before', still: true }); break;
         case 'version': head.version = r.what; break; case 'model': head.model = r.what; break; case 'who': head.device = r.device; head.whoSaid = r.what; head.name = r.name || head.name; break;
         case 'size': items.push({ k: 'other', t: r.t, text: 'The screen is ' + r.turn + ' now, ' + r.what }); break;
-        case 'voice': voices.push({ from: r.from, to: r.to }); break; case 'he on': on[r.id] = r.t; break; case 'he off': off[r.id] = r.t; break; case 'heard': heard[r.id] = r.t; break;
+        case 'voice': voices.push({ from: r.from, to: r.to }); break; case 'plays': plays.push({ from: r.from, to: r.to }); break; case 'he on': on[r.id] = r.t; break; case 'he off': off[r.id] = r.t; break; case 'heard': heard[r.id] = r.t; break;
         case 'he': it = { k: 'he', t: r.t, id: r.id, text: r.text, typed: !!r.typed, came: r.t, sees: r.sees }; items.push(it); byId[r.id] = it; break;
         case 'meant': for (var j = items.length - 1; j >= 0; j--) if (items[j].k === 'he') { items[j].meant = r.text; break; } break;
-        case 'ai on': (ais[r.id] = ais[r.id] || {}).on = r.t; saysOn.push(r.t); break; case 'ai off': (ais[r.id] = ais[r.id] || {}).off = r.t; break;
+        case 'ai on': var ao = ais[r.id] = ais[r.id] || {}; /* the pieces of one answer can come with a pause between them: it began with the first */ if (ao.on === undefined) ao.on = r.t; saysOn.push(r.t); break; case 'ai off': (ais[r.id] = ais[r.id] || {}).off = r.t; break;
         case 'ai': it = { k: 'ai', t: r.t, id: r.id, text: r.text, quiet: r.quiet, cut: !!r.cut }; items.push(it); (ais[r.id] = ais[r.id] || {}).it = ais[r.id].it || it; break;
         case 'cut': if (r.id) cuts[r.id] = r.t; break;
         case 'press': case 'drag': it = { k: 'press', t: r.t, drag: r.k === 'drag', what: r.what, to: r.to, in: r.in, x: r.x, y: r.y, dead: r.dead, came: null, ms: 0 }; items.push(it); press[r.i] = it; break;
@@ -107,6 +107,12 @@
     var did = he.length + pressed.length, secs = Math.round((end && end.why === 'walked away' ? end.t : lastT) / 1000); if (did && end && end.why !== 'the screen went back to the start' && secs < 60 && !head.booked) flag({ t: lastT }, 'red', 'He left within a minute', 'he left within a minute');
     if (!end && talkOn && more.age > 60000) flag({ t: lastT }, 'red', 'The log stops in the middle of the talk', 'the log stops in the middle');
     flags.sort(function (a, b) { return a.t - b.t; });
+    /* DOES HE GET CUT OFF (Chaim, Dec 28, 9:38 PM: "he keeps on cutting me off")? Every start of the robot against his own voice, both out of their raw times. A noise or the robot's own echo isn't him: only a voice that words were written down for. */
+    var ear = plays.length > 0, his = voices.filter(function (x) { return x.to - x.from > 120; }).sort(function (a, b) { return a.from - b.from; }), worded = function (x) { return he.filter(function (h) { return !h.typed && h.t - 700 <= x.to && (h.end || h.t) + 700 >= x.from; })[0]; };
+    var begins = (ear ? plays.map(function (p) { var a = ai.filter(function (y) { return y.t <= p.from + 400 && !y.quiet; }).pop(); return { t: p.from, end: p.to, ai: a ? a.text : '' }; }) : ai.filter(function (a) { return !a.quiet && a.end; }).map(function (a) { return { t: a.t, end: a.end, ai: a.text }; })).map(function (b) {
+      var in_ = his.filter(function (x) { return x.from < b.t - 150 && x.to > b.t + 250; })[0], was = his.filter(function (x) { return x.to <= b.t + 250 && x.from < b.t - 150; }).pop(), then = his.filter(function (x) { return x.from >= b.t - 150 && x.from < b.t + 1500 && x.to - x.from >= 400; })[0], w = in_ && worded(in_), t = then && worded(then);
+      b.still = was ? b.t - was.to : null; b.how = w ? 'into' : t && was && b.still < 2500 && worded(was) ? 'pause' : ''; b.he = w ? w.text : b.how ? (worded(was) === t ? '' : worded(was).text + ' ... ') + t.text : ''; if (b.how === 'pause') b.after = then.from - b.t; return b; });
+    if (ear) begins.forEach(function (b) { if (!b.how) return; var h = he.filter(function (x) { return b.he.slice(-x.text.length) === x.text; })[0]; if (h) flag(h, b.how === 'into' ? 'red' : 'yellow', b.how === 'into' ? 'The robot began while he was still talking' : 'The robot began in a pause of his, and he went on', 'the robot talked into his sentence'); });
     var red = flags.filter(function (f) { return f.level === 'red'; }), yellow = flags.filter(function (f) { return f.level === 'yellow'; }), biz = he.filter(function (h) { return h.claims || h.biz; }).pop(), uniq = function (l) { return l.filter(function (x, i) { return x && l.indexOf(x) === i; }); };
     var ask = he.filter(function (h) { return /\b(?:show|want|can you|how|what|where|move|make|open|send|call|give)\b/i.test(h.text) && words(h.text).length > 2; }), got = uniq(pages.filter(function (p) { return p.by !== 'he'; }).map(function (p) { return p.title || place(p.to); }));
     var most = {}; red.forEach(function (f) { most[f.short] = (most[f.short] || 0) + 1; }); var worst = Object.keys(most).sort(function (a, b) { return most[b] - most[a]; });
@@ -115,7 +121,8 @@
       got: got.length ? 'He got: ' + got.slice(0, 5).join(', ') + '.' : ai.length ? 'He got words, and nothing on the screen.' : pressed.length ? 'He got what he pressed himself.' : 'He got the first page.',
       wrong: worst.length ? 'What went wrong: ' + worst.slice(0, 3).map(function (w) { return w + (most[w] > 1 ? ' (' + most[w] + ' times)' : ''); }).join('; ') + '.' : yellow.length ? 'Nothing big went wrong. ' + yellow.length + (yellow.length === 1 ? ' small thing.' : ' small things.') : 'Nothing went wrong that the log can see.' };
     var fw = he.map(function (h) { return h.first; }).filter(function (x) { return x !== undefined; }).sort(function (a, b) { return a - b; }); sum.wait = fw.length ? fw[fw.length >> 1] : null; sum.waitWorst = fw.length ? fw[fw.length - 1] : null;
-    return { head: head, items: items, flags: flags, sum: sum, rec: rec, tapes: tapes.map(function (x) { return { id: x.id, n: x.n, from: x.t, to: x.to === undefined ? null : x.to, saved: !!x.saved }; }) };
+    sum.begins = begins.length; sum.into = begins.filter(function (b) { return b.how === 'into'; }).length; sum.pause = begins.filter(function (b) { return b.how === 'pause'; }).length; sum.ear = ear;
+    return { head: head, items: items, flags: flags, sum: sum, begins: begins, voices: his, rec: rec, tapes: tapes.map(function (x) { return { id: x.id, n: x.n, from: x.t, to: x.to === undefined ? null : x.to, saved: !!x.saved }; }) };
   }
   var PLACE = { '/': 'Dashboard', '/opportunities': 'Opportunities', '/field-services/schedule': 'the schedule', '/launchpad': 'Launchpad' };
   function place(p) { if (PLACE[p]) return PLACE[p]; var x = String(p || '').split('/').filter(Boolean), l = x[0] === 'lists' ? 'a list' : x[0] === 'automations' && x[1] ? 'an automation' : x[0] || 'a page'; return l === 'phone' ? 'the phone' : /^(?:a|an) /.test(l) ? l : l.charAt(0).toUpperCase() + l.slice(1).replace(/-/g, ' '); }
