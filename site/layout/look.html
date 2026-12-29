@@ -7,6 +7,6 @@ let held=null;const act=(d)=>{const W=f.contentWindow,S=W.klStage;if(!S)return '
  if(d==='listen')b.is('listens',()=>0,()=>.3);
  if(d==='write'){const i=W.document.getElementById('words');i.focus();i.value='Can it send a bill by text?';i.dispatchEvent(new W.Event('focus'));}
  if(d==='says')S.say('What would I have from this?','You would get every call in writing, your jobs for the day on one page, and bills that get paid on the phone. Your guy sees where to go next without calling you.');
- if(d==='sits')b.leaves();if(/^(wave|spin|cheer|dance|think|shrug|point)/.test(d))b.does(d,true);return d;};
+ if(d==='run'||d==='near'||d==='far')f.contentWindow.document.getElementById('kleegr').contentWindow.klRun={on:false,start(){}};if(d==='near'){W.klNear(true)}if(d==='far')W.klNear(false); if(d==='sits')b.leaves();if(/^(wave|spin|cheer|dance|think|shrug|point)/.test(d))b.does(d,true);return d;};
 window.act=act;const go=setInterval(()=>{try{if(f.contentWindow.klStage?.ball?.body&&f.contentWindow.document.getElementById('kleegr').contentWindow.klPath){clearInterval(go);setTimeout(()=>{(q.get('do')||'').split(',').filter(Boolean).forEach((d,i)=>setTimeout(()=>act(d),i*(+q.get('each')||4500)));document.title='ready'},2500);}}catch{}},200);
 </script>
