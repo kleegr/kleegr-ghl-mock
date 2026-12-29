@@ -122,7 +122,7 @@ let swept = 0;
 async function sweep(many, force) {
   if (!force && Date.now() - swept < 60000) return []; swept = Date.now(); const by = new Map(), done = new Map((await list("learn/card/")).map((f) => [f.path.slice(11, -5), f])); for (const f of await list("try/")) { const m = /^try\/(\d{13}-\w+)\/\d{4}b?-(\w)$/.exec(f.path); if (!m) continue; const v = by.get(m[1]) || { at: 0, size: 0, o: false }; v.at = Math.max(v.at, f.at); v.size += f.size; v.o ||= m[2] === "o"; by.set(m[1], v); }
   const out = [], b = await book("learn"), t0 = Date.now(); for (const k of done.keys()) if (!b.talks[k] && !(b.skip || {})[k] && out.length < many && Date.now() - t0 < 200000) { const c = await get(`learn/card/${k}.json`); if (c && c.lines.length && c.talk !== "nothing") { for (const l of c.lines) delete l.done; await row(async () => keep("learn", await joins(await book("learn"), c))); out.push(`${k} joined again`); } }
-  for (const [k, v] of [...by].sort((x, y) => (x[0] < y[0] ? -1 : 1))) { if (out.length >= many || Date.now() - t0 > 200000) break; if (v.o || done.has(k) || v.size < 1200 || Date.now() - v.at < 90000) continue; try { const r = await learns(k, false); out.push(`${k} ${r.card ? `${r.card.talk} ${r.card.kind} ${r.card.kept || 0}` : r.why}`); } catch (e) { out.push(`${k} ${e.message}`); } }
+  for (const [k, v] of [...by].sort((x, y) => (x[0] < y[0] ? -1 : 1))) { if (out.length >= many || Date.now() - t0 > 200000) break; if (v.o || done.has(k) || v.size < 1200 || Date.now() - v.at < 90000) continue; try { const r = await learns(k, false); await writes(k, false); out.push(`${k} ${r.card ? `${r.card.talk} ${r.card.kind} ${r.card.kept || 0}` : r.why}`); } catch (e) { out.push(`${k} ${e.message}`); } }
   return out;
 }
 
@@ -154,6 +154,21 @@ async function fits(b, W, p) {
   note({ fits: x ? x.id : "none", of: l.length, does: t(p.does, 40) }); return { lesson: x ? { id: x.id, text: say(x) } : null, left: l.length };
 }
 
+/* ---------- what he said about the character itself ---------- */
+/** Do his words really stand in the talk? Most of the words of the quote have to be his, or it's thrown away. */
+const wordsOf = (x) => String(x || "").toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{N}]+/gu) || [];
+/** Chaim, Dec 28, 5:00 PM: "to be able to give you reports". It used to be written down by two hands at once, each out of one sentence and before he was through: twice, half or turned round ("Next time ask me what I do" came as "don't ask"). Now it's one pair of eyes on the whole talk when he's through with the sentence, and once more at its end. One file for each talk, always the newest in place of the one before. */
+async function remarks(t) {
+  const said = t.text.split("\n").filter((l) => /^\d+:\d\d VISITOR: /.test(l)); if (said.reduce((n, l) => n + wordsOf(l).length - 3, 0) < 3) return [];
+  const o = await think("remarks", WORDS.REMARKS, t.text, obj({ remarks: arr(obj({ at: str, his: str, kind: of("wrong", "missing", "wish", "praise", "message"), what: str })) }), { most: 2500, ms: 30000 }), all = new Set(said.flatMap((l) => wordsOf(l.replace(/^\S+ VISITOR: /, "")))), out = [];
+  for (const x of o.remarks.slice(0, 20)) { const w = wordsOf(x.his), m = /^(\d+):(\d\d)$/.exec(x.at.trim()); if (!w.length || w.filter((y) => all.has(y)).length < w.length * 0.8 || x.what.length < 8) { note({ remark: "not his words", of: t.key }); continue; } const ms = m ? (Number(m[1]) * 60 + Number(m[2])) * 1000 : 0, i = t.text.split("\n").findIndex((l) => l.startsWith(`${x.at.trim()} VISITOR:`)), before = i < 0 ? "" : t.text.split("\n").slice(0, i).reverse().find((l) => / AI: /.test(l)) || "", page = i < 0 ? "" : t.text.split("\n").slice(0, i).reverse().find((l) => /\(the screen shows /.test(l)) || "";
+    out.push({ ms, kind: x.kind, wants: x.what.slice(0, 400), words: x.his.slice(0, 600), before: before.replace(/^\S+ AI: /, "").slice(0, 300), page: page.replace(/^.*the screen shows (.*)\)$/, "$1").slice(0, 120) }); }
+  return out.sort((a, b) => a.ms - b.ms);
+}
+const underway = new Map();
+/** At most one at a time for a talk, and not again when nothing was said since. */
+async function writes(key, wait, t) { const f = (underway.get(key) || Promise.resolve()).then(async () => { t = t || (await talkOf(key, wait)); if (!t) return null; const at = `report/${FAR - t.began}-${key}-500-${t.who}`, had = await get(at).catch(() => null); if (had && had.he === t.he) return had.list; const l = await remarks(t); await put(at, { list: l, he: t.he, upto: t.last }); note({ remarks: l.length, of: key }); return l; }).catch((e) => { note({ what: "remarks", failed: String(e.message).slice(0, 200) }); return null; }); underway.set(key, f); if (underway.size > 50) underway.delete(underway.keys().next().value); return f; }
+
 module.exports = async (req, res) => {
   const h = req.headers, q = Object.fromEntries(new URL(req.url, "http://x").searchParams), end = (n, o) => { res.statusCode = n; res.setHeader("Cache-Control", "no-store"); res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(o)); }, glass = /(?:^|;\s*)__Host-kl-glass=1/.test(String(h.cookie || ""));
   try {
@@ -162,13 +177,15 @@ module.exports = async (req, res) => {
     const root = q.test || p?.test ? "learnt" : "learn", KEY = /^\d{13}-\w{4,10}$/;
     if (q.look) return end(200, { words: Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, v.length])), cards: CARDS.length, key: !!env.OPENAI_API_KEY });
     /* the page in front of the visitor */
-    if (p?.do === "over") { if (!KEY.test(p.key || "")) return end(400, { ok: false }); const r = await learns(p.key, true); if (r.card?.who !== "o") await sweep(1).catch(() => undefined); return end(200, { ok: r.ok, lines: r.lines }); }
+    if (p?.do === "over") { if (!KEY.test(p.key || "")) return end(400, { ok: false }); const [r] = await Promise.all([learns(p.key, true), writes(p.key, true)]); if (r.card?.who !== "o") await sweep(1).catch(() => undefined); return end(200, { ok: r.ok, lines: r.lines }); }
+    /* he said something about the character: the page tells it when he's through with it */ if (p?.do === "told") { if (!KEY.test(p.key || "")) return end(400, { ok: false }); const l = await writes(p.key, false); return end(200, { ok: !!l, n: l?.length || 0 }); }
     if (p?.do === "for" || q.does || q.now) { const b = await book(root), t0 = Date.now(), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")), l = tells(b, k, teaches(root, p?.who || q.who)); note({ gives: k.same || "nothing of his kind", asked: l.asked.length, letters: l.brief.length, ms: Date.now() - t0, root }); return end(200, { ok: true, at: b.at, learned: l, how: hows(b, teaches(root, p?.who || q.who)) }); }
     if (p?.do === "now" || q.fits) { const b = await book(root), W = teaches(root, p?.who || q.who); return end(200, { ok: true, ...(await fits(b, W, p || { does: q.fits, him: q.him, said: q.said })) }); }
     /* from here on only for us and Chaim, never on the glass */
     if (glass) return end(403, { ok: false, why: "glass" }); if (!(await locked())) return end(403, { ok: false, why: "open" });
     if (q.models) { const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } }), j = await r.json(); return end(200, (j.data || []).map((x) => x.id).filter((x) => /^gpt-[56]/.test(x)).sort()); }
     /* only looked at, nothing kept: one model against another, or new words */ if (KEY.test(q.dry || "")) { spent = 0; const t0 = Date.now(), t = await talkOf(q.dry, false); if (!t) return end(404, {}); const c = await reads(t, NEW(), q.model); let a = {}; if (q.answers) a = await answers(c.lines.filter((x) => /^(?:ask|worry|cannot)$/.test(x.kind))); return end(200, { ...c, answers: a, ms: Date.now() - t0, usd: spent }); }
+    if (KEY.test(q.told || "")) { spent = 0; const t = await talkOf(q.told, false); if (!t) return end(404, {}); return end(200, q.dry1 ? { he: t.he, list: await remarks(t), usd: spent } : { list: await writes(q.told, false, t) }); }
     if (KEY.test(q.learn || "")) return end(200, await learns(q.learn, false, q.again)); if (q.sweep) return end(200, { did: await sweep(Math.min(8, Number(q.sweep) || 1), true) });
     if (q.page) { const b = await book(root), old = (await list(`${root}/book/`, 1, 30)).map((f) => FAR - Number(/(\d+)\.json$/.exec(f.path)[1])); return end(200, { ok: true, now: Date.now(), ...b, versions: old }); }
     if (p && /^(?:out|in|forget|back)$/.test(p.do)) return end(200, await row(async () => {
