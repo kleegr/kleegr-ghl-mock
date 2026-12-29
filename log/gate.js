@@ -1,7 +1,7 @@
 /* The lock of this site, our own (LOG lane, Dec 28). It stands before every page and every door, and it holds also when Vercel's sign-in is off.
    WHO IS INSIDE: whoever comes by an address of ours at vercel.app while Vercel's sign-in really stands in front of it. That is asked from outside, without a sign-in: if we got in, everybody would.
    EVERYBODY ELSE IS A STRANGER, whatever address he comes by. He gets the demo page and what that page needs, and nothing else: what isn't in the two lists below isn't there for him (404). A new page or a new door is closed for strangers by itself.
-   To see the site as a stranger sees it, while the sign-in stays on: open /show-try/?kl-stranger=1 once (a cookie; ?kl-stranger=0 takes it back). It only ever takes something away.
+   To see the site as a stranger sees it, while the sign-in stays on: open /show-try/?kl-stranger=1 once (a cookie; ?kl-stranger=0 takes it back). /log/lock.html tries every address that way. It only ever takes something away.
    No sound of a stranger is kept: api/log.js sees to that by itself, and doesn't trust this file. */
 
 /* THE ONE PAGE FOR STRANGERS. SCREEN or the coordinator changes it here when another version is the one for everybody. */
@@ -50,8 +50,9 @@ export default async function gate(req) {
   if (u.pathname === '/api/log' && q.has('ping')) return new Response('open', { headers: SHUT });
   let p; try { p = decodeURIComponent(u.pathname); } catch { return nothing(); }
   /* only a try on for ourselves: from outside to nothing, back only to what one is anyway */
+  const once = q.get('kl-stranger') === 'once'; if (once) q.delete('kl-stranger');
   if (q.has('kl-stranger')) { const yes = q.get('kl-stranger') !== '0'; q.delete('kl-stranger'); return new Response(null, { status: 302, headers: { ...SHUT, Location: u.pathname + u.search, 'Set-Cookie': `kl-stranger=${yes ? 1 : 0}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${yes ? 7200 : 0}` } }); }
-  const plays = /(?:^|;\s*)kl-stranger=1/.test(req.headers.get('cookie') || ''), ours = OURS.test(host);
+  const plays = once || /(?:^|;\s*)kl-stranger=1/.test(req.headers.get('cookie') || ''), ours = OURS.test(host);
   if (ours && !plays && (await signed(host, now))) return on(req, 'inside');
 
   /* From here on: a stranger. */
