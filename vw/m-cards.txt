@@ -402,7 +402,7 @@ klticket.board [plan] Tickets: Every complaint gets a number, one person who has
 klticket.by-itself [plan] Tickets from email and WhatsApp: A mail to your service address becomes a ticket by itself, and so can a WhatsApp chat. Nobody types it in.
 klticket.clock [plan] Minus Timer: You say how fast a customer has to get an answer, by how urgent it is. When it runs late, the card blinks.
 ai-link.connect [yes] Kleegr inside your AI app: The AI app you already use, like Claude or ChatGPT, can look into your Kleegr. You ask there who still didn't answer you.
-ai-link.assistant [first] An assistant by WhatsApp voice note: You send your Kleegr a voice note from the car, put Klein in for Tuesday, and it's done. You connect your own number to it once.
+ai-link.assistant [first] An assistant by WhatsApp voice note: You send your Kleegr a voice note from the car, or call it from your own cell phone: put Klein in for Tuesday, and it's done. You connect your number once.
 custom.how [build] When it isn't there: we build it: When it isn't there, our team can build it. You hear the price and the time before we start.
 custom.units [build] Every unit in every building: For an office that sells new buildings we made a list of every apartment: floor, size, price, and if it's free, held or sold.
 custom.hiring [build] A hiring desk: For a staffing company we built a hiring desk: the open jobs, who applied, who's placed where, and the hours.
