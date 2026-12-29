@@ -46,3 +46,4 @@ module.exports = async (req, res) => {
   } catch (e) { if (!gone.signal.aborted) console.log(JSON.stringify({ door: "t", broke: String(e).slice(0, 200) })); if (res.headersSent) return res.end(); return json(res, 502, { ok: false, why: "net" }); }
 };
 module.exports.config = { maxDuration: 300 };
+/* what it cost goes to the talk's own key (LOG, NIGHT M1): only counted, nothing hangs on it */ try { module.exports = require("../log/cost.js")("t-head", module.exports); } catch { /* not counted then */ }
