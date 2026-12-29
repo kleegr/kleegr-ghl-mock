@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Reports</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>What people say about the robot</title>
 <style>
 :root{--ink:#101828;--soft:#475467;--line:#e4e7ec;--back:#f9fafb;--red:#b42318;--green:#067647;--violet:#6938ef}
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;font:17px/1.45 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--back)}
@@ -18,9 +18,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .one.his{border:2px solid var(--violet)}.kind{font-size:14px;font-weight:600;color:var(--soft);margin:0 0 4px}.kind b{color:#fff;background:var(--violet);border-radius:6px;padding:1px 8px;margin-right:8px;font-weight:600}
 .what{font-size:19px;line-height:1.4;margin:0;font-weight:600;overflow-wrap:anywhere}.q{margin:4px 0 0;overflow-wrap:anywhere}.small{font-size:15px;color:var(--soft);margin:3px 0 0;overflow-wrap:anywhere}
 .all button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}a.see{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;color:var(--violet);font-weight:600;text-decoration:none}
+.other{display:flex;align-items:center;justify-content:center;min-height:46px;margin:0 0 14px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--violet);font-weight:600;text-decoration:none}
 </style></head>
-<body><header><div><h1>Reports</h1><span id="n"></span><span class="bsd" lang="he">בס"ד</span></div></header>
-<main><div id="s" role="status"></div><div class="all" id="all" hidden><button id="every" aria-pressed="true">All</button><button id="mine" aria-pressed="false">Chaim</button></div><div id="l"><p class="empty">One moment.</p></div></main>
+<body><header><div><h1>What people say about the robot</h1><span id="n"></span><span class="bsd" lang="he">בס"ד</span></div></header>
+<main><a class="other" href="/wants/">What people want from Kleegr</a><div id="s" role="status"></div><div class="all" id="all" hidden><button id="every" aria-pressed="true">All</button><button id="mine" aria-pressed="false">Chaim</button></div><div id="l"><p class="empty">One moment.</p></div></main>
 <script>
 (function () {
   'use strict';
