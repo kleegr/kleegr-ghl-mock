@@ -28,7 +28,7 @@ else {
     press('demo'); await until('Show demo: the film is gone', () => op() < 0.05); await until('he shows', () => R().on); await wait(9000); const at = R().part; line(is_());
     press('pause'); await until('Pause: the film', () => op() > 0.9); await wait(2500); line(is_()); press('pause'); await until('go on: the film is gone', () => op() < 0.05); await until('he shows on', () => R().on); await wait(1500); line(`from ${at} | ${is_()}`);
     R().stop('the try'); await until('the demo is over: the film', () => op() > 0.9, 60_000); await wait(800); press('pause'); await wait(1500); line(`Pause over the film | ${is_()}`); press('pause'); await wait(2500); line(`and on | ${is_()}`);
-    press('pause'); await wait(1200); w.klCam.acts('waves'); await wait(2500); line(`a wave on Pause | ${is_()}`);
+    press('pause'); await wait(2600); /* a press this side of 1.6 s is no wave */ w.klCam.acts('waves'); await wait(2500); line(`a wave on Pause | ${is_()}`);
   }
   if (mode === 'pause') {
     const sound = () => { const m = w.klMusic.is; return `film's music ${m.film.toFixed(3)} at ${m.at?.toFixed(1)}, his ${m.now.toFixed(3)}, picture at ${F().video.currentTime.toFixed(1)}${F().video.paused ? ' STANDS' : ''}, paused ${ai().get().paused}, button "${w.document.getElementById('reel-plays').getAttribute('aria-label')}"`; }; await until('a real press on the small button', () => w.navigator.userActivation.hasBeenActive, 60_000); await wait(3000); line(sound());
