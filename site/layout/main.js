@@ -10,7 +10,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 req("src/stage/keys.ts");
 req("src/stage/stage.css");
 const kleegr_logo_svg_1 = __importDefault(req("src/assets/kleegr-logo.svg"));
-const kleegr_show_code_svg_1 = __importDefault(req("src/assets/kleegr-show-code.svg"));
+const kleegr_card_code_svg_1 = __importDefault(req("src/assets/kleegr-card-code.svg"));
 const cam_1 = req("src/cam/index.ts");
 const joins_1 = req("src/cam/joins.ts");
 const idle_1 = req("src/stage/idle.ts");
@@ -119,7 +119,7 @@ function place() {
     tools?.place();
 }
 const runs = () => inside()?.klRun;
-let close = false, said = null, closeAt = 0;
+let close = false, said = null, closeAt = 0, /** The last letter in the field, or when he opened it. */ typed = 0;
 Object.assign(window, { klNear: (yes) => { said = yes; } });
 setInterval(() => {
     const t = performance.now(), n = cam_1.cam.gaze()?.near ?? 0, is = said ?? ( /* CAMERA's own word */html.hasAttribute('data-near') || n > (close ? 0.36 : 0.46)); /* not everybody who passes, and not away at once when he moves his head */
@@ -129,19 +129,23 @@ setInterval(() => {
         close = is;
         closeAt = t;
     }
-    const a = ai()?.get(), talks = (a?.state ?? 'off') !== 'off' && !a?.away || html.hasAttribute('data-writes'), finger_ = here ? t - Math.max(own, last) : Infinity;
-    html.toggleAttribute('data-asks', close && !talks && !a?.paused && !big);
-    /* a talk that began by any door brings him up; whoever is gone lets him go down again */ state_2.state.pauses(!!a?.paused);
-    state_2.state.looks(close);
-    if (!a?.paused) {
-        if (talks && state_2.state.show === 'A')
-            state_2.state.brings(html.hasAttribute('data-writes') ? 'write' : 'wave');
-        else if ( /* his press did what it does, his finger is off the glass: now the screen comes down to him */here && state_2.state.show === 'A' && !state_2.state.moving && !big && t - own < 4000 && lifted_ >= finger && t - lifted_ > 260)
-            state_2.state.brings('touch');
-        else if (!talks && !here && !close && state_2.state.show === 'B' && state_2.state.why !== 'near' && !state_2.state.moving)
-            state_2.state.leaves('gone'); /* came up for somebody who only stood there: a quarter of a minute (state.ts), or in a full hall he goes up and down all day */
+    const a = ai()?.get(); /* the field left open for a minute: nobody writes any more */
+    if (html.hasAttribute('data-writes') && t - typed > 60_000) {
+        $('words').value = '';
+        $('words').blur();
+        field2();
     }
-    state_2.state.ticks({ talks: talks || (state_2.state.show === 'B' && !!runs()?.on && !runs()?.idle), finger: finger_, his: !!inside()?.klWhose?.his });
+    const writes_ = html.hasAttribute('data-writes'), talks = (a?.state ?? 'off') !== 'off' && !a?.away && !a?.paused || writes_;
+    html.toggleAttribute('data-asks', close && !talks && !a?.paused && !big);
+    /* only a hand on his Kleegr or a talk that runs brings him up, and he goes down by himself when it's over (state.ts; Chaim, Dec 29, 11:09 AM) */ state_2.state.pauses(!!a?.paused);
+    state_2.state.looks(close);
+    if (state_2.state.show === 'A') {
+        if (talks)
+            state_2.state.brings(writes_ ? 'write' : 'wave');
+        else if ( /* his press did what it does, his finger is off the glass: now the screen comes down to him */here && !a?.paused && !state_2.state.moving && !big && t - own < 4000 && lifted_ >= finger && t - lifted_ > 260)
+            state_2.state.brings('touch');
+    }
+    state_2.state.ticks({ talks, hand: here ? t - own : Infinity });
 }, 200);
 /** HIS MENU: open, not before his finger is off the glass, or the page goes away under his press. The page inside knows how (k.tsx, klMenu). */ let lifted_ = -1e9;
 const menus = () => { const w = inside(); if (!w?.klMenu || (!!w.klWhose?.his && lifted_ < finger))
@@ -679,8 +683,8 @@ $('pause').addEventListener('click', () => {
 });
 $('write').addEventListener('submit', (e) => { e.preventDefault(); const i = $('words'), w = i.value.trim(); if (!w)
     return; begins(true); i.value = ''; i.blur(); asked = wrote = true; his = w; came = ai()?.get().says ?? ''; field2(); say(w); ai()?.write(w); });
-$('words').addEventListener('focus', field2); /* every letter is a sign of him */
-$('words').addEventListener('input', () => { last = performance.now(); });
+$('words').addEventListener('focus', () => { typed = performance.now(); field2(); }); /* every letter is a sign of him */
+$('words').addEventListener('input', () => { last = typed = performance.now(); });
 $('words').addEventListener('blur', () => setTimeout(field2, 60)); /* the field stays where it is until the press on the arrow is over */
 $('write').querySelector('button').addEventListener('mousedown', (e) => e.preventDefault());
 (() => { const b = [...document.querySelectorAll('#beams b')]; let s = 0; const step = (t) => { requestAnimationFrame(step); if (html.dataset.is !== 'on')
@@ -769,8 +773,7 @@ const pulls = (0, pull_1.pull)({ base: () => base, stands: () => { lands = true;
     }
     finally {
         lands = false;
-    } }, mid, low: $('low'), ball: { lifts: (s, h) => ball_1.ball.lifts(s, h), next: (f) => ball_1.ball.next(f), acts: (n, p) => ball_1.ball.acts(n, p), hangs: (p) => ball_1.ball.hangs(p), plays: (ms) => ball_1.ball.plays(ms) }, looks: hisHand, falls: (dt) => nears.falls(dt), done: (is) => { if (is === 'B' && state_2.state.why === 'near')
-        first.up(); }, free: () => !pulls.moving, note: (w) => tries()?.note?.(w) });
+    } }, mid, low: $('low'), ball: { lifts: (s, h) => ball_1.ball.lifts(s, h), next: (f) => ball_1.ball.next(f), acts: (n, p) => ball_1.ball.acts(n, p), hangs: (p) => ball_1.ball.hangs(p), plays: (ms) => ball_1.ball.plays(ms) }, looks: hisHand, falls: (dt) => nears.falls(dt), done: (is) => { void is; }, free: () => !pulls.moving, note: (w) => tries()?.note?.(w) });
 /** In A he goes up to what happens (comes.ts). */ const covered = () => { try {
     return !!frame.contentDocument?.querySelector('body > .tu');
 }
@@ -854,7 +857,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 if (room_1.OVER)
     document.body.append($('sign')); /* the three letters stay where they belong, in the corner on top */
 $('logo').src = kleegr_logo_svg_1.default;
-$('code').src = kleegr_show_code_svg_1.default;
+$('code').src = kleegr_card_code_svg_1.default;
 place();
 ball_1.ball.mount($('ball'));
 ball_1.ball.place(spot(), (0, room_1.handsOf)(room));
@@ -879,7 +882,7 @@ setInterval(() => { const m = inside()?.klMoment; if (!m || m === fed)
 ball_1.ball.reads((0, clear_1.clear)({ frame, z: () => room.z, own: () => [$('says'), $('talk'), $('write'), document.querySelector('#low>.over>.card')] })); // his long arm goes between the words
 /** The one thing that counts, big and plain beside him, so his Kleegr stays whole (Chaim, Dec 29, 10:29 AM): holds.ts. */ let hold_ = null;
 const rect = (id) => { const e = document.getElementById(id), b = e?.getBoundingClientRect(); return b && b.width > 4 && b.height > 4 && getComputedStyle(e).visibility !== 'hidden' ? { x: b.left, y: b.top, w: b.width, h: b.height } : null; };
-const held = (0, holds_1.holds)({ into: () => document.querySelector('#low>.over'), wants: () => { const k = runs(), c = k?.on ? k.holds ?? null : hold_, q = k?.at; return c && c.at === undefined && q ? { ...c, at: { x: q.x, y: q.y, w: q.w, h: q.h } } /* out of the one place of the step (EYES) */ : c; }, can: () => !big && !pulls.moving && !swings.moving && !ai()?.get().paused && !html.hasAttribute('data-writes'), him: () => spot(), strip: () => { const b = $('low').getBoundingClientRect(); return { x: 0, y: room.at.low, w: innerWidth, h: room.low || b.height }; }, kept: () => { const c = room.card; return c ? { ...c, y: room.at.low + c.y } : null; }, taken: () => ['says', 'talk', 'write', 'pause', 'again', 'sign'].map(rect).filter((x) => !!x), frame: () => { const f = frame.getBoundingClientRect(); return { x: f.left, y: f.top, z: room.z }; }, unit: () => Math.min(innerWidth / 1080, innerHeight / 1420), hand: { holds: (p) => ball_1.ball.holdsUp(p), has: (c) => ball_1.ball.has(c) } });
+const held = (0, holds_1.holds)({ into: () => document.querySelector('#low>.over'), wants: () => { const k = runs(), c = k?.on ? k.holds ?? null : hold_, q = k?.at; return c && c.at === undefined && q ? { ...c, at: { x: q.x, y: q.y, w: q.w, h: q.h } } /* out of the one place of the step (EYES) */ : c; }, can: () => !big && !pulls.moving && !swings.moving && !ai()?.get().paused && !html.hasAttribute('data-writes'), him: () => spot(), strip: () => { const b = $('low').getBoundingClientRect(); return { x: 0, y: room.at.low, w: innerWidth, h: room.low || b.height }; }, kept: () => { const c = room.card; return c ? { ...c, y: room.at.low + c.y } : null; }, taken: () => ['says', 'talk', 'write', 'pause', 'again', 'sign'].map(rect).filter((x) => !!x), other: () => document.querySelector('#aicall:not([data-goes])') ? rect('aicall') : null, frame: () => { const f = frame.getBoundingClientRect(); return { x: f.left, y: f.top, z: room.z }; }, unit: () => Math.min(innerWidth / 1080, innerHeight / 1420), hand: { holds: (p) => ball_1.ball.holdsUp(p), has: (c) => ball_1.ball.has(c) } });
 ball_1.ball.held(held.moves);
 setInterval(held.tick, 100);
 Object.assign(window, { klHolds: (c) => { hold_ = c ?? null; } });
@@ -1110,7 +1113,7 @@ if (typeof window !== 'undefined' && typeof HTMLElement !== 'undefined' && !('kl
 },
 "src/assets/kleegr-logo.svg":function(exports,req,module){exports.default="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjU4LjgzNTIwNSA1NDciIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iS2xlZWdyIj4KICA8dGl0bGU+S2xlZWdyPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ia2xlZWdyR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4YjNkZjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjQ1IiBzdG9wLWNvbG9yPSIjNzQ3MGRlIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRhOTNkNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yNC4wMDAwMDAsNTcxLjAwMDAwMCkgc2NhbGUoMC4xMDAwMDAsLTAuMTAwMDAwKSIKZmlsbD0idXJsKCNrbGVlZ3JHcmFkKSIgc3Ryb2tlPSJub25lIj4KPHBhdGggZD0iTTI0MCAzNTgwIGwwIC0yMTMwIDM5NSAwIDM5NSAwIDAgNzUwIGMwIDY0MyAyIDc1MCAxNCA3NTAgOCAwIDI5NQotMzM3IDYzOCAtNzUwIGw2MjMgLTc1MCA1MDggMCBjMzE3IDAgNTA3IDQgNTA1IDkgLTEgNiAtMzI0IDM2NiAtNzE2IDgwMgpsLTcxNCA3OTIgMzUgMzYgYzI1IDI2IDEwMTIgMTEyMiAxMjUwIDEzODkgbDIwIDIyIC00ODQgMCAtNDg1IDAgLTU4MiAtNjcwCmMtMzIwIC0zNjkgLTU4OSAtNjcwIC01OTcgLTY3MCAtMTMgMCAtMTUgMTU3IC0xNSAxMjc1IGwwIDEyNzUgLTM5NSAwIC0zOTUgMAowIC0yMTMweiIvPgo8cGF0aCBkPSJNMzcyMiAzNTgzIGwzIC0yMTI4IDM5OCAtMyAzOTcgLTIgMCAyMTMwIDAgMjEzMCAtNDAwIDAgLTQwMCAwIDIKLTIxMjd6Ii8+CjxwYXRoIGQ9Ik02MTY4IDQ0ODkgYy01ODEgLTU2IC05OTEgLTM2OCAtMTE1OCAtODc5IC05NyAtMjk3IC0xMTcgLTcxNiAtNTAKLTEwNzMgMTEwIC01ODMgNDg2IC05NTEgMTA4MSAtMTA1OSAxMjEgLTIyIDE0MSAtMjMgODU5IC0yMyBsNzM1IDAgMCAzMDUgMAozMDUgLTY4NSA1IGMtNjYxIDYgLTY4OCA3IC03NjIgMjcgLTc5IDIzIC0xNjEgNjAgLTIxMSA5NyAtNDIgMzEgLTk2IDEwOAotMTE3IDE2OSAtMTUgNDIgLTYwIDI2OSAtNjAgMzAxIDAgMyAyNzIgNiA2MDUgNiBsNjA1IDAgLTIgMzA4IC0zIDMwNyAtNjAyIDMKYy00NzIgMiAtNjAzIDUgLTYwMyAxNSAwIDYgNyA1MyAxNSAxMDIgMjcgMTY2IDcwIDI1OSAxNTggMzQzIDYwIDU2IDExMCA4NAoxOTQgMTA5IDUxIDE1IDE0MCAxOCA3NjMgMjIgbDcwNSA2IDAgMzA1IDAgMzA1IC02OTAgMSBjLTM3OSAxIC03MjkgLTIgLTc3NwotN3oiLz4KPHBhdGggZD0iTTc4NjAgNDE5MSBsMCAtMzEwIDcwMyAtNCBjNzcyIC00IDc1NCAtMiA4NzUgLTY3IDEzNyAtNzMgMjIzIC0yMzEKMjQ3IC00NTIgbDcgLTY4IC02MDEgMCAtNjAxIDAgMCAtMzEwIDAgLTMxMCA2MDAgMCA2MDAgMCAwIC0yMiBjMCAtMTMgLTExCi04MCAtMjQgLTE1MCAtMzggLTIwMCAtOTggLTI5MCAtMjQzIC0zNTkgLTEzMSAtNjIgLTEzMSAtNjIgLTg4MCAtNjYgbC02ODMKLTQgMCAtMzEwIDAgLTMxMCA3NDMgNCBjNzAzIDQgNzQ4IDUgODUzIDI1IDY2MiAxMjYgMTAzNCA1NDkgMTEwNSAxMjU2IDE3CjE3MCA3IDQ3NyAtMjEgNjM2IC01NSAzMjEgLTE4NyA1ODMgLTM4NiA3NjkgLTE4MyAxNzEgLTQwNiAyNzggLTY5OCAzMzMgLTEwNQoyMCAtMTUwIDIxIC04NTMgMjUgbC03NDMgNCAwIC0zMTB6Ii8+CjxwYXRoIGQ9Ik0xMjEyMSA0NDg5IGMtMzQ4IC0zNyAtNjI1IC0xNTcgLTg0MSAtMzY1IC0yMjEgLTIxMyAtMzQ3IC01MDAgLTM4OQotODg2IC0xNiAtMTQ0IC0xMyAtNDI3IDUgLTU3MCA0OCAtMzc0IDE3MiAtNjQwIDM5NiAtODUzIDE5MSAtMTgxIDQxMyAtMjg1CjcyOCAtMzQxIDgwIC0xNSAxODcgLTE4IDY3OSAtMjEgbDU4NCAtNSAtNiAtMTA2IGMtNyAtMTE0IC0zMyAtMjM2IC02NiAtMjk5Ci0yMSAtNDMgLTkyIC0xMTMgLTEzOCAtMTM2IC0xNiAtOCAtNTUgLTIzIC04OCAtMzMgLTU0IC0xNiAtMTI4IC0xOCAtNzc3IC0yMQpsLTcxOCAtNCAwIC0zMDUgMCAtMzA0IDc5MyAwIGM0NzEgMCA4MjAgNCA4NjIgMTAgNDk0IDcxIDgxNiAzOTIgOTEyIDkxMCAxNgo4OCAxOCAyMjAgMjAgMTcxOCBsNCAxNjIyIC05MzggLTEgYy01MTYgLTEgLTk3NiAtNiAtMTAyMiAtMTB6IG0xMTU5IC0xNTE1CmwwIC04NzUgLTQ4MiAzIGMtNTM2IDQgLTUzMiA0IC02NzggNzUgLTExMyA1NCAtMjMzIDE3OCAtMjk0IDMwNCAtODQgMTc2Ci0xMTggMzg4IC05OCA2MTMgMTUgMTU0IDQxIDI1NyA5OCAzNzQgOTUgMTk3IDI4NiAzNDEgNDk0IDM3MSAzMCA1IDI1OSA5IDUwOAoxMCBsNDUyIDEgMCAtODc2eiIvPgo8cGF0aCBkPSJNMTQ1NjAgMjk3NSBsMCAtMTUyNSAzOTggMiAzOTcgMyAzIDExOTggMiAxMTk4IDIzMyAtMyBjMjIwIC0zIDIzNAotNCAyNzcgLTI2IDEzNyAtNzEgMTcwIC0xNTYgMTcwIC00MzUgbDAgLTE0NyAzOTMgMiAzOTIgMyAzIDI2NSBjMyAyODcgLTUKMzU4IC01NCA0ODcgLTg2IDIzMSAtMjgzIDQwMSAtNTQ5IDQ3NSAtNzkgMjIgLTg4IDIyIC04NzIgMjYgbC03OTMgMyAwIC0xNTI2eiIvPgo8cGF0aCBkPSJNNzY1NyAzMzgwIGMtNzQgLTEzIC0xNzEgLTYzIC0yMjUgLTExNyAtMTk1IC0xOTUgLTE0MyAtNTI4IDEwMQotNjQ4IDE3OCAtODggMzYwIC01NiA0OTAgODUgNzkgODQgMTAyIDE0NyAxMDIgMjc1IDAgMTI3IC0yNCAxOTEgLTEwMCAyNzMKLTY0IDcwIC0xMzEgMTA4IC0yMjIgMTI3IC03NSAxNiAtNzcgMTYgLTE0NiA1eiIvPgo8L2c+Cjwvc3ZnPgo=";Object.defineProperty(exports,'__esModule',{value:true})
 },
-"src/assets/kleegr-show-code.svg":function(exports,req,module){exports.default="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNSAyNSIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTEwLjAyIDAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMS4wMiAwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNS4wMiAwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOS4wMiAxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNS4wMiAxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiAyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTUuMDIgMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek04LjAyIDQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek05LjAyIDQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiA0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTQuMDIgNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek05LjAyIDUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiA1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTQuMDIgNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiA1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiA2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTAuMDIgNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEyLjAyIDYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNC4wMiA2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgNy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEwLjAyIDcuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMS4wMiA3LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgNy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEzLjAyIDcuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNC4wMiA3LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMC4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMi4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNC4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNi4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTAuMDIgOC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEzLjAyIDguNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiA4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjAuMDIgOC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIzLjAyIDguNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek01LjAyIDkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek04LjAyIDkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMS4wMiA5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiA5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTcuMDIgOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE4LjAyIDkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiA5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMC4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTQuMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek02LjAyIDEwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNy4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek05LjAyIDEwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNC4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE2LjAyIDEwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTcuMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xOS4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIyLjAyIDEwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjMuMDIgMTAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiAxMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTAuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xLjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMi4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTUuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek03LjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEwLjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNy4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE5LjAyIDExLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjAuMDIgMTEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAxMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTAuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xLjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNS4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTYuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek03LjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNy4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE4LjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMTIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAxMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTI0LjAyIDEyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMS4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIuMDIgMTMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek00LjAyIDEzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMTMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDEzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMTMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNy4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE4LjAyIDEzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMTMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiAxMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTAuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yLjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMy4wMiAxNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTYuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek03LjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTEuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiAxNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNy4wMiAxNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE4LjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTkuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMi4wMiAxNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIzLjAyIDE0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjQuMDIgMTQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xLjAyIDE1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMi4wMiAxNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTMuMDIgMTUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek00LjAyIDE1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNy4wMiAxNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMTUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiAxNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEzLjAyIDE1LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjAuMDIgMTUuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAxNS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTAuMDIgMTYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yLjAyIDE2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNNC4wMiAxNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTUuMDIgMTYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek02LjAyIDE2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOC4wMiAxNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMTYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAxNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDE2LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMTYuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMS4wMiAxNi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMTcuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMS4wMiAxNy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIxLjAyIDE3LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjMuMDIgMTcuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiAxNy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTkuMDIgMTguNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAxOC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDE4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMTguNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAxOC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTI0LjAyIDE4LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOS4wMiAxOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEwLjAyIDE5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTEuMDIgMTkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAxOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDE5LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMTkuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yNC4wMiAxOS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMjAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAyMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEyLjAyIDIwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTMuMDIgMjAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMS4wMiAyMC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIzLjAyIDIwLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjQuMDIgMjAuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAyMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDIxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMjEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAyMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDIxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMjEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xOS4wMiAyMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIwLjAyIDIxLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMjEuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMi4wMiAyMS41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMjIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMC4wMiAyMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTExLjAyIDIyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMjIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAyMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE1LjAyIDIyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTYuMDIgMjIuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMC4wMiAyMi41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTI0LjAyIDIyLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNOS4wMiAyMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTEwLjAyIDIzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTIuMDIgMjMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMy4wMiAyMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDIzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTUuMDIgMjMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiAyMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIwLjAyIDIzLjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjEuMDIgMjMuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0yMy4wMiAyMy41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTguMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek05LjAyIDI0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTEuMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xMi4wMiAyNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE0LjAyIDI0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTUuMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xNi4wMiAyNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTE3LjAyIDI0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMTguMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAwek0xOS4wMiAyNC41YS40OCAuNDggMCAxIDAgLjk2IDBhLjQ4IC40OCAwIDEgMCAtLjk2IDB6TTIzLjAyIDI0LjVhLjQ4IC40OCAwIDEgMCAuOTYgMGEuNDggLjQ4IDAgMSAwIC0uOTYgMHpNMjQuMDIgMjQuNWEuNDggLjQ4IDAgMSAwIC45NiAwYS40OCAuNDggMCAxIDAgLS45NiAweiIgZmlsbD0iIzBmMTcyYiIvPjxyZWN0IHg9IjAuNSIgeT0iMC41IiB3aWR0aD0iNiIgaGVpZ2h0PSI2IiByeD0iLjU1IiBzdHJva2U9IiMwZjE3MmIiLz48cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiByeD0iLjQ1IiBmaWxsPSIjMGYxNzJiIi8+PHJlY3QgeD0iMTguNSIgeT0iMC41IiB3aWR0aD0iNiIgaGVpZ2h0PSI2IiByeD0iLjU1IiBzdHJva2U9IiMwZjE3MmIiLz48cmVjdCB4PSIyMCIgeT0iMiIgd2lkdGg9IjMiIGhlaWdodD0iMyIgcng9Ii40NSIgZmlsbD0iIzBmMTcyYiIvPjxyZWN0IHg9IjAuNSIgeT0iMTguNSIgd2lkdGg9IjYiIGhlaWdodD0iNiIgcng9Ii41NSIgc3Ryb2tlPSIjMGYxNzJiIi8+PHJlY3QgeD0iMiIgeT0iMjAiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiIHJ4PSIuNDUiIGZpbGw9IiMwZjE3MmIiLz48cmVjdCB4PSIxNi41IiB5PSIxNi41IiB3aWR0aD0iNCIgaGVpZ2h0PSI0IiByeD0iLjQiIHN0cm9rZT0iIzBmMTcyYiIvPjxjaXJjbGUgY3g9IjE4LjUiIGN5PSIxOC41IiByPSIuNTUiIGZpbGw9IiMwZjE3MmIiLz48L3N2Zz4K";Object.defineProperty(exports,'__esModule',{value:true})
+"src/assets/kleegr-card-code.svg":function(exports,req,module){exports.default="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMyAzMyI+PHBhdGggZmlsbD0iIzhlMjhmMCIgZD0iTTkgMEgxMFYxSDExVjBIMTRWMUgxM1YySDlWM0g4VjFIOXpNMTcgMEgyMlYxSDE5VjJIMThWMUgxN3pNMTcgMVYySDE4VjNIMTVWNUgxNlY2SDE1VjdIMTRWNkgxM1Y3SDEyVjVIMTNWM0gxNFYySDE2VjF6TTIzIDBIMjRWMUgyNVYySDI0VjNIMjVWNUgyNFY0SDIyVjVIMjFWOEgyMFY2SDE5VjhIMThWOUgxNlYxMEgxM1YxMUgxNFYxMkgxM1YxM0gxMFYxNEgxMlYxNUgxMVYxNkgxMFYxNUg5VjEzSDhWMTFIOVYxMkgxMlYxMEgxMVY5SDlWN0gxMFY4SDEyVjlIMTVWOEgxNlY2SDE3VjdIMThWNUgyMFY0SDE5VjNIMjBWMkgyMVYzSDIzek0xMSAzSDEyVjRIMTF6TTExIDRWNUgxMFY2SDlWNHpNMTYgNEgxN1Y1SDE2ek0xMCA2SDExVjdIMTB6TTkgNlY3SDhWNnpNMjIgNkgyM1Y3SDIyek0yMyA3SDI0VjZIMjVWOEgyNFYxMUgyNVYxMkgyNlYxM0gyN1YxMkgyNlYxMUgyN1YxMEgyNlY5SDI4VjEwSDI5VjlIMzBWOEgzMlY5SDMxVjEwSDMwVjEzSDI5VjExSDI4VjE2SDI3VjE4SDI1VjE2SDIzVjE3SDI0VjE4SDIzVjE5SDIyVjE4SDIwVjE3SDE5VjE2SDE4VjE4SDE3VjE5SDE2VjE3SDE3VjE2SDE1VjE1SDE4VjE0SDE2VjEzSDE4VjExSDE5VjE1SDI2VjE0SDI0VjEzSDIzVjEySDIyVjExSDIxVjEwSDIzek0xOSA4SDIwVjlIMjFWMTBIMThWOUgxOXpNMjEgOEgyMlY5SDIxek0xIDhINFYxMUgyVjEwSDF6TTUgOEg3VjlINlYxMEg3VjExSDZWMTJINVYxM0g2VjE0SDdWMTNIOFYxNUg1VjE0SDRWMTVIM1YxNEgwVjEzSDFWMTFIMlYxM0gzVjEySDRWMTFINXpNNyA5SDlWMTBIN3pNMzIgOUgzM1YxMkgzMVYxMUgzMnpNMSAxMFYxMUgwVjEwek0xMSAxMFYxMUgxMFYxMHpNMTYgMTBIMThWMTFIMTZ6TTI2IDEwVjExSDI1VjEwek02IDEySDdWMTNINnpNMTQgMTJIMTZWMTNIMTR6TTIyIDEyVjEzSDIxVjEyek0xMyAxM0gxNFYxNEgxNVYxNUgxNFYxNkgxM3pNMzAgMTNIMzJWMTRIMzFWMTZIMjlWMTRIMzB6TTggMTVIOVYxN0g2VjE2SDh6TTEgMTVIMlYxNkgzVjE3SDF6TTExIDE2SDEzVjE3SDEyVjE4SDEwVjE3SDExek0yOCAxNkgyOVYxN0gzMFYxOEgyOVYyMEgzMVYxOUgzMFYxOEgzMlYxOUgzM1YyMEgzMlYyMUgzMVYyMkgyOVYyMUgyOFYxOUgyN1YxOEgyOHpNMyAxN0g0VjE4SDN6TTEzIDE3SDE0VjE5SDEzek0xMCAxOFYyMEg5VjE4ek0xOCAxOEgxOVYxOUgxOHpNMzIgMTdIMzNWMThIMzJ6TTEgMThIMlYxOUgxek02IDE4SDdWMTlINnpNNyAxOUg4VjIwSDlWMjFIMTBWMjBIMTFWMTlIMTJWMjFIMTFWMjJIOVYyM0g2VjI0SDhWMjVINFYyNEg1VjIzSDNWMjJINFYyMUg1VjE5SDZWMjBIN3pNMTkgMTlIMjBWMjBIMTl6TTIzIDE5SDI0VjIwSDI1VjIxSDIzek0yMiAxOVYyMEgyMVYxOXpNMjAgMjBIMjFWMjFIMjB6TTE5IDIwVjIxSDE4VjIySDE5VjIzSDE4VjI0SDE3VjIwek0yNSAxOUgyNlYyMEgyNXpNMyAyMEg0VjIxSDN6TTcgMjFINlYyMkg3ek0xMiAyMUgxM1YyMkgxMnpNMjEgMjFIMjJWMjJIMjF6TTMyIDIxSDMzVjI0SDMyVjI2SDMxVjIySDMyek0wIDIxSDJWMjJIMHpNMTEgMjJIMTJWMjRIMTNWMjVIMTFWMjRIOVYyM0gxMXpNMTMgMjJIMTRWMjNIMTN6TTIyIDIySDI1VjI0SDI3VjIzSDI4VjIySDI5VjIzSDMwVjI2SDI5VjI3SDMzVjI4SDMyVjI5SDMzVjMwSDMxVjI5SDMwVjI4SDI5VjI5SDI4VjMxSDI5VjMySDMwVjMzSDI4VjMySDI3VjMxSDI1VjMySDI0VjMwSDI3VjI5SDIzVjI4SDIxVjI3SDIyVjI2SDIzVjI1SDI0VjI0SDIzVjIzSDIyek0yNiAyMUgyN1YyM0gyNnpNMTUgMjJIMTZWMjNIMTV6TTE5IDIzSDIwVjI0SDE5ek0xIDIzSDJWMjRIMXpNMiAyNEgzVjI1SDJ6TTEgMjRWMjVIMFYyNHpNMTggMjRIMTlWMjVIMTh6TTE3IDI0VjI1SDE1VjI0ek0yMyAyNFYyNUgyMlYyNHpNOCAyNUgxMFYyNkgxMlYyN0gxM1YyOEgxMlYyOUgxMFYzMUg5VjMySDhWMjlIOVYyOEg4VjI3SDlWMjZIOHpNMTMgMjVIMTRWMjZIMTN6TTE3IDI1SDE4VjI2SDE3ek0xOSAyNUgyMVYyNkgyMFYyOEgxOFYyN0gxOXpNMjUgMjVWMjhIMjhWMjV6TTE0IDI2SDE1VjI4SDE2VjMySDE0VjMxSDE1VjMwSDEzVjMxSDEyVjI5SDE0ek0xNyAyNlYyN0gxNlYyNnpNMTEgMjdIMTBWMjhIMTF6TTI2IDI2SDI3VjI3SDI2ek0xOCAyOFYzMEgxOVYyOUgyMFYyOEgyMVYzMEgyMFYzMkgxOVYzMUgxOFYzMkgxOVYzM0gxN1YyOHpNMzEgMzBWMzFIMzBWMzB6TTEwIDMxSDExVjMySDEyVjMzSDEwek0yMiAzMEgyM1YzMkgyMnpNMjAgMzJIMjJWMzNIMjB6TTIzIDMySDI0VjMzSDIzek0yNSAzMkgyN1YzM0gyNXpNMzIgMzFIMzNWMzJIMzJ6Ii8+PHBhdGggZmlsbD0iIzYyYWFkOCIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMiAwaDNhMiAyIDAgMCAxIDIgMnYzYTIgMiAwIDAgMSAtMiAyaC0zYTIgMiAwIDAgMSAtMiAtMnYtM2EyIDIgMCAwIDEgMiAtMnpNMi4yNSAxYTEuMjUgMS4yNSAwIDAgMCAtMS4yNSAxLjI1djIuNWExLjI1IDEuMjUgMCAwIDAgMS4yNSAxLjI1aDIuNWExLjI1IDEuMjUgMCAwIDAgMS4yNSAtMS4yNXYtMi41YTEuMjUgMS4yNSAwIDAgMCAtMS4yNSAtMS4yNXpNMy41IDJhMS41IDEuNSAwIDAgMSAwIDNhMS41IDEuNSAwIDAgMSAwIC0zek0yOCAwaDNhMiAyIDAgMCAxIDIgMnYzYTIgMiAwIDAgMSAtMiAyaC0zYTIgMiAwIDAgMSAtMiAtMnYtM2EyIDIgMCAwIDEgMiAtMnpNMjguMjUgMWExLjI1IDEuMjUgMCAwIDAgLTEuMjUgMS4yNXYyLjVhMS4yNSAxLjI1IDAgMCAwIDEuMjUgMS4yNWgyLjVhMS4yNSAxLjI1IDAgMCAwIDEuMjUgLTEuMjV2LTIuNWExLjI1IDEuMjUgMCAwIDAgLTEuMjUgLTEuMjV6TTI5LjUgMmExLjUgMS41IDAgMCAxIDAgM2ExLjUgMS41IDAgMCAxIDAgLTN6TTIgMjZoM2EyIDIgMCAwIDEgMiAydjNhMiAyIDAgMCAxIC0yIDJoLTNhMiAyIDAgMCAxIC0yIC0ydi0zYTIgMiAwIDAgMSAyIC0yek0yLjI1IDI3YTEuMjUgMS4yNSAwIDAgMCAtMS4yNSAxLjI1djIuNWExLjI1IDEuMjUgMCAwIDAgMS4yNSAxLjI1aDIuNWExLjI1IDEuMjUgMCAwIDAgMS4yNSAtMS4yNXYtMi41YTEuMjUgMS4yNSAwIDAgMCAtMS4yNSAtMS4yNXpNMy41IDI4YTEuNSAxLjUgMCAwIDEgMCAzYTEuNSAxLjUgMCAwIDEgMCAtM3oiLz48L3N2Zz4K";Object.defineProperty(exports,'__esModule',{value:true})
 },
 "src/cam/index.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -1867,7 +1870,7 @@ function joins(ball, o) {
         return; if (lot)
         o.happened?.(n > lot ? `Somebody else joined him, they are ${n} now.` : n === 1 ? 'The one beside him left, he is alone now.' : `One of them left, they are ${n} now.`); lot = n; }, 500);
     /**
-     * IN A FULL HALL (Chaim, Dec 29, 7:34 AM). A WAVE is meant for him: he comes up and says hello. Somebody STANDS close and looks over: the switch is told (state.looks), the glass changes, he waves without a word; he only talks after Talk to me, Write to me or a wave ("What I do not want is for the robot to start talking to me just because it hears me speaking"). Who WALKS BY changes nothing. On Pause nothing but a wave or a finger.
+     * IN A FULL HALL (Chaim, Dec 29, 7:34 AM). A WAVE is meant for him: he says hello, and the talk brings him up. Somebody STANDS close and looks over: the switch is told (state.looks), he waves from below without a word; he only talks after Talk to me, Write to me or a wave ("What I do not want is for the robot to start talking to me just because it hears me speaking"). Who WALKS BY changes nothing. On Pause nothing but a wave or a finger.
      */
     const who = new who_1.Watch();
     let stood = false, ended = -1e9, talked = false, hello = -1e9, byAt = 0, by = 0, was_ = false;
@@ -1877,19 +1880,9 @@ function joins(ball, o) {
         stood = false; });
     // meant for him: he stands within some steps, looks over, and isn't talking to somebody beside him with his hands (VOICE)
     const meant = () => { const g = index_1.cam.gaze(); return !!g && g.near > 0.12 && !index_1.cam.does.includes('away') && !index_1.cam.does.includes('talks away') && index_1.cam.looks.at !== 'away'; };
-    /** First he climbs, then he says it: not a word on the way up. */ const up = async () => { const from = performance.now(), k0 = state_1.state.k; state_1.state.brings('wave'); for (;;) {
-        const t = performance.now() - from;
-        if (state_1.state.k > 0.9 || t > 2600 || t > 1000 && state_1.state.k === k0)
-            return;
-        await new Promise((ok) => setTimeout(ok, 50));
-    } };
+    /* a wave alone doesn't move him: it begins the talk, and the talk brings him up (Chaim, Dec 29, 11:09 AM: only "playing with the system or talking to him"). Somebody who only stands there gets his wave from below (src/stage/arrives.ts) */
     index_1.cam.on((e) => { const t = performance.now(); if (e.is !== 'waves' || copier.follow || o.state() === 'off' && (t - Math.max(hello, ended) < 4000 || !meant()))
-        return; hello = t; o.note?.('camera: somebody waves'); void up().then(() => o.meets?.('waves')); });
-    state_1.state.hears((s, why) => { if (s === 'B' && why === 'near') {
-        o.note?.('camera: somebody stands there and looks');
-        ball.greets();
-        setTimeout(() => ball.acts('hails', { sure: true, k: 1 }), 1500);
-    } });
+        return; hello = t; o.note?.('camera: somebody waves'); void o.meets?.('waves'); });
     setInterval(() => {
         const t = performance.now(), g = index_1.cam.gaze();
         if (o.state() !== 'off')
@@ -2011,56 +2004,43 @@ function joins(ball, o) {
 },
 "src/stage/state.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.state = exports.FINGER = exports.EMPTY = exports.LOOKS = exports.REST = void 0;
-/** Not more than one change in so long; a press never waits. */ exports.REST = 10_000;
-/** Somebody has to stand there and look for so long. */ exports.LOOKS = 1500;
-/** The talk is over or nobody is there, for so long. Whoever plays with his finger has longer. */ exports.EMPTY = 15_000, exports.FINGER = 60_000;
+exports.state = exports.FINGER = exports.OPENS = exports.HAND = exports.OVER = void 0;
+/** The talk or the writing is over: down again after so long, a talk that only opens anew doesn't send him down and up. */ exports.OVER = 1500;
+/** His hand was on his Kleegr: so long he may read. Then he goes down and pushes the screen up; the page itself stays as he left it. */ exports.HAND = 20_000;
+/** A press on Talk to me: so long till the talk is open. */ exports.OPENS = 4000;
+/** His Kleegr stays his for so long without a finger (main.ts, `gives`): that isn't about where the robot stands. */ exports.FINGER = 60_000;
 const now = () => performance.now();
-let show = 'A', k = 0, why = '', since = -1e9, near = false, nearAt = 0, emptyAt = 0, paused = false;
+let show = 'A', k = 0, why = '', since = -1e9, near = false, talkedAt = -1e9, paused = false;
 const hears = new Set();
 const goes = (to, w) => { if (to === show)
-    return false; show = to; why = w; since = now(); emptyAt = nearAt = 0; hears.forEach((f) => { try {
+    return false; show = to; why = w; since = now(); talkedAt = -1e9; hears.forEach((f) => { try {
     f(to, w);
 }
 catch { /* theirs */ } }); return true; };
 exports.state = {
     /** Which of the two it is, or is on its way to. */ get show() { return show; },
     /** How far the change is: 0 all of A, 1 all of B, in between while he pulls. */ get k() { return k; }, get moving() { return k !== (show === 'B' ? 1 : 0); },
-    /** The same in ARCHITECTURE's words (code/TWO-STATES.md): 'show' = A, 'near' = B. */ get is() { return show === 'A' ? 'show' : 'near'; }, asks(to, w) { return to === 'near' ? this.brings(w || 'near') : this.leaves(w || 'over'); }, on(f) { return this.hears(f); },
+    /** The same in ARCHITECTURE's words (code/TWO-STATES.md): 'show' = A, 'near' = B. */ get is() { return show === 'A' ? 'show' : 'near'; }, asks(to, w) { return to === 'near' ? this.brings(w || 'touch') : this.leaves(w || 'over'); }, on(f) { return this.hears(f); },
     /** Who asked for it, and when it began (performance.now). */ get why() { return why; }, get since() { return since; },
-    /** Somebody stands close right now (CAMERA says so). */ get near() { return near; }, get paused() { return paused; },
-    /** B, please. A press or a wave comes at once, also on Pause (it ends the Pause); `near` waits its turn. false: it is B already, or not now. */
-    brings(w) { if (w === 'near' && (paused || now() - since < exports.REST))
-        return false; return goes('B', w); },
+    /** Somebody stands close right now (CAMERA says so). For whoever wants to know (the showing, a wave of his): it never moves him up. */ get near() { return near; }, get paused() { return paused; },
+    /** B, please, at once. Only for what `Brings` names. false: it is B already. */
+    brings(w) { return goes('B', w); },
     /** A, please, at once: Start over. Everything else goes by itself (`ticks`). */
     leaves(w) { return goes('A', w); },
     /** CAMERA: somebody stands close and looks this way, or not any more. */
-    looks(yes) { if (yes !== near) {
-        near = yes;
-        nearAt = yes ? now() : 0;
-    } },
-    /** Pause stands everything still, this too. */ pauses(yes) { /* told five times a second: only a change counts, or nobody ever stands there long enough */ if (yes === paused)
-        return; paused = yes; emptyAt = 0; if (near)
-        nearAt = now(); },
-    /** Five times a second, from main.ts. `talks`: a talk is open, or somebody writes. `finger`: how long ago his own finger was on the glass, in ms. `his`: his Kleegr is in his hands, then nobody's coming changes where it stands. */
+    looks(yes) { near = yes; },
+    /** Pause: nobody plays and nobody talks, so he goes down at once. Told five times a second, only the change counts. */ pauses(yes) { if (yes === paused)
+        return; paused = yes; if (yes)
+        goes('A', 'over'); },
+    /** Five times a second, from main.ts. `talks`: a talk runs, or somebody writes. `hand`: how long ago a hand was on his Kleegr, in ms. */
     ticks(o) {
         const t = now();
-        if (paused || this.moving) {
-            emptyAt = 0;
+        if (o.talks)
+            talkedAt = t;
+        if (show === 'A' || this.moving)
             return;
-        }
-        if (show === 'A') {
-            if (near && nearAt && t - nearAt > exports.LOOKS && !o.his && o.finger > exports.FINGER)
-                this.brings('near');
-            return;
-        }
-        if (o.talks || near || o.finger < exports.FINGER) {
-            emptyAt = 0;
-            return;
-        }
-        emptyAt ||= t;
-        if (t - emptyAt > exports.EMPTY && t - since > exports.REST)
-            goes('A', why === 'near' ? 'gone' : 'over');
+        if (t - talkedAt > exports.OVER && o.hand > exports.HAND && t - since > exports.OPENS)
+            goes('A', 'over');
     },
     /** pull.ts, in every picture of the change. */ at(n) { k = Math.max(0, Math.min(1, n)); },
     /** Whenever it changes, before anything has moved. Gives back how to stop listening. */ hears(f) { hears.add(f); return () => { hears.delete(f); }; },
@@ -7907,7 +7887,7 @@ function arrives(o) {
         busy = t + 5600; /* he goes on with what he began when the man comes nearer meanwhile */
         const goes = (ms, f) => setTimeout(() => { if (my === run && (which || (o.quiet() && o.gaze())))
             f(); }, ms);
-        goes(420, () => { const g = o.gaze() ?? { x: 0, near: 0.4 }, low = !!o.low?.(), b = which ?? (low ? FEET.find((x) => x !== had[0]) : fits(g, had)); had = [b, ...had].slice(0, 3); const ok = does(b, g) || o.ball.acts('hails', { sure: true, k: 1 }); o.note?.(`somebody comes: he ${b}${ok ? '' : ', not now'}`); const s = LONG[b] * 1000; /* down there he greets and goes on with his work: whoever stays and looks brings him up (state.ts), and then he asks him over */ /* down there he greets and goes on with his work: whoever stays and looks brings him up (state.ts), and then he asks him over */ if (low && !which) {
+        goes(420, () => { const g = o.gaze() ?? { x: 0, near: 0.4 }, low = !!o.low?.(), b = which ?? (low ? FEET.find((x) => x !== had[0]) : fits(g, had)); had = [b, ...had].slice(0, 3); const ok = does(b, g) || o.ball.acts('hails', { sure: true, k: 1 }); o.note?.(`somebody comes: he ${b}${ok ? '' : ', not now'}`); const s = LONG[b] * 1000; /* down there he greets and goes on with his work: only a hand on Kleegr or a talk brings him up (state.ts) */ /* down there he greets and goes on with his work: only a hand on Kleegr or a talk brings him up (state.ts) */ if (low && !which) {
             busy = now() + s;
             return;
         } goes(s, () => o.ball.acts('beckons', { sure: true, k: 1, side: g.x < -0.15 ? -1 : 1 })); goes(s + 1900, () => { if (o.sign())
@@ -7937,10 +7917,7 @@ function arrives(o) {
     }
     else if (e.is === 'comes')
         comes(); });
-    /** He has just swung himself up because somebody stands there and looks: not a word, a wave, and his finger at Talk to me (Chaim, Dec 29, 7:34 AM, 5: he talks only when he's asked to). */
-    const up = () => { const my = ++run, t = now(); busy = t + 5200; asks = t + 5000; const at = (ms, f) => setTimeout(() => { if (my === run && o.quiet() && !o.low?.())
-        f(); }, ms), side = (o.gaze()?.x ?? 0) < 0 ? -1 : 1; at(80, () => { const ok = o.ball.acts('hails', { sure: true, k: 0.9, side }); o.note?.(`he is up and waves${ok ? '' : ', not now'}`); }); at(2500, () => o.ball.acts('invites', { sure: true, k: 1, side: 1 })); };
-    return { comes, up, /** He's up and asks somebody over: his hands don't point at Kleegr meanwhile. */ get asks() { return now() < asks && o.quiet(); }, /** Where his finger lies while he asks him over, when it's on his Kleegr (Show demo); null: nowhere. */ points: () => (now() < till && o.quiet() ? o.sign() : null), /** He's at it, or it was just now: nothing else of ours in between. */ get busy() { return now() < busy + 9000; }, stops: () => { run++; till = 0; } };
+    return { comes, /** He's up and asks somebody over: his hands don't point at Kleegr meanwhile. */ get asks() { return now() < asks && o.quiet(); }, /** Where his finger lies while he asks him over, when it's on his Kleegr (Show demo); null: nowhere. */ points: () => (now() < till && o.quiet() ? o.sign() : null), /** He's at it, or it was just now: nothing else of ours in between. */ get busy() { return now() < busy + 9000; }, stops: () => { run++; till = 0; } };
 }
 
 },
@@ -8417,7 +8394,7 @@ function flight(t, from, to, w, h) {
 /** `hers`: what is to be held right now. `can`: not on Pause, not while the page is pulled, nor while he writes. */
 function holds(o) {
     const now = o.now ?? (() => performance.now() / 1000);
-    let el = null, is = null, key = '', at = null, from = null, t0 = 0, w = 0, h = 0, got = false, vx = 0, X = 0, turn = 0, T = 0, sees = '';
+    let el = null, is = null, key = '', at = null, from = null, t0 = 0, w = 0, h = 0, got = false, vx = 0, X = 0, turn = 0, T = 0, sees = '', other = false;
     const finds = () => { const K = o.kept?.(); return !w || !h ? null : K && K.w > 40 && K.h > 20 ? inside({ w, h, him: o.him(), kept: K }) : place({ w, h, him: o.him(), strip: o.strip(), taken: o.taken(), was: at?.s }); }, grip = () => ({ x: at.x - (at.s * w * at.k) / 2, y: at.y + h * at.k * 0.2 }), sets = (x, y, z, a, op) => { if (el) {
         el.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px) rotate(${a.toFixed(4)}rad) scale(${z.toFixed(3)})`;
         el.style.opacity = op.toFixed(2);
@@ -8483,6 +8460,20 @@ function holds(o) {
     return {
         get box() { return at && is ? { x: at.x - (w * at.k) / 2, y: at.y - (h * at.k) / 2, w: w * at.k, h: h * at.k } : null; }, get is() { return is; },
         tick() {
+            const q = o.can() ? o.other?.() ?? null : null;
+            if (q) {
+                if (is)
+                    drops();
+                key = '';
+                const s = q.x + q.w / 2 < o.him().x ? -1 : 1;
+                other = true;
+                o.hand.holds({ x: s < 0 ? q.x + q.w : q.x, y: q.y + q.h * 0.66, s, shut: true });
+                return;
+            }
+            if (other) {
+                other = false;
+                o.hand.holds(null);
+            }
             const c = o.can() ? o.wants() : null, k = c?.a?.trim() ? `${c.a}|${c.b ?? ''}` : '';
             const v = JSON.stringify([o.strip(), o.him().r].map((x) => (typeof x === 'number' ? Math.round(x) : [x.x, x.y, x.w, x.h].map(Math.round))));
             /* the glass is another one now, or he stands elsewhere: it finds its place anew */ if (is && v !== sees) {
