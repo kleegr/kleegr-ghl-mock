@@ -67,7 +67,7 @@ phone.which-line [yes] Knowing it's a business call: Before you're connected it 
 phone.hours [yes] Hours for the phone: After six it stops ringing at your people, and goes to a message or to the AI. Each one can have his own hours.
 phone.voicemail [yes] Voicemail: Your own message, in your own voice. What people leave stands on that customer, and you listen to it on the computer or the phone.
 phone.recording [yes] Call Recording: Calls can be recorded, and you listen again on that customer. It can say first, "this call is recorded".
-phone.computer [yes] Calling from the computer: You press the number on the customer and talk, right from the computer. He sees your business number, and the call is kept with him.
+phone.computer [yes] Calling from the computer: From every page: the phone at the top right. You pick a name or type a number, and you talk right there. He sees your business number, and the call is kept with him.
 phone.app [yes] Calling from the phone app: With the app on your cell you call and pick up with the business number. He sees the office, not your private cell.
 phone.transfer [yes] Hold and transfer: Put him on hold, ask your partner first, and then pass him over. Or pass him straight on, if you're sure.
 phone.three-at-once [soon] Ringing several people at once: Ringing two or three people at the same time and talking to the first who picks up, that's not for everybody yet.
