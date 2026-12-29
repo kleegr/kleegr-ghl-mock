@@ -199,8 +199,8 @@ else {
 }
 else if (!keeps)
     ball_1.ball.touches(); };
-/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = (0, reel_1.reel)({ mid, tests, asleep: () => !!ai()?.get().paused, asks: () => asks, free: () => !inside()?.klRun?.on && !big && records === 'off' && (ai()?.get().paused ? /* on Pause the film plays, whatever he did before (Chaim, Dec 28, 11:48 PM: "When you pause it should play the full video") */ true : !here && (ai()?.get().state ?? 'off') === 'off'), note: (w) => tries()?.note?.(w) });
-/** What goes on in the middle, for him: the film (CAMERA: another word for each part of it), or he shows around (DEMONSTRATION: src/run). */ setInterval(() => { ball_1.ball.watches(film.on ? film.part : null); ball_1.ball.tours(!!inside()?.klRun?.on); }, 200);
+/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = (0, reel_1.reel)({ mid, tests, ready: () => !pulls.up && !pulls.moving, asleep: () => !!ai()?.get().paused, asks: () => asks, free: () => !inside()?.klRun?.on && !big && records === 'off' && (ai()?.get().paused ? /* on Pause the film plays, whatever he did before (Chaim, Dec 28, 11:48 PM: "When you pause it should play the full video") */ true : !here && (ai()?.get().state ?? 'off') === 'off'), note: (w) => tries()?.note?.(w) });
+/** What goes on in the middle, for him: the film (CAMERA: another word for each part of it), or he shows around (DEMONSTRATION: src/run). */ setInterval(() => { ball_1.ball.watches(film.on ? film.part : null); ball_1.ball.tours(!!inside()?.klRun?.on); tops(); }, 200);
 /** Everything of the last one goes: his page, his words, what the AI knows of him, his visit in the log. */
 const empties = (/** The log goes on with this try. */ same = false) => { ended = 0; if (ai()?.get().paused)
     ai()?.pause(false, true); if (ai()?.get().hears)
@@ -358,6 +358,13 @@ else if (n === 'done') {
     came = a.says;
     say();
 } }, 200);
+/** Show demo brings a line over his head for its last page (src/run, word). Whoever talks or writes comes first. */ let top_ = '';
+const tops = () => { const w = runs()?.word ?? '', a = ai()?.get(); if (!w && !top_)
+    return; if (!a || a.paused || (a.state !== 'off' && !a.away)) {
+    top_ = '';
+    return;
+} if (w ? words.whole !== w : top_)
+    say('', w); top_ = w; };
 let wrote = false, came = '', his = '', felt = 0, feels = 0, heard = 0, told = '', hushed = '', moved = 0;
 let calm = false;
 function tells() {
@@ -429,7 +436,7 @@ function tells() {
     }
     if (gone) {
         light = true;
-        say(wrote ? his : '', dumb(a) ? (0, word_1.cantTalk)() : (0, word_1.word)());
+        say(wrote ? his : '', runs()?.word || (dumb(a) ? (0, word_1.cantTalk)() : (0, word_1.word)()));
         return;
     }
     if (light) {
@@ -648,7 +655,7 @@ const pulls = (0, pull_1.pull)({ base: () => base, stands: () => { lands = true;
     }
     finally {
         lands = false;
-    } }, ball: { acts: (n, p) => ball_1.ball.acts(n, p), plays: (ms) => ball_1.ball.plays(ms), next: (f) => ball_1.ball.next(f), lifts: (r) => { room = r; $('low').style.setProperty('--pull', `${r.low - parseFloat($('low').style.height)}px`); ball_1.ball.lifts(spot(), (0, room_1.handsOf)(r)); } }, mid, box: $('room'), frame, shelf: $('shelf'), hangs: ['pause', 'again', 'talk', 'write'].map((x) => document.getElementById(x)).filter((x) => !!x), looks: hisHand, note: (w) => tries()?.note?.(w), sees: () => { const a = ai()?.get(), run = !!inside()?.klRun?.on, t = performance.now(); return { here: here || first.busy || (a?.state ?? 'off') !== 'off', still: big || !!a?.paused || /* his finger is in his Kleegr: nothing of ours moves it */ !!inside()?.klWhose?.his || html.hasAttribute('data-writes') || /* his tools lie big over it */ html.hasAttribute('data-tools') || up !== 0 || a?.rests === 'call', low: !here || html.hasAttribute('data-asks') || film.on, run: run || !!inside()?.klRun?.waits && here, shows: run || showsNow || !!a?.busy || t - (ball_1.ball.opened ?? -1e9) < 1500, finger: t - own }; } });
+    } }, ball: { acts: (n, p) => ball_1.ball.acts(n, p), plays: (ms) => ball_1.ball.plays(ms), next: (f) => ball_1.ball.next(f), lifts: (r) => { room = r; $('low').style.setProperty('--pull', `${r.low - parseFloat($('low').style.height)}px`); ball_1.ball.lifts(spot(), (0, room_1.handsOf)(r)); } }, mid, box: $('room'), frame, shelf: $('shelf'), hangs: ['pause', 'again', 'talk', 'write'].map((x) => document.getElementById(x)).filter((x) => !!x), looks: hisHand, note: (w) => tries()?.note?.(w), sees: () => { const a = ai()?.get(), run = !!inside()?.klRun?.on, t = performance.now(); /* the film comes, on Pause or because he left: the window goes down to the film's own size first, whoever pulled it up and whoever touched it. It stayed up, and the film stood in the lower two thirds of it (VISION V12, Dec 29) */ /* the film comes, on Pause or because he left: the window goes down to the film's own size first, whoever pulled it up and whoever touched it. It stayed up, and the film stood in the lower two thirds of it (VISION V12, Dec 29) */ const comes = pulls.up && (!here || !!a?.paused); return { here: here || first.busy || (a?.state ?? 'off') !== 'off', still: big || html.hasAttribute('data-writes') || up !== 0 || (!comes && (!!a?.paused || /* his finger is in his Kleegr: nothing of ours moves it */ !!inside()?.klWhose?.his || /* his tools lie big over it */ html.hasAttribute('data-tools') || a?.rests === 'call')), low: comes || !here || html.hasAttribute('data-asks') || film.on, run: here && !a?.paused && (run || !!inside()?.klRun?.waits), shows: run || showsNow || !!a?.busy || t - (ball_1.ball.opened ?? -1e9) < 1500, finger: comes ? Infinity : t - own }; } });
 /** "It doesn't show me anywhere that it's for me and that I can also work on it" (Chaim, Dec 27, 8:58 AM). He stands there, nobody talks, and he never pressed anything in his Kleegr: the robot looks there and its light presses something in the menu, without a word. Twice in a visit at most. */
 let pressed = false, hints = 0, still = 0;
 setInterval(() => { const a = ai()?.get(), t = performance.now(); if (!here) {
@@ -1613,7 +1620,7 @@ function reel(o) {
     p.src = PICTURE;
     Object.assign(b.style, { position: 'absolute', display: 'grid', placeItems: 'center', padding: '0', border: '0', borderRadius: '50%', background: 'rgba(16,18,40,.5)', color: '#fff', cursor: 'pointer', touchAction: 'manipulation' });
     o.mid.append(box);
-    let on = false, seen = performance.now(), stops, /** Where the picture comes from. */ from = 'nowhere', kept = '', stand = 0, again = 0, bad = 0, /** Which of the two addresses. */ way = 0, moved = 0, dry = 0, was = -1, nearAt = -1e9, /** He turned its music off. */ quiet = false, first = true, /** Only its first picture stands there, since when. */ still = 0, tired = 0, holds = false, fresh = true;
+    let on = false, seen = performance.now(), stops, /** Where the picture comes from. */ from = 'nowhere', kept = '', stand = 0, again = 0, bad = 0, /** Which of the two addresses. */ way = 0, moved = 0, dry = 0, was = -1, nearAt = -1e9, /** He turned its music off. */ quiet = false, first = true, /** Only its first picture stands there, since when. */ still = 0, tired = 0, holds = false, fresh = true, due = 0;
     const now = () => performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), slow = () => Math.min(600_000, 20_000 * 2 ** bad++);
     /** From this one on, at the same place. */ const takes = (src, is) => { from = is; holds = false; dry = now(); v.src = src; v.load(); if (on) {
         still ||= now();
@@ -1718,7 +1725,11 @@ function reel(o) {
                 return;
             }
             const rest = Math.min(idle, z ? ASLEEP : fresh ? FRESH : idle);
-            if (t - seen > rest)
+            if (t - seen <= rest)
+                due = 0;
+            else
+                due ||= t;
+            if (due && (t - due > 4000 || (o.ready?.() ?? true)))
                 begins(t > 2500 && t - seen > rest + 500);
             if (!on)
                 again_(t);
