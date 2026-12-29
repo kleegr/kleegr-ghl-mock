@@ -1,0 +1,56 @@
+'use strict';
+/* WHAT COMES AFTER THE LAST PAGE (Chaim, Dec 27: he leaves his number "and he will get a text or email address and he will get an email", "he can answer", from Naftula; 3:29 PM: "we should get an email this person got ... His conversation should also get attached to the email to us").
+   Two things leave this door, and only when the setting LAST stands on "on" (it isn't there: off):
+     1  one call to Kleegr for whoever left his number or his email: Kleegr's own automation sends him the words, keeps him as a contact, and reminds him on Thursday
+     2  one email to our own team for each visitor who really talked, when he's gone
+   Never for our own tests, never for a stranger from the website, never to a made-up number, the same number never twice, nothing after the night of December 31. What it would send can be looked at without sending: /api/log?after=1&test=1 */
+const ENDS = Date.parse('2027-01-01T05:00:00Z'), WAITS = 60000, OVER = 300000, OURS = 'https://kleegr-demo.vercel.app/log/#';
+/* A copy of what stands in Kleegr's automations, only to look at. The ones that go out stand there. */
+const WORDS = {
+  text: 'Hi, it\'s Naftula from Kleegr. Reply with a day and time for your free demo, or pick one here: kleegr.com/show. Book by December 31 and get a $250 credit, plus a chance to win publicity.',
+  again: 'Hi, it\'s Naftula from Kleegr. Today is the last day for your $250 credit. Reply with a time, or pick one here: kleegr.com/show.'
+};
+const ten = (x) => { const d = String(x || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) ? d : ''; }, made = (d) => /^\d{3}55501\d\d$/.test(d), mail = (x) => { const m = String(x || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m) ? m : ''; };
+const flat = (x, n) => (typeof x === 'string' || typeof x === 'number' ? String(x) : '').replace(/[\u0000-\u001f<>{}]/g, ' ').replace(/https?:\S*|www\.\S*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, n), arr = (x) => (Array.isArray(x) ? x : []);
+const h = (x) => String(x == null ? '' : x).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\{\{|\}\}/g, (y) => y[0] + '&#8203;' + y[1]);
+const clock = (t) => new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/* Who gets the words, out of the short card that goes along with his visit (log.js leadOf). Typed on the last page, or said out loud as his own. A number that was only heard, a customer's, or the partner's stays a thing for our team to look at. */
+function due(o, who, now) {
+  if (!o || o.out) return []; const k = o.knows || {}, typed = arr(o.typed).map(String), when = o.when || {}, out = [];
+  for (const p of arr(o.people)) {
+    const d = ten(p.phone), m = mail(p.email), mine = (x) => !!x && (typed.includes(x) || (p.told === 'his' && who !== 'Chaim')), way = mine(p.phone) && d ? 'text' : mine(p.email) && m ? 'email' : ''; if (!way) continue;
+    const at = Number(when[way === 'text' ? p.phone : p.email]) || now; const [first, ...rest] = flat(p.name || k.name, 60).split(' ');
+    out.push({ ready: now - at >= WAITS, id: way === 'text' ? d : m, fake: way === 'text' ? made(d) : /@(?:example|test)\./.test(m), body: { way, phone: way === 'text' ? '+1' + d : '', email: way === 'email' ? m : '', first_name: first || '', last_name: rest.join(' '), business: flat(k.company, 80) } });
+  }
+  return out;
+}
+
+/* What was known of him: the newest of each. The page wipes itself when he goes, so an empty one takes nothing away. */
+const knew = (b) => { const o = {}; for (const x of b.items) if (x.k === 'knows') { let k = {}; try { k = JSON.parse(x.text) || {}; } catch { /* cut */ } for (const [n, v] of Object.entries(k)) if (Array.isArray(v) ? v.length : v) o[n] = v; } return o; };
+/* Did he really talk? "Hello" and gone, or a finger in passing, is no email. */
+const talked = (b, o) => { const he = b.items.filter((x) => x.k === 'he'); return he.length > 2 || (he.length > 0 && !!(o && o.does)) || !!(o && (o.phone || o.email)); };
+/* The email to us: who he is, what bothers him, what he left, and the whole talk. b: rules.js build(). l: his entries of the team's list */
+function letter(v, b, l) {
+  const k = knew(b), him = l[0] || {}, name = flat(him.name || k.name, 60), biz = flat(him.company || k.company, 80), does = flat(him.does || k.does, 120), size = flat(him.size || k.size, 60), his = arr(him.troubles || k.troubles).map((x) => flat(x, 200)).filter(Boolean), uses = arr(him.uses || k.uses).map((x) => flat(x, 80)).filter(Boolean);
+  const say = (t) => `${Math.floor(t / 60000)}:${String(Math.floor(t / 1000) % 60).padStart(2, '0')}`, talk = b.items.filter((x) => (x.k === 'he' || (x.k === 'ai' && !x.quiet)) && x.text), row = (a, c) => (c ? `<p style="margin:0 0 6px"><b>${h(a)}:</b> ${h(c)}</p>` : '');
+  const left = l.filter((x) => x.phone || x.email).map((x) => [x.name, x.phone, x.email].filter(Boolean).join(', ') + (x.heard ? ' (only heard, please check it)' : '')), who = [name, biz].filter(Boolean).join(', ') || (does ? `${does}, no name` : 'A visitor without a name');
+  const html = `<div style="font-family:verdana,geneva,sans-serif;font-size:15px;color:#0f172b"><p dir="rtl" style="margin:0 0 12px;text-align:right;color:#64748b;font-size:13px">בס"ד</p><p style="margin:0 0 14px;font-size:18px"><b>${h(who)}</b></p>${row('Left', left.join(' / ') || 'no number')}${row('Business', [does, size].filter(Boolean).join(', '))}${row('Bothers him', his.join('; '))}${row('Works with now', uses.join(', '))}${row('Stood at the screen', `${clock(v.began)}, ${Math.max(1, Math.round((b.sum.secs || 0) / 60))} min`)}<p style="margin:18px 0 6px"><b>The talk</b></p>${talk.slice(-160).map((x) => `<p style="margin:0 0 6px"><span style="color:#64748b;font-size:12px">${say(x.t)}</span> <b>${x.k === 'he' ? 'He' : 'Kleegr assistant'}:</b> ${h(String(x.text).slice(0, 900))}</p>`).join('')}<p style="margin:18px 0 0;font-size:13px">The whole visit with every page he saw: <a href="${OURS}${h(v.key)}">open it</a> (for whoever is signed in).</p></div>`;
+  return { subject: `Show visitor: ${who}${left.length ? '' : ', no number'}`.slice(0, 140), html };
+}
+
+/* One call to Kleegr. true: it took it. A refusal is tried once more. No answer at all: it may have arrived, so it isn't tried again, and our team sees that it isn't sure. */
+async function calls(hook, body) { for (let i = 0; i < 2; i++) { let r; try { r = await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(9000) }); } catch (e) { return { ok: false, sure: false, why: String(e && e.name) }; } if (r.ok) return { ok: true, sure: true }; if (r.status < 500 && r.status !== 429) return { ok: false, sure: true, why: String(r.status) }; await new Promise((f) => setTimeout(f, 800)); } return { ok: false, sure: true, why: 'refused' }; }
+const on = (env, now) => env.LAST === 'on' && now < ENDS && /^https:\/\//.test(env.SHOW_HOOK || ''), mails = (env, now) => env.LAST === 'on' && now < ENDS && /^https:\/\//.test(env.AFTER_HOOK || '');
+/* io: { env, once(path, body) -> false when it stands there already, put, hash, call? } */
+async function sends(io, o, who, now) {
+  if (!on(io.env, now) || (who !== 'visitor' && who !== 'Chaim')) return 0; let n = 0;
+  for (const x of due(o, who, now)) { if (!x.ready || x.fake) continue; const mark = `gone/text/${io.hash(x.id)}`; if (!(await io.once(mark, { at: now, state: 'goes' }))) continue; const r = await (io.call || calls)(io.env.SHOW_HOOK, x.body); await io.put(mark, { at: now, state: r.ok ? 'went' : r.sure ? 'failed' : 'unsure', why: r.why || '', way: x.body.way }); n++; }
+  return n;
+}
+async function writes(io, v, b, l, who, now) {
+  if (!mails(io.env, now) || who !== 'visitor' || now - v.at < OVER) return false; const mark = `gone/mail/${v.key}`; if (!(await io.once(mark, { at: now, state: 'goes' }))) return false;
+  if (!talked(b, l[0] || knew(b))) { await io.put(mark, { at: now, state: 'nothing to tell' }); return false; }
+  const r = await (io.call || calls)(io.env.AFTER_HOOK, letter(v, b, l)); await io.put(mark, { at: now, state: r.ok ? 'went' : r.sure ? 'failed' : 'unsure', why: r.why || '' }); return r.ok;
+}
+module.exports = { due, knew, letter, talked, sends, writes, on, mails, WORDS, ten, WAITS, OVER };
