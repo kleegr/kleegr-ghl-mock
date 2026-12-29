@@ -11,27 +11,33 @@
   var card = function (d) { for (var s = 0, i = 0; i < d.length; i++) { var n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0 && /^[2-6]/.test(d); };
   /* `all`: any long number. Otherwise only what can be a card; the two made-up ones are ours */
   var look = function (t, where, all) {
-    seen.letters += t.length; var m = t.match(/(^|[^\d.\w-])((?:\d[ -]?){12,18}\d)(?![\d.\w])/g) || [], got = {};
+    seen.letters += t.length; /* a line break in a written piece is a backslash and an n */ var m = t.replace(/\\+[nrt]/g, ' ').match(/(^|[^\d.\w-])((?:\d[ -]?){12,18}\d)(?![\d.\w])/g) || [], got = {};
     m.forEach(function (x) { var d = x.replace(/\D/g, ''); if (/^1[6-9]\d{11}$/.test(d) || d === '4242424242424242' || d === '4000000000000002' || !(all || card(d))) return; got[d.slice(-4)] = (got[d.slice(-4)] || 0) + 1; });
     Object.keys(got).forEach(function (k) { found++; out('FOUND in ' + where + ': a number that ends in ' + k + (got[k] > 1 ? ', ' + got[k] + ' times' : '')); });
   };
   /* what one reads or could read in a picture, not the drawing in it */
   var words = function (h) { return h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<(?:path|svg|polygon|polyline|line|rect|circle|g|use|defs|image|canvas)\b[^>]*>/g, ' ').replace(/ (?:style|class|src|srcset|href|d|id|data-[\w-]+)="[^"]*"/g, ' '); };
   var again = async function (u) { for (var i = 0; ; i++) try { return await json(u); } catch (e) { if (i > 5) throw e; document.getElementById('r').textContent = 'Slow answer, once more (' + (i + 1) + ')'; await new Promise(function (ok) { setTimeout(ok, 1500); }); } };
+  /* does it find one at all? A made-up number, laid down in five ways, first */
+  var try_ = '4716' + '1111' + '2222' + '3335', real = out, hits = 0; for (var c0 = 0; c0 < 10 && !card(try_); c0++) try_ = try_.slice(0, -1) + c0;
+  out = function () { hits++; };
+  [JSON.stringify({ text: 'it is ' + try_ }), JSON.stringify({ text: 'card:\n' + try_ }), JSON.stringify({ n: Number(try_) }), words('<input value="' + try_.replace(/(....)(?=.)/g, '$1 ') + '">'), words('<b style="a:b">' + try_.replace(/(....)(?=.)/g, '$1-') + '</b>')].forEach(function (t) { look(t, 'a try'); });
+  out = real; found = 0; seen.letters = 0; out('the finder itself: found ' + hits + ' of 5 made-up numbers laid down for it'); if (hits !== 5) { document.getElementById('r').textContent = 'The finder itself is broken, its word counts for nothing'; return; }
   try {
     var one = location.hash.slice(1), list = [], many = [20, 60, 120, 300], w; /* step by step: what was counted once comes quickly the next time, and a slow answer isn't the end */ if (/^\d{13}-\w+$/.test(one)) list = [{ key: one, who: '', began: 9999999999999 - Number(one.slice(0, 13)) }]; else for (w = 0; w < many.length; w++) { var l2 = await again('?list=1&many=' + many[w]); list = l2.visits; if (list.length < many[w] || (/^\d\d?:\d\d$/.test(one) && new Date(list[list.length - 1].began).toLocaleString('sv-SE', { timeZone: 'America/New_York' }) < new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) + ' ' + one.padStart(5, '0'))) break; } var day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), ny = function (t) { return new Date(t).toLocaleString('sv-SE', { timeZone: 'America/New_York' }); };
     if (/^\d{13}-\w+$/.test(one)) list = list.filter(function (v) { return v.key === one; }); else { var from = day + ' ' + (/^\d\d?:\d\d$/.test(one) ? one.padStart(5, '0') : '00:00'); list = list.filter(function (v) { return ny(v.last || v.began) >= from; }); }
     var sure = /^\d{13}-\w+$/.test(one); /* one visit of ours: every long number counts */
-    for (var i = 0; i < list.length; i++) {
-      var v = list[i], name = v.key.split('-')[1] + ' (' + v.who + ', ' + ny(v.began).slice(11) + ')', b; document.getElementById('r').textContent = 'Visit ' + (i + 1) + ' of ' + list.length; seen.visits++;
+    var next = 0, worker = async function () { while (next < list.length) {
+      var i = next++, v = list[i], name = v.key.split('-')[1] + ' (' + v.who + ', ' + ny(v.began).slice(11) + ')', b; document.getElementById('r').textContent = 'Visit ' + (i + 1) + ' of ' + list.length; seen.visits++;
       b = await again('?visit=' + v.key); var files = [].concat(b.words || [], b.media || []).filter(function (x, n, l) { return l.indexOf(x) === n; });
       for (var j = 0; j < files.length; j++) {
         var r = null; for (var g = 0; g < 4 && !(r && r.ok); g++) try { r = await fetch(D + '?file=' + encodeURIComponent(files[j])); } catch (e) { r = null; await new Promise(function (ok) { setTimeout(ok, 800); }); } if (!r || !r.ok) { missed++; out('could not be read: ' + files[j]); continue; } var p = JSON.parse(await zipped(await r.arrayBuffer())); seen.parts++;
-        look(JSON.stringify((p.rows || []).filter(function (x) { return x.k !== 'brain'; })), 'the lines of ' + name, sure); look(JSON.stringify(p.lead || ''), 'what goes to the list of ' + name, sure);
+        look(JSON.stringify(p.rows || []), 'the lines of ' + name, sure); look(JSON.stringify(p.lead || ''), 'what goes to the list of ' + name, sure);
         for (var n = 0; n < (p.pics || []).length; n++) { var bin = atob(p.pics[n].b), u = new Uint8Array(bin.length); for (var q = 0; q < bin.length; q++) u[q] = bin.charCodeAt(q); var wins = JSON.parse(await zipped(u)); seen.pictures++; (Array.isArray(wins) ? wins : [wins]).forEach(function (w) { look(words(w.html || ''), 'a picture of ' + name + ' at ' + Math.round((p.pics[n].t || 0) / 1000) + ' s', sure); }); }
       }
-    }
-    for (var t of ['', '&test=1']) { look(JSON.stringify(await again('?reports=1&many=500' + t)), 'the reports' + (t && ' of our tests')); look(JSON.stringify(await again('?leads=1' + t)), 'the numbers list' + (t && ' of our tests')); }
+    } };
+    await Promise.all([1, 2, 3, 4, 5].map(worker)); /* five beside each other */
+    for (var t of ['', '&test=1']) { var a1 = await again('?reports=1&many=500' + t), a2 = await again('?leads=1' + t), size = function (x) { return Object.keys(x).reduce(function (n, k) { return n + (Array.isArray(x[k]) ? x[k].length : 0); }, 0); }; look(JSON.stringify(a1), 'the reports' + (t && ' of our tests')); look(JSON.stringify(a2), 'the numbers list' + (t && ' of our tests')); out((t ? 'our tests: ' : 'visitors: ') + size(a1) + ' reports, ' + size(a2) + ' on the numbers list'); }
     /* this browser */
     [['localStorage', localStorage], ['sessionStorage', sessionStorage]].forEach(function (x) { for (var i = 0; i < x[1].length; i++) look(String(x[1].getItem(x[1].key(i))), 'this browser, ' + x[0] + ' ' + x[1].key(i), true); out('this browser, ' + x[0] + ': ' + x[1].length + ' things looked at'); });
     var deep = async function (x) { if (x instanceof Uint8Array || x instanceof ArrayBuffer || x instanceof Blob) { try { return await zipped(x); } catch (e) { return ''; } } if (typeof x === 'string') return x; if (Array.isArray(x)) return (await Promise.all(x.map(deep))).join('\n'); if (x && typeof x === 'object') return (await Promise.all(Object.keys(x).map(async function (k) { return k + ': ' + await deep(x[k]); }))).join('\n'); return String(x); };
