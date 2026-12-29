@@ -5107,7 +5107,7 @@ class Body {
                         tx = lim(wide ? S0.x + S0.w * (i.x < S0.x + S0.w / 2 ? 0.4 : 0.6) : S0.x + S0.w / 2, U, i.W - U);
                         if (this.from === 'above') {
                             ty = S0.y - 3 + press * Math.min(22, S0.h * 0.6);
-                            a0 = s * Math.PI - lim(Math.atan2(tx - i.x, ty - i.y) * 0.6, -0.6, 0.6);
+                            a0 = leans && ty < edgeY + U * 1.7 ? /* high on the page, right under his face: the hand comes in from the side, never over his mouth */ s * (Math.PI + 1.1) : s * Math.PI - lim(Math.atan2(tx - i.x, ty - i.y) * 0.6, -0.6, 0.6);
                         }
                         else {
                             ty = S0.y + S0.h + 3 - press * Math.min(22, S0.h * 0.6);
