@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><title>waits</title><style>body{margin:0;background:#fff;display:flex;gap:8px;padding:6px;flex-wrap:wrap;font:600 12px sans-serif}iframe{border:0;display:block;box-shadow:0 0 0 1px #bbb}</style><body><script>
+// strip.html?w=1056&h=1501&s=.28&t=.2,.5,.8,1,1.2,1.5&to=B : the swing, stopped at each of these seconds
+const q=new URLSearchParams(location.search),w=+q.get('w')||1056,h=+q.get('h')||1501,s=+q.get('s')||.28,to=q.get('to')||'B';
+(async()=>{for(const t of (q.get('t')||'.2,.5,.8,1,1.2,1.5').split(',').map(Number)){const d=document.createElement('div'),f=document.createElement('iframe');d.textContent=to+' '+t;d.style.width=w*s+'px';f.src='index.html?test';f.style.cssText=`width:${w}px;height:${h}px;zoom:${s}`;d.append(f);document.body.append(d);
+await new Promise(r=>{const g=setInterval(()=>{try{const W=f.contentWindow,S=W.klStage;if(!S?.ball?.body||!S.swings||!W.document.getElementById('kleegr').contentWindow.klPath)return;clearInterval(g);S.ball.greets();
+ const go=()=>{const P=W.performance,real=P.now.bind(P);const st=W.setTimeout;W.setTimeout=()=>0;const b=real();let stop=null;P.now=()=>{const n=real();if(stop===null&&n-b>=t*1000)stop=b+t*1000;return stop??n};to==='B'?W.klState.brings('talk'):W.klState.leaves('over');W.setTimeout=st;setTimeout(r,t*1000+500)};
+ if(to==='A'){W.klState.brings('talk');setTimeout(go,4500)}else setTimeout(go,2200)}catch(e){document.title=String(e)}},200)})}document.title='ready'})();
+</script>
