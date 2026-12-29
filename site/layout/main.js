@@ -179,7 +179,12 @@ setInterval(() => { const a = ai()?.get(); if (a && !a.paused && a.state !== 'of
     last = performance.now(); if (here && performance.now() - last > (a?.paused ? RESTS : AWAY)) {
     here = false;
     delete html.dataset.here;
-    empties();
+    { /* ten minutes on Pause: he's forgotten, and it stays on Pause (Dec 28, 10:01 PM: it greeted him by itself) */
+        const p = !!a?.paused;
+        empties();
+        if (p)
+            ai()?.pause(true);
+    }
     ball_1.ball.leaves();
     left = performance.now();
 }
@@ -338,7 +343,26 @@ else if ('builds' in html.dataset && !glows)
     glows = setTimeout(() => { glows = undefined; delete html.dataset.builds; ball_1.ball.works(false); }, 1800); }
 let asked = false;
 const why = (w) => ({ mic: 'The microphone is off. Write to me, or touch anything.', net: 'No internet right now. Touch anything.' }[w] ?? 'I can\u2019t talk right now. Touch anything.');
-const talk = () => { cam_1.cam.hint('me'); begins(); asked = true; wrote = false; ai()?.press(); };
+/** A PRESS BEFORE HIS KLEEGR STANDS THERE COUNTS (Chaim, Dec 28, 9:42 PM: three presses on Pause while the page loaded, and nothing). It shows at once and is handed on the moment the AI is there; the last press wins. */
+let early = '';
+const holds = (w) => { early = early === w ? '' : w; html.toggleAttribute('data-paused', early === 'pause'); ball_1.ball.rests(early === 'pause'); $('talk').querySelector('span').textContent = early === 'talk' ? 'One second' : 'Talk to me'; };
+const hands = setInterval(() => { const a = ai(); if (!a?.pause)
+    return; clearInterval(hands); const w = early; early = ''; if (w === 'pause') {
+    a.pause(true);
+    tries()?.note?.('paused, pressed while the page loaded');
+} if (w === 'talk')
+    talk(); tells(); }, 100);
+/* the page took a newer version by itself while it was on Pause: it comes back on Pause */ try {
+    if (sessionStorage.getItem('kl.paused')) {
+        sessionStorage.removeItem('kl.paused');
+        holds('pause');
+    }
+}
+catch { /* then not */ }
+const talk = () => { cam_1.cam.hint('me'); begins(); asked = true; wrote = false; const a = ai(); if (!a) {
+    holds('talk');
+    return;
+} a.press(); };
 /* already as the finger comes down: the page stands there when the talk begins */ for (const id of ['talk', 'face', 'words'])
     $(id).addEventListener('pointerdown', () => begins(id === 'words'));
 $('talk').addEventListener('click', talk);
@@ -354,7 +378,7 @@ else if (performance.now() - from > 5000)
     clearInterval(iv); }, 100); };
 Object.assign(window, { klStartOver: startsOver });
 $('again').addEventListener('click', () => startsOver());
-/** Who presses "win big" or the code gets the page where he leaves his number, in his Kleegr. */ for (const id of ['win', 'code'])
+for (const id of ['win', 'code'])
     $(id).addEventListener('click', () => { if (big)
         return; touched(); tries()?.note?.('pressed win big'); inside()?.klGo?.('/free-demo'); });
 $('pause').addEventListener('click', () => { touched(); const a = ai(); if (!a)
@@ -5101,7 +5125,13 @@ class Body {
                     const X2 = under ? s * 0.98 : lim(Math.sin(a0) * 1.12 + s * 0.35, -w.far, w.far), Y2 = under ? 0.55 : Math.min(-Math.cos(a0) * 1.0, w.low);
                     x = i.x + (s * p.x * (1 - up) + X2 * up) * r;
                     y = i.y + (w.y * (1 - up) + Y2 * up) * r;
-                    turn = up > 0.5 ? a0 : s * 2.3;
+                    let aim = a0;
+                    if (under) { /* from where his hand is, not from his middle: else the finger points past it */
+                        aim = Math.atan2(S0.x + S0.w / 2 - x, y - S0.y - S0.h / 2);
+                        if (aim * s < 0)
+                            aim += s * Math.PI * 2;
+                    }
+                    turn = up > 0.5 ? aim : s * 2.3;
                     if (up <= 0.5)
                         p = { ...p, ...moves_1.LOOSE };
                     size = 0.98;
@@ -5627,7 +5657,7 @@ const crown = (W, k) => ({ logo: box(36 * k, 45 * k, 250 * k, 250 * 0.329 * k), 
 function handsOf(r) {
     if (r.lean) {
         const f = r.face, edge = (r.low - f.y) / f.r, x = r.lean.hands;
-        return { x, y: edge - 0.1, low: 9, gap: 0, far: Math.min(1.5, f.x / f.r - 0.17), floor: 1.68, walk: Math.min(0.5, Math.max(0, (f.x - r.lean.page.x) / f.r - 1.15)), page: 1, edge, hop: { ...r.lean.hop, y: r.at.low + r.lean.hop.y } };
+        return { x, y: edge - 0.1, low: 9, gap: 0, far: Math.min(1.5, f.x / f.r - 0.17), floor: 1.68, walk: Math.min(0.5, Math.max(0, (f.x - r.lean.page.x - /* his face never comes behind the column of the small three */ (r.lean.rec ? r.lean.rec.w + 12 * r.lean.u : 0)) / f.r - 1.15)), page: 1, edge, hop: { ...r.lean.hop, y: r.at.low + r.lean.hop.y } };
     }
     const f = r.face, page = -1;
     const top = (r.talk.y - f.y) / f.r, side = Math.min(f.x, r.kind === 'phone' ? f.x : f.x - (r.talk.x + r.talk.w)) / f.r;
@@ -5772,6 +5802,8 @@ function stays(o) {
         if (sessionStorage.getItem('kl.for') === t)
             return;
         sessionStorage.setItem('kl.for', t);
+        if (document.documentElement.hasAttribute('data-paused'))
+            sessionStorage.setItem('kl.paused', '1');
     }
     catch {
         return;
