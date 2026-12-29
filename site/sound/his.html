@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>his recording</title></head><body><button id="go">Run</button><pre id="log" role="log"></pre>
+<script type="module">
+/* A recording of the log's (?v=its key) through the ear, exactly as the page does it: what did the ear make of it? Needs the project's own sign-in; nothing of it is kept here. */
+import { gateFor } from './gate.js';
+const $ = (x) => document.getElementById(x), Q = new URLSearchParams(location.search), rows = [], out = (x) => rows.push(x);
+const file = async (p) => { const b = await (await fetch('/api/log?file=' + p)).arrayBuffer(), u = new Uint8Array(b); return JSON.parse(u[0] === 31 ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text() : new TextDecoder().decode(u)); };
+$('go').onclick = async () => { try {
+  $('log').textContent = 'runs'; const key = Q.get('v'), v = await (await fetch('/api/log?visit=' + key)).json(), p = [];
+  for (const m of v.media) { const j = await file(m); for (const s of j.snd ?? []) p.push(s); const w = await file(m.replace(/m-(\w)$/, '-$1')).catch(() => null); for (const r of w?.rows ?? []) if (/^(mic|voice|err|note|line|rec|door|ai on|ai off|cut|heard|used|press|stops|net)$/.test(r.k)) out(`${r.t} ${r.k} ${JSON.stringify({ ...r, k: undefined, t: undefined, i: undefined }).slice(0, 170)}`); }
+  p.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : a.n - b.n)); const ids = [...new Set(p.map((x) => x.id))]; out(`recordings ${ids} pieces ${p.length}`);
+  for (const id of ids) {
+    const bytes = p.filter((x) => x.id === id).map((x) => Uint8Array.from(atob(x.b), (c) => c.charCodeAt(0))), a = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(await new Blob(bytes).arrayBuffer()); out(`sound ${id} ${a.duration.toFixed(1)} s, ${a.numberOfChannels}`);
+    const from = Number(Q.get('from') ?? 0), oc = new OfflineAudioContext(1, Math.ceil((a.duration - from) * 48000), 48000), g = await gateFor(oc), s = oc.createBufferSource(), sp = oc.createChannelSplitter(2), low = oc.createBiquadFilter(), tr = []; low.type = 'highpass'; low.frequency.value = 110; s.buffer = a; s.connect(sp); sp.connect(low, 0); low.connect(g, 0, 0); if (a.numberOfChannels > 1 && !Q.has('deaf')) sp.connect(g, 1, 1); g.connect(oc.destination); g.port.postMessage({ hand: false, fresh: true, trace: true }); g.port.postMessage({ ends: 0.24 });
+    const says = []; g.port.onmessage = (m) => { if (m.data.trace) tr.push(...m.data.trace); else if (m.data.says) says.push(`${m.data.says}@${(tr.length / 300 + from).toFixed(1)}`); }; s.start(0, from); await oc.startRendering(); await new Promise((r) => setTimeout(r, 500));
+    out('SAYS ' + says.join(' ')); const L = a.getChannelData(0), R = a.numberOfChannels > 1 ? a.getChannelData(1) : L, lv = (d, i) => { let e = 0; const n = 12000; for (let j = i; j < i + n && j < d.length; j++) e += d[j] * d[j]; return Math.round(10 * Math.log10(e / n + 1e-10)); };
+    let x = ''; for (let i = 0; i < a.length; i += 12000) { const t = Math.round((i / 48000 - from) * 100), b = t >= 0 ? tr.slice(t * 3, (t + 25) * 3) : [], mx = Math.max(...b.filter((_, q) => q % 3 === 0)), th = Math.max(...b.filter((_, q) => q % 3 === 1)); x += `${(i / 48000).toFixed(2)} he ${lv(L, i)} ai ${lv(R, i)} top ${mx} needs ${th} ${b.some((q, z) => z % 3 === 2 && q) ? 'WORD' : ''}\n`; } if (!Q.has('short')) out(x);
+  }
+} catch (e) { out('broke ' + e.stack); } $('log').textContent = rows.join('\n') + '\nZZEND'; };
+</script></body></html>
