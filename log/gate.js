@@ -10,7 +10,7 @@ const PAGE = '/show-try/';
 const SPARE = ['/show-try/', '/show/'];
 const FILES = /^(?:(?:index|k)\.html|app\.webmanifest|keeper\.js|made\.txt|icon-\d+\.png|assets\/[\w.-]+)?$/;
 /* what the page reads from outside its own folder */
-const ALSO = /^\/(?:log\/log\.js|cam\/ml\/\d+\/[\w.-]+)$/;
+const ALSO = /^\/(?:log\/log\.js|cam\/ml\/\d+\/[\w.-]+|film\/kleegr-features-[\w-]+\.(?:mp4|jpg|m4a))$/;
 
 /* THE DOORS THE PAGE TALKS TO. no: what in the question belongs to us alone (another set of words for the AI, looks behind the door). */
 const words = (s) => s && ['text', 'think', 'more', 'words', 'today', 'person'].some((k) => k in s);
@@ -21,6 +21,7 @@ const DOORS = {
   '/api/m-plan': { pass: true, ok: (b) => b.do !== 'look' && !words(b.set) },
   '/api/m-profile': { pass: true, ok: (b) => b.do !== 'look' && !words(b.set) },
   '/api/m-learn': { pass: true, ok: (b) => /^(?:for|over)$/.test(b.do) && !b.test },
+  '/api/x-1': { pass: true, ok: (b) => b.do !== 'look' && !b.look && !words(b.set) },
   '/api/show': { ok: () => true },
   '/api/log': { q: (q) => q.has('part') || q.has('css'), raw: true },
 };
