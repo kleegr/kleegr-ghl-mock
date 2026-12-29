@@ -6693,7 +6693,7 @@ const crown = (W, k) => ({ logo: box(36 * k, 45 * k, 250 * k, 250 * 0.329 * k), 
 function handsOf(r) {
     if (r.lean) {
         const f = r.face, edge = (r.low - f.y) / f.r, x = r.lean.hands;
-        return { x, y: edge - 0.1, low: 9, gap: 0, far: Math.min(1.5, f.x / f.r - 0.17), floor: 1.68, walk: Math.min(/* lying: never into the words at his sides */ r.split ? 0.24 : 0.5, Math.max(0, (f.x - r.lean.page.x - /* his face never comes behind the column of the small three */ (r.lean.rec ? r.lean.rec.w + 12 * r.lean.u : 0)) / f.r - 1.15)), page: 1, edge, hop: { ...r.lean.hop, y: r.at.low + r.lean.hop.y } };
+        return { x, y: edge - 0.1, low: 9, gap: 0, far: Math.min(1.5, f.x / f.r - 0.17, /* standing, his hands talk beside the two signs at the right, not behind them */ r.kind === 'tall' ? Math.max(0.85, (r.lean.talks.small.x - f.x) / f.r - 0.1) : 9), floor: 1.68, walk: Math.min(/* lying: never into the words at his sides */ r.split ? 0.24 : 0.5, Math.max(0, (f.x - r.lean.page.x - /* his face never comes behind the column of the small three */ (r.lean.rec ? r.lean.rec.w + 12 * r.lean.u : 0)) / f.r - 1.15)), page: 1, edge, hop: { ...r.lean.hop, y: r.at.low + r.lean.hop.y } };
     }
     const f = r.face, page = -1;
     const top = (r.talk.y - f.y) / f.r, side = Math.min(f.x, r.kind === 'phone' ? f.x : f.x - (r.talk.x + r.talk.w)) / f.r;
