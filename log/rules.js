@@ -54,7 +54,7 @@
         case 'page': items.push({ k: 'page', t: r.t, to: r.to, title: r.title, over: r.over, by: r.by }); break;
         case 'told': items.push({ k: 'told', t: r.t, text: r.text }); break; case 'knows': items.push({ k: 'knows', t: r.t, text: typeof r.what === 'string' ? r.what : JSON.stringify(r.what) }); break;
         case 'brain': items.push({ k: 'brain', t: r.t, hash: r.hash, text: r.text }); break;
-        case 'err': items.push({ k: 'err', t: r.t, text: r.what }); break; case 'net': items.push({ k: 'net', t: r.t, text: r.what }); break;
+        case 'err': /* the page's own cancel, because he spoke on: no fault. After 8 seconds it's a door that didn't answer */ if (/ did not answer: AbortError$/.test(r.what) && (r.ms || 0) < 8000) items.push({ k: 'note', t: r.t, text: r.what.replace(/ did not answer: AbortError$/, ': let go after ' + ((r.ms || 0) / 1000).toFixed(1) + ' s, he spoke on') }); else items.push({ k: 'err', t: r.t, text: r.what }); break; case 'net': items.push({ k: 'net', t: r.t, text: r.what }); break;
         case 'line': talkOn = r.what === 'opens'; items.push({ k: 'line', t: r.t, open: talkOn }); break;
         case 'rec': rec[r.id] = r.t; break; case 'tape': if (r.on) { tapes.push(it = { k: 'tape', t: r.t, on: true, id: r.id, n: tapes.length + 1 }); items.push(it); } else { it = tapes.filter(function (x) { return x.id === r.id; })[0]; if (it) { it.to = r.t; items.push({ k: 'tape', t: r.t, on: false, id: r.id, n: it.n, ms: r.ms, why: r.why }); } } break; case 'pic': items.push({ k: 'pic', t: r.t, i: r.i, why: r.why, ms: r.ms }); break;
         case 'booked': head.booked = r.what || true; items.push({ k: 'other', t: r.t, text: 'He booked: ' + r.what }); break;
