@@ -794,7 +794,7 @@ ball_1.ball.mount($('ball'));
 ball_1.ball.place(spot(), (0, room_1.handsOf)(room));
 addEventListener('resize', place);
 void document.fonts?.ready.then(fits);
-frame.src = `/show-try/k.html${location.search}`;
+frame.src = `/show-next/k.html${location.search}`;
 /** What he runs his business with, as cards beside the robot; they go into Kleegr (src/stack, N14). */
 tools = (0, cards_1.cards)({ room: () => room, inside, logo: kleegr_logo_svg_1.default, off: () => big || film.shown, at: () => { const s = ai()?.shows?.(), b = frame.getBoundingClientRect(); return s ? { x: b.left + s.x * room.z, y: b.top + s.y * room.z, w: s.w * room.z, h: s.h * room.z } : null; } });
 /** How the camera stands, in the log of his visit: nobody could say why the robot didn't look at his finger (Dec 28, 3:49 PM). Only when something changes in it, and once for each visitor. */
