@@ -7008,7 +7008,8 @@ function pull(o) {
             starts(Math.random() < 0.62 ? 'dips' : 'tugs');
         }
     }, 150);
-    return { /** The room as it stands right now. */ of: (r) => { if (moves) {
+    return { /** The room as it stands right now. */ of: (r) => { if (moves) { /* something else sets the glass while he pulls: then it's up at once, and never falls back and comes up again */
+            up = moves.is === 'pulls';
             moves = null;
             o.mid.style.transform = o.mid.style.willChange = o.shelf.style.height = o.shelf.style.overflow = '';
             o.hangs.forEach((e) => (e.style.transform = ''));
