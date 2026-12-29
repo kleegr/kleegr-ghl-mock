@@ -190,7 +190,7 @@ contact.documents [yes] Documents: His contract, a photo, a permit: put it on th
 contact.notes [yes] Notes: Write it down once: side door, there's a dog. Whoever opens him next, sees it.
 crm.search [yes] Search: One search on top: type a name or a number, and you're on that customer.
 inbox.all [yes] Team inbox: Texts, emails, WhatsApp, Facebook, calls: one customer, one line of talk, and you answer from there.
-inbox.channels [first] The channels: Texts, emails, WhatsApp, Facebook, Instagram, the chat on your website, and your calls. They all land in the same inbox.
+inbox.channels [first] The channels: Yes, all of them: calls, texts, email, WhatsApp, Facebook, Instagram, TikTok, your website chat, and Telegram and LinkedIn too. It all lands in the same inbox.
 inbox.team [yes] My inbox, Team inbox: Give a chat to Rivky and it stands in her inbox. The whole office sees who has it.
 inbox.unread [yes] Unread, All, Recent, Starred: A message stays marked until somebody answers it or marks it read. So nobody can say he didn't know.
 inbox.views [yes] Views, Filters: See only the chats you want: the ones where the customer wrote last, or only Rivky's. Save it, and next time it's one press.
@@ -389,7 +389,7 @@ whatsapp.calls [soon] WhatsApp calls inside Kleegr: Talking on WhatsApp calls in
 whatsapp.app [soon] WhatsApp, the whole page: A whole page that looks and works like WhatsApp, inside Kleegr. It isn't for everybody yet, the team here tells you when.
 whatsapp.to-many [no] One WhatsApp to a whole list: No, not one WhatsApp to a whole list. WhatsApp can shut a number for that. For many people there's email and text.
 whatsapp.by-itself [yes] WhatsApp in an automation: A reminder or a first answer can go out on WhatsApp by itself. When he writes back, it stands in the same chat.
-whatsapp.ai [soon] The AI on WhatsApp: The AI answers texts, your website chat and social messages today. On WhatsApp not for everybody yet.
+whatsapp.ai [first] The AI on WhatsApp: Yes, on WhatsApp's own business line the AI can answer too: it asks what he needs, books him, and gives the hard ones to a person.
 whatsapp.by-text [yes] A phone without internet: Kleegr runs on a smartphone or a computer. For a phone without internet, ask the team here what they can do for you.
 status.post [soon] Status Planner: You write a WhatsApp Status once, and it goes up now, tomorrow at nine, or every week. Not for everybody yet.
 status.viewers [soon] Seen by: You see by name who looked at your Status, and write to just those people. It isn't for everybody yet.
@@ -402,7 +402,7 @@ klticket.board [plan] Tickets: Every complaint gets a number, one person who has
 klticket.by-itself [plan] Tickets from email and WhatsApp: A mail to your service address becomes a ticket by itself, and so can a WhatsApp chat. Nobody types it in.
 klticket.clock [plan] Minus Timer: You say how fast a customer has to get an answer, by how urgent it is. When it runs late, the card blinks.
 ai-link.connect [yes] Kleegr inside your AI app: The AI app you already use, like Claude or ChatGPT, can look into your Kleegr. You ask there who still didn't answer you.
-ai-link.assistant [soon] An assistant by WhatsApp voice note: You send a voice note, put Klein in for Tuesday, and it's done. That one isn't for everybody yet.
+ai-link.assistant [first] An assistant by WhatsApp voice note: You send your Kleegr a voice note from the car, put Klein in for Tuesday, and it's done. You connect your own number to it once.
 custom.how [build] When it isn't there: we build it: When it isn't there, our team can build it. You hear the price and the time before we start.
 custom.units [build] Every unit in every building: For an office that sells new buildings we made a list of every apartment: floor, size, price, and if it's free, held or sold.
 custom.hiring [build] A hiring desk: For a staffing company we built a hiring desk: the open jobs, who applied, who's placed where, and the hours.
@@ -657,3 +657,5 @@ kleegr.once [yes] Who puts everything in: No, nobody types all day. It's a one-t
 kleegr.kinds [yes] Which businesses: Any business with customers, jobs and bills: builders, stores, offices, property. Tell me yours, and it's built for that.
 kleegr.certificate [yes] Certificates: The team right here can tell you exactly.
 kleegr.stop-paying [yes] What you don't pay for twice: That's in Kleegr already, so you may not have to pay for that one any more.
+food.orders [switch] Orders for a restaurant, takeout or caterer: They order on your own page, pickup or delivery, and the phone orders and the tables stand on the same list. Nobody writes slips.
+food.tables [switch] Tables and reservations: They take a table by themselves, with a deposit if you want, and you see the whole evening: who sits where, who's coming, who's late.
