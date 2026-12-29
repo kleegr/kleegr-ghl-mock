@@ -119,7 +119,7 @@ function place() {
     tools?.place();
 }
 const runs = () => inside()?.klRun;
-let close = false, said = null, closeAt = 0, /** The last letter in the field, or when he opened it. */ typed = 0;
+let close = false, said = null, closeAt = 0, frontAt = 0, /** The last letter in the field, or when he opened it. */ typed = 0;
 Object.assign(window, { klNear: (yes) => { said = yes; } });
 setInterval(() => {
     const t = performance.now(), n = cam_1.cam.gaze()?.near ?? 0, is = said ?? ( /* CAMERA's own word */html.hasAttribute('data-near') || n > (close ? 0.36 : 0.46)); /* not everybody who passes, and not away at once when he moves his head */
@@ -145,7 +145,9 @@ setInterval(() => {
         else if ( /* his press did what it does, his finger is off the glass: now the screen comes down to him */here && !a?.paused && !state_2.state.moving && !big && t - own < 4000 && lifted_ >= finger && t - lifted_ > 260)
             state_2.state.brings('touch');
     }
-    state_2.state.ticks({ talks, hand: here ? t - own : Infinity });
+    /* somebody still in front, or no camera that could tell: his whole minute */ if (cam_1.cam.gaze())
+        frontAt = t;
+    state_2.state.ticks({ talks, hand: here ? t - own : Infinity, left: cam_1.cam.open && t - frontAt > state_1.HE_LEFT });
 }, 200);
 /** HIS MENU: open, not before his finger is off the glass, or the page goes away under his press. The page inside knows how (k.tsx, klMenu). */ let lifted_ = -1e9;
 const menus = () => { const w = inside(); if (!w?.klMenu || (!!w.klWhose?.his && lifted_ < finger))
@@ -2004,9 +2006,9 @@ function joins(ball, o) {
 },
 "src/stage/state.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.state = exports.FINGER = exports.OPENS = exports.HAND = exports.OVER = void 0;
+exports.state = exports.FINGER = exports.OPENS = exports.HE_LEFT = exports.HAND = exports.OVER = void 0;
 /** The talk or the writing is over: down again after so long, a talk that only opens anew doesn't send him down and up. */ exports.OVER = 1500;
-/** His hand was on his Kleegr: so long he may read. Then he goes down and pushes the screen up; the page itself stays as he left it. */ exports.HAND = 20_000;
+/** Whoever played stays there and looks: so long since his last touch. HE_LEFT: the camera sees nobody in front any more, and nothing was touched for so long (he said yes to this on Dec 29, 11:14 AM: "stops and walks away"). Then the robot goes down and pushes the screen up. */ exports.HAND = 60_000, exports.HE_LEFT = 10_000;
 /** A press on Talk to me: so long till the talk is open. */ exports.OPENS = 4000;
 /** His Kleegr stays his for so long without a finger (main.ts, `gives`): that isn't about where the robot stands. */ exports.FINGER = 60_000;
 const now = () => performance.now();
@@ -2032,14 +2034,14 @@ exports.state = {
     /** Pause: nobody plays and nobody talks, so he goes down at once. Told five times a second, only the change counts. */ pauses(yes) { if (yes === paused)
         return; paused = yes; if (yes)
         goes('A', 'over'); },
-    /** Five times a second, from main.ts. `talks`: a talk runs, or somebody writes. `hand`: how long ago a hand was on his Kleegr, in ms. */
+    /** Five times a second, from main.ts. `talks`: a talk runs, or somebody writes. `hand`: how long ago a hand was on his Kleegr, in ms. `left`: the camera is on and saw nobody for HE_LEFT. */
     ticks(o) {
         const t = now();
         if (o.talks)
             talkedAt = t;
         if (show === 'A' || this.moving)
             return;
-        if (t - talkedAt > exports.OVER && o.hand > exports.HAND && t - since > exports.OPENS)
+        if (t - talkedAt > exports.OVER && o.hand > (o.left ? exports.HE_LEFT : exports.HAND) && t - since > exports.OPENS)
             goes('A', 'over');
     },
     /** pull.ts, in every picture of the change. */ at(n) { k = Math.max(0, Math.min(1, n)); },
