@@ -386,7 +386,7 @@ whatsapp.several-numbers [plan] More than one WhatsApp number: Yes, one number f
 whatsapp.both-ways [first] The official WhatsApp line beside yours: WhatsApp's own business line can come in beside your scanned number, set up so that no message stands there twice.
 whatsapp.customers-see [yes] What your customers notice: Nothing changes for your customers. Same number, same WhatsApp, and they get a normal WhatsApp back.
 whatsapp.missed-calls [yes] WhatsApp calls in the chat: When somebody calls you on WhatsApp, a line stands in that customer's chat, also when nobody picked up.
-whatsapp.calls [soon] WhatsApp calls inside Kleegr: Talking on WhatsApp calls inside Kleegr isn't for everybody yet. The team here tells you when.
+whatsapp.calls [yes] Call a customer on WhatsApp: Yes, today. You call your customer on WhatsApp right from Kleegr, out of his own chat.
 whatsapp.to-many [no] One WhatsApp to a whole list: No, not one WhatsApp to a whole list. WhatsApp can shut a number for that. For many people there's email and text.
 whatsapp.by-itself [yes] WhatsApp in an automation: A reminder or a first answer can go out on WhatsApp by itself. When he writes back, it stands in the same chat.
 whatsapp.ai [first] The AI on WhatsApp: Yes, the AI answers on WhatsApp too. He writes, it asks what you need to know, makes the task and gives it to the right man.
