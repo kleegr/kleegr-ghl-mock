@@ -154,7 +154,7 @@ module.exports = async (req, res) => {
     }
     if (req.method !== 'GET') return end(405, 'no');
     if (stands && !q.tape) return end(403, 'glass');
-    if (q.after) { if (!q.test) return end(400, 'only our own tests'); const s = await shows(/^\d{13}-\w{4,10}$/.test(q.of || '') ? q.of : ''); if (!q.mail) return end(200, s); res.setHeader('content-type', 'text/html; charset=utf-8'); const v = s.visits.find((x) => x.to_us); res.statusCode = 200; return res.end(v ? v.to_us.html : 'nothing'); }
+    if (q.after) { if (!q.test) return end(400, 'only our own tests'); const s = await shows(/^\d{13}-\w{4,10}$/.test(q.of || '') ? q.of : ''); if (!q.mail) return end(200, s); res.setHeader('content-type', 'text/html; charset=utf-8'); res.setHeader('cache-control', 'no-store'); const v = s.visits.find((x) => x.to_us); res.statusCode = 200; return res.end(v ? v.to_us.html : 'nothing'); }
     if (q.sign) return end(200, await signs(q.test));
     if (q.reports) return end(200, { now: Date.now(), ...(await reports(q.test, Math.min(500, Number(q.many) || 100))) });
     if (q.leads) return end(200, { now: Date.now(), leads: await leads(q.test), ...(await signs(q.test)) });
