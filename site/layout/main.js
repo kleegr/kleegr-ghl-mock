@@ -5027,11 +5027,11 @@ exports.handsOf = handsOf;
 exports.roomOf = roomOf;
 /**
  * WHERE EVERYTHING STANDS on the glass, from the top down: the AI, the real Kleegr, and the row with the logo, "win big" and the code (Chaim, Dec 28, 9:14 PM: "the whole AI agent will be on top, the screen will be in the center, and the bottom will be the QR code with the logo ... when I look up, I'm looking directly into the AI. I look down and I'm looking to the screen": the camera sits over the glass).
- * `?old` behind the address, or OVER = false in here, is the order from before: the row on top, the AI at the bottom. All in pixels of this glass.
+ * `?before` behind the address, or OVER = false in here, is the order from before: the row on top, the AI at the bottom. All in pixels of this glass.
  * The middle is always one page of a computer, PAGE wide, made smaller to fit: never folded, on no device.
  */
 exports.PAGE = 1692;
-/** He stands over his Kleegr, on its upper edge. */ exports.OVER = !(typeof location !== 'undefined' && /[?&]old\b/.test(location.search));
+/** He stands over his Kleegr, on its upper edge. */ exports.OVER = !(typeof location !== 'undefined' && /[?&]before\b/.test(location.search));
 /** Narrower than this and standing: a phone in a hand. */ exports.PHONE = 500;
 const box = (x, y, w, h) => ({ x, y, w, h });
 /** The top as in the picture Chaim sent on Dec 28, 12:26 PM ("the top part is really good"): measured there, for a glass 1080 wide. The logo, "win big" beside the code, the three letters in the corner. TOP high. */

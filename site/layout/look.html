@@ -1,11 +1,11 @@
 <!doctype html><meta charset=utf-8><title>LAYOUT, for our own eyes</title><style>body{margin:0;background:#888}iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0;background:#fff}</style><body><script>
 // look.html?w=1080&h=1920&s=.48&do=first|last|menu|right|talk|write|says|sits|wave&q=test&at=3
-const q=new URLSearchParams(location.search),w=+q.get('w')||1080,h=+q.get('h')||1920,s=+q.get('s')||.5,f=document.createElement('iframe');f.src='index.html?'+(q.get('q')??'test')+(q.get('old')!==null?'&old':'');Object.assign(f.style,{width:w+'px',height:h+'px',transform:`scale(${s})`});f.allow='autoplay';f.setAttribute('aria-hidden','true');document.body.append(f);
+const q=new URLSearchParams(location.search),w=+q.get('w')||1080,h=+q.get('h')||1920,s=+q.get('s')||.5,f=document.createElement('iframe');f.src='index.html?'+(q.get('q')??'test')+(q.get('before')!==null?'&before':'');Object.assign(f.style,{width:w+'px',height:h+'px',zoom:s});f.allow='autoplay';f.setAttribute('aria-hidden','true');document.body.append(f);
 let held=null;const act=(d)=>{const W=f.contentWindow,S=W.klStage;if(!S)return 'no stage';const r=S.room,b0=S.ball;if(!held){held=b0.shows;let want=null;b0.shows=()=>{};setInterval(()=>want&&held(want),90);b0.want=(x)=>{want=x;if(!x)held(null)}}const b=Object.assign(Object.create(b0),{shows:b0.want}),t=r.at.mid,z=r.z,P=(x,y,a,c)=>({x:x*z,y:t+y*z,w:a*z,h:c*z,r:6});b.greets();
  if(d==='first')b.shows(P(700,20,260,46));if(d==='last')b.shows(P(900,980,300,56));if(d==='menu')b.shows(P(20,420,200,40));if(d==='right')b.shows(P(1480,300,170,44));if(d==='none')b.shows(null);
  if(d==='talk'){let n=0;b.is('talks',()=>.35+.35*Math.sin(performance.now()/90),()=>0);}
  if(d==='listen')b.is('listens',()=>0,()=>.3);
- if(d==='write'){const i=W.document.getElementById('words');i.focus();i.value='Can it send a bill by text?';i.dispatchEvent(new Event('input',{bubbles:true}));}
+ if(d==='write'){const i=W.document.getElementById('words');i.focus();i.value='Can it send a bill by text?';i.dispatchEvent(new W.Event('focus'));}
  if(d==='says')S.say('What would I have from this?','You would get every call in writing, your jobs for the day on one page, and bills that get paid on the phone. Your guy sees where to go next without calling you.');
  if(d==='sits')b.leaves();if(/^(wave|spin|cheer|dance|think|shrug|point)/.test(d))b.does(d,true);return d;};
 window.act=act;const go=setInterval(()=>{try{if(f.contentWindow.klStage?.ball?.body&&f.contentWindow.document.getElementById('kleegr').contentWindow.klPath){clearInterval(go);setTimeout(()=>{(q.get('do')||'').split(',').filter(Boolean).forEach((d,i)=>setTimeout(()=>act(d),i*1500));document.title='ready'},2500);}}catch{}},200);
