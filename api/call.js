@@ -22,7 +22,7 @@ async function shape(name, instructions, input, schema, ms, model = "gpt-5.4", e
 }
 const obj = (p) => ({ type: "object", additionalProperties: false, required: Object.keys(p), properties: p }), S = { type: "string" };
 const WHO = obj({ voice: { type: "string", enum: ["woman", "man"] }, me: S });
-const AFTER = obj({ summary: S, came: { type: "array", items: obj({ kind: { type: "string", enum: ["book", "move", "cancel", "task", "task_done", "note", "card", "yes", "pays", "signs", "wish"] }, words: S, at: S, minutes: { type: "number" }, of: S, who: S, phone: S, email: S, street: S, town: S, rough: S }) } });
+const AFTER = obj({ summary: S, came: { type: "array", items: obj({ kind: { type: "string", enum: ["book", "move", "cancel", "task", "task_done", "note", "card", "yes", "pays", "signs", "price", "wish"] }, words: S, at: S, minutes: { type: "number" }, amount: { type: "number" }, of: S, who: S, phone: S, email: S, street: S, town: S, rough: S }) } });
 /** Who picks up. It takes 3 to 6 seconds, so it's asked for beside her line and never holds it up: she says hello, and by his first sentence she knows who she is. */
 const whoIs = (b, ms) => { const today = str(b.now, 80), was = str(b.me, 1600); return shape("who", W.WHO, `${str(b.shop, 1600)}\n\n${today ? `NOW: ${today}\n\n` : ""}WHAT STANDS ABOUT THE CUSTOMER:\n${str(b.facts, 7500)}\n\n${was ? `WHO THEY WERE THE LAST TIME:\n${was}\n\n` : ""}${b.stranger === true ? `${W.NOBODY || ""}\n\n` : ""}${b.dir === "in" ? "This time the customer is the one who calls the business. Say why, in the same way." : ""}`, WHO, ms, one(b.who, ["gpt-5.4", "gpt-5.4-mini"], "gpt-5.4")); };
 async function line(b) {
@@ -53,6 +53,7 @@ module.exports = async (req, res) => {
     if (b.do === "after") {
       const l = (Array.isArray(b.said) ? b.said : []).slice(-90).map((x) => `${x.who === "OFFICE" ? "OFFICE" : "CUSTOMER"}: ${str(x.text, 800)}`).join("\n"), pick = (x, n) => JSON.stringify(Array.isArray(x) ? x.slice(0, n) : []).slice(0, 4000);
       const o = await shape("after", W.AFTER, `NOW: ${str(b.now, 80)}\nTHE NEXT DAYS: ${str(b.days, 900)}\nTHE CALENDARS: ${pick(b.calendars, 12)}\nTHE PEOPLE OF THE OFFICE: ${pick(b.people, 14)}\nOPEN: ${pick(b.open, 30)}\n\nWHAT STANDS ABOUT THE CUSTOMER ALREADY:\n${str(b.facts, 5000)}\n\nTHE CALL:\n${l}`, AFTER, 14000, one(b.model, ["gpt-5.4", "gpt-5.4-mini"], "gpt-5.4"), one(b.effort, ["none", "low"], "low"), 1800);
+      /* a page from before this knows no price: it hears it as a wish, and no yes to the old number */ if (o && b.prices !== true) { const n = new Set(o.came.filter((x) => x.kind === "price").map((x) => x.of)); o.came = o.came.filter((x) => !(x.kind === "yes" && n.has(x.of))).map((x) => (x.kind === "price" ? { ...x, kind: "wish", words: x.words || `Put the price they agreed on, $${x.amount}, on the job` } : x)); }
       return json(res, 200, o ? { ok: true, ...o } : { ok: false });
     }
     return json(res, 404, { ok: false });
