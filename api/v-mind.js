@@ -23,10 +23,27 @@ async function opens(sdp, session, way) {
   console.log(JSON.stringify({ door: "v", ms: Date.now() - t0, status: r.status, ...(r.ok ? {} : { why: t.slice(0, 400) }) })); return r.ok ? { ok: true, sdp: t } : { ok: false, why: r.status === 429 ? "money" : "voice", said: t.slice(0, 300) };
 }
 /** One whole thought stands there: a sentence is over and it says something. */ const enough = (t) => { const w = t.replace(/^\W*[a-z]+\W*\n+/i, ""); return /[.!?]["'\u2019]?\s+$/.test(w) && w.trim().split(/\s+/).length >= 13; };
+/* ── THE PASS (TOOLS, Dec 28): the same few lines in every door, copied as they are. ──
+   On our own names Vercel's sign-in stands in front, nothing changes there. On any other name (demo.kleegr.com), or when the page says it's the website (`x-kl-web`, for trying), a request gets in only from our own page in a browser and with a pass, which /api/t-head gives when somebody presses Talk or writes. No setting, no pass: shut, never open.
+   PASS.ok(req) "" = come in, else why not. PASS.web(req): is it the open name; no words of a test and no choice of a model count there. */
+const PASS = (() => {
+  const c = require("crypto"), OURS = /^kleegr-demo(?:-[a-z0-9-]+)?\.vercel\.app$/, HOUR = 3600e3, seen = new Map();
+  const mac = (t) => c.createHmac("sha256", `kl-pass|${process.env.V_TOOLS}`).update(t).digest("base64url"), h = (req, n) => String(req.headers[n] || ""), web = (req) => !OURS.test(h(req, "host")) || h(req, "x-kl-web") === "1";
+  /* what one machine of ours has counted in the last hour: far above what a person can do, only a program gets there */ const often = (k, most) => { const now = Date.now(); if (seen.size > 5000) for (const [x, v] of seen) if (now - v.t > HOUR) seen.delete(x); if (seen.size > 20000) seen.clear(); const v = seen.get(k); if (!v || now - v.t > HOUR) { seen.set(k, { n: 1, t: now }); return false; } return ++v.n > most; };
+  const home = (req) => h(req, "sec-fetch-site") === "same-origin" && h(req, "origin") === `https://${h(req, "host")}`, ip = (req) => h(req, "x-real-ip") || h(req, "x-forwarded-for").split(",")[0].trim();
+  const ok = (req, most = 600) => {
+    if (!web(req)) return ""; if (!process.env.V_TOOLS) return "off"; if (!home(req)) return "home"; const [id = "", till = "", m = ""] = (/(?:^|;\s*)kl_pass=([^;]+)/.exec(h(req, "cookie")) || ["", ""])[1].split("."), is = Buffer.from(m), want = Buffer.from(mac(`${id}.${till}`));
+    if (is.length !== want.length || !c.timingSafeEqual(is, want) || !(Number(till) > Date.now())) return "pass"; return often(`p${id}`, most) || often(`i${ip(req)}`, most * 5) ? "often" : "";
+  };
+  /** Only /api/t-head gives one. */ const give = (req, res) => { if (!process.env.V_TOOLS) return "off"; if (!home(req)) return "home"; if (often(`g${ip(req)}`, 120)) return "often"; const id = c.randomBytes(9).toString("base64url"), till = Date.now() + HOUR; res.setHeader("Set-Cookie", `kl_pass=${id}.${till}.${mac(`${id}.${till}`)}; Path=/api; Max-Age=3600; HttpOnly; Secure; SameSite=Strict`); return ""; };
+  return { ok, web, give };
+})();
+/* ── end of the pass ── */
 module.exports = async (req, res) => {
   let b; try { b = req.body; } catch { b = null; } if (!b && req.method === "POST") { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
+  const no = PASS.ok(req); if (no) return json(res, no === "often" ? 429 : 401, { ok: false, why: no }); if (b && PASS.web(req)) { delete b.set; delete b.model; }
   const site = req.headers["sec-fetch-site"]; if (!b || req.method !== "POST" || (site && site !== "same-origin")) return json(res, 404, { ok: false }); if (!KEY()) return json(res, 200, { ok: false, why: "off" });
-  /* who asks, and whether it's one of our own tries: those are in writing, no sound is made for them */ const from = String(b.page || req.headers.referer || "").replace(/^https?:\/\/[^/]+/, "").slice(0, 120), test = /[?&]test(?:[=&]|$)/.test(from); console.log(JSON.stringify({ door: "v", ask: String(b.do).slice(0, 12), ...(b.only ? { only: String(b.only).slice(0, 12) } : {}), ...(b.kind ? { kind: String(b.kind).slice(0, 12) } : {}), ...(b.by ? { by: String(b.by).slice(0, 60) } : {}), from, test }));
+  /* who asks, and whether it's one of our own tries: those are in writing, no sound is made for them */ const from = String(b.page || req.headers.referer || "").replace(/^https?:\/\/[^/]+/, "").slice(0, 120), test = !PASS.web(req) && /[?&]test(?:[=&]|$)/.test(from); console.log(JSON.stringify({ door: "v", ask: String(b.do).slice(0, 12), ...(b.only ? { only: String(b.only).slice(0, 12) } : {}), ...(b.kind ? { kind: String(b.kind).slice(0, 12) } : {}), ...(b.by ? { by: String(b.by).slice(0, 60) } : {}), from, test }));
   if (b.do === "used") { console.log(JSON.stringify({ door: "v", used: String(b.what).slice(0, 8), from, test, seconds: Number(b.seconds) || 0, words: Number(b.out) || 0, sound: Number(b.outAudio) || 0, hisSound: Number(b.audio) || 0, usd: Number(b.usd) || 0 })); return json(res, 200, { ok: true }); }
   if (test && (b.do === "say" || b.do === "call")) return json(res, 200, { ok: false, why: "test" });
   try {
