@@ -7972,9 +7972,9 @@ function leaning(W, H, under = false) {
         return { kind: 'tall', under: true, W, H, top: F, mid, low: Z, at: { mid: G, low: G + mid, top: G + mid + Z }, z, high: mid / z, page: LAID, ...three, ...cards(by - 20 * u), card: box(e, 22 * u, cx - 1.75 * R - e, by - 42 * u), sign: { right: 14 * u, y: 3 * u, size: 17 * u },
             face: { x: cx, y, r: R }, says: box(e, by, W - 2 * e, bh), grown: box(m + 30 * u, 20 * u, mw - 60 * u, 96 * u), line: 0.31 * bh, more: { y: by + 0.1 * bh, size: 0.25 * bh, pad: 0.3 * bh }, font: 36 * u, split: false, lean: { ...lean, bar: { ...bar, y: G + mid + Z + y0 }, hop: { x: cx, y, r: R }, hands: 0.9 } };
     }
-    const low = Z + G, by = 34 * u, R = Math.min((0.56 * low) / 1.56, 260 * u), bh = Math.min(low - 1.56 * R - by - 26 * u, 330 * u), line = Math.min(0.42 * bh, 74 * u), size = 0.5 * line, pad = (bh - line - 1.35 * size) / 2, sy = by + (low - 1.56 * R - 26 * u - by - bh) / 2;
+    const low = Z + G, by = 34 * u, R = Math.min((0.56 * low) / 1.56, 260 * u), bh = Math.min(low - 1.56 * R - by - 26 * u, 330 * u), line = Math.min(0.42 * bh, 74 * u), size = Math.min(0.46 * line, 28 * u), pad = (bh - line - 1.5 * size) / 2, sy = by + (low - 1.56 * R - 26 * u - by - bh) / 2;
     return { kind: 'tall', W, H, top: F, mid, low, at: at(F, mid, low), z, high: mid / z, page: LAID, ...three, ...cards(low - 24 * u), card: box(e, low - 1.3 * R - 24 * u, cx - 1.3 * R - e, 1.3 * R), sign: { right: 14 * u, y: 7 * u, size: 20 * u },
-        face: { x: cx, y: low - 0.56 * R, r: R }, says: box(e, sy, W - 2 * e, bh), grown: box(m + 34 * u, low + 22 * u, mw - 68 * u, 104 * u), line, more: { y: sy + pad + line, size, pad }, font: 38 * u, split: false,
+        face: { x: cx, y: low - 0.56 * R, r: R }, says: box(e, sy, W - 2 * e, bh), grown: box(m + 34 * u, low + 22 * u, mw - 68 * u, 104 * u), line, more: { y: sy + pad + line + 0.2 * size, size, pad }, font: 38 * u, split: false,
         lean: { ...lean, bar: { ...bar, y: low + mid + y0 }, hop: up(low, (low - by - bh - 20 * u) / 2.76), hands: 0.84 } };
 }
 function roomOf(W, H, /** Only on a phone: the middle stands there big. */ big = false, /** A: nobody there, his Kleegr on top and he small under it. */ show = 'B') {
