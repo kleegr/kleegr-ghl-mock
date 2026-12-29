@@ -39,7 +39,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     var d = el('div', 'do'), n = x.phone.replace(/\D/g, '');
     if (n) { c.append(el('p', 'nr', x.phone)); d.append(link('b call', 'Call', 'tel:+1' + n), link('b', 'WhatsApp', 'https://wa.me/1' + n)); }
     if (x.email) { c.append(el('p', 'nr mail', x.email)); d.append(link('b', 'Email', 'mailto:' + encodeURIComponent(x.email))); }
-    var s = el('button', '', 'Send this one'); s.onclick = function () { share(lines(x), s); }; d.append(s); notes(x).forEach(function (w) { c.append(el('p', 'look', w)); }); if (x.line && (x.heard || x.ear || (x.was || []).length || (x.also || []).length || (x.others || []).length)) c.append(el('p', 'biz', 'His words: “' + x.line + '”')); c.append(d);
+    var s = el('button', '', 'Send this one'); s.onclick = function () { share(lines(x), s); }; d.append(s); notes(x).forEach(function (w) { c.append(el('p', 'look', w)); }); if (x.line) c.append(el('p', 'biz', 'His words: “' + x.line + '”')); c.append(d);
     var a = asked(x); [list('Bothers him', x.troubles), list('He asked', a.slice(0, 6)), list('Works with now', x.uses)].forEach(function (e) { if (e) c.append(e); });
     if (x.said.length > Math.min(a.length, 6)) { var m = el('details', '', undefined, el('summary', '', 'Everything he said')), u = el('ul'); x.said.forEach(function (w) { u.append(el('li', '', w)); }); m.append(u); c.append(m); }
     return c;
@@ -49,9 +49,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
     document.title = (j.screens.some(function (x) { return x.quiet || x.bad; }) ? '(!) ' : '') + 'Left a number';
   }
   function draw(j) {
-    sign(j); L = j.leads; $('n').textContent = L.length ? String(L.length) : ''; $('all').hidden = !L.length; var now = JSON.stringify(L); if (now === was) return; was = now;
+    sign(j); /* said for a customer, a worker, somebody he dealt with: nobody calls those, and they stand apart */ var apart = [].concat.apply([], j.leads.map(function (x) { return (x.customers || []).map(function (y) { return { of: x.name || business(x) || clock(x.at), n: y.phone, name: y.name, line: y.line }; }); })); L = j.leads.filter(function (x) { return x.broken || x.phone || x.email; }); $('n').textContent = L.length ? String(L.length) : ''; $('all').hidden = !L.length; var now = JSON.stringify([L, apart]); if (now === was) return; was = now;
     var open = [].map.call(document.querySelectorAll('details[open]'), function (e) { return e.parentNode.dataset.k; }), l = $('l'); l.textContent = ''; if (!L.length) l.append(el('p', 'empty', 'Nobody left a number yet. This page looks by itself every half minute.'));
     L.forEach(function (x) { var c = card(x); c.dataset.k = x.key; if (open.indexOf(x.key) >= 0 && c.querySelector('details')) c.querySelector('details').open = true; l.append(c); });
+    if (apart.length) { var m = el('details', 'one', undefined, el('summary', '', 'Don\u2019t call: ' + apart.length + (apart.length === 1 ? ' number' : ' numbers') + ' said for somebody else')), u = el('ul'); apart.forEach(function (y) { u.append(el('li', '', y.n + (y.name ? ', ' + y.name : '') + ' (from ' + y.of + '): \u201c' + y.line + '\u201d')); }); m.append(u); l.append(m); }
   }
   var lost = 0; function fail(w) { var s = $('s'); s.textContent = ''; s.append(el('p', 'sign bad', w)); if (!was) $('l').textContent = ''; }
   function look() {
