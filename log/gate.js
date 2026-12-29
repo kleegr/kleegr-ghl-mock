@@ -15,12 +15,12 @@ const ALSO = /^\/(?:log\/log\.js|cam\/ml\/\d+\/[\w.-]+)$/;
 /* THE DOORS THE PAGE TALKS TO. no: what in the question belongs to us alone (another set of words for the AI, looks behind the door). */
 const words = (s) => s && ['text', 'think', 'more', 'words', 'today', 'person'].some((k) => k in s);
 const DOORS = {
-  '/api/v-mind': { ok: (b) => /^(?:start|think|which|head|call|say|used)$/.test(b.do) && !words(b.set) },
-  '/api/t-head': { ok: (b) => b.do !== 'look' && !words(b.set) },
-  '/api/call': { ok: (b) => /^(?:call|after|ours)$/.test(b.do) && !words(b.set) },
-  '/api/m-plan': { ok: (b) => b.do !== 'look' && !words(b.set) },
-  '/api/m-profile': { ok: (b) => b.do !== 'look' && !words(b.set) },
-  '/api/m-learn': { ok: (b) => /^(?:for|over)$/.test(b.do) && !b.test },
+  '/api/v-mind': { pass: true, ok: (b) => /^(?:start|think|which|head|call|say|used)$/.test(b.do) && !words(b.set) },
+  '/api/t-head': { pass: (b) => !b.pass, ok: (b) => b.do !== 'look' && !words(b.set) },
+  '/api/call': { pass: true, ok: (b) => /^(?:call|after|ours)$/.test(b.do) && !words(b.set) },
+  '/api/m-plan': { pass: true, ok: (b) => b.do !== 'look' && !words(b.set) },
+  '/api/m-profile': { pass: true, ok: (b) => b.do !== 'look' && !words(b.set) },
+  '/api/m-learn': { pass: true, ok: (b) => /^(?:for|over)$/.test(b.do) && !b.test },
   '/api/show': { ok: () => true },
   '/api/log': { q: (q) => q.has('part') || q.has('css'), raw: true },
 };
@@ -36,24 +36,31 @@ const signed = async (host, now) => {
   const o = await asks(host);
   /* one missed answer doesn't throw us out: the last one counts for a minute more, then it's shut */
   if (o === null && h && h.ok && now - h.good < 60000) { h.at = now - 7000; return true; }
-  seen.set(host, { at: now, good: o ? now : 0, ok: o === true }); return o === true;
+  seen.set(host, { at: now, good: o ? now : 0, ok: o }); return o;
+};
+
+/* THE PASS (TOOLS, code/PASS.js): /api/t-head gives it to our own page, for an hour. Here it is asked for once for every door that costs money, also those that don't look themselves. No setting: nobody comes in. */
+const passes = async (req) => {
+  const k = process.env.V_TOOLS, [id = '', till = '', m = ''] = (/(?:^|;\s*)kl_pass=([^;]+)/.exec(req.headers.get('cookie') || '') || ['', ''])[1].split('.'); if (!k || !id || !/^[\w-]{43}$/.test(m) || !(Number(till) > Date.now())) return false;
+  try { const e = new TextEncoder(), key = await crypto.subtle.importKey('raw', e.encode(`kl-pass|${k}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']); return await crypto.subtle.verify('HMAC', key, Uint8Array.from(atob(m.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), e.encode(`${id}.${till}`)); } catch { return false; }
 };
 
 const SHUT = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 const nothing = () => new Response('Not found', { status: 404, headers: { ...SHUT, 'Content-Type': 'text/plain; charset=utf-8' } });
 const refused = () => new Response('{"ok":false,"why":"not here"}', { status: 404, headers: { ...SHUT, 'Content-Type': 'application/json' } });
 /* go on, and tell the door who it is. What the visitor himself wrote into that line is thrown away. */
-const on = (req, who) => { const h = new Headers(req.headers); h.set('x-kl-who', who); /* the AI doors ask a stranger for their own pass, also when he comes by our address (TOOLS, VOICE: PASS in every door) */ if (who === 'stranger') h.set('x-kl-web', '1'); const o = new Headers({ 'x-middleware-next': '1', 'x-middleware-override-headers': [...h.keys()].join(',') }); h.forEach((v, k) => o.set(`x-middleware-request-${k}`, v)); if (who === 'stranger') o.set('Vary', 'Cookie'); return new Response(null, { headers: o }); };
+const on = (req, who, free) => { const h = new Headers(req.headers); h.set('x-kl-who', who); /* the AI doors ask a stranger for their own pass, also when he comes by our address (TOOLS, VOICE: PASS in every door) */ if (who === 'stranger' && !free) h.set('x-kl-web', '1'); const o = new Headers({ 'x-middleware-next': '1', 'x-middleware-override-headers': [...h.keys()].join(',') }); h.forEach((v, k) => o.set(`x-middleware-request-${k}`, v)); if (who === 'stranger') o.set('Vary', 'Cookie'); return new Response(null, { headers: o }); };
 
 export default async function gate(req) {
   const u = new URL(req.url), q = u.searchParams, host = (req.headers.get('host') || u.host).toLowerCase(), now = Date.now();
   if (u.pathname === '/api/log' && q.has('ping')) return new Response('open', { headers: SHUT });
   let p; try { p = decodeURIComponent(u.pathname); } catch { return nothing(); }
   /* only a try on for ourselves: from outside to nothing, back only to what one is anyway */
-  const once = q.get('kl-stranger') === 'once'; if (once) q.delete('kl-stranger');
+  const bare = q.get('kl-stranger') === 'bare', /* bare: as a stranger who has no pass */ once = bare || q.get('kl-stranger') === 'once'; if (once) q.delete('kl-stranger');
   if (q.has('kl-stranger')) { const yes = q.get('kl-stranger') !== '0'; q.delete('kl-stranger'); return new Response(null, { status: 302, headers: { ...SHUT, Location: u.pathname + u.search, 'Set-Cookie': `kl-stranger=${yes ? 1 : 0}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${yes ? 7200 : 0}` } }); }
   const plays = once || /(?:^|;\s*)kl-stranger=1/.test(req.headers.get('cookie') || ''), ours = OURS.test(host);
-  if (ours && !plays && (await signed(host, now))) return on(req, 'inside');
+  const door = ours && !plays ? await signed(host, now) : false; if (door === true) return on(req, 'inside');
+  /* our own address, and nobody can say whether the sign-in stands (Vercel doesn't answer): the private things are shut, but the robot on the big screen is not asked for a pass, or it would stand there mute */ const free = door === null;
 
   /* From here on: a stranger. */
   if (p !== u.pathname || /\/\/|\/\.|\\/.test(p)) return nothing();
@@ -63,8 +70,9 @@ export default async function gate(req) {
     const d = Object.hasOwn(DOORS, p) && DOORS[p]; if (!d || req.method !== 'POST') return refused();
     const site = req.headers.get('sec-fetch-site'); if (site ? site !== 'same-origin' : (req.headers.get('origin') || '').toLowerCase() !== `https://${host}`) return refused();
     if (d.q ? !d.q(q) : [...q.keys()].length) return refused();
-    if (!d.raw) { let b = null; try { b = JSON.parse(await req.clone().text()); } catch { /* not a question */ } if (!b || typeof b !== 'object' || Array.isArray(b) || !d.ok(b)) return refused(); }
-    return on(req, 'stranger');
+    if (!d.raw) { let b = null; try { b = JSON.parse(await req.clone().text()); } catch { /* not a question */ } if (!b || typeof b !== 'object' || Array.isArray(b) || !d.ok(b)) return refused();
+      if (!free && (typeof d.pass === 'function' ? d.pass(b) : d.pass) && (bare || !(await passes(req)))) return new Response('{"ok":false,"why":"pass"}', { status: 401, headers: { ...SHUT, 'Content-Type': 'application/json' } }); }
+    return on(req, 'stranger', free);
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return nothing();
   if (ALSO.test(p)) return on(req, 'stranger');
