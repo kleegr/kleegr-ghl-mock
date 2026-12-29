@@ -8198,8 +8198,8 @@ const foot = (W, m, y, D) => {
 };
 /** The same row on the standing glass, twice as high: the logo as wide as the free half, "win big" as big under it, the code as high as the row (Chaim, Dec 29, 10:29 AM: "the Kleegr logo and the Win Big section still have not been made bigger as I wanted"). */
 const field = (W, m, y, D) => {
-    const w = W - 2 * m, e = D * 0.07, q = Math.min(D - 2 * e, w * 0.31), c = W - m - e * 1.3 - q, a = m + e * 1.6, free = c - a - e, lh = Math.min(D * 0.5, free * 0.92 * 0.329), size = Math.min(D * 0.5, free / 3);
-    return { bar: box(m, y, w, D), logo: box(a, y + D * 0.08, lh / 0.329, lh), code: box(c, y + (D - q) / 2, q, q), win: { right: W - (c - Math.max(e * 2.2, q * 0.3)), y: y + D * 0.755, size } };
+    const w = W - 2 * m, e = D * 0.07, q = Math.min(D - 2 * e, w * 0.31), c = W - m - e * 1.3 - q, a = m + e * 1.6, free = c - a - e, lh = Math.min(D * 0.56, free * 0.94 * 0.329), size = Math.min(D * 0.5, free / 2.9);
+    return { bar: box(m, y, w, D), logo: box(a, y + D * 0.06, lh / 0.329, lh), code: box(c, y + (D - q) / 2, q, q), win: { right: W - (c - Math.max(e * 2.2, q * 0.3)), y: y + D * 0.775, size } };
 };
 /** The top as in the picture Chaim sent on Dec 28, 12:26 PM ("the top part is really good"): measured there, for a glass 1080 wide. The logo, "win big" beside the code, the three letters in the corner. TOP high. */
 const TOP = 171;
