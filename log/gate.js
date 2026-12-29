@@ -43,7 +43,7 @@ const SHUT = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 const nothing = () => new Response('Not found', { status: 404, headers: { ...SHUT, 'Content-Type': 'text/plain; charset=utf-8' } });
 const refused = () => new Response('{"ok":false,"why":"not here"}', { status: 404, headers: { ...SHUT, 'Content-Type': 'application/json' } });
 /* go on, and tell the door who it is. What the visitor himself wrote into that line is thrown away. */
-const on = (req, who) => { const h = new Headers(req.headers); h.set('x-kl-who', who); const o = new Headers({ 'x-middleware-next': '1', 'x-middleware-override-headers': [...h.keys()].join(',') }); h.forEach((v, k) => o.set(`x-middleware-request-${k}`, v)); if (who === 'stranger') o.set('Vary', 'Cookie'); return new Response(null, { headers: o }); };
+const on = (req, who) => { const h = new Headers(req.headers); h.set('x-kl-who', who); /* the AI doors ask a stranger for their own pass, also when he comes by our address (TOOLS, VOICE: PASS in every door) */ if (who === 'stranger') h.set('x-kl-web', '1'); const o = new Headers({ 'x-middleware-next': '1', 'x-middleware-override-headers': [...h.keys()].join(',') }); h.forEach((v, k) => o.set(`x-middleware-request-${k}`, v)); if (who === 'stranger') o.set('Vary', 'Cookie'); return new Response(null, { headers: o }); };
 
 export default async function gate(req) {
   const u = new URL(req.url), q = u.searchParams, host = (req.headers.get('host') || u.host).toLowerCase(), now = Date.now();
