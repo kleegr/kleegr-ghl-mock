@@ -1194,7 +1194,7 @@ let body = null, spot = { x: 0, y: 0, r: 60 }, finger = { x: 0, y: 0, t: -1e9 },
 /** It leans over to what it shows, in halves of itself. */ let lean = { x: 0, y: 0, till: 0 };
 let shows = null, glance = 0, voice = () => 0;
 let works = false, face = null, hands = null, stand = null;
-const now = () => performance.now(), there = () => now() - man.t < 1600, at = () => { const on = shows || now() < lean.till; const s = hands?.slides ?? { x: 0, y: 0, size: 1 }; return { x: spot.x + (on ? lean.x * spot.r * 0.3 : 0) + s.x * spot.r, y: s.y * spot.r + spot.y + (on ? lean.y * spot.r * (lean.y < 0 ? 0.07 : 0.2) : 0), r: spot.r * s.size }; };
+const now = () => performance.now(), there = () => now() - man.t < 1600, at = () => { const on = shows || now() < lean.till; const s = hands?.slides ?? { x: 0, y: 0, size: 1 }; return { x: spot.x + (on ? lean.x * spot.r * 0.3 : 0) + s.x * spot.r, y: s.y * spot.r + spot.y + (on ? lean.y * spot.r * 0.07 : 0), r: spot.r * s.size }; };
 const leans = (s, ms) => { const dx = s.x - spot.x, dy = s.y - spot.y, m = Math.hypot(dx, dy) || 1, k = Math.min(1, m / (spot.r * 3)); lean = { x: (dx / m) * k, y: (dy / m) * k, till: now() + ms }; };
 /** What fits, in a face and small moves. */
 const sense = new sense_1.Sense({
@@ -1216,7 +1216,7 @@ const sense = new sense_1.Sense({
             l.look('you', sec);
             return;
         }
-        const side = (Math.random() - 0.5) * 2, to = at_ === 'page' ? { x: spot.x + side * spot.r * 1.2, y: spot.y - spot.r * 3.2 } : at_ === 'up' ? { x: spot.x + side * spot.r * 2.5, y: spot.y - spot.r * 4 } : { x: spot.x + (side < 0 ? -1 : 1) * spot.r * 4, y: spot.y - spot.r * side };
+        const side = (Math.random() - 0.5) * 2, to = at_ === 'page' ? { x: spot.x + side * spot.r * 1.2, y: spot.y + spot.r * 3.2 * (stand?.page ?? -1) } : at_ === 'up' ? { x: spot.x + side * spot.r * 2.5, y: spot.y - spot.r * 4 } : { x: spot.x + (side < 0 ? -1 : 1) * spot.r * 4, y: spot.y - spot.r * side };
         l.look(to, sec);
         if (at_ !== 'around')
             leans(to, sec * 850);
@@ -4472,8 +4472,9 @@ class Body {
             return;
         this.spotAt = this.now;
         const c = s.x + s.w / 2;
-        this.from = c < W * 0.24 && s.w < W * 0.3 ? 'right' : 'below';
-        this.with = this.from === 'right' ? 1 : c < W / 2 ? -1 : 1;
+        const under = s.y + s.h / 2 > this.home.y;
+        this.from = c < W * 0.24 && s.w < W * 0.3 ? 'right' : under ? 'above' : 'below';
+        this.with = this.from === 'right' ? (under ? -1 : 1) : c < W / 2 ? -1 : 1;
         if (this.move)
             this.move = null;
     }
@@ -4521,14 +4522,14 @@ class Body {
         const S0 = this.spot, at = S0 ? { x: S0.x + S0.w / 2, y: S0.y + S0.h / 2 } : this.to && t < this.to.till ? this.to : null;
         if (at) {
             const age = t - this.spotAt, dx = at.x - i.x, dy = at.y - i.y, d = Math.hypot(dx, dy) || 1, there = !S0 ? 1 : age < 1.7 || !i.talks ? 1 : 0.42 + 0.4 * lim(Math.sin(age * 0.9) * 3 - 1.6);
-            st.yaw = lim((dx / d) * 0.75 + this.with * 0.42, -0.95, 0.95) * there;
-            st.down = lim((dy / d) * 0.62, -0.62, 0.4) * there;
+            st.yaw = lim((dx / d) * 0.75 + this.with * (dy > 0 ? 0.08 : 0.42), -0.95, 0.95) * there;
+            st.down = lim((dy / d) * 0.62, -0.62, 0.3) * there;
             st.tilt = lim(dx / d, -1, 1) * 0.13 * there;
         }
         if (m) {
             const q = (0, moves_1.moveOf)(m.is).do(t - m.at, (t - m.at) / m.s);
             st.yaw += (q.yaw ?? 0) * m.side;
-            st.down += q.down ?? 0;
+            st.down += (q.down ?? 0) * (/^(?:look|work)$/.test(m.is) && this.stand.page === 1 ? -1 : 1);
             st.tilt += (q.tilt ?? 0) * m.side;
             if (q.up && t - this.up > 0.4) {
                 this.up = t;
@@ -4544,7 +4545,7 @@ class Body {
         if (n)
             to = n.x * w;
         else if (S0)
-            to = lim((S0.x + S0.w / 2 - this.home.x) / i.r, -w, w);
+            to = lim((S0.x + S0.w / 2 - this.home.x) / i.r - (this.from === 'below' ? 0 : this.with * 0.85) /* he stands beside it, so his arm hangs down there and not over his face */, -w, w);
         else if (!i.rests && !this.lazy && !i.hears) {
             if (i.t > this.idle.at)
                 this.idle = { at: i.t + 5 + Math.random() * 8, x: Math.random() < 0.5 ? 0 : (Math.random() - 0.5) * Math.min(1, 1.6 * w) };
@@ -4555,13 +4556,15 @@ class Body {
         const m = this.move;
         this.sit.go(n ? n.low : i.rests || (this.lazy && !m && !S0 && !i.talks) ? 1 : S0 || m ? 0 : 0.05 + 0.05 * Math.sin(i.t * 1.35), i.dt);
     }
+    /** The page is under him: what he does at it he does down there. */ toPage(is, q) { if (this.stand.page !== 1 || !/^(?:look|work)$/.test(is))
+        return q; const f = (h) => (h ? { ...h, x: (h.x ?? 1) * 0.95, y: 0.12 - (h.y ?? 0) * 0.75, turn: Math.PI - (h.turn ?? 0) } : undefined); return { ...q, l: f(q.l), r: f(q.r) }; }
     /** Goes around once, 0 to 1; -1: not now. */ get round() { const k = (this.now - this.spins) / 1.15; return k >= 0 && k < 1 ? k : -1; }
     draw(i) {
         if (i.on < 0.02) {
             this.hide();
             return;
         }
-        const { t, dt, r } = i, m = this.move, q = m ? (0, moves_1.moveOf)(m.is).do(t - m.at, (t - m.at) / m.s) : null, one = m ? (0, moves_1.moveOf)(m.is).one : false, w = this.stand;
+        const { t, dt, r } = i, m = this.move, q = m ? this.toPage(m.is, (0, moves_1.moveOf)(m.is).do(t - m.at, (t - m.at) / m.s)) : null, one = m ? (0, moves_1.moveOf)(m.is).one : false, w = this.stand;
         // it talks: a hand goes up a little with a loud word, one, the other, both
         this.loud += (i.talk - this.loud) * Math.min(1, dt * 4);
         const B = this.beat;
@@ -4614,13 +4617,19 @@ class Body {
                     if (this.from === 'right') {
                         tx = Math.min(S0.x + S0.w + 3 - press * Math.min(26, S0.w * 0.3), i.W - U * 1.6);
                         ty = S0.y + S0.h / 2;
-                        a0 = -1.32;
+                        a0 = S0.y + S0.h / 2 > this.home.y ? -1.82 : -1.32;
                     }
                     else {
                         const wide = S0.w > U * 7;
                         tx = lim(wide ? S0.x + S0.w * (i.x < S0.x + S0.w / 2 ? 0.4 : 0.6) : S0.x + S0.w / 2, U, i.W - U);
-                        ty = S0.y + S0.h + 3 - press * Math.min(22, S0.h * 0.6);
-                        a0 = lim(Math.atan2(tx - i.x, i.y - ty) * 0.6, -0.6, 0.6);
+                        if (this.from === 'above') {
+                            ty = S0.y - 3 + press * Math.min(22, S0.h * 0.6);
+                            a0 = s * Math.PI - lim(Math.atan2(tx - i.x, ty - i.y) * 0.6, -0.6, 0.6);
+                        }
+                        else {
+                            ty = S0.y + S0.h + 3 - press * Math.min(22, S0.h * 0.6);
+                            a0 = lim(Math.atan2(tx - i.x, i.y - ty) * 0.6, -0.6, 0.6);
+                        }
                     }
                     turn = a0; /* the tip of its finger lies there, not the middle of its hand */
                     x = tx - Math.sin(a0) * reach + 0.315 * U * s * Math.cos(a0);
@@ -4630,9 +4639,9 @@ class Body {
                     k = 72;
                 }
                 else {
-                    const dx = S0.x + S0.w / 2 - i.x, dy = S0.y + S0.h / 2 - i.y, a0 = Math.atan2(dx, -dy), up = i.talks ? 0.35 + 0.65 * lim(Math.sin(age * 0.9) * 3 - 1.2) : 1;
+                    const dx = S0.x + S0.w / 2 - i.x, dy = S0.y + S0.h / 2 - i.y, under = dy > 0, a1 = Math.atan2(dx, -dy), a0 = under && a1 * s < 0 ? a1 + s * Math.PI * 2 : a1, up = i.talks ? 0.35 + 0.65 * lim(Math.sin(age * 0.9) * 3 - 1.2) : 1;
                     p = { ...p, ...moves_1.POINT };
-                    const X2 = lim(Math.sin(a0) * 1.12 + s * 0.35, -w.far, w.far), Y2 = Math.min(-Math.cos(a0) * 1.0, w.low);
+                    const X2 = under ? s * 0.98 : lim(Math.sin(a0) * 1.12 + s * 0.35, -w.far, w.far), Y2 = under ? 0.55 : Math.min(-Math.cos(a0) * 1.0, w.low);
                     x = i.x + (s * p.x * (1 - up) + X2 * up) * r;
                     y = i.y + (w.y * (1 - up) + Y2 * up) * r;
                     turn = up > 0.5 ? a0 : s * 2.3;
@@ -5035,7 +5044,7 @@ function handsOf(r, /** He stands on the field. */ up = false) {
     const f = up && r.up ? r.up : r.face, page = exports.OVER ? 1 : -1, S = r.small, over = (S.y - f.y) / f.r - 0.24;
     if (exports.OVER && r.kind !== 'wide') {
         const t = ((up ? r.grown.y : r.talk.y) - f.y) / f.r, s = r.kind === 'phone' || up ? f.x / f.r : (f.x - (r.talk.x + r.talk.w)) / f.r;
-        return { x: r.kind === 'phone' ? 1.05 : 0.95, y: Math.min(0.46, over), low: Math.min(over, t - 0.28), gap: r.kind === 'phone' ? 0 : 0.6, far: r.kind === 'phone' ? Math.max(1.12, s - 0.24) : 1.6, floor: r.kind === 'phone' || up ? t - 0.03 : (r.low - f.y) / f.r - 0.07, walk: r.kind === 'phone' ? 0.12 : up ? 0.5 : Math.max(0.05, s - 0.62), page };
+        return { x: r.kind === 'phone' ? 1.05 : 0.95, y: Math.min(0.46, over), low: Math.min(over, t - 0.28), gap: r.kind === 'phone' ? 0 : 0.6, far: r.kind === 'phone' ? Math.max(1.12, s - 0.24) : 1.6, floor: r.kind === 'phone' || up ? t - 0.03 : (r.low - f.y) / f.r - 0.07, walk: r.kind === 'phone' ? 0.3 : 0.7, page };
     }
     const top = (r.talk.y - f.y) / f.r, side = Math.min(f.x, r.kind === 'phone' ? f.x : f.x - (r.talk.x + r.talk.w)) / f.r;
     if (r.kind === 'phone')
