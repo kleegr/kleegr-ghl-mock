@@ -167,7 +167,7 @@
   /* What he REALLY hears of the robot. An answer is made while he may still be talking and is held until he's through, so what comes over the line says nothing about when it sounds. klAi.loud() is the loudspeaker itself. */
   var plays = null;
   function sounding() {
-    var w = windowsNow(), i, l = 0, t = now(); for (i = 0; i < w.length; i++) try { if (w[i].win.klAi && w[i].win.klAi.loud) { l = w[i].win.klAi.loud(); break; } } catch (e) { /* not that one */ }
+    var w = windowsNow(), i, l = 0, t = now(); for (i = 0; i < w.length; i++) try { if (w[i].win.klAi) { l = +w[i].win.klAi.get().level || 0; break; } } catch (e) { /* not that one */ }
     if (l > .02) { if (!plays) plays = { v: V, from: t }; plays.to = t; } else if (plays && t - plays.to > 600) { if (V && plays.v === V && plays.to - plays.from > 60) row({ k: 'plays', from: Math.round(plays.from - V.t0), to: Math.round(plays.to - V.t0) }, plays.from); plays = null; }
   }
   setInterval(function () { try { sounding(); } catch (e) { plays = null; } }, 50);
