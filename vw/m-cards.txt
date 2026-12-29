@@ -107,7 +107,7 @@ big.not [no] What it is not for a big company: It's not your accounting, not a w
 big.old-data [yes] Fifty thousand customers: Fifty thousand customers with everything you wrote about them: our team cleans the list first, then brings it in.
 big.changes [yes] Can we change it later: You change it yourself: a step, a field, a form, who sees what. For the big things you call our team.
 build.projects [yes] Fourteen projects at once: Fourteen projects, one look: who's waiting for a permit, who's framing, who's stuck, and since when.
-build.change-order [yes] Change orders: She wants another bathroom? It gets a price and her signature on the phone, before anybody picks up a hammer.
+build.change-order [yes] Change orders: He wants another bathroom? It gets a price and his signature on the phone, before anybody picks up a hammer.
 build.draws [yes] Paid by the stage: Ten percent at signing, thirty at the foundation, thirty at framing. Each part goes out when that step is done.
 build.retainage [yes] Holding back ten percent: The last ten percent stands on the bill as its own part, open till the end, so nobody forgets it.
 build.subs [yes] Subcontractors and their papers: Every sub has his page: trade, phone, insurance, W-9. Thirty days before his insurance runs out, he gets a text.
@@ -143,8 +143,8 @@ whole.drivers [switch] Eleven drivers every morning: Each driver opens his phone
 whole.standing [first] The same order every week: Every Sunday he gets it himself: the same as last week? He answers yes or changes it, and the order stands there.
 whole.short [yes] Something is missing in the order: Two cases are missing? He hears it before the truck leaves, with a yes or no to what you'd send instead.
 prop.units [yes] Buildings, units, tenants, leases: Open a building and you see its apartments, who lives there, till when, and what's broken right now.
-prop.repairs [yes] No heat at eleven at night: The tenant calls or writes, it becomes a repair with a number, the super gets it, and she hears when somebody's coming.
-prop.rent [first] Rent every month: The rent goes out by itself on the first, she pays from the phone, and on the sixth the late ones hear about it.
+prop.repairs [yes] No heat at eleven at night: The tenant calls or writes, it becomes a repair with a number, the super gets it, and he hears when somebody's coming.
+prop.rent [first] Rent every month: The rent goes out by itself on the first, he pays from the phone, and on the sixth the late ones hear about it.
 prop.leases [yes] Leases that run out: Ninety days before a lease ends you have a task, and she gets a text: are you staying?
 prop.applicants [yes] Free apartments and who wants them: Who called, who saw it, who sent the papers: everybody who wants the apartment stands in his step, and nobody gets lost.
 prop.owner-report [build] A report for the landlord: Once a month each owner gets his page: what was repaired, what's open, what's empty.
@@ -191,7 +191,7 @@ contact.notes [yes] Notes: Write it down once: side door, there's a dog. Whoever
 crm.search [yes] Search: One search on top: type a name or a number, and you're on that customer.
 inbox.all [yes] Team inbox: Texts, emails, WhatsApp, Facebook, calls: one customer, one line of talk, and you answer from there.
 inbox.channels [first] The channels: Yes, all of them: calls, texts, email, WhatsApp, Facebook, Instagram, TikTok, your website chat, and Telegram and LinkedIn too. It all lands in the same inbox.
-inbox.team [yes] My inbox, Team inbox: Give a chat to Yossel and it stands in her inbox. The whole office sees who has it.
+inbox.team [yes] My inbox, Team inbox: Give a chat to Yossel and it stands in his inbox. The whole office sees who has it.
 inbox.unread [yes] Unread, All, Recent, Starred: A message stays marked until somebody answers it or marks it read. So nobody can say he didn't know.
 inbox.views [yes] Views, Filters: See only the chats you want: the ones where the customer wrote last, or only Yossel's. Save it, and next time it's one press.
 inbox.clock [switch] SLA Settings: You say how fast a customer gets an answer, let's say an hour. The clock on his chat turns orange, then red when you're late.
@@ -365,7 +365,7 @@ office.ask-when [yes] Everybody asks when: The day stands on the file. It moves,
 deal.outside-people [yes] The bank, the title, the other lawyer: The bank, the title company, the other lawyer: all of them stand on that one file, with their mails and papers beside it.
 staffing.client-view [build] The hospital sees only its own: Each client gets his own list: his people, their papers, their hours. Not one name from the other hospital.
 klticket.private [plan] A complaint the worker shouldn't see: The complaint goes to the office only. The aide it's about doesn't see it, and nobody can forward it to her by mistake.
-paper.versions [yes] She changes it four times: Every change is a new price with its day on it, and the last yes counts. Nobody has to remember what she said on the phone.
+paper.versions [yes] He changes it four times: Every change is a new price with its day on it, and the last yes counts. Nobody has to remember what he said on the phone.
 rule.any [yes] Any rule he can think of: Say it the way you'd say it to a good worker: when this happens, do that, only not then. It gets built like that.
 ai.handwriting [yes] Handwriting on a paper: A clear hand, mostly yes: take a picture, give it to Ask AI, and it writes out what stands there. Look over it once.
 report.how-long [yes] How long does it take us: You see how many days each one stands in its step, and what stands too long shows itself, before the customer calls.
@@ -554,10 +554,10 @@ calendar.google-button [first] Google organic booking: Your Google listing can g
 field-job.way [switch] Field Services: He calls, you write it down, give a price, send a man and bill it. All of it stands on one job.
 field-job.overview [switch] Overview: In the morning one page tells you who goes where today, who still has no day, and who owes you.
 field-job.request [switch] Requests: Somebody needs something, and it's written down before it's a job. Up to ten pictures go with it.
-field-job.estimate [switch] Estimates for a job: Your man looks at it, and she gets the price on her phone the same day. She says yes, and it becomes a job.
+field-job.estimate [switch] Estimates for a job: Your man looks at it, and the customer gets the price on his phone the same day. He says yes, and it becomes a job.
 field-job.job [switch] Jobs: One job holds all of it: the address, the work, every visit, the notes, and what's paid and what's still open.
 field-job.schedule [switch] Schedule: The whole week, each man in his own color. A job without a day gets pulled onto the man who has room.
-field-job.find-time [switch] Find available time: She calls and asks when you can come. It shows who's free, who can do that work, and who has the shortest drive.
+field-job.find-time [switch] Find available time: A customer calls and asks when you can come. It shows who's free, who can do that work, and who has the shortest drive.
 field-job.route [switch] Route optimization: It puts one man's day in the order with the least driving. You see before and after, and then you decide.
 field-job.directions [switch] Directions: You see the way to the customer, how many minutes and miles, and when he has to leave. One press, and he has it.
 field-job.status [switch] Visit statuses: Your man taps on my way, I'm here, done. The office sees it right away and nobody has to call him.
@@ -606,7 +606,7 @@ money.failed-card [first] Failed cards: A monthly card didn't go through? It tri
 money.subscriptions [first] Subscriptions: He signs up once and his card is charged every month by itself. You see who's in, who stopped and who's behind.
 money.transactions [yes] Transactions: Every payment that came in stands in one list: who, how much, how, and what for.
 money.coupons [yes] Coupons: You make a code, like ten percent off, and say until when and for what. It counts how often it was used.
-money.gift-cards [first] Gift Cards: She buys a gift card on your website, and it lands in her friend's email. When it's used, you see what's left on it.
+money.gift-cards [first] Gift Cards: Somebody buys a gift card on your website, and it lands in his friend's email. When it's used, you see what's left on it.
 money.pay-later [first] Pay later: He pays it out in parts, and you get your money at once. That runs through companies like Klarna or Affirm.
 money.quickbooks [first] Accounting Sync with QuickBooks: Yes, with QuickBooks Online. You keep it, and the bills go over, so nobody types them twice.
 money.xero [first] Accounting Sync with Xero: If you work with Xero, your bills go over by themselves, with the tax and the customer.
@@ -628,7 +628,7 @@ paper.payment [first] Payment inside the paper: He signs and pays the deposit in
 paper.missing [yes] Who didn't sign yet: You see which papers are still waiting, and one text reminds them. It can go by itself every two days.
 paper.expiry [yes] Expiry: Your price is good for thirty days? After that the paper closes, and he can't sign the old price any more.
 paper.proposal [yes] Proposal with choices: A price with things he can tick: the better countertop, the extra year. The total changes while he chooses.
-paper.extra [yes] Extra work on paper: She wants one more thing in the middle of the job? It gets its own paper with a price, and she signs before anybody starts.
+paper.extra [yes] Extra work on paper: He wants one more thing in the middle of the job? It gets its own paper with a price, and he signs before anybody starts.
 paper.anybody [yes] Public Documents: One paper with one link that anybody can sign: a waiver, camp rules, a yes to pictures. Whoever signs stands in your list.
 paper.after [yes] What happens after signing: He signed, and the rest moves by itself: the bill goes out, the office gets a task, and the job goes one step further.
 product.list [yes] Products: Your price list in one place. You use it for bills, estimates, bookings and the store, so a price is never typed twice.
@@ -642,15 +642,15 @@ product.margin [yes] What it costs you: Beside the price you write what it costs
 store.shop [first] Online store: A store on your website with your things, a cart and a way to pay. The order lands here, beside that customer.
 store.checkout [first] Checkout: She puts in her address once, sees shipping and tax, uses her code, and pays. On the phone too.
 store.shipping [yes] Shipping: You set what shipping costs: one price, by weight, or free from a hundred dollars. And where you don't ship.
-store.pickup [yes] Pickup in store: She buys at home and picks it up by you. She hears when it's ready.
+store.pickup [yes] Pickup in store: He buys at home and picks it up by you. He hears when it's ready.
 store.orders [yes] Orders: Every order in one list: who, what, paid or not, sent or not. The customer hears when it goes out.
-store.tracking [first] Shipping labels and tracking: Where's my order? She can get the number by itself when it goes out, so she doesn't have to call.
+store.tracking [first] Shipping labels and tracking: Where's my order? He gets the number by itself when it goes out, so he doesn't have to call.
 store.shopify [first] Shopify: Stay on Shopify. Your customers, orders and products come over here, and from here you answer, remind and ask for reviews.
 store.woocommerce [first] WooCommerce: Your store runs on WordPress? The orders and customers come over here by themselves, and you keep your store.
 store.move [build] Moving your store over: You want to leave Shopify and have it all here? Our team looks at your store first and tells you if it pays.
 store.print-on-demand [first] Printful and Printify: You sell shirts or mugs with a print, and you don't have one box at home. They print it and send it.
 store.google [first] Products on Google: Your products can stand on Google with picture and price, where people are looking for them.
-store.chat-orders [build] Orders that come by WhatsApp: She orders on WhatsApp, and somebody types it in again. Our team looks at how that chat can turn into an order for you.
+store.chat-orders [build] Orders that come by WhatsApp: Somebody orders on WhatsApp, and your office types it in again. Our team looks at how that chat can turn into an order for you.
 kleegr.once [yes] Who puts everything in: No, nobody types all day. It's a one-time setup, our team does it with you, and then it fills by itself.
 kleegr.kinds [yes] Which businesses: Any business with customers, jobs and bills: builders, stores, offices, property. Tell me yours, and it's built for that.
 kleegr.certificate [yes] Certificates: The team right here can tell you exactly.
