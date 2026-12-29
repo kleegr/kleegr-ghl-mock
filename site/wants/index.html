@@ -21,7 +21,7 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 (function () {
   'use strict';
   var $ = function (x) { return document.getElementById(x); }, test = new URLSearchParams(location.search).has('test') ? '&test=1' : '', B = null, was = '', lost = 0;
-  var HEADS = [['cannot', 'We couldn’t show it'], ['ask', 'They ask'], ['want', 'They want'], ['worry', 'What holds them back'], ['landed', 'What pulls them in'], ['flat', 'What leaves them cold'], ['word', 'How they say it']];
+  var HEADS = [['cannot', 'We couldn’t show it'], ['ask', 'They ask'], ['want', 'They want'], ['worry', 'What holds them back'], ['landed', 'What pulls them in'], ['flat', 'What leaves them cold'], ['how', 'What works in talking'], ['word', 'How they say it']];
   /* what came out of talks is only ever put in as text, never as page code */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; for (var i = 3; i < arguments.length; i++) if (arguments[i]) e.append(arguments[i]); return e; }
   function whos(l) { var v = 0, c = 0, t = 0; l.from.forEach(function (k) { var w = (B.talks[k] || {}).who; if (w === 'v') v++; else if (w === 'c') c++; else t++; }); return { v: v, c: c, t: t }; }

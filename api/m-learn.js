@@ -10,7 +10,7 @@
 const crypto = require("node:crypto"), zlib = require("node:zlib"), R = require("../log/rules.js"), CARDS = require("../vw/m-know.json");
 const env = process.env, TOKEN = env.BLOB_READ_WRITE_TOKEN || "", STORE = (TOKEN.split("_")[3] || "").toLowerCase(), API = "https://vercel.com/api/blob", FAR = 9999999999999;
 const opened = (x) => { try { const b = Buffer.from(x, "base64"), key = crypto.createPrivateKey({ key: Buffer.from(env.M_KEY, "base64"), type: "pkcs8", format: "der" }), pub = crypto.createPublicKey({ key: b.subarray(0, 44), type: "spki", format: "der" }), k = crypto.createHash("sha256").update(crypto.diffieHellman({ privateKey: key, publicKey: pub })).digest(), d = crypto.createDecipheriv("aes-256-gcm", k, b.subarray(44, 56)); d.setAuthTag(b.subarray(56, 72)); return Buffer.concat([d.update(b.subarray(72)), d.final()]).toString("utf8"); } catch { return ""; } };
-/* The words lie locked: ## READ, ## JOIN, ## PICK, ## ANSWER, ## KIND, ## TOLD */
+/* The words lie locked: ## READ, ## JOIN, ## PICK, ## ANSWER, ## KIND, ## FITS, ## TOLD */
 const WORDS = Object.fromEntries(opened(require("../vw/m-learn.lock.json").lock).split(/^## /m).slice(1).map((x) => [x.slice(0, x.indexOf("\n")).trim(), x.slice(x.indexOf("\n") + 1).trim()]));
 const note = (o) => console.log(JSON.stringify({ door: "learn", ...o }));
 
@@ -37,7 +37,7 @@ async function think(what, system, input, schema, { model = GOOD, effort = "low"
 const obj = (p) => ({ type: "object", additionalProperties: false, required: Object.keys(p), properties: p }), str = { type: "string" }, arr = (items) => ({ type: "array", items }), num = { type: "integer" }, yes = { type: "boolean" }, of = (...x) => ({ type: "string", enum: x });
 
 /* ---------- what may never get in ---------- */
-const KINDS = ["ask", "want", "worry", "landed", "flat", "cannot", "word"];
+const KINDS = ["ask", "want", "worry", "landed", "flat", "cannot", "word", "how"];
 /** Out of the talk before any model reads it: his name, his company, his numbers. */
 function bare(t, him) {
   let x = t.replace(/[\w.+-]+(?:@|\s+at\s+)[\w-]+(?:\.|\s+dot\s+)[a-z]{2,}/gi, "(his email)").replace(/(?:\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|\d+)\b[\s,.()-]*){6,}|\d[\d\s().-]{5,}\d/gi, "(a number) ");
@@ -98,11 +98,11 @@ async function answers(q) {
 /* Joined with what is there: the same thing said in other words is one line, and a second pair of eyes that never saw the talk throws out what has no business in the book. */
 async function joins(b, c) {
   without(b, c.key); b.talks[c.key] = { who: c.who, kind: c.kind, at: c.began, left: c.left || undefined }; if (c.kind && !b.kinds[c.kind]) b.kinds[c.kind] = { label: c.label }; if (!c.lines.length) return b;
-  const old = b.lines.filter((l) => l.kind_ === c.kind || !l.kind_), o = await think("join", WORDS.JOIN, `THIS KIND OF BUSINESS: ${c.label || "not known"}\n\nIN THE BOOK ALREADY:\n${old.map((l) => `${l.id} | ${l.kind} | ${l.kind_ ? "this kind" : "everybody"} | ${l.text}`).join("\n") || "(nothing)"}\n\nNEW LINES:\n${c.lines.map((l, i) => `${i} | ${l.kind} | ${l.everybody || !c.kind ? "everybody" : "this kind"} | ${l.text}`).join("\n")}`,
+  const old = b.lines.filter((l) => l.kind_ === c.kind || !l.kind_), o = await think("join", WORDS.JOIN, `THIS KIND OF BUSINESS: ${c.label || "not known"}\n\nIN THE BOOK ALREADY:\n${old.map((l) => `${l.id} | ${l.kind} | ${l.kind_ ? "this kind" : "everybody"} | ${l.text}`).join("\n") || "(nothing)"}\n\nNEW LINES:\n${c.lines.map((l, i) => `${i} | ${l.kind} | ${l.everybody || !c.kind || l.kind === "how" ? "everybody" : "this kind"} | ${l.text}`).join("\n")}`,
     obj({ lines: arr(obj({ i: num, keep: yes, why_not: str, same_as: str })), doubles: arr(obj({ keep: str, drop: str })) }), { effort: "low" });
   c.kept = 0; for (const x of o.lines) { const l = c.lines[x.i]; if (!l || l.done) continue; l.done = true; if (!x.keep) { c.thrown.push(`${l.kind}: ${x.why_not.slice(0, 80)}: ${l.text.slice(0, 80)}`); l.no = true; continue; } c.kept++; const s = old.find((y) => y.id === x.same_as && y.kind === l.kind);
     if (s) { if (!s.from.includes(c.key)) s.from.push(c.key); s.last = c.began; if (l.got && l.got !== "yes") s.got = l.got; if (l.answer && (!s.answer || (!s.short && l.short))) { s.answer = l.answer; s.cards = l.cards; s.short = l.short; s.ask = l.ask; } }
-    else b.lines.push({ id: id(), kind: l.kind, kind_: l.everybody || !c.kind ? "" : c.kind, text: l.text, from: [c.key], first: c.began, last: c.began, ...(l.got ? { got: l.got } : {}), ...(l.answer ? { answer: l.answer, cards: l.cards, short: l.short, ask: l.ask } : {}) }); }
+    else b.lines.push({ id: id(), kind: l.kind, kind_: l.everybody || !c.kind || l.kind === "how" ? "" : c.kind, text: l.text, from: [c.key], first: c.began, last: c.began, ...(l.got ? { got: l.got } : {}), ...(l.answer ? { answer: l.answer, cards: l.cards, short: l.short, ask: l.ask } : {}) }); }
   for (const x of o.doubles) { const k = b.lines.find((l) => l.id === x.keep), d = b.lines.find((l) => l.id === x.drop); if (!k || !d || k === d || k.kind !== d.kind || k.kind_ !== d.kind_ || k.out || d.out) continue; k.from = [...new Set([...k.from, ...d.from])]; k.answer ||= d.answer; k.cards ||= d.cards; b.lines = b.lines.filter((l) => l !== d); }
   return b;
 }
@@ -132,13 +132,23 @@ async function kindOf(b, does, said) {
 }
 /** Five lines at most, no model in it. His own kind before its neighbors, and those before everybody; and what is said to hold for everybody needs two men who said it. */
 function tells(b, k, W) {
-  const near = (l) => (k.same && l.kind_ === k.same ? 4 : k.near.includes(l.kind_) ? 2.5 : l.kind_ ? 0 : 1), l = b.lines.filter((x) => !x.out && near(x) && x.from.filter((t) => W[b.talks[t]?.who]).length >= (x.kind_ ? 1 : 2) && (x.kind !== "cannot" || x.answer) && x.kind !== "word").map((x) => ({ ...x, s: near(x) * weight(b, x, W) * (x.answer ? 1.6 : 1) * (x.got === "no" && x.answer ? 1.5 : 1) })).sort((x, y) => y.s - x.s);
+  const near = (l) => (k.same && l.kind_ === k.same ? 4 : l.kind_ ? 0 : 1) /* a neighbor's trade isn't his: the piano tuner got the plumber's question about his crew seven times, the garbage man the electrician's (Dec 28). What fits across trades is found by fits(), out of his own sentence */, l = b.lines.filter((x) => !x.out && near(x) && x.from.filter((t) => W[b.talks[t]?.who]).length >= (x.kind_ ? 1 : 2) && (x.kind !== "cannot" || x.answer) && !/^(?:word|how)$/.test(x.kind)).map((x) => ({ ...x, s: near(x) * weight(b, x, W) * (x.answer ? 1.6 : 1) * (x.got === "no" && x.answer ? 1.5 : 1) })).sort((x, y) => y.s - x.s);
   /* a kind nobody had yet: what one single man wished for or liked says nothing about him; a question with its answer always helps */
-  const known = !!k.same || k.near.length > 0, sure = (x) => weight(b, x, W) >= (x.kind_ ? 2 : 3), take = (f, n) => l.filter(f).slice(0, n), asked = take((x) => /^(?:ask|worry|cannot)$/.test(x.kind) && x.answer, known ? 3 : 2), wants = take((x) => x.kind === "want" && sure(x), 1), landed = take((x) => x.kind === "landed" && sure(x), 1), flat = take((x) => x.kind === "flat" && sure(x) && (!x.kind_ || x.kind_ === k.same), asked.length + wants.length + landed.length > 4 ? 0 : 1), visits = Object.values(b.talks).filter((t) => t.kind === k.same && t.kind && W[t.who]).length;
+  const known = !!k.same, sure = (x) => weight(b, x, W) >= (x.kind_ ? 2 : 3), take = (f, n) => l.filter(f).slice(0, n), asked = take((x) => /^(?:ask|worry|cannot)$/.test(x.kind) && x.answer, known ? 3 : 2), wants = take((x) => x.kind === "want" && sure(x), 1), landed = take((x) => x.kind === "landed" && sure(x), 1), flat = take((x) => x.kind === "flat" && sure(x) && (!x.kind_ || x.kind_ === k.same), asked.length + wants.length + landed.length > 4 ? 0 : 1), visits = Object.values(b.talks).filter((t) => t.kind === k.same && t.kind && W[t.who]).length;
   const T = WORDS.TOLD ? Object.fromEntries(WORDS.TOLD.split("\n").map((x) => x.split(" = ")).filter((x) => x.length === 2)) : { asked: "Good to know", wants: "Often wanted", landed: "Pulls", flat: "Leaves cold" };
-  /* what the voice gets: whole sentences only, as many as fit into its 420 letters, the best first. Only what his own kind of people said (and near ones): what holds for everybody led a man who rents out chairs to somebody else's phone call (PROFILE saw it, Dec 28); it stays in the lists beside it for the other agents */
+  /* what the voice gets: whole sentences only, as many as fit into its 420 letters, the best first. Only what his own kind of people said: what holds for everybody led a man who rents out chairs to somebody else's phone call (PROFILE saw it, Dec 28); it stays in the lists beside it for the other agents */
   const thing = (x) => x.text.replace(/^to (?:see|have|get) /i, "").replace(/\.$/, ""), told = (x) => `"${x.ask || x.text}" ${x.short || x.answer.split(/(?<=[.;]) /)[0].replace(/;$/, ".")}`, of1 = (l) => l.filter((x) => x.kind_), [a1, a2] = of1(asked), [l1] = of1(landed), [w1] = of1(wants), [f1] = of1(flat), all = [a1 && `${T.asked}: ${told(a1)}`, l1 && `${T.landed}: ${thing(l1)}.`, w1 && `${T.wants}: ${thing(w1)}.`, f1 && `${T.flat}: ${thing(f1)}.`, a2 && `And: ${told(a2)}`]; let brief = ""; for (const x of all) if (x && brief.length + x.length < 419) brief += (brief ? " " : "") + x;
   return { kind: k.same ? b.kinds[k.same].label : "", visits, everybody: !known, asked: asked.map((x) => ({ id: x.id, q: x.ask || x.text, answer: x.answer, cards: x.cards || [] })), wants: wants.map((x) => x.text), landed: landed.map((x) => x.text), flat: flat.map((x) => x.text), brief };
+}
+
+/** What the talks themselves taught about talking, for whoever comes: two different men have to have shown it. */
+const hows = (b, W) => b.lines.filter((x) => x.kind === "how" && !x.out && x.from.filter((t) => W[b.talks[t]?.who]).length >= 2).sort((x, y) => weight(b, y, W) - weight(b, x, W) || y.last - x.last).slice(0, 2).map((x) => x.text);
+/** One lesson or none, for this man and what he just said. */
+async function fits(b, W, p) {
+  const had = new Set(Array.isArray(p.had) ? p.had.map(String).slice(0, 60) : []), t = (x, n) => String(x || "").replace(/\s+/g, " ").slice(0, n), l = b.lines.filter((x) => !x.out && !had.has(x.id) && !/^(?:word|how)$/.test(x.kind) && (/^(?:ask|worry|cannot)$/.test(x.kind) ? x.short : /^(?:want|landed)$/.test(x.kind)) && weight(b, x, W)).sort((x, y) => weight(b, y, W) - weight(b, x, W) || y.last - x.last).slice(0, 40); if (!l.length || !t(p.said, 9)) return { lesson: null, left: l.length };
+  const say = (x) => (x.short ? `"${x.ask || x.text}" ${x.short}` : `${x.kind === "want" ? "What such a man likes to see" : "What such a man liked"}: ${x.text.replace(/^to (?:see|have|get) /i, "").replace(/\.$/, "")}.`);
+  const o = await think("fits", WORDS.FITS, `HE DOES: ${t(p.does, 100) || "not known"}\nWHAT IS KNOWN OF HIM: ${t(p.him, 400) || "nothing yet"}\n\nTHE LAST SENTENCES:\n${String(p.said).slice(-900)}\n\nTHE LESSONS:\n${l.map((x) => `${x.id} | ${x.kind_ ? b.kinds[x.kind_]?.label || x.kind_ : "any business"} | ${say(x)}`).join("\n")}`, obj({ id: str }), { ms: 5000, most: 300 }), x = l.find((y) => y.id === o.id);
+  note({ fits: x ? x.id : "none", of: l.length, does: t(p.does, 40) }); return { lesson: x ? { id: x.id, text: say(x) } : null, left: l.length };
 }
 
 module.exports = async (req, res) => {
@@ -150,7 +160,8 @@ module.exports = async (req, res) => {
     if (q.look) return end(200, { words: Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, v.length])), cards: CARDS.length, key: !!env.OPENAI_API_KEY });
     /* the page in front of the visitor */
     if (p?.do === "over") { if (!KEY.test(p.key || "")) return end(400, { ok: false }); const r = await learns(p.key, true); if (r.card?.who !== "o") await sweep(1).catch(() => undefined); return end(200, { ok: r.ok, lines: r.lines }); }
-    if (p?.do === "for" || q.does || q.now) { const b = await book(root), t0 = Date.now(), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")), l = tells(b, k, teaches(root, p?.who || q.who)); note({ gives: k.same || k.near.join("+") || "everybody", asked: l.asked.length, letters: l.brief.length, ms: Date.now() - t0, root }); return end(200, { ok: true, at: b.at, learned: l }); }
+    if (p?.do === "for" || q.does || q.now) { const b = await book(root), t0 = Date.now(), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")), l = tells(b, k, teaches(root, p?.who || q.who)); note({ gives: k.same || "nothing of his kind", asked: l.asked.length, letters: l.brief.length, ms: Date.now() - t0, root }); return end(200, { ok: true, at: b.at, learned: l, how: hows(b, teaches(root, p?.who || q.who)) }); }
+    if (p?.do === "now" || q.fits) { const b = await book(root), W = teaches(root, p?.who || q.who); return end(200, { ok: true, ...(await fits(b, W, p || { does: q.fits, him: q.him, said: q.said })) }); }
     /* from here on only for us and Chaim, never on the glass */
     if (glass) return end(403, { ok: false, why: "glass" }); if (!(await locked())) return end(403, { ok: false, why: "open" });
     if (q.models) { const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } }), j = await r.json(); return end(200, (j.data || []).map((x) => x.id).filter((x) => /^gpt-[56]/.test(x)).sort()); }
