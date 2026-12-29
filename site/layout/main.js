@@ -709,17 +709,17 @@ const hisHand = () => {
         taps = s.taps;
         ball_1.ball.taps();
     }
-    const l = s || big || html.hasAttribute('data-writes') ? null : ai()?.get().look ?? null, k = l ? `${l.x.toFixed(2)} ${l.y.toFixed(2)}` : '';
+    const writes = html.hasAttribute('data-writes'), l = s || big ? null : ai()?.get().look ?? null, k = l ? `${l.x.toFixed(2)} ${l.y.toFixed(2)}` : '';
     if (k !== saw) {
         saw = k;
-        if (l)
+        if (l && !writes)
             ball_1.ball.opens({ x: b.left + l.x * b.width, y: Math.min(end - 6, Math.max(top + 6, b.top + l.y * b.height)) });
     }
     const p = w.klPath?.() ?? '';
     if (p !== stood) {
         const first = !stood;
         stood = p;
-        if (!first && performance.now() - last > 700)
+        if (!first && !writes && performance.now() - last > 700)
             ball_1.ball.opens({ x: innerWidth / 2, y: top + room.mid * 0.4 });
     }
 };
