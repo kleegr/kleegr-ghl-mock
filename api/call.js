@@ -59,3 +59,4 @@ module.exports = async (req, res) => {
     return json(res, 404, { ok: false });
   } catch (e) { log({ broke: String(e).slice(0, 200) }); return res.headersSent ? res.end() : json(res, 200, { ok: false, why: "net" }); }
 };
+/* what it cost goes to the talk's own key (LOG, NIGHT M1): only counted, nothing hangs on it */ try { module.exports = require("../log/cost.js")("call", module.exports); } catch { /* not counted then */ }
