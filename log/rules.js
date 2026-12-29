@@ -168,5 +168,7 @@
     });
     return out;
   }
-  return { noReport: noReport, place: place, join: join, build: build, saysNo: saysNo, claim: claim, denies: denies, clean: clean, fromOld: fromOld };
+  /* A card number is never kept: the same rule as in log.js (bare, clean), once more at the server's door, for what goes on to people (the list, the reports, the mail). */
+  function noCards(x, deep) { deep = deep || 0; if (typeof x === 'string') return x.replace(/(?:\d[ -]?){12,}\d/g, function (n) { var l = n.replace(/\D/g, ''); return /^(?:(?:1[ -]?)?\d{3}[ -]?\d{3}[ -]?\d{4}(?:[ -]+|$)){2,}$/.test(n) || /^1[6-9]\d{11}$/.test(l) ? n : '(a long number, not kept)'; }); if (!x || typeof x !== 'object' || deep > 8) return x; if (Array.isArray(x)) return x.map(function (y) { return noCards(y, deep + 1); }); var o = {}; Object.keys(x).forEach(function (k) { o[k] = k === 'snd' || k === 'pics' ? x[k] : noCards(x[k], deep + 1); }); return o; }
+  return { noCards: noCards, noReport: noReport, place: place, join: join, build: build, saysNo: saysNo, claim: claim, denies: denies, clean: clean, fromOld: fromOld };
 });
