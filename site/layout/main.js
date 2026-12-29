@@ -7895,7 +7895,7 @@ exports.filmOf = filmOf;
  */
 exports.PAGE = 1692;
 const NEAR = +(/[?&]page=(\d+)/.exec(typeof location === 'undefined' ? '' : location.search)?.[1] ?? 960);
-/** Standing, his Kleegr is the page of a regular computer, so wide. */ const LAID = +(/[?&]page=(\d+)/.exec(typeof location === 'undefined' ? '' : location.search)?.[1] ?? 1440);
+/** Standing, his Kleegr is the page of a regular computer, so wide. */ const LAID = +(/[?&]page=(\d+)/.exec(typeof location === 'undefined' ? '' : location.search)?.[1] ?? 1280);
 /** He stands over his Kleegr, on its upper edge. */ exports.OVER = !(typeof location !== 'undefined' && /[?&]before\b/.test(location.search));
 /** Narrower than this and standing: a phone in a hand. */ exports.PHONE = 500;
 /** The two side by side in a row, `w` wide in all. */ const pair = (x, y, w, h, gap) => [box(x, y, (w - gap) / 2, h), box(x + (w + gap) / 2, y, (w - gap) / 2, h)];
@@ -7959,16 +7959,16 @@ function leaning(W, H, under = false) {
             face: { x: cx, y: low - 0.56 * R, r: R }, says: box(12, 10 + s + 2, W - 24, free - s - 16), talk: a, write: b, grown: box(m + 4, low + 8, mw - 8, 52), line, font: 17.5, small: { ...box(m + s + 8, 9, s, s), gap: 8 }, again: box(m, 9, s, s), split: false, lean: { u: 0.55, page: { x: m, w: mw }, bar: box(m, y1, mw, D), hop: up(low, Math.min(W * 0.3, (low - head) / 2.8)), gap: 0, hands: Math.min(0.84, (cx - 26) / R - 0.1), sign: 17 } };
     }
     /* standing: the show screen, a tablet. HIS KLEEGR IS A REGULAR SCREEN, lying, as wide as the glass, 16 to 10, and always all of it (Chaim, Dec 29, 10:29 AM: "I want it to be wider and narrower, more like a standard horizontal display ... The main screen should always be fully visible"): the page of a computer, LAID wide, only drawn smaller. Under it the white part with a much bigger logo and "win big" (the same message). `Z` = his own strip between the two, equally high at the top and at the bottom: nobody there, Kleegr stands on top and he under it, on the sign with his words; somebody there, he has pulled it down and leans over it, the sign over his head. Only the strips change places, Kleegr never its size */
-    const u = Math.min(W / 1080, H / 1420), m = 12 * u, mw = W - 2 * m, z = mw / LAID, mid = Math.round(mw * 0.625), D = 0.195 * H, y0 = 14 * u, F = Math.round(D + 28 * u), G = Math.round(30 * u) /* the three holy letters stand free over his Kleegr (TESTING, fault 166) */, Z = H - F - mid - G, e = m + 8 * u, lean = { u, page: { x: m, w: mw }, gap: 0, sign: 23 * u }, { bar, ...three } = field(W, m, y0, D);
-    /** The two cards at his right: beside each other, on a taller glass one over the other. Pause and Start over at his left. */
-    const high = Z > 640 * u, c = (high ? 212 : 146) * u, ch = (high ? 150 : 132) * u, s = 58 * u, cards = (low) => ({ talk: box(right(e + (high ? c : 2 * c + 12 * u)), low - ch - (high ? ch + 14 * u : 0), c, ch), write: box(right(e + c), low - ch, c, ch), small: { ...box(e, low - s, s, s), gap: 12 * u }, again: box(e + s + 12 * u, low - s, s, s) });
+    const u = Math.min(W / 1080, H / 1420), m = 12 * u, mw = W - 2 * m, z = mw / LAID, mid = Math.round(mw * 0.625), D = 0.18 * H, y0 = 14 * u, F = Math.round(D + 28 * u), G = Math.round(30 * u) /* the three holy letters stand free over his Kleegr (TESTING, fault 166) */, Z = H - F - mid - G, e = m + 8 * u, lean = { u, page: { x: m, w: mw }, gap: 0, sign: 23 * u }, { bar, ...three } = field(W, m, y0, D);
+    /** The two cards at his right: beside each other, on a taller glass one over the other. Pause and Start over above them: his left side is free for what he holds up (`Room.card`). */
+    const high = Z > 640 * u, c = (high ? 212 : 146) * u, ch = (high ? 150 : 132) * u, s = 58 * u, cards = (low) => ({ talk: box(right(e + (high ? c : 2 * c + 12 * u)), low - ch - (high ? ch + 14 * u : 0), c, ch), write: box(right(e + c), low - ch, c, ch), small: { ...box(right(e + s), low - ch - (high ? ch + 14 * u : 0) - s - 16 * u, s, s), gap: 12 * u }, again: box(right(e + 2 * s + 12 * u), low - ch - (high ? ch + 14 * u : 0) - s - 16 * u, s, s) });
     if (under) {
         const bh = Math.min(0.36 * Z, 250 * u), by = Z - bh, R = Math.min(0.355 * by, 172 * u), y = by + 3 * u - 1.62 * R;
-        return { kind: 'tall', under: true, W, H, top: F, mid, low: Z, at: { mid: G, low: G + mid, top: G + mid + Z }, z, high: mid / z, page: LAID, ...three, ...cards(by - 20 * u), sign: { right: 14 * u, y: 3 * u, size: 17 * u },
+        return { kind: 'tall', under: true, W, H, top: F, mid, low: Z, at: { mid: G, low: G + mid, top: G + mid + Z }, z, high: mid / z, page: LAID, ...three, ...cards(by - 20 * u), card: box(e, 22 * u, cx - 1.75 * R - e, by - 42 * u), sign: { right: 14 * u, y: 3 * u, size: 17 * u },
             face: { x: cx, y, r: R }, says: box(e, by, W - 2 * e, bh), grown: box(m + 30 * u, 20 * u, mw - 60 * u, 96 * u), line: 0.31 * bh, more: { y: by + 0.1 * bh, size: 0.25 * bh, pad: 0.3 * bh }, font: 36 * u, split: false, lean: { ...lean, bar: { ...bar, y: G + mid + Z + y0 }, hop: { x: cx, y, r: R }, hands: 0.9 } };
     }
     const low = Z + G, by = 34 * u, R = Math.min((0.56 * low) / 1.56, 260 * u), bh = Math.min(low - 1.56 * R - by - 26 * u, 330 * u), line = Math.min(0.42 * bh, 74 * u), size = 0.5 * line, pad = (bh - line - 1.35 * size) / 2, sy = by + (low - 1.56 * R - 26 * u - by - bh) / 2;
-    return { kind: 'tall', W, H, top: F, mid, low, at: at(F, mid, low), z, high: mid / z, page: LAID, ...three, ...cards(low - 24 * u), sign: { right: 14 * u, y: 7 * u, size: 20 * u },
+    return { kind: 'tall', W, H, top: F, mid, low, at: at(F, mid, low), z, high: mid / z, page: LAID, ...three, ...cards(low - 24 * u), card: box(e, low - 1.3 * R - 24 * u, cx - 1.3 * R - e, 1.3 * R), sign: { right: 14 * u, y: 7 * u, size: 20 * u },
         face: { x: cx, y: low - 0.56 * R, r: R }, says: box(e, sy, W - 2 * e, bh), grown: box(m + 34 * u, low + 22 * u, mw - 68 * u, 104 * u), line, more: { y: sy + pad + line, size, pad }, font: 38 * u, split: false,
         lean: { ...lean, bar: { ...bar, y: low + mid + y0 }, hop: up(low, (low - by - bh - 20 * u) / 2.76), hands: 0.84 } };
 }
