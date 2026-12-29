@@ -9,7 +9,7 @@
    &test=1: our own tests have a book of their own (learnt/), nothing of them ever gets into the real one. */
 const crypto = require("node:crypto"), zlib = require("node:zlib"), R = require("../log/rules.js"), CARDS = require("../vw/m-know.json");
 const env = process.env, TOKEN = env.BLOB_READ_WRITE_TOKEN || "", STORE = (TOKEN.split("_")[3] || "").toLowerCase(), API = "https://vercel.com/api/blob", FAR = 9999999999999;
-const opened = (x) => { try { const b = Buffer.from(x, "base64"), key = crypto.createPrivateKey({ key: Buffer.from(env.M_KEY, "base64"), type: "pkcs8", format: "der" }), pub = crypto.createPublicKey({ key: b.subarray(0, 44), type: "spki", format: "der" }), k = crypto.createHash("sha256").update(crypto.diffieHellman({ privateKey: key, publicKey: pub })).digest(), d = crypto.createDecipheriv("aes-256-gcm", k, b.subarray(44, 56)); d.setAuthTag(b.subarray(56, 72)); return Buffer.concat([d.update(b.subarray(72)), d.final()]).toString("utf8"); } catch { return ""; } };
+const opened = (x) => { try { const b = Buffer.from(x, "base64"), key = crypto.createPrivateKey({ key: Buffer.from(env.M_KEY, "base64"), type: "pkcs8", format: "der" }), pub = crypto.createPublicKey({ key: b.subarray(0, 44), type: "spki", format: "der" }), k = crypto.crypto.createHash("sha256").update(crypto.diffieHellman({ privateKey: key, publicKey: pub })).digest(), d = crypto.createDecipheriv("aes-256-gcm", k, b.subarray(44, 56)); d.setAuthTag(b.subarray(56, 72)); return Buffer.concat([d.update(b.subarray(72)), d.final()]).toString("utf8"); } catch { return ""; } };
 /* The words lie locked: ## READ, ## JOIN, ## PICK, ## ANSWER, ## KIND, ## FITS, ## TOLD */
 const WORDS = Object.fromEntries(opened(require("../vw/m-learn.lock.json").lock).split(/^## /m).slice(1).map((x) => [x.slice(0, x.indexOf("\n")).trim(), x.slice(x.indexOf("\n") + 1).trim()]));
 const note = (o) => console.log(JSON.stringify({ door: "learn", ...o }));
@@ -71,11 +71,13 @@ const NEW = () => ({ v: 1, at: 0, talks: {}, kinds: {}, lines: [] }), SHOW = [Da
 /* Whose talks teach. At the show: only real visitors, so on Wednesday it begins with an empty head. Our tests and made-up talks teach nobody; with ?test they have a book of their own. Chaim before the show, on his own device: his own tries too, so he sees from one try to the next that it works. They all stay on his page. */
 const teaches = (root, who) => (root === "learnt" ? { o: 3 } : who === "Chaim" && !(Date.now() >= SHOW[0] && Date.now() < SHOW[1]) ? { v: 3, c: 1 } : { v: 3 });
 /** Every version stays, the newest stands first by its name: that's the way back. */
-async function book(root) { const f = (await list(`${root}/book/`, 1, 1))[0]; return (f && (await get(f.path))) || NEW(); }
+async function book(root) { const f = (await list(`${root}/book/`, 1, 1))[0]; return his((f && (await get(f.path))) || NEW()); }
+/** What Chaim himself corrected in his own talks about the way of talking (## HOW in the locked words): it counts at once, he's worth more than two visitors. Lines like all others, so he can take one out on his page and it stays out. */
+function his(b) { for (const x of (WORDS.HOW || "").split("\n")) { const m = /^(\d+-\w+) \| (.+)$/.exec(x.trim()); if (!m) continue; const id = `c${crypto.createHash("sha256").update(m[2]).digest("hex").slice(0, 7)}`, at = FAR - Number(m[1].split("-")[0]); if (!b.lines.some((l) => l.id === id)) b.lines.push({ id, kind: "how", kind_: "", text: m[2], from: [m[1]], first: at, last: at, by: "Chaim" }); } return b; }
 async function keep(root, b) { b.at = Date.now(); await put(`${root}/book/${FAR - b.at}.json`, b); return b; }
 const weight = (b, l, W) => l.from.reduce((n, k) => n + (W[b.talks[k]?.who] || 0), 0), id = () => crypto.randomBytes(4).toString("hex");
 /** A talk that was read before goes out first, so it's never counted twice. */
-const without = (b, key) => { for (const l of b.lines) l.from = l.from.filter((k) => k !== key); b.lines = b.lines.filter((l) => l.from.length || l.out); delete b.talks[key]; };
+const without = (b, key) => { for (const l of b.lines) if (!l.by) l.from = l.from.filter((k) => k !== key); b.lines = b.lines.filter((l) => l.from.length || l.out); delete b.talks[key]; };
 
 /* ---------- reading ---------- */
 const READ = obj({ talk: of("visitor", "remarks", "nothing"), kind_id: str, kind: str, lines: arr(obj({ kind: of(...KINDS), text: str, everybody: yes, got: of("yes", "half", "no", "") })) });
@@ -98,7 +100,7 @@ async function answers(q) {
 /* Joined with what is there: the same thing said in other words is one line, and a second pair of eyes that never saw the talk throws out what has no business in the book. */
 async function joins(b, c) {
   without(b, c.key); b.talks[c.key] = { who: c.who, kind: c.kind, at: c.began, left: c.left || undefined }; if (c.kind && !b.kinds[c.kind]) b.kinds[c.kind] = { label: c.label }; if (!c.lines.length) return b;
-  const old = b.lines.filter((l) => l.kind_ === c.kind || !l.kind_), o = await think("join", WORDS.JOIN, `THIS KIND OF BUSINESS: ${c.label || "not known"}\n\nIN THE BOOK ALREADY:\n${old.map((l) => `${l.id} | ${l.kind} | ${l.kind_ ? "this kind" : "everybody"} | ${l.text}`).join("\n") || "(nothing)"}\n\nNEW LINES:\n${c.lines.map((l, i) => `${i} | ${l.kind} | ${l.everybody || !c.kind || l.kind === "how" ? "everybody" : "this kind"} | ${l.text}`).join("\n")}`,
+  const old = b.lines.filter((l) => !l.by && (l.kind_ === c.kind || !l.kind_)), o = await think("join", WORDS.JOIN, `THIS KIND OF BUSINESS: ${c.label || "not known"}\n\nIN THE BOOK ALREADY:\n${old.map((l) => `${l.id} | ${l.kind} | ${l.kind_ ? "this kind" : "everybody"} | ${l.text}`).join("\n") || "(nothing)"}\n\nNEW LINES:\n${c.lines.map((l, i) => `${i} | ${l.kind} | ${l.everybody || !c.kind || l.kind === "how" ? "everybody" : "this kind"} | ${l.text}`).join("\n")}`,
     obj({ lines: arr(obj({ i: num, keep: yes, why_not: str, same_as: str })), doubles: arr(obj({ keep: str, drop: str })) }), { effort: "low" });
   c.kept = 0; for (const x of o.lines) { const l = c.lines[x.i]; if (!l || l.done) continue; l.done = true; if (!x.keep) { c.thrown.push(`${l.kind}: ${x.why_not.slice(0, 80)}: ${l.text.slice(0, 80)}`); l.no = true; continue; } c.kept++; const s = old.find((y) => y.id === x.same_as && y.kind === l.kind);
     if (s) { if (!s.from.includes(c.key)) s.from.push(c.key); s.last = c.began; if (l.got && l.got !== "yes") s.got = l.got; if (l.answer && (!s.answer || (!s.short && l.short))) { s.answer = l.answer; s.cards = l.cards; s.short = l.short; s.ask = l.ask; } }
@@ -142,7 +144,8 @@ function tells(b, k, W) {
 }
 
 /** What the talks themselves taught about talking, for whoever comes: two different men have to have shown it. */
-const hows = (b, W) => b.lines.filter((x) => x.kind === "how" && !x.out && x.from.filter((t) => W[b.talks[t]?.who]).length >= 2).sort((x, y) => weight(b, y, W) - weight(b, x, W) || y.last - x.last).slice(0, 2).map((x) => x.text);
+const hows = (b, W) => { const l = b.lines.filter((x) => x.kind === "how" && !x.out), c = l.filter((x) => x.by === "Chaim").map((x) => x.text).join(" "); return [...(c ? [c] : []), ...seen(b, W, l)].slice(0, 2); };
+const seen = (b, W, l) => l.filter((x) => x.by !== "Chaim" && x.from.filter((t) => W[b.talks[t]?.who]).length >= 2).sort((x, y) => weight(b, y, W) - weight(b, x, W) || y.last - x.last).slice(0, 2).map((x) => x.text);
 /** One lesson or none, for this man and what he just said. */
 async function fits(b, W, p) {
   const had = new Set(Array.isArray(p.had) ? p.had.map(String).slice(0, 60) : []), t = (x, n) => String(x || "").replace(/\s+/g, " ").slice(0, n), l = b.lines.filter((x) => !x.out && !had.has(x.id) && !/^(?:word|how)$/.test(x.kind) && (/^(?:ask|worry|cannot)$/.test(x.kind) ? x.short : /^(?:want|landed)$/.test(x.kind)) && weight(b, x, W)).sort((x, y) => weight(b, y, W) - weight(b, x, W) || y.last - x.last).slice(0, 40); if (!l.length || !t(p.said, 9)) return { lesson: null, left: l.length };
@@ -169,7 +172,7 @@ module.exports = async (req, res) => {
     if (KEY.test(q.learn || "")) return end(200, await learns(q.learn, false, q.again)); if (q.sweep) return end(200, { did: await sweep(Math.min(8, Number(q.sweep) || 1), true) });
     if (q.page) { const b = await book(root), old = (await list(`${root}/book/`, 1, 30)).map((f) => FAR - Number(/(\d+)\.json$/.exec(f.path)[1])); return end(200, { ok: true, now: Date.now(), ...b, versions: old }); }
     if (p && /^(?:out|in|forget|back)$/.test(p.do)) return end(200, await row(async () => {
-      let b = await book(root); if (p.do === "back") { const o = await get(`${root}/book/${FAR - Number(p.to)}.json`); if (!o) return { ok: false }; o.skip = { ...(b.skip || {}), ...(o.skip || {}) }; for (const k of Object.keys(b.talks)) if (!o.talks[k]) o.skip[k] = 1; /* what was left behind on purpose is not joined again by the next sweep */ b = o; } else if (p.do === "forget") { if (!b.talks[p.talk]) return { ok: false }; for (const l of b.lines) if (l.from.length === 1 && l.from[0] === p.talk) l.out = Date.now(); } else { const l = b.lines.find((x) => x.id === p.id); if (!l) return { ok: false }; if (p.do === "out") l.out = Date.now(); else delete l.out; }
+      let b = await book(root); if (p.do === "back") { const o = await get(`${root}/book/${FAR - Number(p.to)}.json`); if (!o) return { ok: false }; o.skip = { ...(b.skip || {}), ...(o.skip || {}) }; for (const k of Object.keys(b.talks)) if (!o.talks[k]) o.skip[k] = 1; /* what was left behind on purpose is not joined again by the next sweep */ b = o; } else if (p.do === "forget") { if (!b.talks[p.talk]) return { ok: false }; for (const l of b.lines) if (!l.by && l.from.length === 1 && l.from[0] === p.talk) l.out = Date.now(); } else { const l = b.lines.find((x) => x.id === p.id); if (!l) return { ok: false }; if (p.do === "out") l.out = Date.now(); else delete l.out; }
       await keep(root, b); return { ok: true }; }));
     return end(404, { ok: false });
   } catch (e) { note({ failed: String(e && e.message).slice(0, 300), url: String(req.url).slice(0, 100) }); return end(200, { ok: false, why: "failed" }); }
