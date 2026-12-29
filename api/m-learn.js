@@ -149,6 +149,9 @@ function first(b, k, W) {
   const T = Object.fromEntries((WORDS.TOLD || "").split("\n").map((x) => x.split(" = ")).filter((x) => x.length === 2)); return { ids: l.map((x) => x.id), text: `${T.first || "Asked before in his line of work"}: ${l.map((x) => `"${x.ask || x.text}" ${x.short}`).join(" ")}` };
 }
 
+/** The same for every trade in the book, for the page to have before anybody comes: his first sentence names it, and it lies there without a question to the server. */
+const trades = (b, W) => Object.entries(b.kinds).map(([i, x]) => ({ label: x.label, n: Object.values(b.talks).filter((t) => t.kind === i && W[t.who]).length, ...first(b, { same: i }, W) })).filter((x) => x.text).sort((x, y) => y.n - x.n).slice(0, 60);
+
 /** What the talks themselves taught about talking, for whoever comes: two different men have to have shown it. */
 const hows = (b, W) => { const l = b.lines.filter((x) => x.kind === "how" && !x.out), c = l.filter((x) => x.by === "Chaim").map((x) => x.text).join(" "); return [...(c ? [c] : []), ...seen(b, W, l)].slice(0, 2); };
 const seen = (b, W, l) => l.filter((x) => x.by !== "Chaim" && x.from.filter((t) => W[b.talks[t]?.who]).length >= 2).sort((x, y) => weight(b, y, W) - weight(b, x, W) || y.last - x.last).slice(0, 2).map((x) => x.text);
@@ -185,7 +188,7 @@ module.exports = async (req, res) => {
     /* the page in front of the visitor */
     if (p?.do === "over") { if (!KEY.test(p.key || "")) return end(400, { ok: false }); const [r] = await Promise.all([learns(p.key, true), writes(p.key, true)]); if (r.card?.who !== "o") await sweep(1).catch(() => undefined); return end(200, { ok: r.ok, lines: r.lines }); }
     /* he said something about the character: the page tells it when he's through with it */ if (p?.do === "told") { if (!KEY.test(p.key || "")) return end(400, { ok: false }); const l = await writes(p.key, false); return end(200, { ok: !!l, n: l?.length || 0 }); }
-    if (p?.do === "for" || q.does || q.now) { const b = await book(root), t0 = Date.now(), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")), l = tells(b, k, teaches(root, p?.who || q.who)); note({ gives: k.same || "nothing of his kind", asked: l.asked.length, letters: l.brief.length, ms: Date.now() - t0, root }); return end(200, { ok: true, at: b.at, learned: l, first: first(b, k, teaches(root, p?.who || q.who)), how: hows(b, teaches(root, p?.who || q.who)) }); }
+    if (p?.do === "for" || q.does || q.now) { const b = await book(root), t0 = Date.now(), k = await kindOf(b, String(p?.does || q.does || ""), String(p?.said || "")), l = tells(b, k, teaches(root, p?.who || q.who)); note({ gives: k.same || "nothing of his kind", asked: l.asked.length, letters: l.brief.length, ms: Date.now() - t0, root }); return end(200, { ok: true, at: b.at, learned: l, first: first(b, k, teaches(root, p?.who || q.who)), ...(p?.does || q.does ? {} : { trades: trades(b, teaches(root, p?.who || q.who)) }), how: hows(b, teaches(root, p?.who || q.who)) }); }
     if (p?.do === "now" || q.fits) { const b = await book(root), W = teaches(root, p?.who || q.who); return end(200, { ok: true, ...(await fits(b, W, p || { does: q.fits, him: q.him, said: q.said })) }); }
     /* from here on only for us and Chaim, never on the glass */
     if (glass) return end(403, { ok: false, why: "glass" }); if (!(await locked())) return end(403, { ok: false, why: "open" });
