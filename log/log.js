@@ -64,7 +64,7 @@
   /* OpenAI says no (credit, key, stop of the month): that goes into the reports at once, by itself, whoever stands in front of it */
   var downAt = -1e9;
   function down(why, said, door) {
-    said = str(said).replace(/sk-[\w*-]+/g, 'our key'); if (now() - downAt < 600000) return; var none = why === 'off' && !said, key = /invalid_api_key|incorrect api key/i.test(said), often = !key && /rate.?limit|requests per|tokens per/i.test(said) && !/quota|billing|credit/i.test(said);
+    said = str(said).replace(/sk-[\w*-]+/g, 'our key'); var none = why === 'off' && !said; /* a door we shut ourselves for a test says the same */ if (now() - downAt < 600000 || (none && ours)) return; var key = /invalid_api_key|incorrect api key/i.test(said), often = !key && /rate.?limit|requests per|tokens per/i.test(said) && !/quota|billing|credit/i.test(said);
     downAt = now(); alarm(900, none ? 'The robot can\u2019t talk: its door has no key for OpenAI.' : key ? 'The robot can\u2019t talk: OpenAI does not take our key.' : often ? 'The robot can\u2019t talk: OpenAI says we are asking too often this minute.' : 'The robot can\u2019t talk: OpenAI has no credit left, or the stop of the month is reached.', flat(said) || door);
   }
   /* a red card right away: what makes the whole robot useless, whoever stands there */
