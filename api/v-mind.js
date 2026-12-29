@@ -48,6 +48,7 @@ module.exports = async (req, res) => {
   if (b.do === "used") { console.log(JSON.stringify({ door: "v", used: String(b.what).slice(0, 8), from, test, seconds: Number(b.seconds) || 0, words: Number(b.out) || 0, sound: Number(b.outAudio) || 0, hisSound: Number(b.audio) || 0, usd: Number(b.usd) || 0 })); return json(res, 200, { ok: true }); }
   if (test && (b.do === "say" || b.do === "call")) return json(res, 200, { ok: false, why: "test" });
   try {
+    /* what his hello is dealt from: words of ours, so they lie locked, and the page fetches them when it opens. No AI in it */ if (b.do === "hello") return json(res, 200, { ok: !!words.HELLO, ...(words.HELLO || {}) });
     if (b.do === "look") return json(res, 200, { ok: !!PROMPT, prompt: PROMPT.length, today: (TODAY || "").length, think: THINK.length, hands: word("nw/hands.txt").length, key: !!KEY() });
     if (b.do === "start") {
       const s = b.set || {}, tools = (Array.isArray(b.tools) ? b.tools : []).slice(0, 40).map((t) => ({ type: "function", name: String(t.name), description: String(t.description || "").slice(0, 2500), parameters: t.parameters || { type: "object", properties: {} } }));
