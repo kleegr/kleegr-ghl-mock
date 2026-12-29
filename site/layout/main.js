@@ -450,7 +450,7 @@ function tells() {
     const on = a.hears && a.state !== 'opens', gone = isGone(a);
     html.dataset.is = on ? 'on' : a.state === 'opens' ? 'opens' : 'off';
     const w = $('talk').querySelector('span');
-    w.textContent = on && a.rests === 'call' ? 'On the phone' : on ? 'I\u2019m listening' : a.state === 'opens' && !wrote && !gone && !a.away ? 'One second' : 'Talk to me';
+    w.textContent = on && a.rests === 'call' ? 'On the phone' : on && a.rests === 'told' ? 'Talk to me' : on ? 'I\u2019m listening' : a.state === 'opens' && !wrote && !gone && !a.away ? 'One second' : 'Talk to me';
     $('talk').setAttribute('aria-label', on ? 'Stop listening' : 'Talk to me');
     html.toggleAttribute('data-paused', a.paused);
     $('pause').setAttribute('aria-label', a.paused ? 'Go on' : 'Pause');
@@ -8259,7 +8259,7 @@ function leaning(W, H, under = false) {
     }
     /* a little to the left: his right hand has room beside the two cards */ const fx = cx - (high ? 44 : 74) * u, low = Z + G, by = 34 * u, R = Math.min((0.52 * low) / 1.56, 245 * u), bh = Math.min(low - 1.56 * R - by - 26 * u, 260 * u), line = Math.min(0.42 * bh, 74 * u), size = Math.min(0.46 * line, 28 * u), pad = (bh - line - 1.5 * size) / 2, sy = by + (low - 1.56 * R - 26 * u - by - bh) / 2;
     return { kind: 'tall', W, H, top: F, mid, low, at: at(F, mid, low), z, high: mid / z, page: LAID, ...three, ...cards(low - 24 * u), card: box(e, low - 1.3 * R - 24 * u, fx - 1.3 * R - e, 1.3 * R), sign: { right: 14 * u, y: 7 * u, size: 20 * u },
-        face: { x: fx, y: low - 0.56 * R, r: R }, says: box(e, sy, W - 2 * e, bh), /* who writes: before him, under his mouth, up to the two cards; nothing lies on his Kleegr */ grown: box(e, low - 92 * u, right(e + (high ? c : 2 * c + 12 * u)) - 14 * u - e, 82 * u), line, more: { y: sy + pad + line + 0.2 * size, size, pad }, font: 38 * u, split: false,
+        face: { x: fx, y: low - 0.56 * R, r: R }, says: box(e, sy, W - 2 * e, bh), /* who writes: before him, under his mouth, up to the two cards; nothing lies on his Kleegr */ grown: box(e, low - 70 * u, right(e + (high ? c : 2 * c + 12 * u)) - 14 * u - e, 66 * u), line, more: { y: sy + pad + line + 0.2 * size, size, pad }, font: 38 * u, split: false,
         lean: { ...lean, bar: { ...bar, y: low + mid + y0 }, hop: up(low, (low - by - bh - 20 * u) / 2.76, fx), hands: 0.84 } };
 }
 function roomOf(W, H, /** Only on a phone: the middle stands there big. */ big = false, /** A: nobody there, his Kleegr on top and he small under it. */ show = 'B') {
