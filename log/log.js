@@ -29,10 +29,11 @@
 
   /* ---------- one visit ---------- */
   var aiLast = '', V = null, last = now(), version = '', known = null, gone = null, wasOn = false, keyAt = 0, brains = {};
+  var paused = false; /* his Pause, also over the way back to the start */
   function fresh(why) {
     aiLast = '';
     V = { id: Math.random().toString(36).slice(2, 8), began: Date.now(), t0: now(), part: 0, n: 0, rows: [], snd: [], pics: [], dirty: false, acts: 0, lead: null, heard: '', hand: '', booked: '', said: [], over: 0, reps: 0, due: null, heard2: [], people: [], nums: [], mail: '', hands: {} };
-    row({ k: 'open', why: why, page: location.pathname + location.search, version: version || versionOf(), size: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright', ratio: devicePixelRatio, agent: navigator.userAgent, touch: navigator.maxTouchPoints, net: navigator.onLine, model: model });
+    row({ k: 'open', why: why, page: location.pathname + location.search, version: version || versionOf(), size: innerWidth + 'x' + innerHeight, turn: innerWidth > innerHeight ? 'lying' : 'upright', ratio: devicePixelRatio, agent: navigator.userAgent, touch: navigator.maxTouchPoints, net: navigator.onLine, model: model, paused: paused || undefined });
     if (known) row({ k: 'knows', what: known });
     if (rec) sound.again();
   }
@@ -377,7 +378,7 @@
     /** The version that stands here, once at the start. */ version: safe(function (v) { version = str(v); if (V) row({ k: 'version', what: version }); }),
     /** What it knows about him now (any object), at every change. */ knows: safe(function (o) { turn(); o = his(o); if (o && ((dig10(o.phone) && !V.people.some(function (x) { return [x.phone].concat(x.was, x.also).indexOf(dash(dig10(o.phone))) >= 0; })) || (o.email && !V.people.some(function (x) { return x.email === flat(o.email).toLowerCase() || x.was.indexOf(flat(o.email).toLowerCase()) >= 0; })))) person({ phone: o.phone, email: o.email }); known = o; if (o && (o.phone || o.email)) V.lead = o; else if (V.lead) V.lead = Object.assign({}, V.lead, o); row({ k: 'knows', what: o }); }),
     /** What the AI took his last sentence for, if it isn't in a tool. */ meant: safe(function (w) { row({ k: 'meant', text: flat(w) }); }),
-    /** Anything worth keeping: klTry.note('call rings', 'Maria Novak'). */ note: safe(function (what, more) { row({ k: 'note', what: flat(what), more: more }); }),
+    /** Anything worth keeping: klTry.note('call rings', 'Maria Novak'). */ note: safe(function (what, more) { if (what === 'paused') paused = true; else if (what === 'goes on') paused = false; row({ k: 'note', what: flat(what), more: more }); }),
     /** An error the page caught itself. */ error: safe(function (what) { fault(what); }),
     /** Somebody said something about the robot or the demo itself, or wants us to know something. { kind: 'robot' (too much talking, be quiet, that's wrong, I like it) | 'message' (tell them that ...) | 'missing' (he asked for something it couldn't do), wants: one or two plain sentences, words: his message word for word, why }. true = kept. */ report: safe(report),
     /** What is really kept of the one who stands there, for the robot's straight answer. keeps.sound: his voice, right now (the record button, or a whole talk on Chaim's own devices; never a visitor's). His words always, a camera picture never. */ keeps: { get sound() { return !!(rec && (hears() || tape.on)); }, words: true, picture: false },
