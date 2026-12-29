@@ -642,7 +642,7 @@ const pulls = (0, pull_1.pull)({ base: () => base, stands: () => { lands = true;
     }
     finally {
         lands = false;
-    } }, ball: { acts: (n, p) => ball_1.ball.acts(n, p), plays: (ms) => ball_1.ball.plays(ms), next: (f) => ball_1.ball.next(f), lifts: (r) => { room = r; $('low').style.setProperty('--pull', `${r.low - parseFloat($('low').style.height)}px`); ball_1.ball.lifts(spot(), (0, room_1.handsOf)(r)); } }, mid, box: $('room'), frame, shelf: $('shelf'), hangs: ['pause', 'again', 'talk', 'write'].map((x) => document.getElementById(x)).filter((x) => !!x), looks: hisHand, note: (w) => tries()?.note?.(w), sees: () => { const a = ai()?.get(), run = !!inside()?.klRun?.on, t = performance.now(); return { here: here || first.busy || (a?.state ?? 'off') !== 'off', still: big || !!a?.paused || /* his finger is in his Kleegr: nothing of ours moves it */ !!inside()?.klWhose?.his || html.hasAttribute('data-writes') || /* his tools lie big over it */ html.hasAttribute('data-tools') || up !== 0 || a?.rests === 'call', low: !here || html.hasAttribute('data-asks') || film.on, shows: run || showsNow || !!a?.busy || t - (ball_1.ball.opened ?? -1e9) < 1500, finger: t - own }; } });
+    } }, ball: { acts: (n, p) => ball_1.ball.acts(n, p), plays: (ms) => ball_1.ball.plays(ms), next: (f) => ball_1.ball.next(f), lifts: (r) => { room = r; $('low').style.setProperty('--pull', `${r.low - parseFloat($('low').style.height)}px`); ball_1.ball.lifts(spot(), (0, room_1.handsOf)(r)); } }, mid, box: $('room'), frame, shelf: $('shelf'), hangs: ['pause', 'again', 'talk', 'write'].map((x) => document.getElementById(x)).filter((x) => !!x), looks: hisHand, note: (w) => tries()?.note?.(w), sees: () => { const a = ai()?.get(), run = !!inside()?.klRun?.on, t = performance.now(); return { here: here || first.busy || (a?.state ?? 'off') !== 'off', still: big || !!a?.paused || /* his finger is in his Kleegr: nothing of ours moves it */ !!inside()?.klWhose?.his || html.hasAttribute('data-writes') || /* his tools lie big over it */ html.hasAttribute('data-tools') || up !== 0 || a?.rests === 'call', low: !here || html.hasAttribute('data-asks') || film.on, run: run || !!inside()?.klRun?.waits && here, shows: run || showsNow || !!a?.busy || t - (ball_1.ball.opened ?? -1e9) < 1500, finger: t - own }; } });
 /** "It doesn't show me anywhere that it's for me and that I can also work on it" (Chaim, Dec 27, 8:58 AM). He stands there, nobody talks, and he never pressed anything in his Kleegr: the robot looks there and its light presses something in the menu, without a word. Twice in a visit at most. */
 let pressed = false, hints = 0, still = 0;
 setInterval(() => { const a = ai()?.get(), t = performance.now(); if (!here) {
@@ -6915,10 +6915,12 @@ exports.EDGE = {
     /* down with it, he looks over, and lets go: it springs back by itself */ dips: [[0, 0], [0.3, 0], [0.75, -0.9], [0.9, -0.84], [2.0, -1], [2.12, -1], [2.36, 0.05, 'i'], [2.5, -0.05], [2.64, 0]],
     /* he tries, it doesn't give; he spits into his hands, no; once more */ tugs: [[0, 0], [0.34, 0], [0.5, 0.05], [0.66, 0], [0.95, 0], [1.12, 0.07], [1.3, 0.02], [1.42, 0.08], [1.62, 0]],
 };
+/** ms */ const QUIET = 45_000, /** From one move to the next one up. */ REST = 15_000;
 function pull(o) {
     let d = 0, up = false, moves = null, lastAt = -1e9, showAt = -1e9, playAt = 0, alone = 0;
     const now = () => performance.now();
     const target = () => (up ? reach(o.base()) : 0);
+    const ends = (is) => { moves = null; up = is === 'pulls'; d = target(); const s = o.mid.style; s.transform = s.willChange = ''; o.shelf.style.height = o.shelf.style.overflow = ''; /* its new place and no more transform in one picture: nothing may glide there */ /* its new place and no more transform in one picture: nothing may glide there */ o.hangs.forEach((e) => { e.style.transition = 'none'; e.style.transform = ''; }); setTimeout(() => o.hangs.forEach((e) => (e.style.transition = '')), 120); o.stands(); o.ball.lifts(lifted(o.base(), d)); o.looks(); };
     const step = (t) => {
         const m = moves;
         if (!m)
@@ -6926,17 +6928,7 @@ function pull(o) {
         const r = o.base(), T = Math.max(0, (t - m.from) / 1000), l = exports.EDGE[m.is], p = (0, acts_1.at)(l, T), end = T >= l[l.length - 1][0];
         d = Math.round((p > 0 || m.is === 'pulls' || m.is === 'pushes' ? p * (m.is === 'tugs' || m.is === 'dips' ? Math.max(70, reach(r)) : reach(r)) : p * (0, exports.drop)(r)) * 2) / 2;
         if (end) {
-            moves = null;
-            up = m.is === 'pulls';
-            d = target();
-            const s = o.mid.style;
-            s.transform = s.willChange = '';
-            o.shelf.style.height = o.shelf.style.overflow = ''; /* its new place and no more transform in one picture: nothing may glide there */
-            o.hangs.forEach((e) => { e.style.transition = 'none'; e.style.transform = ''; });
-            setTimeout(() => o.hangs.forEach((e) => (e.style.transition = '')), 120);
-            o.stands();
-            o.ball.lifts(lifted(r, d));
-            o.looks();
+            ends(m.is);
             return;
         }
         if (d !== m.last) {
@@ -6969,11 +6961,14 @@ function pull(o) {
         lastAt = now();
         o.note?.(`the screen: he ${is === 'pulls' ? 'pulls it up' : is === 'pushes' ? 'pushes it down' : is === 'dips' ? 'plays with it, down and up' : 'plays with it, it is stuck'}`);
         o.ball.next(step);
+        const m = moves, l = exports.EDGE[is];
+        setTimeout(() => { if (moves === m)
+            ends(is); }, l[l.length - 1][0] * 1000 + 400);
         return true;
     };
     setInterval(() => {
         const t = now(), s = o.sees();
-        if (s.shows)
+        if (s.shows || s.run)
             showAt = t;
         if (moves || document.hidden)
             return;
@@ -6984,16 +6979,21 @@ function pull(o) {
             alone = t;
             playAt = t + 14_000 + Math.random() * 20_000;
         }
+        if (s.run) {
+            if (!up && !s.still)
+                starts('pulls');
+            return;
+        }
         if (s.still || s.finger < 20_000) {
             playAt = Math.max(playAt, t + 20_000); /* he writes: his field stands at the edge, so it lies where it is */
             return;
         }
         if (up) {
-            if (s.low ? t - lastAt > 1500 : t - showAt > 9000 && t - lastAt > 7000)
+            if (s.low ? t - lastAt > 1500 : t - showAt > QUIET)
                 starts('pushes');
             return;
         }
-        if (s.here && !s.low && s.shows && t - lastAt > 4000) {
+        if (s.here && !s.low && s.shows && t - lastAt > REST) {
             starts('pulls');
             return;
         }
