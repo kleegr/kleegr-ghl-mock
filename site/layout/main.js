@@ -13,6 +13,7 @@ const kleegr_show_code_svg_1 = __importDefault(req("src/assets/kleegr-show-code.
 const cam_1 = req("src/cam/index.ts");
 const joins_1 = req("src/cam/joins.ts");
 const reel_1 = req("src/cam/reel.ts");
+const where_1 = req("src/cam/where.ts");
 const ball_1 = req("src/stage/ball.ts");
 const room_1 = req("src/stage/room.ts");
 const stays_1 = req("src/stage/stays.ts");
@@ -34,7 +35,8 @@ function place() {
     }
     if (big && (W >= H || W >= room_1.PHONE))
         big = false;
-    const r = (room = (0, room_1.roomOf)(W, H, big));
+    const r = (room = (0, room_1.roomOf)(W, H, big)), P = r.lean;
+    html.toggleAttribute('data-lean', !!P);
     html.dataset.kind = r.kind;
     html.dataset.side = r.split ? 'split' : 'middle';
     html.toggleAttribute('data-over', room_1.OVER);
@@ -42,7 +44,13 @@ function place() {
     mid.toggleAttribute('data-big', big);
     Object.assign($('top').style, { top: `${r.at.top}px`, height: `${r.top}px` });
     Object.assign(mid.style, { top: `${r.at.mid}px`, height: `${r.mid}px` });
-    Object.assign($('low').style, { top: `${r.at.low}px`, height: `${r.low}px` });
+    Object.assign($('low').style, { top: `${r.at.low}px`, height: `${r.low}px` }); /* the page as a card, and the white row under it */
+    Object.assign(mid.style, { left: `${P?.page.x ?? 0}px`, width: P ? `${P.page.w}px` : '100%' });
+    if (P) {
+        put($('bar'), P.bar);
+        html.style.setProperty('--edge0', `${r.low}px`);
+        html.style.setProperty('--u', `${P.u}px`);
+    }
     Object.assign($('room').style, { width: `${room_1.PAGE * r.z}px`, height: `${r.mid}px` });
     Object.assign(frame.style, { width: `${room_1.PAGE}px`, height: `${Math.round(r.high)}px`, transform: r.z === 1 ? 'none' : `scale(${r.z})` });
     if (r.more) {
@@ -56,7 +64,7 @@ function place() {
     put($('code'), r.code);
     Object.assign($('win').style, { right: `${r.win.right}px`, top: `${r.win.y}px`, fontSize: `${r.win.size}px` });
     Object.assign($('sign').style, { right: `${r.sign.right}px`, top: `${r.sign.y}px`, fontSize: `${r.sign.size}px` });
-    put($('face'), { x: r.face.x - r.face.r, y: r.face.y - r.face.r, w: 2 * r.face.r, h: 2 * r.face.r });
+    put($('face'), { x: r.face.x - r.face.r, y: r.face.y - r.face.r, w: 2 * r.face.r, h: P ? Math.min(2 * r.face.r, r.low - r.face.y + r.face.r) /* what's behind the page takes no finger from it */ : 2 * r.face.r });
     put($('says'), r.says);
     put($('talk'), r.talk);
     {
@@ -70,7 +78,7 @@ function place() {
     }
     field2();
     shade();
-    for (const [k, v] of [['--cx', r.face.x], ['--cy', r.face.y], ['--r', r.face.r], ['--gap', 2 * (r.write.x - r.face.x) + 16]])
+    for (const [k, v] of [['--cx', r.face.x], ['--cy', r.face.y], ['--r', r.face.r], ['--gap', P?.gap || 2 * (r.write.x - r.face.x) + 16]])
         $('low').style.setProperty(k, `${v}px`);
     $('mid').style.setProperty('--edge', `${Math.max(3, 5 * Math.min(1.2, r.W / 1080))}px`);
     $('talk').style.fontSize = big ? '18px' : `${r.font}px`;
@@ -82,20 +90,15 @@ function place() {
     if (big)
         mid.scrollLeft = at * room_1.PAGE * r.z - W / 2;
     if (!big)
-        ball_1.ball.place(spot(), (0, room_1.handsOf)(r, onIt));
+        ball_1.ball.place(spot(), (0, room_1.handsOf)(r));
     if (!html.dataset.says)
         say();
     fits();
 }
 /** The field is as big as the button. Who writes gets room for a whole sentence, and it goes back when it's empty. */
-const field2 = () => { const i = $('words'), on = !big && (document.activeElement === i || !!i.value); html.toggleAttribute('data-writes', on); put($('write'), on ? room.grown : room.write); const up = on && !!room.up; if (up !== onIt) {
-    onIt = up;
-    shade();
-    ball_1.ball.place(spot(), (0, room_1.handsOf)(room, onIt));
-} };
-/** He stands on the field while somebody writes in it, and jumps down after. */ let onIt = false;
-const stands = () => (onIt && room.up) || room.face, spot = () => ({ ...stands(), y: room.at.low + stands().y });
-/** His shadow, under his feet. */ const shade = () => { const f = stands(), h = (0, room_1.handsOf)(room, onIt), b = room_1.OVER ? { y: f.y + (h.floor - 0.1) * f.r, h: 0.2 * f.r } : { y: f.y + f.r * 0.92, h: 0.3 * f.r }; put($('floor'), { x: f.x - f.r * 0.95, w: 1.9 * f.r, ...b }); };
+const field2 = () => { const i = $('words'), on = !big && (document.activeElement === i || !!i.value); html.toggleAttribute('data-writes', on); put($('write'), on ? room.grown : room.write); };
+const stands = () => room.face, spot = () => ({ ...stands(), y: room.at.low + stands().y });
+/** His shadow, under his feet. */ const shade = () => { const f = stands(), h = (0, room_1.handsOf)(room), b = room_1.OVER ? { y: f.y + (h.floor - 0.1) * f.r, h: 0.2 * f.r } : { y: f.y + f.r * 0.92, h: 0.3 * f.r }; put($('floor'), { x: f.x - f.r * 0.95, w: 1.9 * f.r, ...b }); };
 /** How big the words are that stand there: the hello, or what he wrote and its answer. */ const big_ = () => room.line * (html.dataset.says ? (room.split ? 0.74 : 0.8) : 1);
 /** The one line keeps its place. Its answers come in pages (page()); only what he wrote himself may get a little smaller. */
 function fits() { const b = $('says'); let f = big_(); const out = () => over() || (room.split && $('ask').offsetHeight > b.clientHeight + 1); b.style.fontSize = `${f}px`; while (f > 9 && out()) {
@@ -135,18 +138,19 @@ addEventListener('focusin', later);
 addEventListener('focusout', later);
 const tries = () => window.klTry;
 /* ── somebody is there, or nobody ── */
-let records = 'off', last = 0, here = false, left = performance.now();
+let records = 'off', last = 0, /** His last finger in his Kleegr. */ finger = -1e9, here = false, left = performance.now();
 const AWAY = 90_000, /** Paused: he only talks with somebody beside it. */ RESTS = 600_000, /** So long after the last one it plays by itself. */ PLAYS = 7_000, /** In our own tests by sound nothing moves by itself. */ tests = /[?&]test\b/.test(location.search);
 const touched = () => { last = performance.now(); film.off('a touch'); inside()?.klPlays?.(false); if (!here) {
     here = true;
     html.dataset.here = '';
     ball_1.ball.greets();
 } };
-/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = (0, reel_1.reel)({ mid, tests, free: () => !here && !big && records === 'off' && (ai()?.get().state ?? 'off') === 'off' && !ai()?.get().paused, note: (w) => tries()?.note?.(w) });
+/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = (0, reel_1.reel)({ mid, tests, asleep: () => !!ai()?.get().paused, free: () => !big && records === 'off' && (ai()?.get().paused ? /* he may still press something in his Kleegr */ performance.now() - finger > 30_000 : !here && (ai()?.get().state ?? 'off') === 'off'), note: (w) => tries()?.note?.(w) });
 /** Everything of the last one goes: his page, his words, what the AI knows of him, his visit in the log. */
-const empties = () => { ended = 0; if (ai()?.get().paused)
+const empties = (/** The log goes on with this try. */ same = false) => { ended = 0; if (ai()?.get().paused)
     ai()?.pause(false, true); if (ai()?.get().hears)
-    ai()?.press(); $('words').value = ''; $('words').blur(); asked = wrote = false; his = came = ''; field2(); inside()?.klFresh?.(); say(); tries()?.next(); if (big)
+    ai()?.press(); $('words').value = ''; $('words').blur(); asked = wrote = false; his = came = ''; field2(); inside()?.klFresh?.(); say(); if (!same)
+    tries()?.next(); if (big)
     shrink(); };
 /** A TALK THAT ENDED IS OVER. At a full booth the next one stands there after 40 seconds, and he was greeted with the last one's business and phone number (Dec 28, 4:13 PM). His page stays until somebody presses again; that one is somebody new. Pause and a lost line end nothing. */
 let ended = 0, talked = false;
@@ -329,11 +333,22 @@ else if ('builds' in html.dataset && !glows)
     glows = setTimeout(() => { glows = undefined; delete html.dataset.builds; ball_1.ball.works(false); }, 1800); }
 let asked = false;
 const why = (w) => ({ mic: 'The microphone is off. Write to me, or touch anything.', net: 'No internet right now. Touch anything.' }[w] ?? 'I can\u2019t talk right now. Touch anything.');
-const talk = () => { begins(); asked = true; wrote = false; ai()?.press(); };
+const talk = () => { cam_1.cam.hint('me'); begins(); asked = true; wrote = false; ai()?.press(); };
 /* already as the finger comes down: the page stands there when the talk begins */ for (const id of ['talk', 'face', 'words'])
     $(id).addEventListener('pointerdown', () => begins(id === 'words'));
 $('talk').addEventListener('click', talk);
 $('face').addEventListener('click', talk);
+/** START OVER (Chaim, Dec 28, 9:39 PM: "restart the whole chat as if no one was there before"): the talk is closed, everything of him is gone, the first page stands there and he waits for whoever comes. Whoever records goes on recording. */
+const startsOver = (/** He asked for it in words, or somebody else stands here now (src/mind/tools/start_over.ts): he says hello as to somebody new. */ talks = false) => { film.off('starts over'); tries()?.note?.('starts over'); empties(/^(?:starting|on|saving)$/.test(records)); talked = false; here = false; delete html.dataset.here; ball_1.ball.leaves(); left = last = performance.now(); tells(); if (!talks)
+    return; touched(); const from = performance.now(), iv = setInterval(() => { const a = ai()?.get(); if (a && a.state === 'off' && !a.paused) {
+    clearInterval(iv);
+    asked = true;
+    ai()?.press();
+}
+else if (performance.now() - from > 5000)
+    clearInterval(iv); }, 100); };
+Object.assign(window, { klStartOver: startsOver });
+$('again').addEventListener('click', () => startsOver());
 $('pause').addEventListener('click', () => { touched(); const a = ai(); if (!a)
     return; {
     const yes = !a.get().paused;
@@ -409,7 +424,7 @@ frame.addEventListener('load', () => {
     if (!w || !w.document)
         return;
     w.addEventListener('pointerdown', (e) => { if (e.isTrusted || window.klTest)
-        pressed = true; const b = frame.getBoundingClientRect(); looks(e, b.left + e.clientX * room.z, b.top + e.clientY * room.z); }, { capture: true, passive: true });
+        pressed = true; cam_1.cam.hint('page'); finger = performance.now(); const b = frame.getBoundingClientRect(); looks(e, b.left + e.clientX * room.z, b.top + e.clientY * room.z); }, { capture: true, passive: true });
     w.addEventListener('touchstart', two, { passive: false, capture: true });
     w.addEventListener('focusin', later);
     w.addEventListener('focusout', later);
@@ -436,8 +451,36 @@ setInterval(() => { if (!here) {
     eyed = w;
     tries()?.note?.(`camera ${w}`);
 } }); }, 4000);
-(0, joins_1.joins)(ball_1.ball, { here: () => here, state: () => { const a = ai()?.get(); return !a ? 'off' : a.paused ? 'thinks' : a.state; }, note: (w) => tries()?.note?.(w), sees: (w) => ai()?.sees?.(w), looks: (p) => !!ai()?.looks?.(p), happened: (text) => { inside()?.klMoment?.happened({ kind: 'sign', by: 'he', text }); }, meets: (how) => { if (big || document.activeElement === $('words'))
-        return; ai()?.someone?.(how, () => { begins(); asked = false; wrote = false; }); }, talks: () => { const a = ai()?.get(); return !!a && !a.paused && /^(?:listens|thinks|talks)$/.test(a.state); } });
+/** Where he looks, into the shared record: read there the very second somebody asks (src/moment). His Kleegr may begin anew, then once more. */ let fed = null;
+setInterval(() => { const m = inside()?.klMoment; if (!m || m === fed)
+    return; fed = m; m.feeds('now', 'camera', () => { const l = cam_1.cam.looks; return { looks: where_1.PLACE[l.at], looksFor: l.at ? (performance.now() - l.since) / 1000 : 0 }; }); }, 700);
+(0, joins_1.joins)(ball_1.ball, { above: () => { const f = $('face').getBoundingClientRect(), m = mid.getBoundingClientRect(); return f.top + f.bottom < m.top + m.bottom; }, here: () => here, state: () => { const a = ai()?.get(); return !a ? 'off' : a.paused ? 'thinks' : a.state; }, note: (w) => tries()?.note?.(w), sees: (w) => ai()?.sees?.(w), looks: (p) => !!ai()?.looks?.(p), happened: (text) => { inside()?.klMoment?.happened({ kind: 'sign', by: 'he', text }); }, asleep: () => !!ai()?.get().paused, meets: (how) => {
+        const a = ai(), hello = () => ai()?.someone?.(how, () => { begins(); asked = false; wrote = false; });
+        if (!a)
+            return;
+        if (!a.get().paused) {
+            if (!big && document.activeElement !== $('words'))
+                hello();
+            return;
+        }
+        // on Pause: a wave wakes him, and they go on where they were. Somebody new, and the last one is gone: with him it begins from the beginning
+        tries()?.note?.(how === 'waves' ? 'a wave woke him' : 'somebody new woke him');
+        if (big)
+            shrink();
+        if (how === 'waves') {
+            touched();
+            a.pause(false);
+        }
+        else
+            empties();
+        tells();
+        const from = performance.now(), iv = setInterval(() => { const n = ai()?.get(); if (n && !n.paused && n.state !== 'opens') {
+            clearInterval(iv);
+            hello();
+        }
+        else if (performance.now() - from > 6000)
+            clearInterval(iv); }, 80);
+    }, talks: () => { const a = ai()?.get(); return !!a && !a.paused && /^(?:listens|thinks|talks)$/.test(a.state); } });
 (0, stays_1.stays)({ frame, src: frame.src, stands: () => !!inside()?.klGo, nobody: () => !here && records === 'off' && (ai()?.get().state ?? 'off') === 'off', still: () => { if (records !== 'off')
         return false; const a = ai()?.get(), quiet = performance.now() - last; return (!here && (a?.state ?? 'off') === 'off') || quiet > 120_000 || (!!a?.paused && quiet > 15_000); } });
 tries()?.version('The show page: his Kleegr in the middle');
@@ -467,7 +510,7 @@ Object.assign(window, { klSight: () => cam_1.cam.track(), klStage: { get room() 
 }
 
 },
-"src/stage/stage.css":function(exports,req,module){const e=document.createElement('style');e.textContent="@font-face{font-family:Inter;font-weight:500;font-display:block;src:url(./assets/Inter-Medium.ttf) format('truetype')}\n@font-face{font-family:Inter;font-weight:700;font-display:block;src:url(./assets/Inter-Bold.ttf) format('truetype')}\n@font-face{font-family:Caveat;font-weight:400 700;font-display:block;src:url(./assets/Caveat.woff2) format('woff2')}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;touch-action:manipulation;font-family:Inter,system-ui,sans-serif;color:#1d1535;-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;margin:0;border:0;padding:0;background:none}button{cursor:pointer}\n#top,#mid,#low{position:absolute;left:0;width:100%;overflow:hidden}\n#top{top:0;background:#fff}#top img{position:absolute;display:block}#sign{position:absolute;font:600 27px/1 Arial,\"Noto Sans Hebrew\",sans-serif;color:#4a4467}\n/* by hand and a little crooked, right beside the code, as it stood there from Dec 25 to 27 */\n#win{position:absolute;margin:0;font-family:Caveat,cursive;font-weight:700;letter-spacing:-.01em;line-height:1;color:#8c26f2;white-space:nowrap;transform:translateY(-54%) rotate(-3deg)}\n/* the middle: only his Kleegr. A phone's finger moves it when it's big */\n#mid{background:#f9fafb}#mid[data-big]{overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain}#mid[data-big]::-webkit-scrollbar{display:none}\n#room{position:relative;overflow:hidden}#kleegr{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#f9fafb}\n#opens{position:absolute;inset:0;width:100%;height:100%;display:none}html[data-kind=phone] #mid:not([data-big]) #opens{display:block}\n/* the AI: a quiet room of light, it stands in the middle of it, in front of everything but the button and the field */\n#low{background:radial-gradient(circle at var(--cx) var(--cy),#e6dcff 0,#efe9ff calc(var(--r)*1.5),#f8f6ff calc(var(--r)*3.2),#fbfaff 100%);box-shadow:inset 0 1px 0 #e4dff3}#low>*{position:absolute;z-index:2}\n#ball{position:absolute;inset:0;z-index:1;pointer-events:none}#ball canvas{position:absolute;left:0;top:0;width:100%;height:100%}#face{border-radius:50%}\n#low>#floor{z-index:0;border-radius:50%;background:radial-gradient(closest-side,#5b34c838,#5b34c800)}\n#says{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-weight:700;letter-spacing:-.022em;line-height:1.16;color:#1a1033;text-wrap:balance;white-space:pre-wrap}#ask::after{content:' '}\nhtml[data-says=he] #line{display:none}html[data-says=it] #ask{display:none}\nhtml[data-side=split] #says{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);white-space:normal}html[data-side=split] #ask{display:block;text-align:right}html[data-side=split] #line{display:block;text-align:left}\nhtml[data-side=split]:not([data-says]) #says{align-items:end}html[data-side=split]:not([data-says]) #line{font-size:.59em;font-weight:500;letter-spacing:-.01em;line-height:1.9;color:#5b4f86}html[data-side=split][data-says] #says{font-weight:600}html[data-side=split][data-says=he] #line{visibility:hidden}\n#talk{display:flex;align-items:center;justify-content:center;gap:.5em;border-radius:999px;background:#6a3cf5;color:#fff;font-weight:700;letter-spacing:-.02em;white-space:nowrap;touch-action:manipulation}#talk:active{background:#5a2be0}#talk svg{width:.92em;height:.92em}\n#beams{display:none;align-items:center;gap:.14em;height:.95em}#beams b{width:.16em;height:100%;border-radius:1em;background:#fff;transform:scaleY(.16)}\nhtml[data-is=on] #talk{background:#0d8a68}html[data-is=on] #talk svg{display:none}html[data-is=on] #beams{display:flex}html[data-is=opens] #talk{background:#8a68f0}html[data-is=on]:not([data-side=split]) #talk{gap:.36em}html[data-is=on]:not([data-side=split]) #talk span{font-size:.88em}\n#write{display:flex;align-items:center;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #dbd6ec}#write:focus-within{box-shadow:inset 0 0 0 3px #6a3cf5}#talk,#write{box-shadow:0 .1em .7em #5b34c81f}#write{transition:left .2s,top .2s,width .2s;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814}html[data-kind=phone][data-writes] #talk{visibility:hidden}\n#words{flex:1;min-width:0;height:100%;outline:0;font-weight:500;letter-spacing:-.01em;-webkit-user-select:text;user-select:text}#words::placeholder{color:#746d8a;opacity:1}\n#write button{display:grid;place-items:center;border-radius:50%;background:#e9e5f5;color:#6f6787;flex:none}#write button svg{width:42%;height:42%}#write:has(#words:not(:placeholder-shown)) button{background:#6a3cf5;color:#fff}\n/* where there's little room beside it, the field looks like the button's brother until somebody writes: then it's wide, with the arrow */\n#write .pen{display:none;width:1.05em;height:1.05em;flex:none;color:#6a3cf5}html:not([data-side=split]):not([data-writes]) #write{justify-content:center;gap:.42em;padding:0!important}html:not([data-side=split]):not([data-writes]) #write .pen{display:block}html:not([data-side=split]):not([data-writes]) #write button{display:none}html:not([data-side=split]):not([data-writes]) #words{flex:none;width:5.35em;font-weight:700;letter-spacing:-.02em}html:not([data-side=split]):not([data-writes]) #words::placeholder{color:#3a2d63}\n/* on the phone, the page big: one row with the button stays */\nhtml[data-big] #ball,html[data-big] #face,html[data-big] #floor,html[data-big] #says,html[data-big] #write{display:none}html[data-big] #top,html[data-big] #sign{display:none}\n#more{display:none;position:absolute;left:0;right:0;margin:0;text-align:center;font-weight:500;letter-spacing:-.01em;line-height:1.3;color:#5b4f86;white-space:nowrap;pointer-events:none}html[data-more]:not([data-says]) #more{display:block}html[data-more]:not([data-says]) #says{align-items:flex-start;box-sizing:border-box;padding-top:var(--pad)}\n\n/* while it builds something in his Kleegr, a soft light goes around the screen (Chaim, Dec 27, 3:27 PM). Over the edge only, nothing on the page is covered */\n@property --around{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes around{to{--around:360deg}}\n#glow{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s}#glow::before,#glow::after{content:'';position:absolute;inset:0;padding:var(--edge);background:conic-gradient(from var(--around),#6a3cf5,#b26bff 14%,#4db2ff 30%,#6a3cf5 48%,#d44dff 64%,#4db2ff 82%,#6a3cf5);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:around 2.6s linear infinite paused}\n#glow::after{padding:0;opacity:.6;-webkit-mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask-composite:add}html[data-builds] #glow{opacity:1}html[data-builds] #glow::before,html[data-builds] #glow::after{animation-play-state:running}\n\n/* two small ones at the bottom left, for him and not for his visitors: pause and record (Chaim, Dec 28, 1:58 PM) */\n.small{display:grid;place-items:center;border-radius:999px;background:#fff;color:#6a3cf5;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.small[hidden]{display:none}.small:active{background:#efe9ff}.small svg{width:48%;height:48%;grid-area:1/1}\n/* a finger finds them easily: they take presses a little beside them too */ .small::before{content:'';position:absolute;inset:-14%}\n#pause .b{display:none}html[data-paused] #pause .a{display:none}html[data-paused] #pause .b{display:block}html[data-paused] #pause{background:#6a3cf5;color:#fff;box-shadow:0 .1em .7em #5b34c833}\n#rec i{width:34%;height:34%;border-radius:50%;background:#e5484d;grid-area:1/1;transition:border-radius .2s}#rec svg{display:none;color:#0d8a68}#rec span{position:absolute;left:calc(100% + .5em);white-space:nowrap;font-weight:600;letter-spacing:-.01em;color:#5b4f86;pointer-events:none}#rec span:empty{display:none}\nhtml[data-rec=on] #rec{box-shadow:inset 0 0 0 3px #e5484d}html[data-rec=on] #rec i{border-radius:22%;transform:scale(var(--loud,1));transition:transform .2s}html[data-rec=starting] #rec i,html[data-rec=saving] #rec i{opacity:.35}html[data-rec=saved] #rec i,html[data-rec=waiting] #rec i{display:none}html[data-rec=saved] #rec svg,html[data-rec=waiting] #rec svg{display:block}\nhtml[data-paused] #talk{background:#8a68f0}html[data-paused] #beams b{transform:scaleY(.16)!important}html[data-big] .small{display:none}html[data-kind=phone] #rec span{font-size:13px}\n\n/* HE STANDS ON TOP (Chaim, Dec 28, 9:14 PM): the camera sits over the glass, so who looks up looks at him and who looks down reads the page. room.ts, OVER */\nhtml[data-over] #low{box-shadow:inset 0 -1px 0 #e4dff3}html[data-over][data-big] #low{box-shadow:inset 0 1px 0 #e4dff3}html[data-over] #top{box-shadow:inset 0 1px 0 #ebe7f6}html[data-over] #sign{z-index:3;pointer-events:none}\nhtml[data-over][data-kind=tall][data-writes] #talk{visibility:hidden}/* lying, the field grows over its place */html[data-side=split][data-writes] #again{visibility:hidden}#floor{transition:transform .12s linear}\n";document.head.append(e)
+"src/stage/stage.css":function(exports,req,module){const e=document.createElement('style');e.textContent="@font-face{font-family:Inter;font-weight:500;font-display:block;src:url(./assets/Inter-Medium.ttf) format('truetype')}\n@font-face{font-family:Inter;font-weight:700;font-display:block;src:url(./assets/Inter-Bold.ttf) format('truetype')}\n@font-face{font-family:Caveat;font-weight:400 700;font-display:block;src:url(./assets/Caveat.woff2) format('woff2')}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;touch-action:manipulation;font-family:Inter,system-ui,sans-serif;color:#1d1535;-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;margin:0;border:0;padding:0;background:none}button{cursor:pointer}\n#top,#mid,#low{position:absolute;left:0;width:100%;overflow:hidden}\n#top{top:0;background:#fff}#top img{position:absolute;display:block}#sign{position:absolute;font:600 27px/1 Arial,\"Noto Sans Hebrew\",sans-serif;color:#4a4467}\n/* by hand and a little crooked, right beside the code, as it stood there from Dec 25 to 27 */\n#win{position:absolute;margin:0;font-family:Caveat,cursive;font-weight:700;letter-spacing:-.01em;line-height:1;color:#8c26f2;white-space:nowrap;transform:translateY(-54%) rotate(-3deg)}\n/* the middle: only his Kleegr. A phone's finger moves it when it's big */\n#mid{background:#f9fafb}#mid[data-big]{overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain}#mid[data-big]::-webkit-scrollbar{display:none}\n#room{position:relative;overflow:hidden}#kleegr{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#f9fafb}\n#opens{position:absolute;inset:0;width:100%;height:100%;display:none}html[data-kind=phone] #mid:not([data-big]) #opens{display:block}\n/* the AI: a quiet room of light, it stands in the middle of it, in front of everything but the button and the field */\n#low{background:radial-gradient(ellipse calc(var(--r)*2.3) calc(var(--r)*.5) at var(--cx) 100%,#fff 0,#fff0 100%),radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.6)),linear-gradient(#f8f6ff,#ece5ff 70%,#dcd1ff);box-shadow:inset 0 1px 0 #e4dff3}#low>*{position:absolute;z-index:2}\n#ball{position:absolute;inset:0;z-index:1;pointer-events:none}#ball canvas{position:absolute;left:0;top:0;width:100%;height:100%}#face{border-radius:50%}\n#low>#floor{z-index:0;border-radius:50%;background:none}/* his shadow goes with him now: limbs.ts, Shade */\n#says{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-weight:700;letter-spacing:-.016em;line-height:1.16;color:#170b33;text-wrap:balance;white-space:pre-wrap}#ask::after{content:' '}\nhtml[data-says=he] #line{display:none}html[data-says=it] #ask{display:none}\nhtml[data-side=split] #says{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);white-space:normal}html[data-side=split] #ask{display:block;text-align:right}html[data-side=split] #line{display:block;text-align:left}\nhtml[data-side=split]:not([data-says]) #says{align-items:end}html[data-side=split]:not([data-says]) #line{font-size:.59em;font-weight:500;letter-spacing:-.01em;line-height:1.9;color:#5b4f86}html[data-side=split][data-says] #says{font-weight:600}html[data-side=split][data-says=he] #line{visibility:hidden}\n#talk{display:flex;align-items:center;justify-content:center;gap:.5em;border-radius:999px;background:linear-gradient(#8458ff,#5f2fec);color:#fff;font-weight:700;letter-spacing:-.015em;white-space:nowrap;touch-action:manipulation}#talk:active{background:#5a2be0}#talk svg{width:.92em;height:.92em}\n#beams{display:none;align-items:center;gap:.14em;height:.95em}#beams b{width:.16em;height:100%;border-radius:1em;background:#fff;transform:scaleY(.16)}\nhtml[data-is=on] #talk{background:#0d8a68}html[data-is=on] #talk svg{display:none}html[data-is=on] #beams{display:flex}html[data-is=opens] #talk{background:#8a68f0}html[data-is=on]:not([data-side=split]) #talk{gap:.36em}html[data-is=on]:not([data-side=split]) #talk span{font-size:.88em}\n#write{display:flex;align-items:center;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #dbd6ec}#write:focus-within{box-shadow:inset 0 0 0 3px #6a3cf5}#talk{box-shadow:inset 0 .05em 0 #ffffff4d,0 .28em .8em #5b2fe04d}#write{transition:left .2s,top .2s,width .2s;box-shadow:inset 0 0 0 2px #d5caf6,0 .28em .8em #5b34c826}html[data-kind=phone][data-writes]:not([data-lean]) #talk{visibility:hidden}\n#words{flex:1;min-width:0;height:100%;outline:0;font-weight:500;letter-spacing:-.01em;-webkit-user-select:text;user-select:text}#words::placeholder{color:#746d8a;opacity:1}\n#write button{display:grid;place-items:center;border-radius:50%;background:#e9e5f5;color:#6f6787;flex:none}#write button svg{width:42%;height:42%}#write:has(#words:not(:placeholder-shown)) button{background:#6a3cf5;color:#fff}\n/* where there's little room beside it, the field looks like the button's brother until somebody writes: then it's wide, with the arrow */\n#write .pen{display:none;width:1.05em;height:1.05em;flex:none;color:#6a3cf5}html:not([data-side=split]):not([data-writes]) #write{justify-content:center;gap:.42em;padding:0!important}html:not([data-side=split]):not([data-writes]) #write .pen{display:block}html:not([data-side=split]):not([data-writes]) #write button{display:none}html:not([data-side=split]):not([data-writes]) #words{flex:none;width:5.35em;font-weight:700;letter-spacing:-.02em}html:not([data-side=split]):not([data-writes]) #words::placeholder{color:#3a2d63}\n/* on the phone, the page big: one row with the button stays */\nhtml[data-big] #ball,html[data-big] .over,html[data-big] #face,html[data-big] #floor,html[data-big] #says,html[data-big] #write{display:none}html[data-big] #top,html[data-big] #sign{display:none}\n#more{display:none;position:absolute;left:0;right:0;margin:0;text-align:center;font-weight:600;letter-spacing:-.01em;line-height:1.3;color:#4a3c7c;white-space:nowrap;pointer-events:none}html[data-more]:not([data-says]) #more{display:block}html[data-more]:not([data-says]) #says{align-items:flex-start;box-sizing:border-box;padding-top:var(--pad)}\n\n/* while it builds something in his Kleegr, a soft light goes around the screen (Chaim, Dec 27, 3:27 PM). Over the edge only, nothing on the page is covered */\n@property --around{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes around{to{--around:360deg}}\n#glow{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s}#glow::before,#glow::after{content:'';position:absolute;inset:0;padding:var(--edge);background:conic-gradient(from var(--around),#6a3cf5,#b26bff 14%,#4db2ff 30%,#6a3cf5 48%,#d44dff 64%,#4db2ff 82%,#6a3cf5);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:around 2.6s linear infinite paused}\n#glow::after{padding:0;opacity:.6;-webkit-mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask-composite:add}html[data-builds] #glow{opacity:1}html[data-builds] #glow::before,html[data-builds] #glow::after{animation-play-state:running}\n\n/* two small ones at the bottom left, for him and not for his visitors: pause and record (Chaim, Dec 28, 1:58 PM) */\n.small{display:grid;place-items:center;border-radius:999px;background:#fff;color:#6a3cf5;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.small[hidden]{display:none}.small:active{background:#efe9ff}.small svg{width:48%;height:48%;grid-area:1/1}\n/* a finger finds them easily: they take presses a little beside them too */ .small::before{content:'';position:absolute;inset:-14%}\n#pause .b{display:none}html[data-paused] #pause .a{display:none}html[data-paused] #pause .b{display:block}html[data-paused] #pause{background:#6a3cf5;color:#fff;box-shadow:0 .1em .7em #5b34c833}\n#rec i{width:34%;height:34%;border-radius:50%;background:#e5484d;grid-area:1/1;transition:border-radius .2s}#rec svg{display:none;color:#0d8a68}#rec span{position:absolute;left:calc(100% + .5em);white-space:nowrap;font-weight:600;letter-spacing:-.01em;color:#5b4f86;pointer-events:none}#rec span:empty{display:none}\nhtml[data-rec=on] #rec{box-shadow:inset 0 0 0 3px #e5484d}html[data-rec=on] #rec i{border-radius:22%;transform:scale(var(--loud,1));transition:transform .2s}html[data-rec=starting] #rec i,html[data-rec=saving] #rec i{opacity:.35}html[data-rec=saved] #rec i,html[data-rec=waiting] #rec i{display:none}html[data-rec=saved] #rec svg,html[data-rec=waiting] #rec svg{display:block}\nhtml[data-paused] #talk{background:#8a68f0}html[data-paused] #beams b{transform:scaleY(.16)!important}html[data-big] .small{display:none}html[data-kind=phone] #rec span{font-size:13px}\n\n/* HE STANDS ON TOP (Chaim, Dec 28, 9:14 PM): the camera sits over the glass, so who looks up looks at him and who looks down reads the page. room.ts, OVER */\nhtml[data-over] #low{box-shadow:inset 0 -1px 0 #e4dff3}html[data-over][data-big] #low{box-shadow:inset 0 1px 0 #e4dff3}html[data-over] #top{background:linear-gradient(#fff,#f1ecff);box-shadow:inset 0 1px 0 #e6e0f6}html[data-over] #sign{z-index:3;pointer-events:none}\n#floor{transition:transform .12s linear}\n\n/* HE LEANS OVER HIS KLEEGR (Chaim, Dec 28, 10:01 PM: \"Number 2\", LOOKS' picture): one light room, Kleegr a card in it, one white row under it. room.ts, leaning() */\nhtml[data-lean] body{background:linear-gradient(#f9f7ff,#eee8ff 46%,#ded3ff)}html[data-lean] #low,html[data-lean] #top{background:none;box-shadow:none;overflow:visible}html[data-lean] #top{z-index:1;pointer-events:none}\nhtml[data-lean] #low::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.7));-webkit-mask:linear-gradient(#000 55%,#0000);mask:linear-gradient(#000 55%,#0000);pointer-events:none}\nhtml[data-lean] #mid{border-radius:calc(var(--u)*20);box-shadow:0 0 0 calc(var(--u)*7) #fff,0 0 0 calc(var(--u)*8.5) #cfc3f7,0 calc(var(--u)*22) calc(var(--u)*50) #4a2bb03d}\n#bar{display:none;position:absolute;border-radius:calc(var(--u)*30);background:#fff;box-shadow:0 0 0 1.5px #d9cff8,0 calc(var(--u)*12) calc(var(--u)*34) #4a2bb02e}html[data-lean] #bar{display:block}\nhtml[data-lean] .small{box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .1em .5em #5b34c814;color:#7a5cf0}html[data-lean] .small svg{width:44%;height:44%}html[data-lean] #face{border-radius:50% 50% 0 0/64% 64% 0 0}\n/* how long it records already stands over the button: beside it is his hand */html[data-lean]:not([data-kind=phone]) #rec span{left:0;bottom:calc(100% + .35em)}\n/* his body ends at the page's edge, his hands and arms lie over it */html[data-lean] #ball{z-index:3}html[data-lean] #ball>canvas:first-child{clip-path:inset(0 0 calc(100% - var(--edge0) + var(--u)*7) 0)}html[data-lean] #ball>svg[style*=\"z-index: -\"],html[data-lean] #ball>svg[style*=\"z-index:-\"]{display:none}\n/* who writes has the field in front of his hands, over all of it */html[data-lean][data-writes] #write{z-index:5;box-shadow:inset 0 0 0 3px #6a3cf5,0 calc(var(--u)*14) calc(var(--u)*40) #3d1f9a52}\n";document.head.append(e)
 },
 "src/assets/kleegr-logo.svg":function(exports,req,module){exports.default="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjU4LjgzNTIwNSA1NDciIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iS2xlZWdyIj4KICA8dGl0bGU+S2xlZWdyPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ia2xlZWdyR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4YjNkZjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjQ1IiBzdG9wLWNvbG9yPSIjNzQ3MGRlIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRhOTNkNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yNC4wMDAwMDAsNTcxLjAwMDAwMCkgc2NhbGUoMC4xMDAwMDAsLTAuMTAwMDAwKSIKZmlsbD0idXJsKCNrbGVlZ3JHcmFkKSIgc3Ryb2tlPSJub25lIj4KPHBhdGggZD0iTTI0MCAzNTgwIGwwIC0yMTMwIDM5NSAwIDM5NSAwIDAgNzUwIGMwIDY0MyAyIDc1MCAxNCA3NTAgOCAwIDI5NQotMzM3IDYzOCAtNzUwIGw2MjMgLTc1MCA1MDggMCBjMzE3IDAgNTA3IDQgNTA1IDkgLTEgNiAtMzI0IDM2NiAtNzE2IDgwMgpsLTcxNCA3OTIgMzUgMzYgYzI1IDI2IDEwMTIgMTEyMiAxMjUwIDEzODkgbDIwIDIyIC00ODQgMCAtNDg1IDAgLTU4MiAtNjcwCmMtMzIwIC0zNjkgLTU4OSAtNjcwIC01OTcgLTY3MCAtMTMgMCAtMTUgMTU3IC0xNSAxMjc1IGwwIDEyNzUgLTM5NSAwIC0zOTUgMAowIC0yMTMweiIvPgo8cGF0aCBkPSJNMzcyMiAzNTgzIGwzIC0yMTI4IDM5OCAtMyAzOTcgLTIgMCAyMTMwIDAgMjEzMCAtNDAwIDAgLTQwMCAwIDIKLTIxMjd6Ii8+CjxwYXRoIGQ9Ik02MTY4IDQ0ODkgYy01ODEgLTU2IC05OTEgLTM2OCAtMTE1OCAtODc5IC05NyAtMjk3IC0xMTcgLTcxNiAtNTAKLTEwNzMgMTEwIC01ODMgNDg2IC05NTEgMTA4MSAtMTA1OSAxMjEgLTIyIDE0MSAtMjMgODU5IC0yMyBsNzM1IDAgMCAzMDUgMAozMDUgLTY4NSA1IGMtNjYxIDYgLTY4OCA3IC03NjIgMjcgLTc5IDIzIC0xNjEgNjAgLTIxMSA5NyAtNDIgMzEgLTk2IDEwOAotMTE3IDE2OSAtMTUgNDIgLTYwIDI2OSAtNjAgMzAxIDAgMyAyNzIgNiA2MDUgNiBsNjA1IDAgLTIgMzA4IC0zIDMwNyAtNjAyIDMKYy00NzIgMiAtNjAzIDUgLTYwMyAxNSAwIDYgNyA1MyAxNSAxMDIgMjcgMTY2IDcwIDI1OSAxNTggMzQzIDYwIDU2IDExMCA4NAoxOTQgMTA5IDUxIDE1IDE0MCAxOCA3NjMgMjIgbDcwNSA2IDAgMzA1IDAgMzA1IC02OTAgMSBjLTM3OSAxIC03MjkgLTIgLTc3NwotN3oiLz4KPHBhdGggZD0iTTc4NjAgNDE5MSBsMCAtMzEwIDcwMyAtNCBjNzcyIC00IDc1NCAtMiA4NzUgLTY3IDEzNyAtNzMgMjIzIC0yMzEKMjQ3IC00NTIgbDcgLTY4IC02MDEgMCAtNjAxIDAgMCAtMzEwIDAgLTMxMCA2MDAgMCA2MDAgMCAwIC0yMiBjMCAtMTMgLTExCi04MCAtMjQgLTE1MCAtMzggLTIwMCAtOTggLTI5MCAtMjQzIC0zNTkgLTEzMSAtNjIgLTEzMSAtNjIgLTg4MCAtNjYgbC02ODMKLTQgMCAtMzEwIDAgLTMxMCA3NDMgNCBjNzAzIDQgNzQ4IDUgODUzIDI1IDY2MiAxMjYgMTAzNCA1NDkgMTEwNSAxMjU2IDE3CjE3MCA3IDQ3NyAtMjEgNjM2IC01NSAzMjEgLTE4NyA1ODMgLTM4NiA3NjkgLTE4MyAxNzEgLTQwNiAyNzggLTY5OCAzMzMgLTEwNQoyMCAtMTUwIDIxIC04NTMgMjUgbC03NDMgNCAwIC0zMTB6Ii8+CjxwYXRoIGQ9Ik0xMjEyMSA0NDg5IGMtMzQ4IC0zNyAtNjI1IC0xNTcgLTg0MSAtMzY1IC0yMjEgLTIxMyAtMzQ3IC01MDAgLTM4OQotODg2IC0xNiAtMTQ0IC0xMyAtNDI3IDUgLTU3MCA0OCAtMzc0IDE3MiAtNjQwIDM5NiAtODUzIDE5MSAtMTgxIDQxMyAtMjg1CjcyOCAtMzQxIDgwIC0xNSAxODcgLTE4IDY3OSAtMjEgbDU4NCAtNSAtNiAtMTA2IGMtNyAtMTE0IC0zMyAtMjM2IC02NiAtMjk5Ci0yMSAtNDMgLTkyIC0xMTMgLTEzOCAtMTM2IC0xNiAtOCAtNTUgLTIzIC04OCAtMzMgLTU0IC0xNiAtMTI4IC0xOCAtNzc3IC0yMQpsLTcxOCAtNCAwIC0zMDUgMCAtMzA0IDc5MyAwIGM0NzEgMCA4MjAgNCA4NjIgMTAgNDk0IDcxIDgxNiAzOTIgOTEyIDkxMCAxNgo4OCAxOCAyMjAgMjAgMTcxOCBsNCAxNjIyIC05MzggLTEgYy01MTYgLTEgLTk3NiAtNiAtMTAyMiAtMTB6IG0xMTU5IC0xNTE1CmwwIC04NzUgLTQ4MiAzIGMtNTM2IDQgLTUzMiA0IC02NzggNzUgLTExMyA1NCAtMjMzIDE3OCAtMjk0IDMwNCAtODQgMTc2Ci0xMTggMzg4IC05OCA2MTMgMTUgMTU0IDQxIDI1NyA5OCAzNzQgOTUgMTk3IDI4NiAzNDEgNDk0IDM3MSAzMCA1IDI1OSA5IDUwOAoxMCBsNDUyIDEgMCAtODc2eiIvPgo8cGF0aCBkPSJNMTQ1NjAgMjk3NSBsMCAtMTUyNSAzOTggMiAzOTcgMyAzIDExOTggMiAxMTk4IDIzMyAtMyBjMjIwIC0zIDIzNAotNCAyNzcgLTI2IDEzNyAtNzEgMTcwIC0xNTYgMTcwIC00MzUgbDAgLTE0NyAzOTMgMiAzOTIgMyAzIDI2NSBjMyAyODcgLTUKMzU4IC01NCA0ODcgLTg2IDIzMSAtMjgzIDQwMSAtNTQ5IDQ3NSAtNzkgMjIgLTg4IDIyIC04NzIgMjYgbC03OTMgMyAwIC0xNTI2eiIvPgo8cGF0aCBkPSJNNzY1NyAzMzgwIGMtNzQgLTEzIC0xNzEgLTYzIC0yMjUgLTExNyAtMTk1IC0xOTUgLTE0MyAtNTI4IDEwMQotNjQ4IDE3OCAtODggMzYwIC01NiA0OTAgODUgNzkgODQgMTAyIDE0NyAxMDIgMjc1IDAgMTI3IC0yNCAxOTEgLTEwMCAyNzMKLTY0IDcwIC0xMzEgMTA4IC0yMjIgMTI3IC03NSAxNiAtNzcgMTYgLTE0NiA1eiIvPgo8L2c+Cjwvc3ZnPgo=";Object.defineProperty(exports,'__esModule',{value:true})
 },
@@ -477,6 +520,7 @@ Object.assign(window, { klSight: () => cam_1.cam.track(), klStage: { get room() 
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.cam = void 0;
 const load_1 = req("src/cam/load.ts");
+const where_1 = req("src/cam/where.ts");
 /** The camera's picture for each step of load.ts. */ const size = (l) => (l ? { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: l === 1 ? 15 : 10, max: 15 } } : { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
 const ears = new Set(), log = [], clock = () => performance.now(), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 let mind = null, starting = null, stream = null, busy = false, wants = false, tries = 0, again, seen = 0, why = '', gone = false, no = false, asks = [], video = null, way = '';
@@ -488,10 +532,15 @@ const level = () => set ?? load.level;
 /** Every picture of the page, while the camera is open. */ function runs() { requestAnimationFrame(runs); const t = clock(), gap = t - ran; ran = t; if (stream && mind && !document.hidden && load.put(t, gap, talks) && set === null)
     turns(); }
 let to = null, at = null, was = 0;
-let wavedAt = -1e9;
-const tells = (s) => { if (s.is === 'waves') { /* two finders tell it */
+let wavedAt = -1e9, /** The last finger on the glass, on the page too. */ fingerAt = -1e9;
+const tells = (s, sure = false) => { if (s.is === 'waves') { /* two finders tell it */
     if (clock() - wavedAt < 4000)
+        return; /* a finger that comes down on the glass right then was on its way there */
+    if (!sure) {
+        setTimeout(() => { if (clock() - fingerAt > 1600)
+            tells(s, true); }, 260);
         return;
+    }
     wavedAt = clock();
 } log.push({ t: Math.round(clock()), is: s.is }); if (log.length > 200)
     log.shift(); ears.forEach((f) => { try {
@@ -503,10 +552,15 @@ const heard = (e) => {
     const d = e.data;
     if (d === 1)
         return;
+    if (d.turned) {
+        where.put({ t: clock(), down: d.turned[0], side: d.turned[1], sure: false });
+        return;
+    }
     if ('gaze' in d)
         to = d.gaze ?? null;
     else if (d.sign) {
         if (d.sign.is === 'leaves') {
+            where.fresh();
             does = [];
             more?.postMessage({ clear: true });
         }
@@ -531,6 +585,7 @@ const heard = (e) => {
 };
 /* ── what he does: his face, his hands ── */
 /** The second corner (signs.worker.ts). It comes when everything else stands and only where there's room for it: more than four processors' worth of screen, step 0 or 1. */
+/** Who goes along with his movements (body.ts). */ const bodies = new Set();
 let more = null, does = [], asked = false, signsAre = 'not asked for';
 function signs() {
     if (asked || !mind || level() > 1 || window.klNoSigns)
@@ -539,7 +594,17 @@ function signs() {
     signsAre = 'loads';
     const w = (more = new Worker(new URL('./signs.worker.ts', location.href), { type: 'module' })), c = new MessageChannel(), t0 = clock(), off = (why) => { signsAre = why; note(`no signs of his face and hands: ${why}`); w.terminate(); more = null; does = []; };
     w.onerror = (e) => { e.preventDefault?.(); off(e.message || 'it fell over'); };
-    w.onmessage = (e) => { const d = e.data; if (d.look) {
+    w.onmessage = (e) => { const d = e.data; if (d.at) {
+        where.put({ t: clock(), down: d.at[0], side: d.at[1], sure: true });
+        looked?.(d);
+        return;
+    } if (d.body !== undefined) {
+        bodies.forEach((f) => f(d.body));
+        return;
+    } if (d.noBody || d.hasBody) {
+        note(d.noBody ? `no body points: ${d.noBody}` : 'it has his body points too');
+        return;
+    } if (d.look) {
         looked?.(d);
         return;
     } if (d.ready) {
@@ -555,8 +620,9 @@ function signs() {
         does = d.now;
     else if (d.ms)
         signsAre = `on, ${d.ms} ms a look`; };
-    w.postMessage({ begin: c.port1 }, [c.port1]);
+    w.postMessage({ begin: c.port1, /* our own tries, on a computer without a graphics chip */ any: !!window.klSignsAnyway }, [c.port1]);
 }
+/** Where he looks: at the character, at the page, away. */ const where = new where_1.Where();
 /** For our own tries. */ let looked = null;
 /* ── what the AI he talks with sees ── */
 /** How far the camera's picture has to be turned to stand upright. */ let turn = 0;
@@ -762,9 +828,15 @@ function sum() {
             return;
         if (!first && n.faces === o.faces && n.hands === o.hands)
             return;
-        note(`${(l / Math.max(1, (n.t - o.t) / 1000)).toFixed(1)} looks a second, a face in ${l ? Math.round(((n.faces - o.faces) / l) * 100) : 0} of 100, a hand in ${l ? Math.round(((n.hands - o.hands) / l) * 100) : 0}; ${Math.round(Number(h.ms ?? 0))} ms a look, ${h.kind}, ${h.how2 ?? ''}, turned ${h.turn}, step ${h.level}, the page every ${h.page} ms${h.dark ? ', it is dark' : ''}, signs ${signsAre}${h.bad ? `, ${h.bad}` : ''}`);
+        note(`${(l / Math.max(1, (n.t - o.t) / 1000)).toFixed(1)} looks a second, a face in ${l ? Math.round(((n.faces - o.faces) / l) * 100) : 0} of 100, a hand in ${l ? Math.round(((n.hands - o.hands) / l) * 100) : 0}; ${Math.round(Number(h.ms ?? 0))} ms a look, ${h.kind}, ${h.how2 ?? ''}, turned ${h.turn}, step ${h.level}, the page every ${h.page} ms${h.dark ? ', it is dark' : ''}, signs ${signsAre}, he looks ${{ me: 'at the character', page: 'at the page', away: 'away', '': 'not known where' }[exports.cam.looks.at]}${h.bad ? `, ${h.bad}` : ''}`);
     });
 }
+const mirrored = () => { try {
+    return !!localStorage.getItem('kl.cam.mirror');
+}
+catch {
+    return false;
+} };
 /** Smooth from look to look, and no jump when somebody comes or goes. */
 function gaze() {
     const t = clock(), dt = Math.min(0.1, (t - was) / 1000);
@@ -781,6 +853,20 @@ function gaze() {
 }
 exports.cam = {
     /** What he does right now, only what's plain: signs.ts. */ get does() { return !to || clock() - seen > 2500 ? [] : does; }, /** For our own tries: every look's numbers. */ watch(f) { looked = f; more?.postMessage({ debug: true }); },
+    /** WHERE HE LOOKS, and since when (where.ts): 'me' the character, 'page' his Kleegr, 'away', '' = not known. Calm, never more than a knowing: whoever talks is heard, wherever he looks. */ get looks() { const t = clock(); return { at: stream ? where.now(t, !!to && t - seen < 2500) : '', since: where.since, line: where.line }; }, /** The finger was on the page, or he turned to the character for sure: it learns from that. */ hint(on) { fingerAt = clock(); where.hint(on, clock()); }, /** Does the character stand above the page? */ above(yes) { if (yes !== where.above) {
+        where.above = yes;
+        where.fresh();
+    } },
+    /** For our own tries: as if the eyes had told it. */ acts(is) { if (window.klTest)
+        tells({ is }); },
+    /** "Follow my movements": his head and hands, 8 to 20 times a second, as long as somebody listens. null = he isn't seen. The way back ends it. Without a graphics chip nothing comes: then FACE goes by his head alone (ball.follows). */
+    body(f) {
+        bodies.add(f);
+        more?.postMessage({ mirror: mirrored() });
+        more?.postMessage({ body: true });
+        return () => { bodies.delete(f); if (!bodies.size)
+            more?.postMessage({ body: false }); };
+    },
     gaze, on(f) { ears.add(f); return () => { ears.delete(f); }; }, talk(on) { talks = on; mind?.postMessage({ talk: on }); }, /** The camera gives a picture as a mirror does: he goes left and it looks right. For our team. */ mirror(on) { try {
         localStorage.setItem('kl.cam.mirror', on ? '1' : '');
     }
@@ -809,14 +895,14 @@ exports.cam = {
         ok('');
     } }, 1500); }); },
     stop() { wants = false; clearTimeout(again); closes(); }, log,
-    now(f) { const mine = { open: !!stream, way, why, no, signs: signsAre, level: level(), page: Math.round(load.gap), log: log.slice(-12) }; if (!mind) {
+    now(f) { const mine = { open: !!stream, way, why, no, signs: signsAre, looks: exports.cam.looks, level: level(), page: Math.round(load.gap), log: log.slice(-12) }; if (!mind) {
         f(mine);
         return;
     } asks.push((h) => f({ ...h, how2: h.way, ...mine })); mind.postMessage({ how: true }); },
 };
 if (typeof window !== 'undefined') {
     Object.assign(window, { klCam: exports.cam });
-    addEventListener('pointerdown', () => { mind?.postMessage({ touched: true }); if (wants && !stream && !no && !busy) {
+    addEventListener('pointerdown', () => { fingerAt = clock(); mind?.postMessage({ touched: true }); if (wants && !stream && !no && !busy) {
         clearTimeout(again);
         again = setTimeout(() => void opens(), 4000);
     } }, { capture: true, passive: true });
@@ -912,13 +998,159 @@ class Load {
 exports.Load = Load;
 
 },
+"src/cam/where.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Where = exports.PLACE = void 0;
+/** The same in the words of the shared record (src/moment). */ exports.PLACE = { me: 'at me', page: 'at the page', away: 'away', '': '' };
+const LOW = -40, STEP = 2, N = 60, /** So far below the camera the page begins, until it's learned. */ USUAL = 16, SIDE = 36;
+const mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
+/** Two heaps in what was seen lately, and the line between them. */
+class Heaps {
+    h = new Float64Array(N);
+    t = 0;
+    sum = 0;
+    put(v, t) { const k = this.t ? Math.exp(-Math.min(2000, t - this.t) / 90_000) : 1; this.t = t; this.sum = 0; for (let i = 0; i < N; i++)
+        this.sum += this.h[i] *= k; const i = Math.max(0, Math.min(N - 1, Math.floor((v - LOW) / STEP))); this.h[i]++; this.sum++; }
+    /** Somebody else stands there: the screen is the same, he isn't. */ half() { for (let i = 0; i < N; i++)
+        this.h[i] *= 0.15; }
+    clear() { this.h.fill(0); this.sum = 0; }
+    /** null: he looks only one way so far, or everywhere. `gap`: so far apart they have to be at least. */
+    line(gap) {
+        if (this.sum < 10)
+            return null;
+        let all = 0;
+        for (let i = 0; i < N; i++)
+            all += this.h[i] * i;
+        let w = 0, s = 0, best = 0, at = -1, a = 0, b = 0;
+        for (let i = 0; i < N - 1; i++) {
+            w += this.h[i];
+            s += this.h[i] * i;
+            const v = this.sum - w;
+            if (w < 1 || v < 1)
+                continue;
+            const p = s / w, q = (all - s) / v, is = w * v * (p - q) ** 2;
+            if (is > best * 1.0001) {
+                best = is;
+                at = i;
+                a = p;
+                b = q;
+            }
+        }
+        if (at < 0 || (b - a) * STEP < gap)
+            return null;
+        let up = 0;
+        for (let i = 0; i <= at; i++)
+            up += this.h[i];
+        if (Math.min(up, this.sum - up) < Math.max(3, this.sum * 0.06))
+            return null;
+        // two heaps with a valley between them, and not one long slope of somebody who only moves about
+        const from = Math.round(a), to = Math.round(b), third = Math.max(1, Math.round((to - from) / 3)), sum = (x, y) => { let r = 0; for (let i = x; i < y; i++)
+            r += this.h[i] ?? 0; return r; }, m0 = from + Math.floor((to - from - third) / 2), valley = sum(m0, m0 + third), peaks = Math.min(sum(from - (third >> 1), from - (third >> 1) + third), sum(to - (third >> 1), to - (third >> 1) + third));
+        if (valley > peaks * 0.7)
+            return null;
+        const A = LOW + (a + 0.5) * STEP, B = LOW + (b + 0.5) * STEP; /* two places on the page, and none of them he: the nearer one is much too far down for somebody right under the camera, or both are much too high */
+        return A > 26 || B < 5 ? null : (A + B) / 2;
+    }
+}
+class Where {
+    is = ''; /** Since when. */
+    since = 0; /** Is the character above the page? Before the page was turned around it stood below. */
+    above = true;
+    l = [];
+    heaps = new Heaps();
+    next = '';
+    nextAt = 0;
+    last = -1e9;
+    sure = false; /** How far down he looked with his finger on the page; as he waved or began. */
+    page = null;
+    me = null;
+    hints = [];
+    /** The line between the two, in degrees below the camera. null = not known. */ get line() {
+        let b = this.heaps.line(this.sure ? 9 : 13);
+        const known = b !== null;
+        b ??= this.sure ? USUAL : null;
+        const s = this.above ? 1 : -1, p = this.page, m = this.me;
+        if (p !== null && m !== null && (p - m) * s > 6) {
+            const c = (p + m) / 2;
+            b = known ? (b * 2 + c) / 3 : c;
+        }
+        else if (p !== null && (b === null || (p - b) * s < 4))
+            b = p - 6 * s;
+        else if (m !== null && (b === null || (b - m) * s < 4))
+            b = m + 6 * s;
+        return b;
+    }
+    /** He touched the page: nobody does that without looking at it. He waved, or pressed to talk: he looks at the character. */ hint(on, t) { this.hints.push({ on, t }); if (this.hints.length > 4)
+        this.hints.shift(); }
+    /** Somebody else, or nobody. */ fresh() { this.heaps.half(); this.l = []; this.page = this.me = null; this.hints = []; this.is = this.next = ''; this.since = 0; }
+    put(s) {
+        // the fine finder goes before the rough one, and their degrees are never mixed
+        if (!s.sure && this.sure && s.t - this.last < 1800)
+            return this.is;
+        if (s.sure !== this.sure) {
+            this.sure = s.sure;
+            this.l = [];
+            this.heaps.clear();
+            this.page = this.me = null;
+        }
+        if (s.t - this.last > 2500)
+            this.l = [];
+        this.last = s.t;
+        this.l.push(s);
+        const back = s.sure ? 480 : 950;
+        while (s.t - this.l[0].t > back)
+            this.l.shift();
+        if (this.l.length < (s.sure ? 2 : 4))
+            return this.is;
+        const down = mid(this.l.map((q) => q.down)), side = Math.abs(mid(this.l.map((q) => q.side)));
+        if (side < SIDE)
+            this.heaps.put(down, s.t);
+        for (const h of this.hints.splice(0)) {
+            if (s.t - h.t > 900 || side > SIDE)
+                continue;
+            const k = this[h.on];
+            this[h.on] = k === null ? down : k + (down - k) * 0.4;
+        }
+        const b = this.line, now = this.is, soft = s.sure ? 2 : 3.5, u = this.above ? 1 : -1;
+        let to;
+        if (side > SIDE + (now === 'away' ? -6 : 4))
+            to = 'away';
+        else if (b === null)
+            to = '';
+        else {
+            const d = (down - b) * u;
+            to = d > (now === 'page' ? -soft : soft) ? 'page' : d < (now === 'me' ? soft : -soft) ? 'me' : now === 'away' ? '' : now;
+        }
+        if (to === now) {
+            this.next = now;
+            return now;
+        }
+        if (to !== this.next) {
+            this.next = to;
+            this.nextAt = s.t;
+        }
+        // up to him it's quick, he wants something; down to the page it waits, a glance is no reading
+        if (s.t - this.nextAt >= (now === '' ? 250 : to === 'me' ? 250 : to === 'page' ? 650 : to === 'away' ? 1100 : 1500)) {
+            this.is = to;
+            this.since = s.t;
+        }
+        return this.is;
+    }
+    /** Nothing was seen for a while. `there`: he still stands there; who reads far down has his face where the camera can't see it. */ now(t, there) { if (this.is && t - this.last > (there && this.is === 'page' ? 9000 : 2500)) {
+        this.is = this.next = '';
+        this.since = t;
+    } return this.is; }
+}
+exports.Where = Where;
+
+},
 "src/cam/joins.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.joins = joins;
 const index_1 = req("src/cam/index.ts");
 function joins(ball, o) {
     let was = false;
-    const step = () => { requestAnimationFrame(step); const g = index_1.cam.gaze(); if (!g) {
+    const step = () => { requestAnimationFrame(step); const g = o.asleep?.() ? null : index_1.cam.gaze(); if (!g) {
         if (was)
             ball.follows(null);
         was = false;
@@ -927,6 +1159,8 @@ function joins(ball, o) {
     requestAnimationFrame(step);
     index_1.cam.on((e) => {
         // which face he makes to it: src/face/sense.ts
+        if (o.asleep?.() && e.is !== 'waves')
+            return;
         const quiet = o.state() === 'off';
         if (e.is === 'comes' && quiet && !o.here())
             ball.greets();
@@ -940,9 +1174,23 @@ function joins(ball, o) {
         }
     });
     // only what stays true, not every blink: he came, went, waved, said yes or no with his head, a thumb, somebody joined or left. How a talk began by itself he hears in its own hello
+    // "Follow my movements" (Chaim, Dec 28, 9:25 PM): as long as the character follows (FACE: ball.follow), it gets his head and his hands. A wave is then only one of his movements
+    const copier = ball;
+    let ends = null;
+    setInterval(() => { const yes = copier.follow && index_1.cam.open; if (yes === !!ends)
+        return; if (yes) {
+        ends = index_1.cam.body((p) => copier.copies(p));
+        o.note?.('camera: he follows his movements');
+    }
+    else {
+        ends?.();
+        ends = null;
+        copier.copies(null);
+        o.note?.('camera: he stopped following');
+    } }, 150);
     const TELLS = { yes: 'He nodded.', no: 'He shook his head.', thumb: 'He held a thumb up.', away: 'He turned away to the side.', back: 'He looks at you again.', leaves: 'He walked away from the screen.' };
     let toldAt = {}, lot = 0, lotAt = 0, lotIs = 0;
-    index_1.cam.on((e) => { const w = TELLS[e.is], t = performance.now(); if (!w || o.state() === 'off' || t - (toldAt[e.is] ?? -1e9) < 8000)
+    index_1.cam.on((e) => { const w = TELLS[e.is], t = performance.now(); if (!w || o.state() === 'off' || o.asleep?.() || t - (toldAt[e.is] ?? -1e9) < 8000)
         return; toldAt[e.is] = t; o.happened?.(w); });
     setInterval(() => { const n = index_1.cam.gaze()?.many ?? 0, t = performance.now(); if (n !== lotIs) {
         lotIs = n;
@@ -959,7 +1207,7 @@ function joins(ball, o) {
         met = false;
         near = 0;
     }
-    else if (e.is === 'waves' && (o.state() !== 'off' || performance.now() - Math.max(hello, ended) > 4000)) {
+    else if (e.is === 'waves' && !copier.follow && (o.state() !== 'off' || performance.now() - Math.max(hello, ended) > 4000)) {
         met = true;
         hello = performance.now();
         o.meets?.('waves');
@@ -979,11 +1227,34 @@ function joins(ball, o) {
         hello = t;
         o.meets?.('stands');
     } }, 150);
+    // on Pause: somebody new, after the place was empty for three seconds, comes up and stays
+    let empty = 0, was2 = false, there = 0;
+    setInterval(() => { const t = performance.now(), z = !!o.asleep?.(), g = index_1.cam.gaze(); if (!z || !was2) {
+        was2 = z;
+        empty = there = 0;
+        return;
+    } if (!index_1.cam.open)
+        return; if (!g || g.near < 0.17) {
+        there = 0;
+        empty ||= t;
+        return;
+    } if (!empty || t - empty < 3000 && !there) {
+        empty = 0;
+        return;
+    } if (g.near < 0.5 || index_1.cam.does.includes('away')) {
+        there ||= -1;
+        return;
+    } if (there <= 0)
+        there = t; if (t - there > 1200 && stood) {
+        empty = there = 0;
+        o.meets?.('stands');
+    } }, 150);
     let stood = false;
     index_1.cam.on((e) => { if (e.is === 'stands')
         stood = true;
     else if (e.is === 'leaves' || e.is === 'comes')
         stood = false; });
+    setInterval(() => index_1.cam.above(o.above?.() ?? true), 1000);
     let on = false;
     setInterval(() => { const t = o.state() !== 'off'; if (t !== on)
         index_1.cam.talk((on = t)); }, 500);
@@ -1025,7 +1296,7 @@ function joins(ball, o) {
         if (now.has('talking to somebody at the side'))
             now.delete('looking away');
         const min = here ? (t - here) / 60_000 : 0, long = min >= 10 ? 'there for more than ten minutes' : min >= 5 ? 'there for more than five minutes' : min >= 2 ? 'there for a few minutes' : '';
-        const w = !index_1.cam.open ? '' : ['on', ...(!g ? ['nobody in front'] : [g.many > 1 ? `${g.many} people in front, you look at one of them` : 'one person in front, you look at each other', g.near > 0.86 ? 'very close' : '', g.hand ? `he holds up a finger or a hand, and your eyes follow it live this very moment, now ${where(g)}` : t < heldTill ? 'your eyes just followed his finger or his hand' : '', t < grewTill ? grew : '', ...now, long])].filter(Boolean).join(', ');
+        const at = index_1.cam.looks.at, w = !index_1.cam.open ? '' : ['on', ...(!g ? ['nobody in front'] : [g.many > 1 ? `${g.many} people in front, you look at one of them` : at === 'page' ? 'one person in front, he looks at the page right now and not at you' : at === 'me' ? 'one person in front, he looks at you' : 'one person in front', g.near > 0.86 ? 'very close' : '', g.hand ? `he holds up a finger or a hand, and your eyes follow it live this very moment, now ${where(g)}` : t < heldTill ? 'your eyes just followed his finger or his hand' : '', t < grewTill ? grew : '', ...now, long])].filter(Boolean).join(', ');
         if (w !== want) {
             want = w;
             since = t;
@@ -1140,7 +1411,7 @@ function reel(o) {
                 o.note?.(`film: it didn't come (${e.message})`);
         }
     };
-    /** Somebody is within about two and a half meters. In a full hall there's always somebody further off, and it would never play. */ const comes = () => { const g = index_1.cam.gaze(); return !!g && (g.near > 0.17 || !!g.hand); };
+    /** Somebody is within about two and a half meters. In a full hall there's always somebody further off, and it would never play. */ const comes = () => { const g = index_1.cam.gaze(); return !o.asleep?.() && !!g && (g.near > 0.17 || !!g.hand); };
     /** Standing it fills the middle (a twentieth is cut off at each side); lying it stands whole in it, on its own color. */
     const fits = () => { const w = o.mid.clientWidth, h = o.mid.clientHeight; v.style.objectFit = Math.abs(w / h / (16 / 9) - 1) < 0.16 ? 'cover' : 'contain'; }, pic = document.createElement('canvas'), c2 = pic.getContext('2d', { willReadFrequently: true });
     pic.width = 16;
@@ -1257,6 +1528,7 @@ exports.ball = {
         host.replaceChildren(canvas);
         face = new face_1.Face(host);
         hands = new body_1.Body(host);
+        hands.onlook = (to, s) => body?.look(to, s);
         hands.onface = (w) => { if (faces_1.NAMES.includes(w))
             face?.show(w, 0.9, 3);
         else {
@@ -1283,7 +1555,8 @@ exports.ball = {
         man.t = -1e9;
         return;
     } /* a number that is none takes the whole face away for good */ /* a number that is none takes the whole face away for good */ if (p && ![p.x, p.y, p.near ?? 0, p.tilt ?? 0].every(Number.isFinite))
-        return; sense.gaze(p ? { x: p.x, y: p.y, near: p.near ?? 0.5, many: p.many, hand: p.hand } : null); if (!p) {
+        return; if (hands?.follow)
+        hands.copies(p ? (p.hand ? { x: 0, y: 0, tilt: p.x * 0.12, turn: p.x * 0.4, nod: p.y * 0.25, [p.x < 0 ? 'l' : 'r']: { x: p.x * 2.8, y: 0.3 + p.y * 2.4, is: 'Pointing_Up' } } : { x: p.x, y: p.y, tilt: (p.tilt ?? 0) * 1.6, turn: p.x * 0.35, nod: 0 }) : null, true); sense.gaze(p ? { x: p.x, y: p.y, near: p.near ?? 0.5, many: p.many, hand: p.hand } : null); if (!p) {
         man.t = -1e9;
         return;
     } const c = (v) => Math.max(-1, Math.min(1, v)); man = { x: c(p.x), y: c(p.y), near: p.near ?? 0.5, tilt: p.tilt ?? 0, t: now() }; },
@@ -1384,7 +1657,8 @@ exports.ball = {
     /** That is pressed. */ taps() { body?.tap(); hands?.taps(); },
     /** It builds something on the page: turned there, both hands at it. */ works(on) { works = on; },
     /** A movement it made up itself (src/body/plan.ts), or from here on it does what the man in front of it does. */ moves(p) { if (rests || !hands)
-        return false; const f = p?.follow; hands.follow = f === true; return f === true || f === false ? true : hands.plays(p); },
+        return false; const f = p?.follow; hands.follow = f === true; if (f === true)
+        sense.alone(false); return f === true || f === false ? true : hands.plays(p); },
     /** It mirrors him right now: only then somebody has to look where his arms are. */ get follow() { return !!hands?.follow; }, /** Where his head and his hands are (src/body/copy.ts); null: not to be seen. */ copies(p) { hands?.copies(p); },
     /** One move of its hands or its body: moves.ts knows them. */ does(m, sure = true) { if (!rests)
         hands?.does(m, sure); },
@@ -1463,12 +1737,17 @@ class Face {
     show(name, strength = 0.8, seconds = 2.6) {
         if (name !== this.name && Math.abs(strength) > 0.35 && this.now_ - this.blinkAt < -0.25 && Math.random() < 0.55)
             this.blinkAt = this.now_ + 0.02; /* most people blink when their face changes */
+        this.big = strength >= 1 ? 1.36 : name === 'bored' ? 1.22 : 1;
         this.name = name;
         this.strength = strength;
         this.till = this.now_ + seconds;
         this.want = (0, faces_1.at)(name, strength, this.rest);
     }
-    /** How it is by itself from now on. */ base(name, k) { this.rest = k > 0.01 ? (0, faces_1.at)(name, k) : faces_1.CALM; if (this.now_ >= this.till)
+    /** He asked to see it: the whole face comes bigger, so one sees it from two meters (Chaim, 9:22 PM, "Can you smile?"). */ big = 1;
+    calm_ = 1;
+    size_ = new Part(1, 90, 0.62);
+    /** How it is by itself from now on. */ base(name, k) { this.calm_ = name === 'bored' ? 1.22 : 1; if (this.now_ >= this.till)
+        this.big = this.calm_; this.rest = k > 0.01 ? (0, faces_1.at)(name, k) : faces_1.CALM; if (this.now_ >= this.till)
         this.want = this.rest;
     else
         this.want = (0, faces_1.at)(this.name, this.strength, this.rest); }
@@ -1481,7 +1760,9 @@ class Face {
         if (t >= this.till && this.name !== 'calm') {
             this.name = 'calm';
             this.want = this.rest;
+            this.big = this.calm_;
         }
+        this.size_.go(this.big, dt);
         const w = this.want;
         // small life: eyes jump a little now and then, brows and corners of the mouth are never quite still
         if (t > this.flick.at) {
@@ -1568,6 +1849,7 @@ class Face {
             this.hide();
             return;
         }
+        r *= this.size_.x;
         const need = r * 0.84, px = Math.min(2, Math.max(1, o.px));
         let half = this.size; /* it breathes: a new size only when the old one doesn't fit any more */
         if (need > half || need < half * 0.6)
@@ -1653,7 +1935,7 @@ exports.FACES = all({
     indignant: { up: [-0.8, -0.8], lean: 0.32, bow: -0.2, open: 0.22, wide: 0.72, round: 0.3, brow: [0.85, 0.85], high: [-0.15, -0.15], slope: [0.7, 0.7], shiver: 0.12 },
     determined: { up: [-0.72, -0.72], lo: [0.8, 0.8], lean: 0.28, bow: 0.42, wide: 1.02, skew: 0.2, brow: [0.8, 0.8], high: [-0.15, -0.15], slope: [0.55, 0.55], near: 1.05 },
     // tired, unwell
-    /** Nobody comes. */ bored: { up: [-0.22, -0.22], lo: [0.74, 0.74], lean: -0.12, bow: -0.08, wide: 0.66, skew: 0.3, side: 0.12, brow: [0.55, 0.4], high: [0.05, -0.12], slope: [-0.35, -0.1] },
+    /** Nobody comes. */ bored: { up: [-0.12, -0.2], lo: [0.78, 0.8], lean: -0.2, big: 1.1, bow: -0.62, wide: 0.92, skew: 0.2, side: 0.1, brow: [0.85, 0.75], high: [0.02, 0.12], slope: [-0.5, -0.35] },
     sleepy: { up: [-0.06, -0.06], lo: [0.72, 0.72], bow: 0.2, wide: 0.6, tilt: 0.12, sway: 0.7, near: 0.98 },
     yawns: { up: [0.1, 0.1], lo: [0.34, 0.34], bow: -0.05, open: 1, wide: 0.66, round: 1, brow: [0.5, 0.5], high: [0.5, 0.5], slope: [-0.4, -0.4], tilt: 0.08 },
     sleeps: { up: [0.44, 0.44], lo: [0.58, 0.58], bow: 0.3, wide: 0.6, zz: 1, tilt: 0.16, sway: 0.5, near: 0.97 },
@@ -2040,7 +2322,7 @@ function first(lines, t, pick) {
 function asked(text) { const t = flat(text); if (t.length > 120 || !ASKS.test(t) || /\bface ?(?:book|time)\b|\b(?:don't|stop|not)\b.{0,12}\b(?:laugh|smil|cry|wink)/.test(t))
     return null; for (const [re, face, move] of NAMED)
     if (re.test(t))
-        return { face, k: 1, s: 4.2, w: 10, move }; return null; }
+        return { face, k: 1, s: 6, w: 10, move }; return null; }
 function hears(text, pick) { const t = flat(text); if (!t)
     return null; return bodily(text) ?? asked(text) ?? first(HE, t, pick) ?? { face: pick(['interested', 'smile', 'curious']), k: 0.55, s: 2, w: 2, move: t.length > 25 ? 'nod' : undefined, dull: true }; }
 function says(text, pick) { const t = flat(text); return t ? first(ITSELF, t, pick) : null; }
@@ -2435,7 +2717,7 @@ class Sense {
 exports.Sense = Sense;
 /** Which face takes its hands along, and how often. */ const HANDS = { excited: ['cheer', 0.45], tears_of_joy: ['giggle', 0.6], laughs: ['giggle', 0.35], giggles: ['giggle', 0.55], proud: ['thumb', 0.5], thankful: ['heart', 0.6], loves_it: ['heart', 0.7], cool: ['hips', 0.5], determined: ['hips', 0.5], idea: ['idea', 0.8], thinks: ['think', 0.7], puzzled: ['shrug', 0.5], doubts: ['shrug', 0.45], asks: ['you', 0.5], interested: ['ear', 0.12], wow: ['gasp', 0.5], amazed: ['gasp', 0.7], mind_blown: ['gasp', 0.9], startled: ['gasp', 0.4], oops: ['oops', 0.6], cares: ['heart', 0.75], comforts: ['heart', 0.5], sorry: ['please', 0.6], pleads: ['please', 0.6], impressed: ['clap', 0.15] };
 const MET = [['him', 'curious', 0.85, 2.8], ['him', 'happy', 0.7, 2, 'lift'], ['page', 'impressed', 0.6, 2.2], ['him', 'peers', 0.75, 2.6], ['him', 'wink', 0.9, 1], ['him', 'smirk', 0.7, 2.2], ['page', 'curious', 0.7, 2.2], ['him', 'asks', 0.6, 2.4, 'nod']];
-/** He waits for somebody (Chaim's picture, 9:24 PM): bored, and his eyes go looking for one. */ const ALONE = [['around', 'bored', 1, 3], ['around', 'peers', 0.6, 2.6], ['up', 'bored', 1, 2.6], ['around', 'bored', 1, 3.4], ['page', 'bored', 1, 2.4], ['around', 'curious', 0.6, 2.4], ['him', 'bored', 1, 3], ['around', 'yawns', 0.8, 2.4]];
+/** He waits for somebody (Chaim's picture, 9:24 PM): bored, and his eyes go looking for one. */ const ALONE = [['around', 'bored', 0.97, 3], ['around', 'peers', 0.6, 2.6], ['up', 'bored', 0.97, 2.6], ['around', 'bored', 0.97, 3.4], ['page', 'bored', 0.97, 2.4], ['around', 'curious', 0.6, 2.4], ['him', 'bored', 0.97, 3], ['around', 'yawns', 0.8, 2.4]];
 /** Words for a joke that comes. */ const JOKES = /^(?:joking|joke|dry|funny|teasing)$/;
 /** Not in front of somebody who has it hard. */ const CHEERFUL = new Set(['laughs', 'tears_of_joy', 'giggles', 'beam', 'excited', 'playful', 'silly', 'smirk', 'wink', 'cool', 'eye_roll', 'loves_it', 'proud', 'phew', 'mind_blown', 'happy', 'impressed']);
 /** Seldom ones. */ const BIG = new Set(['laughs', 'tears_of_joy', 'beam', 'excited', 'wow', 'amazed', 'mind_blown', 'cool', 'playful', 'silly', 'loves_it', 'cries', 'startled', 'scared', 'indignant', 'cross', 'eye_roll']);
@@ -2673,7 +2955,7 @@ class Light {
         this.rgb = new Uint8Array(N * 4).fill(255);
         const order = (0, shapes_1.shuffle)(N);
         for (let i = 0; i < N; i++) {
-            const j = order[i], y = 1 - 2 * (j + .5) / N, r = Math.sqrt(1 - y * y), a = j * 2.39996323, deep = i % 7 === 3 ? .35 + .6 * Math.random() : 1;
+            const j = order[i], y = clamp(1 - 2 * (j + .5) / N + (Math.random() - .5) * .07, -.999, .999), r = Math.sqrt(1 - y * y), a = j * 2.39996323 + (Math.random() - .5) * .16 /* strewn like glitter, not in rows */, deep = i % 7 === 3 ? .35 + .6 * Math.random() : 1;
             this.u[i * 3] = Math.cos(a) * r * deep;
             this.u[i * 3 + 1] = y * deep;
             this.u[i * 3 + 2] = Math.sin(a) * r * deep;
@@ -3136,7 +3418,7 @@ class Light {
         if (role === BALL) {
             const j = ((this.bi - ((s0 * 7) | 0) + 32) & 31) * 3, R = B[j + 2] * this.puff.x, a = this.cs, ux = this.u[i * 3], uy = this.u[i * 3 + 1], uz = this.u[i * 3 + 2], X = ux * a[0] + uz * a[1], Z0 = uz * a[0] - ux * a[1], Y = uy * a[2] - Z0 * a[3], Z = Z0 * a[2] + uy * a[3];
             const far = 1 - (Y * .34 + Z * .94), L = this.hist[(this.hi - ((far * 13) | 0) + 64) & 63], E = this.heard[(this.hi - (((2 - far) * 9) | 0) + 64) & 63];
-            let d = 1 + .035 * Math.sin(t * 1.5 + Y * 2.7) + .026 * Math.sin(X * 3.3 - t * 1.1 + Z * 2.1) + L * (.11 + .075 * Math.sin(far * 8 - t * 9) + .05 * (s1 - .5)) - E * (.04 + .04 * Math.sin(far * 7 + t * 7));
+            let d = .95 + .02 * Math.sin(t * 1.5 + Y * 2.7) + .015 * Math.sin(X * 3.3 - t * 1.1 + Z * 2.1) + L * (.11 + .075 * Math.sin(far * 8 - t * 9) + .05 * (s1 - .5)) - E * (.04 + .04 * Math.sin(far * 7 + t * 7));
             if (this.mood === 'sleeps' || this.resting)
                 d += .05 * Math.sin(t * 1.6);
             d *= 1 + this.thinkK.x * .05 * Math.sin(Y * 9 - t * 9);
@@ -3152,7 +3434,7 @@ class Light {
             g[2] = Z;
             const k = (Z + 1) * .5, tw = s2 > .93 ? .5 + .5 * Math.sin(t * 5 + s1 * 40) : 0;
             g[3] = (.13 + .82 * k * k + .1 * L) * this.full.x;
-            g[4] = (.62 + .72 * k + tw * .9 + L * .28) * (.7 + .6 * s1);
+            g[4] = (.62 + .72 * k + tw * .9 + L * .28) * (.55 + 1.0 * s1 * s1 * s1);
             return;
         }
         if (role === RING) {
@@ -3162,7 +3444,7 @@ class Light {
             g[1] = B[j + 1] + (oy * ct + ox * sn) * R * (1 - h) + hy * R * h;
             g[2] = s * (1 - h) + .6 * h;
             const k = (g[2] + 1) * .5;
-            g[3] = (.22 + .74 * k) * (this.base.is === 'shape' ? .8 : 1);
+            g[3] = (.22 + .74 * k) * (this.base.is === 'shape' ? .8 : 1) * (1 - .55 * (1 - h) * clamp((1.02 - Math.hypot(ox, oy)) * 8) /* in front of him it's only a breath of light: his face is there */);
             g[4] = (.6 + .75 * k + E * h * .5) * (.75 + .5 * s0);
             return;
         }
@@ -3576,6 +3858,11 @@ class Light {
             gy = .22;
             this.mood = 'calm';
         }
+        {
+            const h = this.o.body?.leaning ?? 0;
+            if (h)
+                gx = h < 0 ? Math.max(gx, -.12) : Math.min(gx, .12); /* his cheek lies in that hand: he looks past it to the other side */
+        }
         this.lx.to = clamp(gx, -1, 1);
         this.ly.to = clamp(gy, -1, 1);
         this.lx.step(dt);
@@ -3912,17 +4199,20 @@ exports.paintGL = paintGL;
 exports.paint2D = paint2D;
 const QUAD = `attribute vec2 p; uniform vec4 at; uniform vec2 view; varying vec2 v; void main(){ v=p*at.zw; vec2 s=at.xy+p*at.zw; gl_Position=vec4(s.x/view.x*2.-1.,1.-s.y/view.y*2.,0.,1.); }`;
 const HEAD = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;`;
-/** The ball's inside: glass with slow colors in it, a glow around it, and rings that go out when it talks and come in when it hears. */
+/** The ball: polished glass with slow colors deep in it, lit from the upper left. Violet above, blue below, a little pink, an edge of light on the side away from the lamp; a glow around it, and rings that go out when it talks and come in when it hears. */
 const ORB = `${HEAD} uniform float R,t,on,talk,hear,hot,ear,mind; uniform vec4 squash,cheek;
 void main(){ vec2 p=v/R; p-=squash.xy*dot(p,squash.xy)*squash.z; float d=length(p); if(d>2.5) discard;
- vec3 A=vec3(.47,.17,.95),B=vec3(.19,.42,.97),C=vec3(.12,.70,.97),D=vec3(.90,.30,.80);
- vec2 q=p+.28*vec2(sin(p.y*2.6+t*.63),cos(p.x*2.9-t*.51)); float m=.5+.5*sin(q.x*2.1+q.y*1.5+t*.43), n=pow(.5+.5*sin(q.y*2.7-q.x*1.9+t*.71),3.), w=pow(.5+.5*sin(q.x*3.1+q.y*2.2-t*.57),5.);
- A=mix(A,vec3(.10,.50,.95),ear*.75); D=mix(D,C,ear); A=mix(A,vec3(.40,.16,.92),mind); vec3 c=mix(mix(mix(A,B,m),C,n*.62),D,w*.42);
- float in_=smoothstep(1.02,.93,d), z=sqrt(max(0.,1.-d*d)), rim=pow(1.-z,1.6);
- float body=in_*(.52+.36*rim); c=mix(c,vec3(1.),in_*(.42*pow(max(0.,dot(normalize(vec3(p,z+.001)),normalize(vec3(-.45,-.62,.64)))),7.)+.10*z));
- vec2 ck=vec2(abs(p.x-cheek.x)-cheek.z,p.y-cheek.y); c=mix(c,vec3(1.,.36,.62),cheek.w*exp(-dot(ck*vec2(1.,1.35),ck*vec2(1.,1.35))*34.)*in_); body=max(body,cheek.w*exp(-dot(ck,ck)*34.)*in_*.9);
- float glow=(1.-in_)*exp(-max(d-.96,0.)*3.1)*(.30+.30*hot+.12*ear)*smoothstep(2.5,1.3,d); vec3 g=mix(A,B,.5+.5*sin(p.x*1.3+p.y*.8+t*.3)); g=mix(g,C,ear*.55);
- float r=0.; if(talk+hear>.01&&d>1.){ float k=(d-1.)/1.35; r=talk*pow(.5+.5*sin((k*3.-t*1.5)*6.283),9.)*(1.-k)*(1.-k)*.30+hear*pow(.5+.5*sin((k*3.+t*1.2)*6.283),9.)*(1.-k)*k*.42; r*=step(k,1.); }
+ vec3 A=vec3(.50,.24,.98),B=vec3(.33,.40,1.),C=vec3(.20,.70,1.),D=vec3(.93,.38,.93); A=mix(A,vec3(.20,.50,1.),ear*.7); D=mix(D,C,ear); A=mix(A,vec3(.45,.20,.96),mind);
+ float in_=smoothstep(1.+1.1/R,1.-1.1/R,d), z=sqrt(max(0.,1.-min(1.,d*d))); vec3 n=vec3(p,z);
+ vec2 q=p*(1.15-.35*z)+.20*vec2(sin(p.y*2.3+t*.55),cos(p.x*2.5-t*.45)); float h=clamp(.52+.50*q.y+.16*q.x+.07*sin(t*.37),0.,1.);
+ vec3 c=mix(mix(A,B,smoothstep(0.,.52,h)),C,smoothstep(.46,1.05,h)); c=mix(c,D,.55*pow(.5+.5*sin(q.x*2.4-q.y*2.0+t*.41),4.)*smoothstep(.8,.1,h));
+ float lit=dot(n,vec3(-.42,-.60,.68)), dark=smoothstep(.62,-.55,lit), rim=pow(1.-z,2.6), far=smoothstep(-.1,.95,dot(p,vec2(.52,.80)));
+ c=mix(c,c*vec3(.46,.36,.80),dark*.80); c=mix(c,vec3(.74,.80,1.),.30*exp(-dot(p-vec2(0.,.12),p-vec2(0.,.12))*3.2)); c+=vec3(.16,.12,.10)*smoothstep(.35,1.,lit);
+ c=mix(c,vec3(.55,.93,1.),rim*far*.85); c=mix(c,vec3(.86,.72,1.),rim*(1.-far)*.55);
+ vec2 g1=(p-vec2(-.40,-.60))*mat2(.80,-.60,.60,.80); c=mix(c,vec3(1.),.60*smoothstep(1.,.1,length(g1/vec2(.25,.095)))); c=mix(c,vec3(1.),.55*smoothstep(1.,.3,length((p-vec2(-.70,-.30))/vec2(.055,.075))));
+ vec2 ck=vec2(abs(p.x-cheek.x)-cheek.z,p.y-cheek.y); c=mix(c,vec3(1.,.40,.66),cheek.w*exp(-dot(ck*vec2(1.,1.35),ck*vec2(1.,1.35))*34.));
+ float body=in_*.985, glow=(1.-in_)*exp(-max(d-1.,0.)*3.4)*(.20+.30*hot+.12*ear)*smoothstep(2.5,1.3,d); vec3 g=mix(mix(vec3(.55,.32,1.),vec3(.36,.56,1.),.5+.5*p.y/max(d,.01)),C,ear*.55);
+ float r=0.; if(talk+hear>.01&&d>1.){ float k=(d-1.)/1.35; r=talk*pow(.5+.5*sin((k*3.-t*1.5)*6.283),9.)*(1.-k)*(1.-k)*.26+hear*pow(.5+.5*sin((k*3.+t*1.2)*6.283),9.)*(1.-k)*k*.38; r*=step(k,1.); }
  float a=(body+glow+max(0.,r))*on; gl_FragColor=vec4(mix(mix(g,c,in_),mix(B,C,.4),r/(r+glow+body+.001))*a,a); }`;
 /** One eye. All in halves of its own height. */
 const EYE = `${HEAD} uniform vec2 half_,look; uniform float one,on,lid,low,arc,pupil,turn; uniform vec3 ink;
@@ -3951,9 +4241,9 @@ const FRAME = `${HEAD} uniform vec2 half_; uniform float r,on,run; void main(){ 
 /** p = x, y, how far, which corner */
 const PIC_V = `attribute vec4 p; uniform vec2 view; uniform vec4 cell; varying vec2 v; void main(){ v=cell.xy+vec2(mod(p.w,2.),floor(p.w*.5+.01))*cell.zw; gl_Position=vec4((p.x/view.x*2.-1.)*p.z,(1.-p.y/view.y*2.)*p.z,0.,p.z); }`;
 const PIC = `${HEAD} uniform sampler2D s; uniform float on,wipe,shine; uniform vec4 cell; void main(){ vec2 u=(v-cell.xy)/cell.zw; vec4 c=texture2D(s,v); float k=on*smoothstep(wipe+.08,wipe-.02,u.x); float g=smoothstep(.13,.0,abs(u.x+u.y*.35-shine))*.42; c.rgb+=g*c.a*(1.-c.rgb/max(c.a,.001)); gl_FragColor=c*k; }`;
-/** A point: a small light, white in its middle. Fast ones become a line, as long as they are fast. */
-const DOT_V = `attribute vec4 a; attribute vec2 b; attribute vec4 c; uniform vec2 view; uniform float px,most; varying vec4 col; varying vec3 w; varying float r;
-void main(){ float l=length(b), len=min(l*1.5,46.), full=a.z*2.+len+2.; float ps=min(full*px,most); gl_PointSize=ps; r=a.z; w=vec3(l>.01?b/l:vec2(1.,0.),len); col=vec4(c.rgb,a.w/(1.+len*.022/max(a.z,.6))); gl_Position=vec4(a.x/view.x*2.-1.-(l>.01?b.x/l*len*.5/view.x*2.:0.),1.-a.y/view.y*2.+(l>.01?b.y/l*len*.5/view.y*2.:0.),0.,1.); if(a.w<.004) gl_Position=vec4(9.); }`;
+/** A point: a small light, white in its middle. In front of the ball it's a spark in the glass, small and bright, not a colored spot on its face (`orb`: where the ball is, 0 when there's none). Fast ones become a line, as long as they are fast. */
+const DOT_V = `attribute vec4 a; attribute vec2 b; attribute vec4 c; uniform vec2 view; uniform float px,most; uniform vec4 orb; varying vec4 col; varying vec3 w; varying float r;
+void main(){ float l=length(b), len=min(l*1.5,46.), in_=orb.w*(1.-smoothstep(.96,1.03,distance(a.xy,orb.xy)/max(orb.z,1.))), R=a.z*mix(1.,.66,in_), full=R*2.+len+2.; float ps=min(full*px,most); gl_PointSize=ps; r=R; w=vec3(l>.01?b/l:vec2(1.,0.),len); col=vec4(mix(c.rgb,mix(c.rgb,vec3(1.),.80),in_),a.w*mix(1.,.86,in_)/(1.+len*.022/max(a.z,.6))); gl_Position=vec4(a.x/view.x*2.-1.-(l>.01?b.x/l*len*.5/view.x*2.:0.),1.-a.y/view.y*2.+(l>.01?b.y/l*len*.5/view.y*2.:0.),0.,1.); if(a.w<.004) gl_Position=vec4(9.); }`;
 const DOT = `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec4 col; varying vec3 w; varying float r;
 void main(){ float full=r*2.+w.z+2.; vec2 q=(gl_PointCoord-.5)*full; float s=clamp(dot(q,w.xy),-w.z*.5,w.z*.5); float d=length(q-w.xy*s); float tail=w.z>.5?.12+.88*(s/w.z+.5):1.; float a=smoothstep(r+.6,r*.35,d)*tail*col.a; float core=smoothstep(r*.62,0.,d)*.55*tail; gl_FragColor=vec4(mix(col.rgb,vec3(1.),core)*a,a); }`;
 function paintGL(canvas, given) {
@@ -4017,14 +4307,15 @@ function paintGL(canvas, given) {
             g.texParameteri(g.TEXTURE_2D, k, v);
     };
     const four = new Float32Array(16);
+    let orb = [0, 0, 1, 0];
     return {
         soft: /swiftshader|llvmpipe|software|basic render/i.test(name), name,
         size(w, h, p) { W = w; H = h; px = p; const a = Math.max(1, Math.round(w * p)), b = Math.max(1, Math.round(h * p)); if (canvas.width !== a || canvas.height !== b) {
             canvas.width = a;
             canvas.height = b;
         } g.viewport(0, 0, a, b); },
-        clear() { g.clear(g.COLOR_BUFFER_BIT); },
-        ball(b, t) { const k = 2.5; on(P.orb, b.x, b.y, b.r * k, b.r * k); g.uniform1f(P.orb.u('R'), b.r); g.uniform1f(P.orb.u('t'), t); g.uniform1f(P.orb.u('on'), b.on); g.uniform1f(P.orb.u('talk'), b.talk); g.uniform1f(P.orb.u('hear'), b.hear); g.uniform1f(P.orb.u('hot'), b.hot); g.uniform1f(P.orb.u('ear'), b.ear); g.uniform1f(P.orb.u('mind'), b.mind); g.uniform4f(P.orb.u('squash'), b.sx, b.sy, b.sk, 0); g.uniform4f(P.orb.u('cheek'), b.cx ?? 0, b.cy ?? 0, b.cw ?? 0, b.ck ?? 0); strip(); },
+        clear() { orb = [0, 0, 1, 0]; g.clear(g.COLOR_BUFFER_BIT); },
+        ball(b, t) { const k = 2.5; orb = [b.x, b.y, b.r, b.on]; on(P.orb, b.x, b.y, b.r * k, b.r * k); g.uniform1f(P.orb.u('R'), b.r); g.uniform1f(P.orb.u('t'), t); g.uniform1f(P.orb.u('on'), b.on); g.uniform1f(P.orb.u('talk'), b.talk); g.uniform1f(P.orb.u('hear'), b.hear); g.uniform1f(P.orb.u('hot'), b.hot); g.uniform1f(P.orb.u('ear'), b.ear); g.uniform1f(P.orb.u('mind'), b.mind); g.uniform4f(P.orb.u('squash'), b.sx, b.sy, b.sk, 0); g.uniform4f(P.orb.u('cheek'), b.cx ?? 0, b.cy ?? 0, b.cw ?? 0, b.ck ?? 0); strip(); },
         eye(e) { const q = P.eye, k = Math.max(e.w, e.h) * 1.75; on(q, e.x, e.y, k, k); g.uniform2f(q.u('half_'), e.w, e.h); g.uniform2f(q.u('look'), e.lx, e.ly); g.uniform1f(q.u('one'), px); g.uniform1f(q.u('on'), e.on); g.uniform1f(q.u('lid'), e.lid); g.uniform1f(q.u('low'), e.low); g.uniform1f(q.u('arc'), e.arc); g.uniform1f(q.u('pupil'), e.pupil); g.uniform1f(q.u('turn'), e.turn); g.uniform3f(q.u('ink'), .085, .05, .27); strip(); },
         mouth(m) { const q = P.mouth, k = m.w * (1.7 + m.open * 1.2); on(q, m.x, m.y, k, k); g.uniform1f(q.u('w'), m.w); g.uniform1f(q.u('open'), m.open); g.uniform1f(q.u('bow'), m.bow); g.uniform1f(q.u('one'), px); g.uniform1f(q.u('on'), m.on); g.uniform1f(q.u('turn'), m.turn); g.uniform1f(q.u('round_'), m.round ?? 0); g.uniform1f(q.u('thick'), m.thick ?? .125); g.uniform1f(q.u('plain'), m.plain ? 1 : 0); if (m.dark)
             g.uniform3f(q.u('skin'), .11, .06, .32);
@@ -4069,6 +4360,7 @@ function paintGL(canvas, given) {
             g.uniform2f(q.u('view'), W, H);
             g.uniform1f(q.u('px'), px);
             g.uniform1f(q.u('most'), most);
+            g.uniform4f(q.u('orb'), orb[0], orb[1], orb[2], orb[3]);
             if (room !== at.length) {
                 room = at.length;
                 g.bindBuffer(g.ARRAY_BUFFER, bAt);
@@ -4125,15 +4417,20 @@ function paint2D(canvas) {
     const inside = (t, ear, mind) => {
         if (!glass || !data)
             return;
-        const mix = (a, b, k) => a + (b - a) * k, up = (x) => .5 + .5 * Math.sin(x);
-        const A = [.47, .17, .95].map((v, i) => mix(mix(v, [.10, .50, .95][i], ear * .75), [.40, .16, .92][i], mind)), B = [.19, .42, .97], C = [.12, .70, .97], D = [.90, .30, .80].map((v, i) => mix(v, C[i], ear));
+        const mix = (a, b, k) => a + (b - a) * k, step = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+        const B = [.33, .40, 1], C = [.20, .70, 1], A = [.50, .24, .98].map((v, i) => mix(mix(v, [.20, .50, 1][i], ear * .7), [.45, .20, .96][i], mind)), D = [.93, .38, .93].map((v, i) => mix(v, C[i], ear));
         for (let j = 0; j < S; j++)
             for (let i = 0; i < S; i++) {
-                const x = (i + .5) / S * 2 - 1, y = (j + .5) / S * 2 - 1, dd = Math.min(1, x * x + y * y), z = Math.sqrt(1 - dd), rim = Math.pow(1 - z, 1.6), qx = x + .28 * Math.sin(y * 2.6 + t * .63), qy = y + .28 * Math.cos(x * 2.9 - t * .51);
-                const m = up(qx * 2.1 + qy * 1.5 + t * .43), n = up(qy * 2.7 - qx * 1.9 + t * .71) ** 3 * .62, w = up(qx * 3.1 + qy * 2.2 - t * .57) ** 5 * .42, l = Math.max(0, (x * -.45 + y * -.62 + z * .64) / Math.sqrt(dd + z * z) / 1.0), shine = .42 * l ** 7 + .10 * z, o = (j * S + i) * 4;
-                for (let k = 0; k < 3; k++)
-                    data.data[o + k] = 255 * mix(mix(mix(mix(A[k], B[k], m), C[k], n), D[k], w), 1, shine);
-                data.data[o + 3] = 255 * (.52 + .36 * rim);
+                const x = (i + .5) / S * 2 - 1, y = (j + .5) / S * 2 - 1, z = Math.sqrt(1 - Math.min(1, x * x + y * y)), w = 1.15 - .35 * z, qx = x * w + .2 * Math.sin(y * 2.3 + t * .55), qy = y * w + .2 * Math.cos(x * 2.5 - t * .45), h = Math.max(0, Math.min(1, .52 + .5 * qy + .16 * qx + .07 * Math.sin(t * .37))), o = (j * S + i) * 4;
+                const k1 = step(0, .52, h), k2 = step(.46, 1.05, h), pink = .55 * (.5 + .5 * Math.sin(qx * 2.4 - qy * 2 + t * .41)) ** 4 * step(.8, .1, h), lit = x * -.42 + y * -.6 + z * .68, dark = step(.62, -.55, lit) * .8, rim = (1 - z) ** 2.6, far = step(-.1, .95, x * .52 + y * .8), pale = .3 * Math.exp(-(x * x + (y - .12) ** 2) * 3.2), gx = (x + .4) * .8 - (y + .6) * .6, gy = (x + .4) * .6 + (y + .6) * .8, shine = .6 * step(1, .1, Math.hypot(gx / .25, gy / .095));
+                for (let k = 0; k < 3; k++) {
+                    let v = mix(mix(mix(A[k], B[k], k1), C[k], k2), D[k], pink);
+                    v = mix(v, v * [.46, .36, .8][k], dark);
+                    v = mix(v, [.74, .8, 1][k], pale) + [.16, .12, .1][k] * step(.35, 1, lit);
+                    v = mix(mix(v, [.55, .93, 1][k], rim * far * .85), [.86, .72, 1][k], rim * (1 - far) * .55);
+                    data.data[o + k] = 255 * mix(v, 1, shine);
+                }
+                data.data[o + 3] = 251;
             }
         glass[1].putImageData(data, 0, 0);
     };
@@ -4263,12 +4560,11 @@ function paint2D(canvas) {
             const o = i * 6, a = at[o + 3];
             if (a < .02)
                 continue;
-            const e = stamp(rgb[i * 4], rgb[i * 4 + 1], rgb[i * 4 + 2]);
+            const in_ = br && Math.hypot(at[o] - bx, at[o + 1] - by) < br * .99; /* on the ball sparks, beside it the ring, faint */
+            c.globalAlpha = (a > 1 ? 1 : a) * (in_ ? .8 : .5);
+            const s = at[o + 2] * (in_ ? .66 : 1) + .7, pale = (v) => (in_ ? v + (255 - v) * .8 : v), e = stamp(pale(rgb[i * 4]), pale(rgb[i * 4 + 1]), pale(rgb[i * 4 + 2]));
             if (!e)
                 return;
-            const out = br && Math.hypot(at[o] - bx, at[o + 1] - by) > br ? .38 : 1; /* the ring is faint beside the ball */
-            c.globalAlpha = (a > 1 ? 1 : a) * out;
-            const s = at[o + 2] + .7;
             c.drawImage(e, at[o] - s, at[o + 1] - s, s * 2, s * 2);
         } }, end() { },
     };
@@ -4362,6 +4658,7 @@ const moves_1 = req("src/body/moves.ts");
 const copy_1 = req("src/body/copy.ts");
 const limbs_1 = req("src/body/limbs.ts");
 const plan_1 = req("src/body/plan.ts");
+const phones_1 = req("src/body/phones.ts");
 class S {
     x;
     k;
@@ -4433,13 +4730,15 @@ class Hand {
         const l = { x: this.x.x - X, y: this.y.x - Y, size: size * this.size.x, turn, side: this.side, on, c: this.c.map((s) => s.x), apart: lim(this.apart.x, 0, 1.6), out: this.out.x, bent: lim(this.bent.x), face: this.face.x };
         (0, hand_1.hand)(g, l);
     }
+    /** Pointing, it goes over the button and the field, not behind them. */ over(to) { if (this.el.parentElement !== to)
+        to.append(this.el); }
     /** Behind him or in front. */ behind(yes) { if (yes === this.back)
         return; this.back = yes; this.el.style.zIndex = yes ? '-1' : '2'; }
     hide() { this.born = false; if (this.clean || !this.g)
         return; this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.el.width, this.el.height); this.clean = true; }
 }
 /** His chin in one hand, the elbow of it on the other arm. The fingers drum a little. */
-const CHIN = (t, lx, ly) => { const d = Math.sin(t * 0.47) > 0.8 ? 1 : 0, f = (i) => 0.52 + 0.05 * i + d * 0.16 * Math.sin(t * 13 - i * 0.9); return { l: { c: [f(0), f(1), f(2), f(3)], apart: 0.15, out: 0.55, bent: 0.15, face: 1, x: 0.33 - lx * 0.16, y: 0.36 + ly * 0.1, turn: -0.34, size: 1.02 }, r: { ...moves_1.LOOSE, x: -0.34, y: 0.95, turn: -1.5, size: 0.95 } }; };
+const CHIN = (t, lx, ly) => { const d = Math.sin(t * 0.47) > 0.8 ? 1 : 0, f = (i) => 0.52 + 0.05 * i + d * 0.16 * Math.sin(t * 13 - i * 0.9); return { l: { c: [f(0), f(1), f(2), f(3)], apart: 0.15, out: 0.55, bent: 0.15, face: 1, x: 0.42 - lx * 0.2, y: 0.37 + ly * 0.24, turn: -0.5, size: 1.2 }, r: { ...moves_1.LOOSE, x: -0.36, y: 0.95, turn: -1.5, size: 1.05 } }; };
 class Body {
     l;
     r;
@@ -4465,7 +4764,17 @@ class Body {
     lastBig = -99;
     last = '';
     /** For our own checks. */ log = [];
-    constructor(host) { this.limbs = new limbs_1.Limbs(host); this.l = new Hand(host, -1); this.r = new Hand(host, 1); }
+    /** Nobody there: too many phones (phones.ts, lane MOVES). */ phones; /** It looks there. */
+    onlook = () => { };
+    host; /** Over the buttons: only an arm that points. */
+    top;
+    constructor(host) { this.host = host; this.top = host; if (host.parentElement) {
+        const o = (this.top = document.createElement('div'));
+        o.setAttribute('aria-hidden', 'true');
+        o.className = 'over';
+        o.style.cssText = 'position:absolute;inset:0;z-index:4;pointer-events:none';
+        host.after(o);
+    } this.limbs = new limbs_1.Limbs(host, this.top); this.phones = new phones_1.Phones(host, (to, s) => this.onlook(to, s), (w) => this.onface(w)); this.l = new Hand(host, -1); this.r = new Hand(host, 1); }
     home = { x: 0, y: 0, r: 60 }; /** Where his hands may be, and where the ball is at rest, in pixels of the glass. */
     stands(s, home) { this.stand = s; this.home = home; this.limbs.anew(); this.l.born = this.r.born = false; }
     /** He tells a joke with a straight face: nothing moves till it's out. */ still = false; /** The man begins to speak: what he was doing just so lets go. */
@@ -4527,10 +4836,24 @@ class Body {
         this.plan = null;
         this.follow = false;
     } this.lazy = yes; }
-    get bored() { return this.lazy && !this.move && !this.plan && !this.spot; }
+    /** The side of the hand his cheek lies in; 0: in none. */ get leaning() { return this.bored && !this.phones.on ? this.leans : 0; }
+    get bored() { return this.lazy && !this.move && !this.plan && !this.spot && !this.follow; }
+    /** On which hand he leans, -1 the one at our left; after a while he takes the other. And now and then he sighs: up with a deep breath, and down. */ leans = -1;
+    other = 16;
+    sighs = 9;
+    boredom(t) { if (t > this.other) {
+        if (this.other > 0)
+            this.leans = this.leans === 1 ? -1 : 1;
+        this.other = t + 13 + Math.random() * 9;
+    } if (t > this.sighs + 2.4)
+        this.sighs = t + 7 + Math.random() * 7; }
+    sigh(t) { const k = (t - this.sighs) / 2.4; return k <= 0 || k >= 1 ? 0 : k < 0.36 ? -Math.sin((k / 0.36) * Math.PI) * 0.7 : Math.sin(((k - 0.36) / 0.64) * Math.PI); }
     /** He does what the man in front of him does, as a mirror (Chaim, 9:25 PM: "he should be able to follow my movements"). */ follow = false;
+    exact = -9;
     seen = null;
-    copies(p) { if (!p) {
+    copies(p, /** Only roughly, out of where his head or one finger is: what is seen exactly goes before it. */ rough = false) { if (rough && this.exact > this.now - 0.9)
+        return; if (!rough)
+        this.exact = this.now; if (!p) {
         this.seen = null;
         return;
     } if (![p.x, p.y].every(Number.isFinite))
@@ -4543,6 +4866,7 @@ class Body {
     step(i) {
         this.now = i.t;
         const t = i.t;
+        this.phones.step({ t, dt: i.dt, may: this.bored && !i.talks && this.stand.page === 1, r: i.r, edge: this.home.y + (this.stand.floor + 0.07) * this.home.r });
         this.walks(i);
         const st = { yaw: 0, down: 0, tilt: 0, up: 0, free: false };
         if (i.rests) {
@@ -4580,9 +4904,13 @@ class Body {
             this.move = null;
         const m = this.move;
         // to what it shows, and back to him when it talks with him; now and then over there again
+        if (this.bored && this.phones.stance)
+            return { ...st, ...this.phones.stance };
         if (this.bored) {
-            st.tilt = -0.13 + 0.012 * Math.sin(t * 0.8);
-            st.down = 0.06;
+            this.boredom(t);
+            const g = this.sigh(t);
+            st.tilt = this.leans * (0.2 - 0.012 * Math.sin(t * 0.8) + 0.05 * g);
+            st.down = 0.06 + 0.12 * g;
             st.yaw = 0.1 * Math.sin(t * 0.33);
             return st;
         }
@@ -4623,7 +4951,7 @@ class Body {
         const d = to - this.wx, v = n || c ? 5 : 1.7;
         this.wx += lim(d * 6, -v, v) * i.dt;
         const m = this.move;
-        this.sit.go(n ? n.low : c && !S0 ? lim((c.low ?? 0) * 0.95) : this.bored ? 0.2 : i.rests ? 1 : S0 || m ? 0 : 0.05 + 0.05 * Math.sin(i.t * 1.35), i.dt);
+        this.sit.go(n ? n.low : c && !S0 ? lim((c.low ?? 0) * 0.95) : this.bored ? this.phones.on ? 0.06 : 0.2 + 0.05 * Math.sin(i.t * 1.05) + 0.22 * this.sigh(i.t) : i.rests ? 1 : S0 || m ? 0 : 0.05 + 0.05 * Math.sin(i.t * 1.35), i.dt);
     }
     /** The page is under him: what he does at it he does down there. */ toPage(is, q) { if (this.stand.page !== 1 || !/^(?:look|work)$/.test(is))
         return q; const f = (h) => (h ? { ...h, x: (h.x ?? 1) * 0.95, y: 0.12 - (h.y ?? 0) * 0.75, turn: Math.PI - (h.turn ?? 0) } : undefined); return { ...q, l: f(q.l), r: f(q.r) }; }
@@ -4651,9 +4979,9 @@ class Body {
         const hold = i.talks ? lim(1.25 - (t - this.beatAt) * 0.8) : 0;
         const low = lim(this.sit.x, 0, 1.05), N0 = this.plan?.next, floor = this.home.y + w.floor * this.home.r;
         this.limbs.show(true);
-        this.limbs.legs({ t, dt, x: i.x, y: i.y, r, tilt: i.tilt, yaw: this.round >= 0 ? this.round * Math.PI * 2 : i.yaw, on: i.on, floor, leg: (w.floor - 1.07) * this.home.r * 1.08, low, l: N0?.fl, r2: N0?.fr, taps: this.bored && Math.sin(t * 0.55) > 0.72 ? 1 : 0 });
+        this.limbs.legs({ t, dt, x: i.x, y: i.y, r, tilt: i.tilt, yaw: this.round >= 0 ? this.round * Math.PI * 2 : i.yaw, on: i.on, floor, leg: (w.floor - 1.07) * this.home.r * 1.08, low, l: N0?.fl, r2: N0?.fr, taps: this.bored && (this.phones.on || Math.sin(t * 0.55) > 0.72) ? 1 : 0 });
         for (const h of [this.l, this.r]) {
-            const s = h.side, N = this.plan?.next, C = N ? null : this.mirror, B0 = !N && this.bored && !i.talks, own = N ? (s === 1 ? N.r : N.l) : C && !m ? (0, copy_1.copied)(C)[s === 1 ? 'r' : 'l'] : B0 ? CHIN(t, i.lx, i.ly)[s === 1 ? 'r' : 'l'] : undefined, mine = own ?? (q ? (m.side === 1 ? (s === 1 ? q.r : q.l) : s === 1 ? q.l : q.r) : undefined), breath = Math.sin(t * 1.35 + (s > 0 ? 0.6 : 0)) * 0.02, b = (s > 0 ? B.r : B.l) * hold;
+            const s = h.side, N = this.plan?.next, C = N ? null : this.mirror, ph = N || m ? null : this.phones.hold(s), B0 = !N && !ph && !this.phones.on && this.bored && !i.talks, own = N ? (s === 1 ? N.r : N.l) : C && !m ? (0, copy_1.copied)(C)[s === 1 ? 'r' : 'l'] : ph ?? (B0 ? CHIN(t, -this.leans * i.lx, i.ly)[s === this.leans ? 'l' : 'r'] : undefined), mine = own ?? (q ? (m.side === 1 ? (s === 1 ? q.r : q.l) : s === 1 ? q.l : q.r) : undefined), breath = Math.sin(t * 1.35 + (s > 0 ? 0.6 : 0)) * 0.02, b = (s > 0 ? B.r : B.l) * hold;
             const rest = { ...moves_1.LOOSE, x: w.x, y: w.y + breath, turn: 2.62 + 0.05 * Math.sin(t * 0.9 + s), size: 0.86 };
             let p = rest;
             if (i.rests)
@@ -4677,6 +5005,8 @@ class Body {
             const go = this.round, turned = Math.abs(i.yaw), a = go >= 0 ? (go < 0.5 ? 2 * go * go : 1 - 2 * (1 - go) * (1 - go)) * Math.PI * 2 : i.yaw * (B0 ? 1 : lim(0.35 + (turned - 0.95) * 0.9, 0.35, 1)), X = s * p.x, z = Math.sin(a) * -X, co = Math.cos(a), ct = Math.cos(i.tilt), sn = Math.sin(i.tilt), px = X * co, py = p.y + (go >= 0 || turned > 1.2 ? -z * 0.1 : 0);
             let x = i.x + (px * ct - py * sn) * r, y = i.y + (py * ct + px * sn) * r, turn = s * p.turn + i.tilt * 0.6, k = 0, size = p.size * (go >= 0 ? 1 - z * 0.12 : 1);
             h.behind(z > 0.3);
+            const far = !N && !!this.spot && s === this.with && !i.rests;
+            h.over(far ? this.top : this.host);
             // what it shows: its finger goes to it, touches it, and after a while comes home; the light stays around it
             const S0 = N ? null : this.spot, age = t - this.spotAt;
             if (S0 && s === this.with && !i.rests) {
@@ -4741,11 +5071,13 @@ class Body {
             h.bent.go(p.bent, dt);
             h.face.go(p.face, dt);
             h.draw(SIZE * r, i.on, i.px, h.turn.x);
+            this.phones.puts(s, h.x.x, h.y.x, h.turn.x, r);
             {
                 const zs = Math.sin(a) * -s * 0.86, sx = s * 0.88 * co, sy = 0.1, U = SIZE * r * h.size.x * 0.4;
-                this.limbs.arm(s, { x: i.x + (sx * ct - sy * sn) * r, y: i.y + (sy * ct + sx * sn) * r }, { x: h.x.x - Math.sin(h.turn.x) * U, y: h.y.x + Math.cos(h.turn.x) * U }, r, z > 0.3 || zs > 0.45, i.on, 1, B0 ? { x: i.x + ((s === 1 ? 0.62 : -0.5) * ct - 0.9 * sn) * r, y: i.y + (0.9 * ct + (s === 1 ? 0.62 : -0.5) * sn) * r } : undefined);
+                this.limbs.arm(s, { x: i.x + (sx * ct - sy * sn) * r, y: i.y + (sy * ct + sx * sn) * r }, { x: h.x.x - Math.sin(h.turn.x) * U, y: h.y.x + Math.cos(h.turn.x) * U }, r, z > 0.3 || zs > 0.45, i.on, 1, B0 ? { x: i.x + (s * (s === this.leans ? 0.5 : 0.62) * ct - 0.9 * sn) * r, y: i.y + (0.9 * ct + s * (s === this.leans ? 0.5 : 0.62) * sn) * r } : undefined, far);
             }
         }
+        this.phones.draw();
     }
     hide() { this.l.hide(); this.r.hide(); this.limbs.show(false); }
 }
@@ -4757,7 +5089,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.hand = hand;
 const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 /** Where the fingers grow, how long, how thick. */ const ROOT = [[-0.315, -0.3], [-0.108, -0.36], [0.108, -0.345], [0.305, -0.26]], LONG = [0.62, 0.7, 0.64, 0.5], FAT = [0.205, 0.21, 0.205, 0.185], TH = 0.215;
-const RIM = '#6442d2';
+/** Around all of it one fine line, so it stands clear on a white page; between the fingers only a soft fold. */ const RIM = '#7257d8', FOLD = '#c3b6f3';
 /** The joints of a finger, seen from in front: a bent one gets shorter, then comes back over the palm. */
 function joints(i, s) {
     const b = lim(s.c[i], -0.1, 1), a = (i - 1.45) * 0.2 * s.apart, [x, y] = ROOT[i], L = LONG[i], q = [], parts = [0.46, 0.3, 0.24], turn = [1.45, 1.75, 0.9];
@@ -4795,57 +5127,68 @@ function hand(c, h) {
     c.globalAlpha = h.on;
     const g = c.createLinearGradient(-0.2, -1, 0.25, 0.5);
     g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.55, '#f5f2ff');
-    g.addColorStop(1, '#cfc6ff');
+    g.addColorStop(0.5, '#faf8ff');
+    g.addColorStop(1, '#d5caff');
     const stroke = (q, w, ink, n) => { path(c, q, n); c.lineWidth = w; c.strokeStyle = ink; c.stroke(); };
-    // a soft light behind all of it, so that it stands clear on a page and among the points
-    c.globalAlpha = h.on * 0.13;
+    // a soft dark light behind all of it, so that it stands clear on a page and in front of the ball
+    c.globalAlpha = h.on * 0.1;
     for (const q of F)
-        stroke(q, 0.42, '#3c1fb0');
-    stroke(T, 0.42, '#3c1fb0');
+        stroke(q, 0.36, '#2b1290');
+    stroke(T, 0.36, '#2b1290');
     palm(c);
-    c.lineWidth = 0.22;
-    c.strokeStyle = '#3c1fb0';
+    c.lineWidth = 0.16;
+    c.strokeStyle = '#2b1290';
     c.stroke();
     c.globalAlpha = h.on;
-    const rim = (q, w) => stroke(q, w + line * 2, RIM), under = [0, 1, 2, 3].filter((i) => back || h.c[i] < 0.62), over = [0, 1, 2, 3].filter((i) => !back && h.c[i] >= 0.62);
-    if (back) {
-        rim(T, TH);
-        stroke(T, TH, g);
-    }
-    for (const i of [3, 2, 1, 0])
-        if (under.includes(i)) {
-            rim(F[i], FAT[i]);
-            stroke(F[i], FAT[i], g);
-        }
+    const under = [0, 1, 2, 3].filter((i) => back || h.c[i] < 0.62), over = [0, 1, 2, 3].filter((i) => !back && h.c[i] >= 0.62), cuff = 0.25 / (0.35 + 0.65 * Math.abs(wide));
+    // the cuff: the glove ends there and his arm begins
+    const band = (y, a, b, ink, w) => { c.beginPath(); c.moveTo(-b, y); c.quadraticCurveTo(0, y + a, b, y); c.lineWidth = w; c.strokeStyle = ink; c.stroke(); };
+    band(0.47, 0.05, cuff, RIM, 0.2 + line * 2);
+    // the outline of the whole hand first, then everything white over it
+    for (const i of under)
+        stroke(F[i], FAT[i] + line * 2, RIM);
+    stroke(T, TH + line * 2, RIM);
     palm(c);
     c.lineWidth = line * 2;
     c.strokeStyle = RIM;
     c.stroke();
+    const shade = c.createLinearGradient(-cuff, 0, cuff, 0);
+    shade.addColorStop(0, '#ffffff');
+    shade.addColorStop(1, '#c9bdf8');
+    band(0.47, 0.05, cuff, shade, 0.2);
+    const lay = (q, w) => { stroke(q, w + line * 1.1, FOLD); stroke(q, w, g); };
+    if (back)
+        lay(T, TH);
+    for (const i of [3, 2, 1, 0])
+        if (under.includes(i))
+            stroke(F[i], FAT[i], g);
+    // the folds between fingers that lie side by side: a hair of shade along one side of each, never into the palm
+    c.lineCap = 'butt';
+    for (const i of [1, 2, 3])
+        if (under.includes(i) && under.includes(i - 1)) {
+            const q = F[i], p2 = F[i - 1];
+            c.beginPath();
+            for (let k = 0; k < 3; k++) {
+                const x = (q[k * 2] + p2[k * 2]) / 2, y = (q[k * 2 + 1] + p2[k * 2 + 1]) / 2;
+                k ? c.lineTo(x, y) : c.moveTo(x, y);
+            }
+            if (Math.hypot(q[4] - p2[4], q[5] - p2[5]) < (FAT[i] + FAT[i - 1]) / 2 + line * 2) {
+                c.lineWidth = line * 1.15;
+                c.strokeStyle = FOLD;
+                c.stroke();
+            }
+        }
+    c.lineCap = 'round';
+    palm(c);
     c.fillStyle = g;
     c.fill();
-    // where a finger grows out of the palm there's no line
-    c.lineCap = 'butt';
-    for (const i of under) {
-        const q = F[i], m = h.c[i] > 0.5 ? 0.3 : 0.62;
-        c.beginPath();
-        c.moveTo(q[0] - (q[2] - q[0]) * 0.35, q[1] - (q[3] - q[1]) * 0.35 + 0.05);
-        c.lineTo(q[0] + (q[2] - q[0]) * m, q[1] + (q[3] - q[1]) * m);
-        c.lineWidth = FAT[i];
-        c.strokeStyle = g;
-        c.stroke();
-    }
-    c.lineCap = 'round';
     for (const i of [3, 2, 1, 0])
-        if (over.includes(i)) {
-            rim(F[i], FAT[i]);
-            stroke(F[i], FAT[i], g);
-        }
+        if (over.includes(i))
+            lay(F[i], FAT[i]);
     if (!back) {
-        rim(T, TH);
-        stroke(T, TH, g);
+        lay(T, TH);
         c.beginPath();
-        c.arc(T[0] + 0.04, T[1] + 0.02, TH * 0.62, 0, 7);
+        c.arc(T[0] + 0.05, T[1] + 0.03, TH * 0.66, 0, 7);
         c.fillStyle = g;
         c.fill();
     }
@@ -4884,36 +5227,63 @@ exports.Limbs = void 0;
  * Plain SVG lines, one sheet behind him and one in front: nothing to paint anew that doesn't move.
  */
 const NS = 'http://www.w3.org/2000/svg', lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), f1 = (x) => (Math.round(x * 10) / 10).toString();
-const RIM = '#5b38cf', SKIN = '#8f6dff', LIGHT = '#b9a3ff';
 const set = (e, a) => { for (const k in a) {
     const v = String(a[k]);
     if (e.getAttribute(k) !== v)
         e.setAttribute(k, v);
 } };
 const sheet = (host, z) => { const s = document.createElementNS(NS, 'svg'); set(s, { 'aria-hidden': 'true', width: '100%', height: '100%' }); s.style.cssText = `position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:${z}`; host.append(s); return s; };
-/** One arm or leg: its edge, itself, a little light along it. */
+/* WHAT HE IS MADE OF (Chaim, Dec 28, 9:26 PM: "more attractive"): arms and legs of the same polished glass as the ball, round by four strokes laid over each other toward the lamp at the upper left, no drawn outline. Where a limb begins it has the ball's own color and melts into it. Only plain gradients: no filter, no shadow, nothing a tablet has to blur. */
+const mk = (tag, a = {}) => { const e = document.createElementNS(NS, tag); set(e, a); return e; };
+let ids = 0;
+const fades = (up, tag, stops, a = {}) => { const id = `klg${++ids}`, e = mk(tag, { id, ...a }); for (const [at, color, k] of stops)
+    e.append(mk('stop', { offset: at, 'stop-color': color, 'stop-opacity': k ?? 1 })); up.append(e); return { e, url: `url(#${id})` }; };
+/** Over his body, into the light: how far, how wide, in parts of the limb. */ const LAYERS = [[0, 1], [0.07, 0.8], [0.15, 0.46], [0.235, 0.13]];
+const COATS = {
+    arm: [[[0.05, '#4f63ea', 0], [0.17, '#5250e6', 0.22], [0.26, '#5042de', 0.85], [0.31, '#4f3cda'], [1, '#4a2bc9']], [[0.05, '#6f86ff', 0], [0.17, '#7372fd', 0.3], [0.27, '#775df7'], [1, '#7a4cf2']], [[0.14, '#a5a8ff', 0], [0.36, '#9a86ff', 0.9], [1, '#a07dff']], [[0.2, '#fff', 0], [0.46, '#fff', 0.7], [1, '#fff', 0.78]]],
+    leg: [[[0, '#2c4fd0'], [0.45, '#4a38d6'], [1, '#4a2bc9']], [[0, '#3560de'], [0.5, '#6a50f0'], [1, '#7a4cf2']], [[0, '#4377ea', 0.4], [0.55, '#907cff', 0.9], [1, '#a07dff']], [[0.3, '#fff', 0], [0.6, '#fff', 0.75], [1, '#fff', 0.85]]],
+};
+/** One arm or leg. */
 class Tube {
-    g = document.createElementNS(NS, 'g');
-    l;
+    g = mk('g');
+    l = [];
+    c = [];
     at = null;
-    constructor() { this.l = [RIM, SKIN, LIGHT].map((c) => { const p = document.createElementNS(NS, 'path'); set(p, { fill: 'none', stroke: c, 'stroke-linecap': 'round' }); this.g.append(p); return p; }); }
+    constructor(kind) { const defs = mk('defs'); this.g.append(defs); for (const coat of COATS[kind]) {
+        const f = fades(defs, 'radialGradient', coat, { gradientUnits: 'userSpaceOnUse' }), p = mk('path', { fill: 'none', stroke: f.url, 'stroke-linecap': 'round' });
+        this.c.push(f.e);
+        this.l.push(p);
+        this.g.append(p);
+    } }
     hide() { set(this.g, { opacity: '0' }); }
-    draw(on, a, q, b, w, k) { if (this.at !== on) {
-        on.prepend(this.g);
-        this.at = on;
-    } const d = `M${f1(a.x)} ${f1(a.y)}Q${f1(q.x)} ${f1(q.y)} ${f1(b.x)} ${f1(b.y)}`, line = Math.max(1, w * 0.13); set(this.l[0], { d, 'stroke-width': f1(w + line * 2) }); set(this.l[1], { d, 'stroke-width': f1(w) }); const o = w * 0.2; set(this.l[2], { d: `M${f1(a.x - o)} ${f1(a.y - o * 0.4)}Q${f1(q.x - o)} ${f1(q.y - o * 0.4)} ${f1(b.x - o)} ${f1(b.y - o * 0.4)}`, 'stroke-width': f1(w * 0.24) }); set(this.g, { opacity: k.toFixed(2) }); }
+    draw(on, a, q, b, w, k) {
+        if (this.at !== on) {
+            on.prepend(this.g);
+            this.at = on;
+        }
+        const R = w * 4.2;
+        for (let i = 0; i < 4; i++) {
+            const [o, W] = LAYERS[i], x = -o * w * 0.8, y = -o * w * 0.7;
+            set(this.c[i], { cx: f1(a.x), cy: f1(a.y), r: f1(R) });
+            set(this.l[i], { d: `M${f1(a.x + x)} ${f1(a.y + y)}Q${f1(q.x + x)} ${f1(q.y + y)} ${f1(b.x + x)} ${f1(b.y + y)}`, 'stroke-width': f1(W * w * 1.14) });
+        }
+        set(this.g, { opacity: k.toFixed(2) });
+    }
 }
-/** The arm drawn out (Chaim, 8:22 PM: "almost like a telescopic stick"): four pieces, each one sliding out of the thicker one before it, a ring at every end. They come out one after the other. */
+/** The arm drawn out (Chaim, 8:22 PM: "almost like a telescopic stick"): four pieces, each one sliding out of the thicker one before it, a white ring at every end. They come out one after the other. */
 class Stick {
-    g = document.createElementNS(NS, 'g');
+    g = mk('g');
     l = [];
     at = null;
     on = false;
-    constructor() { for (let i = 0; i < 4; i++) {
-        const q = [RIM, SKIN, LIGHT, RIM, '#e9e2ff'].map((c, k) => { const p = document.createElementNS(NS, 'path'); set(p, { fill: 'none', stroke: c, 'stroke-linecap': k === 2 || (i === 0 && k < 2) ? 'round' : 'butt' }); return p; });
-        this.l.push(q);
-    } for (const q of [...this.l].reverse())
-        this.g.append(...q); }
+    c = [];
+    constructor() { const defs = mk('defs'); this.g.append(defs); for (let i = 0; i < 4; i++)
+        this.l.push(['#4c2dcc', '#7a50f4', '#a88cff', '#8d79e2', '#f6f3ff'].map((c, k) => mk('path', { fill: 'none', stroke: c, 'stroke-linecap': k === 2 || (i === 0 && k < 2) ? 'round' : 'butt' }))); for (const q of [...this.l].reverse())
+        this.g.append(...q); for (let k = 0; k < 3; k++) {
+        const f = fades(defs, 'radialGradient', COATS.arm[k], { gradientUnits: 'userSpaceOnUse' });
+        this.c.push(f.e);
+        set(this.l[0][k], { stroke: f.url });
+    } }
     hide() { if (this.on) {
         this.on = false;
         set(this.g, { opacity: '0' });
@@ -4925,36 +5295,65 @@ class Stick {
         }
         this.on = true;
         set(this.g, { opacity: k.toFixed(2) });
-        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, first = Math.min(d, least), rest = (d - first) / 3, at = (s, o = 0) => `${f1(a.x + ux * s - uy * o)} ${f1(a.y + uy * s + ux * o)}`;
+        for (const e of this.c)
+            set(e, { cx: f1(a.x), cy: f1(a.y), r: f1(w * 4.2) });
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, first = Math.min(d, least), rest = (d - first) / 3, side = -uy * -0.6 + ux * -0.8 > 0 ? 1 : -1, at = (s, o = 0) => `${f1(a.x + ux * s - uy * o * side)} ${f1(a.y + uy * s + ux * o * side)}`;
         for (let i = 0; i < 4; i++) {
-            const from = i ? first + rest * (i - 1) - w * 0.4 : 0, to = i ? first + rest * i : first, W = w * [1, 0.8, 0.63, 0.48][i], line = Math.max(1, w * 0.13), q = this.l[i], path = `M${at(from)}L${at(to)}`;
-            set(q[0], { d: path, 'stroke-width': f1(W + line * 2) });
-            set(q[1], { d: path, 'stroke-width': f1(W) });
-            set(q[2], { d: `M${at(from + W * 0.4, W * 0.2)}L${at(to - W * 0.4, W * 0.2)}`, 'stroke-width': f1(W * 0.22) });
-            const r = `M${at(to - W * 0.32)}L${at(to + line * 0.4)}`;
-            set(q[3], { d: `M${at(to - W * 0.32 - line)}L${at(to + line * 1.4)}`, 'stroke-width': f1(W * 1.22 + line * 2), opacity: i < 3 ? 1 : 0 });
-            set(q[4], { d: r, 'stroke-width': f1(W * 1.22), opacity: i < 3 ? 1 : 0 });
+            const from = i ? first + rest * (i - 1) - w * 0.4 : 0, to = i ? first + rest * i : first, W = w * [1.14, 0.92, 0.74, 0.58][i], q = this.l[i], path = (o, cut = 0) => `M${at(from + cut, o)}L${at(to - cut, o)}`;
+            set(q[0], { d: path(0), 'stroke-width': f1(W) });
+            set(q[1], { d: path(W * 0.08), 'stroke-width': f1(W * 0.78) });
+            set(q[2], { d: path(W * 0.2, W * 0.4), 'stroke-width': f1(W * 0.26) });
+            const e = i < 3 ? 1 : 0;
+            set(q[3], { d: `M${at(to - W * 0.42)}L${at(to + W * 0.1)}`, 'stroke-width': f1(W * 1.3), opacity: e });
+            set(q[4], { d: `M${at(to - W * 0.34)}L${at(to + W * 0.02)}`, 'stroke-width': f1(W * 1.2), opacity: e });
         }
     }
 }
-/** One shoe. Its ankle is 0,0; from in front (0) it's round, from the side (±1) long, `sole` 1: he sits and one sees it from below. */
+/** One shoe. Its ankle is 0,0; from in front (0) it's round, from the side (±1) long, `sole` 1: he sits and one sees it from below. White leather, a toe cap, a violet sole and collar. */
 class Shoe {
-    g = document.createElementNS(NS, 'g');
+    g = mk('g');
     a;
     b;
+    c;
+    e;
+    h;
+    s;
     at = null;
-    constructor() { const p = (fill) => { const e = document.createElementNS(NS, 'path'); set(e, { fill, stroke: RIM, 'stroke-linejoin': 'round' }); this.g.append(e); return e; }; this.a = p('#fbfaff'); this.b = p('#b7a6ff'); }
+    constructor() {
+        const defs = mk('defs'), up = fades(defs, 'linearGradient', [[0, '#ffffff'], [0.55, '#fbf9ff'], [1, '#cdc0fa']], { x1: 0.3, y1: 0, x2: 0.7, y2: 1 }), low = fades(defs, 'linearGradient', [[0, '#9a7bff'], [1, '#5a33dc']], { x1: 0, y1: 0, x2: 0, y2: 1 }), ring = fades(defs, 'linearGradient', [[0, '#a98fff'], [1, '#5b36dd']], { x1: 0, y1: 0, x2: 1, y2: 0.4 });
+        this.g.append(defs);
+        this.c = mk('path', { fill: ring.url });
+        this.a = mk('path', { fill: up.url, stroke: '#7f69e0', 'stroke-linejoin': 'round' });
+        this.e = mk('path', { fill: 'none', stroke: '#b4a4f2', 'stroke-linecap': 'round' });
+        this.s = mk('path', { fill: 'none', stroke: '#7d59f0', 'stroke-linecap': 'round' });
+        this.h = mk('path', { fill: 'none', stroke: '#fff', 'stroke-linecap': 'round' });
+        this.b = mk('path', { fill: low.url });
+        this.g.append(this.c, this.a, this.e, this.h, this.s, this.b);
+    }
     draw(on, at, s, turn, side, sole, k) {
         if (this.at !== on) {
             on.append(this.g);
             this.at = on;
         }
-        const w = 0.19 + 0.05 * Math.abs(side), x = side * 0.1, h = 0.15 + sole * 0.12, t = -0.06 - sole * 0.1, n = (v) => f1(v * s), l = x - w, r = x + w;
-        set(this.a, { d: `M${n(l)} ${n(h)}C${n(l - 0.02)} ${n(t + 0.03 - 0.03 * side)} ${n(-0.09 + x * 0.3)} ${n(t)} ${n(x * 0.5)} ${n(t)}C${n(0.09 + x * 0.3)} ${n(t)} ${n(r + 0.02)} ${n(t + 0.03 + 0.03 * side)} ${n(r)} ${n(h)}Z`, 'stroke-width': f1(Math.max(1, s * 0.022)) });
-        const y = h - 0.02, u = sole > 0.5 ? { a: t + 0.07, b: h - 0.04 } : { a: y, b: y + 0.055 }, m = sole > 0.5 ? 0.06 : -0.012;
-        set(this.b, { d: `M${n(l + m + 0.04)} ${n(u.a)}H${n(r - m - 0.04)}Q${n(r - m)} ${n(u.a)} ${n(r - m)} ${n((u.a + u.b) / 2)}Q${n(r - m)} ${n(u.b)} ${n(r - m - 0.04)} ${n(u.b)}H${n(l + m + 0.04)}Q${n(l + m)} ${n(u.b)} ${n(l + m)} ${n((u.a + u.b) / 2)}Q${n(l + m)} ${n(u.a)} ${n(l + m + 0.04)} ${n(u.a)}Z`, 'stroke-width': f1(Math.max(1, s * 0.022)) });
+        const w = 0.2 + 0.055 * Math.abs(side), x = side * 0.1, h = 0.15 + sole * 0.12, t = -0.06 - sole * 0.1, n = (v) => f1(v * s), l = x - w, r = x + w, sits = sole > 0.5, low = 0.09 * sole;
+        set(this.a, { d: `M${n(l)} ${n(h - low)}C${n(l - 0.02)} ${n(t + 0.03 - 0.03 * side)} ${n(-0.09 + x * 0.3)} ${n(t)} ${n(x * 0.5)} ${n(t)}C${n(0.09 + x * 0.3)} ${n(t)} ${n(r + 0.02)} ${n(t + 0.03 + 0.03 * side)} ${n(r)} ${n(h - low)}Q${n(r)} ${n(h)} ${n(r - low)} ${n(h)}H${n(l + low)}Q${n(l)} ${n(h)} ${n(l)} ${n(h - low)}Z`, 'stroke-width': f1(Math.max(0.9, s * 0.014)) });
+        // the collar around his ankle, behind the leather
+        set(this.c, { d: `M${n(x * 0.45 - 0.088)} ${n(t - 0.018)}Q${n(x * 0.45)} ${n(t - 0.05)} ${n(x * 0.45 + 0.088)} ${n(t - 0.018)}V${n(t + 0.05)}H${n(x * 0.45 - 0.088)}Z`, opacity: sits ? 0 : 1 });
+        // the toe cap, the laces over it, one glint on the leather
+        const e0 = l + 0.012, e1 = r - 0.012, ey = h - 0.03, X = x * 0.62;
+        set(this.e, { d: `M${n(e0)} ${n(ey)}C${n(e0 + 0.09)} ${n(h - 0.1)} ${n(e1 - 0.09)} ${n(h - 0.1)} ${n(e1)} ${n(ey)}`, 'stroke-width': f1(Math.max(0.8, s * 0.01)), opacity: sits ? 0 : 1 });
+        set(this.s, { d: `M${n(X - 0.034)} ${n(t + 0.05)}H${n(X + 0.034)}M${n(X * 1.15 - 0.046)} ${n(t + 0.09)}H${n(X * 1.15 + 0.046)}`, 'stroke-width': f1(s * 0.02), opacity: sits ? 0 : 1 });
+        set(this.h, { d: `M${n(l + 0.055)} ${n(h - 0.085)}Q${n(l + 0.075)} ${n(t + 0.075)} ${n(x * 0.5 - 0.075)} ${n(t + 0.045)}`, 'stroke-width': f1(s * 0.018), opacity: sits ? 0 : 0.95 });
+        const y = h - 0.02, u = sits ? { a: t + 0.07, b: h - 0.04 } : { a: y, b: y + 0.058 }, m = sits ? 0.06 : -0.012;
+        set(this.b, { d: `M${n(l + m + 0.03)} ${n(u.a)}H${n(r - m - 0.03)}Q${n(r - m)} ${n(u.a)} ${n(r - m)} ${n((u.a + u.b) / 2)}Q${n(r - m)} ${n(u.b)} ${n(r - m - 0.04)} ${n(u.b)}H${n(l + m + 0.04)}Q${n(l + m)} ${n(u.b)} ${n(l + m)} ${n((u.a + u.b) / 2)}Q${n(l + m)} ${n(u.a)} ${n(l + m + 0.03)} ${n(u.a)}Z` });
         set(this.g, { transform: `translate(${f1(at.x)} ${f1(at.y)}) rotate(${f1((turn * 180) / Math.PI)})`, opacity: k.toFixed(2) });
     }
+}
+/** What he throws on the floor: a wide soft one under himself, a small dark one under each foot. They go with him, and get smaller and paler when he or a foot goes up. */
+class Shade {
+    e;
+    constructor(on) { const g = mk('g'), defs = mk('defs'), wide = fades(defs, 'radialGradient', [[0, '#3a1aa6', 0.34], [0.5, '#4a2ab8', 0.16], [1, '#5b34c8', 0]]), foot = fades(defs, 'radialGradient', [[0, '#26107a', 0.55], [0.55, '#2f1690', 0.3], [1, '#3a1aa6', 0]]); g.append(defs); this.e = [wide, foot, foot].map((f) => mk('ellipse', { fill: f.url })); g.append(...this.e); on.prepend(g); }
+    draw(i, x, y, rx, ry, k) { set(this.e[i], { cx: f1(x), cy: f1(y), rx: f1(rx), ry: f1(ry), opacity: k.toFixed(2) }); }
 }
 class Foot {
     side;
@@ -4966,7 +5365,7 @@ class Foot {
     go = -1;
     lift = 0;
     born = false;
-    tube = new Tube();
+    tube = new Tube('leg');
     shoe = new Shoe();
     constructor(side) {
         this.side = side;
@@ -4975,20 +5374,22 @@ class Foot {
 class Limbs {
     back;
     front;
-    arms = { l: new Tube(), r: new Tube() };
+    arms = { l: new Tube('arm'), r: new Tube('arm') };
     sticks = { l: new Stick(), r: new Stick() };
     feet = [new Foot(-1), new Foot(1)];
     shown = true;
     lastX = 0;
     vx = 0;
-    constructor(host) { this.back = sheet(host, -1); this.front = sheet(host, 1); }
+    shade;
+    /** Over the buttons. */ high;
+    constructor(host, top = host) { this.high = sheet(top, 1); this.back = sheet(host, -1); this.front = sheet(host, 1); this.shade = new Shade(sheet(host, -2)); }
     anew() { for (const f of this.feet)
         f.born = false; }
     show(on) { if (on === this.shown)
-        return; this.shown = on; this.back.style.display = this.front.style.display = on ? '' : 'none'; if (!on)
+        return; this.shown = on; this.back.style.display = this.front.style.display = this.high.style.display = on ? '' : 'none'; if (!on)
         this.anew(); }
     /** From his shoulder to the wrist of that hand. */
-    arm(side, shoulder, wrist, r, behind, on, /** Which way his elbow goes: 1 out and down, -1 up. */ way = 1, /** The elbow itself, when it rests on something. */ elbow) {
+    arm(side, shoulder, wrist, r, behind, on, /** Which way his elbow goes: 1 out and down, -1 up. */ way = 1, /** The elbow itself, when it rests on something. */ elbow, /** It points: over the buttons, not behind them. */ points = false) {
         if (elbow) {
             const n = side === 1 ? 'r' : 'l';
             this.sticks[n].hide();
@@ -5002,11 +5403,11 @@ class Limbs {
         const n = side === 1 ? 'r' : 'l';
         if (d > L * 1.7) {
             this.arms[n].hide();
-            this.sticks[n].draw(behind ? this.back : this.front, shoulder, wrist, r * 0.105, L * 0.9, on);
+            this.sticks[n].draw(points ? this.high : behind ? this.back : this.front, shoulder, wrist, r * 0.105, L * 0.9, on);
             return;
         }
         this.sticks[n].hide();
-        this.arms[n].draw(behind ? this.back : this.front, shoulder, { x: (shoulder.x + wrist.x) / 2 + nx * off * s, y: (shoulder.y + wrist.y) / 2 + ny * off * s }, wrist, r * lim(0.105 * Math.sqrt(L / Math.max(L, d * 0.75)), 0.066, 0.105), on);
+        this.arms[n].draw(points ? this.high : behind ? this.back : this.front, shoulder, { x: (shoulder.x + wrist.x) / 2 + nx * off * s, y: (shoulder.y + wrist.y) / 2 + ny * off * s }, wrist, r * lim(0.105 * Math.sqrt(L / Math.max(L, d * 0.75)), 0.066, 0.105), on);
     }
     legs(i) {
         const { r, t } = i, sn = Math.sin(i.tilt), co = Math.cos(i.tilt), turned = lim((1 - co) * 1.6 - 0.35), L = i.leg, v = (i.x - this.lastX) / Math.max(0.008, i.dt);
@@ -5014,6 +5415,10 @@ class Limbs {
         this.vx += (lim(v, -6 * r, 6 * r) - this.vx) * Math.min(1, i.dt * 12);
         const cy = Math.cos(i.yaw), sy = Math.sin(i.yaw), sits = lim((i.low - 0.6) / 0.4);
         const air = Math.max(0, i.floor - r * 0.16 - i.y - (r * 0.9 + L * 1.02)); // he's in the air as far as his legs don't reach
+        {
+            const up = lim(air / r + (i.low > 0.5 ? 0 : lim((i.floor - i.y) / r - 1.9, 0, 1)));
+            this.shade.draw(0, i.x, i.floor, r * (1.02 - 0.35 * up), r * 0.1, i.on * (1 - 0.6 * up));
+        }
         for (const [n, f] of this.feet.entries()) {
             const s = f.side, other = this.feet[1 - n], want = s === 1 ? i.r2 : i.l, wide = 0.33 + 0.16 * sits, home = i.x - sn * r * 0.62 * (1 - turned) + (want?.x !== undefined ? want.x * r : s * wide * r * (cy < 0 ? -1 : 1) * (0.35 + 0.65 * Math.abs(cy)));
             if (!f.born) {
@@ -5055,7 +5460,11 @@ class Limbs {
                 turn += i.tilt * turned;
             }
             const hx = s * 0.3 * cy, hy = 0.9, hip = { x: i.x + (hx * co - hy * sn) * r, y: i.y + (hy * co + hx * sn) * r }, dx = X - hip.x, dy = Y - hip.y, d = Math.hypot(dx, dy) || 1, bend = d < L ? Math.sqrt(L * L - d * d) * 0.7 : 0, out = sy > 0.45 ? 1 : sy < -0.45 ? -1 : s, nx = -dy / d, ny = dx / d, w = (nx * out >= 0 ? 1 : -1) * bend, sheet = sits > 0.5 ? this.front : this.back;
-            f.tube.draw(sheet, hip, { x: (hip.x + X) / 2 + nx * w, y: (hip.y + Y) / 2 + ny * w }, { x: X, y: Y - r * 0.02 }, r * 0.12, i.on);
+            f.tube.draw(sheet, hip, { x: (hip.x + X) / 2 + nx * w, y: Math.min((hip.y + Y) / 2 + ny * w, Y + r * 0.1) /* his knee never hangs below his sole */ }, { x: X, y: Y - r * 0.02 }, r * 0.12, i.on);
+            {
+                const h = lim((i.floor - r * 0.17 - Y) / (r * 0.4));
+                this.shade.draw(n === 0 ? 1 : 2, X + r * 0.01, i.floor + r * 0.012, r * (0.27 - 0.08 * h), r * 0.042, i.on * (1 - h) * (1 - sits));
+            }
             f.shoe.draw(sheet, { x: X, y: Y }, r, turn, lim(sy * 1.3 + s * 0.24, -1, 1), sits, i.on);
         }
     }
@@ -5118,6 +5527,218 @@ function planned(p) {
 }
 
 },
+"src/body/phones.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Phones = void 0;
+const NS = 'http://www.w3.org/2000/svg', lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), sin = Math.sin, f1 = (x) => (Math.round(x * 10) / 10).toString();
+const box = (w, h, r, y = 0) => { const x = w / 2, t = y - h / 2, b = y + h / 2; return `M${-x + r} ${t}H${x - r}Q${x} ${t} ${x} ${t + r}V${b - r}Q${x} ${b} ${x - r} ${b}H${-x + r}Q${-x} ${b} ${-x} ${b - r}V${t + r}Q${-x} ${t} ${-x + r} ${t}Z`; }, dot = (x, y, r) => `M${x - r} ${y}A${r} ${r} 0 1 0 ${x + r} ${y}A${r} ${r} 0 1 0 ${x - r} ${y}Z`;
+const SIGNS = [
+    { back: '#25d366', fill: 'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z' },
+    { back: '#7f56d9', fill: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z' },
+    { back: '#155eef', fill: 'M5.5 1.5h13a5 5 0 0 1 5 5v6.5a5 5 0 0 1-5 5H11l-5.2 4.7a.8.8 0 0 1-1.3-.6V17.9a5 5 0 0 1-4-4.9V6.5a5 5 0 0 1 5-5z', out: dot(6.9, 9.8, 1.75) + dot(12, 9.8, 1.75) + dot(17.1, 9.8, 1.75) },
+    { back: '#d62976', line: 'M8 2.500H16Q21.500 2.500 21.500 8V16Q21.500 21.500 16 21.500H8Q2.500 21.500 2.500 16V8Q2.500 2.500 8 2.500Z' + dot(12, 12, 4.6), fill: dot(17.4, 6.6, 1.3) },
+    { back: '#229ed9', fill: 'M1.800 11.500 20.700 3.900c1-.4 1.700.3 1.400 1.400l-3.200 14.700c-.3 1.100-1 1.400-2 .8l-4.900-3.600-2.400 2.400c-.4.4-1 .3-1.100-.3l-1.400-4.600-5.200-1.700c-1.100-.4-1.100-1.100-.1-1.500z' },
+];
+const G = 'g', P = 'path', make = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a)
+    e.setAttribute(k, a[k]); return e; };
+/** One phone, drawn for a ball 100 big. */
+class Phone {
+    el = make(G, { opacity: '0' });
+    face;
+    inner = make(G, { transform: 'translate(-15 -20) rotate(0) scale(1.25)' });
+    fill;
+    line;
+    out;
+    waves;
+    sign = -1; /** 0 nothing, 1 it's there. */
+    on = 0;
+    x = 0;
+    y = 0;
+    turn = 0;
+    vx = 0;
+    vy = 0;
+    vt = 0;
+    falls = false;
+    held = false; /** When and where it went into his Kleegr. */
+    hitAt = -9;
+    hitX = 0;
+    hit = false;
+    constructor() {
+        this.waves = [-1, 1].flatMap((s) => [1, 2].map((k) => make(P, { d: `M${s * (27 + k * 7)} ${-22 - k * 5}Q${s * (34 + k * 9)} -12 ${s * (27 + k * 7)} ${-2 + k * 5}`, fill: 'none', 'stroke-width': '4.5', 'stroke-linecap': 'round', opacity: '0' })));
+        this.face = make(P, { d: box(40, 62, 5, -5) });
+        this.fill = make(P, { fill: '#fff' });
+        this.line = make(P, { fill: 'none', stroke: '#fff', 'stroke-width': '2.2' });
+        this.out = make(P, {});
+        this.inner.append(this.fill, this.line, this.out);
+        this.el.append(...this.waves, make(P, { d: box(50, 84, 11), fill: '#1d1442', stroke: '#5b38cf', 'stroke-width': '2.5' }), this.face, make(P, { d: `M-6 34.500H6`, stroke: '#8f86b8', 'stroke-width': '3.500', 'stroke-linecap': 'round', fill: 'none' }), this.inner);
+    }
+    rings(sign) { if (sign === this.sign)
+        return; this.sign = sign; const s = SIGNS[sign]; this.face.setAttribute('fill', s.back); this.fill.setAttribute('d', s.fill ?? ''); this.line.setAttribute('d', s.line ?? ''); this.out.setAttribute('d', s.out ?? ''); this.out.setAttribute('fill', s.back); for (const w of this.waves)
+        w.setAttribute('stroke', s.back); }
+    draw(r, loud, t) { this.el.setAttribute('opacity', this.on > 0.02 ? '1' : '0'); if (this.on <= 0.02)
+        return; this.el.setAttribute('transform', `translate(${f1(this.x)} ${f1(this.y)}) rotate(${f1((this.turn * 180) / Math.PI)}) scale(${((r / 100) * this.on).toFixed(3)})`); this.waves.forEach((w, i) => w.setAttribute('opacity', (loud * (0.35 + 0.65 * lim(sin(t * 14 - (i % 2) * 1.3)))).toFixed(2))); }
+}
+class Phones {
+    look;
+    face;
+    rnd;
+    sheet;
+    rect = make('rect', { x: '-9999', y: '-9999', width: '29999', height: '9999' });
+    rings = [0, 1].map(() => make(P, { fill: 'none', stroke: '#8f6dff', opacity: '0' }));
+    p = [new Phone(), new Phone()];
+    a = null;
+    /** Since when they ring; -1: they don't. */ from = -1;
+    next = -1;
+    first = 1;
+    order = [0, 1, 2, 3, 4];
+    till = 0;
+    letAt = -9;
+    faceAt = 0;
+    shown = false;
+    constructor(host, look, face, rnd = Math.random) {
+        this.look = look;
+        this.face = face;
+        this.rnd = rnd;
+        const s = make('svg', { 'aria-hidden': 'true', width: '100%', height: '100%' }), defs = make('defs', {}), clip = make('clipPath', { id: 'kl-phones' }), g = make(G, { 'clip-path': 'url(#kl-phones)' });
+        s.style.cssText = 'position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:1';
+        clip.append(this.rect);
+        defs.append(clip);
+        g.append(...this.p.map((x) => x.el));
+        s.append(defs, ...this.rings, g);
+        this.sheet = s;
+        host.append(s);
+    }
+    /** He has them in his hands right now. */ get on() { return this.from >= 0; }
+    n(side) { return side === this.first ? 0 : 1; }
+    age() { return this.a.t - this.from; }
+    /** How loud that one rings: it rings, stops, and rings again; the two take turns. */ loud(n) { const T = this.age() - (n ? 2.4 : 0.5); if (this.from < 0 || T < 0)
+        return 0; const k = (T + n * 0.9) % 1.8; return k < 1.05 ? 1 : 0; }
+    /** Which one he looks at: 0, 1, or 2 out into the hall for help. */ at() { const T = this.age(); if (T < 2.3)
+        return 0; if (T < 3.6)
+        return 1; const k = Math.floor((T - 3.6) / 0.95) % 5; return [0, 1, 2, 0, 1][k]; }
+    was = -1;
+    step(a) {
+        this.a = a;
+        const { t, dt, r } = a;
+        if (!a.may) {
+            this.next = -1;
+            if (this.on)
+                this.lets(true);
+        }
+        else if (!this.on) {
+            if (this.next < 0)
+                this.next = t + 5 + 4 * this.rnd();
+            if (t > this.next)
+                this.begins();
+        }
+        else if (t > this.till) {
+            this.lets(false);
+            this.next = t + 9 + 8 * this.rnd();
+        }
+        if (this.on) {
+            const T = this.age(), at = this.at();
+            [0.45, 2.35].forEach((s, n) => { const p = this.p[n]; p.held = T > s; if (p.held) {
+                p.falls = false;
+                p.on += (1 - p.on) * Math.min(1, dt * 16); /* the next one, from somewhere else */
+                p.rings(this.order[(Math.floor((T - s + n * 1.1) / 2.7) * 2 + n) % 5]);
+            } });
+            if (at !== this.was) {
+                this.was = at;
+                const p = this.p[at];
+                if (at === 2)
+                    this.look('you', 1);
+                else if (p?.held)
+                    this.look({ x: p.x, y: p.y }, 1);
+            }
+            if (t > this.faceAt) {
+                this.faceAt = t + 2.1;
+                this.face(T < 1 ? 'startled' : T < 3 ? 'oops' : ['worried', 'scared', 'puzzled', 'oops'][Math.floor(this.rnd() * 4)]);
+            }
+        }
+        for (const p of this.p)
+            if (p.falls) {
+                p.vy += 11 * r * dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.turn += p.vt * dt;
+                if (p.y > a.edge && !p.hit) {
+                    p.hit = true;
+                    p.hitAt = t;
+                    p.hitX = p.x;
+                }
+                if (p.y > a.edge + 0.6 * r) {
+                    p.falls = false;
+                    p.on = 0;
+                }
+            }
+    }
+    begins() { const a = this.a; this.from = a.t; this.was = -1; this.faceAt = a.t + 0.5; this.till = a.t + 9.5 + 3 * this.rnd(); this.first = this.rnd() < 0.5 ? 1 : -1; for (let i = 4; i > 0; i--) {
+        const k = Math.floor(this.rnd() * (i + 1));
+        [this.order[i], this.order[k]] = [this.order[k], this.order[i]];
+    } }
+    /** He lets go of all of them. */ lets(quick) { const r = this.a.r; this.from = -1; this.letAt = this.a.t; this.p.forEach((p, n) => { if (p.held && p.on > 0.3) {
+        const s = this.n(1) === n ? 1 : -1;
+        p.falls = true;
+        p.hit = false;
+        p.on = 1;
+        p.vx = -s * r * (0.12 + 0.2 * this.rnd());
+        p.vy = -r * (quick ? 1.5 : 1.9);
+        p.vt = s * (3 + 3 * this.rnd());
+    }
+    else
+        p.on = 0; p.held = false; }); if (!quick)
+        this.face('phew'); }
+    /** Where that hand goes. null: it does what it always does. */
+    hold(side) {
+        const a = this.a;
+        if (!a)
+            return null;
+        if (!this.on) {
+            const k = a.t - this.letAt;
+            return k < (this.a.may ? 1.3 : 0.55) ? { c: [0.03, 0, 0.03, 0.06], apart: 1, out: 0.8, bent: 0, face: 1, x: 1.16, y: -0.02 + 0.22 * lim(k), turn: 1.25, size: 1.02, abs: true } : null;
+        }
+        const n = this.n(side), T = this.age() - (n ? 1.95 : 0);
+        if (T < 0)
+            return null;
+        const grip = { c: [0.9, 0.93, 0.97, 1], apart: 0, out: 0.55, bent: 0.85, face: 1, abs: true };
+        if (T < 0.4)
+            return { ...grip, x: 0.82, y: 0.86, turn: 2.6, size: 0.95 };
+        const L = this.loud(n), mine = this.at() === n, j = L * sin(a.t * 46);
+        return { ...grip, x: (mine ? 1.12 : 1.16) + 0.012 * j, y: (mine ? -0.12 : 0.24) + 0.02 * sin(a.t * 3 + n * 2), turn: (mine ? 0.04 : 0.34) + 0.07 * j, size: 1 };
+    }
+    /** How he stands with them. */ get stance() { if (!this.on)
+        return null; const t = this.a.t, at = this.at(), s = at === 2 ? 0 : this.first * (at ? -1 : 1), T = this.age(); return { yaw: s * 0.34, down: at === 2 ? -0.1 : T < 0.45 ? 0.2 : 0.02, tilt: s * 0.13 + 0.025 * sin(t * 6) }; }
+    /** Drawn after his hands are where they are. */
+    puts(side, x, y, turn, r) { const p = this.p[this.n(side)]; if (!p.held)
+        return; p.x = x + Math.sin(turn) * 0.42 * r; p.y = y - Math.cos(turn) * 0.42 * r; p.turn = turn; }
+    draw() {
+        const a = this.a;
+        if (!a)
+            return;
+        const any = this.on || this.p.some((p) => p.on > 0.02), late = this.p.every((p) => a.t - p.hitAt > 0.5);
+        if (!any && late) {
+            if (this.shown) {
+                this.shown = false;
+                this.sheet.style.display = 'none';
+            }
+            return;
+        }
+        if (!this.shown) {
+            this.shown = true;
+            this.sheet.style.display = '';
+        }
+        this.rect.setAttribute('height', f1(9999 + a.edge));
+        (this.p).forEach((p, n) => p.draw(a.r, p.held ? this.loud(n) : 0, a.t));
+        // his Kleegr takes them: a ring of light on its upper edge
+        this.p.forEach((p, n) => { const k = (a.t - p.hitAt) / 0.5, e = this.rings[n]; if (k < 0 || k > 1) {
+            e.setAttribute('opacity', '0');
+            return;
+        } const w = a.r * (0.25 + 0.6 * k), y = f1(a.edge), o = `${f1(w)} ${f1(w * 0.16)}`, l = f1(p.hitX - w); e.setAttribute('d', `M${l} ${y}A${o} 0 1 1 ${f1(p.hitX + w)} ${y}A${o} 0 1 1 ${l} ${y}Z`); e.setAttribute('stroke-width', f1(a.r * 0.05 * (1 - k * 0.6))); e.setAttribute('opacity', (1 - k).toFixed(2)); });
+    }
+}
+exports.Phones = Phones;
+
+},
 "src/stage/room.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PHONE = exports.OVER = exports.PAGE = void 0;
@@ -5134,23 +5755,16 @@ exports.PAGE = 1692;
 const box = (x, y, w, h) => ({ x, y, w, h });
 /** The top as in the picture Chaim sent on Dec 28, 12:26 PM ("the top part is really good"): measured there, for a glass 1080 wide. The logo, "win big" beside the code, the three letters in the corner. TOP high. */
 const TOP = 171;
-/** The three letters stay up in the corner of the glass; without them the code stands as far from the edge as the logo. */ const EDGE = exports.OVER ? 154 : 222;
-const crown = (W, k, /** How far down its row begins, where it isn't as high as TOP. */ from = 28 * k, /** The letters are up in the corner, they don't grow with the row. */ s = k) => ({ logo: box(36 * k, from + 17 * k, 250 * k, 250 * 0.329 * k), code: box(W - EDGE * k, from, 118 * k, 118 * k), win: { right: (EDGE + 18) * k, y: from + 59 * k, size: 62 * k }, sign: { right: 13 * s, y: 9 * s, size: 24 * s } });
-/** Chaim, Dec 28, 9:44 PM: "too much space on the top ... the screen a little bit more centered ... the QR code a little bit more up": the row at the bottom gets part of what the AI had, its things bigger and clear of the lower edge. */
-const foot = (W, high, k, s) => crown(W, k, Math.round((high - 118 * k) * 0.42), s);
+/** The code, that far from the right edge: the three letters stand beside it. */ const EDGE = 222;
+const crown = (W, k) => ({ logo: box(36 * k, 45 * k, 250 * k, 250 * 0.329 * k), code: box(W - EDGE * k, 28 * k, 118 * k, 118 * k), win: { right: (EDGE + 18) * k, y: 87 * k, size: 62 * k }, sign: { right: 13 * k, y: 9 * k, size: 24 * k } });
 /** How long his legs are, in parts of the ball. */ const LEG = 0.64;
 /** Where its hands hang and how low they may come, in parts of the ball: never on the button, the field or the words. */
-function handsOf(r, /** He stands on the field. */ up = false) {
-    const f = up && r.up ? r.up : r.face, page = exports.OVER ? 1 : -1, S = r.small, over = (S.y - f.y) / f.r - 0.24;
-    if (exports.OVER) {
-        // he walks along the page's edge to what he shows, behind the button and the field; no hand over them, and none off the glass
-        const phone = r.kind === 'phone', wide = r.kind === 'wide', walk = phone ? 0.1 : wide ? 0.35 : up ? 0.5 : 0.7, edge = wide ? (f.x - r.talk.x - r.talk.w) / f.r : f.x / f.r, far = Math.max(1.05, Math.min(1.6, edge - walk - 0.17));
-        if (wide)
-            return { x: Math.min(1.1, far), y: 0.3, low: 0.7, gap: 0, far, floor: (r.low - f.y) / f.r - 0.06, walk, page };
-        const t = ((up ? r.grown.y : r.talk.y) - f.y) / f.r; /* how far the two small ones are from him: only what his hands can reach counts */
-        const free = (f.x - S.x - 2 * S.w - S.gap) / f.r;
-        return { x: 0.95, y: Math.min(0.46, t - 0.5, free > 1.35 ? 1 : over), low: Math.min(free > far + 0.32 ? 9 : over, t - 0.28), gap: phone ? 0 : 0.6, far, floor: phone || up ? t - 0.03 : (r.low - f.y) / f.r - 0.07, walk, page };
+function handsOf(r) {
+    if (r.lean) {
+        const f = r.face, rail = (r.low - f.y) / f.r, x = r.lean.hands;
+        return { x, y: rail - 0.1, low: 9, gap: 0, far: Math.min(1.5, f.x / f.r - 0.17), floor: 1.68, walk: Math.min(0.5, Math.max(0, (f.x - r.lean.page.x) / f.r - 1.15)), page: 1, leans: true, rail, hop: { ...r.lean.hop, y: r.at.low + r.lean.hop.y } };
     }
+    const f = r.face, page = -1;
     const top = (r.talk.y - f.y) / f.r, side = Math.min(f.x, r.kind === 'phone' ? f.x : f.x - (r.talk.x + r.talk.w)) / f.r;
     if (r.kind === 'phone')
         return { x: 1.1, y: Math.min(0.44, top - 0.5), low: top - 0.3, gap: 0, floor: top - 0.03, walk: side - 1.3, far: Math.max(1.12, side - 0.24), page };
@@ -5160,8 +5774,33 @@ function handsOf(r, /** He stands on the field. */ up = false) {
 }
 /** Who stands over whom. On a phone with the page big the one row stays under it, at his thumb. */
 const at = (top, mid, low, over = exports.OVER) => (over ? { low: 0, mid: low, top: low + mid } : { top: 0, mid: top, low: top + mid });
+/**
+ * HE LEANS OVER HIS KLEEGR (Chaim, Dec 28, 10:01 PM, out of three pictures: "Number 2"). From behind, big, his hands on its upper edge, his line over him; Kleegr is a card in his light room, and under it one white row: logo, "Talk to me", "Write to me", "win big", the code. Start over, Pause and Record are small, at the left over the page.
+ * Who writes gets the field right under his hands, over the page's upper edge: there no keyboard of a tablet covers it, and nothing has to move.
+ */
+function leaning(W, H) {
+    const cx = W / 2, right = (e) => W - e, up = (low, r, x = cx) => ({ x, y: low - 1.7 * r, r });
+    if (W >= H) {
+        const u = Math.max(Math.min(1.3, W / exports.PAGE, H / 900), Math.min(0.5, W / exports.PAGE)), m = 16 * u, mw = W - 2 * m, z = mw / exports.PAGE, D = 92 * u, F = Math.round(D + 26 * u), low = Math.round(204 * u), mid = H - low - F, R = (low - 12 * u) / 1.56, y0 = (F - D) / 2 + 2 * u, q = 74 * u, bh = 64 * u, bw = Math.min(330 * u, (mw - 780 * u) / 2), by = low + mid + y0 + (D - bh) / 2, s = 48 * u, sy = low - s - 14 * u, g = 10 * u, at_ = m + 20 * u;
+        return { kind: 'wide', W, H, top: F, mid, low, at: at(F, mid, low), z, high: mid / z, logo: box(at_, y0 + (D - 58 * u) / 2, 176 * u, 58 * u), code: box(right(m + 12 * u + q), y0 + (D - q) / 2, q, q), win: { right: m + 12 * u + q + 16 * u, y: y0 + D * 0.5, size: 44 * u }, sign: { right: 12 * u, y: 8 * u, size: 16 * u },
+            face: { x: cx, y: low - 0.56 * R, r: R }, says: box(28 * u, 26 * u, W - 56 * u, sy - 34 * u), talk: box(cx - bw - 10 * u, by, bw, bh), write: box(cx + 10 * u, by, bw, bh), grown: box(cx - 470 * u, low + 18 * u, 940 * u, 82 * u), line: 41 * u, font: 31 * u, small: { ...box(at_ + s + g, sy, s, s), gap: g }, again: box(at_, sy, s, s), split: true, lean: { u: 0.8 * u, page: { x: m, w: mw }, bar: box(m, low + mid + y0, mw, D), hop: up(low, (low - 10 * u) / 2.74), gap: 2.75 * R, hands: 0.86 } };
+    }
+    if (W < exports.PHONE) {
+        // a phone: the row at the bottom is two, one to press and one to scan; the small ones go up into the corner, his hands need the edge
+        const m = 9, mw = W - 2 * m, z = mw / exports.PAGE, mid = Math.round(1058 * z), k = Math.min(1.12, W / 360), q = 62 * k, bh = 50, D = 10 + bh + 10 + q + 10, rest = H - mid, line = 25 * k, s = 34, spare = Math.max(0, rest - D - 24 - 0.4 * W * 1.56 - 130), F = Math.round(D + 22 + spare * 0.3), low = rest - F, head = 10 + s + 6 + line * 1.2, R = Math.min(W * 0.43, (low - head - 8) / 1.56), y0 = (F - D) * 0.45, y1 = low + mid + y0, bw = (mw - 28) / 2, free = low - 1.56 * R, wy = Math.max(10 + s + 4, (free + s) / 2 - line * 0.7), q0 = y0 + 20 + bh;
+        return { kind: 'phone', W, H, top: F, mid, low, at: at(F, mid, low), z, high: 1058, logo: box(m + 12, q0 + (q - 42 * k) / 2, 127 * k, 42 * k), code: box(right(m + 12 + q), q0, q, q), win: { right: m + 12 + q + 10, y: q0 + q * 0.5, size: 33 * k }, sign: { right: 8, y: 6, size: 11 },
+            face: { x: cx, y: low - 0.56 * R, r: R }, says: box(12, 10 + s + 2, W - 24, free - s - 16), talk: box(m + 10, y1 + 10, bw, bh), write: box(m + 18 + bw, y1 + 10, bw, bh), grown: box(m + 4, low + 8, mw - 8, 52), line, font: 17.5, small: { ...box(m + s + 8, 9, s, s), gap: 8 }, again: box(m, 9, s, s), split: false, lean: { u: 0.55, page: { x: m, w: mw }, bar: box(m, y1, mw, D), hop: up(low, Math.min(W * 0.3, (low - head) / 2.8)), gap: 0, hands: Math.min(0.84, (cx - 26) / R - 0.1) } };
+    }
+    // standing: the show screen, a tablet
+    const u = Math.min(W / 1080, H / 1330), m = 28 * u, mw = W - 2 * m, z = mw / exports.PAGE, mid = Math.round(1058 * z), rest = H - mid, spare = Math.max(0, rest - 870 * u), D = (158 + Math.min(30, (spare / u) * 0.08)) * u, F = Math.round(D + 44 * u + spare * 0.3), low = rest - F, line = 68 * u, small = 31 * u, words = line * 1.2 + small * 1.5, R = Math.min(390 * u, (low - words - 50 * u) / 1.56), wy = Math.max(26 * u, (low - 1.56 * R - words) * 0.46), y0 = (F - D) * 0.47, y1 = low + mid + y0, q = D - 36 * u, bh = D * 0.57, by = y1 + (D - bh) / 2, lw = 200 * u, ww = 2.35 * 52 * u, x1 = m + 22 * u + lw + 26 * u, x2 = W - m - 18 * u - q - 14 * u - ww - 24 * u, bw = Math.min(330 * u, (x2 - x1 - 16 * u) / 2), x0 = (x1 + x2) / 2 - bw - 8 * u, s = 54 * u, sy = low - s - 26 * u;
+    return { kind: 'tall', W, H, top: F, mid, low, at: at(F, mid, low), z, high: 1058, logo: box(m + 22 * u, y0 + (D - lw * 0.329) / 2, lw, lw * 0.329), code: box(right(m + 18 * u + q), y0 + (D - q) / 2, q, q), win: { right: m + 18 * u + q + 14 * u, y: y0 + D * 0.5, size: 52 * u }, sign: { right: 14 * u, y: 10 * u, size: 22 * u },
+        face: { x: cx, y: low - 0.56 * R, r: R }, says: box(40 * u, wy - 14 * u, W - 80 * u, words + 14 * u), talk: box(x0, by, bw, bh), write: box(x0 + bw + 16 * u, by, bw, bh), grown: box(m + 34 * u, low + 22 * u, mw - 68 * u, 104 * u), line, more: { y: wy + line * 1.2 + 4 * u, size: small, pad: 14 * u }, font: Math.min(38 * u, bw * 0.137), small: { ...box(m + s + 12 * u, sy, s, s), gap: 12 * u }, again: box(m, sy, s, s), split: false,
+        /* no hand on the signs at the page's right: Ask AI, the phone, the bell */ lean: { u, page: { x: m, w: mw }, bar: box(m, y1, mw, D), hop: up(low, Math.min(246 * u, (low - wy - words) / 2.76)), gap: 0, hands: Math.min(0.84, (m + mw * 0.815 - cx) / R - 0.17) } };
+}
 function roomOf(W, H, /** Only on a phone: the middle stands there big. */ big = false) {
     const cx = W / 2;
+    if (exports.OVER && !(big && W < exports.PHONE && W < H))
+        return leaning(W, H);
     if (W >= H) {
         // lying: a thin top, the page as big as on a computer, and one row at the bottom with the AI in its center
         const u = Math.max(Math.min(1.3, W / exports.PAGE, H / 900), Math.min(0.5, W / exports.PAGE)), t = 0.62 * u, top = Math.round(TOP * t), low = Math.round(240 * u), mid = H - top - low, z = W / exports.PAGE, r = 86 * u, y = 93 * u, side = 166 * u, w = Math.min(430 * u, cx - side - 20 * u), bar = 86 * u, by = 109 * u;
@@ -5171,28 +5810,16 @@ function roomOf(W, H, /** Only on a phone: the middle stands there big. */ big =
     if (phone && big) {
         // the page as high as the glass allows, one row under it: he moves it with a finger
         const low = 64, mid = H - low;
-        return { ...roomOf(W, H), top: 0, mid, low, at: at(0, mid, low, false), z: mid / 1058, high: 1058, talk: box(10, 8, W - 20, 48) };
+        return { ...roomOf(W, H), lean: undefined, top: 0, mid, low, at: at(0, mid, low, false), z: mid / 1058, high: 1058, talk: box(10, 8, W - 20, 48) };
     }
     const mid = Math.round(1058 * z), rest = H - mid;
     if (phone) {
         // a phone: the same, only that the two stand under it, still at its left and at its right
         const k = u * 1.45, top = Math.round(TOP * k), low = rest - top, r = Math.min(W * 0.32, low * 0.182), bar = 54, gap = 8, all = 30 + r * 0.3 + 2 * r + r * LEG + bar, y = Math.max(10, (low - all) * 0.48), fy = y + 30 + r * 1.3, by = fy + r * (1 + LEG), w = (W - 24 - gap) / 2;
-        if (exports.OVER) {
-            // the two at his thumb, right over the page; he stands on them, the line over his head
-            const top = Math.round(rest * 0.22), low = rest - top, k = Math.min(u * 1.7, top / 150), y2 = low - bar - 10, line = 30, R = Math.min(W * 0.3, (y2 - line - 40) / (2.08 + LEG)), Y = y2 - R * (1.03 + LEG), head = Y - R, wy = Math.max(10, (head - line) * 0.5);
-            return { kind: 'phone', W, H, top, mid, low, at: at(top, mid, low), z, high: 1058, ...foot(W, top, k, u * 1.45), face: { x: cx, y: Y, r: R }, says: box(12, 8, W - 24, Math.max(line, wy + line - 8)), talk: box(12, y2, w, bar), write: box(12 + w + gap, y2, w, bar), grown: box(12, y2, W - 24, bar), line: 22, font: 17.5, small: { ...box(12, y2 - 44, 36, 36), gap: 8 }, again: box(W - 12 - 36, y2 - 44, 36, 36), split: false };
-        }
         return { kind: 'phone', W, H, top, mid, low, at: at(top, mid, low), z, high: 1058, ...crown(W, k), face: { x: cx, y: fy, r }, says: box(12, Math.max(4, y - 34), W - 24, 30 + Math.min(34, y)), talk: box(12, by, w, bar), write: box(12 + w + gap, by, w, bar), grown: box(12, by, W - 24, bar), line: 22, font: 17.5, small: { ...box(12, low - 46, 36, 36), gap: 8 }, again: box(W - 12 - 36, low - 46, 36, 36), split: false };
     }
     // standing, as the show screen, whose lower edge is about two feet above the floor: all of it as high as it goes. The line, under it the AI, big, in the center of the glass, the button and the field at both sides of it
     const k = Math.min(u, (rest * 0.17) / TOP), top = Math.round(TOP * k), low = rest - top, v = Math.min(u, low / 1000), r = Math.min(258 * u, low * 0.28), line = 70 * v, small = 31 * v, y = Math.max(26 * u, (low - line * 1.2 - small * 1.5 - 44 * v - 2 * r) * 0.34), fy = y + line * 1.2 + small * 1.5 + 44 * v + r, bar = Math.max(56, 122 * u), by = fy + 0.4 * r - bar / 2;
-    if (exports.OVER) {
-        // he stands on the upper edge of his Kleegr, as big as before, between the button and the field: a hand reaches them, and his face is where one looks up to. The line over his head
-        const top = Math.round(Math.min(rest * Math.max(0.2, Math.min(0.34, 0.2 + (rest / W - 0.45) * 0.4)), 380 * u)), low = rest - top, k = Math.min(1.62 * u, top / 184), v = Math.min(u, low / 800), line = 70 * v, small = 31 * v, R = Math.min(246 * u, (low - 208 * v) / 2.76), Y = low - 1.75 * R, words = line * 1.2 + small * 1.5, wy = Math.max(22 * u, (Y - R - words) * 0.42), y2 = low - bar - 22 * u, w2 = Math.min(390 * u, cx - 26 * u - 0.76 * R), x2 = cx - w2 - Math.max(0.76 * R, Math.min(1.05 * R, cx - 26 * u - w2)) /* close beside him */, from2 = Math.max(12 * u, wy - 60 * v), s = 68 * u;
-        // who writes: the field over the whole width, and he hops up on it
-        const r3 = Math.min(R, (y2 - 8 * u - (wy + words) - 0.1 * R) / 2.72);
-        return { kind: 'tall', W, H, top, mid, low, at: at(top, mid, low), z, high: 1058, ...foot(W, top, k, 0.86 * u), face: { x: cx, y: Y, r: R }, up: { x: cx, y: y2 - 6 * u - 1.68 * r3, r: r3 }, says: box(40 * u, from2, W - 80 * u, wy + words - from2), talk: box(x2, y2, w2, bar), write: box(W - x2 - w2, y2, w2, bar), grown: box(26 * u, y2, W - 52 * u, bar), line, more: { y: wy + line * 1.2 + 6 * v, size: small, pad: wy - from2 }, font: Math.min(42 * u, w2 * 0.134), small: { ...box(x2, y2 - s - 16 * u, s, s), gap: 14 * u }, again: box(W - x2 - s, y2 - s - 16 * u, s, s), split: false };
-    }
     const up = Math.max(0, by - fy), half = Math.sqrt(Math.max(0, r * r - up * up)), w = Math.min(390 * u, cx - half - 34 * u + 0.2 * bar - 26 * u), side = cx - 26 * u - w, gy = Math.min(low - bar - 14 * u, fy + r + 40 * v), from = Math.max(24 * u, y - 60 * v);
     return { kind: 'tall', W, H, top, mid, low, at: at(top, mid, low), z, high: 1058, ...crown(W, k), face: { x: cx, y: fy - r * 0.04, r: r * 0.88 }, says: box(40 * u, from, W - 80 * u, y + line * 1.2 + small * 1.5 - from), talk: box(cx - side - w, by, w, bar), write: box(cx + side, by, w, bar), grown: box(56 * u, gy, W - 112 * u, bar), line, more: { y: y + line * 1.2 + 6 * v, size: small, pad: y - from }, font: Math.min(42 * u, w * 0.134), small: { ...box(26 * u, low - 94 * u, 68 * u, 68 * u), gap: 14 * u }, again: box(W - 26 * u - 68 * u, low - 94 * u, 68 * u, 68 * u), split: false };
 }
@@ -5309,11 +5936,11 @@ function stays(o) {
 Object.defineProperty(exports, "__esModule", { value: true });
 /** HOW LOUD, 0 to 1: its normal volume. The one number to change. (For a try without touching the code: ?music=0.5 behind the address, ?music=0 for none.) */
 const LOUD = 0.2;
-/** What's left of it while somebody speaks, and while he's on the phone. 0.25 = about 21 dB under the robot's voice: it's there, and every word is clear. (0.06 couldn't be heard any more, and he took it for stopped; at three times 0.25 he found it too loud.) */ const TALK = 0.25, CALL = 0.1;
+/** What's left of it while somebody speaks, and while he's on the phone. 0.35 = about 18 dB under the robot's voice: it's there, and every word is clear. (0.06 and 0.25 he took for stopped; at 0.5, when all of it was louder too, he wanted it "a little bit lower".) */ const TALK = 0.35, CALL = 0.1;
 /** Seconds it stays down after the last word, so it doesn't go up between two sentences, and how quickly it's back after that. */ const HOLD = 1, UP = 1.2;
 /** Where the piece begins and how long one round is, in seconds. */ const FROM = 1, ROUND = 4838400 / 44100;
 const asked = new URLSearchParams(location.search).get('music'), loud = asked === null || !Number.isFinite(Number(asked)) ? LOUD : Math.max(0, Math.min(1, Number(asked)));
-let piece = null, ctx = null, gain = null, out = null, given = null, want = -1, quietAt = -1e9, /** It has played: then nobody but the tablet itself can have stopped it. */ ran = false, askedAt = 0, /** He pressed pause: it stops too, really, and goes on from the same place. Nothing else can start it meanwhile. */ held = false, heldAt = 0;
+let piece = null, room = null, next = null, nextAt = 0, given = null, want = -1, quietAt = -1e9, low = false, /** It has played: then nobody but the tablet itself can have stopped it. */ ran = false, askedAt = 0, /** He pressed pause: it stops too, really, and goes on from the same place. Nothing else can start it meanwhile. */ held = false, heldAt = 0, /** The microphone is open, and since when that is so or not so. */ ear = false, earAt = -1e9;
 let clock = -1, clockAt = 0, anew = 0, told = -1, heardAt = 0;
 const note = (w) => { try {
     window.klTry?.note?.(w);
@@ -5329,6 +5956,10 @@ function part() {
     const ai = w?.klAi, a = ai?.get(), call = w?.kleegrCall?.(), t = performance.now();
     if (!ai || !a)
         return held ? 0 : 1;
+    if (a.ear !== ear) {
+        ear = a.ear;
+        earAt = t;
+    }
     if (a.paused !== held) {
         held = a.paused;
         heldAt = t;
@@ -5337,9 +5968,9 @@ function part() {
     }
     if (held)
         return 0;
-    if (out && given !== ai) {
+    if (room && given !== ai) {
         given = ai;
-        ai.music?.(out.stream);
+        ai.music?.(room.out.stream);
     }
     if (!a.hears)
         heardAt = 0;
@@ -5347,27 +5978,80 @@ function part() {
         heardAt = t;
     else if (t - heardAt > 4000 && told !== a.visit) {
         told = a.visit;
-        note(`music: ${ctx?.state}, ${t - clockAt < 500 ? 'plays' : 'STANDS STILL'}, at ${(gain?.gain.value ?? 0).toFixed(3)} of ${loud}${a.song ? ', comes loud into the microphone' : ''}`);
+        note(`music: ${room?.ctx.state}, ${t - clockAt < 500 ? 'plays' : 'STANDS STILL'}, at ${(room?.gain.gain.value ?? 0).toFixed(3)} of ${loud}, ${room?.ear ? 'the same way out as the voice' : 'NOT the same way out as the voice'}${a.song ? ', comes loud into the microphone' : ''}`);
     }
-    if (a.rests === 'call' || (call && call !== 'over'))
+    if (a.rests === 'call' || (call && call !== 'over')) {
+        low = true;
         return CALL;
-    if (a.state === 'talks' || a.state === 'thinks' || a.state === 'opens' || a.his)
+    }
+    // only a voice brings it down, not the press and not the opening: so nothing drops before anybody has said a word. Between his word and the answer it stays down
+    if (a.state === 'talks' || a.his || (low && a.state === 'thinks'))
         quietAt = t;
-    return t - quietAt < HOLD * 1000 || a.song ? TALK : 1;
+    low = t - quietAt < HOLD * 1000 || a.song;
+    return low ? TALK : 1;
 }
-/** The only one that starts it. */ function resumes() { if (ctx && !held && !document.hidden && ctx.state !== 'running')
-    void ctx.resume().catch(() => undefined); }
-function follow() {
-    if (!ctx || !gain)
+/** The only one that starts it. */ function resumes() { if (room && !held && !document.hidden && room.ctx.state !== 'running')
+    void room.ctx.resume().catch(() => undefined); }
+function to(r, p, slow) { const g = r.gain.gain, t = r.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(p, t, slow); }
+function build(from) {
+    const ctx = new AudioContext({ latencyHint: ear ? 'interactive' : 'playback' }), gain = ctx.createGain(), out = ctx.createMediaStreamDestination(), s = ctx.createBufferSource();
+    gain.gain.value = 0;
+    gain.connect(ctx.destination);
+    gain.connect(out);
+    s.buffer = piece;
+    s.loop = true;
+    s.loopStart = FROM;
+    s.loopEnd = FROM + ROUND;
+    s.connect(gain);
+    s.start(0, FROM + (from % ROUND));
+    return { ctx, gain, out, from, ear };
+}
+const at = (r) => r.from + r.ctx.currentTime;
+/** From this one on it plays in there. The old one goes out while the new one comes in, so there's no gap. */
+function moves(r) { const was = room, up = !!was && was.gain.gain.value > want * 0.7; room = r; given = null; clock = -1; clockAt = performance.now(); if (was) {
+    to(was, 0, 0.12);
+    setTimeout(() => { void was.ctx.close().catch(() => undefined); }, 700);
+} if (was && want > 0)
+    to(r, want, up ? 0.12 : 0.6);
+else
+    want = 0; }
+/**
+ * WHY IT "STARTED AND GOT CUT OFF" ON HIS TABLET (Chaim, Dec 28, 9:38 PM). Chrome on Android gives each sound its way out when it begins: as music, or, while a microphone is open, as a call (audio_manager_android.cc, communication_mode_is_on_). Ours began before he pressed, as music; the press opens the microphone, the tablet goes over to a call, and what still runs as music is no longer what it lets one hear. The robot's voice begins after it, so that one is heard.
+ * So when the microphone opens, or shuts, the piece moves over into a room that's built after it, at the same bar.
+ */
+function ways(now) {
+    if (next) {
+        const r = next;
+        if (r.ctx.state === 'running' && r.ctx.currentTime > 0.03) {
+            next = null;
+            moves(r);
+            note(`music: went over, microphone ${r.ear ? 'open' : 'shut'}`);
+        }
+        else if (now - nextAt > 2500 || r.ear !== ear) {
+            next = null;
+            void r.ctx.close().catch(() => undefined);
+            if (r.ear === ear)
+                note('music: could not go over');
+        }
         return;
-    const now = performance.now(), p = part() * loud, runs = ctx.state === 'running';
-    if (ctx.currentTime !== clock || !runs || document.hidden) {
-        clock = ctx.currentTime;
+    }
+    if (!room || !ran || room.ear === ear || now - earAt < 150 || held || document.hidden || nextAt >= earAt)
+        return;
+    nextAt = now;
+    next = build(at(room) + 0.1);
+    void next.ctx.resume().catch(() => undefined);
+}
+function follow() {
+    if (!room)
+        return;
+    const now = performance.now(), p = part() * loud, runs = room.ctx.state === 'running';
+    if (room.ctx.currentTime !== clock || !runs || document.hidden) {
+        clock = room.ctx.currentTime;
         clockAt = now;
     }
     if (held) {
         if (runs && now - heldAt > 350)
-            void ctx.suspend();
+            void room.ctx.suspend();
     }
     else if (runs)
         ran = true;
@@ -5375,44 +6059,19 @@ function follow() {
         askedAt = now;
         resumes();
     }
-    // a tablet may take the loudspeaker away when the microphone opens: it says "running" and nothing moves any more. Then it's built anew, from the same place
+    // it says "running" and nothing moves any more: then it's built anew, from the same place
     if (!held && now - clockAt > 2000 && now - anew > 5000) {
         anew = now;
         note('music stood still, begun anew');
-        room(ctx.currentTime);
+        moves(build(at(room)));
+        resumes();
         return;
     }
+    ways(now);
     if (p === want)
         return;
-    const g = gain.gain, t = ctx.currentTime, was0 = want === 0 && ran;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
-    g.setTargetAtTime(p, t, p < want ? 0.12 : was0 ? 0.5 : UP);
+    to(room, p, p < want ? 0.2 : want === 0 && ran ? 0.5 : UP);
     want = p;
-}
-/** The sound room, and the piece in it, going round. */
-function room(from = 0) {
-    if (!piece)
-        return;
-    void ctx?.close().catch(() => undefined);
-    ctx = new AudioContext({ latencyHint: 'playback' });
-    gain = ctx.createGain();
-    gain.gain.value = 0;
-    want = 0;
-    given = null;
-    clock = -1;
-    clockAt = performance.now();
-    out = ctx.createMediaStreamDestination();
-    gain.connect(ctx.destination);
-    gain.connect(out);
-    const s = ctx.createBufferSource();
-    s.buffer = piece;
-    s.loop = true;
-    s.loopStart = FROM;
-    s.loopEnd = FROM + ROUND;
-    s.connect(gain);
-    s.start(0, FROM + (from % ROUND));
-    resumes();
 }
 async function start() {
     if (!(loud > 0))
@@ -5421,7 +6080,10 @@ async function start() {
     if (!r.ok)
         return;
     piece = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer());
-    room();
+    room = build(0);
+    want = 0;
+    clockAt = performance.now();
+    resumes();
     setInterval(follow, 60);
     // every touch asks again until it plays, also after the tablet took the sound away
     const go = () => { part(); resumes(); }, on = (w) => ['pointerup', 'touchend', 'click', 'keydown'].forEach((e) => w.addEventListener(e, go, { capture: true, passive: true }));
@@ -5433,12 +6095,12 @@ async function start() {
     inner();
     f.addEventListener('load', inner);
     document.addEventListener('visibilitychange', () => { if (document.hidden)
-        void ctx.suspend();
+        void room?.ctx.suspend();
     else
         go(); });
 }
 // after the page stands: the first screen waits for nothing
 setTimeout(() => { void start().catch(() => undefined); }, 1500);
-/** For our own tests. */ Object.assign(window, { klMusic: { get is() { return { state: ctx?.state ?? 'none', now: gain?.gain.value ?? 0, want, loud, part: part() }; }, get node() { return gain; } } });
+/** For our own tests. */ Object.assign(window, { klMusic: { get is() { return { state: room?.ctx.state ?? 'none', now: room?.gain.gain.value ?? 0, want, loud, part: part(), ear: room?.ear }; }, get node() { return room?.gain ?? null; } } });
 
 }},C={};const req=(n)=>{if(C[n])return C[n].exports;const m=C[n]={exports:{}};M[n](m.exports,req,m);return m.exports};req("src/stage/main.ts")})();
