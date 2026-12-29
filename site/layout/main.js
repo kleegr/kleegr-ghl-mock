@@ -14,6 +14,8 @@ const cam_1 = req("src/cam/index.ts");
 const joins_1 = req("src/cam/joins.ts");
 const reel_1 = req("src/cam/reel.ts");
 const where_1 = req("src/cam/where.ts");
+const one_1 = req("src/stage/one.ts");
+const row_1 = req("src/stage/row.ts");
 const ball_1 = req("src/stage/ball.ts");
 const arrives_1 = req("src/stage/arrives.ts");
 const pull_1 = req("src/stage/pull.ts");
@@ -349,7 +351,7 @@ let hisLine = '';
 const say = (he = '', it = '') => { hisLine = he; words.takes(it, performance.now(), live()); const q = he ? `\u201c${he}\u201d` : '', is = words.shown ? 'it' : he ? 'he' : ''; if (is)
     html.dataset.says = is;
 else
-    delete html.dataset.says; const a = is ? (is === 'he' ? q : /* the answer begins: his own words go, lying too, else a long question leaves it no room (the night's row V6) */ '') : room.split ? `${HELLO[0]} ${HELLO[1]}` : HELLO[0], b = is ? words.shown : room.split ? HELLO[2] : HELLO[1]; { /* nobody there: over his line stands where he is on the page */
+    delete html.dataset.says; const a = is ? (is === 'he' ? q : /* the answer begins: his own words go, lying too, else a long question leaves it no room (the night's row V6) */ '') : /* in one piece: it breaks where the bubble ends */ `${HELLO[0]} ${HELLO[1]}`, b = is ? words.shown : room.split ? HELLO[2] : ''; { /* nobody there: over his line stands where he is on the page */
     const p = room.under ? (is === 'it' && runs()?.on && runs()?.place) || '' : '', m = room.under ? p : HELLO[2];
     html.toggleAttribute('data-place', !!p);
     if ($('more').textContent !== m)
@@ -688,6 +690,8 @@ const pulls = (0, pull_1.pull)({ base: () => base, stands: () => { lands = true;
     finally {
         lands = false;
     } }, mid, low: $('low'), ball: { lifts: (s, h) => ball_1.ball.lifts(s, h), next: (f) => ball_1.ball.next(f), acts: (n, p) => ball_1.ball.acts(n, p), hangs: (p) => ball_1.ball.hangs(p), plays: (ms) => ball_1.ball.plays(ms) }, looks: hisHand, free: () => !pulls.moving, note: (w) => tries()?.note?.(w) });
+/* his light and his shadow on the edge, and the edge gives under him (one.ts, LOOKS) */ (0, one_1.one)({ room: () => room, body: () => ball_1.ball.hands, mid, shelf: $('shelf'), off: () => big }); /* the arrow from "win big" to the code */
+(0, row_1.row)($('win'), $('code'));
 /** "It doesn't show me anywhere that it's for me and that I can also work on it" (Chaim, Dec 27, 8:58 AM). He stands there, nobody talks, and he never pressed anything in his Kleegr: the robot looks there and its light presses something in the menu, without a word. Twice in a visit at most. */
 let pressed = false, hints = 0, still = 0;
 setInterval(() => { const a = ai()?.get(), t = performance.now(); if (!here) {
@@ -1942,6 +1946,114 @@ async function stores(f, o) {
     return new Blob(parts, { type: f.type });
 }
 
+},
+"src/stage/one.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.edgeOf = exports.lies = void 0;
+exports.one = one;
+/**
+ * HE AND KLEEGR ARE ONE THING (Chaim, Dec 29, 7:34 AM: "the robot does not sit well with the screen ... They do not look like they belong together. I want them to feel like one complete system"). What was missing is what every eye looks for: he shines, and nothing beside him was lit; he leans, and nothing gave.
+ * So his light lies on the frame of his Kleegr where he is, he throws a soft shadow over the edge, the frame stands before him and not behind him, each hand has its own small dark one under it when it comes down, and the glass gives a little under his weight and springs back.
+ * It goes by where he and his hands really are, and by which edge is his: the upper one when he stands over it, the lower one when he stands under it. Nothing of it can be pressed, only transform and opacity move, and what's to read on the page stays as clear as it was.
+ */
+req("src/stage/one.css");
+const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+/** How near a hand is to the edge: 1 it lies on it, 0 it has nothing to do with it. */ const lies = (y, edge, r) => lim(1.25 - Math.abs(y - edge) / (r * 0.24));
+exports.lies = lies;
+/** Which edge is his, and where it is. */ const edgeOf = (r) => { const y = r.at.low + r.face.y, a = r.at.mid, b = r.at.mid + r.mid; return Math.abs(y - a) <= Math.abs(y - b) ? { y: a, way: 1 } : { y: b, way: -1 }; };
+exports.edgeOf = edgeOf;
+function one(o) {
+    const box = document.createElement('i'), part = (c) => { const e = document.createElement('i'); e.className = c; box.append(e); return e; };
+    box.id = 'one';
+    box.setAttribute('aria-hidden', 'true');
+    const cast = part('cast'), rim = part('rim'), under = [part('under'), part('under')];
+    o.shelf.after(box);
+    let give = 0, v = 0, kick = 0, last = performance.now(), was = '', sat = [0, 0], size = '';
+    const put = (e, t, k) => { if (e.style.transform !== t)
+        e.style.transform = t; const q = k < 0.02 ? '0' : k.toFixed(2); if (e.style.opacity !== q)
+        e.style.opacity = q; };
+    const step = (t) => {
+        requestAnimationFrame(step);
+        const dt = Math.min(0.05, (t - last) / 1000);
+        last = t;
+        const r = o.room(), b = o.body(), L = r.lean;
+        if (!L || !b || o.off()) {
+            if (was !== 'off') {
+                was = 'off';
+                box.style.display = 'none';
+                o.mid.style.translate = '';
+                give = v = 0;
+            }
+            return;
+        }
+        if (was === 'off')
+            box.style.display = '';
+        was = 'on';
+        const u = L.u, R = r.face.r * (b.slides.size || 1), x = r.face.x + b.slides.x * r.face.r, e = (0, exports.edgeOf)(r), s = `${Math.round(R)} ${Math.round(u * 100)} ${e.way}`;
+        if (s !== size) {
+            size = s;
+            if (b.rim !== undefined)
+                b.rim = e.way === 1 ? 7.5 * u : 0;
+            box.style.setProperty('--r', `${R}px`);
+            box.style.setProperty('--u', `${u}px`);
+            box.dataset.way = String(e.way);
+        }
+        /* his weight: a hand that lies there leans a little, one that comes down fast gives a push */ let weight = 0;
+        const on = [b.l, b.r].map((h, i) => { if (!h || h.behindHim)
+            return 0; const k = (0, exports.lies)(h.y.x, e.y, R); if (k > 0.7 && sat[i] < 0.3)
+            kick += 26; sat[i] = k; weight += k; return k; });
+        v += (-(give - weight * 1.1 * u) * 260 - v * 17 + kick * u * 60 * dt * 8) * dt;
+        kick *= Math.pow(0.0004, dt);
+        give = lim(give + v * dt, -2 * u, 6 * u);
+        const g = Math.round(give) * e.way, T = g ? `0 ${g}px` : '';
+        if (o.mid.style.translate !== T)
+            o.mid.style.translate = T;
+        const y = e.y + g;
+        put(rim, `translate(${(x - 1.5 * R).toFixed(1)}px,${(y - (e.way === 1 ? 9 * u : 0)).toFixed(1)}px)`, 1);
+        put(cast, `translate(${(x - 1.35 * R).toFixed(1)}px,${(y - (e.way === 1 ? 0 : 0.24 * R)).toFixed(1)}px)`, 1);
+        [b.l, b.r].forEach((h, i) => { if (h)
+            put(under[i], `translate(${(h.x.x - 0.3 * R).toFixed(1)}px,${(y - 0.075 * R + e.way * 0.05 * R).toFixed(1)}px)`, on[i]); });
+        const px = L.page.x, w = L.page.w, clip = `inset(0 ${Math.max(0, innerWidth - px - w + 14 * u).toFixed(0)}px 0 ${(px + 14 * u).toFixed(0)}px)` /* not over the round corners */;
+        if (box.style.clipPath !== clip)
+            box.style.clipPath = clip;
+    };
+    requestAnimationFrame(step);
+    return { gives: (k = 1) => { kick += 26 * k; } };
+}
+
+},
+"src/stage/one.css":function(exports,req,module){const e=document.createElement('style');e.textContent="/* His light and his shadow on the edge of his Kleegr (one.ts). --r: how big he is, --u: one unit of the glass. */\n#one{position:absolute;inset:0;pointer-events:none;overflow:hidden}#one i{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}\n/* the white frame takes his color where he is, brighter at its upper side, like glass */\n#one .rim{width:calc(var(--r)*3);height:calc(var(--u)*9);background:linear-gradient(#fff9,#fff0 45%),radial-gradient(closest-side,#7d5cff 0,#8a78ff 40%,#a9a6ff8c 70%,#c3bcff00)}\n/* his light on the page, violet and never grey, and right at the edge a hair of shadow */\n#one .cast{width:calc(var(--r)*2.7);height:calc(var(--r)*.24);background:radial-gradient(50% calc(var(--u)*7) at 50% 0,#2a128a40 0,#2a128a00),radial-gradient(50% 100% at 50% 0,#7a4cff33 0,#7a5cff17 50%,#7a5cff00)}#one[data-way=\"-1\"] .cast{background:radial-gradient(50% calc(var(--u)*7) at 50% 100%,#2a128a40 0,#2a128a00),radial-gradient(50% 100% at 50% 100%,#7a4cff33 0,#7a5cff17 50%,#7a5cff00)}\n#one .under{width:calc(var(--r)*.56);height:calc(var(--r)*.13);border-radius:50%;background:radial-gradient(closest-side,#3a1aa673 0,#4a2ab833 55%,#5b34c800)}\n";document.head.append(e)
+},
+"src/stage/row.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.row = row;
+/**
+ * THE ROW AT THE BOTTOM: the logo, "win big", the code, and nothing else (Chaim, Dec 28, 11:28 PM: "The bottom needs to be 100% clean"). They were three things beside each other, and nobody was told what the code has to do with winning. A small arrow by the same hand that wrote "win big" goes from it to the code: no word more, and one knows where to go.
+ * It draws itself once when the page comes and then once in a while. It goes by where the two really stand, whoever moves them, and where the two stand too close (a phone) or far apart (lying) it isn't there.
+ */
+req("src/stage/row.css");
+const EACH = 24_000;
+function row(win, code) {
+    const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg');
+    s.id = 'to';
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('viewBox', '0 0 120 60');
+    s.innerHTML = '<path pathLength="1" d="M5 43C26 14 66 8 108 29"/><path pathLength="1" class="tip" d="M90 13.5C97 18 103 23 110 30C102 32 94 36 88 42"/>';
+    win.after(s);
+    let was = '?';
+    const stands = () => { const a = win.getBoundingClientRect(), b = code.getBoundingClientRect(), p = s.parentElement.getBoundingClientRect(), gap = b.left - a.right, w = Math.min(gap * 0.72, b.width * 0.86), x = a.right + (gap - w) / 2 - p.left + gap * 0.02, y = (b.top + b.bottom) / 2 - p.top - w * 0.27, now = a.width && b.width && gap > 56 && gap < b.width * 2.2 ? `${x.toFixed(0)} ${y.toFixed(0)} ${w.toFixed(0)}` : ''; if (now === was)
+        return; was = now; s.style.display = now ? '' : 'none'; if (now)
+        s.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${(w / 2).toFixed(1)}px`; };
+    const draws = () => { if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches)
+        return; s.querySelectorAll('path').forEach((e, i) => e.animate([{ strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, opacity: 1 }], { duration: i ? 260 : 620, delay: i ? 560 : 0, easing: i ? 'ease-out' : 'cubic-bezier(.5,0,.3,1)', fill: 'backwards' })); };
+    stands();
+    setInterval(stands, 300);
+    void document.fonts?.ready.then(() => { stands(); draws(); });
+    setInterval(draws, EACH);
+}
+
+},
+"src/stage/row.css":function(exports,req,module){const e=document.createElement('style');e.textContent="/* The arrow from \"win big\" to the code, by the same hand (row.ts). */\n#to{position:absolute;overflow:visible;pointer-events:none}#to path{fill:none;stroke:#8c26f2;stroke-width:6.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1.2}\n";document.head.append(e)
 },
 "src/stage/ball.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -5617,7 +5729,8 @@ class Body {
     get high() { return lim(this.onTop.x); }
     get behind() { return this.stand.edge !== undefined && this.onTop.x < 0.5; }
     /** How small he is up there, so that all of him has room between the edge and the words over him. */ get small() { const e = this.stand.edge; return e === undefined ? 1 : 1 + ((this.stand.hop ? this.stand.hop.r / this.home.r : (1 + e) / (this.stand.floor + 1.02)) - 1) * this.high; }
-    /** Where what's behind the edge ends, in pixels of the glass; null: nothing before him. */ get cut() { const e = this.stand.edge; return e === undefined ? null : this.home.y + e * this.home.r + this.high * this.home.r * 0.05; }
+    /** Where what's behind the edge ends, in pixels of the glass; null: nothing before him. */ get cut() { const e = this.stand.edge; return e === undefined ? null : this.home.y + e * this.home.r + this.high * this.home.r * 0.05 - this.rim; } /** The frame of his Kleegr stands before him, too: so high it is, in pixels (stage/one.ts). */
+    rim = 0;
     get bored() { return this.lazy && !this.move && !this.plan && !this.spot && !this.follow; }
     /** On which hand he leans, -1 the one at our left; after a while he takes the other. And now and then he sighs: up with a deep breath, and down. */ leans = -1;
     other = 16;
