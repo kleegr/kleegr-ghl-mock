@@ -2630,7 +2630,7 @@ exports.ball = {
     } },
     /** Both hands on the edge while it goes (swing.ts). */ hangs(p) { hands?.hangs(p); },
     /** Both hands around what he brings (canvas/brings.ts). */ carries(p) { if (!rests || !p)
-        hands?.carries(p); }, /** His finger is where he points. */ there() { return rests || !hands ? null : hands.there; },
+        hands?.carries(/* somebody writes: his field lies between, what comes comes by itself */ document.documentElement.hasAttribute('data-writes') ? null : p); }, /** His finger is where he points. */ there() { return rests || !hands ? null : hands.there; },
     /** His hand lies on the page there and pulls it along; null: he lets go. */ grabs(p) { if (!rests || !p)
         hands?.grabs(p); },
     /** That is pressed. */ taps() { tapT = now(); body?.tap(); hands?.taps(); }, /** It's pressed in a moment. */ aims() { hands?.aims(); },
