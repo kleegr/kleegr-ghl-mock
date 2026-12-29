@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>His demo</title>
+<style>
+:root{--ink:#101828;--soft:#475467;--line:#e4e7ec;--back:#f9fafb;--blue:#155eef}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--back)}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:14px 20px;background:#fff;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0;font-weight:600}header span{color:var(--soft)}header .bsd{margin-left:auto;font-size:15px}
+main{max-width:1240px;margin:0 auto;padding:16px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}nav button{font:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;cursor:pointer}nav button[aria-current=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}a{color:var(--blue);font-weight:600}
+#see{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:10px;margin:0 auto}#see iframe{border:0;position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.note{color:var(--soft)}#him{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}#him img{height:150px;border-radius:10px;border:1px solid var(--line)}
+</style></head>
+<body><header><h1 id="h">His demo</h1><span id="w"></span><span class="bsd" lang="he">בס"ד</span></header><main><div id="him"></div><nav id="n" aria-label="The pages he saw"></nav><p class="note" id="s" role="status">One moment.</p><div id="see" hidden></div><p><a id="all" href="/log/">The whole visit, with every word</a></p></main>
+<script src="rules.js"></script>
+<script>
+/* HIS DEMO, for our own team (Chaim, Dec 27: "we should get his demo we sent to him"). The email about a visitor links here. His Kleegr as it stood at the end of each page he saw, drawn again out of the log: nothing in it runs, nothing can be pressed. Behind the same lock as the whole log. /log/demo.html#<visit> */
+(function () {
+  'use strict';
+  var $ = function (x) { return document.getElementById(x); }, key = location.hash.slice(1), DOOR = '/api/log', css = {}, L = [], at = -1;
+  function el(t, x) { var e = document.createElement(t); if (x !== undefined) e.textContent = x; return e; }
+  function say(x) { $('s').textContent = x; $('s').hidden = !x; }
+  function unzip(b) { return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text().catch(function () { return b.text(); }); }
+  function part(p) { return fetch(DOOR + '?file=' + encodeURIComponent(p)).then(function (r) { return r.ok ? r.blob().then(unzip) : ''; }); }
+  function sheet(u) { return css[u] || (css[u] = part('css/' + u).then(function (t) { return t.charAt(0) === '"' ? JSON.parse(t) : t; }).catch(function () { return ''; })); }
+  /* one window of the page as it stood: its looks put in, no script, nothing from outside */
+  function doc(l, n) {
+    var x = l[n], d = new DOMParser().parseFromString(x.html, 'text/html'), bs = d.createElement('base'), cs = d.createElement('meta'); bs.href = x.base; cs.httpEquiv = 'Content-Security-Policy'; cs.content = "default-src 'self' data: blob:; style-src 'self' 'unsafe-inline' data:; script-src 'none'; connect-src 'none'; form-action 'none'"; d.head.prepend(cs, bs);
+    return Promise.all([].slice.call(d.querySelectorAll('link[rel~=stylesheet]')).map(function (k) { var u = new URL(k.getAttribute('href'), x.base); return sheet(u.pathname.slice(1) + u.search).then(function (t) { var s = d.createElement('style'); s.textContent = t.replace(/url\((['"]?)(?!data:|https?:|\/)([^)'"]+)\1\)/g, function (m, q, p) { return 'url(' + new URL(p, u).href + ')'; }); k.replaceWith(s); }); })).then(function () { var s = d.createElement('style'); s.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'; d.head.append(s); return '<!doctype html>' + d.documentElement.outerHTML; });
+  }
+  function put(D, l, n) { D.querySelectorAll('[data-kl-s]').forEach(function (e) { var a = e.getAttribute('data-kl-s').split(','); e.scrollTop = +a[0]; e.scrollLeft = +a[1]; }); if (l[n].sy) D.defaultView.scrollTo(0, l[n].sy); var f = D.querySelector('iframe[data-kl-f]'); if (f && l[n + 1]) doc(l, n + 1).then(function (h) { f.onload = function () { put(f.contentDocument, l, n + 1); }; f.srcdoc = h; }); }
+  function fits() { var i = $('see').firstElementChild, g = L[at] && L[at].size; if (!i || !g) return; var k = Math.min(1, ($('n').clientWidth || innerWidth - 32) / g.w, Math.max(320, innerHeight - 40) / g.h); $('see').style.width = g.w * k + 'px'; $('see').style.height = g.h * k + 'px'; i.style.transform = 'scale(' + k + ')'; }
+  function show(n) {
+    at = n; [].forEach.call($('n').children, function (b, i) { b.setAttribute('aria-current', String(i === n)); }); var x = L[n]; say('One moment.');
+    unzip(new Blob([Uint8Array.from(atob(x.b), function (c) { return c.charCodeAt(0); })])).then(function (t) { var l = JSON.parse(t); /* only his Kleegr, not the glass around it */ if (l.length > 1) l = l.slice(1); x.size = l[0]; return doc(l, 0).then(function (h) { if (at !== n) return; var i = el('iframe'); i.title = x.name; i.tabIndex = -1; i.setAttribute('sandbox', 'allow-same-origin'); i.width = l[0].w; i.height = l[0].h; i.style.width = l[0].w + 'px'; i.style.height = l[0].h + 'px'; i.onload = function () { put(i.contentDocument, l, 0); }; i.srcdoc = h; $('see').replaceChildren(i); $('see').hidden = false; say(''); fits(); }); }).catch(function () { if (at === n) say('This page can’t be drawn again.'); });
+  }
+  function go(d) {
+    var from = 0, does = '', name = '', page = null, last = {}, order = [], pics = {}, when = new Date(d.began).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    d.items.forEach(function (x) { if (x.k !== 'knows') return; var k = {}; try { k = JSON.parse(x.text) || {}; } catch (e) { return; } /* before he said what he does it wasn't his yet */ if (k.does && !does) from = x.t; does = k.does || does; name = k.company || k.name || name; });
+    var his = [name, does].filter(Boolean).join(', '); $('h').textContent = his ? 'The demo of ' + his : 'His demo'; document.title = $('h').textContent; $('w').textContent = when + (d.who === 'our own test' ? ', our own test' : '');
+    d.items.forEach(function (x) { if (x.k === 'page') page = { id: x.to + (x.over || ''), name: (x.title || klRules.place(x.to)) + (x.over ? ', ' + x.over : '') }; else if (x.k === 'pic' && page && x.t >= from) { if (!last[page.id]) order.push(page.id); last[page.id] = { of: x.i, name: page.name }; } });
+    (d.faces || []).forEach(function (f) { fetch(DOOR + '?file=' + encodeURIComponent(f)).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (!b) return; var i = el('img'); i.alt = /-badge\.jpg$/.test(f) ? 'His badge' : 'His picture'; i.src = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); $('him').append(i); }); });
+    return (d.media || []).reduce(function (p, m) { return p.then(function () { return part(m); }).then(function (t) { var o = t ? JSON.parse(t) : {}; (o.pics || []).forEach(function (x) { pics[x.of] = x.b; }); }); }, Promise.resolve()).then(function () {
+      L = order.map(function (id) { return { name: last[id].name, b: pics[last[id].of] }; }).filter(function (x) { return x.b; }); if (!L.length) { say('Nothing of his was drawn in this visit.'); return; }
+      L.forEach(function (x, i) { var b = el('button', x.name); b.type = 'button'; b.onclick = function () { show(i); }; $('n').append(b); }); show(0);
+    });
+  }
+  addEventListener('resize', fits); addEventListener('hashchange', function () { location.reload(); });
+  if (!/^\d{13}-\w{4,10}$/.test(key)) { say('Open it from the email, or from a visit in the log.'); return; }
+  $('all').href = '/log/#' + key;
+  fetch(DOOR + '?visit=' + key).then(function (r) { if (!r.ok) throw new Error(r.status === 403 ? 'This belongs to the team. Open it signed in.' : 'This visit isn’t there.'); return r.json(); }).then(go).catch(function (e) { say(e.message || 'It can’t be opened just now.'); });
+})();
+</script></body></html>

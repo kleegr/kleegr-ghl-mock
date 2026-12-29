@@ -87,18 +87,20 @@ async function leads(test) {
 }
 /* WHAT COMES AFTER HIM (log/after.js): off as long as the setting LAST isn't "on". Looked at with every part and every sign of a screen, twice a minute at most. */
 const io = { env, once, put: (path, o) => put(path, Buffer.from(JSON.stringify(o))), hash: (x) => crypto.createHmac('sha256', hash(`kleegr-last|${TOKEN}`)).update(x).digest('base64url').slice(0, 22) };
+/* his picture and his badge, if there are any: face/<visit>/<n>-<talk|smile|badge>.jpg and face/<visit>/badge.json. Read here only. No door takes one in: that waits for Chaim's yes, and for the robot to say so (NIGHT O14). */
+async function faces(v) { const l = (await list(`face/${v.key}/`, 1).catch(() => [])).map((f) => f.path), j = l.find((p) => p.endsWith('/badge.json')); return { pics: l.filter((p) => /\/\d+-(?:talk|smile|badge)\.jpg$/.test(p)), badge: j ? open(await get(j).catch(() => null)) : null }; }
 let swept = 0;
 async function after() {
   const t = Date.now(); if (!(A.on(env, t) || A.mails(env, t)) || t - swept < 30000) return; swept = t;
   const cards = new Map(); for (const f of await list('lead/', 1)) { const m = /^lead\/((\d{13})-\w+)\/(\d{4}b?)-(\w)$/.exec(f.path); if (!m || t - f.at > 7200000 || (m[4] !== 'v' && m[4] !== 'c')) continue; const h = cards.get(m[1]); if (!h || h.n < m[3]) cards.set(m[1], { n: m[3], path: f.path, who: WHO[m[4]] }); }
   const read_ = new Map(); for (const [key, x] of cards) { const o = open(await get(x.path).catch(() => null)); read_.set(key, o); if (o) await A.sends(io, o, x.who, t).catch(() => 0); }
   if (!A.mails(env, t)) return; const files = await list('try/', 1), all = visits(files), sent = new Set((await list('gone/mail/', 2)).map((f) => f.path.slice(10))); let n = 0;
-  for (const v of all) { if (t - v.at > 7200000 || n > 5) break; if (v.who !== 'v' || sent.has(v.key) || t - v.at < A.OVER) continue; n++; await A.writes(io, v, await read(v, all), read_.get(v.key) ? those(v.key, 'visitor', read_.get(v.key)) : [], 'visitor', t).catch(() => false); }
+  for (const v of all) { if (t - v.at > 7200000 || n > 5) break; if (v.who !== 'v' || sent.has(v.key) || t - v.at < A.OVER) continue; n++; v.faces = await faces(v); await A.writes(io, v, await read(v, all), read_.get(v.key) ? those(v.key, 'visitor', read_.get(v.key)) : [], 'visitor', t).catch(() => false); }
 }
 /* To look at what it would send, without sending: only our own tests. */
 async function shows(key) {
   const t = Date.now(), files = await list('try/'), all = visits(files), out = []; for (const v of all.filter((x) => x.who === 'o' && (!key || x.key === key)).slice(0, key ? 1 : 12)) {
-    const f = (await list(`lead/${v.key}/`, 1)).filter((x) => /-o$/.test(x.path)).sort((a, b) => (a.path < b.path ? 1 : -1))[0], o = f && open(await get(f.path).catch(() => null)), b = await read(v, all), l = o ? those(v.key, 'our own test', o) : [];
+    const f = (await list(`lead/${v.key}/`, 1)).filter((x) => /-o$/.test(x.path)).sort((a, b) => (a.path < b.path ? 1 : -1))[0], o = f && open(await get(f.path).catch(() => null)), b = await read(v, all), l = o ? those(v.key, 'our own test', o) : []; v.faces = await faces(v);
     out.push({ key: v.key, at: v.began, to_him: A.due(o, 'visitor', t).map((x) => ({ goes_to: x.id, made_up_so_never: x.fake, by: x.body.way, words: A.WORDS.text, on_thursday: A.WORDS.again, to_kleegr: x.body })), to_us: A.talked(b, l[0] || A.knew(b)) ? A.letter(v, b, l) : null });
   }
   const m = `gone/try/${t}`, twice = [await once(m, { at: t }), await once(m, { at: t })];
@@ -175,7 +177,7 @@ module.exports = async (req, res) => {
     if (q.sign) return end(200, await signs(q.test));
     if (q.reports) return end(200, { now: Date.now(), ...(await reports(q.test, Math.min(500, Number(q.many) || 100))) });
     if (q.leads) return end(200, { now: Date.now(), leads: await leads(q.test), ...(await signs(q.test)) });
-    if (q.file) { if (!/^(?:try|css|tests)\/[\w./-]+$/.test(q.file) || q.file.includes('..')) return end(400, 'name'); const b = await get(q.file); return b ? end(200, b, 'application/octet-stream') : end(404, 'not there'); }
+    if (q.file) { if (!/^(?:try|css|tests|face)\/[\w./-]+$/.test(q.file) || q.file.includes('..')) return end(400, 'name'); const b = await get(q.file); return b ? end(200, b, 'application/octet-stream') : end(404, 'not there'); }
     if (q.tests) { const last = new Map(); for (const f of await list('tests/run/')) { const m = /^tests\/run\/([\w-]+)\/(\d+)$/.exec(f.path); if (m) last.set(m[1], [...(last.get(m[1]) || []), f.path]); } const l = open(await get('tests/list.json')) || [], runs = {}; await Promise.all([...last].map(async ([k, p]) => { runs[k] = (await Promise.all(p.sort().slice(0, 2).map((x) => get(x).then(open)))).filter(Boolean); })); return end(200, { list: l, runs }); }
     /* has every piece of this recording come in? Only this one visit is looked at: he waits for the tick, and the store grows all day */
     if (q.tape) { if (!/^\d{13}-\w{4,10}$/.test(q.of || '')) return end(400, 'visit'); const v = visits(await list(`try/${q.of}/`))[0], h = v ? Object.keys((await sound(v, q.tape))[q.tape] || []).map(Number) : []; return end(200, { n: h.length, have: h }); }
@@ -193,7 +195,7 @@ module.exports = async (req, res) => {
       return end(200, { now: Date.now(), days, visits: out });
     }
     if (q.words) { const v = q.words === 'last' ? all.find((x) => x.who === 'c') : all.find((x) => x.key === q.words || x.key.endsWith(`-${q.words}`)); if (!v) return end(404, 'not there'); if (WHO[v.who] === 'visitor') return end(403, 'visitors are kept without sound'); if (WHO[v.who] === 'our own test') return end(403, 'our own tests are in writing'); return end(200, await inWords(v, all, q.again)); }
-    if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all), c = whole((await costs(v.key).catch(() => new Map())).get(v.key), b.sum.voice), said = c.usd ? costLine(c) : ''; if (q.text) return end(200, text(v, b, Number(q.from) || 0, q.short, q.starts) + (said ? `\n${said}` : '')); return end(200, { cost: said, key: v.key, began: v.began, who: whoOf(v, b.head), last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
+    if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all), c = whole((await costs(v.key).catch(() => new Map())).get(v.key), b.sum.voice), said = c.usd ? costLine(c) : ''; if (q.text) return end(200, text(v, b, Number(q.from) || 0, q.short, q.starts) + (said ? `\n${said}` : '')); return end(200, { cost: said, key: v.key, began: v.began, who: whoOf(v, b.head), last: v.at, media: v.media.map((f) => f.path), faces: (await faces(v)).pics, parts: v.words.length, ...b }); }
     return end(404, 'what?');
   } catch (e) { console.log(JSON.stringify({ log: 'failed', why: String(e && e.message).slice(0, 300), url: req.url.slice(0, 120) })); return end(500, 'failed'); }
 };
