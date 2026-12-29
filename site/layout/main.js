@@ -139,9 +139,9 @@ setInterval(() => {
     }
     state_2.state.ticks({ talks: talks || (state_2.state.show === 'B' && !!runs()?.on && !runs()?.idle), finger: finger_, his: !!inside()?.klWhose?.his });
 }, 200);
-/** HIS MENU: folded while the robot shows, all of it as soon as the man himself is at it, and not before his finger is off the glass, or the page goes away under his press. The page inside knows how (k.tsx, klMenu). */ let lifted_ = -1e9;
+/** HIS MENU: open, not before his finger is off the glass, or the page goes away under his press. The page inside knows how (k.tsx, klMenu). */ let lifted_ = -1e9;
 const menus = () => { const w = inside(); if (!w?.klMenu || (!!w.klWhose?.his && lifted_ < finger))
-    return; w.klMenu(!!w.klWhose?.his); };
+    return; w.klMenu(true); /* a regular computer's page, whole, with its menu in words, whoever is there (Chaim, Dec 29, 10:29 AM) */ };
 setInterval(menus, 150);
 let turns = 0;
 /** Pressed: nobody has to say a word. A talk that's on ends, he goes on showing without his voice. */ const shows = () => { const k = runs(); touched(); tries()?.note?.('pressed show demo'); if (!k?.begin)
@@ -809,7 +809,12 @@ frame.addEventListener('load', () => {
     const w = inside();
     if (!w || !w.document)
         return;
-    steady(w);
+    steady(w); /* HE WANTS TO PLAY: the press does what it does, and when the finger is off again he takes the screen down to him and goes up. Never under the finger */
+    let plays_ = 0;
+    for (const n of ['pointerup', 'touchend'])
+        w.addEventListener(n, (e) => { if (state_2.state.show !== 'A' || film.shown || !(e.isTrusted || window.klTest) || e.touches?.length)
+            return; clearTimeout(plays_); plays_ = window.setTimeout(() => state_2.state.brings('play'), 320); }, { capture: true, passive: true });
+    w.addEventListener('pointerdown', () => clearTimeout(plays_), { capture: true, passive: true });
     w.addEventListener('pointerdown', (e) => { if (e.isTrusted || window.klTest) {
         pressed = true;
         own = performance.now();
@@ -7908,8 +7913,8 @@ const foot = (W, m, y, D) => {
 };
 /** The same row on the standing glass, twice as high: the logo as wide as the free half, "win big" as big under it, the code as high as the row (Chaim, Dec 29, 10:29 AM: "the Kleegr logo and the Win Big section still have not been made bigger as I wanted"). */
 const field = (W, m, y, D) => {
-    const w = W - 2 * m, e = D * 0.07, q = Math.min(D - 2 * e, w * 0.31), c = W - m - e * 1.3 - q, a = m + e * 1.6, free = c - a - e, lh = Math.min(D * 0.5, free * 0.92 * 0.329), size = Math.min(D * 0.5, free / 2.7);
-    return { bar: box(m, y, w, D), logo: box(a, y + D * 0.08, lh / 0.329, lh), code: box(c, y + (D - q) / 2, q, q), win: { right: W - (c - e * 2.2), y: y + D * 0.755, size } };
+    const w = W - 2 * m, e = D * 0.07, q = Math.min(D - 2 * e, w * 0.31), c = W - m - e * 1.3 - q, a = m + e * 1.6, free = c - a - e, lh = Math.min(D * 0.5, free * 0.92 * 0.329), size = Math.min(D * 0.5, free / 3);
+    return { bar: box(m, y, w, D), logo: box(a, y + D * 0.08, lh / 0.329, lh), code: box(c, y + (D - q) / 2, q, q), win: { right: W - (c - Math.max(e * 2.2, q * 0.3)), y: y + D * 0.755, size } };
 };
 /** The top as in the picture Chaim sent on Dec 28, 12:26 PM ("the top part is really good"): measured there, for a glass 1080 wide. The logo, "win big" beside the code, the three letters in the corner. TOP high. */
 const TOP = 171;
