@@ -7192,7 +7192,7 @@ const box = (x, y, w, h) => ({ x, y, w, h });
 /** THE WHITE PART at the bottom (Chaim, Dec 29, 7:52 AM: "I don't like that you make the QR code and the logo so small ... That space, that white part, should be much bigger", and two minutes later "Just need it a little bit bigger."): `D` high, a tenth of the glass, and the three fill it: the code as high as it goes, to scan from two steps away, the logo, and "win big" as big as fits between them. */
 const foot = (W, m, y, D) => {
     const w = W - 2 * m, q = D * 0.88, e = (D - q) / 2, lw = Math.min((D * 0.7) / 0.329, w * 0.42), a = m + 2 * e, c = W - m - e - q, size = Math.min(D * 0.68, (c - a - lw - 0.16 * D) / 2.32);
-    return { bar: box(m, y, w, D), logo: box(a, y + (D - lw * 0.329) / 2, lw, lw * 0.329), code: box(c, y + e, q, q), win: { right: midst(W, a + lw, W - c, size), y: y + D * 0.5, size } };
+    return { bar: box(m, y, w, D), logo: box(a, y + (D - lw * 0.329) / 2, lw, lw * 0.329), code: box(c, y + e, q, q), win: { right: midst(W, a + lw, c, size), y: y + D * 0.5, size } };
 };
 /** The top as in the picture Chaim sent on Dec 28, 12:26 PM ("the top part is really good"): measured there, for a glass 1080 wide. The logo, "win big" beside the code, the three letters in the corner. TOP high. */
 const TOP = 171;
