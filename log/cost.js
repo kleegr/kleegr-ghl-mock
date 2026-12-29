@@ -45,6 +45,7 @@ module.exports = function (name, door, put) {
   if (typeof door !== 'function') return door; const g = globalThis; if (!g[MARK]) { const als = new AsyncLocalStorage(); g[MARK] = als; g.fetch = wrap(g.fetch.bind(g), als); } const als = g[MARK];
   const counted = async function (req, res) {
     let k = ''; try { k = String(req.headers['x-kl-talk'] || ''); } catch { /* nobody's */ } const at = { key: KEY.test(k) ? k : '', usd: 0, n: 0, sure: true, open: new Set() };
+    try { res.setHeader('x-kl-counts', at.key ? 'his' : 'nobody'); } catch { /* only so that one can see it's there */ }
     try { return await als.run(at, () => door(req, res)); } finally { /* he has his answer already */ const ends = (async () => { try { if (at.open.size) await Promise.race([Promise.all(at.open), new Promise((f) => setTimeout(f, 1500))]); await als.run(undefined, () => lay(name, at, put)); } catch { /* it only counts */ } })(); let c; try { c = g[Symbol.for('@vercel/request-context')]?.get?.(); } catch { /* not there */ } if (c && c.waitUntil) c.waitUntil(ends); else await ends; }
   };
   return Object.assign(counted, door);
