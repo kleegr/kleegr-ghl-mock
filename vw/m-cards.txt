@@ -337,7 +337,7 @@ kleegr.two-places [yes] Two offices or two stores: Two offices can sit in one Kl
 kleegr.found [no] Do new people find me there: No, strangers don't look for a salon or a plumber in Kleegr. They find you on Google, and here they book, write and come back.
 kleegr.goes-down [yes] When it goes down: Nobody can promise it never goes down. What runs by itself runs on the servers, not on your computer, so your own internet doesn't stop it.
 kleegr.lost-phone [yes] A phone got lost: Take that login away or give it a new password, right now. And call us, 845-335-3343, so we look at it with you.
-kleegr.this-talk [yes] What you say here: Yes, so our team can help you. You can press “Don’t save.”
+kleegr.this-talk [yes] What you say here: What we say here is kept in writing, so our team can help you after. Your voice isn't kept, and no picture of you either.
 phone.take-along [first] Your number when you leave: A business number can normally move to another phone company, like any number. How that goes from here, ask our team before you stop.
 app.bill [first] Invoices in the app: Still standing by the customer, you write the bill on your phone and send it before you're back in the car.
 app.card-scan [yes] Scan Business Card: Somebody gives you his card? Hold the phone over it, and he's in your Kleegr with name, number and email.
@@ -402,7 +402,7 @@ klticket.board [plan] Tickets: Every complaint gets a number, one person who has
 klticket.by-itself [plan] Tickets from email and WhatsApp: A mail to your service address becomes a ticket by itself, and so can a WhatsApp chat. Nobody types it in.
 klticket.clock [plan] Minus Timer: You say how fast a customer has to get an answer, by how urgent it is. When it runs late, the card blinks.
 ai-link.connect [yes] Kleegr inside your AI app: The AI app you already use, like Claude or ChatGPT, can look into your Kleegr. You ask there who still didn't answer you.
-ai-link.assistant [yes] A voice note from the car to your own assistant: You have your own assistant: in the app you press the voice button and tell it: put Klein in for Tuesday, and it's in. How far the same thing is by a WhatsApp voice note, our team here tells you.
+ai-link.assistant [first] A voice note from the car to your own assistant: Yes, today. You send your own Kleegr a voice note on WhatsApp, like to a secretary, and it does it: put Klein in for Tuesday.
 custom.how [build] When it isn't there: we build it: When it isn't there, our team can build it. You hear the price and the time before we start.
 custom.units [build] Every unit in every building: For an office that sells new buildings we made a list of every apartment: floor, size, price, and if it's free, held or sold.
 custom.hiring [build] A hiring desk: For a staffing company we built a hiring desk: the open jobs, who applied, who's placed where, and the hours.
@@ -423,6 +423,10 @@ kleegr.phone-price [plan] What the phone costs: It's for the whole office, not f
 kleegr.by-use [yes] What's billed by use: On top of the plan come texts, phone minutes and the AI, by how much you use. You can set a limit on the AI.
 kleegr.setup-price [yes] Setup and Custom Work: You hear the price before anything begins, and you say yes or no. The team right here can tell you exactly.
 kleegr.offer [yes] The show's offer: Book by December 31 and you get a two hundred fifty dollar credit, and a chance to win publicity. Scan the code with your phone, or take one of the tablets right here.
+kleegr.where [first] In another country: You open it anywhere, it runs in the browser. Calls and texts are open in the USA and Canada, any other country our team opens for you first.
+kleegr.no-ai [yes] Without any AI: Then you leave the AI off. The inbox, the calendar, the bills, the reminders, all of it works without it.
+kleegr.small [yes] One man alone: You're the boss, the office and the phone. So you're the one who needs somebody to pick up when you can't.
+kleegr.next [yes] How you go on from here: You leave your name and number here, say when it's good for you, and our team calls you and shows you your own business in it. That's free.
 kleegr.raffle [yes] Win big, the raffle: Win big, that's the raffle. Book a free demo and you're in it. The one who wins gets a free interview ad with an influencer he picks himself.
 kleegr.start [yes] How it begins: Days, not weeks. With AI our team has it up and running fast, and they do it with you.
 kleegr.training [yes] Training your people: Our team shows your people how to work with it. Each one gets only the screens he needs, and starts with the inbox.
