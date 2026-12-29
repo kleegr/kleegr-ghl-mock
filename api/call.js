@@ -1,6 +1,7 @@
 "use strict";
 /* The door for the calls a visitor makes himself in the demo (CALLS lane, Dec 28). Nothing is ever dialed: a made-up customer picks up, a voice of ours. The site stands behind Vercel's own sign-in, and the key never leaves this file.
-   do: call   {facts, shop, me, dir, n, voice, now, sdp | way: 'ws'}   thinks up who picks up, then opens her line
+   do: call   {facts, shop, me, dir, n, voice, now, stranger, beside, sdp | way: 'ws'}   opens her line (without `beside` it thinks up who she is first)
+       who    {facts, shop, me, dir, now, stranger}                who picks up, thought up while it rings
        after  {said, facts, open, calendars, people, now, days}    what came of the call, thing by thing
        ours   {facts, shop, about, free, now}                      what the business's own phone AI says when it calls
        look                                                         is everything there */
@@ -22,11 +23,13 @@ async function shape(name, instructions, input, schema, ms, model = "gpt-5.4", e
 const obj = (p) => ({ type: "object", additionalProperties: false, required: Object.keys(p), properties: p }), S = { type: "string" };
 const WHO = obj({ voice: { type: "string", enum: ["woman", "man"] }, me: S });
 const AFTER = obj({ summary: S, came: { type: "array", items: obj({ kind: { type: "string", enum: ["book", "move", "cancel", "task", "task_done", "note", "card", "yes", "pays", "signs", "wish"] }, words: S, at: S, minutes: { type: "number" }, of: S, who: S, phone: S, email: S, street: S, town: S, rough: S }) } });
+/** Who picks up. It takes 3 to 6 seconds, so it's asked for beside her line and never holds it up: she says hello, and by his first sentence she knows who she is. */
+const whoIs = (b, ms) => { const today = str(b.now, 80), was = str(b.me, 1600); return shape("who", W.WHO, `${str(b.shop, 1600)}\n\n${today ? `NOW: ${today}\n\n` : ""}WHAT STANDS ABOUT THE CUSTOMER:\n${str(b.facts, 7500)}\n\n${was ? `WHO THEY WERE THE LAST TIME:\n${was}\n\n` : ""}${b.stranger === true ? `${W.NOBODY || ""}\n\n` : ""}${b.dir === "in" ? "This time the customer is the one who calls the business. Say why, in the same way." : ""}`, WHO, ms, one(b.who, ["gpt-5.4", "gpt-5.4-mini"], "gpt-5.4")); };
 async function line(b) {
   const facts = str(b.facts, 7500), shop = str(b.shop, 1600), was = str(b.me, 1600), t0 = Date.now(), today = str(b.now, 80);
-  const who = await shape("who", W.WHO, `${shop}\n\n${today ? `NOW: ${today}\n\n` : ""}WHAT STANDS ABOUT THE CUSTOMER:\n${facts}\n\n${was ? `WHO THEY WERE THE LAST TIME:\n${was}\n\n` : ""}${b.dir === "in" ? "This time the customer is the one who calls the business. Say why, in the same way." : ""}`, WHO, 3400, one(b.who, ["gpt-5.4", "gpt-5.4-mini"], "gpt-5.4"));
+  const who = b.beside === true ? null : await whoIs(b, 3400);
   const sex = who?.voice || one(b.voice, ["woman", "man"], "man"), l = VOICES[sex], voice = l[Math.abs(Number(b.n) || 0) % l.length], me = who?.me || was, live = "gpt-realtime-2.1";
-  const instructions = `${W.PERSON}\n\nYOU:\n${me || "Go by the record, and make the rest of your life up as you talk."}\n\nTHE RECORD (what the business has about you, and what you two wrote; notes of the office you never saw):\n${facts}\n\n${shop}\n${today ? `NOW: ${today}\n` : ""}\n${b.dir === "in" ? "This time YOU called THEM. They just picked up. Let him say hello first; then say who you are and why you call." : "Your phone just rang and you picked it up. Say hello."}`;
+  const instructions = `${W.PERSON.replace("{KNOWS}", () => (b.stranger === true && W.STRANGER) || W.KNOWS || "")}\n\nYOU:\n${me || "Go by the record, and make the rest of your life up as you talk."}\n\nTHE RECORD (what the business has about you, and what you two wrote; notes of the office you never saw):\n${facts}\n\n${shop}\n${today ? `NOW: ${today}\n` : ""}\n${b.dir === "in" ? "This time YOU called THEM. They just picked up. Let him say hello first; then say who you are and why you call." : "Your phone just rang and you picked it up. Say hello."}`;
   const session = { type: "realtime", model: live, instructions, reasoning: { effort: one(b.effort, ["minimal", "low"], "minimal") }, output_modalities: ["audio"], tool_choice: "auto", tools: [["hang_up", W.HANGUP], ["aside", W.ASIDE]].map(([name, description]) => ({ type: "function", name, description, parameters: { type: "object", additionalProperties: false, properties: {} } })),
     audio: { input: { noise_reduction: { type: "far_field" }, transcription: { model: "gpt-live-transcribe", language: "en" }, turn_detection: null }, output: { voice, speed: 1.04 } }, truncation: { type: "retention_ratio", retention_ratio: 0.8 } }, out = { me, voice, thought: Date.now() - t0, ...(b.text === true ? { written: true } : {}) };
   if (b.way === "ws") {
@@ -45,6 +48,7 @@ module.exports = async (req, res) => {
     if (b.do === "look") return json(res, 200, { ok: true, key: !!KEY(), words: Object.fromEntries(Object.entries(W).map(([k, v]) => [k, v.length])) });
     if (!KEY() || !W.PERSON) return json(res, 200, { ok: false, why: "off" });
     if (b.do === "call") return json(res, 200, await line(b));
+    if (b.do === "who") { const w = await whoIs(b, 9000); return json(res, 200, w?.me ? { ok: true, me: `${W.YOURS}\n${w.me}` , plain: w.me } : { ok: false }); }
     if (b.do === "ours") { const o = await shape("ours", W.OURS, `${str(b.shop, 1600)}\n\nNOW: ${str(b.now, 80)}\nFREE HOURS: ${str(b.free, 300)}\n\nWHAT STANDS ABOUT THE CUSTOMER:\n${str(b.facts, 6000)}\n\nTHE NOTE:\n${str(b.about, 500)}`, obj({ lines: { type: "array", items: S } }), 5000, "gpt-5.4", "none", 400); return json(res, 200, o?.lines?.length ? { ok: true, lines: o.lines.slice(0, 4).map((x) => str(x, 400)) } : { ok: false }); }
     if (b.do === "after") {
       const l = (Array.isArray(b.said) ? b.said : []).slice(-90).map((x) => `${x.who === "OFFICE" ? "OFFICE" : "CUSTOMER"}: ${str(x.text, 800)}`).join("\n"), pick = (x, n) => JSON.stringify(Array.isArray(x) ? x.slice(0, n) : []).slice(0, 4000);
