@@ -15,7 +15,9 @@ const joins_1 = req("src/cam/joins.ts");
 const reel_1 = req("src/cam/reel.ts");
 const where_1 = req("src/cam/where.ts");
 const ball_1 = req("src/stage/ball.ts");
+const lives_1 = req("src/body/lives.ts");
 const room_1 = req("src/stage/room.ts");
+const word_1 = req("src/strong/word.ts");
 const stays_1 = req("src/stage/stays.ts");
 req("src/stage/music.ts");
 const $ = (id) => document.getElementById(id), html = document.documentElement, frame = $('kleegr'), mid = $('mid');
@@ -87,8 +89,9 @@ function place() {
     for (const [k, v] of [['--cx', r.face.x], ['--cy', r.face.y], ['--r', r.face.r], ['--gap', P?.gap || 2 * (r.write.x - r.face.x) + 16]])
         $('low').style.setProperty(k, `${v}px`);
     $('mid').style.setProperty('--edge', `${Math.max(3, 5 * Math.min(1.2, r.W / 1080))}px`);
-    $('talk').style.fontSize = big ? '18px' : `${r.font}px`;
-    const n = r.write.h;
+    if (big || !P)
+        $('talk').style.fontSize = big ? '18px' : `${r.font}px`;
+    const n = P ? r.grown.h : r.write.h;
     Object.assign($('write').style, { paddingLeft: `${n * 0.38}px`, paddingRight: `${n * 0.11}px` });
     $('write').style.fontSize = `${Math.max(r.kind === 'phone' ? 16 : 0, r.split ? r.font * 0.86 : r.font * 0.92)}px`;
     const b = $('write').querySelector('button');
@@ -103,24 +106,35 @@ function place() {
 }
 const runs = () => inside()?.klRun;
 let close = false, said = null, closeAt = 0;
-const demo_ = () => { const d = room.lean?.demo, b = $('demo'), k = runs(), a = ai()?.get(), can = !!d && !big && !!k?.start && !k.on; b.hidden = !can; const grows = can && close && !field() && !a?.paused && (a?.state ?? 'off') === 'off' && !html.dataset.says; if (html.hasAttribute('data-near') !== grows) {
-    html.toggleAttribute('data-near', grows);
-    say();
-} if (d) {
-    put(b, grows ? d.big : d.small);
-    b.style.fontSize = `${grows ? d.grown : d.font}px`;
-} };
+/** `near` the words over him say it; the two are big also where no camera can tell whether somebody is close, but only over the film: who does something in his Kleegr has nothing lying over it (Chaim, 11:28 PM: "It shouldn't bother me"). */ let near = false;
+const demo_ = () => {
+    const P = room.lean, b = $('demo'), t = $('talk'), k = runs(), a = ai()?.get(), can = !!P && !big && !!k?.begin && !k.on, free = !!P && !big && !k?.on && !html.hasAttribute('data-writes') && !a?.paused && (a?.state ?? 'off') === 'off' && !html.dataset.says && performance.now() - finger > 45_000;
+    b.hidden = !can;
+    const grows = free && (close || (!cam_1.cam.open && film.on));
+    if (near !== (free && close)) {
+        near = !near;
+        say();
+    }
+    html.toggleAttribute('data-asks', grows);
+    if (!P || big)
+        return;
+    const alone = !can && (grows || room.kind === 'phone');
+    for (const [e, d] of [[b, P.demo], [t, P.talks]]) {
+        put(e, alone ? { ...P.demo.big, w: P.talks.big.x + P.talks.big.w - P.demo.big.x } : grows ? d.big : d.small);
+        e.style.fontSize = `${grows ? d.grown : d.font}px`;
+    }
+};
 Object.assign(window, { klNear: (yes) => { said = yes; } });
-setInterval(() => { const t = performance.now(), n = cam_1.cam.gaze()?.near ?? 0, is = said ?? n > (close ? 0.36 : 0.46); /* not everybody who passes, and not away at once when he moves his head */ /* not everybody who passes, and not away at once when he moves his head */ if (is === close)
+setInterval(() => { const t = performance.now(), n = cam_1.cam.gaze()?.near ?? 0, is = said ?? ( /* CAMERA's own word */html.hasAttribute('data-near') || n > (close ? 0.36 : 0.46)); /* not everybody who passes, and not away at once when he moves his head */ /* not everybody who passes, and not away at once when he moves his head */ if (is === close)
     closeAt = t;
 else if (said !== null || t - closeAt > (is ? 600 : 2500)) {
     close = is;
     closeAt = t;
 } demo_(); }, 200);
-/** Pressed: nobody has to say a word. A talk that's on ends, he goes on showing without his voice. */ const shows = () => { const k = runs(); if (!k?.start)
+/** Pressed: nobody has to say a word. A talk that's on ends, he goes on showing without his voice. */ const shows = () => { const k = runs(); if (!k?.begin)
     return; touched(); tries()?.note?.('pressed start demo'); if (ai()?.get().paused)
     ai()?.pause(false, true); if ((ai()?.get().state ?? 'off') !== 'off')
-    ai()?.press(); k.start(); demo_(); };
+    ai()?.press(); k.begin(); demo_(); };
 const field2 = () => { const i = $('words'), on = !big && (document.activeElement === i || !!i.value); html.toggleAttribute('data-writes', on); put($('write'), on ? room.grown : room.write); };
 const stands = () => room.face, spot = () => ({ ...stands(), y: room.at.low + stands().y });
 /** His shadow, under his feet. */ const shade = () => { const f = stands(), h = (0, room_1.handsOf)(room), b = room_1.OVER ? { y: f.y + (h.floor - 0.1) * f.r, h: 0.2 * f.r } : { y: f.y + f.r * 0.92, h: 0.3 * f.r }; put($('floor'), { x: f.x - f.r * 0.95, w: 1.9 * f.r, ...b }); };
@@ -164,13 +178,24 @@ addEventListener('focusout', later);
 const tries = () => window.klTry;
 /* ── somebody is there, or nobody ── */
 let records = 'off', last = 0, /** His last finger in his Kleegr. */ finger = -1e9, here = false, left = performance.now();
-const AWAY = 90_000, /** Paused: he only talks with somebody beside it. */ RESTS = 600_000, /** So long after the last one it plays by itself. */ PLAYS = 7_000, /** In our own tests by sound nothing moves by itself. */ tests = /[?&]test\b/.test(location.search);
-const touched = () => { last = performance.now(); film.off('a touch'); inside()?.klPlays?.(false); if (!here) {
+const AWAY = 90_000, /** Paused: he only talks with somebody beside it. */ RESTS = 600_000, /** No talk, and the camera sees nobody any more for so long: he left. */ LEFT = 15_000, /** The talk is over, and nobody touches anything: back to the film. */ OVER_ = 40_000, /** He has shown everything by himself, to the last page: then soon. */ SHOWN = 8_000, /** In our own tests by sound nothing moves by itself. */ tests = /[?&]test\b/.test(location.search);
+/** The camera saw somebody come up, and the robot says hello by himself: the long film goes on until that one answers, with a word, a wave or a finger (Chaim, Dec 28, 10:16 PM). */ let asks = false, asksOf = 0, hisAt = -1e9;
+const answers = (why) => { if (asks) {
+    asks = false;
+    tries()?.note?.(`he answers: ${why}`);
+} film.off(why); inside()?.klPlays?.(false); };
+const touched = (/** Only a hello of ours: the film stays. */ keeps = false) => { last = performance.now(); if (keeps)
+    asks = true;
+else {
+    asks = false;
+    film.off('a touch');
+} inside()?.klPlays?.(false); if (!here) {
     here = true;
     html.dataset.here = '';
     ball_1.ball.greets();
 } };
-/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = (0, reel_1.reel)({ mid, tests, asleep: () => !!ai()?.get().paused, free: () => !big && records === 'off' && (ai()?.get().paused ? /* he may still press something in his Kleegr */ performance.now() - finger > 30_000 : !here && (ai()?.get().state ?? 'off') === 'off'), note: (w) => tries()?.note?.(w) });
+/** The long film over his Kleegr, only while nobody is there (CAMERA: src/cam/reel.ts). */ const film = (0, reel_1.reel)({ mid, tests, asleep: () => !!ai()?.get().paused, asks: () => asks, free: () => !inside()?.klRun?.on && !big && records === 'off' && (ai()?.get().paused ? /* he may still press something in his Kleegr */ performance.now() - finger > 30_000 : !here && (ai()?.get().state ?? 'off') === 'off'), note: (w) => tries()?.note?.(w) });
+/** What goes on in the middle, for him: the film (CAMERA: another word for each part of it), or he shows around (DEMONSTRATION: src/run). */ setInterval(() => { ball_1.ball.watches(film.on ? film.part : null); ball_1.ball.tours(!!inside()?.klRun?.on); }, 200);
 /** Everything of the last one goes: his page, his words, what the AI knows of him, his visit in the log. */
 const empties = (/** The log goes on with this try. */ same = false) => { ended = 0; if (ai()?.get().paused)
     ai()?.pause(false, true); if (ai()?.get().hears)
@@ -178,6 +203,22 @@ const empties = (/** The log goes on with this try. */ same = false) => { ended 
     tries()?.next(); if (big)
     shrink(); };
 /** A TALK THAT ENDED IS OVER. At a full booth the next one stands there after 40 seconds, and he was greeted with the last one's business and phone number (Dec 28, 4:13 PM). His page stays until somebody presses again; that one is somebody new. Pause and a lost line end nothing. */
+/** Since when the camera sees nobody, after it saw him in this visit. 0: it sees him, or it never did. */ let nobodySince = 0, sawHim = false;
+setInterval(() => { const a = ai()?.get(), t = performance.now(); if (cam_1.cam.gaze()) {
+    sawHim = here;
+    nobodySince = 0;
+}
+else if (!here) {
+    sawHim = false;
+    nobodySince = 0;
+}
+else if (sawHim && !nobodySince)
+    nobodySince = t; if (!asks || !a) {
+    asksOf = a?.he?.n ?? 0;
+    return;
+} if (a.his)
+    hisAt = t; if ((a.he?.n ?? 0) !== asksOf || (a.state === 'thinks' && t - hisAt < 4000))
+    answers('a word'); }, 60);
 let ended = 0, talked = false;
 setInterval(() => { const a = ai()?.get(); if (!a)
     return; if (a.state !== 'off') {
@@ -190,14 +231,23 @@ else if (talked) {
     if (!a.why)
         ended = performance.now();
 } }, 150);
-/** He begins: with the first page, or, after a talk that ended, as somebody new. Who writes a moment after it is still the same one. */ const begins = (writes = false) => { touched(); if (ended && !/^(?:starting|on|saving)$/.test(records) && !(writes && performance.now() - ended < 20_000))
+/** He begins: with the first page, or, after a talk that ended, as somebody new. Who writes a moment after it is still the same one. */ const begins = (writes = false, keeps = false) => { touched(keeps); if (ended && !/^(?:starting|on|saving)$/.test(records) && !(writes && performance.now() - ended < 20_000))
     empties();
 else
     inside()?.klHome?.(); };
-setInterval(() => { const a = ai()?.get(); if (a && !a.paused && a.state !== 'off' && (a.level > 0.05 || a.state === 'talks' || a.state === 'thinks'))
+let shown_ = false;
+const hesGone = () => cam_1.cam.open && !!nobodySince && performance.now() - nobodySince > LEFT && (ai()?.get().state ?? 'off') === 'off';
+setInterval(() => { const a = ai()?.get(); if (inside()?.klRun?.on) {
+    shown_ = true;
+    if (!hesGone())
+        last = performance.now();
+}
+else if (!here || (a?.state ?? 'off') !== 'off')
+    shown_ = false; if (a && !a.paused && !a.away && a.state !== 'off' && (a.level > 0.05 || a.state === 'talks' || a.state === 'thinks'))
     last = performance.now(); if (/^(?:starting|on|saving)$/.test(records))
-    last = performance.now(); if (here && performance.now() - last > (a?.paused ? RESTS : AWAY)) {
-    here = false;
+    last = performance.now(); /* in a talk: the camera sees him stand here, so he's there, also while he only looks (Chaim, 10:19 PM: "he keeps going back to waiting even though I'm here"). Without a talk the film comes, somebody there or not (his table of 10:34 PM) */ /* in a talk: the camera sees him stand here, so he's there, also while he only looks (Chaim, 10:19 PM: "he keeps going back to waiting even though I'm here"). Without a talk the film comes, somebody there or not (his table of 10:34 PM) */ if (a && !a.paused && a.state !== 'off' && (cam_1.cam.gaze()?.near ?? 0) > 0.3)
+    last = performance.now(); if (here && performance.now() - last > (a?.paused ? RESTS : hesGone() ? LEFT : shown_ && !inside()?.klRun?.waits ? SHOWN : ended || shown_ ? OVER_ : AWAY)) {
+    here = asks = false;
     delete html.dataset.here;
     { /* ten minutes on Pause: he's forgotten, and it stays on Pause (Dec 28, 10:01 PM: it greeted him by itself) */
         const p = !!a?.paused;
@@ -209,9 +259,45 @@ setInterval(() => { const a = ai()?.get(); if (a && !a.paused && a.state !== 'of
     left = performance.now();
 }
 else if (a && (a.state !== 'off' || film.on))
-    inside()?.klPlays?.(false);
-else if (!here && !tests && a?.state === 'off' && !big && !document.hidden && performance.now() - left > PLAYS)
-    inside()?.klPlays?.(true); }, 1000);
+    inside()?.klPlays?.(false); /* nothing plays by itself in his Kleegr any more (Chaim, Dec 28, 10:19 PM: "You shouldn't play around with the system without any order"): only the film, and the showing he asks for */ }, 1000);
+/**
+ * HE LEFT, AND NOTHING OF HIM STAYS FOR THE NEXT ONE (Dec 28: a number left by hand still stood there). Two ways besides the minute and a half without a touch above, and both go through the one door, `empties`:
+ * the camera saw him in this visit and now sees nobody, and nobody talks, writes or touches: ten seconds, in the middle of a talk thirty, on Pause a minute (then it stays on Pause); and whenever the film comes up over his Kleegr, whatever the reason: what was made before is gone under it.
+ */
+let traces = false, sawAt = 0, wordN = 0, spokeAt = 0;
+setInterval(() => {
+    const a = ai()?.get(), t = performance.now();
+    if (!a)
+        return;
+    if (here || a.state !== 'off')
+        traces = true;
+    if (cam_1.cam.gaze())
+        sawAt = t;
+    if (a.he && a.he.n !== wordN) {
+        wordN = a.he.n;
+        spokeAt = t;
+    }
+    if (a.level > 0.05 || a.state === 'talks' || a.state === 'thinks' || document.activeElement === $('words'))
+        spokeAt = t;
+    if (!traces || /^(?:starting|on|saving)$/.test(records))
+        return;
+    const still = t - Math.max(last, finger, spokeAt), gone = cam_1.cam.open && sawAt > 0 && t - sawAt > (a.paused ? 60_000 : a.state === 'off' ? 10_000 : 30_000) && still > (a.paused ? 60_000 : a.state === 'off' ? 10_000 : 30_000);
+    if (!gone && !(film.on && a.state === 'off' && /* on Pause it plays too, and a wave brings him back to where he was */ !a.paused))
+        return;
+    tries()?.note?.(gone ? 'he left: nothing of him stays' : 'the film is up: nothing of the last one stays');
+    const p = a.paused;
+    empties();
+    if (p)
+        ai()?.pause(true);
+    talked = traces = false;
+    sawAt = 0;
+    if (here) {
+        here = false;
+        delete html.dataset.here;
+        ball_1.ball.leaves();
+    }
+    left = performance.now();
+}, 500);
 /* ── the AI ── */
 /** Lying, what he wrote stands at the left of it and its answer at the right. Standing there's one line: his words until the answer is there. */
 /** Somebody is close and nobody talks. */ const SEE = ['See a demo', 'Just watch, or talk to me'];
@@ -219,7 +305,7 @@ const HELLO = ['Ask me anything', 'about Kleegr', $('more').textContent.trim()];
 const say = (he = '', it = '') => { const q = he ? `\u201c${he}\u201d` : '', is = he || it ? (it ? 'it' : 'he') : ''; if (is)
     html.dataset.says = is;
 else
-    delete html.dataset.says; page(it); const c = !is && html.hasAttribute('data-near'), a = is ? q : c ? SEE[0] : room.split ? `${HELLO[0]} ${HELLO[1]}` : HELLO[0], b = is ? shown : c ? (room.split ? SEE[1] : '') : room.split ? HELLO[2] : HELLO[1]; {
+    delete html.dataset.says; page(it); const c = !is && near, a = is ? q : c ? SEE[0] : room.split ? `${HELLO[0]} ${HELLO[1]}` : HELLO[0], b = is ? shown : c ? (room.split ? SEE[1] : '') : room.split ? HELLO[2] : HELLO[1]; {
     const m = c ? SEE[1] : HELLO[2];
     if ($('more').textContent !== m)
         $('more').textContent = m;
@@ -290,18 +376,26 @@ setInterval(() => { if (!whole || html.dataset.says !== 'it')
 } const rest = whole.slice(from + shown.length).trim(), long = a?.hears ? shown.length / SPEAKS : 0.5 + (shown.match(/\S+/g)?.length ?? 0) * READS; if (!rest || performance.now() - since < Math.max(1.3, long) * 1000)
     return; from += shown.length; since = performance.now(); shown = cut(whole.slice(from), true); $('line').textContent = shown; fits(); }, 200);
 let wrote = false, came = '', his = '', felt = 0, feels = 0, heard = 0, told = '', hushed = '', moved = 0;
+let calm = false;
 function tells() {
     const a = ai()?.get();
     if (!a)
         return;
-    const on = a.hears && a.state !== 'opens';
+    const on = a.hears && a.state !== 'opens', gone = isGone(a);
     html.dataset.is = on ? 'on' : a.state === 'opens' ? 'opens' : 'off';
     const w = $('talk').querySelector('span');
-    w.textContent = on && a.rests === 'call' ? 'On the phone' : on ? 'I\u2019m listening' : a.state === 'opens' && !wrote ? 'One second' : 'Talk to me';
+    w.textContent = on && a.rests === 'call' ? 'On the phone' : on ? 'I\u2019m listening' : a.state === 'opens' && !wrote && !gone ? 'One second' : 'Talk to me';
     $('talk').setAttribute('aria-label', on ? 'Stop listening' : 'Talk to me');
     html.toggleAttribute('data-paused', a.paused);
     $('pause').setAttribute('aria-label', a.paused ? 'Go on' : 'Pause');
-    ball_1.ball.rests(a.paused);
+    ball_1.ball.rests(a.paused); /* Pause is as if nobody were here: his last sentence goes too (TESTING, Dec 28, 10:49 PM); what he writes while it's paused is answered up there as ever */
+    if (a.paused && !calm) {
+        came = a.says ?? '';
+        his = '';
+        wrote = false;
+        say();
+    }
+    calm = a.paused;
     ball_1.ball.is(a.state, () => ai()?.get().level ?? 0, () => ai()?.get().mic ?? 0);
     builds(!!a.busy && BUILDS.test(a.busy));
     ball_1.ball.works('builds' in html.dataset);
@@ -341,14 +435,29 @@ function tells() {
         if (own.is)
             ball_1.ball.feel(own.is);
     }
+    /* on Pause nobody is there: nothing of the talk stands on the glass (TESTING 89), Go on brings it back */ if (a.paused) {
+        light = false;
+        say();
+        return;
+    }
+    if (a.why === 'ear') {
+        say('', 'One moment, my ears are just opening. I can\u2019t hear you yet.');
+        return;
+    }
+    if (gone) {
+        light = true;
+        say(wrote ? his : '', (0, word_1.word)());
+        return;
+    }
+    if (light) {
+        light = false;
+        (0, word_1.back)();
+        say(wrote ? his : '');
+    }
     if (wrote && !a.hears) {
         if (a.says && a.says !== came)
             say(his, a.says);
-        else if (a.why)
-            say(his, why(a.why));
     }
-    else if (!a.hears && a.why && asked)
-        say('', why(a.why));
     else if (a.hears) {
         wrote = false;
         if ((spoken || a.big) && a.says && a.state === 'talks')
@@ -367,7 +476,12 @@ function builds(yes) { if (yes) {
 else if ('builds' in html.dataset && !glows)
     glows = setTimeout(() => { glows = undefined; delete html.dataset.builds; ball_1.ball.works(false); }, 1800); }
 let asked = false;
-const why = (w) => ({ mic: 'The microphone is off. Write to me, or touch anything.', net: 'No internet right now. Touch anything.' }[w] ?? 'I can\u2019t talk right now. Touch anything.');
+/** The line is away, or much too slow (src/strong/word.ts): a light word stands there, he moves, and it comes back by itself. */ let opensAt = 0, light = false, acts = 0;
+const isGone = (a) => { const t = performance.now(); opensAt = a.state === 'opens' ? opensAt || t : 0; return here && !a.paused && a.why !== 'ear' && (!!a.away || (!!a.why && asked) || (!!opensAt && t - opensAt > word_1.SLOW)); };
+setInterval(() => { const a = ai()?.get(); if (!a)
+    return; const gone = isGone(a), t = performance.now(); if (gone || light)
+    tells(); if (!gone || a.state === 'talks' || t - acts < 7000)
+    return; const l = ['shrug', 'think', 'look', 'oops']; ball_1.ball.does(l[Math.floor(t / 7000) % l.length], false); acts = t; }, 500);
 /** A PRESS BEFORE HIS KLEEGR STANDS THERE COUNTS (Chaim, Dec 28, 9:42 PM: three presses on Pause while the page loaded, and nothing). It shows at once and is handed on the moment the AI is there; the last press wins. */
 let early = '';
 const holds = (w) => { early = early === w ? '' : w; html.toggleAttribute('data-paused', early === 'pause'); ball_1.ball.rests(early === 'pause'); $('talk').querySelector('span').textContent = early === 'talk' ? 'One second' : 'Talk to me'; };
@@ -394,7 +508,7 @@ $('demo').addEventListener('click', shows);
 $('talk').addEventListener('click', talk);
 $('face').addEventListener('click', talk);
 /** START OVER (Chaim, Dec 28, 9:39 PM: "restart the whole chat as if no one was there before"): the talk is closed, everything of him is gone, the first page stands there and he waits for whoever comes. Whoever records goes on recording. */
-const startsOver = (/** He asked for it in words, or somebody else stands here now (src/mind/tools/start_over.ts): he says hello as to somebody new. */ talks = false) => { film.off('starts over'); tries()?.note?.('starts over'); empties(/^(?:starting|on|saving)$/.test(records)); talked = false; here = false; delete html.dataset.here; ball_1.ball.leaves(); left = last = performance.now(); tells(); if (!talks)
+const startsOver = (/** He asked for it in words, or somebody else stands here now (src/mind/tools/start_over.ts): he says hello as to somebody new. */ talks = false) => { asks = false; film.off('starts over'); tries()?.note?.('starts over'); empties(/^(?:starting|on|saving)$/.test(records)); talked = false; here = false; delete html.dataset.here; ball_1.ball.leaves(); left = last = performance.now(); tells(); if (!talks)
     return; touched(); const from = performance.now(), iv = setInterval(() => { const a = ai()?.get(); if (a && a.state === 'off' && !a.paused) {
     clearInterval(iv);
     asked = true;
@@ -471,14 +585,15 @@ setInterval(() => { const a = ai()?.get(), t = performance.now(); if (!here) {
     hints = 0;
     still = t;
     return;
-} if (!a || a.paused || a.level > 0.04 || a.mic > 0.35 || /^(?:talks|thinks|opens)$/.test(a.state) || a.busy || t - last < 2500 || document.activeElement === $('words')) {
+} if (!a || film.shown || a.paused || a.level > 0.04 || a.mic > 0.35 || /^(?:talks|thinks|opens)$/.test(a.state) || a.busy || t - last < 2500 || document.activeElement === $('words')) {
     still = t;
     return;
 } if (!pressed && !big && !tests && hints < 2 && t - still > 6500 && inside()?.klHint?.()) {
     hints++;
     still = t + 9000;
 } }, 400);
-addEventListener('pointerdown', (e) => looks(e, e.clientX, e.clientY), { capture: true, passive: true });
+addEventListener('pointerdown', (e) => { /* the small play and pause on the film is no wish to talk */ if (!e.target?.closest?.('#reel-plays'))
+    looks(e, e.clientX, e.clientY); }, { capture: true, passive: true });
 frame.addEventListener('load', () => {
     const w = inside();
     if (!w || !w.document)
@@ -514,10 +629,15 @@ setInterval(() => { if (!here) {
 /** Where he looks, into the shared record: read there the very second somebody asks (src/moment). His Kleegr may begin anew, then once more. */ let fed = null;
 setInterval(() => { const m = inside()?.klMoment; if (!m || m === fed)
     return; fed = m; m.feeds('now', 'camera', () => { const l = cam_1.cam.looks; return { looks: where_1.PLACE[l.at], looksFor: l.at ? (performance.now() - l.since) / 1000 : 0 }; }); }, 700);
+(0, lives_1.lives)(ball_1.ball, () => inside()); // his body goes with his words and with what happens
 (0, joins_1.joins)(ball_1.ball, { above: () => { const f = $('face').getBoundingClientRect(), m = mid.getBoundingClientRect(); return f.top + f.bottom < m.top + m.bottom; }, here: () => here, state: () => { const a = ai()?.get(); return !a ? 'off' : a.paused ? 'thinks' : a.state; }, note: (w) => tries()?.note?.(w), sees: (w) => ai()?.sees?.(w), looks: (p) => !!ai()?.looks?.(p), happened: (text) => { inside()?.klMoment?.happened({ kind: 'sign', by: 'he', text }); }, asleep: () => !!ai()?.get().paused, meets: (how) => {
-        const a = ai(), hello = () => ai()?.someone?.(how, () => { begins(); asked = false; wrote = false; });
+        if (document.hidden)
+            return; /* the page lies behind another window: nobody stands here, and nobody is greeted (LOG, Dec 28, 11:10 PM, Chaim's tablet) */
+        const a = ai(), hello = () => ai()?.someone?.(how, () => { begins(false, how === 'stands' && film.shown); asked = false; wrote = false; });
         if (!a)
             return;
+        if (how === 'waves' && asks)
+            answers('a wave');
         if (!a.get().paused) {
             if (!big && document.activeElement !== $('words'))
                 hello();
@@ -531,8 +651,16 @@ setInterval(() => { const m = inside()?.klMoment; if (!m || m === fed)
             touched();
             a.pause(false);
         }
-        else
+        else {
+            if (film.shown) {
+                asks = true;
+                here = false;
+                delete html.dataset.here;
+                setTimeout(() => { if (!here)
+                    asks = false; }, 9000);
+            }
             empties();
+        }
         tells();
         const from = performance.now(), iv = setInterval(() => { const n = ai()?.get(); if (n && !n.paused && n.state !== 'opens') {
             clearInterval(iv);
@@ -570,7 +698,7 @@ Object.assign(window, { klSight: () => cam_1.cam.track(), klStage: { get room() 
 }
 
 },
-"src/stage/stage.css":function(exports,req,module){const e=document.createElement('style');e.textContent="@font-face{font-family:Inter;font-weight:500;font-display:block;src:url(./assets/Inter-Medium.ttf) format('truetype')}\n@font-face{font-family:Inter;font-weight:700;font-display:block;src:url(./assets/Inter-Bold.ttf) format('truetype')}\n@font-face{font-family:Caveat;font-weight:400 700;font-display:block;src:url(./assets/Caveat.woff2) format('woff2')}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;touch-action:manipulation;font-family:Inter,system-ui,sans-serif;color:#1d1535;-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;margin:0;border:0;padding:0;background:none}button{cursor:pointer}\n#top,#mid,#low{position:absolute;left:0;width:100%;overflow:hidden}\n#top{top:0;background:#fff}#top img{position:absolute;display:block}#sign{position:absolute;font:600 27px/1 Arial,\"Noto Sans Hebrew\",sans-serif;color:#4a4467}\n/* by hand and a little crooked, right beside the code, as it stood there from Dec 25 to 27 */\n#win{position:absolute;margin:0;font-family:Caveat,cursive;font-weight:700;letter-spacing:-.01em;line-height:1;color:#8c26f2;white-space:nowrap;transform:translateY(-54%) rotate(-3deg)}\n/* the middle: only his Kleegr. A phone's finger moves it when it's big */\n#mid{background:#f9fafb}#mid[data-big]{overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain}#mid[data-big]::-webkit-scrollbar{display:none}\n#room{position:relative;overflow:hidden}#kleegr{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#f9fafb}\n#opens{position:absolute;inset:0;width:100%;height:100%;display:none}html[data-kind=phone] #mid:not([data-big]) #opens{display:block}\n/* the AI: a quiet room of light, it stands in the middle of it, in front of everything but the button and the field */\n#low{background:radial-gradient(ellipse calc(var(--r)*2.3) calc(var(--r)*.5) at var(--cx) 100%,#fff 0,#fff0 100%),radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.6)),linear-gradient(#f8f6ff,#ece5ff 70%,#dcd1ff);box-shadow:inset 0 1px 0 #e4dff3}#low>*{position:absolute;z-index:2}\n#ball{position:absolute;inset:0;z-index:1;pointer-events:none}#ball canvas{position:absolute;left:0;top:0;width:100%;height:100%}#face{border-radius:50%}\n#low>#floor{z-index:0;border-radius:50%;background:none}/* his shadow goes with him now: limbs.ts, Shade */\n#says{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-weight:700;letter-spacing:-.016em;line-height:1.16;color:#170b33;text-wrap:balance;white-space:pre-wrap}#ask::after{content:' '}\nhtml[data-says=he] #line{display:none}html[data-says=it] #ask{display:none}\nhtml[data-side=split] #says{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);white-space:normal}html[data-side=split] #ask{display:block;text-align:right}html[data-side=split] #line{display:block;text-align:left}\nhtml[data-side=split]:not([data-says]) #says{align-items:end}html[data-side=split]:not([data-says]) #line{font-size:.59em;font-weight:500;letter-spacing:-.01em;line-height:1.9;color:#5b4f86}html[data-side=split][data-says] #says{font-weight:600}html[data-side=split][data-says=he] #line{visibility:hidden}\n#talk{display:flex;align-items:center;justify-content:center;gap:.5em;border-radius:999px;background:linear-gradient(#8458ff,#5f2fec);color:#fff;font-weight:700;letter-spacing:-.015em;white-space:nowrap;touch-action:manipulation}#talk:active{background:#5a2be0}#talk svg{width:.92em;height:.92em}\n#beams{display:none;align-items:center;gap:.14em;height:.95em}#beams b{width:.16em;height:100%;border-radius:1em;background:#fff;transform:scaleY(.16)}\nhtml[data-is=on] #talk{background:#0d8a68}html[data-is=on] #talk svg{display:none}html[data-is=on] #beams{display:flex}html[data-is=opens] #talk{background:#8a68f0}html[data-is=on]:not([data-side=split]) #talk{gap:.36em}html[data-is=on]:not([data-side=split]) #talk span{font-size:.88em}\n#write{display:flex;align-items:center;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #dbd6ec}#write:focus-within{box-shadow:inset 0 0 0 3px #6a3cf5}#talk{box-shadow:inset 0 .05em 0 #ffffff4d,0 .28em .8em #5b2fe04d}#write{transition:left .2s,top .2s,width .2s;box-shadow:inset 0 0 0 2px #d5caf6,0 .28em .8em #5b34c826}html[data-kind=phone][data-writes]:not([data-lean]) #talk{visibility:hidden}\n#words{flex:1;min-width:0;height:100%;outline:0;font-weight:500;letter-spacing:-.01em;-webkit-user-select:text;user-select:text}#words::placeholder{color:#746d8a;opacity:1}\n#write button{display:grid;place-items:center;border-radius:50%;background:#e9e5f5;color:#6f6787;flex:none}#write button svg{width:42%;height:42%}#write:has(#words:not(:placeholder-shown)) button{background:#6a3cf5;color:#fff}\n/* where there's little room beside it, the field looks like the button's brother until somebody writes: then it's wide, with the arrow */\n#write .pen{display:none;width:1.05em;height:1.05em;flex:none;color:#6a3cf5}html:not([data-side=split]):not([data-writes]) #write{justify-content:center;gap:.42em;padding:0!important}html:not([data-side=split]):not([data-writes]) #write .pen{display:block}html:not([data-side=split]):not([data-writes]) #write button{display:none}html:not([data-side=split]):not([data-writes]) #words{flex:none;width:5.35em;font-weight:700;letter-spacing:-.02em}html:not([data-side=split]):not([data-writes]) #words::placeholder{color:#3a2d63}\n/* on the phone, the page big: one row with the button stays */\nhtml[data-big] #ball,html[data-big] .over,html[data-big] #face,html[data-big] #floor,html[data-big] #says,html[data-big] #write{display:none}html[data-big] #top,html[data-big] #sign{display:none}\n#more{display:none;position:absolute;left:0;right:0;margin:0;text-align:center;font-weight:600;letter-spacing:-.01em;line-height:1.3;color:#4a3c7c;white-space:nowrap;pointer-events:none}html[data-more]:not([data-says]) #more{display:block}html[data-more]:not([data-says]) #says{align-items:flex-start;box-sizing:border-box;padding-top:var(--pad)}\n\n/* while it builds something in his Kleegr, a soft light goes around the screen (Chaim, Dec 27, 3:27 PM). Over the edge only, nothing on the page is covered */\n@property --around{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes around{to{--around:360deg}}\n#glow{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s}#glow::before,#glow::after{content:'';position:absolute;inset:0;padding:var(--edge);background:conic-gradient(from var(--around),#6a3cf5,#b26bff 14%,#4db2ff 30%,#6a3cf5 48%,#d44dff 64%,#4db2ff 82%,#6a3cf5);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:around 2.6s linear infinite paused}\n#glow::after{padding:0;opacity:.6;-webkit-mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask-composite:add}html[data-builds] #glow{opacity:1}html[data-builds] #glow::before,html[data-builds] #glow::after{animation-play-state:running}\n\n/* two small ones at the bottom left, for him and not for his visitors: pause and record (Chaim, Dec 28, 1:58 PM) */\n.small{display:grid;place-items:center;border-radius:999px;background:#fff;color:#6a3cf5;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.small[hidden]{display:none}.small:active{background:#efe9ff}.small svg{width:48%;height:48%;grid-area:1/1}\n/* a finger finds them easily: they take presses a little beside them too */ .small::before{content:'';position:absolute;inset:-14%}\n#pause .b{display:none}html[data-paused] #pause .a{display:none}html[data-paused] #pause .b{display:block}html[data-paused] #pause{background:#6a3cf5;color:#fff;box-shadow:0 .1em .7em #5b34c833}\n#rec i{width:34%;height:34%;border-radius:50%;background:#e5484d;grid-area:1/1;transition:border-radius .2s}#rec svg{display:none;color:#0d8a68}#rec span{position:absolute;left:calc(100% + .5em);white-space:nowrap;font-weight:600;letter-spacing:-.01em;color:#5b4f86;pointer-events:none}#rec span:empty{display:none}\nhtml[data-rec=on] #rec{box-shadow:inset 0 0 0 3px #e5484d}html[data-rec=on] #rec i{border-radius:22%;transform:scale(var(--loud,1));transition:transform .2s}html[data-rec=starting] #rec i,html[data-rec=saving] #rec i{opacity:.35}html[data-rec=saved] #rec i,html[data-rec=waiting] #rec i{display:none}html[data-rec=saved] #rec svg,html[data-rec=waiting] #rec svg{display:block}\nhtml[data-paused] #talk{background:#8a68f0}html[data-paused] #beams b{transform:scaleY(.16)!important}html[data-big] .small{display:none}html[data-kind=phone] #rec span{font-size:13px}\n\n/* HE STANDS ON TOP (Chaim, Dec 28, 9:14 PM): the camera sits over the glass, so who looks up looks at him and who looks down reads the page. room.ts, OVER */\nhtml[data-over] #low{box-shadow:inset 0 -1px 0 #e4dff3}html[data-over][data-big] #low{box-shadow:inset 0 1px 0 #e4dff3}html[data-over] #top{background:linear-gradient(#fff,#f1ecff);box-shadow:inset 0 1px 0 #e6e0f6}html[data-over] #sign{z-index:3;pointer-events:none}\n#floor{transition:transform .12s linear}\n\n/* ── HE LEANS ON KLEEGR (Chaim, Dec 28, 10:01 PM: \"Number 2\"): one room of light from top to bottom, his Kleegr a card in it, everything one presses or scans in one row at the bottom. html[data-lean] is set by main.ts where he does; --u is one thousand-eightieth of the glass. LOOKS ── */\nhtml[data-lean] body{background:linear-gradient(#f9f7ff,#eee8ff 46%,#ded3ff)}html[data-lean] #low,html[data-lean] #top{background:none;box-shadow:none;overflow:visible}html[data-lean] #top{z-index:1}\n/* light behind him; it fades out before the edge, or one sees where his part ends */\nhtml[data-lean] #low::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.7));-webkit-mask:linear-gradient(#000 55%,#0000);mask:linear-gradient(#000 55%,#0000)}\nhtml[data-lean] #mid{border-radius:calc(var(--u)*20);box-shadow:0 0 0 calc(var(--u)*7) #fff,0 0 0 calc(var(--u)*8.5) #cfc3f7,0 calc(var(--u)*22) calc(var(--u)*50) #4a2bb03d}html[data-lean] #glow{border-radius:inherit}\n#bar{display:none}html[data-lean] #bar{display:block;position:absolute;border-radius:calc(var(--u)*30);background:#fff;box-shadow:0 0 0 1.5px #d9cff8,0 calc(var(--u)*12) calc(var(--u)*34) #4a2bb02e}\nhtml[data-lean] .small{color:#7a5cf0;box-shadow:inset 0 0 0 1.5px #d9d0f6}html[data-lean] .small svg{width:44%;height:44%}html[data-lean][data-paused] #pause{color:#fff;box-shadow:0 .1em .7em #5b34c833}html[data-lean][data-rec=on] #rec{box-shadow:inset 0 0 0 3px #e5484d}\nhtml[data-lean] #write{background:#f7f4ff}html[data-lean] #write:focus-within{background:#fff}\n/* who writes has the field right under his hands, over the page's upper edge: no keyboard of a tablet covers it there and nothing moves up. The row at the bottom stays */ html[data-lean][data-writes] #write{z-index:5;background:#fff;box-shadow:inset 0 0 0 3px #6a3cf5,0 calc(var(--u)*14) calc(var(--u)*40) #3d1f9a52}\n/* how long it records stands over the button: beside it is his arm */ html[data-lean]:not([data-kind=phone]) #rec span{left:0;bottom:calc(100% + .35em)}\n/* what one sees of him takes a finger, no more */ html[data-lean] #face{border-radius:50% 50% 0 0/64% 64% 0 0}html[data-lean] #top{pointer-events:none}#win,#code{pointer-events:auto;cursor:pointer}\n/* nothing of him ever lies over the small three, in no pose: his arm goes behind them */ html[data-lean] #low>.small{z-index:5;background:#fff}html[data-lean][data-paused] #low>#pause{background:#6a3cf5}\n/* START DEMO (Chaim, Dec 28, 10:34 PM): small and white at the side, always there; somebody comes close: big, in his violet, between his hands */\n#demo{position:absolute;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;border-radius:calc(var(--u)*30);background:#fff;color:#4a24c9;font-weight:700;letter-spacing:-.01em;white-space:nowrap;box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .3em .9em #5b34c826;touch-action:manipulation;transition:left .45s cubic-bezier(.3,1.3,.5,1),top .45s cubic-bezier(.3,1.3,.5,1),width .45s cubic-bezier(.3,1.3,.5,1),height .45s,background-color .3s}#demo[hidden]{display:none}\n#demo i{display:grid;place-items:center;width:2.4em;height:2.4em;border-radius:50%;background:linear-gradient(#8458ff,#5f2fec);color:#fff;flex:none}#demo i svg{width:54%;height:54%;margin-left:6%}\nhtml[data-side=split] #demo,html[data-kind=phone] #demo,html[data-near] #demo{flex-direction:row;border-radius:999px}html[data-side=split] #demo i,html[data-kind=phone] #demo i{width:1.5em;height:1.5em}\nhtml[data-near] #demo{background:linear-gradient(#8a5cff,#5a28ea);color:#fff;gap:.38em;box-shadow:inset 0 .05em 0 #ffffff59,0 0 0 calc(var(--u)*7) #fff,0 .3em 1em #3d1f9a66;animation:asks 2.6s ease-in-out .6s infinite}html[data-near] #demo i{background:#fff;color:#5a28ea;width:1.3em;height:1.3em}#demo:active{filter:brightness(.92)}\n@keyframes asks{0%,60%,100%{transform:none}30%{transform:scale(1.045)}}@media (prefers-reduced-motion:reduce){html[data-near] #demo{animation:none}}\n";document.head.append(e)
+"src/stage/stage.css":function(exports,req,module){const e=document.createElement('style');e.textContent="@font-face{font-family:Inter;font-weight:500;font-display:block;src:url(./assets/Inter-Medium.ttf) format('truetype')}\n@font-face{font-family:Inter;font-weight:700;font-display:block;src:url(./assets/Inter-Bold.ttf) format('truetype')}\n@font-face{font-family:Caveat;font-weight:400 700;font-display:block;src:url(./assets/Caveat.woff2) format('woff2')}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;touch-action:manipulation;font-family:Inter,system-ui,sans-serif;color:#1d1535;-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;margin:0;border:0;padding:0;background:none}button{cursor:pointer}\n#top,#mid,#low{position:absolute;left:0;width:100%;overflow:hidden}\n#top{top:0;background:#fff}#top img{position:absolute;display:block}#sign{position:absolute;font:600 27px/1 Arial,\"Noto Sans Hebrew\",sans-serif;color:#4a4467}\n/* by hand and a little crooked, right beside the code, as it stood there from Dec 25 to 27 */\n#win{position:absolute;margin:0;font-family:Caveat,cursive;font-weight:700;letter-spacing:-.01em;line-height:1;color:#8c26f2;white-space:nowrap;transform:translateY(-54%) rotate(-3deg)}\n/* the middle: only his Kleegr. A phone's finger moves it when it's big */\n#mid{background:#f9fafb}#mid[data-big]{overflow:auto hidden;scrollbar-width:none;overscroll-behavior:contain}#mid[data-big]::-webkit-scrollbar{display:none}\n#room{position:relative;overflow:hidden}#kleegr{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#f9fafb}\n#opens{position:absolute;inset:0;width:100%;height:100%;display:none}html[data-kind=phone] #mid:not([data-big]) #opens{display:block}\n/* the AI: a quiet room of light, it stands in the middle of it, in front of everything but the button and the field */\n#low{background:radial-gradient(ellipse calc(var(--r)*2.3) calc(var(--r)*.5) at var(--cx) 100%,#fff 0,#fff0 100%),radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.6)),linear-gradient(#f8f6ff,#ece5ff 70%,#dcd1ff);box-shadow:inset 0 1px 0 #e4dff3}#low>*{position:absolute;z-index:2}\n#ball{position:absolute;inset:0;z-index:1;pointer-events:none}#ball canvas{position:absolute;left:0;top:0;width:100%;height:100%}#face{border-radius:50%}\n#low>#floor{z-index:0;border-radius:50%;background:none;pointer-events:none}#bar,#glow,#says,#more{pointer-events:none}/* his shadow goes with him now: limbs.ts, Shade */\n#says{margin:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-weight:700;letter-spacing:-.016em;line-height:1.16;color:#170b33;text-wrap:balance;white-space:pre-wrap}#ask::after{content:' '}\nhtml[data-says=he] #line{display:none}html[data-says=it] #ask{display:none}\nhtml[data-side=split] #says{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--gap);white-space:normal}html[data-side=split] #ask{display:block;text-align:right}html[data-side=split] #line{display:block;text-align:left}\nhtml[data-side=split]:not([data-says]) #says{align-items:end}html[data-side=split]:not([data-says]) #line{font-size:.59em;font-weight:500;letter-spacing:-.01em;line-height:1.9;color:#5b4f86}html[data-side=split][data-says] #says{font-weight:600}html[data-side=split][data-says=he] #line{visibility:hidden}\n#talk{display:flex;align-items:center;justify-content:center;gap:.5em;border-radius:999px;background:linear-gradient(#8458ff,#5f2fec);color:#fff;font-weight:700;letter-spacing:-.015em;white-space:nowrap;touch-action:manipulation}#talk:active{background:#5a2be0}#talk svg{width:.92em;height:.92em}\n#beams{display:none;align-items:center;gap:.14em;height:.95em}#beams b{width:.16em;height:100%;border-radius:1em;background:#fff;transform:scaleY(.16)}\nhtml[data-is=on] #talk{background:#0d8a68}html[data-is=on] #talk svg{display:none}html[data-is=on] #beams{display:flex}html[data-is=opens] #talk{background:#8a68f0}html[data-is=on]:not([data-side=split]) #talk{gap:.36em}html[data-is=on]:not([data-side=split]) #talk span{font-size:.88em}\n#write{display:flex;align-items:center;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 2px #dbd6ec}#write:focus-within{box-shadow:inset 0 0 0 3px #6a3cf5}#talk{box-shadow:inset 0 .05em 0 #ffffff4d,0 .28em .8em #5b2fe04d}#write{transition:left .2s,top .2s,width .2s;box-shadow:inset 0 0 0 2px #d5caf6,0 .28em .8em #5b34c826}html[data-kind=phone][data-writes]:not([data-lean]) #talk{visibility:hidden}\n#words{flex:1;min-width:0;height:100%;outline:0;font-weight:500;letter-spacing:-.01em;-webkit-user-select:text;user-select:text}#words::placeholder{color:#746d8a;opacity:1}\n#write button{display:grid;place-items:center;border-radius:50%;background:#e9e5f5;color:#6f6787;flex:none}#write button svg{width:42%;height:42%}#write:has(#words:not(:placeholder-shown)) button{background:#6a3cf5;color:#fff}\n/* where there's little room beside it, the field looks like the button's brother until somebody writes: then it's wide, with the arrow */\n#write .pen{display:none;width:1.05em;height:1.05em;flex:none;color:#6a3cf5}html:not([data-side=split]):not([data-writes]) #write{justify-content:center;gap:.42em;padding:0!important}html:not([data-side=split]):not([data-writes]) #write .pen{display:block}html:not([data-side=split]):not([data-writes]) #write button{display:none}html:not([data-side=split]):not([data-writes]) #words{flex:none;width:5.35em;font-weight:700;letter-spacing:-.02em}html:not([data-side=split]):not([data-writes]) #words::placeholder{color:#3a2d63}\n/* on the phone, the page big: one row with the button stays */\nhtml[data-big] #ball,html[data-big] .over,html[data-big] #face,html[data-big] #floor,html[data-big] #says,html[data-big] #write{display:none}html[data-big] #top,html[data-big] #sign{display:none}\n#more{display:none;position:absolute;left:0;right:0;margin:0;text-align:center;font-weight:600;letter-spacing:-.01em;line-height:1.3;color:#4a3c7c;white-space:nowrap;pointer-events:none}html[data-more]:not([data-says]) #more{display:block}html[data-more]:not([data-says]) #says{align-items:flex-start;box-sizing:border-box;padding-top:var(--pad)}\n\n/* while it builds something in his Kleegr, a soft light goes around the screen (Chaim, Dec 27, 3:27 PM). Over the edge only, nothing on the page is covered */\n@property --around{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes around{to{--around:360deg}}\n#glow{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s}#glow::before,#glow::after{content:'';position:absolute;inset:0;padding:var(--edge);background:conic-gradient(from var(--around),#6a3cf5,#b26bff 14%,#4db2ff 30%,#6a3cf5 48%,#d44dff 64%,#4db2ff 82%,#6a3cf5);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:around 2.6s linear infinite paused}\n#glow::after{padding:0;opacity:.6;-webkit-mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask:linear-gradient(90deg,#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000),linear-gradient(#000,#0000 calc(var(--edge)*6),#0000 calc(100% - var(--edge)*6),#000);mask-composite:add}html[data-builds] #glow{opacity:1}html[data-builds] #glow::before,html[data-builds] #glow::after{animation-play-state:running}\n\n/* two small ones at the bottom left, for him and not for his visitors: pause and record (Chaim, Dec 28, 1:58 PM) */\n.small{display:grid;place-items:center;border-radius:999px;background:#fff;color:#6a3cf5;box-shadow:inset 0 0 0 2px #d9d2f0,0 .1em .7em #5b34c814;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.small[hidden]{display:none}.small:active{background:#efe9ff}.small svg{width:48%;height:48%;grid-area:1/1}\n/* a finger finds them easily: they take presses a little beside them too */ .small::before{content:'';position:absolute;inset:-14%}\n#pause .b{display:none}html[data-paused] #pause .a{display:none}html[data-paused] #pause .b{display:block}html[data-paused] #pause{background:#6a3cf5;color:#fff;box-shadow:0 .1em .7em #5b34c833}\n#rec i{width:34%;height:34%;border-radius:50%;background:#e5484d;grid-area:1/1;transition:border-radius .2s}#rec svg{display:none;color:#0d8a68}#rec span{position:absolute;left:calc(100% + .5em);white-space:nowrap;font-weight:600;letter-spacing:-.01em;color:#5b4f86;pointer-events:none}#rec span:empty{display:none}\nhtml[data-rec=on] #rec{box-shadow:inset 0 0 0 3px #e5484d}html[data-rec=on] #rec i{border-radius:22%;transform:scale(var(--loud,1));transition:transform .2s}html[data-rec=starting] #rec i,html[data-rec=saving] #rec i{opacity:.35}html[data-rec=saved] #rec i,html[data-rec=waiting] #rec i{display:none}html[data-rec=saved] #rec svg,html[data-rec=waiting] #rec svg{display:block}\nhtml[data-paused] #talk{background:#8a68f0}html[data-paused] #beams b{transform:scaleY(.16)!important}html[data-big] .small{display:none}html[data-kind=phone] #rec span{font-size:13px}\n\n/* HE STANDS ON TOP (Chaim, Dec 28, 9:14 PM): the camera sits over the glass, so who looks up looks at him and who looks down reads the page. room.ts, OVER */\nhtml[data-over] #low{box-shadow:inset 0 -1px 0 #e4dff3}html[data-over][data-big] #low{box-shadow:inset 0 1px 0 #e4dff3}html[data-over] #top{background:linear-gradient(#fff,#f1ecff);box-shadow:inset 0 1px 0 #e6e0f6}html[data-over] #sign{z-index:3;pointer-events:none}\n#floor{transition:transform .12s linear}\n\n/* ── HE LEANS ON KLEEGR (Chaim, Dec 28, 10:01 PM: \"Number 2\"): one room of light from top to bottom, his Kleegr a card in it, everything one presses or scans in one row at the bottom. html[data-lean] is set by main.ts where he does; --u is one thousand-eightieth of the glass. LOOKS ── */\nhtml[data-lean] body{background:linear-gradient(#f9f7ff,#eee8ff 46%,#ded3ff)}html[data-lean] #low,html[data-lean] #top{background:none;box-shadow:none;overflow:visible}html[data-lean] #top{z-index:1}\n/* light behind him; it fades out before the edge, or one sees where his part ends */\nhtml[data-lean] #low::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at var(--cx) var(--cy),#fff 0,#fffc calc(var(--r)*1.1),#fff0 calc(var(--r)*2.7));-webkit-mask:linear-gradient(#000 55%,#0000);mask:linear-gradient(#000 55%,#0000)}\nhtml[data-lean] #mid{border-radius:calc(var(--u)*20);box-shadow:0 0 0 calc(var(--u)*7) #fff,0 0 0 calc(var(--u)*8.5) #cfc3f7,0 calc(var(--u)*22) calc(var(--u)*50) #4a2bb03d}html[data-lean] #glow{border-radius:inherit}\n#bar{display:none}html[data-lean] #bar{display:block;position:absolute;border-radius:calc(var(--u)*30);background:#fff;box-shadow:0 0 0 1.5px #d9cff8,0 calc(var(--u)*12) calc(var(--u)*34) #4a2bb02e}\nhtml[data-lean] .small{color:#7a5cf0;box-shadow:inset 0 0 0 1.5px #d9d0f6}html[data-lean] .small svg{width:44%;height:44%}html[data-lean][data-paused] #pause{color:#fff;box-shadow:0 .1em .7em #5b34c833}html[data-lean][data-rec=on] #rec{box-shadow:inset 0 0 0 3px #e5484d}\nhtml[data-lean] #write{background:#f7f4ff}html[data-lean] #write:focus-within{background:#fff}\n/* who writes has the field right under his hands, over the page's upper edge: no keyboard of a tablet covers it there and nothing moves up. The row at the bottom stays */ html[data-lean][data-writes] #write{z-index:5;background:#fff;box-shadow:inset 0 0 0 3px #6a3cf5,0 calc(var(--u)*14) calc(var(--u)*40) #3d1f9a52}\n/* how long it records stands over the button: beside it is his arm */ html[data-lean]:not([data-kind=phone]) #rec span{left:0;bottom:calc(100% + .35em)}\n/* what one sees of him takes a finger, no more */ html[data-lean] #face{border-radius:50% 50% 0 0/64% 64% 0 0}html[data-lean] #top{pointer-events:none}#win,#code{pointer-events:auto;cursor:pointer}\n/* nothing of him ever lies over the small three, in no pose: his arm goes behind them */ html[data-lean] #low>.small{z-index:5;background:#fff}html[data-lean][data-paused] #low>#pause{background:#6a3cf5}\n/* START DEMO (Chaim, Dec 28, 10:34 PM): small and white at the side, always there; somebody comes close: big, in his violet, between his hands */\n#demo{position:absolute;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;border-radius:calc(var(--u)*30);background:#fff;color:#4a24c9;font-weight:700;letter-spacing:-.01em;white-space:nowrap;box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .3em .9em #5b34c826;touch-action:manipulation;transition:left .45s cubic-bezier(.3,1.3,.5,1),top .45s cubic-bezier(.3,1.3,.5,1),width .45s cubic-bezier(.3,1.3,.5,1),height .45s,background-color .3s}#demo[hidden]{display:none}\n#demo i{display:grid;place-items:center;width:2.4em;height:2.4em;border-radius:50%;background:linear-gradient(#8458ff,#5f2fec);color:#fff;flex:none}#demo i svg{width:54%;height:54%;margin-left:6%}\nhtml[data-side=split] #demo,html[data-kind=phone] #demo,html[data-asks] #demo{flex-direction:row;border-radius:999px}html[data-side=split] #demo i,html[data-kind=phone] #demo i{width:1.5em;height:1.5em}\nhtml[data-asks] #demo,html[data-lean][data-asks] #talk{background:linear-gradient(#8a5cff,#5a28ea);color:#fff;gap:.38em;box-shadow:inset 0 .05em 0 #ffffff59,0 0 0 calc(var(--u)*7) #fff,0 .3em 1em #3d1f9a66;}html[data-asks] #demo{animation:asks 2.6s ease-in-out .6s infinite}html[data-asks] #demo i{background:#fff;color:#5a28ea;width:1.3em;height:1.3em}#demo:active{filter:brightness(.92)}\n@keyframes asks{0%,60%,100%{transform:none}30%{transform:scale(1.045)}}@media (prefers-reduced-motion:reduce){html[data-asks] #demo{animation:none}}\n/* TALK TO ME is its twin, up there beside him, and the row at the bottom is clean: logo, win big, code (Chaim, Dec 28, 11:28 PM) */\nhtml[data-lean] #talk{position:absolute;z-index:5;flex-direction:column;gap:.4em;border-radius:calc(var(--u)*30);background:#fff;color:#4a24c9;letter-spacing:-.01em;box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .3em .9em #5b34c826;transition:left .45s cubic-bezier(.3,1.3,.5,1),top .45s cubic-bezier(.3,1.3,.5,1),width .45s cubic-bezier(.3,1.3,.5,1),height .45s,background-color .3s}\nhtml[data-lean] #talk svg{width:2.4em;height:2.4em;padding:.56em;border-radius:50%;background:linear-gradient(#8458ff,#5f2fec);color:#fff;flex:none}html[data-lean] #talk:active{filter:brightness(.92)}\nhtml[data-lean][data-side=split] #talk,html[data-lean][data-kind=phone] #talk,html[data-lean][data-asks] #talk{flex-direction:row;border-radius:999px}html[data-lean][data-side=split] #talk svg,html[data-lean][data-kind=phone] #talk svg{width:1.5em;height:1.5em;padding:.33em}\nhtml[data-lean][data-asks] #talk svg{background:#fff;color:#5a28ea;width:1.3em;height:1.3em;padding:.27em}\nhtml[data-lean][data-is=on] #talk{background:#0d8a68;color:#fff;box-shadow:0 .3em 1em #0d8a6859}html[data-lean][data-is=on] #talk #beams{height:2em}html[data-lean][data-side=split] #talk #beams,html[data-lean][data-kind=phone] #talk #beams{height:1.05em}html[data-lean][data-is=opens] #talk{background:#8a68f0;color:#fff}html[data-lean][data-is=on] #talk span{font-size:1em}\n/* WRITE TO ME is one of the small signs; a press opens the wide field over the page's edge */\nhtml[data-lean]:not([data-writes]) #write{z-index:5;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px #d9d0f6,0 .12em .4em #5b34c826;padding:0!important;justify-content:center;gap:0;transition:none}html[data-lean]:not([data-writes]) #write .pen{display:block;width:50%;height:50%;color:#7a5cf0}html[data-lean]:not([data-writes]) #write button{display:none}\nhtml[data-lean]:not([data-writes]) #words{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border-radius:50%}\n";document.head.append(e)
 },
 "src/assets/kleegr-logo.svg":function(exports,req,module){exports.default="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjU4LjgzNTIwNSA1NDciIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iS2xlZWdyIj4KICA8dGl0bGU+S2xlZWdyPC90aXRsZT4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ia2xlZWdyR3JhZCIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjAiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiM4YjNkZjAiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIwLjQ1IiBzdG9wLWNvbG9yPSIjNzQ3MGRlIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRhOTNkNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0yNC4wMDAwMDAsNTcxLjAwMDAwMCkgc2NhbGUoMC4xMDAwMDAsLTAuMTAwMDAwKSIKZmlsbD0idXJsKCNrbGVlZ3JHcmFkKSIgc3Ryb2tlPSJub25lIj4KPHBhdGggZD0iTTI0MCAzNTgwIGwwIC0yMTMwIDM5NSAwIDM5NSAwIDAgNzUwIGMwIDY0MyAyIDc1MCAxNCA3NTAgOCAwIDI5NQotMzM3IDYzOCAtNzUwIGw2MjMgLTc1MCA1MDggMCBjMzE3IDAgNTA3IDQgNTA1IDkgLTEgNiAtMzI0IDM2NiAtNzE2IDgwMgpsLTcxNCA3OTIgMzUgMzYgYzI1IDI2IDEwMTIgMTEyMiAxMjUwIDEzODkgbDIwIDIyIC00ODQgMCAtNDg1IDAgLTU4MiAtNjcwCmMtMzIwIC0zNjkgLTU4OSAtNjcwIC01OTcgLTY3MCAtMTMgMCAtMTUgMTU3IC0xNSAxMjc1IGwwIDEyNzUgLTM5NSAwIC0zOTUgMAowIC0yMTMweiIvPgo8cGF0aCBkPSJNMzcyMiAzNTgzIGwzIC0yMTI4IDM5OCAtMyAzOTcgLTIgMCAyMTMwIDAgMjEzMCAtNDAwIDAgLTQwMCAwIDIKLTIxMjd6Ii8+CjxwYXRoIGQ9Ik02MTY4IDQ0ODkgYy01ODEgLTU2IC05OTEgLTM2OCAtMTE1OCAtODc5IC05NyAtMjk3IC0xMTcgLTcxNiAtNTAKLTEwNzMgMTEwIC01ODMgNDg2IC05NTEgMTA4MSAtMTA1OSAxMjEgLTIyIDE0MSAtMjMgODU5IC0yMyBsNzM1IDAgMCAzMDUgMAozMDUgLTY4NSA1IGMtNjYxIDYgLTY4OCA3IC03NjIgMjcgLTc5IDIzIC0xNjEgNjAgLTIxMSA5NyAtNDIgMzEgLTk2IDEwOAotMTE3IDE2OSAtMTUgNDIgLTYwIDI2OSAtNjAgMzAxIDAgMyAyNzIgNiA2MDUgNiBsNjA1IDAgLTIgMzA4IC0zIDMwNyAtNjAyIDMKYy00NzIgMiAtNjAzIDUgLTYwMyAxNSAwIDYgNyA1MyAxNSAxMDIgMjcgMTY2IDcwIDI1OSAxNTggMzQzIDYwIDU2IDExMCA4NAoxOTQgMTA5IDUxIDE1IDE0MCAxOCA3NjMgMjIgbDcwNSA2IDAgMzA1IDAgMzA1IC02OTAgMSBjLTM3OSAxIC03MjkgLTIgLTc3NwotN3oiLz4KPHBhdGggZD0iTTc4NjAgNDE5MSBsMCAtMzEwIDcwMyAtNCBjNzcyIC00IDc1NCAtMiA4NzUgLTY3IDEzNyAtNzMgMjIzIC0yMzEKMjQ3IC00NTIgbDcgLTY4IC02MDEgMCAtNjAxIDAgMCAtMzEwIDAgLTMxMCA2MDAgMCA2MDAgMCAwIC0yMiBjMCAtMTMgLTExCi04MCAtMjQgLTE1MCAtMzggLTIwMCAtOTggLTI5MCAtMjQzIC0zNTkgLTEzMSAtNjIgLTEzMSAtNjIgLTg4MCAtNjYgbC02ODMKLTQgMCAtMzEwIDAgLTMxMCA3NDMgNCBjNzAzIDQgNzQ4IDUgODUzIDI1IDY2MiAxMjYgMTAzNCA1NDkgMTEwNSAxMjU2IDE3CjE3MCA3IDQ3NyAtMjEgNjM2IC01NSAzMjEgLTE4NyA1ODMgLTM4NiA3NjkgLTE4MyAxNzEgLTQwNiAyNzggLTY5OCAzMzMgLTEwNQoyMCAtMTUwIDIxIC04NTMgMjUgbC03NDMgNCAwIC0zMTB6Ii8+CjxwYXRoIGQ9Ik0xMjEyMSA0NDg5IGMtMzQ4IC0zNyAtNjI1IC0xNTcgLTg0MSAtMzY1IC0yMjEgLTIxMyAtMzQ3IC01MDAgLTM4OQotODg2IC0xNiAtMTQ0IC0xMyAtNDI3IDUgLTU3MCA0OCAtMzc0IDE3MiAtNjQwIDM5NiAtODUzIDE5MSAtMTgxIDQxMyAtMjg1CjcyOCAtMzQxIDgwIC0xNSAxODcgLTE4IDY3OSAtMjEgbDU4NCAtNSAtNiAtMTA2IGMtNyAtMTE0IC0zMyAtMjM2IC02NiAtMjk5Ci0yMSAtNDMgLTkyIC0xMTMgLTEzOCAtMTM2IC0xNiAtOCAtNTUgLTIzIC04OCAtMzMgLTU0IC0xNiAtMTI4IC0xOCAtNzc3IC0yMQpsLTcxOCAtNCAwIC0zMDUgMCAtMzA0IDc5MyAwIGM0NzEgMCA4MjAgNCA4NjIgMTAgNDk0IDcxIDgxNiAzOTIgOTEyIDkxMCAxNgo4OCAxOCAyMjAgMjAgMTcxOCBsNCAxNjIyIC05MzggLTEgYy01MTYgLTEgLTk3NiAtNiAtMTAyMiAtMTB6IG0xMTU5IC0xNTE1CmwwIC04NzUgLTQ4MiAzIGMtNTM2IDQgLTUzMiA0IC02NzggNzUgLTExMyA1NCAtMjMzIDE3OCAtMjk0IDMwNCAtODQgMTc2Ci0xMTggMzg4IC05OCA2MTMgMTUgMTU0IDQxIDI1NyA5OCAzNzQgOTUgMTk3IDI4NiAzNDEgNDk0IDM3MSAzMCA1IDI1OSA5IDUwOAoxMCBsNDUyIDEgMCAtODc2eiIvPgo8cGF0aCBkPSJNMTQ1NjAgMjk3NSBsMCAtMTUyNSAzOTggMiAzOTcgMyAzIDExOTggMiAxMTk4IDIzMyAtMyBjMjIwIC0zIDIzNAotNCAyNzcgLTI2IDEzNyAtNzEgMTcwIC0xNTYgMTcwIC00MzUgbDAgLTE0NyAzOTMgMiAzOTIgMyAzIDI2NSBjMyAyODcgLTUKMzU4IC01NCA0ODcgLTg2IDIzMSAtMjgzIDQwMSAtNTQ5IDQ3NSAtNzkgMjIgLTg4IDIyIC04NzIgMjYgbC03OTMgMyAwIC0xNTI2eiIvPgo8cGF0aCBkPSJNNzY1NyAzMzgwIGMtNzQgLTEzIC0xNzEgLTYzIC0yMjUgLTExNyAtMTk1IC0xOTUgLTE0MyAtNTI4IDEwMQotNjQ4IDE3OCAtODggMzYwIC01NiA0OTAgODUgNzkgODQgMTAyIDE0NyAxMDIgMjc1IDAgMTI3IC0yNCAxOTEgLTEwMCAyNzMKLTY0IDcwIC0xMzEgMTA4IC0yMjIgMTI3IC03NSAxNiAtNzcgMTYgLTE0NiA1eiIvPgo8L2c+Cjwvc3ZnPgo=";Object.defineProperty(exports,'__esModule',{value:true})
 },
@@ -955,7 +1083,7 @@ exports.cam = {
         ok('');
     } }, 1500); }); },
     stop() { wants = false; clearTimeout(again); closes(); }, log,
-    now(f) { const mine = { open: !!stream, way, why, no, signs: signsAre, looks: exports.cam.looks, level: level(), page: Math.round(load.gap), log: log.slice(-12) }; if (!mind) {
+    now(f) { const mine = { open: !!stream, way, why, no, signs: signsAre, where: exports.cam.looks, level: level(), page: Math.round(load.gap), log: log.slice(-12) }; if (!mind) {
         f(mine);
         return;
     } asks.push((h) => f({ ...h, how2: h.way, ...mine })); mind.postMessage({ how: true }); },
@@ -1417,102 +1545,244 @@ function joins(ball, o) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.reel = reel;
 /**
- * THE LONG FILM while nobody is there (Chaim, Dec 28, 7:57 PM: "I think we should play our long video that we have developed that goes over each feature. This should be playing by default unless someone comes by. It should change right away").
- * It lies over his Kleegr in the middle and nowhere else: the logo, the code and the robot stay as they are. Without a sound, as on kleegr.com: every line of it stands in the picture, and the quiet music goes on.
- * It goes the moment the camera sees somebody, a finger touches the glass, or somebody writes or talks. It asks no AI anything. The file comes once, after the page stands, and stays on the device. Does it not come, everything is as without it.
+ * HIS LONG FILM while nobody talks and nothing is pressed, also when somebody stands there and looks (Chaim, Dec 28, 10:34 PM: "If somebody stands there but doesn't talk, it's almost like nobody is there because if nobody is there the video plays. It's the same thing: still, people should want to see"). It is the film as it is, nothing of ours on it but the small button (10:32 PM). (Before that,Chaim, Dec 28, 10:16 PM: "While he is waiting for the people, the following video from the link below should be played with his own music. When someone comes, that music will slow down and he will start trying to see if that person wants to talk to him ... this video will only be there playing while no one talks. On the actual video there should be a small play and pause so I can also pause that music as well").)
+ * It lies over his Kleegr in the middle and nowhere else. Somebody comes: it goes on, only its music goes down, and the robot says hello over it. He says a word, waves, presses or touches: it is gone that moment, and the next time it goes on where it was.
+ * Pause: it plays as if nobody was there, without a sound, until he presses play on it.
+ * THE PICTURE HERE IS ALWAYS MUTE. Its music is played by src/stage/music.ts out of the same file, beside the robot's own, so the two never sound at once: it reads window.klFilm.
+ * 13 minutes, 97 MB: it streams from our own site and begins at once, and beside that the whole file comes into the device's own store; from then on it plays without internet too. Doesn't it come, everything is as without it: never a black box.
  */
 const index_1 = req("src/cam/index.ts");
-/** The main video of kleegr.com and kleegr.com/show (1 min 38 s), smaller and without its sound. On the branch files-camera; another film = another name here. */
-const FILM = '/cam/reel/main-45877e1a.mp4', BOX = 'kleegr-film';
-/** So long nobody is seen, touches or talks until it begins, ms. */ const QUIET = 7000, OUT = 90; /** Never quite 1: then Chrome gives a film to the screen by a way of its own, and on a computer without a graphics chip the robot was gone as long as it played (Dec 28). */
+const store_1 = req("src/cam/store.ts");
+/** The very file of his page (kleegr-features.vercel.app), on our own site (branch files-film); his page is only the second way. Another film = a new name, its size, and PARTS below. */
+const FILM = { from: ['/film/kleegr-features-b383e320.mp4', 'https://kleegr-features.vercel.app/kleegr-features.mp4'], size: 96_964_096, type: 'video/mp4' }, BOX = 'kleegr-film';
+/** So long nobody touches or talks until it begins, ms. */ const QUIET = 7000, OUT = 90; /** Never quite 1: then Chrome gives a film to the screen by a way of its own, and on a computer without a graphics chip the robot was gone as long as it played (Dec 28). */
 const FULL = '0.999';
+/** The picture stands still for so long (the hall's Wi-Fi): it goes, and he waits as without it. */ const STUCK = 6000;
+/** Its fifteen parts and the second each begins at, as they stand written in it (looked at every 6 seconds, Dec 28). For the robot, who watches it: to each new part he makes a face. */
+const PARTS = [[0, 'Ask AI'], [43, 'Unified Inbox'], [102, 'Estimates & Invoices'], [132, 'Marketing'], [193, 'Dashboard'], [211, 'Tickets'], [265, 'WhatsApp'], [331, 'Meeting Room'], [385, 'Reviews'], [427, 'Automations'], [463, 'Field Services'], [529, 'Tasks'], [577, 'AI'], [709, 'Calendars'], [763, 'Pipeline']];
 function reel(o) {
     const quick = /[?&]film\b/.test(location.search), idle = quick && o.tests ? 1500 : QUIET;
     if (o.tests && !quick)
-        return { off: () => undefined, on: false };
-    const box = document.createElement('div'), v = document.createElement('video');
+        return { off: () => undefined, on: false, shown: false, part: '' };
+    const box = document.createElement('div'), v = document.createElement('video'), b = document.createElement('button');
     box.id = 'reel';
-    box.setAttribute('aria-hidden', 'true');
-    box.append(v);
-    Object.assign(box.style, { position: 'absolute', inset: '0', zIndex: '2', opacity: '0', pointerEvents: 'none', background: '#fff', overflow: 'hidden' });
-    Object.assign(v.style, { width: '100%', height: '100%', display: 'block' });
+    v.setAttribute('aria-hidden', 'true');
+    b.id = 'reel-plays';
+    b.type = 'button';
+    box.append(v, b);
+    Object.assign(box.style, { position: 'absolute', inset: '0', zIndex: '2', opacity: '0', pointerEvents: 'none', background: '#f3f1fb', overflow: 'hidden' });
+    Object.assign(v.style, { position: 'absolute', display: 'block', objectFit: 'contain', background: '#f3f1fb' });
+    v.crossOrigin = 'anonymous';
     v.muted = true;
     v.defaultMuted = true;
     v.loop = true;
     v.playsInline = true;
     v.preload = 'auto';
     v.disablePictureInPicture = true;
+    Object.assign(b.style, { position: 'absolute', display: 'grid', placeItems: 'center', padding: '0', border: '0', borderRadius: '50%', background: 'rgba(16,18,40,.5)', color: '#fff', cursor: 'pointer', touchAction: 'manipulation' });
     o.mid.append(box);
-    let on = false, seen = performance.now(), stops, file = 'no', again = 0, bad = 0;
-    // once, and kept on the device: the next opening of the page has it at once, also without internet
-    const gets = async () => {
-        if (file !== 'no' || performance.now() < again)
-            return;
-        file = 'comes';
+    let on = false, seen = performance.now(), stops, /** Where the picture comes from. */ from = 'nowhere', kept = '', stand = 0, again = 0, bad = 0, /** Which of the two addresses. */ way = 0, moved = 0, dry = 0, was = -1, nearAt = -1e9, /** He pressed pause on it. */ stopped = false, /** Pause of the talk, and he pressed play on the film. */ woken = false, slept = false, first = true;
+    const now = () => performance.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), slow = () => Math.min(600_000, 20_000 * 2 ** bad++);
+    /** From this one on, at the same place. */ const takes = (src, is) => { from = is; v.src = src; v.load(); };
+    v.addEventListener('loadedmetadata', () => { if (stand > 0.5 && stand < v.duration - 1)
+        v.currentTime = stand; });
+    v.addEventListener('timeupdate', () => { if (v.currentTime > 0)
+        stand = v.currentTime; });
+    v.addEventListener('error', () => { if (from === 'nowhere')
+        return; if (from === 'kept')
+        kept = '';
+    else
+        way = (way + 1) % FILM.from.length; const next = from === 'stream' && way > 0; from = 'nowhere'; again = now() + (next ? 600 : slow()); if (next || bad === 1)
+        o.note?.(`film: it didn't come (${v.error?.message || v.error?.code})`); off('it does not come', false); });
+    /** The whole of it onto the device, once (store.ts). Never while somebody talks, and never when the picture itself still waits for its next seconds. */ let tries = 0;
+    const keeps = async () => {
         try {
-            const c = await caches.open(BOX).catch(() => null);
-            let r = await c?.match(FILM);
-            if (!r) {
-                r = await fetch(FILM, { signal: AbortSignal.timeout(120_000) });
-                if (!r.ok || r.redirected || !/^video\//.test(r.headers.get('content-type') ?? ''))
-                    throw new Error(`${r.status}`);
-                const keep = r.clone();
-                void (async () => { for (const k of (await c?.keys()) ?? [])
-                    await c.delete(k); await c?.put(FILM, keep); })().catch(() => undefined);
-            }
-            v.src = URL.createObjectURL(await r.blob());
-            file = 'here';
-            bad = 0;
+            let whole = false;
+            const at = now();
+            setTimeout(() => { whole = true; }, quick ? 3000 : 25_000);
+            void navigator.storage?.persist?.().catch(() => false);
+            const b = await (0, store_1.stores)(FILM, { box: BOX, may: () => whole && navigator.onLine !== false && (on || o.free()) && (from !== 'stream' || stopped || v.readyState > 3) });
+            kept = URL.createObjectURL(b);
+            if (now() - at > 3000)
+                o.note?.('film: all of it is on the device');
         }
         catch (e) {
-            file = 'no';
-            again = performance.now() + Math.min(600_000, 20_000 * 2 ** bad++);
-            if (bad === 1)
-                o.note?.(`film: it didn't come (${e.message})`);
+            if (tries++ < 6)
+                setTimeout(() => void keeps(), slow());
+            else
+                o.note?.(`film: only streamed (${e.message})`);
         }
     };
-    /** Somebody is within about two and a half meters. In a full hall there's always somebody further off, and it would never play. */ const comes = () => { const g = index_1.cam.gaze(); return !o.asleep?.() && !!g && (g.near > 0.17 || !!g.hand); };
-    /** Standing it fills the middle (a twentieth is cut off at each side); lying it stands whole in it, on its own color. */
-    const fits = () => { const w = o.mid.clientWidth, h = o.mid.clientHeight; v.style.objectFit = Math.abs(w / h / (16 / 9) - 1) < 0.16 ? 'cover' : 'contain'; }, pic = document.createElement('canvas'), c2 = pic.getContext('2d', { willReadFrequently: true });
-    pic.width = 16;
-    pic.height = 9;
-    setInterval(() => { if (!on || !c2 || v.style.objectFit === 'cover')
-        return; try {
-        c2.drawImage(v, 0, 0, 16, 9);
-        const p = c2.getImageData(0, 0, 16, 9).data;
-        let dark = 0;
-        for (let i = 0; i < 9; i++)
-            for (const x of [0, 15])
-                if (p[(i * 16 + x) * 4 + 1] < 110)
-                    dark++;
-        box.style.background = dark > 9 ? '#333' : '#fff';
-    }
-    catch { /* no picture yet */ } }, 200);
-    const begins = () => { if (on || file !== 'here')
-        return; on = true; clearTimeout(stops); fits(); void v.play().then(() => { if (!on) {
+    /** Somebody is within about two and a half meters. In a full hall there's always somebody further off. */ const comes = () => { const g = index_1.cam.gaze(); return !o.asleep?.() && !!g && (g.near > 0.17 || !!g.hand); };
+    /** The whole film, nothing cut off, in the place LAYOUT gives it (room.ts, filmOf); without that in the middle. The button lies in its lower right corner, over the little strip at the bottom: at the left the name of each part is written. */
+    let sat = '';
+    const fits = () => { const w = o.mid.clientWidth, h = o.mid.clientHeight, at = o.mid.style, n = (k) => parseFloat(at.getPropertyValue(`--film-${k}`)), k = Math.min(w / 16, h / 9), r = n('w') > 0 ? { x: n('x'), y: n('y'), w: n('w'), h: n('h') } : { x: (w - k * 16) / 2, y: (h - k * 9) / 2, w: k * 16, h: k * 9 }, is = `${w} ${h} ${Object.values(r).join(' ')}`; if (is === sat)
+        return; sat = is; const s = Math.round(Math.max(40, Math.min(60, r.w * 0.053))), px = (x) => `${Math.round(x)}px`; Object.assign(v.style, { left: px(r.x), top: px(r.y), width: px(r.w), height: px(r.h) }); Object.assign(b.style, { width: px(s), height: px(s), left: px(r.x + r.w * 0.984 - s), top: px(r.y + r.h * 0.915 - s) }); };
+    /** Its music may sound. */ const loud = () => !stopped && (!o.asleep?.() || woken);
+    let shows = '';
+    const PLAY = '<path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/>', HOLD = '<rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/>';
+    /** Bars as long as one hears it, else the arrow: also before the first touch of the day, when no browser lets a sound out. */ const draws = () => { const is = loud() && (navigator.userActivation?.hasBeenActive ?? true) ? 'bars' : 'arrow'; if (is === shows)
+        return; shows = is; b.innerHTML = `<svg viewBox="0 0 24 24" width="52%" height="52%" fill="currentColor" aria-hidden="true">${is === 'bars' ? HOLD : PLAY}</svg>`; b.setAttribute('aria-label', is === 'bars' ? 'Pause the video' : 'Play the video'); };
+    /** What stood on it as the finger came down: the same finger lets the sound out. */ let meant = '';
+    b.addEventListener('pointerdown', () => { meant = shows; });
+    b.addEventListener('click', () => { if (!on)
+        return; const stop = (meant || shows) === 'bars'; meant = ''; stopped = stop; woken = !stop; if (stop)
+        v.pause();
+    else {
+        moved = now();
+        void v.play().catch(() => undefined);
+    } o.note?.(`film: ${stop ? 'he stopped it' : 'he plays it'}`); draws(); });
+    const begins = () => { if (on || from === 'nowhere' || v.readyState < 3)
+        return; on = true; clearTimeout(stops); fits(); draws(); moved = now(); const up = () => { if (!on) {
         v.pause();
         return;
-    } box.style.transition = 'opacity .6s,background .3s'; box.style.opacity = FULL; box.style.pointerEvents = 'auto'; }, () => { on = false; seen = performance.now() + 20_000; }); };
-    const off = (why) => { seen = performance.now(); if (!on)
-        return; on = false; const was = box.style.opacity === FULL; box.style.transition = `opacity ${OUT}ms`; box.style.opacity = '0'; box.style.pointerEvents = 'none'; stops = setTimeout(() => { v.pause(); try {
-        v.currentTime = 0;
-    }
-    catch { /* not there yet */ } }, OUT + 40); if (was)
+    } moved = now(); box.style.transition = 'opacity .6s'; box.style.opacity = FULL; box.style.pointerEvents = 'auto'; if (first) {
+        first = false;
+        o.note?.(`film: it plays, ${from === 'kept' ? 'from the device' : 'streamed'}`);
+    } }; if (stopped)
+        up();
+    else
+        void v.play().then(up, () => { on = false; seen = now() + 20_000; }); };
+    /** `his`: he did it, so the next time it plays again, whatever he had pressed on it. */ const off = (why, his = true) => { seen = now(); if (his)
+        stopped = woken = false; if (!on)
+        return; on = false; const had = box.style.opacity === FULL; box.style.transition = `opacity ${OUT}ms`; box.style.opacity = '0'; box.style.pointerEvents = 'none'; stops = setTimeout(() => v.pause(), OUT + 40); if (had)
         o.note?.(`film: away, ${why}`); };
     addEventListener('resize', fits);
+    setInterval(fits, 500);
     document.addEventListener('visibilitychange', () => { if (document.hidden)
-        off('the page is hidden'); });
-    setInterval(() => { if (document.hidden)
-        return; if (comes()) {
-        off('the camera sees somebody');
-        return;
-    } if (!o.free()) {
-        off('somebody is there');
-        return;
-    } const t = performance.now(); if (file === 'no' && t > 4000)
-        void gets(); if (!on && t - seen > idle)
-        begins(); }, 50);
-    return { off, get on() { return on || (file !== 'no' && !comes() && o.free()); } };
+        off('the page is hidden', false); });
+    setTimeout(() => void keeps(), quick ? 500 : 3000);
+    setInterval(() => {
+        if (document.hidden)
+            return;
+        const t = now(), z = !!o.asleep?.(), who = comes();
+        if (z !== slept) {
+            slept = z;
+            woken = false;
+        }
+        if (who || o.asks?.())
+            nearAt = t;
+        if (!on) {
+            if (kept && from !== 'kept')
+                takes(kept, 'kept');
+            else if (from === 'nowhere' && t > again && t > (quick ? 0 : 4500))
+                takes(FILM.from[way], 'stream');
+            if (!o.free()) {
+                seen = Math.max(seen, t);
+                return;
+            }
+            if (t - seen > idle)
+                begins(); /* it should come and has no picture: once more, from the same place */
+            if (on || v.readyState > 2 || t - seen < idle)
+                dry = t;
+            else if (t - dry > 9000) {
+                dry = t;
+                o.note?.('film: no picture, once more');
+                takes(from === 'kept' ? kept : FILM.from[way], from);
+            }
+            return;
+        }
+        if (!o.free() && !o.asks?.()) {
+            off('somebody is there');
+            return;
+        }
+        draws();
+        if (v.currentTime !== was || stopped || v.paused && !v.ended) {
+            was = v.currentTime;
+            if (stopped || v.currentTime > 0)
+                moved = t;
+        }
+        if (!stopped && v.paused && box.style.opacity === FULL)
+            void v.play().catch(() => undefined);
+        if (t - moved > STUCK) {
+            off('the picture stands still', false);
+            seen = t + 15_000;
+            from = 'nowhere';
+            again = t + 10_000;
+            return;
+        }
+        // it plays all night: at the end of a round it goes over to the one on the device
+        if (kept && from === 'stream' && v.duration - v.currentTime < 0.4) {
+            stand = 0;
+            takes(kept, 'kept');
+            void v.play().catch(() => undefined);
+        }
+    }, 50);
+    const film = { video: v, get shown() { return on; }, get loud() { return loud(); }, get near() { return now() - nearAt < 2500; } };
+    Object.assign(window, { klFilm: film });
+    // for the glass (LAYOUT: "Start demo" comes up large): html[data-near] as long as somebody stands close and the film plays. Not for whoever only walks past
+    let close = 0, closeAt = -1e9;
+    setInterval(() => { const t = now(); if (comes()) {
+        close ||= t;
+        closeAt = t;
+    }
+    else if (t - closeAt > 900)
+        close = 0; const h = document.documentElement, yes = on && !o.asleep?.() && ('near' in h.dataset ? t - closeAt < 4000 : !!close && t - close > 700); if (yes !== ('near' in h.dataset)) {
+        if (yes)
+            h.dataset.near = '';
+        else
+            delete h.dataset.near;
+    } }, 100);
+    return { off, get on() { return on || (from !== 'nowhere' && o.free()); }, get shown() { return on; }, get part() { return on && !stopped ? PARTS.filter(([s]) => v.currentTime >= s).pop()?.[1] ?? '' : ''; } };
+}
+
+},
+"src/cam/store.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.PIECE = void 0;
+exports.stores = stores;
+/**
+ * A LONG FILM COMES ONTO THE DEVICE, whole, so it plays on when the hall's internet is gone. In pieces of four million letters: each one stays the moment it's here, so a page that opens anew, a talk in between or a line that broke costs one piece at most.
+ * While somebody talks nothing of it comes in: the talk has the same Wi-Fi (`may`). The piece on its way then is thrown away at once.
+ */
+exports.PIECE = 4_000_000;
+async function stores(f, o) {
+    const box = await (o.caches ?? caches).open(o.box), get = o.fetch ?? fetch, step = o.step ?? 250, wait = (ms) => new Promise((r) => setTimeout(r, ms)), of = f.from[0], n = Math.ceil(f.size / exports.PIECE), key = (i) => `${new URL(of, location.href).href}?piece=${i}`;
+    // the version before kept it as one
+    for (const u of f.from) {
+        const b = await (await box.match(u))?.blob();
+        if (b?.size === f.size)
+            return b;
+    }
+    const parts = [], mine = new Set();
+    for (let i = 0; i < n; i++)
+        mine.add(key(i));
+    for (const k of await box.keys())
+        if (!mine.has(k.url))
+            await box.delete(k);
+    let wrong = 0;
+    for (let i = 0; i < n;) {
+        const a = i * exports.PIECE, z = Math.min(f.size, a + exports.PIECE) - 1, had = await (await box.match(key(i)))?.blob();
+        if (had?.size === z - a + 1) {
+            parts[i++] = had;
+            continue;
+        }
+        while (!o.may())
+            await wait(step);
+        const stop = new AbortController(), from = Date.now(), eye = setInterval(() => { if (!o.may() || Date.now() - from > 120_000)
+            stop.abort(); }, step);
+        try {
+            const r = await get(f.from[wrong % f.from.length], { headers: { range: `bytes=${a}-${z}` }, signal: stop.signal, /* past the browser's own store: there it and the picture would wait for each other */ cache: 'no-store', priority: 'low' }), all = Number(/\/(\d+)$/.exec(r.headers.get('content-range') ?? `/${f.size}`)?.[1]);
+            if (r.status !== 206 || all !== f.size)
+                throw new Error(`${r.status}, ${all}`);
+            const b = await r.blob();
+            if (b.size !== z - a + 1)
+                throw new Error('not whole');
+            await box.put(key(i), new Response(b, { headers: { 'content-type': f.type } }));
+            wrong = 0;
+        }
+        catch (e) { /* a talk began: no fault */
+            if (!o.may())
+                continue;
+            if (++wrong > 8)
+                throw e;
+            await wait(Math.min(60_000, step * 8 * 2 ** wrong));
+        }
+        finally {
+            clearInterval(eye);
+        }
+    }
+    return new Blob(parts, { type: f.type });
 }
 
 },
@@ -1529,22 +1799,51 @@ const words_1 = req("src/face/words.ts");
 const sense_1 = req("src/face/sense.ts");
 const light_1 = req("src/light/light.ts");
 const body_1 = req("src/body/body.ts");
-let body = null, spot = { x: 0, y: 0, r: 60 }, finger = { x: 0, y: 0, t: -1e9 }, /** Whoever stands there, as the camera sees him: -1 to 1 from its middle, and how near. */ man = { x: 0, y: 0, near: 0, tilt: 0, t: -1e9 }, rests = false, is = 'off', mic = () => 0;
+let body = null, spot = { x: 0, y: 0, r: 60 }, finger = { x: 0, y: 0, t: -1e9 }, /** Whoever stands there, as the camera sees him: -1 to 1 from its middle, and how near. */ man = { x: 0, y: 0, near: 0, tilt: 0, many: 1, t: -1e9 }, rests = false, is = 'off', mic = () => 0;
 /** It leans over to what it shows, in halves of itself. */ let lean = { x: 0, y: 0, till: 0 };
 let shows = null, glance = 0, voice = () => 0;
 let lastIs = null, works = false, face = null, hands = null, stand = null;
+/** WAITING IS ONLY: NOBODY THERE, OR PAUSE (Chaim, Dec 28, 10:19 PM: "He keeps on going back to this position like he's waiting even though I'm here and talking with him"). One place decides it, ten times a second. As long as a talk is open he's with him, however long the silence, whether the camera finds the face or not; and a line that drops for a moment is no goodbye. */
+let gone = true, /** The page itself said goodbye to him. */ byed = false, lazy = true, told = true, talkAt = -1e9, sawAt = -1e9; /** After a talk, after a face: so long nobody has left yet. */
+const STILL = 12_000, LOST = 5_000, /** Nothing at all of anybody. */ LONG = 90_000;
+/** He shows Kleegr around in its order, without a word (window.klRun.on). */ let tours = false;
+const nobody = () => { if (rests)
+    return true; const t = performance.now(); if (is !== 'off' || tours) {
+    talkAt = t;
+    return false;
+} if (!gone && t - talkAt > LONG && t - sawAt > LONG)
+    gone = true; return gone && t - talkAt > (byed ? 1500 : STILL) && t - sawAt > (byed ? 1500 : LOST); };
+const minds = () => { const n = nobody(); if (n !== told) {
+    told = n;
+    try {
+        window.klTry?.note?.('pose', n ? `waiting, ${rests ? 'on Pause' : 'nobody there'}` : 'with him');
+    }
+    catch { /* no log here */ }
+} if (n === lazy)
+    return; lazy = n; if (rests)
+    return; sense.alone(n); if (n) {
+    hands?.does('wave', true);
+    body?.look(null);
+} hands?.waits(n); };
 const now = () => performance.now(), there = () => now() - man.t < 1600, at = () => { const on = shows || now() < lean.till; const s = hands?.slides ?? { x: 0, y: 0, size: 1 }; return { x: spot.x + (on ? lean.x * spot.r * 0.3 : 0) + s.x * spot.r, y: s.y * spot.r + spot.y + (on ? lean.y * spot.r * 0.07 : 0), r: spot.r * s.size }; };
 const leans = (s, ms) => { const dx = s.x - spot.x, dy = s.y - spot.y, m = Math.hypot(dx, dy) || 1, k = Math.min(1, m / (spot.r * 3)); lean = { x: (dx / m) * k, y: (dy / m) * k, till: now() + ms }; };
 /** What fits, in a face and small moves. */
 const sense = new sense_1.Sense({
-    show: (f, k, sec) => face?.show(f, k, sec), base: (f, k) => face?.base(f, k),
+    show: (f, k, sec) => { face?.show(f, k, sec); if (!rests)
+        hands?.acts.feels(f, k, sec); }, base: (f, k) => face?.base(f, k),
     move: (m) => { const l = body; if (!l || rests)
-        return; if (m === 'lift')
+        return; const a = hands?.acts; if (m === 'lift') {
         face?.lifts(0.8);
+        a?.pushes(0.6);
+    }
+    else if (m === 'hop' && a)
+        a.starts('bounce', { k: 0.8 });
     else {
         l[m]();
         if (m === 'wave')
             hands?.does('wave', true);
+        else
+            a?.starts(m === 'nod' ? 'nods' : 'shakes', { k: 0.8 });
     } }, does: (m, sure) => (rests ? false : hands?.does(m, sure) ?? false),
     /** Something hurts: whatever it was doing ends, in the middle, too. */ stops: () => hands?.stops(),
     look: (at_, sec) => {
@@ -1566,7 +1865,10 @@ function lives() {
     const l = body, t = now();
     if (!l)
         return;
+    minds();
     if (hands) {
+        hands.ears = () => (is === 'listens' ? mic() : 0);
+        hands.acts.him(there() ? { x: man.x, many: man.many } : null);
         hands.still = sense.jokes && is === 'talks';
         if (is === 'listens' && mic() > 0.4)
             hands.letsGo();
@@ -1589,6 +1891,7 @@ exports.ball = {
         face = new face_1.Face(host);
         hands = new body_1.Body(host);
         hands.onlook = (to, s) => body?.look(to, s);
+        hands.acts.face = (f, s) => face?.show(f, 0.85, s);
         hands.onface = (w) => { if (faces_1.NAMES.includes(w))
             face?.show(w, 0.9, 3);
         else {
@@ -1619,14 +1922,15 @@ exports.ball = {
         hands.copies(p ? (p.hand ? { x: 0, y: 0, tilt: p.x * 0.12, turn: p.x * 0.4, nod: p.y * 0.25, [p.x < 0 ? 'l' : 'r']: { x: p.x * 2.8, y: 0.3 + p.y * 2.4, is: 'Pointing_Up' } } : { x: p.x, y: p.y, tilt: (p.tilt ?? 0) * 1.6, turn: p.x * 0.35, nod: 0 }) : null, true); sense.gaze(p ? { x: p.x, y: p.y, near: p.near ?? 0.5, many: p.many, hand: p.hand } : null); if (!p) {
         man.t = -1e9;
         return;
-    } const c = (v) => Math.max(-1, Math.min(1, v)); man = { x: c(p.x), y: c(p.y), near: p.near ?? 0.5, tilt: p.tilt ?? 0, t: now() }; },
+    } const c = (v) => Math.max(-1, Math.min(1, v)); if ((p.near ?? 0.5) > 0.3)
+        sawAt = now(); man = { x: c(p.x), y: c(p.y), near: p.near ?? 0.5, tilt: p.tilt ?? 0, many: p.many ?? 1, t: now() }; },
     /** Paused: as if nobody was there (Chaim, 9:24 PM). It waits for somebody, takes notice of nothing but a wave, and lights up when it's called back. */
     rests(on) { if (rests === on)
         return; const l = body; if (on) {
         const w = lastIs;
         this.is('off', () => 0, () => 0);
         lastIs = w;
-        rests = true;
+        rests = lazy = true;
         shows = null;
         works = false;
         hands?.shows(null, 1);
@@ -1635,7 +1939,7 @@ exports.ball = {
         sense.alone(true);
         hands?.waits(true);
         return;
-    } rests = false; const w = lastIs; hands?.waits(false); sense.alone(false); l?.look('you', 5); sense.sees('comes'); l?.hop(); if (w)
+    } rests = lazy = gone = byed = false; sawAt = now(); const w = lastIs; hands?.waits(false); sense.alone(false); l?.look('you', 5); sense.sees('comes'); hands?.acts.starts('perks', { sure: true }); if (w)
         this.is(...w); },
     /** A finger came down there, -1 to 1 from it: it looks. */ sees(x, y) { if (!Number.isFinite(x) || !Number.isFinite(y))
         return; finger = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)), t: now() }; },
@@ -1643,7 +1947,8 @@ exports.ball = {
     greets() { if (rests) {
         this.rests(false);
         return;
-    } sense.alone(false); hands?.waits(false); body?.look('you', 5); sense.sees('comes'); body?.hop(); }, leaves() { sense.alone(true); hands?.does('wave', true); hands?.waits(true); shows = null; hands?.shows(null, 1); void body?.point(null); body?.look(null); },
+    } gone = byed = lazy = false; sawAt = now(); sense.alone(false); hands?.waits(false); body?.look('you', 5); sense.sees('comes'); hands?.acts.starts('perks', { sure: true }); }, leaves() { gone = byed = true; if (is !== 'off')
+        return; talkAt = -1e9; shows = null; hands?.shows(null, 1); void body?.point(null); minds(); },
     is(what, talks, hears) {
         const was = is;
         is = what;
@@ -1653,7 +1958,9 @@ exports.ball = {
             return;
         }
         if (what !== 'off')
-            hands?.waits(false);
+            minds();
+        if (what === 'talks' && was === 'thinks')
+            hands?.letsGo();
         mic = hears;
         const l = body;
         voice = talks;
@@ -1707,13 +2014,35 @@ exports.ball = {
         shows = s;
         hands?.shows(s, innerWidth);
         if (same) {
-            l.follow(s);
+            if (tours)
+                l.look(s, 1e6);
+            else
+                l.follow(s);
             return;
         }
         leans({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, 2600);
-        void l.point(s);
+        if (tours)
+            l.look(s, 1e6);
+        else
+            void l.point(s);
         glance = now() + 1600;
     },
+    /** The long film plays and nobody is there: which part of it, any word that changes with the part; null: no film. */ watches(part) { sense.watches(part); },
+    /** He shows around (Chaim, Dec 28, 10:19 PM: everything in an order, understood without sound): his finger stays on the lit thing till the next one, his eyes too, and nothing flies over the words. */
+    tours(on) { if (on === tours)
+        return; tours = on; if (hands)
+        hands.tours = on; if (on) {
+        gone = byed = false;
+        void body?.point(null);
+        minds();
+        if (shows)
+            body?.look(shows, 1e6);
+    }
+    else {
+        sawAt = now();
+        if (shows)
+            this.shows(null);
+    } },
     /** That is pressed. */ taps() { body?.tap(); hands?.taps(); },
     /** It builds something on the page: turned there, both hands at it. */ works(on) { works = on; },
     /** A movement it made up itself (src/body/plan.ts), or from here on it does what the man in front of it does. */ moves(p) { if (rests || !hands)
@@ -1722,6 +2051,8 @@ exports.ball = {
     /** It mirrors him right now: only then somebody has to look where his arms are. */ get follow() { return !!hands?.follow; }, /** Where his head and his hands are (src/body/copy.ts); null: not to be seen. */ copies(p) { hands?.copies(p); },
     /** One move of its hands or its body: moves.ts knows them. */ does(m, sure = true) { if (!rests)
         hands?.does(m, sure); },
+    /** One act of his whole body, by its name (src/body/acts.ts): k how strong, 0 to 1. false: not now. */ acts(name, o) { return !rests && !!hands?.acts.starts(name, o); },
+    /** The words he's saying and at which one he is: his hands talk along. */ speaks(m) { hands?.acts.speaks(m); },
     /** Another page stands there: it looks up at it, and is pleased. */
     opens(s) { const l = body; if (!l || is === 'listens')
         return; l.look(s, 1.5); leans(s, 1300); hands?.turns(s.x, s.y, 1.5); if (is !== 'thinks')
@@ -1729,11 +2060,13 @@ exports.ball = {
             l.look('you', 4); }, 1500); },
     /** What it feels, for so many seconds, or one move. */
     feel(m, s) { const l = body; if (!l)
-        return; if (/^(?:nod|shake|wave|hop)$/.test(m))
+        return; if (m === 'hop' && hands)
+        hands.acts.starts('bounce');
+    else if (/^(?:nod|shake|wave|hop)$/.test(m))
         l[m]();
     else
         sense.named(m, s); },
-    /** What he said, whole; what it says itself, as far as it's written. Its face goes with it. */ he(text) { sense.he(text); }, says(text) { sense.it(text); },
+    /** What he said, whole; what it says itself, as far as it's written. Its face goes with it. */ he(text) { gone = byed = false; sense.he(text); }, says(text) { sense.it(text); },
     /** What the camera saw him do (src/cam). On Pause nobody is there for it, till he waves. */ seen(e) { if (!rests || e === 'waves')
         sense.sees(e); },
     /** For our own checks: any face, by its name. */ face(f, k = 0.9, s = 4) { face?.show(f, k, s); }, sense,
@@ -2562,9 +2895,9 @@ class Sense {
             f(back ? { face: 'beam', k: 0.85, s: 2.4, w: 5, move: 'hop' } : { face: this.pick(['happy', 'beam', 'impressed']), k: 0.8, s: 2.8, w: 5, move: this.is === 'off' ? 'wave' : 'lift' }, back ? 'he is back' : 'somebody comes');
         }
         else if (e === 'leaves') {
-            this.here = false;
-            this.left = this.t;
+            this.left = this.t; /* in a talk the camera only lost him for a moment: he's there */
             if (this.is === 'off') {
+                this.here = false;
                 f({ face: this.pick(['smile', 'pleads']), k: 0.5, s: 2.2, w: 4 }, 'he leaves');
                 this.out.does?.('wave');
             }
@@ -2674,6 +3007,13 @@ class Sense {
     next = 5;
     lastIdle = -1;
     wide = 0;
+    /** Nobody is there and the long film plays under him: he looks on. Another part of it: he makes something of it, small, and now and then looks up for somebody (Chaim, Dec 28, 10:32 PM: "our assistant should react to the video"). */ film = null;
+    watches(part) { const was = this.film; if (part === was)
+        return; this.film = part; if (part === null)
+        return; this.next = this.t + (was === null ? 1.5 : 5); if (was === null || this.is !== 'off')
+        return; const l = SEES.filter((x) => x[0] !== this.lastSaw), [face, move, does] = l[Math.floor(this.rnd() * l.length)]; this.lastSaw = face; this.out.look('page', 2.6); this.feel({ face, k: 0.8, s: 2.4, w: 2, move }, 'the film goes on'); if (does && this.rnd() < 0.6)
+        this.out.does?.(does); }
+    lastSaw = '';
     rest(on) { this.rests = on; this.next = this.t + 4; }
     /** Somebody touched it, or everybody is gone: main.ts knows. */ alone(yes) { this.here = !yes; this.next = this.t + (yes ? 5 : 8); if (yes)
         this.hardTill = -1; }
@@ -2686,7 +3026,7 @@ class Sense {
         if (this.rests)
             return;
         // how it is by itself: warm in a talk, careful after something hard, else calm
-        const soft = this.hard ? 'cares' : this.is === 'off' ? (this.here ? 'smile' : 'bored') : this.is === 'listens' ? 'interested' : 'smile';
+        const soft = this.hard ? 'cares' : this.is === 'off' ? (this.here ? 'smile' : this.film !== null ? 'interested' : 'bored') : this.is === 'listens' ? 'interested' : 'smile';
         if (soft !== this.soft) {
             this.soft = soft;
             this.out.base((soft || 'calm'), soft === 'cares' ? 0.45 : soft === 'bored' ? 0.95 : soft === 'interested' ? 0.6 : soft ? 0.5 : 0);
@@ -2774,7 +3114,7 @@ class Sense {
             return;
         const some = this.here;
         this.next = this.t + (some ? 5.5 : 3.2) + this.rnd() * (some ? 5 : 2.6);
-        const l = some ? MET : ALONE;
+        const l = some ? MET : this.film !== null ? FILM : ALONE;
         let i = Math.floor(this.rnd() * l.length);
         if (i === this.lastIdle)
             i = (i + 1) % l.length;
@@ -2785,7 +3125,9 @@ class Sense {
     }
 }
 exports.Sense = Sense;
-/** Which face takes its hands along, and how often. */ const HANDS = { excited: ['cheer', 0.45], tears_of_joy: ['giggle', 0.6], laughs: ['giggle', 0.35], giggles: ['giggle', 0.55], proud: ['thumb', 0.5], thankful: ['heart', 0.6], loves_it: ['heart', 0.7], cool: ['hips', 0.5], determined: ['hips', 0.5], idea: ['idea', 0.8], thinks: ['think', 0.7], puzzled: ['shrug', 0.5], doubts: ['shrug', 0.45], asks: ['you', 0.5], interested: ['ear', 0.12], wow: ['gasp', 0.5], amazed: ['gasp', 0.7], mind_blown: ['gasp', 0.9], startled: ['gasp', 0.4], oops: ['oops', 0.6], cares: ['heart', 0.75], comforts: ['heart', 0.5], sorry: ['please', 0.6], pleads: ['please', 0.6], impressed: ['clap', 0.15] };
+/** Which face takes its hands along, and how often. */ const HANDS = { excited: ['cheer', 0.45], tears_of_joy: ['giggle', 0.6], laughs: ['giggle', 0.35], giggles: ['giggle', 0.55], proud: ['thumb', 0.5], thankful: ['heart', 0.6], loves_it: ['heart', 0.7], cool: ['hips', 0.5], determined: ['hips', 0.5], idea: ['idea', 0.8], thinks: ['think', 0.25], puzzled: ['shrug', 0.5], doubts: ['shrug', 0.45], asks: ['you', 0.5], interested: ['ear', 0.12], wow: ['gasp', 0.5], amazed: ['gasp', 0.7], mind_blown: ['gasp', 0.9], startled: ['gasp', 0.4], oops: ['oops', 0.6], cares: ['heart', 0.75], comforts: ['heart', 0.5], sorry: ['please', 0.6], pleads: ['please', 0.6], impressed: ['clap', 0.15] };
+/** The film plays: mostly his eyes are on it, now and then up in the hall for somebody. */ const FILM = [['page', 'interested', 0.7, 4.5], ['page', 'smile', 0.6, 4], ['page', 'curious', 0.7, 4], ['around', 'peers', 0.6, 2.6], ['page', 'impressed', 0.6, 3.6], ['him', 'smile', 0.6, 2], ['page', 'interested', 0.7, 4.5], ['around', 'curious', 0.6, 2.4]];
+/** Something new in it. */ const SEES = [['impressed', 'lift'], ['wow', 'lift', 'gasp'], ['happy', 'nod'], ['laughs', undefined, 'giggle'], ['proud', 'nod', 'thumb'], ['excited', 'lift', 'clap'], ['curious'], ['loves_it', undefined, 'clap']];
 const MET = [['him', 'curious', 0.85, 2.8], ['him', 'happy', 0.7, 2, 'lift'], ['page', 'impressed', 0.6, 2.2], ['him', 'peers', 0.75, 2.6], ['him', 'wink', 0.9, 1], ['him', 'smirk', 0.7, 2.2], ['page', 'curious', 0.7, 2.2], ['him', 'asks', 0.6, 2.4, 'nod']];
 /** He waits for somebody (Chaim's picture, 9:24 PM): bored, and his eyes go looking for one. */ const ALONE = [['around', 'bored', 0.97, 3], ['around', 'peers', 0.6, 2.6], ['up', 'bored', 0.97, 2.6], ['around', 'bored', 0.97, 3.4], ['page', 'bored', 0.97, 2.4], ['around', 'curious', 0.6, 2.4], ['him', 'bored', 0.97, 3], ['around', 'yawns', 0.8, 2.4]];
 /** Words for a joke that comes. */ const JOKES = /^(?:joking|joke|dry|funny|teasing)$/;
@@ -2803,7 +3145,7 @@ exports.MOVES = {
     /** Good. */ thumb: { s: 1.9, big: 2, one: true, do: (t) => ({ r: { ...exports.THUMB, x: 0.98, y: -0.02 - 0.1 * lim(t * 5) + 0.05 * sin(lim(t * 3 - 1) * Math.PI), turn: 1.42, size: 1.08 } }) },
     /** Two of them. */ thumbs: { s: 2, big: 3, do: (t) => ({ ...both({ ...exports.THUMB, x: 1.02, y: -0.04 + 0.05 * sin(t * 9) * lim(1.3 - t), turn: 1.42, size: 1.05 }), up: t < 0.3 ? 0.5 : 0 }) },
     /** Who knows? */ shrug: { s: 2, big: 2, do: (t, k) => ({ ...both({ ...exports.SOFT, x: 1.2, y: -0.14 - 0.1 * lim(t * 4) * lim((1 - k) * 4), turn: 1.2 }), tilt: 0.12 }) },
-    /** One finger at its chin. */ think: { s: 3.4, big: 1, one: true, do: (t) => ({ r: { ...exports.POINT, x: 0.3, y: 0.66 + 0.02 * sin(t * 5), turn: -0.32, size: 0.92, c: [0.12 + 0.1 * lim(sin(t * 5)), 0.9, 1, 1] }, l: { ...exports.LOOSE, x: 0.62, y: 0.78, turn: -1.2 } }) },
+    /** One finger taps at its temple. Never a hand at the chin: that's how he waits, and he thinks after each sentence (Chaim, Dec 28, 10:19 PM). */ think: { s: 1.5, big: 1, one: true, do: (t) => ({ r: { ...exports.POINT, x: 0.98 + 0.03 * sin(t * 12), y: -0.5, turn: -0.62, size: 0.96 } }) },
     /** That's it! */ idea: { s: 1.9, big: 2, one: true, do: (t) => ({ r: { ...exports.POINT, x: 0.96, y: -0.5 - 0.12 * lim(t * 6), turn: 0.08, size: 1.05 }, up: t < 0.12 ? 0.7 : 0 }) },
     clap: { s: 2, big: 3, do: (t) => { const a = Math.abs(sin(t * 13)); return both({ ...exports.FLAT, x: 0.13 + 0.3 * a, y: 0.52, turn: -0.42 + 0.3 * a, face: 0.62 }); } },
     /** From the heart: he has it hard, or it says thank you. */ heart: { s: 3, big: 1, one: true, do: (t) => ({ r: { ...exports.FLAT, x: 0.2, y: 0.62 + 0.015 * sin(t * 2.4), turn: -1.05, face: -1, size: 1.02 }, tilt: 0.05 }) },
@@ -3499,6 +3841,9 @@ class Light {
                 ox = ox * (1 - st * .4) + nx * al * st * 1.4;
                 oy = oy * (1 - st * .4) + ny * al * st * 1.4;
             }
+            const sq = this.o.body?.acts.now.sq ?? 0;
+            ox *= 1 - sq * .45;
+            oy *= 1 + sq * .55;
             g[0] = B[j] + ox * R;
             g[1] = B[j + 1] + oy * R;
             g[2] = Z;
@@ -3637,6 +3982,7 @@ class Light {
     }
     /** A place on a thing, turned and with depth. */
     lay(F, x, y, z) { const b = F.body, co = Math.cos(b.turn), si = Math.sin(b.turn), X = (x * co - y * si) * b.size + b.x / 100, Y = (x * si + y * co) * b.size + b.y / 100, cy = Math.cos(F.yaw), sy = Math.sin(F.yaw), Z = z * cy - X * sy, f = 1 / (1 - Z * .28), Y2 = Y * Math.cos(F.pitch); this.g[0] = F.x + (X * cy + z * sy) * F.s * f; this.g[1] = F.y + Y2 * F.s * f; this.g[2] = Z * 2; }
+    acted = { x: 0, y: 0, yaw: 0, down: 0, tilt: 0 };
     sx = 0;
     sy = 0;
     st = 0;
@@ -3700,7 +4046,16 @@ class Light {
             this.since = 0;
             this.measure();
         }
-        const p = this.where();
+        const p = this.where(), A = this.o.body?.acts.now, L = this.acted;
+        if (A) { /* his acting goes right through, no spring behind it makes it late */
+            const ax = A.x * p.r, ay = -A.y * p.r;
+            p.x += ax;
+            p.y += ay;
+            this.x.x += ax - L.x;
+            this.y.x += ay - L.y;
+            L.x = ax;
+            L.y = ay;
+        }
         this.x.to = p.x;
         this.y.to = p.y;
         this.r.to = p.r;
@@ -3965,6 +4320,13 @@ class Light {
                 this.y.v -= this.r.x * 5.5 * st.up;
             const go = B.round;
             this.round = go < 0 ? 0 : (go < .5 ? 2 * go * go : 1 - 2 * (1 - go) * (1 - go)) * TAU;
+            const A = B.acts.now, W = this.acted;
+            this.yaw.to += A.yaw;
+            this.yaw.x += A.yaw - W.yaw;
+            W.yaw = A.yaw;
+            this.down.to += A.down;
+            this.down.x += A.down - W.down;
+            W.down = A.down;
             this.yaw.step(dt);
             this.down.step(dt);
         }
@@ -3975,7 +4337,14 @@ class Light {
             this.leant = this.tilt.to;
             this.tilt.to = st?.free ? st.tilt + F.tilt * .5 : clamp(this.tilt.to + F.tilt + (st?.tilt ?? 0), -.42, .42);
         }
-        this.tilt.step(dt);
+        {
+            const a = B?.acts.now.tilt ?? 0;
+            this.tilt.to += a;
+            this.tilt.x += a - this.acted.tilt;
+            this.acted.tilt = a;
+            this.tilt.step(dt);
+            this.tilt.to -= a;
+        }
         const m = this.mood, hap = m === 'happy' || m === 'laughs' ? 1 : 0, sorry = m === 'sorry' ? 1 : 0;
         if (m === 'laughs' && !this.voice.on)
             this.y.v += this.r.x * .55 * Math.sin(t * 15);
@@ -4042,8 +4411,9 @@ class Light {
         const cut = this.o.body?.cut ?? null;
         if (cut !== null)
             p.above?.(cut);
+        const sq = this.o.body?.acts.now.sq ?? 0, flat = Math.abs(sq) > .012;
         if (on > .01)
-            p.ball({ x: this.x.x, y: this.y.x, r: R * (1 + talk * .05), on, talk: clamp(Math.max(talk * 1.1, 1 - (t - this.ringAt) * 1.6)), hear: clamp(this.hearK.x * (.25 + hear)), hot: clamp(talk * .8 + (this.puff.x - 1) * 1.6), ear: clamp(this.hearK.x), mind: clamp(this.thinkK.x), sx: this.sx, sy: this.sy, sk: this.st * .5 }, t);
+            p.ball({ x: this.x.x, y: this.y.x, r: R * (1 + talk * .05) * (1 - (flat ? sq * .45 : 0)), on, talk: clamp(Math.max(talk * 1.1, 1 - (t - this.ringAt) * 1.6)), hear: clamp(this.hearK.x * (.25 + hear)), hot: clamp(talk * .8 + (this.puff.x - 1) * 1.6), ear: clamp(this.hearK.x), mind: clamp(this.thinkK.x), sx: flat ? 0 : this.sx, sy: flat ? 1 : this.sy, sk: flat ? sq : this.st * .5 }, t);
         if (cut !== null)
             p.above?.(null);
         if (this.o.face)
@@ -4748,6 +5118,7 @@ const moves_1 = req("src/body/moves.ts");
 const copy_1 = req("src/body/copy.ts");
 const limbs_1 = req("src/body/limbs.ts");
 const plan_1 = req("src/body/plan.ts");
+const acts_1 = req("src/body/acts.ts");
 class S {
     x;
     k;
@@ -4830,7 +5201,8 @@ class Hand {
 /** His chin in one hand, the elbow of it on the other arm. The fingers drum a little. */
 const CHIN = (t, lx, ly) => { const d = Math.sin(t * 0.47) > 0.8 ? 1 : 0, f = (i) => 0.52 + 0.05 * i + d * 0.16 * Math.sin(t * 13 - i * 0.9); return { l: { c: [f(0), f(1), f(2), f(3)], apart: 0.15, out: 0.55, bent: 0.15, face: 1, x: 0.42 - lx * 0.2, y: 0.37 + ly * 0.24, turn: -0.5, size: 1.2 }, r: { ...moves_1.LOOSE, x: -0.36, y: 0.95, turn: -1.5, size: 1.05 } }; };
 /** The same at an edge, like the boy in Chaim's picture: the elbow on it beside him, the cheek in the hand; the other arm lies along it. */
-const ELBOW = (t, lx, ly) => { const c = CHIN(t, lx, ly); return { l: { ...c.l, x: 0.6 - lx * 0.1, y: 0.13 + ly * 0.1, turn: -0.36, size: 1.16 }, r: { ...moves_1.LOOSE, x: 0.02, y: 0, turn: -1.52, size: 1 } }; };
+const ELBOW = (t, lx, ly) => { const d = Math.sin(t * 0.47) > 0.8 ? 1 : 0, f = (i) => 0.4 + 0.07 * i + d * 0.14 * Math.sin(t * 13 - i * 0.9); return { l: { c: [f(0), f(1), f(2), f(3)], apart: 0.05, out: 0.1, bent: 0.6, face: -1, x: 0.6 - lx * 0.04, y: 0.3 + ly * 0.04, turn: -0.12, size: 1.3 }, r: { ...moves_1.LOOSE, x: 0.02, y: 0, turn: -1.52, size: 1 } }; };
+/** What the rest of him does when his hands do that. */ const ALONG = { cheer: 'jump', thumbs: 'bounce', idea: 'perks', gasp: 'startled', giggle: 'laughs', clap: 'bounce', oops: 'caught' };
 class Body {
     l;
     r;
@@ -4866,8 +5238,12 @@ class Body {
         o.style.cssText = 'position:absolute;inset:0;z-index:4;pointer-events:none';
         host.after(o);
     } this.limbs = new limbs_1.Limbs(host, this.top); this.l = new Hand(host, -1); this.r = new Hand(host, 1); }
+    /** His acting, on top of everything in here (acts.ts, lane MOVES). */ acts = new acts_1.Acts(); /** How loud the man is. */
+    ears = () => 0;
+    puffs = 0;
     home = { x: 0, y: 0, r: 60 }; /** Where his hands may be, and where the ball is at rest, in pixels of the glass. */
     stands(s, home) { this.stand = s; this.home = home; this.limbs.anew(); this.l.born = this.r.born = false; }
+    /** He shows around: his finger stays on the thing till the next one comes. */ tours = false;
     /** He tells a joke with a straight face: nothing moves till it's out. */ still = false; /** The man begins to speak: what he was doing just so lets go. */
     letsGo() { if (this.move && !this.sure && this.now - this.move.at > 0.5)
         this.move = null; }
@@ -4897,6 +5273,11 @@ class Body {
         this.log.push({ t, is });
         if (this.log.length > 80)
             this.log.shift();
+        {
+            const a = ALONG[is];
+            if (a)
+                this.acts.starts(a, { sure, faced: !sure });
+        } // acts
         return true;
     }
     /** It shows that: a finger goes there. null: back. */
@@ -4925,13 +5306,14 @@ class Body {
     onface = () => { };
     /** Slides sideways and how big it is, for whoever places the ball. */ get slides() { const n = this.plan?.next, w = this.stand, k = this.small, leg = (w.floor - 1) * k; if (w.edge !== undefined) {
         const u = this.high, low = lim(this.sit.x, 0, 1.05); /* down behind it, or on his feet on it; in between a jump that clears it */
-        return { x: this.wx, y: low * 0.92 * (1 - u) + (w.edge - w.floor * k + low * leg * 0.93 + (n ? ((1 - Math.cos(n.tilt)) / 2) * leg : 0)) * u - Math.sin(u * Math.PI) * 0.3, size: k * (n ? 1 + (n.size - 1) * (0.3 + 0.7 * u) : 1) };
+        return { x: this.wx, y: -0.15 * this.eased.x + low * 0.92 * (1 - u) + (w.edge - w.floor * k + low * leg * 0.93 + (n ? ((1 - Math.cos(n.tilt)) / 2) * leg : 0)) * u - Math.sin(u * Math.PI) * 0.3, size: (k - 0.15 * this.eased.x) * (n ? 1 + (n.size - 1) * (0.3 + 0.7 * u) : 1) };
     } return { x: this.wx, y: lim(this.sit.x, 0, 1.05) * leg * 0.93 + (n ? ((1 - Math.cos(n.tilt)) / 2) * leg : 0), size: n?.size ?? 1 }; }
     /** Nobody is there, or he's told to pause: he waits for somebody, his chin in his hand (Chaim's picture, Dec 28, 9:24 PM). */ waits(yes) { if (yes && !this.lazy) {
         this.plan = null;
         this.follow = false;
     } this.lazy = yes; }
     /** The side of the hand his cheek lies in; 0: in none. */ get leaning() { return this.bored ? this.leans : 0; }
+    /** While he waits he comes up a little and is smaller, so one sees his arm stand on the edge under his cheek. */ eased = new S(0, 38, 1);
     /** Behind the edge (0), or up on it with his legs (1). */ onTop = new S(0, 150, 0.9);
     get high() { return lim(this.onTop.x); }
     get behind() { return this.stand.edge !== undefined && this.onTop.x < 0.5; }
@@ -4965,12 +5347,17 @@ class Body {
     /** How it stands. The body goes first, the hands come after. */
     step(i) { const s = this.stance(i); if (this.behind) { /* his face stays over the edge: down there he looks with his eyes */
         s.down = Math.min(s.down - 0.06, 0.02 - 0.31 * Math.max(0, i.ly) /* as far as the face goes down with a look (face/draw.ts) */);
-        if (!s.free)
-            s.tilt = lim(s.tilt, -0.3, 0.3);
+        if (!s.free) {
+            s.tilt = lim(s.tilt, -0.4, 0.4);
+            const look = 0.36 * i.lx;
+            s.yaw = lim(s.yaw + look, -0.52, 0.52) - look; /* both eyes stay whole */
+        }
     } return s; }
     stance(i) {
+        this.acts.step({ t: i.t, dt: i.dt, talks: i.talks, hears: i.hears, thinks: i.thinks, rests: i.rests || (this.lazy && !i.talks), talk: i.talk, mic: this.ears(), points: !!this.spot, busy: !!this.plan || !!this.mirror, still: this.still, wx: this.wx, walk: this.stand.walk, page: this.stand.page ?? -1, over: (this.home.y - this.home.r) / this.home.r - 0.06, edge: this.behind ? this.stand.edge : undefined }); // acts
         this.now = i.t;
         const t = i.t;
+        this.eased.go(this.bored && !i.talks && this.behind ? 1 : 0, i.dt);
         if (this.stand.edge !== undefined)
             this.onTop.go((this.move && (0, moves_1.moveOf)(this.move.is).legs) || this.plan?.legs ? 1 : 0, i.dt);
         this.walks(i);
@@ -4982,8 +5369,10 @@ class Body {
         }
         if (this.plan) {
             const P = this.plan, k = t - P.from;
-            if (k > P.s)
+            if (k > P.s) {
                 this.plan = null;
+                this.puffs = P.s > 2.6 ? t + 0.15 : 0;
+            }
             else {
                 const n = (P.next = P.at(k));
                 if (n.no !== P.step) {
@@ -5013,9 +5402,9 @@ class Body {
         if (this.bored) {
             this.boredom(t);
             const g = this.sigh(t);
-            st.tilt = this.leans * (0.2 - 0.012 * Math.sin(t * 0.8) + 0.05 * g);
+            st.tilt = this.leans * ((this.behind ? 0.33 : 0.2) - 0.012 * Math.sin(t * 0.8) + 0.05 * g);
             st.down = 0.06 + 0.12 * g;
-            st.yaw = 0.1 * Math.sin(t * 0.33);
+            st.yaw = (this.behind ? 0.03 : 0.1) * Math.sin(t * 0.33) + (this.behind ? this.leans * 0.1 : 0);
             return st;
         }
         const S0 = this.spot, at = S0 ? { x: S0.x + S0.w / 2, y: S0.y + S0.h / 2 } : this.to && t < this.to.till ? this.to : null;
@@ -5030,11 +5419,11 @@ class Body {
             st.yaw += (q.yaw ?? 0) * m.side;
             st.down += (q.down ?? 0) * (/^(?:look|work)$/.test(m.is) && this.stand.page === 1 ? -1 : 1);
             st.tilt += (q.tilt ?? 0) * m.side;
-            if (q.up && t - this.up > 0.4) {
-                this.up = t;
-                st.up = q.up;
-            }
         }
+        if (this.puffs && t > this.puffs) {
+            this.puffs = 0;
+            this.acts.starts('puffs', { sure: true });
+        } // acts: that was hard work
         return st;
     }
     /** Where he walks to, and whether he sits: a few steps toward what he shows, now and then one just so. */
@@ -5047,11 +5436,15 @@ class Body {
             to = lim((c.x * i.W * 0.5) / i.r, -w, w);
         else if (S0)
             to = lim((S0.x + S0.w / 2 - this.home.x) / i.r - (this.from === 'below' ? 0 : this.with * 0.85) /* he stands beside it, so his arm hangs down there and not over his face */, -w, w);
+        else if (this.bored && this.behind)
+            to = this.leans * Math.min(0.12, w); /* his weight lies on that arm */
         else if (!i.rests && !this.lazy && !i.hears) {
             if (i.t > this.idle.at)
                 this.idle = { at: i.t + 5 + Math.random() * 8, x: Math.random() < 0.5 ? 0 : (Math.random() - 0.5) * Math.min(1, 1.6 * w) };
             to = this.idle.x;
         }
+        if (!n && !c && !S0 && !i.rests && !this.lazy)
+            to = lim(to * 0.5 + this.acts.goes, -w, w); // acts
         const w_ = this.behind, d = to - this.wx, v = n || c ? 5 : 1.7;
         this.wx += lim(d * 6, -v, v) * i.dt;
         const m = this.move;
@@ -5087,9 +5480,11 @@ class Body {
         if (w.edge !== undefined && this.onTop.x < 0.04)
             this.limbs.noLegs();
         else
-            this.limbs.legs({ t, dt, x: i.x, y: i.y, r, tilt: i.tilt, yaw: this.round >= 0 ? this.round * Math.PI * 2 : i.yaw, on: i.on, floor, leg: (w.floor - 1.07) * this.home.r * 1.08 * this.small, low: w.edge === undefined ? low : low * this.high, l: N0?.fl, r2: N0?.fr, taps: this.bored && Math.sin(t * 0.55) > 0.72 ? 1 : 0 });
+            this.limbs.legs({ t, dt, x: i.x, y: i.y, r, tilt: i.tilt, yaw: this.round >= 0 ? this.round * Math.PI * 2 : i.yaw, on: i.on, floor, leg: (w.floor - 1.07) * this.home.r * 1.08 * this.small, low: w.edge === undefined ? low : low * this.high, l: N0?.fl, r2: N0?.fr, taps: this.bored && Math.sin(t * 0.55) > 0.72 ? 1 : N0 ? 0 : this.acts.foot });
         for (const h of [this.l, this.r]) {
             const s = h.side, N = this.plan?.next, C = N ? null : this.mirror, B0 = !N && this.bored && !i.talks, own = N ? (s === 1 ? N.r : N.l) : C && !m ? (0, copy_1.copied)(C)[s === 1 ? 'r' : 'l'] : (B0 ? (leans ? ELBOW : CHIN)(t, -this.leans * i.lx, i.ly)[s === this.leans ? 'l' : 'r'] : undefined), mine = own ?? (q ? (m.side === 1 ? (s === 1 ? q.r : q.l) : s === 1 ? q.l : q.r) : undefined), breath = Math.sin(t * 1.35 + (s > 0 ? 0.6 : 0)) * 0.02, b = (s > 0 ? B.r : B.l) * hold;
+            let act = null;
+            const arm = this.acts.swing(s);
             const rest = { ...moves_1.LOOSE, x: w.x, y: w.y + breath, turn: 2.62 + 0.05 * Math.sin(t * 0.9 + s), size: 0.86 };
             let p = rest;
             if (i.rests)
@@ -5098,10 +5493,14 @@ class Body {
                 p = { ...rest, ...mine, size: mine.size ?? 1 };
             else if (m && !one)
                 p = rest;
+            else if ((act = this.spot && s === this.with ? null : this.acts.hand(s)))
+                p = { ...rest, ...act.p, size: act.p.size ?? 1 }; // acts
             else if (i.talks && b > 0.02)
                 p = { ...rest, ...moves_1.SOFT, x: w.x - 0.04 + 0.05 * b, y: w.y - 0.22 * b - 0.1 * i.talk, turn: 2.62 + (0.95 - 2.62) * lim(b * 1.4), size: 0.92 + 0.08 * b, face: b > 0.35 ? 1 : -1 };
             else if (i.hears)
                 p = { ...rest, x: w.x - 0.06, turn: 2.3, c: [0.3, 0.36, 0.4, 0.44] };
+            p.x += arm.x;
+            p.y += arm.y; // acts: his arms swing when he walks
             // never on a button: beside the ball it stays above `low`, and inside `far`
             const inBall = Math.hypot(p.x, p.y) < 0.95;
             if (!inBall) {
@@ -5120,7 +5519,7 @@ class Body {
             // what it shows: its finger goes to it, touches it, and after a while comes home; the light stays around it
             const S0 = N ? null : this.spot, age = t - this.spotAt;
             if (S0 && s === this.with && !i.rests) {
-                const tap = t - this.tapAt, press = tap < 0.5 ? Math.sin(lim(tap / 0.34) * Math.PI) : 0, stay = age < 4.2 || tap < 1.2, U = SIZE * r * 1.02, reach = U * (0.98 + 0.05 * Math.sin(t * 5) * (age > 0.7 ? 1 : 0));
+                const tap = t - this.tapAt, press = tap < 0.5 ? Math.sin(lim(tap / 0.34) * Math.PI) : 0, stay = this.tours || age < 4.2 || tap < 1.2, U = SIZE * r * 1.02, reach = U * (0.98 + 0.05 * Math.sin(t * 5) * (age > 0.7 ? 1 : 0));
                 if (stay) {
                     let tx, ty, a0;
                     if (this.from === 'right') {
@@ -5133,10 +5532,11 @@ class Body {
                         tx = lim(wide ? S0.x + S0.w * (i.x < S0.x + S0.w / 2 ? 0.4 : 0.6) : S0.x + S0.w / 2, U, i.W - U);
                         if (this.from === 'above') {
                             ty = S0.y - 3 + press * Math.min(22, S0.h * 0.6);
-                            const high = leans && ty < edgeY + U * 1.7;
+                            const high = leans && ty < edgeY + U * 1.7; /* no room for his hand beside it at the edge of the glass: then from his own side */
+                            const room = s > 0 ? i.W - U * 1.4 >= S0.x + S0.w * 0.3 : U * 1.4 <= S0.x + S0.w * 0.7;
                             if (high)
-                                tx = lim(S0.x + S0.w * (0.5 + s * 0.38), U, i.W - U);
-                            a0 = high ? /* high on the page, right under his face: the hand comes in from the side, never over his mouth */ s * (Math.PI + 1.25) : s * Math.PI - lim(Math.atan2(tx - i.x, ty - i.y) * 0.6, -0.6, 0.6);
+                                tx = room ? lim(S0.x + S0.w * (0.5 + s * 0.38), U * 1.4, i.W - U * 1.4) : S0.x + S0.w * (0.5 - s * 0.3);
+                            a0 = high ? /* high on the page, right under his face: the hand comes in from the side, never over his mouth */ s * (Math.PI + (room ? 1.25 : -0.75)) : s * Math.PI - lim(Math.atan2(tx - i.x, ty - i.y) * 0.6, -0.6, 0.6);
                         }
                         else {
                             ty = S0.y + S0.h + 3 - press * Math.min(22, S0.h * 0.6);
@@ -5179,6 +5579,8 @@ class Body {
             }
             if (leans && !k && !lies)
                 y = Math.min(y, edgeY - (h.behindHim ? 0.5 : -0.12) * SIZE * r);
+            if (w.edge !== undefined && !k)
+                y = Math.max(y, this.home.y - this.home.r * 0.74); // acts: no hand on the words over him
             if (turned > 1 && !k)
                 k = 420;
             if (!h.born) {
@@ -5187,10 +5589,10 @@ class Body {
                 h.y.set(y);
                 h.turn.set(turn);
             }
-            const soft = k || (C && !m ? 58 /* the camera sees him only about six times a second: he glides from one to the next */ : 95 + 60 * (mine ? 1 : 0));
+            const fast = mine || act?.quick ? 1 : 0, soft = k || (C && !m ? 58 /* the camera sees him only about six times a second: he glides from one to the next */ : 95 + 60 * fast);
             h.x.go(x, dt, soft);
             h.y.go(y, dt, soft);
-            h.turn.go(turn, dt, mine ? 170 : 95);
+            h.turn.go(turn, dt, fast ? 170 : 95);
             h.size.go(size, dt);
             for (let j = 0; j < 4; j++)
                 h.c[j].go(p.c[j], dt);
@@ -5201,7 +5603,7 @@ class Body {
             h.draw(SIZE * r, i.on, i.px, h.turn.x);
             {
                 const zs = Math.sin(a) * -s * 0.86, sx = s * 0.88 * co, sy = 0.1, U = SIZE * r * h.size.x * 0.4;
-                this.limbs.arm(s, { x: i.x + (sx * ct - sy * sn) * r, y: i.y + (sy * ct + sx * sn) * r }, { x: h.x.x - Math.sin(h.turn.x) * U, y: h.y.x + Math.cos(h.turn.x) * U }, r, z > 0.3 || zs > 0.45, i.on, 1, B0 && leans ? { x: i.x + s * (lies ? 0.86 : 0.8) * r, y: edgeY + (lies ? 0.02 : -0.05) * r } : B0 ? { x: i.x + (s * (s === this.leans ? 0.5 : 0.62) * ct - 0.9 * sn) * r, y: i.y + (0.9 * ct + s * (s === this.leans ? 0.5 : 0.62) * sn) * r } : undefined, far);
+                this.limbs.arm(s, { x: i.x + (sx * ct - sy * sn) * r, y: i.y + (sy * ct + sx * sn) * r }, { x: h.x.x - Math.sin(h.turn.x) * U, y: h.y.x + Math.cos(h.turn.x) * U }, r, z > 0.3 || zs > 0.45 || (leans && this.acts.now.y < -0.2) /* acts: he's down there, and so are his arms */, i.on, 1, B0 && leans ? { x: i.x + s * (lies ? 0.86 : 0.74) * r, y: edgeY + (lies ? 0.02 : -0.03) * r } : B0 ? { x: i.x + (s * (s === this.leans ? 0.5 : 0.62) * ct - 0.9 * sn) * r, y: i.y + (0.9 * ct + s * (s === this.leans ? 0.5 : 0.62) * sn) * r } : undefined, far);
             }
         }
     }
@@ -5618,6 +6020,7 @@ exports.planned = planned;
  * Everything is measured on its own body: 0,0 its middle, -1 and 1 its edges, y down. What comes in may be anything, so every number is held inside what can be seen, and nothing in here ever throws.
  */
 const moves_1 = req("src/body/moves.ts");
+const stunts_1 = req("src/body/stunts.ts");
 const two = { c: [0, 0, 1, 1], apart: 1.5, out: 0.35, bent: 0.75, face: 1 };
 const SHAPES = { open: moves_1.OPEN, soft: moves_1.SOFT, loose: moves_1.LOOSE, relaxed: moves_1.LOOSE, fist: moves_1.FIST, point: moves_1.POINT, one: moves_1.POINT, thumb: moves_1.THUMB, flat: moves_1.FLAT, two, peace: two, three: { ...two, c: [0, 0, 0, 1], apart: 0.9 }, four: { ...moves_1.OPEN, out: 0.2, bent: 0.9, apart: 0.7 }, five: moves_1.OPEN, call: { c: [1, 1, 1, 0.02], apart: 0.9, out: 0.8, bent: 0, face: 1 }, horns: { c: [0, 1, 1, 0], apart: 0.9, out: 0.35, bent: 0.75, face: 1 }, ok: { c: [0.5, 0.04, 0.02, 0.04], apart: 1, out: 0.35, bent: 0.35, face: 1 }, pinch: { c: [0.42, 0.5, 0.55, 0.6], apart: 0.1, out: 0.3, bent: 0.3, face: 1 } };
 const num = (v, a, b, or) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN; return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : or; }, has = (v) => v !== undefined && v !== null && v !== '';
@@ -5635,10 +6038,15 @@ const footAt = (f) => { if (!f || typeof f !== 'object')
 /** The whole of it, made safe: how long it takes, and how it is at any moment. null: nothing in it that moves. */
 function planned(p) {
     try {
-        const raw = p?.steps ?? p, l = (Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : []).filter((q) => q && typeof q === 'object' && KEYS.some((k) => has(q[k]))).slice(0, 40);
+        const raw = p?.steps ?? p, l = (Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? [raw] : []).filter((q) => q && typeof q === 'object' && KEYS.some((k) => has(q[k]))).flatMap((q) => { const d = q.do, k = typeof d === 'string' ? (0, stunts_1.stunt)(d) : null; return k ?? [q]; }).slice(0, 40);
         if (!l.length)
             return null;
-        const times = Math.round(num(p?.times, 1, 12, 1)), list = [];
+        const wrong = p?.fails === true ? stunts_1.TUMBLES : [];
+        if (wrong.length && l.length > 2)
+            l.splice(Math.max(2, Math.ceil(l.length * 0.6)));
+        if (wrong.length)
+            l.push(...wrong);
+        const times = wrong.length ? 1 : Math.round(num(p?.times, 1, 12, 1)), list = [];
         let t = 0, was = { yaw: 0, down: 0, tilt: 0, up: 0, x: 0, size: 1, face: '', low: 0, no: 0 }, base = 0;
         for (let n = 0; n < times && t < 24; n++) {
             if (n)
@@ -5665,6 +6073,600 @@ function planned(p) {
 }
 
 },
+"src/body/stunts.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.stunt = exports.TUMBLES = exports.STUNTS = void 0;
+const sides = (y, turn = 90) => ({ left: { x: -1.2, y, turn: -turn, shape: 'open' }, right: { x: 1.2, y, turn, shape: 'open' } });
+const over = (y) => ({ left: { x: -0.8, y: -1.2 + y, shape: 'open' }, right: { x: 0.8, y: -1.2 + y, shape: 'open' } });
+const LAND = [{ s: 0.16, low: 0.55, ...sides(0.1) }, { s: 0.35, low: 0, left: { x: -1.02, y: -0.85, shape: 'open' }, right: { x: 1.02, y: -0.85, shape: 'open' }, face: 'proud' }];
+exports.STUNTS = {
+    headstand: [{ s: 0.35, low: 0.6, left: { x: -0.7, y: 0.95, turn: 180, shape: 'flat' }, right: { x: 0.7, y: 0.95, turn: 180, shape: 'flat' }, face: 'determined' }, { s: 0.55, low: 0, lean: 190, left: { x: -0.95, y: -0.9, turn: 0, shape: 'flat' }, right: { x: 0.95, y: -0.9, turn: 0, shape: 'flat' } }, { s: 0.4, lean: 172 }, { s: 0.4, lean: 186, face: 'proud' }, { s: 0.5, lean: 176, left_foot: { x: -0.7, up: 0 }, right_foot: { x: 0.7, up: 0 } }, { s: 0.5, lean: 184 }, { s: 0.55, lean: 360, jump: 0.3 }, ...LAND.map((q) => ({ ...q, lean: 360 }))],
+    cartwheel: [{ s: 0.3, x: -0.8, low: 0.4, ...over(0.2), face: 'determined' }, { s: 0.75, x: 0.7, lean: 360, low: 0, ...sides(-0.5, 40) }, ...LAND.map((q) => ({ ...q, lean: 360, x: 0.7 })), { s: 0.4, lean: 360, x: 0 }],
+    flip: [{ s: 0.32, low: 0.7, ...sides(0.5), face: 'determined' }, { s: 0.55, low: 0, jump: 1, lean: 360, ...over(0) }, ...LAND.map((q) => ({ ...q, lean: 360 }))],
+    backflip: [{ s: 0.32, low: 0.7, ...sides(0.5), face: 'determined' }, { s: 0.55, low: 0, jump: 1, lean: -360, ...over(0) }, ...LAND.map((q) => ({ ...q, lean: -360 }))],
+    roll: [{ s: 0.3, low: 0.9, x: -0.7, nod: 30 }, { s: 0.9, low: 0.95, lean: 720, x: 0.7, left: { x: -0.4, y: 0.7, shape: 'fist' }, right: { x: 0.4, y: 0.7, shape: 'fist' } }, ...LAND.map((q) => ({ ...q, lean: 720, x: 0.7 })), { s: 0.4, lean: 720, x: 0 }],
+    pushups: [{ s: 0.4, low: 0.9, lean: 78, left: { x: -0.75, y: 0.98, turn: 180, shape: 'flat' }, right: { x: 0.2, y: 1.05, turn: 180, shape: 'flat' }, face: 'determined' }, ...[0, 1, 2].flatMap((i) => [{ s: 0.36, low: 0.5, lean: 74 }, { s: 0.3, low: 1, lean: 82, face: i === 2 ? 'dizzy' : undefined }]), { s: 0.5, low: 0.2, lean: 0 }],
+    squats: [0, 1, 2, 3].flatMap((i) => [{ s: 0.36, low: 0.72, left: { x: -0.5, y: 0.1, turn: 0, shape: 'fist' }, right: { x: 0.5, y: 0.1, turn: 0, shape: 'fist' }, face: i ? undefined : 'determined' }, { s: 0.32, low: 0 }]),
+    jumping_jacks: [0, 1, 2, 3].flatMap((i) => [{ s: 0.28, jump: 0.35, left: { x: -0.85, y: -1.15, shape: 'open' }, right: { x: 0.85, y: -1.15, shape: 'open' }, left_foot: { x: -0.75 }, right_foot: { x: 0.75 }, face: i ? undefined : 'happy' }, { s: 0.28, jump: 0.2, left: { x: -1.05, y: 0.45, turn: -170, shape: 'open' }, right: { x: 1.05, y: 0.45, turn: 170, shape: 'open' }, left_foot: { x: -0.25 }, right_foot: { x: 0.25 } }]),
+    splits: [{ s: 0.35, ...sides(-0.3), low: 0.2, face: 'determined' }, { s: 0.5, low: 1, left_foot: { x: -1.25 }, right_foot: { x: 1.25 }, ...sides(-0.5) }, { s: 0.7, low: 1, left_foot: { x: -1.25 }, right_foot: { x: 1.25 }, face: 'mind_blown', left: { x: -0.9, y: -0.9, shape: 'open' }, right: { x: 0.9, y: -0.9, shape: 'open' } }, { s: 0.5, low: 1, left_foot: { x: -1.25 }, right_foot: { x: 1.25 }, face: 'oops' }, ...LAND],
+    moonwalk: [{ s: 0.35, turn: 78, x: 0.8, lean: -6, face: 'cool', left: { x: -0.6, y: 0.5, shape: 'loose' }, right: { x: 0.35, y: -0.95, turn: 100, shape: 'pinch' } }, { s: 0.55, turn: 78, x: 0.25, lean: 5 }, { s: 0.55, turn: 78, x: -0.3, lean: -5 }, { s: 0.55, turn: 78, x: -0.8, lean: 5 }, { s: 0.35, turn: 360, x: -0.8, jump: 0.3 }, { s: 0.4, turn: 360, x: 0, ...sides(-0.4, 50) }],
+    robot: [{ s: 0.3, left: { x: -1.1, y: 0.0, turn: 0, shape: 'flat' }, right: { x: 1.1, y: 0.5, turn: 180, shape: 'flat' }, lean: 0, face: 'deadpan' }, { s: 0.3, turn: 35 }, { s: 0.3, left: { x: -1.1, y: 0.5, turn: 180, shape: 'flat' }, right: { x: 1.1, y: 0.0, turn: 0, shape: 'flat' } }, { s: 0.3, turn: -35 }, { s: 0.25, lean: 14 }, { s: 0.25, lean: -14 }, { s: 0.3, lean: 0, turn: 0, low: 0.4 }, { s: 0.3, low: 0, left: { x: -1.1, y: 0.0, turn: 0, shape: 'flat' } }],
+    fly: [{ s: 0.35, low: 0.6, ...sides(0.5), face: 'determined' }, ...[0, 1, 2, 3, 4].flatMap((i) => [{ s: 0.2, low: 0, jump: 0.55, ...sides(-0.55, 50), face: i ? undefined : 'excited', x: i * 0.3 - 0.6 }, { s: 0.2, ...sides(0.35, 130) }]), ...LAND],
+    faint: [{ s: 0.4, right: { x: 0.35, y: -0.62, turn: -60, shape: 'flat', back: true }, lean: 8, face: 'dizzy' }, { s: 0.35, lean: -10 }, { s: 0.45, lean: 96, low: 1, left: { x: -1.1, y: 0.2, shape: 'loose' }, right: { x: 1.15, y: 0.3, shape: 'loose', turn: 150 }, face: 'sleeps' }, { s: 1.1, lean: 92, low: 1 }, { s: 0.4, lean: 92, low: 1, face: 'peers' }, { s: 0.5, lean: 0, low: 0, jump: 0.2, face: 'giggles' }],
+};
+/** It didn't work out: he wobbles, sits down hard, looks around, and gets up as if he had meant it. */
+exports.TUMBLES = [{ s: 0.22, lean: 24, ...sides(-0.3), face: 'startled' }, { s: 0.22, lean: -26, ...sides(-0.5) }, { s: 0.2, lean: 30, ...sides(-0.2) }, { s: 0.35, lean: 0, low: 1, jump: 0, left: { x: -1.05, y: 0.75, turn: -150, shape: 'flat' }, right: { x: 1.05, y: 0.75, turn: 150, shape: 'flat' }, face: 'oops' }, { s: 0.7, low: 1, turn: 35, face: 'dizzy' }, { s: 0.5, low: 1, turn: -35 }, { s: 0.45, low: 0, turn: 0, jump: 0.2, left: { x: -1.0, y: 0.32, shape: 'fist' }, right: { x: 1.0, y: 0.32, shape: 'fist' }, face: 'cool' }];
+const ALSO = { handstand: 'headstand', 'head stand': 'headstand', 'stand on your head': 'headstand', 'upside down': 'headstand', somersault: 'flip', 'front flip': 'flip', 'back flip': 'backflip', salto: 'flip', 'forward roll': 'roll', 'push ups': 'pushups', 'push-ups': 'pushups', pushup: 'pushups', squat: 'squats', 'jumping jacks': 'jumping_jacks', split: 'splits', 'moon walk': 'moonwalk', flies: 'fly', faints: 'faint' };
+const stunt = (w) => { const k = w.toLowerCase().trim(), n = Object.prototype.hasOwnProperty.call(ALSO, k) ? ALSO[k] : k.replace(/[ -]/g, '_'); return Object.prototype.hasOwnProperty.call(exports.STUNTS, n) ? exports.STUNTS[n] : null; };
+exports.stunt = stunt;
+
+},
+"src/body/acts.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Acts = exports.acted = exports.FINGERS = exports.LEANING = exports.ACTS = void 0;
+const moves_1 = req("src/body/moves.ts");
+const lim = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), sin = Math.sin, KEYS = ['x', 'y', 'yaw', 'down', 'tilt', 'sq'];
+const at = (l, t) => { if (!l)
+    return 0; if (t <= l[0][0])
+    return l[0][1]; for (let i = 1; i < l.length; i++)
+    if (t < l[i][0]) {
+        const [a, u] = l[i - 1], [b, v, e] = l[i], k = (t - a) / (b - a);
+        return u + (v - u) * (e === 'i' ? k * k : e === 'o' ? k * (2 - k) : e === 'l' ? k : k * k * (3 - 2 * k));
+    } return l[l.length - 1][1]; };
+/** To and fro n times from a to b, dying away. */ const shakes = (a, b, n, k, keep = 0.8) => { const o = a > 0 ? [[0, 0], [a, 0]] : [[0, 0]], d = (b - a) / (n + 0.5); for (let i = 0; i < n; i++)
+    o.push([a + d * (i + 0.5), k * (i % 2 ? -1 : 1) * keep ** i]); o.push([b, 0]); return o; };
+/* ── shapes of his hands ── */
+const HANG = { ...moves_1.LOOSE, x: 0.5, y: 0.8, turn: 3.05, size: 0.92 }, HIPS = { ...moves_1.FIST, x: 0.99, y: 0.3, turn: -1.25, size: 0.9 }, UP = { ...moves_1.OPEN, x: 1.02, y: -0.86, turn: 0.28, size: 1.08 }, BACK = { ...moves_1.LOOSE, x: 1.12, y: 0.42, turn: 2.2 }, WIDE = { ...moves_1.OPEN, x: 1.24, y: -0.2, turn: 0.95, size: 1.04 }, KNEES = { ...moves_1.FLAT, x: 0.56, y: 0.86, turn: 2.9, face: -1, size: 0.9 };
+const two = { c: [0, 0, 1, 1], apart: 1.5, out: 0.35, bent: 0.75, face: 1 }, COUNT = [moves_1.POINT, two, { ...two, c: [0, 0, 0, 1], apart: 0.9 }, { ...moves_1.OPEN, out: 0.2, bent: 0.9, apart: 0.7 }, moves_1.OPEN], PINCH = { c: [0.42, 0.5, 0.55, 0.6], apart: 0.1, out: 0.3, bent: 0.3, face: 1 };
+/** The library. Each one is drawn as if he did it to our right; he does it to either side. */
+exports.ACTS = {
+    /** Joy: down into his knees, up with everything, lands soft. */
+    jump: { s: 1.35, big: 3, face: [[0, 'excited']], y: [[0, 0], [0.2, -0.24], [0.27, 0.02, 'i'], [0.5, 0.52, 'o'], [0.73, 0, 'i'], [0.83, -0.2, 'o'], [1.02, 0.04], [1.35, 0]], sq: [[0, 0], [0.2, -0.13], [0.29, 0.14], [0.5, 0.02], [0.7, 0.1], [0.82, -0.17], [1.02, 0.06], [1.18, -0.02], [1.35, 0]], down: [[0, 0], [0.2, 0.16], [0.4, -0.2], [0.8, 0.1], [1.35, 0]], l: [[0, BACK], [0.2, UP], [0.78, { ...moves_1.SOFT, x: 1.2, y: 0.1, turn: 1.1 }], [1.1, null]], r: [[0, BACK], [0.2, UP], [0.78, { ...moves_1.SOFT, x: 1.2, y: 0.1, turn: 1.1 }], [1.1, null]] },
+    /** Glad: two small ones, one foot, the other foot. */
+    bounce: { s: 1.05, big: 2, face: [[0, 'happy']], y: [[0, 0], [0.12, -0.12], [0.31, 0.2, 'o'], [0.47, -0.11, 'i'], [0.65, 0.15, 'o'], [0.81, -0.08, 'i'], [1.05, 0]], sq: [[0, 0], [0.12, -0.07], [0.24, 0.06], [0.46, -0.08], [0.58, 0.04], [0.78, -0.05], [1, 0]], tilt: [[0, 0], [0.31, 0.2], [0.65, -0.17], [1.05, 0]], l: [[0.1, { ...moves_1.SOFT, x: 1.14, y: 0.12, turn: 1.0 }], [0.8, null]], r: [[0.1, { ...moves_1.SOFT, x: 1.14, y: 0.12, turn: 1.0 }], [0.8, null]] },
+    /** Bad news: one last breath in, and the air goes out of him. */
+    slump: { s: 3.0, big: 2, face: [[0.1, 'sad']], y: [[0, 0], [0.24, 0.06], [0.75, -0.36], [0.95, -0.31], [2.2, -0.33], [3, 0]], sq: [[0, 0], [0.24, 0.07], [0.78, -0.17], [1.0, -0.12], [2.2, -0.13], [3, 0]], down: [[0, 0], [0.24, -0.08], [0.9, 0.42], [2.2, 0.36], [3, 0]], tilt: [[0, 0], [0.9, 0.17], [1.7, 0.12], [3, 0]], l: [[0.3, HANG], [2.5, null]], r: [[0.3, HANG], [2.5, null]] },
+    /** What was that! Off the floor and away from it, stays so for a moment, then he wants to know. */
+    startled: { s: 1.9, big: 3, face: [[0, 'startled'], [1.2, 'curious']], y: [[0, 0], [0.13, 0.28, 'o'], [0.3, -0.06, 'i'], [0.42, 0.03], [1.0, 0.03], [1.35, -0.05], [1.9, 0]], x: [[0, 0], [0.16, -0.24, 'o'], [0.95, -0.24], [1.35, 0.08], [1.9, 0]], sq: [[0, 0], [0.1, 0.17], [0.32, -0.1], [0.46, 0.07], [1.0, 0.06], [1.4, -0.03], [1.9, 0]], down: [[0, 0], [0.12, -0.2], [0.95, -0.15], [1.35, 0.13], [1.9, 0]], tilt: [[0, 0], [0.14, -0.16], [0.95, -0.12], [1.35, 0.12], [1.9, 0]], l: [[0, WIDE], [1.0, { ...moves_1.SOFT, x: 0.9, y: 0.12, turn: 0.4 }], [1.6, null]], r: [[0, WIDE], [1.0, { ...moves_1.SOFT, x: 0.9, y: 0.12, turn: 0.4 }], [1.6, null]] },
+    /** Is anybody there? Far out to the side, a hand over his eyes. */
+    peek: { s: 3.0, big: 2, face: [[0.3, 'peers']], x: [[0, 0], [0.25, -0.07], [0.75, 0.42], [2.2, 0.4], [3, 0]], tilt: [[0, 0], [0.25, -0.07], [0.8, 0.36], [2.2, 0.32], [2.75, -0.03], [3, 0]], yaw: [[0, 0], [0.7, 0.42], [1.35, 0.1], [1.9, 0.5], [2.6, 0], [3, 0]], y: [[0, 0], [0.25, -0.05], [0.8, 0.04], [2.2, 0.03], [3, 0]], r: [[0.35, { ...moves_1.FLAT, x: 0.52, y: -0.46, turn: -1.25, face: -1, size: 0.96 }], [2.3, null]], l: [[0.35, { ...moves_1.SOFT, x: 1.16, y: 0.1, turn: 1.3 }], [2.3, null]] },
+    /** Say that again: closer, an ear for it. */
+    leans: { s: 2.2, big: 1, face: [[0, 'interested']], y: [[0, 0], [0.18, 0.03], [0.6, -0.12], [1.6, -0.11], [2.2, 0]], down: [[0, 0], [0.18, -0.05], [0.6, 0.14], [1.6, 0.12], [2.2, 0]], tilt: [[0, 0], [0.6, 0.17], [1.6, 0.15], [2.2, 0]], x: [[0, 0], [0.6, 0.12], [1.6, 0.11], [2.2, 0]] },
+    /** Yes: with all of him, not only his eyes. */ nods: { s: 0.9, big: 1, y: [[0, 0], [0.16, -0.08], [0.36, 0.01], [0.54, -0.06], [0.9, 0]], down: [[0, 0], [0.16, 0.24], [0.36, -0.03], [0.54, 0.16], [0.9, 0]], sq: [[0, 0], [0.18, -0.04], [0.38, 0.02], [0.9, 0]] },
+    /** No. */ shakes: { s: 1.1, big: 1, yaw: shakes(0, 1.1, 4, 0.36), tilt: shakes(0.05, 1.1, 4, 0.05) },
+    /** Something moves over there: he grows for a moment. */ perks: { s: 0.9, big: 1, y: [[0, 0], [0.1, -0.05], [0.28, 0.09, 'o'], [0.6, 0.02], [0.9, 0]], sq: [[0, 0], [0.1, -0.05], [0.26, 0.11], [0.6, 0.02], [0.9, 0]], down: [[0, 0], [0.26, -0.12], [0.9, 0]] },
+    /** Caught: he freezes, looks whether anybody saw it, and puts himself straight. */
+    caught: { s: 3.0, big: 2, face: [[0, 'oops'], [2.0, 'cool']], yaw: [[0, 0], [0.55, 0], [0.75, 0.62], [1.2, 0.6], [1.42, -0.55], [1.8, -0.5], [2.1, 0], [3, 0]], sq: [[0, 0], [0.08, 0.05], [0.55, 0.04], [0.8, -0.05], [1.9, -0.05], [2.25, 0.08], [2.7, 0.04], [3, 0]], y: [[0, 0], [0.08, 0.03], [0.55, 0.03], [0.8, -0.1], [1.9, -0.1], [2.25, 0.05], [3, 0]], down: [[0, 0], [2.0, 0], [2.3, -0.12], [3, 0]], l: [[0, { ...moves_1.OPEN, x: 1.12, y: 0.3, turn: 1.5 }], [0.8, { ...moves_1.LOOSE, x: 0.86, y: 0.5, turn: 2.8 }], [2.0, HIPS], [2.8, null]], r: [[0, { ...moves_1.OPEN, x: 1.12, y: 0.3, turn: 1.5 }], [0.8, { ...moves_1.LOOSE, x: 0.86, y: 0.5, turn: 2.8 }], [2.0, HIPS], [2.8, null]] },
+    /** Insulted, for fun: his back, one eye over the shoulder. Ends the moment somebody speaks to him. */
+    sulks: { s: 4.4, big: 3, face: [[0, 'cross'], [2.2, 'smirk']], yaw: [[0, 0], [0.18, -0.15], [0.75, 2.75], [1.9, 2.75], [2.3, 1.12], [2.95, 1.12], [3.25, 2.6], [3.5, 2.5], [4.2, 0], [4.4, 0]], down: [[0, 0], [0.7, -0.14], [3.6, -0.1], [4.4, 0]], y: [[0, 0], [0.18, 0.04], [0.8, -0.03], [3.6, -0.03], [4.4, 0]], sq: [[0, 0], [0.2, 0.06], [0.8, -0.03], [4.4, 0]], l: [[0.1, HIPS], [3.6, null]], r: [[0.1, HIPS], [3.6, null]] },
+    /** That one was mine: chest out, up on his toes and back. */
+    proud: { s: 2.4, big: 2, face: [[0, 'proud']], y: [[0, 0], [0.2, -0.06], [0.55, 0.1], [1.0, 0.03], [1.4, 0.09], [1.8, 0.02], [2.4, 0]], sq: [[0, 0], [0.2, -0.05], [0.55, 0.09], [1.8, 0.05], [2.4, 0]], down: [[0, 0], [0.2, 0.08], [0.6, -0.24], [1.8, -0.2], [2.4, 0]], tilt: [[0, 0], [0.6, 0.07], [1.4, -0.06], [2.4, 0]], l: [[0.1, HIPS], [2.0, null]], r: [[0.1, HIPS], [2.0, null]] },
+    /** A bow, one size too deep: round as he is, he nearly rolls over. */
+    bows: { s: 2.8, big: 3, face: [[0, 'happy'], [0.95, 'startled'], [1.7, 'giggles']], down: [[0, 0], [0.2, -0.16], [0.8, 0.85], [1.05, 1.12], [1.45, 0.75], [2.1, -0.1], [2.8, 0]], y: [[0, 0], [0.2, 0.05], [0.8, -0.24], [1.05, -0.2], [1.45, -0.22], [2.1, 0.03], [2.8, 0]], sq: [[0, 0], [0.2, 0.05], [0.8, -0.08], [1.6, -0.05], [2.1, 0.05], [2.8, 0]], tilt: [[0, 0], [0.95, 0], [1.1, 0.24], [1.3, -0.2], [1.5, 0.1], [1.75, 0], [2.8, 0]], r: [[0.1, { ...moves_1.FLAT, x: 0.1, y: 0.62, turn: -1.3, face: -1 }], [0.95, WIDE], [1.6, null]], l: [[0.1, { ...moves_1.SOFT, x: 1.22, y: -0.1, turn: 1.2 }], [0.95, WIDE], [1.6, null]] },
+    /** That fell flat: hands before his eyes, and a look out between them. */
+    hides: { s: 3.2, big: 2, face: [[0, 'worried'], [1.5, 'peers']], y: [[0, 0], [0.4, -0.16], [2.5, -0.13], [3.2, 0]], sq: [[0, 0], [0.4, -0.07], [2.5, -0.05], [3.2, 0]], down: [[0, 0], [0.4, 0.2], [1.5, 0.14], [2.5, 0.05], [3.2, 0]], tilt: [[0, 0], [1.5, 0], [1.8, 0.12], [2.5, 0.1], [3.2, 0]], l: [[0, { ...moves_1.FLAT, x: 0.25, y: -0.03, turn: -0.1, face: -1, size: 1.16 }], [2.6, null]], r: [[0, { ...moves_1.FLAT, x: 0.25, y: -0.03, turn: -0.1, face: -1, size: 1.16 }], [1.5, { ...moves_1.FLAT, x: 0.66, y: 0.16, turn: 0.3, face: -1, size: 1 }], [2.6, null]] },
+    /** He laughs with his belly. */ laughs: { s: 1.9, big: 2, face: [[0, 'laughs']], y: [[0, 0], [0.15, 0.04], ...[0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.35].map((t, i) => [t, (i % 2 ? 0.05 : -0.08) * (1 - i * 0.07)]), [1.9, 0]], down: [[0, 0], [0.3, -0.18], [1.0, 0.14], [1.9, 0]], sq: [[0, 0], [0.2, 0.04], ...[0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.35].map((t, i) => [t, i % 2 ? 0.03 : -0.05]), [1.9, 0]], tilt: [[0, 0], [0.5, 0.12], [1.2, -0.08], [1.9, 0]], l: [[0.05, { ...moves_1.FLAT, x: 0.42, y: 0.56, turn: -1.1, face: -1 }], [1.5, null]] },
+    /** That's over: all the air in, all of it out. */ sighs: { s: 2.0, big: 1, face: [[0.4, 'relieved']], y: [[0, 0], [0.5, 0.07], [1.05, -0.12], [2, 0]], sq: [[0, 0], [0.5, 0.09], [1.05, -0.07], [2, 0]], down: [[0, 0], [0.5, -0.14], [1.1, 0.12], [2, 0]] },
+    /** He won't have that: one foot down, fists. */ stomps: { s: 1.3, big: 2, face: [[0, 'indignant']], y: [[0, 0], [0.2, 0.2, 'o'], [0.32, -0.18, 'i'], [0.5, 0.02], [0.66, 0.16, 'o'], [0.78, -0.16, 'i'], [1.0, 0.02], [1.3, 0]], sq: [[0, 0], [0.2, 0.05], [0.33, -0.13], [0.5, 0.04], [0.66, 0.04], [0.79, -0.11], [1.0, 0.03], [1.3, 0]], tilt: [[0, 0], [0.2, 0.18], [0.34, 0.02], [0.66, -0.18], [0.8, -0.02], [1.3, 0]], down: [[0, 0], [0.3, 0.16], [1.3, 0]], l: [[0, { ...moves_1.FIST, x: 1.02, y: 0.46, turn: 2.9 }], [1.0, null]], r: [[0, { ...moves_1.FIST, x: 1.02, y: 0.46, turn: 2.9 }], [1.0, null]] },
+    /** How can that be: he scratches his head. */ scratches: { s: 2.4, big: 1, face: [[0, 'puzzled']], tilt: [[0, 0], [0.4, -0.15], [1.8, -0.13], [2.4, 0]], x: [[0, 0], [0.4, -0.06], [2.4, 0]], down: [[0, 0], [0.4, -0.1], [2.4, 0]], r: [[0, { ...moves_1.SOFT, x: 0.66, y: -0.66, turn: -0.75, face: -1 }], [0.6, { ...moves_1.SOFT, x: 0.72, y: -0.72, turn: -0.62, face: -1, c: [0.5, 0.5, 0.5, 0.5] }], [0.8, { ...moves_1.SOFT, x: 0.64, y: -0.66, turn: -0.78, face: -1 }], [1.0, { ...moves_1.SOFT, x: 0.72, y: -0.72, turn: -0.62, face: -1, c: [0.5, 0.5, 0.5, 0.5] }], [1.2, { ...moves_1.SOFT, x: 0.64, y: -0.66, turn: -0.78, face: -1 }], [1.7, null]] },
+    /** Down there, on his Kleegr, something is new: he bends over and looks at it. */
+    looks_over: { s: 2.3, big: 1, face: [[0.3, 'impressed']], y: [[0, 0], [0.16, 0.03], [0.6, -0.15], [1.6, -0.13], [2.3, 0]], x: [[0, 0], [0.6, 0.16], [1.6, 0.15], [2.3, 0]], tilt: [[0, 0], [0.16, -0.04], [0.6, 0.2], [1.6, 0.17], [2.3, 0]], down: [[0, 0], [0.16, -0.06], [0.6, 0.46], [1.6, 0.42], [2.3, 0]], yaw: [[0, 0], [0.6, 0.22], [1.6, 0.2], [2.3, 0]], r: [[0.15, { ...moves_1.FLAT, x: 0.7, y: 0.8, turn: 2.7, face: -1, size: 0.92 }], [1.7, null]] },
+    /* waiting for an answer: each a little less patient than the one before */
+    taps: { s: 3.0, big: 1, face: [[0.2, 'eye_roll']], foot: [[0, 0], [0.3, 1], [2.6, 1], [2.8, 0]], tilt: [[0, 0], [0.4, 0.07], [2.5, 0.07], [3, 0]], yaw: [[0, 0], [0.8, 0], [1.1, 0.4], [1.9, 0.4], [2.2, 0], [3, 0]], l: [[0, HIPS], [2.6, null]], r: [[0, HIPS], [2.6, null]] },
+    /** What time is it? */ watch: { s: 2.6, big: 1, face: [[0.2, 'peers'], [1.7, 'asks']], l: [[0, { ...moves_1.FIST, x: 0.3, y: 0.7, turn: -1.35, face: -1, size: 0.96 }], [1.9, null]], r: [[0.25, { ...moves_1.POINT, x: 0.52, y: 0.92, turn: -0.7, size: 0.9 }], [0.8, { ...moves_1.POINT, x: 0.45, y: 0.83, turn: -0.7, size: 0.9 }], [1.0, { ...moves_1.POINT, x: 0.52, y: 0.92, turn: -0.7, size: 0.9 }], [1.2, { ...moves_1.POINT, x: 0.45, y: 0.83, turn: -0.7, size: 0.9 }], [1.6, null]], down: [[0, 0], [0.4, 0.34], [1.5, 0.3], [1.8, -0.05], [2.6, 0]], yaw: [[0, 0], [0.4, -0.2], [1.5, -0.2], [1.8, 0], [2.6, 0]], tilt: [[0, 0], [0.4, -0.06], [1.8, 0.1], [2.6, 0]] },
+    stretches: { s: 2.8, big: 2, face: [[0.4, 'yawns']], y: [[0, 0], [0.3, -0.08], [1.0, 0.1], [1.7, 0.1], [2.0, -0.1, 'i'], [2.3, 0.02], [2.8, 0]], sq: [[0, 0], [0.3, -0.05], [1.0, 0.15], [1.7, 0.16], [2.0, -0.09], [2.3, 0.03], [2.8, 0]], down: [[0, 0], [1.0, -0.26], [1.7, -0.26], [2.1, 0.1], [2.8, 0]], tilt: [[0, 0], [1.0, 0.1], [1.6, -0.1], [2.1, 0], [2.8, 0]], l: [[0.15, { ...moves_1.FIST, x: 0.72, y: -0.96, turn: -0.1 }], [1.8, null]], r: [[0.15, { ...moves_1.FIST, x: 0.72, y: -0.96, turn: -0.1 }], [1.8, null]] },
+    /** On his heels, on his toes, hands behind him, whistling. */ rocks: { s: 3.6, big: 1, face: [[0.2, 'smirk']], y: [0, 0.06, -0.02, 0.07, -0.02, 0.06, 0].map((v, i) => [i * 0.6, v]), down: [0, -0.1, 0.08, -0.1, 0.08, -0.1, 0].map((v, i) => [i * 0.6, v]), sq: [0, 0.03, -0.02, 0.03, -0.02, 0.03, 0].map((v, i) => [i * 0.6, v]), l: [[0, { ...moves_1.LOOSE, x: 0.74, y: 0.6, turn: 2.2 }], [3.2, null]], r: [[0, { ...moves_1.LOOSE, x: 0.74, y: 0.6, turn: 2.2 }], [3.2, null]] },
+    /** After something hard: hands on his knees, he gets his breath back. */
+    /** Gone behind something, and slowly up again: is it still there? */ ducks: { s: 3.0, big: 3, face: [[0, 'startled'], [1.0, 'peers'], [2.1, 'giggles']], y: [[0, 0], [0.12, 0.05], [0.42, -0.5, 'i'], [2.0, -0.42], [2.3, 0.08], [3.0, 0]], sq: [[0, 0], [0.12, 0.05], [0.45, -0.17], [2.0, -0.14], [2.3, 0.1], [3.0, 0]], yaw: [[0, 0], [1.0, 0], [1.3, 0.35], [1.7, -0.35], [2.0, 0], [3, 0]], l: [[0, { ...moves_1.FLAT, x: 0.4, y: 0.1, turn: -0.2, face: -1 }], [1.0, null]], r: [[0, { ...moves_1.FLAT, x: 0.4, y: 0.1, turn: -0.2, face: -1 }], [1.0, null]] },
+    puffs: { s: 3.4, big: 2, face: [[0, 'phew']], y: [[0, 0], [0.35, -0.24], ...[0.65, 0.95, 1.25, 1.55, 1.85, 2.15].map((t, i) => [t, i % 2 ? -0.26 : -0.17]), [2.6, -0.1], [3.4, 0]], sq: [[0, 0], [0.35, -0.08], ...[0.65, 0.95, 1.25, 1.55, 1.85, 2.15].map((t, i) => [t, i % 2 ? -0.09 : 0.03]), [2.6, 0], [3.4, 0]], down: [[0, 0], [0.35, 0.32], [1.7, 0.26], [2.6, -0.04], [3.4, 0]], l: [[0, KNEES], [2.4, null]], r: [[0, KNEES], [1.7, { ...moves_1.FLAT, x: 0.24, y: -0.52, turn: -0.95, face: -1 }], [2.1, { ...moves_1.FLAT, x: 0.8, y: -0.5, turn: 0.3, face: -1 }], [2.5, null]] },
+};
+const GRIP = { ...moves_1.LOOSE, c: [0.5, 0.52, 0.55, 0.6], x: 0.72, edge: 0.03, turn: 0.12, face: -1, size: 1 }, DRUM = { ...GRIP, x: 0.8, turn: 0.35, drums: true }, SLAP = (t, up) => [t, up ? { ...moves_1.FLAT, x: 0.86, y: 0.02, turn: 0.5, size: 1.06 } : { ...moves_1.FLAT, x: 0.8, edge: 0.0, turn: 0.9, face: -1, size: 1.06 }], BANG = (t, up) => [t, up ? { ...moves_1.FIST, x: 0.88, y: -0.12, turn: 0.1, size: 1.06 } : { ...moves_1.FIST, x: 0.8, edge: 0.02, turn: 0.4, size: 1.06 }];
+/** The same ones when he leans over the edge of his Kleegr, big, without legs and with his head right under the line: down instead of up, to the side, and his hands on the edge. */
+exports.LEANING = {
+    jump: { s: 1.7, big: 3, face: [[0, 'excited']], y: [[0, 0], [0.3, -0.62], [0.36, -0.6], [0.62, 0.06, 'o'], [0.86, -0.16], [1.1, 0.05], [1.36, -0.05], [1.7, 0]], sq: [[0, 0], [0.3, -0.13], [0.5, 0.15], [0.66, 0.05], [0.86, -0.1], [1.1, 0.06], [1.7, 0]], tilt: [[0, 0], [0.62, 0], [0.86, 0.1], [1.1, -0.09], [1.36, 0.04], [1.7, 0]], l: [[0, GRIP], [0.34, UP], [1.2, null]], r: [[0, GRIP], [0.34, UP], [1.2, null]] },
+    bounce: { s: 1.25, big: 2, face: [[0, 'happy']], x: [[0, 0], [0.25, 0.11], [0.6, -0.1], [0.92, 0.05], [1.25, 0]], y: [[0, 0], [0.12, -0.1], [0.27, 0.03], [0.43, -0.1], [0.6, 0.03], [0.77, -0.07], [0.95, 0.02], [1.25, 0]], sq: [[0, 0], [0.12, -0.06], [0.27, 0.05], [0.43, -0.06], [0.6, 0.05], [0.77, -0.04], [1.25, 0]], tilt: [[0, 0], [0.27, 0.19], [0.6, -0.17], [0.92, 0.08], [1.25, 0]] },
+    slump: { s: 3.2, big: 2, face: [[0.1, 'sad']], y: [[0, 0], [0.24, 0.04], [0.85, -0.24], [2.4, -0.22], [3.2, 0]], sq: [[0, 0], [0.24, 0.06], [0.9, -0.15], [2.4, -0.12], [3.2, 0]], tilt: [[0, 0], [0.95, 0.2], [1.8, 0.15], [3.2, 0]], x: [[0, 0], [0.95, 0.08], [2.4, 0.07], [3.2, 0]], l: [[0.3, { ...moves_1.FLAT, x: 0.8, edge: 0.0, turn: 1.3, face: -1, size: 1 }], [2.7, null]], r: [[0.3, { ...moves_1.FLAT, x: 0.8, edge: 0.0, turn: 1.3, face: -1, size: 1 }], [2.7, null]] },
+    startled: { s: 2.7, big: 3, face: [[0, 'startled'], [1.1, 'peers'], [2.0, 'curious']], y: [[0, 0], [0.12, 0.05, 'o'], [0.55, 0.05], [0.85, -0.6, 'i'], [1.75, -0.52], [2.2, 0.02], [2.7, 0]], x: [[0, 0], [0.14, -0.16, 'o'], [0.55, -0.16], [0.85, 0], [2.7, 0]], sq: [[0, 0], [0.1, 0.17], [0.55, 0.09], [0.9, -0.12], [1.75, -0.08], [2.2, 0.06], [2.7, 0]], tilt: [[0, 0], [0.14, -0.13], [0.55, -0.1], [0.85, 0], [2.7, 0]], yaw: [[0, 0], [1.0, 0], [1.2, 0.32], [1.55, -0.32], [1.8, 0], [2.7, 0]], l: [[0, WIDE], [0.55, GRIP], [2.3, null]], r: [[0, WIDE], [0.55, GRIP], [2.3, null]] },
+    ducks: { s: 3.8, big: 3, face: [[0, 'oops'], [1.5, 'peers'], [2.9, 'giggles']], y: [[0, 0], [0.14, 0.04], [0.7, -1.86, 'i'], [1.3, -1.86], [1.75, -0.62], [2.65, -0.6], [2.95, 0.05, 'o'], [3.3, -0.06], [3.8, 0]], sq: [[0, 0], [0.14, 0.08], [0.6, -0.1], [2.65, -0.06], [2.92, 0.14], [3.3, -0.05], [3.8, 0]], yaw: [[0, 0], [1.75, 0], [2.0, 0.42], [2.4, -0.42], [2.65, 0], [3.8, 0]], l: [[0, GRIP], [2.75, { ...moves_1.OPEN, x: 1.0, y: -0.2, turn: 0.35, size: 1.05 }], [3.4, null]], r: [[0, GRIP], [2.75, { ...moves_1.OPEN, x: 1.0, y: -0.2, turn: 0.35, size: 1.05 }], [3.4, null]] },
+    hides: { s: 3.8, big: 2, face: [[0, 'oops'], [1.5, 'worried'], [2.9, 'giggles']], y: [[0, 0], [0.14, 0.04], [0.7, -1.86, 'i'], [1.7, -1.86], [2.3, -0.62], [2.95, -0.6], [3.4, 0], [3.8, 0]], yaw: [[0, 0], [2.3, 0], [2.5, 0.3], [2.75, -0.3], [2.95, 0], [3.8, 0]], l: [[0, GRIP], [3.3, null]], r: [[0, GRIP], [3.3, null]] },
+    laughs: { ...exports.ACTS.laughs, s: 2.2, y: [[0, 0], ...[0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.35, 1.5].map((t, i) => [t, (i % 2 ? 0.02 : -0.11) * (1 - i * 0.05)]), [2.2, 0]], tilt: [[0, 0], [0.4, 0.15], [1.2, -0.1], [2.2, 0]], sq: [[0, 0], ...[0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.35, 1.5].map((t, i) => [t, i % 2 ? 0.05 : -0.06]), [2.2, 0]], /* he bangs on the edge */ r: [SLAP(0.05, true), SLAP(0.3, false), SLAP(0.48, true), SLAP(0.66, false), SLAP(0.84, true), SLAP(1.02, false), SLAP(1.2, true), SLAP(1.38, false), [1.8, null]], l: [[0.05, GRIP], [1.8, null]] },
+    stomps: { s: 1.5, big: 2, face: [[0, 'indignant']], y: [[0, 0], [0.22, 0.05], [0.36, -0.12, 'i'], [0.6, 0.02], [0.82, 0.04], [0.96, -0.12, 'i'], [1.2, 0.01], [1.5, 0]], sq: [[0, 0], [0.22, 0.06], [0.37, -0.1], [0.6, 0.04], [0.82, 0.05], [0.97, -0.1], [1.2, 0.03], [1.5, 0]], l: [BANG(0, true), BANG(0.26, false), BANG(0.55, true), BANG(0.86, false), [1.25, null]], r: [BANG(0, true), BANG(0.26, false), BANG(0.55, true), BANG(0.86, false), [1.25, null]] },
+    looks_over: { s: 2.6, big: 1, face: [[0.3, 'impressed']], x: [[0, 0], [0.16, -0.04], [0.65, 0.2], [1.9, 0.18], [2.6, 0]], tilt: [[0, 0], [0.16, -0.05], [0.65, 0.3], [1.9, 0.27], [2.6, 0]], down: [[0, 0], [0.65, 0.14], [1.9, 0.12], [2.6, 0]], y: [[0, 0], [0.65, 0.03], [1.9, 0.03], [2.6, 0]], l: [[0.1, GRIP], [2.1, null]], r: [[0.1, GRIP], [2.1, null]] },
+    peek: { ...exports.ACTS.peek, x: [[0, 0], [0.25, -0.06], [0.75, 0.3], [2.2, 0.28], [3, 0]], tilt: [[0, 0], [0.25, -0.06], [0.8, 0.27], [2.2, 0.24], [2.75, -0.03], [3, 0]], l: [[0.2, GRIP], [2.5, null]] },
+    taps: { s: 3.4, big: 1, face: [[0.2, 'eye_roll']], tilt: [[0, 0], [0.5, 0.1], [2.8, 0.1], [3.4, 0]], yaw: [[0, 0], [0.8, 0], [1.2, 0.35], [2.1, 0.35], [2.5, 0], [3.4, 0]], y: [[0, 0], [0.5, -0.05], [2.8, -0.05], [3.4, 0]], l: [[0, GRIP], [3, null]], r: [[0, DRUM], [3, null]] },
+    rocks: { s: 3.8, big: 1, face: [[0.2, 'smirk']], x: [0, 0.1, -0.1, 0.1, -0.08, 0].map((v, i) => [i * 0.76, v]), tilt: [0, 0.12, -0.12, 0.12, -0.1, 0].map((v, i) => [i * 0.76, v]), l: [[0, DRUM], [3.4, null]], r: [[0, DRUM], [3.4, null]] },
+    bows: { ...exports.ACTS.bows, y: [[0, 0], [0.2, 0.04], [0.8, -0.34], [1.05, -0.44], [1.45, -0.34], [2.1, 0.03], [2.8, 0]], down: [[0, 0], [0.2, -0.1], [0.8, 0.34], [1.45, 0.3], [2.1, -0.08], [2.8, 0]], r: [[0.1, { ...moves_1.FLAT, x: 0.62, edge: 0.0, turn: -1.3, face: -1 }], [0.95, WIDE], [1.6, null]] },
+    puffs: { ...exports.ACTS.puffs, y: [[0, 0], [0.35, -0.16], ...[0.65, 0.95, 1.25, 1.55, 1.85, 2.15].map((t, i) => [t, i % 2 ? -0.18 : -0.08]), [2.6, -0.05], [3.4, 0]], down: [[0, 0], [0.35, 0.1], [2.6, 0], [3.4, 0]], l: [[0, GRIP], [2.4, null]] },
+};
+/** For the checks. */ exports.FINGERS = COUNT;
+const acted = (w) => Object.prototype.hasOwnProperty.call(exports.ACTS, w);
+exports.acted = acted;
+/** How it feels to have that face: good or bad (-1 to 1), how much is going on in him (0 to 1), and what his body may do with it. */
+const FEELS = {
+    smile: [0.35, 0.3], happy: [0.6, 0.5, ['bounce', 'perks']], beam: [0.9, 0.8, ['jump', 'bounce']], excited: [0.9, 1, ['jump', 'bounce']], loves_it: [0.9, 0.8, ['jump', 'bounce']], proud: [0.7, 0.5, ['proud', 'proud', 'bows']], cool: [0.5, 0.4, ['proud', 'rocks']], thankful: [0.6, 0.4, ['bows', 'nods']],
+    laughs: [0.8, 0.9, ['laughs']], tears_of_joy: [0.9, 1, ['laughs']], giggles: [0.7, 0.7, ['laughs', 'bounce']], playful: [0.7, 0.8, ['bounce', 'peek']], silly: [0.7, 0.9, ['bounce']], wink: [0.5, 0.4], smirk: [0.4, 0.4, ['rocks']], shy: [0.2, 0.3, ['hides', 'caught']],
+    curious: [0.3, 0.5, ['leans', 'leans', 'perks']], interested: [0.3, 0.5, ['leans']], peers: [0.2, 0.5, ['leans']], asks: [0.2, 0.4, ['leans']], impressed: [0.6, 0.6, ['perks', 'leans']], idea: [0.6, 0.9, ['perks']], puzzled: [-0.1, 0.4, ['scratches']], doubts: [-0.2, 0.4, ['scratches']], thinks: [0, 0.3],
+    wow: [0.5, 0.9, ['startled', 'perks']], amazed: [0.7, 1, ['startled']], mind_blown: [0.7, 1, ['startled']], startled: [0, 1, ['startled']], scared: [-0.5, 1, ['startled']], oops: [-0.3, 0.7, ['caught']], eye_roll: [-0.1, 0.4], indignant: [-0.4, 0.8, ['stomps']], cross: [-0.6, 0.8, ['stomps']],
+    cares: [-0.45, 0.2, ['leans']], comforts: [-0.3, 0.2, ['leans']], worried: [-0.5, 0.5, ['slump']], sad: [-0.8, 0.1, ['slump']], cries: [-1, 0.2, ['slump']], sorry: [-0.6, 0.2, ['slump']], pleads: [-0.4, 0.3], relieved: [0.4, 0.2, ['sighs']], phew: [0.4, 0.3, ['sighs']], determined: [0.4, 0.7, ['nods']], sleepy: [-0.1, 0], yawns: [-0.1, 0, ['stretches']],
+};
+class S {
+    x;
+    k;
+    d;
+    v = 0;
+    constructor(x, k, d) {
+        this.x = x;
+        this.k = k;
+        this.d = d;
+    }
+    go(to, dt) { const n = Math.max(1, Math.ceil(dt / 0.017)), h = dt / n, c = 2 * this.d * Math.sqrt(this.k); for (let i = 0; i < n; i++) {
+        this.v += ((to - this.x) * this.k - this.v * c) * h;
+        this.x += this.v * h;
+    } return this.x; }
+}
+/** What a word is, as far as a hand is concerned. */ const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, first: 1, second: 2, third: 3, once: 1, twice: 2, both: 2 };
+const YOU = /^(?:you|your|yours|yourself|you're|you've|you'll|you'd)$/, ME = /^(?:me|my|mine|myself|i)$/, NOT = /^(?:no|not|never|none|nothing|nobody|without|zero|can't|don't|doesn't|won't|didn't|isn't|stop|gone)$/, ALL = /^(?:all|every|everything|everybody|everyone|everywhere|whole|always|entire|anything|anywhere|together|full)$/, BIG = /^(?:big|bigger|biggest|huge|more|most|grow|grows|growing|great|long|lots|many|hundreds?|thousands?|million)$/, SMALL = /^(?:small|little|tiny|just|only|quick|short|bit|less|few|single|simple|exactly)$/, NEXT = /^(?:then|next|after|afterwards|automatically|goes|sends?|again|keeps|follows|comes)$/, TURN = /^(?:but|instead|or|though|however|except|rather|while)$/, HERE = /^(?:here|there|this|look|see|watch|these|that's|here's)$/, SMALLS = new Set('a an the to of in on at is are was be it its it\'s and so for with from as by if up do does did has have had he she they we us our their his her him them that what which who when where how can could would will'.split(' '));
+class Acts {
+    rnd;
+    now = { x: 0, y: 0, yaw: 0, down: 0, tilt: 0, sq: 0 }; /** Where he goes by himself, in parts of the ball. */
+    goes = 0; /** How much he taps his foot. */
+    foot = 0; /** For our own checks. */
+    log = [];
+    t = 0;
+    runs = [];
+    lastAt = -99;
+    bigAt = -99;
+    had = [];
+    feel = { v: new S(0, 9, 1), a: new S(0.3, 9, 1), v0: 0, a0: 0.3, till: 0 };
+    hip = new S(0, 13, 0.85);
+    shift = { at: 2, to: 0 };
+    on = new S(1, 60, 1);
+    ear = new S(0, 26, 0.8);
+    side = { to: 1, at: 0, x: new S(0, 16, 0.9) };
+    jelly = new S(0, 190, 0.26);
+    sways = new S(0, 24, 0.7);
+    turns = new S(0, 24, 0.75);
+    gait = new S(0, 60, 1);
+    steps = 0;
+    was = { wx: 0, talks: false, hears: false, thinks: false, talk: 0 };
+    /** It makes that face, for so long. */ face = () => { };
+    constructor(rnd = Math.random) {
+        this.rnd = rnd;
+    }
+    /** The one door. sure: somebody asked for it. false: not now. */
+    starts(name, o = {}) {
+        const a = (this.ctx?.edge !== undefined ? exports.LEANING[name] : undefined) ?? exports.ACTS[name], t = this.t, sure = !!o.sure;
+        if (!this.ctx && !sure)
+            return false;
+        if (this.ctx && (this.ctx.rests || this.ctx.busy || (this.ctx.still && !sure)))
+            return false;
+        if (!sure) {
+            if (t - this.lastAt < (a.big === 1 ? 1.1 : 1.8) || (a.big > 1 && t - this.bigAt < (a.big === 3 ? 9 : 5)) || (this.ctx?.points && a.big > 1) || (this.had[0] === name && t - this.lastAt < 14))
+                return false;
+        }
+        for (const q of this.runs)
+            q.out = true;
+        this.runs = this.runs.slice(-2);
+        this.runs.push({ a, faces: o.faced ? [] : [...(a.face ?? [])], name, from: t, k: lim(o.k ?? 0.9, 0.2, 1.15) * (0.92 + 0.16 * this.rnd()), side: o.side ?? (this.rnd() < 0.5 ? 1 : -1), pace: 0.94 + 0.14 * this.rnd(), w: 1, out: false });
+        this.lastAt = t;
+        if (a.big > 1)
+            this.bigAt = t;
+        this.had = [name, ...this.had].slice(0, 3);
+        this.log.push({ t, is: name });
+        if (this.log.length > 80)
+            this.log.shift();
+        return true;
+    }
+    /** He's spoken to, or something else counts now: what he was doing lets go. */ letsGo() { for (const r of this.runs)
+        r.out = true; }
+    /** Which one, for whoever wants to know. */ get is() { const r = this.runs[this.runs.length - 1]; return r && !r.out ? r.name : ''; }
+    /** The face he makes now, how strongly, for how long: his body feels the same. */
+    feels(f, k, s) {
+        const q = FEELS[f];
+        if (!q)
+            return;
+        this.feel.v0 = q[0] * k;
+        this.feel.a0 = q[1] * lim(k * 1.2);
+        this.feel.till = this.t + s + 0.6;
+        if (!q[2])
+            return;
+        const l = q[2].filter((n) => !this.had.slice(0, 2).includes(n) || q[2].length === 1), n = l[Math.floor(this.rnd() * l.length)] ?? q[2][0];
+        // a small face stays in his face; a strong one goes through all of him
+        if (k >= 0.5 && this.rnd() < (exports.ACTS[n].big === 1 ? 0.6 : exports.ACTS[n].big === 2 ? 0.7 : 0.8) * lim((k - 0.35) * 2.4))
+            this.starts(n, { k: 0.45 + 0.6 * k, faced: true });
+    }
+    /** Where the man stands, -1 to 1 from the middle, and how many there are. null: nobody seen. */ him(p) { if (!p) {
+        this.man = null;
+        return;
+    } const n = p.many ?? 1; if (this.man && n > this.man.many)
+        this.starts('perks', { side: p.x > 0 ? 1 : -1 }); this.man = { x: lim(p.x, -1, 1), many: n }; }
+    man = null;
+    over = { x: 0, at: 0 };
+    /** A little push from outside: a finger, a word, the floor. */ pushes(k = 1) { this.jelly.v += 1.5 * k; }
+    /* ── his hands talk along ── */
+    say = null;
+    saidAt = -9;
+    rank = 0; /** A step to the side with a new thought, in parts of how far he may go. */
+    stroll = 0;
+    bends = new S(0, 40, 0.7);
+    lows = new S(0, 40, 0.7);
+    hand1 = 1;
+    spoken = '';
+    word = -1;
+    words = null;
+    /** The words of the sentence he's saying, and at which one he is (klAi.mouth). */ speaks(m) { if (!m) {
+        this.words = null;
+        return;
+    } if (m.id !== this.spoken) {
+        this.spoken = m.id;
+        this.word = -1;
+        this.counted = 0;
+    } this.words = m; this.lists(m.words); const n = Math.floor(m.at + m.rate * 0.28); /* a hand sets out before the word is there */ /* a hand sets out before the word is there */ for (let i = this.word + 1; i <= n && i < m.words.length; i++) {
+        this.word = i;
+        if (i >= n - 2)
+            this.meets(m.words, i);
+    } }
+    /** He names several things in a row, whatever they are (Chaim, Dec 28, 10:04 PM: "he wants to say we have conversations, pipelines, and email blasting"): the fingers go along. Which word begins the how manieth one. */
+    counts = new Map();
+    counted = 0;
+    lists(w) {
+        if (w.length === this.counted)
+            return;
+        this.counted = w.length;
+        this.counts.clear();
+        const and = (x) => /^(?:and|or|plus|&)$/i.test(x);
+        for (let a = 0, b = 0; b < w.length; b++) {
+            if (!/[.!?:]["')]*$/.test(w[b]) && b < w.length - 1)
+                continue;
+            const cut = [];
+            for (let i = a; i < b; i++)
+                if (/[,;]$/.test(w[i]))
+                    cut.push(i);
+            const last = cut[cut.length - 1];
+            if (cut.length) {
+                const from = cut.map((c) => c + 1); /* a, b and c */
+                const x = w.findIndex((q, i) => i > last + 1 && i < b && and(q));
+                if (x > 0 && !and(w[last + 1]))
+                    from.push(x + 1);
+                const heads = [cut[0], ...from.map((i) => (and(w[i]) ? i + 1 : i))], size = heads.slice(1).map((h, i) => (heads[i + 2] ?? b + 1) - h);
+                const plain = [w[a], ...heads.slice(1).map((h) => w[h])].every((q, n) => !(x > 0 ? /^(?:if|when|because|but|which|so|well|oh|yes|yeah|no|okay|ok|right|then|look|see)\b/i : /^(?:if|when|because|but|which|so|well|oh|yes|yeah|no|okay|ok|right|then|look|see|i|i'm|i'll|you|you're|he|they|it|it's|that|that's|this|there|not)\b/i).test(q) || (n === 0 && a !== cut[0]));
+                if (plain && heads.length >= 3 && size.slice(0, -1).every((n) => n >= 1 && n <= 5) && size[size.length - 1] <= 7)
+                    heads.forEach((h, n) => this.counts.set(h, n + 1));
+            }
+            a = b + 1;
+        }
+    }
+    meets(w, i) {
+        const c = this.ctx;
+        if (!c || c.still || c.busy || c.rests || !c.talks)
+            return;
+        const raw = w[i], x = raw.toLowerCase().replace(/[\u2019]/g, '\'').replace(/[^a-z0-9']/g, ''), next = (w[i + 1] ?? '').toLowerCase(), gap = this.t - this.saidAt, end = /[.!?]["')]*$/.test(raw), E = 0.75 + 0.35 * this.feel.a.x, h = this.hand1, one = (p, q) => (h === 1 ? { r: p, r2: q, s: 1.1, k: E, yaw: 0.24, tilt: 0.09 } : { l: p, l2: q, s: 1.1, k: E, yaw: -0.24, tilt: -0.09 }), both = (p, q) => ({ l: p, r: p, l2: q, r2: q, s: 1.2, k: E });
+        let g = null, least = 0.8, rank = 1;
+        const steps = (d) => { this.stroll = lim(this.stroll + d, -0.5, 0.5); };
+        const many = this.counts.get(i);
+        if (many) {
+            const n = COUNT[(many - 1) % 5], q = { ...n, x: 0.98, y: -0.3, turn: 0.1, size: 1.14 }, p = { ...n, x: 0.96, y: -0.12, turn: 0.1, size: 1.04 }, other = many > 5 ? { ...moves_1.OPEN, x: 1.0, y: -0.24, turn: 0.15, size: 1.08 } : undefined;
+            g = { ...(h === 1 ? { r: p, r2: q, l: other } : { l: p, l2: q, r: other }), s: 2.2, k: E, yaw: 0.12 * h, tilt: 0.05 * h * (many % 2 ? 1 : -1) };
+            least = 0.05;
+            rank = 4;
+        }
+        else if (this.rank === 4 && gap < 1.9 && [...this.counts.keys()].some((k) => k > i && k - i < 6))
+            return; // still counting
+        else if (/\?["')]*$/.test(raw)) {
+            g = { ...both({ ...moves_1.SOFT, x: 1.0, y: 0.22, turn: 0.7 }, { ...moves_1.SOFT, x: 1.16, y: 0.06, turn: 1.3 }), s: 1.8, tilt: 0.15 * h, down: 0.12, low: 0.1 };
+            least = 0.3;
+            rank = 3;
+        }
+        else if (NUM[x] && !/^(?:hundred|thousand|million|percent|o'clock|thing|of|day|place)/.test(next)) {
+            g = { ...one({ ...COUNT[NUM[x] - 1], x: 0.98, y: -0.14, turn: 0.1, size: 1.02 }, { ...COUNT[NUM[x] - 1], x: 1.0, y: -0.34, turn: 0.12, size: 1.14 }), s: 1.3 };
+            least = 0.12;
+            rank = 3;
+        }
+        else if (NOT.test(x)) {
+            g = { ...both({ ...moves_1.FLAT, x: 0.3, y: 0.44, turn: 0.2 }, { ...moves_1.FLAT, x: 1.22, y: 0.4, turn: 1.55 }), s: 0.95, shakes: 1 };
+            least = 0.4;
+            rank = 2;
+        }
+        else if (ALL.test(x)) {
+            g = { ...both({ ...moves_1.OPEN, x: 0.7, y: 0.2, turn: 0.3 }, { ...moves_1.OPEN, x: 1.3, y: -0.3, turn: 0.8, size: 1.1 }), s: 1.3, down: -0.14, low: -0.05 };
+            least = 0.4;
+            rank = 2;
+        }
+        else if (TURN.test(x)) {
+            this.hand1 = h === 1 ? -1 : 1;
+            this.shift = { at: this.t + 3, to: -Math.sign(this.shift.to || 1) * 0.9 };
+            g = { ...(h === 1 ? { l: { ...moves_1.SOFT, x: 1.1, y: 0.0, turn: 0.9 } } : { r: { ...moves_1.SOFT, x: 1.1, y: 0.0, turn: 0.9 } }), s: 1.1, k: E, yaw: -0.3 * h, tilt: -0.13 * h };
+            rank = 2;
+            steps(-0.28 * h);
+        }
+        else if (BIG.test(x))
+            g = { ...both({ ...moves_1.SOFT, x: 0.8, y: 0.2, turn: 0.05, face: 0.5 }, { ...moves_1.SOFT, x: 1.32, y: -0.08, turn: 0.12, face: 0.6, size: 1.08 }), s: 1.1, down: -0.08 };
+        else if (SMALL.test(x))
+            g = one({ ...PINCH, x: 0.96, y: 0.16, turn: 0.1 }, { ...PINCH, x: 0.96, y: -0.14, turn: 0.05, size: 1.08 });
+        else if (NEXT.test(x)) {
+            this.hand1 = h === 1 ? -1 : 1;
+            g = { ...one({ ...moves_1.SOFT, x: 1.04, y: 0.14, turn: 0.8 }), rolls: h, s: 1.15 };
+            steps(0.22 * h);
+        }
+        else if (HERE.test(x) && !c.points)
+            g = one({ ...moves_1.SOFT, x: 0.98, y: 0.3, turn: c.page === 1 ? 2.0 : 0.9, face: 1 }, { ...moves_1.SOFT, x: 1.14, y: c.page === 1 ? 0.52 : -0.3, turn: c.page === 1 ? 2.3 : 0.5 });
+        else if (YOU.test(x)) {
+            g = one({ ...moves_1.SOFT, x: 0.9, y: 0.34, turn: 0.9 }, { ...moves_1.SOFT, x: 0.82, y: 0.2, turn: 0.42, size: 1.16 });
+            least = 1.3;
+        }
+        else if (ME.test(x)) {
+            g = one({ ...moves_1.FLAT, x: 0.24, y: 0.56, turn: -1.0, face: -1 });
+            least = 2.4;
+        }
+        else if (!SMALLS.has(x) && x.length > 4) {
+            const u = -0.05 + 0.2 * this.rnd(), v = this.rnd();
+            g = v < 0.3 ? both({ ...moves_1.SOFT, x: 1.0, y: u + 0.14, turn: 0.6 }, { ...moves_1.SOFT, x: 1.08, y: u + 0.02, turn: 0.85 }) : v < 0.65 ? one({ ...PINCH, x: 0.98, y: u - 0.12, turn: 0.2 }, { ...PINCH, x: 0.98, y: u + 0.12, turn: 0.35 }) : one({ ...moves_1.SOFT, x: 1.02, y: u + 0.12, turn: 0.6 }, { ...moves_1.SOFT, x: 1.12, y: u - 0.04, turn: 0.95 });
+            least = 1.25;
+            if (v > 0.8)
+                this.hand1 = h === 1 ? -1 : 1;
+        }
+        if (g && gap > (rank > this.rank ? Math.min(least, 0.22) : least)) {
+            this.rank = rank;
+            this.say = { ...g, from: this.t };
+            this.saidAt = this.t;
+            this.sways.v += (g.tilt ?? 0) * 5;
+            this.jelly.v += 0.95 * E;
+        }
+        else if (!SMALLS.has(x) && x.length > 3)
+            this.jelly.v += 0.4 * E;
+        if (end)
+            this.jelly.v -= 0.6;
+    }
+    ctx = null;
+    /** On the edge it stays where it is while the rest of him goes down behind it; and none goes down behind it. */ lies(p, side) {
+        const c = this.ctx, e = c.edge, t = this.t;
+        if (p.drums)
+            p = { ...p, /* never one finger by itself in the air */ c: [0, 1, 2, 3].map((i) => 0.5 + 0.17 * sin(t * 12 - i * 0.6 + (side > 0 ? 0 : 1.6))) };
+        if (e === undefined)
+            return p; /* he leans, the edge doesn't */
+        const T = this.now.tilt, y = (e + this.now.y - side * (p.x ?? 0.7) * sin(T)) / Math.cos(T);
+        return p.edge !== undefined ? { ...p, y: y - p.edge } : (p.y ?? 0) > y - 0.02 ? { ...p, y: y - 0.02 } : p;
+    }
+    /** Where that hand goes now, on top of hanging down. null: nothing special. */
+    hand(side) {
+        const c = this.ctx, t = this.t;
+        if (!c || c.busy || c.rests)
+            return null;
+        for (let i = this.runs.length - 1; i >= 0; i--) {
+            const q = this.runs[i];
+            if (q.out)
+                continue;
+            const l = (side * q.side === 1 ? q.a.r : q.a.l) ?? null, T = (t - q.from) * q.pace;
+            if (!l || q.k < 0.4)
+                continue;
+            let p;
+            for (const [a, h] of l)
+                if (T >= a)
+                    p = h;
+            if (p)
+                return { p: this.lies(p, side), quick: true };
+        }
+        if (c.still)
+            return null;
+        const g = this.say, age = g ? t - g.from : 9;
+        if (g && age < g.s) {
+            const a = side === 1 ? g.r : g.l, b = side === 1 ? g.r2 : g.l2;
+            let p = age > 0.17 && b ? b : a;
+            if (p) {
+                const roll = g.rolls === side ? age * 9 : 0;
+                if ((p.y ?? 0) < 0.42)
+                    p = { ...p, y: 0.42 + ((p.y ?? 0) - 0.42) * (0.95 + 0.5 * this.feel.a.x) };
+                return { p: roll ? { ...p, x: (p.x ?? 1) + 0.12 * Math.cos(roll), y: (p.y ?? 0) + 0.17 * sin(roll) } : { ...p, y: (p.y ?? 0) + 0.012 * sin(t * 5) }, quick: true };
+            }
+        }
+        if (c.edge !== undefined && !(c.talks && t - this.saidAt < 1.9))
+            return null; // his hands lie on the edge by themselves
+        // between two words he keeps them half up, as somebody who isn't through yet
+        if (c.talks && t - this.saidAt < 1.9 && this.words)
+            return { p: { ...moves_1.SOFT, x: 1.0, y: 0.34 + 0.02 * sin(t * 2 + side), turn: 1.35, size: 0.92, face: 1 }, quick: false };
+        if (c.hears && this.ear.x > 0.5 && !this.runs.length)
+            return side === this.side.to ? { p: HIPS, quick: false } : null;
+        return null;
+    }
+    /** His arms while he walks. */ swing(side) { if (this.ctx?.edge !== undefined)
+        return { x: 0, y: 0 }; const g = this.gait.x * this.on.x, a = sin(this.steps) * side; return { x: 0.08 * a * g, y: -0.1 * Math.max(0, a) * g }; }
+    quiet = 0;
+    bored = 0;
+    /** Fifteen to sixty times a second, before he's drawn. */
+    step(c) {
+        this.ctx = c;
+        const { dt } = c, t = (this.t = c.t), o = this.now, was = this.was;
+        for (const k of KEYS)
+            o[k] = 0;
+        const on = this.on.go(c.rests || c.busy ? 0 : c.points ? 0.55 : c.still ? 0.15 : 1, dt);
+        if (c.rests || c.busy) {
+            this.letsGo();
+            this.say = null;
+        }
+        if (c.hears && !was.hears) {
+            this.quiet = 0;
+        }
+        if ((c.mic > 0.12 && c.hears) || c.talks || c.thinks || c.rests || c.busy || c.points) {
+            this.quiet = 0;
+            this.bored = 0;
+        }
+        else
+            this.quiet += dt;
+        if (c.hears && c.mic > 0.3)
+            for (const r of this.runs)
+                if (/^(?:sulks|watch|taps|stretches|rocks|peek|puffs|bows|proud)$/.test(r.name))
+                    r.out = true;
+        // how he feels goes over into how he stands, and fades
+        const F = this.feel;
+        if (t > F.till) {
+            F.v0 *= Math.pow(0.4, dt);
+            F.a0 += (0.3 - F.a0) * Math.min(1, dt);
+        }
+        const v = F.v.go(F.v0, dt), a = F.a.go(F.a0, dt);
+        o.y += v < 0 ? 0.13 * v : 0.025 * v;
+        o.sq += 0.035 * v;
+        o.down += v < 0 ? -0.15 * v : -0.05 * v;
+        // breath, and his weight from foot to foot
+        const b = sin(t * (1.5 + 0.9 * a));
+        o.sq += 0.014 * b;
+        o.y += 0.008 * b;
+        if (t > this.shift.at) {
+            const to = -Math.sign(this.shift.to || this.rnd() - 0.5) * (0.45 + 0.55 * this.rnd());
+            this.shift = { to: this.rnd() < 0.18 ? 0 : to, at: t + (c.talks ? 1.6 : 2.6) + this.rnd() * (c.talks ? 2.2 : 3.4) };
+        }
+        const h0 = this.hip.x, h = this.hip.go(this.shift.to, dt);
+        const hh = h * (c.talks ? 1.35 : 1);
+        o.x += (c.edge !== undefined ? 0.08 : 0.1) * hh;
+        o.tilt += (c.edge !== undefined ? 0.09 : 0.07) * hh;
+        o.y -= 0.03 * lim(Math.abs(h - this.shift.to)) + 0.01 * Math.abs(h0);
+        // somebody speaks: closer, an ear for him, now the one, now the other
+        const L = this.ear.go(c.hears && !c.points ? (c.mic > 0.12 ? 1 : 0.55) : 0, dt);
+        if (t > this.side.at)
+            this.side = { ...this.side, to: -this.side.to, at: t + 3 + 3 * this.rnd() };
+        const sd = this.side.x.go(this.side.to, dt);
+        o.y -= 0.08 * L;
+        o.down += 0.08 * L;
+        o.tilt += 0.085 * L * sd;
+        o.x += 0.05 * L * sd;
+        o.yaw -= 0.1 * L * sd;
+        o.sq -= 0.02 * L;
+        // his own voice goes through him
+        if (c.talks && !this.words && c.talk > 0.35 && was.talk <= 0.35 && t - this.saidAt > 1.0 && !c.still) {
+            this.saidAt = t;
+            this.jelly.v += 0.6;
+            const x = this.hand1, q = { ...moves_1.SOFT, x: 1.08, y: 0.0 + 0.16 * this.rnd(), turn: 0.85 };
+            this.say = { ...(this.rnd() < 0.3 ? { l: q, r: q } : x === 1 ? { r: q } : { l: q }), s: 0.9 + 0.5 * this.rnd(), k: 1, yaw: 0.1 * x, tilt: 0.05 * x, from: t };
+            if (this.rnd() < 0.35)
+                this.hand1 = x === 1 ? -1 : 1;
+        }
+        const g = this.say && t - this.say.from < this.say.s ? this.say : null;
+        o.tilt += this.sways.go(g?.tilt ?? 0, dt);
+        o.yaw += this.turns.go((g?.yaw ?? 0) + (g?.shakes ? 0.3 * sin((t - g.from) * 13) * lim(1.4 - (t - g.from) * 1.6) : 0), dt);
+        o.down += this.bends.go(g?.down ?? 0, dt);
+        o.y -= this.lows.go(g?.low ?? 0, dt);
+        if (!c.talks)
+            this.stroll *= Math.pow(0.3, dt);
+        const j = this.jelly.go(0, dt);
+        o.sq += lim(j, -0.13, 0.13);
+        o.y += 0.7 * lim(j, -0.13, 0.13);
+        // where he goes by himself: over to the man; to and fro while he thinks
+        if (c.thinks && !c.points && !c.busy) {
+            if (!was.thinks)
+                this.over = { x: this.over.x, at: t + 0.9 };
+            else if (t > this.over.at)
+                this.over = { x: (this.goes > 0 ? -1 : 1) * (0.35 + 0.3 * this.rnd()) * Math.min(1, c.walk * 1.4), at: t + 1.7 + 0.9 * this.rnd() };
+        }
+        else {
+            const to = lim((this.man ? this.man.x * 0.9 : 0) + this.stroll, -1, 1) * c.walk * 0.85;
+            if (was.thinks)
+                this.over = { x: to, at: t + 1 };
+            else if (Math.abs(to - this.over.x) > 0.13 && t > this.over.at)
+                this.over = { x: to, at: t + 1.1 };
+        }
+        this.goes = this.over.x;
+        // he walks: up and down with each step, leaning into it, his face goes first
+        const vx = (c.wx - was.wx) / Math.max(0.008, dt), G = this.gait.go(lim(Math.abs(vx) / 0.7), dt);
+        this.steps += Math.abs(vx) * dt * 8.5;
+        o.y += G * (0.07 * Math.abs(sin(this.steps)) - 0.03);
+        o.tilt += G * 0.06 * sin(this.steps);
+        this.lean.go(lim(vx, -1.4, 1.4), dt);
+        o.tilt += 0.07 * this.lean.x;
+        if (!c.points)
+            o.yaw += 0.42 * lim(this.lean.x, -1, 1);
+        // nobody says anything: he waits, a little less patient each time
+        if (!c.rests && !c.busy && !c.points && !c.talks && !c.thinks && (c.hears || this.man) && this.quiet > (this.bored ? 7.5 : c.hears ? 9 : 7) + 3 * this.rnd() && !this.runs.length) {
+            this.quiet = 0;
+            const l = /* somebody stands there, silent or not: no finger drums, no look at the watch, no yawn. That looks as if he waited (Chaim, Dec 28, 10:19 PM: "like he's waiting even though I'm here") */ this.bored < 1 || c.hears ? ['rocks', 'leans'] : ['peek', 'rocks', 'leans'], f = l.filter((n) => !this.had.includes(n));
+            this.bored++;
+            this.starts((f.length ? f : l)[Math.floor(this.rnd() * (f.length || l.length))], { k: 0.85, side: this.man && Math.abs(this.man.x) > 0.2 ? (this.man.x > 0 ? 1 : -1) : undefined });
+        }
+        for (const k of KEYS)
+            o[k] *= on;
+        // the acts, on top; one that lets go fades out from wherever it was
+        this.foot = 0;
+        for (const r of this.runs) {
+            if (r.out)
+                r.w = Math.max(0, r.w - dt / 0.26);
+            const T = (t - r.from) * r.pace, m = r.w * r.w * (3 - 2 * r.w) * r.k;
+            for (const k of KEYS)
+                o[k] += at(r.a[k], T) * m * (k === 'sq' ? 1.35 : 1) * (k === 'x' || k === 'yaw' || k === 'tilt' ? r.side : 1);
+            this.foot = Math.max(this.foot, at(r.a.foot, T) * r.w);
+            if (r.faces.length && T >= r.faces[0][0]) {
+                const f = r.faces.shift()[1];
+                if (!r.out)
+                    this.face(f, Math.min(2.4, r.a.s - T + 0.3));
+            }
+        }
+        if (this.runs.length)
+            this.runs = this.runs.filter((r) => r.w > 0 && (t - r.from) * r.pace < r.a.s);
+        if (c.edge !== undefined) {
+            if (o.y > 0)
+                o.y *= 0.5;
+            o.y = Math.min(o.y, 0.075);
+            if (o.down > 0)
+                o.down *= 0.55;
+        }
+        else
+            o.y = Math.min(o.y, Math.max(0.04, c.over));
+        o.sq = lim(o.sq, -0.24, 0.24);
+        was.wx = c.wx;
+        was.talks = c.talks;
+        was.hears = c.hears;
+        was.thinks = c.thinks;
+        was.talk = c.talk;
+        return o;
+    }
+    lean = new S(0, 30, 0.7);
+}
+exports.Acts = Acts;
+
+},
+"src/body/lives.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.meets = meets;
+exports.lives = lives;
+const words_1 = req("src/face/words.ts");
+/** What happened, to what his body does with it. What it means (good, bad) his face reads out of the sentence itself. */
+function meets(ball, e) {
+    const f = e.text ? (0, words_1.says)(e.text, (l) => l[0]) : null;
+    if (e.kind === 'failed')
+        ball.acts('caught');
+    else if (e.kind === 'call') {
+        if (!ball.acts('perks'))
+            return;
+        if (f && e.news)
+            setTimeout(() => ball.hands?.acts.feels(f.face, Math.max(0.6, f.k), 2.5), 1200);
+    }
+    else if (e.kind === 'wrote') {
+        ball.acts('perks');
+        setTimeout(() => ball.acts('looks_over'), 1200);
+    }
+    else if (e.kind === 'made') {
+        if (e.by === 'kleegr')
+            ball.acts('startled', { k: 0.5 });
+        else
+            ball.acts('looks_over', { k: e.by === 'he' ? 0.6 : 0.85 });
+    }
+    else if (e.kind === 'touch')
+        ball.acts('looks_over', { k: 0.6 });
+}
+function lives(ball, inside) {
+    let had = null;
+    setInterval(() => { try {
+        const w = inside(), m = w?.klMoment;
+        ball.speaks(w?.klAi?.mouth?.() ?? null);
+        if (m && m !== had) {
+            had = m;
+            m.on((e) => { try {
+                meets(ball, e);
+            }
+            catch { /* his body is no reason to stop */ } });
+        }
+    }
+    catch { /* the page is just coming */ } }, 80);
+}
+
+},
 "src/stage/room.ts":function(exports,req,module){"use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PHONE = exports.OVER = exports.PAGE = void 0;
@@ -5679,6 +6681,8 @@ exports.filmOf = filmOf;
 exports.PAGE = 1692;
 /** He stands over his Kleegr, on its upper edge. */ exports.OVER = !(typeof location !== 'undefined' && /[?&]before\b/.test(location.search));
 /** Narrower than this and standing: a phone in a hand. */ exports.PHONE = 500;
+/** The two side by side in a row, `w` wide in all. */ const pair = (x, y, w, h, gap) => [box(x, y, (w - gap) / 2, h), box(x + (w + gap) / 2, y, (w - gap) / 2, h)];
+/** "win big" as wide as it's written, right in the middle between the logo and the code. */ const midst = (W, a, b, size) => W - (a + b) / 2 - 1.16 * size;
 const box = (x, y, w, h) => ({ x, y, w, h });
 /** The top as in the picture Chaim sent on Dec 28, 12:26 PM ("the top part is really good"): measured there, for a glass 1080 wide. The logo, "win big" beside the code, the three letters in the corner. TOP high. */
 const TOP = 171;
@@ -5708,21 +6712,21 @@ const at = (top, mid, low, over = exports.OVER) => (over ? { low: 0, mid: low, t
 function leaning(W, H) {
     const cx = W / 2, right = (e) => W - e, up = (low, r, x = cx) => ({ x, y: low - 1.7 * r, r });
     if (W >= H) {
-        const u = Math.max(Math.min(1.3, W / exports.PAGE, H / 900), Math.min(0.5, W / exports.PAGE)), m = 16 * u, mw = W - 2 * m, z = mw / exports.PAGE, D = 92 * u, F = Math.round(D + 26 * u), low = Math.round(204 * u), mid = H - low - F, R = (low - 12 * u) / 1.56, y0 = (F - D) / 2 + 2 * u, q = 74 * u, bh = 64 * u, bw = Math.min(330 * u, (mw - 780 * u) / 2), by = low + mid + y0 + (D - bh) / 2, s = 48 * u, sy = low - s - 14 * u, g = 10 * u, at_ = m + 20 * u;
-        return { kind: 'wide', W, H, top: F, mid, low, at: at(F, mid, low), z, high: mid / z, logo: box(at_, y0 + (D - 58 * u) / 2, 176 * u, 58 * u), code: box(right(m + 12 * u + q), y0 + (D - q) / 2, q, q), win: { right: m + 12 * u + q + 16 * u, y: y0 + D * 0.5, size: 44 * u }, sign: { right: 12 * u, y: 8 * u, size: 16 * u },
-            face: { x: cx, y: low - 0.56 * R, r: R }, says: box(28 * u, 26 * u, W - 56 * u, sy - 34 * u), talk: box(cx - bw - 10 * u, by, bw, bh), write: box(cx + 10 * u, by, bw, bh), grown: box(cx - 470 * u, low + 18 * u, 940 * u, 82 * u), line: 41 * u, font: 31 * u, small: { ...box(at_ + s + g, sy, s, s), gap: g }, again: box(at_, sy, s, s), split: true, lean: { u: 0.8 * u, page: { x: m, w: mw }, bar: box(m, low + mid + y0, mw, D), hop: up(low, (low - 10 * u) / 2.74), gap: 2.75 * R, hands: 0.86, demo: { small: box(right(m + 20 * u + 186 * u), sy, 186 * u, s), big: box(right(m + 20 * u + 300 * u), low - 76 * u, 300 * u, 66 * u), font: 21 * u, grown: 34 * u } } };
+        const u = Math.max(Math.min(1.3, W / exports.PAGE, H / 900), Math.min(0.5, W / exports.PAGE)), m = 16 * u, mw = W - 2 * m, z = mw / exports.PAGE, D = 92 * u, F = Math.round(D + 26 * u), low = Math.round(204 * u), mid = H - low - F, R = (low - 12 * u) / 1.56, y0 = (F - D) / 2 + 2 * u, q = 78 * u, s = 48 * u, sy = low - s - 14 * u, g = 10 * u, at_ = m + 20 * u, lw = 210 * u, R0 = right(m + 20 * u), [a, b] = pair(R0 - 520 * u, low - 76 * u, 520 * u, 66 * u, 16 * u);
+        return { kind: 'wide', W, H, top: F, mid, low, at: at(F, mid, low), z, high: mid / z, logo: box(at_, y0 + (D - lw * 0.329) / 2, lw, lw * 0.329), code: box(right(m + 12 * u + q), y0 + (D - q) / 2, q, q), win: { right: midst(W, at_ + lw, right(m + 12 * u + q), 58 * u), y: y0 + D * 0.5, size: 58 * u }, sign: { right: 12 * u, y: 8 * u, size: 16 * u },
+            face: { x: cx, y: low - 0.56 * R, r: R }, says: box(28 * u, 26 * u, W - 56 * u, sy - 34 * u), talk: box(R0 - 178 * u, sy, 178 * u, s), write: box(at_ + 3 * (s + g), sy, s, s), grown: box(cx - 470 * u, low + 18 * u, 940 * u, 82 * u), line: 41 * u, font: 31 * u, small: { ...box(at_ + s + g, sy, s, s), gap: g }, again: box(at_, sy, s, s), split: true, lean: { u: 0.8 * u, page: { x: m, w: mw }, bar: box(m, low + mid + y0, mw, D), hop: up(low, (low - 10 * u) / 2.74), gap: 2.75 * R, hands: 0.86, demo: { small: box(R0 - 374 * u, sy, 186 * u, s), big: a, font: 21 * u, grown: 31 * u }, talks: { small: box(R0 - 178 * u, sy, 178 * u, s), big: b, font: 21 * u, grown: 31 * u } } };
     }
     if (W < exports.PHONE) {
         // a phone: the row at the bottom is two, one to press and one to scan; the small ones go up into the corner, his hands need the edge
-        const m = 9, mw = W - 2 * m, z = mw / exports.PAGE, mid = Math.round(1058 * z), k = Math.min(1.12, W / 360), q = 62 * k, bh = 50, D = 10 + bh + 10 + q + 10, rest = H - mid, line = 25 * k, s = 34, spare = Math.max(0, rest - D - 24 - 0.4 * W * 1.56 - 130), F = Math.round(D + 22 + spare * 0.3), low = rest - F, head = 10 + s + 6 + line * 1.2, R = Math.min(W * 0.43, (low - head - 8) / 1.56), y0 = (F - D) * 0.45, y1 = low + mid + y0, bw = (mw - 28) / 2, free = low - 1.56 * R, wy = Math.max(10 + s + 4, (free + s) / 2 - line * 0.7), q0 = y0 + 20 + bh;
-        return { kind: 'phone', W, H, top: F, mid, low, at: at(F, mid, low), z, high: 1058, logo: box(m + 12, q0 + (q - 42 * k) / 2, 127 * k, 42 * k), code: box(right(m + 12 + q), q0, q, q), win: { right: m + 12 + q + 10, y: q0 + q * 0.5, size: 33 * k }, sign: { right: 8, y: 6, size: 11 },
-            face: { x: cx, y: low - 0.56 * R, r: R }, says: box(12, 10 + s + 2, W - 24, free - s - 16), talk: box(m + 10, y1 + 10, bw, bh), write: box(m + 18 + bw, y1 + 10, bw, bh), grown: box(m + 4, low + 8, mw - 8, 52), line, font: 17.5, small: { ...box(m + s + 8, 9, s, s), gap: 8 }, again: box(m, 9, s, s), split: false, lean: { u: 0.55, page: { x: m, w: mw }, bar: box(m, y1, mw, D), hop: up(low, Math.min(W * 0.3, (low - head) / 2.8)), gap: 0, hands: Math.min(0.84, (cx - 26) / R - 0.1), demo: { small: box(m + 3 * (s + 8) + 2, 9, 122, s), big: box(cx - 0.6 * R, low + 0.17 * R - 4 - 48, 1.2 * R, 48), font: 15, grown: Math.min(23, R * 0.14) } } };
+        const m = 9, mw = W - 2 * m, z = mw / exports.PAGE, mid = Math.round(1058 * z), k = Math.min(1.12, W / 360), q = 62 * k, D = 10 + q + 10, ph = 46, rest = H - mid, line = 25 * k, s = 34, spare = Math.max(0, rest - D - 24 - 0.4 * W * 1.56 - 130 - ph - 10), F = Math.round(D + 22 + spare * 0.3), low = rest - F, head = 10 + s + 6 + line * 1.2 + ph + 10, R = Math.min(W * 0.43, (low - head - 8) / 1.56), y0 = (F - D) * 0.45, y1 = low + mid + y0, free = low - 1.56 * R - ph - 12, [a, b] = pair(m, low - 1.56 * R - ph - 8, mw, ph, 10), wy = Math.max(10 + s + 4, (free + s) / 2 - line * 0.7), q0 = y0 + 10, lw = 127 * k;
+        return { kind: 'phone', W, H, top: F, mid, low, at: at(F, mid, low), z, high: 1058, logo: box(m + 12, q0 + (q - 42 * k) / 2, 127 * k, 42 * k), code: box(right(m + 12 + q), q0, q, q), win: { right: midst(W, m + 12 + lw, right(m + 12 + q), 37 * k), y: q0 + q * 0.5, size: 37 * k }, sign: { right: 8, y: 6, size: 11 },
+            face: { x: cx, y: low - 0.56 * R, r: R }, says: box(12, 10 + s + 2, W - 24, free - s - 16), talk: b, write: box(m + 3 * (s + 8), 9, s, s), grown: box(m + 4, low + 8, mw - 8, 52), line, font: 17.5, small: { ...box(m + s + 8, 9, s, s), gap: 8 }, again: box(m, 9, s, s), split: false, lean: { u: 0.55, page: { x: m, w: mw }, bar: box(m, y1, mw, D), hop: up(low, Math.min(W * 0.3, (low - head) / 2.8)), gap: 0, hands: Math.min(0.84, (cx - 26) / R - 0.1), demo: { small: a, big: a, font: 17, grown: 18 }, talks: { small: b, big: b, font: 17, grown: 18 } } };
     }
     // standing: the show screen, a tablet
-    const u = Math.min(W / 1080, H / 1330), m = 28 * u, mw = W - 2 * m, z = mw / exports.PAGE, mid = Math.round(1058 * z), rest = H - mid, spare = Math.max(0, rest - 870 * u), D = (158 + Math.min(30, (spare / u) * 0.08)) * u, F = Math.round(D + 44 * u + spare * 0.3), low = rest - F, line = 68 * u, small = 31 * u, words = line * 1.2 + small * 1.5, R = Math.min(390 * u, (low - words - 50 * u) / 1.56), wy = Math.max(26 * u, (low - 1.56 * R - words) * 0.46), y0 = (F - D) * 0.47, y1 = low + mid + y0, q = D - 36 * u, bh = D * 0.57, by = y1 + (D - bh) / 2, lw = 200 * u, ww = 2.35 * 52 * u, x1 = m + 22 * u + lw + 26 * u, x2 = W - m - 18 * u - q - 26 * u - ww - 20 * u, bw = Math.min(330 * u, (x2 - x1 - 16 * u) / 2), x0 = (x1 + x2) / 2 - bw - 8 * u, s = 54 * u, sy = low - s - 26 * u;
-    return { kind: 'tall', W, H, top: F, mid, low, at: at(F, mid, low), z, high: 1058, logo: box(m + 22 * u, y0 + (D - lw * 0.329) / 2, lw, lw * 0.329), code: box(right(m + 18 * u + q), y0 + (D - q) / 2, q, q), win: { right: m + 18 * u + q + 26 * u, y: y0 + D * 0.5, size: 50 * u }, sign: { right: 14 * u, y: 10 * u, size: 22 * u },
-        face: { x: cx, y: low - 0.56 * R, r: R }, says: box(40 * u, wy - 14 * u, W - 80 * u, words + 14 * u), talk: box(x0, by, bw, bh), write: box(x0 + bw + 16 * u, by, bw, bh), grown: box(m + 34 * u, low + 22 * u, mw - 68 * u, 104 * u), line, more: { y: wy + line * 1.2 + 4 * u, size: small, pad: 14 * u }, font: Math.min(38 * u, bw * 0.137), small: { ...box(m, sy, s, s), gap: 12 * u }, again: box(m, sy - s - 12 * u, s, s), split: false,
-        /* no hand on the signs at the page's right: Ask AI, the phone, the bell */ lean: { u, page: { x: m, w: mw }, bar: box(m, y1, mw, D), hop: up(low, Math.min(246 * u, (low - wy - words) / 2.76)), gap: 0, rec: box(m, sy - 2 * (s + 12 * u), s, s), hands: Math.min(0.84, (m + mw * 0.815 - cx) / R - 0.17), demo: { small: box(right(m + 122 * u), low - 26 * u - 122 * u, 122 * u, 122 * u), big: box(cx - Math.min(235 * u, 0.61 * R), low + 0.17 * R - 6 * u - 102 * u, 2 * Math.min(235 * u, 0.61 * R), 102 * u), font: 21 * u, grown: Math.min(48 * u, 0.125 * R) } } };
+    const u = Math.min(W / 1080, H / 1330), m = 28 * u, mw = W - 2 * m, z = mw / exports.PAGE, mid = Math.round(1058 * z), rest = H - mid, spare = Math.max(0, rest - 870 * u), D = (158 + Math.min(30, (spare / u) * 0.08)) * u, F = Math.round(D + 44 * u + spare * 0.3), low = rest - F, line = 68 * u, small = 31 * u, words = line * 1.2 + small * 1.5, R = Math.min(390 * u, (low - words - 50 * u) / 1.56), wy = Math.max(26 * u, (low - 1.56 * R - words) * 0.46), y0 = (F - D) * 0.47, y1 = low + mid + y0, q = D - 30 * u, lw = 290 * u, ws = 92 * u, c = 140 * u, ch = 116 * u, span = Math.min(620 * u, 1.55 * R), [a, b] = pair(cx - span / 2, low + 0.17 * R - 6 * u - 98 * u, span, 98 * u, 16 * u), big = (span / 2) * 0.122, s = 54 * u, sy = low - s - 26 * u;
+    return { kind: 'tall', W, H, top: F, mid, low, at: at(F, mid, low), z, high: 1058, logo: box(m + 34 * u, y0 + (D - lw * 0.329) / 2, lw, lw * 0.329), code: box(right(m + 22 * u + q), y0 + (D - q) / 2, q, q), win: { right: midst(W, m + 34 * u + lw, right(m + 22 * u + q), ws), y: y0 + D * 0.5, size: ws }, sign: { right: 14 * u, y: 10 * u, size: 22 * u },
+        face: { x: cx, y: low - 0.56 * R, r: R }, says: box(40 * u, wy - 14 * u, W - 80 * u, words + 14 * u), talk: box(right(m + c), low - 26 * u - ch, c, ch), write: box(m, sy - 2 * (s + 12 * u), s, s), grown: box(m + 34 * u, low + 22 * u, mw - 68 * u, 104 * u), line, more: { y: wy + line * 1.2 + 4 * u, size: small, pad: 14 * u }, font: 38 * u, small: { ...box(m, sy, s, s), gap: 12 * u }, again: box(m, sy - s - 12 * u, s, s), split: false,
+        /* no hand on the signs at the page's right: Ask AI, the phone, the bell */ lean: { u, page: { x: m, w: mw }, bar: box(m, y1, mw, D), hop: up(low, Math.min(246 * u, (low - wy - words) / 2.76)), gap: 0, rec: box(m, sy - 3 * (s + 12 * u), s, s), hands: Math.min(0.84, (m + mw * 0.815 - cx) / R - 0.17), demo: { small: box(right(m + c), low - 38 * u - 2 * ch, c, ch), big: a, font: 22 * u, grown: big }, talks: { small: box(right(m + c), low - 26 * u - ch, c, ch), big: b, font: 22 * u, grown: big } } };
 }
 function roomOf(W, H, /** Only on a phone: the middle stands there big. */ big = false) {
     const cx = W / 2;
@@ -5752,6 +6756,33 @@ function roomOf(W, H, /** Only on a phone: the middle stands there big. */ big =
 }
 /** Where his long film stands while nobody talks (Chaim, Dec 28, 10:16 PM): in his Kleegr's place, 16 to 9 and whole. He leans over its upper edge: over it stays the strip his hands hang down in, so they never lie on the picture or on its small button. In pixels of the middle (#mid). */
 function filmOf(r) { const W = r.lean?.page.w ?? r.W, h = Math.min(r.mid - (r.lean ? 0.17 * r.face.r : 0), (W * 9) / 16), w = (h * 16) / 9; return box((W - w) / 2, r.mid - h, w, h); }
+
+},
+"src/strong/word.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.back = exports.SLOW = void 0;
+exports.word = word;
+/**
+ * NEVER A WORD OF A MACHINE ON THE GLASS (STRONG, Dec 28). "No internet right now", "I can't talk right now": whoever read that walked on. The line comes back by itself (mind.ts, again); as long as it's away he stays himself: a light word stands there, he moves, and his Kleegr goes on under every finger.
+ * There is no AI to think of anything in that moment, so the word has to lie ready: a joke that was thought up today and nobody has heard (HUMOR keeps them on the device), else one of these.
+ */
+const OWN = ['My head went for a coffee. It will be right back.', 'Hold that thought. I lost mine for a second.', 'Go on, touch anything. I am right behind you.', 'Even I have to breathe sometimes.'];
+/** A slow way counts like none after so long, ms. */ exports.SLOW = 4500;
+const had = new Set();
+let is = '', at = -1e9, n = Math.floor(Math.random() * OWN.length);
+const joke = () => { try {
+    const k = JSON.parse(localStorage.getItem('kl-jokes') ?? 'null');
+    return (k?.any ?? []).find((j) => typeof j === 'string' && j.length > 10 && j.length < 130 && !had.has(j) && !k?.told?.includes(j)) ?? '';
+}
+catch {
+    return '';
+} };
+/** What stands there this moment. Another one after half a minute; the first is always about himself, so nobody wonders why he is still. */
+function word(now = performance.now()) { if (is && now - at < 30_000)
+    return is; const again = now - at < 60_000; at = now; const j = again ? joke() : ''; if (j)
+    had.add(j); is = j || OWN[n++ % OWN.length]; return is; }
+/** He's back: the next time it's a new one. */ const back = () => { is = ''; };
+exports.back = back;
 
 },
 "src/stage/stays.ts":function(exports,req,module){"use strict";
