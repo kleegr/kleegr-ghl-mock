@@ -43,7 +43,7 @@
   /* One line of the visit. `at`: when it really was (performance.now()). */
   /* Should somebody say a card number: it's never kept. */
   function bare(x) { return typeof x === 'string' ? x.replace(/(?:\d[ -]?){12,18}\d/g, function (n) { return n.replace(/\D/g, '').length > 12 && !/^1[6-9]\d{11}$/.test(n) ? '(a long number, not kept)' : n; }) : x; }
-  function row(r, at) { if (!V) return null; if (r.k !== 'brain') { r.text = bare(r.text); r.what = bare(r.what); r.args = bare(r.args); r.out = bare(r.out); } r.i = V.n++; r.t = at === undefined ? T() : Math.max(0, Math.round(at - V.t0)); V.rows.push(r); V.dirty = true; later(); for (var i = 0; i < ears.length; i++) try { ears[i](r); } catch (e) { /* only our tests listen */ } return r; }
+  function row(r, at) { if (!V) return null; if (r.k !== 'brain') { r.text = bare(r.text); r.what = bare(r.what); r.args = bare(r.args); r.out = bare(r.out); } r.i = V.n++; r.t = at === undefined ? T() : Math.max(0, Math.round(at - V.t0)); V.rows.push(r); V.dirty = true; later(); if (r.k === 'err') setTimeout(function () { safe(deaf)(r.what); }, 0); for (var i = 0; i < ears.length; i++) try { ears[i](r); } catch (e) { /* only our tests listen */ } return r; }
   function fault(what) { row({ k: 'err', what: flat(what) }); }
   /* Somebody is there. Nobody for a while, then the next touch or word is a new visit. */
   function alive() { var gap = now() - last, long = me.who === 'visitor' ? 90000 : 300000; if (V && V.acts && gap > long && !talks() && !tape.on) parts('walked away', 'somebody new', last, { quiet: Math.round(gap / 1000) }); else if (!V) fresh('opened'); V.acts++; last = now(); }
@@ -63,8 +63,13 @@
   var downAt = -1e9;
   function down(why, said, door) {
     said = str(said).replace(/sk-[\w*-]+/g, 'our key'); if (now() - downAt < 600000) return; var none = why === 'off' && !said, key = /invalid_api_key|incorrect api key/i.test(said), often = !key && /rate.?limit|requests per|tokens per/i.test(said) && !/quota|billing|credit/i.test(said);
-    downAt = now(); turn(); if (!V) fresh('opened'); row({ k: 'report', rid: 900 + Math.floor(Date.now() / 6e5) % 90, kind: 'down', wants: none ? 'The robot can\u2019t talk: its door has no key for OpenAI.' : key ? 'The robot can\u2019t talk: OpenAI does not take our key.' : often ? 'The robot can\u2019t talk: OpenAI says we are asking too often this minute.' : 'The robot can\u2019t talk: OpenAI has no credit left, or the stop of the month is reached.', words: '', said: [], why: flat(said).slice(0, 240) || door || undefined, from: T(), page: '', name: '' });
-    close().then(function () { return send(true); });
+    downAt = now(); alarm(900, none ? 'The robot can\u2019t talk: its door has no key for OpenAI.' : key ? 'The robot can\u2019t talk: OpenAI does not take our key.' : often ? 'The robot can\u2019t talk: OpenAI says we are asking too often this minute.' : 'The robot can\u2019t talk: OpenAI has no credit left, or the stop of the month is reached.', flat(said) || door);
+  }
+  /* a red card right away: what makes the whole robot useless, whoever stands there */
+  function alarm(from, wants, why) { turn(); if (!V) fresh('opened'); row({ k: 'report', rid: from + Math.floor(Date.now() / 6e5) % 45, kind: 'down', wants: wants, words: '', said: [], why: flat(why).slice(0, 240) || undefined, from: T(), page: '', name: '' }); close().then(function () { return send(true); }); }
+  /* Chaim's try of Dec 28, 7:53 PM: the page broke on opening the microphone, and it stood there as "small things". Somebody who says no to the microphone is no fault, and our tests have none. */
+  var deafAt = -1e9;
+  function deaf(what) { if (ours || now() - deafAt < 600000 || !/getAudioTracks|createMediaStreamSource|'MediaStream'|microphone not opened: (?!NotAllowed|AbortError)/.test(what)) return; deafAt = now(); alarm(950, 'The robot can\u2019t hear anybody: the microphone breaks on the page.', what);
   }
   /* what a door of ours answered */
   function sayso(r, n) { if (!/json/.test(r.headers.get('content-type') || '') || Number(r.headers.get('content-length') || 0) > 20000) return; r.clone().json().then(function (o) { /* shut for a written test, or for want of a pass, is no failure of OpenAI */ if (o && o.ok === false && o.why !== 'test' && (o.why === 'money' || (o.why === 'off' && r.status === 200 && /^\/api\/(?:v-mind|t-head|call|m-plan|m-profile|live)$/.test(n)) || /insufficient_quota|exceeded your current quota|billing_hard_limit|invalid_api_key|incorrect api key/i.test(str(o.said)))) down(o.why, o.said, n); }).catch(function () { /* its own matter */ }); }
