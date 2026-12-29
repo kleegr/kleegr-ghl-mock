@@ -1198,7 +1198,7 @@ const body_1 = req("src/body/body.ts");
 let body = null, spot = { x: 0, y: 0, r: 60 }, finger = { x: 0, y: 0, t: -1e9 }, /** Whoever stands there, as the camera sees him: -1 to 1 from its middle, and how near. */ man = { x: 0, y: 0, near: 0, tilt: 0, t: -1e9 }, rests = false, is = 'off', mic = () => 0;
 /** It leans over to what it shows, in halves of itself. */ let lean = { x: 0, y: 0, till: 0 };
 let shows = null, glance = 0, voice = () => 0;
-let works = false, face = null, hands = null, stand = null;
+let lastIs = null, works = false, face = null, hands = null, stand = null;
 const now = () => performance.now(), there = () => now() - man.t < 1600, at = () => { const on = shows || now() < lean.till; const s = hands?.slides ?? { x: 0, y: 0, size: 1 }; return { x: spot.x + (on ? lean.x * spot.r * 0.3 : 0) + s.x * spot.r, y: s.y * spot.r + spot.y + (on ? lean.y * spot.r * 0.07 : 0), r: spot.r * s.size }; };
 const leans = (s, ms) => { const dx = s.x - spot.x, dy = s.y - spot.y, m = Math.hypot(dx, dy) || 1, k = Math.min(1, m / (spot.r * 3)); lean = { x: (dx / m) * k, y: (dy / m) * k, till: now() + ms }; };
 /** What fits, in a face and small moves. */
@@ -1261,6 +1261,7 @@ exports.ball = {
             if (q)
                 face?.show(q[0], Math.max(0.6, q[1]), 3);
         } };
+        hands.waits(true);
         if (stand)
             hands.stands(stand, spot);
         body = new light_1.Light({ host, canvas, face, body: hands, line: false, size: () => [host.clientWidth || 1, host.clientHeight || 1], who: () => (now() - finger.t < 2600 ? { x: finger.x, y: finger.y } : there() ? { x: man.x, y: Math.max(-1.6, man.y * 1.6), tilt: man.tilt } : null) });
@@ -1275,26 +1276,48 @@ exports.ball = {
         hands?.stands(h, s);
     } body?.stands(); },
     /** The camera sees somebody: where his face is, -1 to 1 from the left and the top of the glass, and how near, 0 to 1. Again at least once a second; null: nobody. Its eyes go with him. */
-    follows(p) { /* a number that is none takes the whole face away for good */ if (p && ![p.x, p.y, p.near ?? 0, p.tilt ?? 0].every(Number.isFinite))
+    follows(p) { if (rests) {
+        man.t = -1e9;
+        return;
+    } /* a number that is none takes the whole face away for good */ /* a number that is none takes the whole face away for good */ if (p && ![p.x, p.y, p.near ?? 0, p.tilt ?? 0].every(Number.isFinite))
         return; sense.gaze(p ? { x: p.x, y: p.y, near: p.near ?? 0.5, many: p.many, hand: p.hand } : null); if (!p) {
         man.t = -1e9;
         return;
     } const c = (v) => Math.max(-1, Math.min(1, v)); man = { x: c(p.x), y: c(p.y), near: p.near ?? 0.5, tilt: p.tilt ?? 0, t: now() }; },
-    /** Paused: it stands there quiet with calm eyes. */ rests(on) { if (rests === on)
-        return; rests = on; sense.rest(on); if (on) {
+    /** Paused: as if nobody was there (Chaim, 9:24 PM). It waits for somebody, takes notice of nothing but a wave, and lights up when it's called back. */
+    rests(on) { if (rests === on)
+        return; const l = body; if (on) {
+        const w = lastIs;
+        this.is('off', () => 0, () => 0);
+        lastIs = w;
+        rests = true;
         shows = null;
+        works = false;
         hands?.shows(null, 1);
-        void body?.point(null);
-    } body?.rests(on); },
+        void l?.point(null);
+        l?.look(null);
+        sense.alone(true);
+        hands?.waits(true);
+        return;
+    } rests = false; const w = lastIs; hands?.waits(false); sense.alone(false); l?.look('you', 5); sense.sees('comes'); l?.hop(); if (w)
+        this.is(...w); },
     /** A finger came down there, -1 to 1 from it: it looks. */ sees(x, y) { if (!Number.isFinite(x) || !Number.isFinite(y))
         return; finger = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)), t: now() }; },
     /** Somebody comes: it's glad and rocks hello. Everybody is gone: it looks around by itself again. */
-    greets() { sense.alone(false); hands?.sits(false); body?.look('you', 5); sense.sees('comes'); body?.hop(); }, leaves() { sense.alone(true); hands?.sits(true); shows = null; hands?.shows(null, 1); void body?.point(null); body?.look(null); },
+    greets() { if (rests) {
+        this.rests(false);
+        return;
+    } sense.alone(false); hands?.waits(false); body?.look('you', 5); sense.sees('comes'); body?.hop(); }, leaves() { sense.alone(true); hands?.does('wave', true); hands?.waits(true); shows = null; hands?.shows(null, 1); void body?.point(null); body?.look(null); },
     is(what, talks, hears) {
         const was = is;
         is = what;
+        lastIs = [what, talks, hears];
+        if (rests) {
+            is = 'off';
+            return;
+        }
         if (what !== 'off')
-            hands?.sits(false);
+            hands?.waits(false);
         mic = hears;
         const l = body;
         voice = talks;
@@ -1357,7 +1380,9 @@ exports.ball = {
     },
     /** That is pressed. */ taps() { body?.tap(); hands?.taps(); },
     /** It builds something on the page: turned there, both hands at it. */ works(on) { works = on; },
-    /** A movement it made up itself (src/body/plan.ts). */ moves(p) { return !rests && !!hands?.plays(p); },
+    /** A movement it made up itself (src/body/plan.ts), or from here on it does what the man in front of it does. */ moves(p) { if (rests || !hands)
+        return false; const f = p?.follow; hands.follow = f === true; return f === true || f === false ? true : hands.plays(p); },
+    /** It mirrors him right now: only then somebody has to look where his arms are. */ get follow() { return !!hands?.follow; }, /** Where his head and his hands are (src/body/copy.ts); null: not to be seen. */ copies(p) { hands?.copies(p); },
     /** One move of its hands or its body: moves.ts knows them. */ does(m, sure = true) { if (!rests)
         hands?.does(m, sure); },
     /** Another page stands there: it looks up at it, and is pleased. */
@@ -1372,7 +1397,8 @@ exports.ball = {
     else
         sense.named(m, s); },
     /** What he said, whole; what it says itself, as far as it's written. Its face goes with it. */ he(text) { sense.he(text); }, says(text) { sense.it(text); },
-    /** What the camera saw him do (src/cam). */ seen(e) { sense.sees(e); },
+    /** What the camera saw him do (src/cam). On Pause nobody is there for it, till he waves. */ seen(e) { if (!rests || e === 'waves')
+        sense.sees(e); },
     /** For our own checks: any face, by its name. */ face(f, k = 0.9, s = 4) { face?.show(f, k, s); }, sense,
     get body() { return body; }, get hands() { return hands; },
 };
@@ -1624,6 +1650,7 @@ exports.FACES = all({
     indignant: { up: [-0.8, -0.8], lean: 0.32, bow: -0.2, open: 0.22, wide: 0.72, round: 0.3, brow: [0.85, 0.85], high: [-0.15, -0.15], slope: [0.7, 0.7], shiver: 0.12 },
     determined: { up: [-0.72, -0.72], lo: [0.8, 0.8], lean: 0.28, bow: 0.42, wide: 1.02, skew: 0.2, brow: [0.8, 0.8], high: [-0.15, -0.15], slope: [0.55, 0.55], near: 1.05 },
     // tired, unwell
+    /** Nobody comes. */ bored: { up: [-0.22, -0.22], lo: [0.74, 0.74], lean: -0.12, bow: -0.08, wide: 0.66, skew: 0.3, side: 0.12, brow: [0.55, 0.4], high: [0.05, -0.12], slope: [-0.35, -0.1] },
     sleepy: { up: [-0.06, -0.06], lo: [0.72, 0.72], bow: 0.2, wide: 0.6, tilt: 0.12, sway: 0.7, near: 0.98 },
     yawns: { up: [0.1, 0.1], lo: [0.34, 0.34], bow: -0.05, open: 1, wide: 0.66, round: 1, brow: [0.5, 0.5], high: [0.5, 0.5], slope: [-0.4, -0.4], tilt: 0.08 },
     sleeps: { up: [0.44, 0.44], lo: [0.58, 0.58], bow: 0.3, wide: 0.6, zz: 1, tilt: 0.16, sway: 0.5, near: 0.97 },
@@ -2304,10 +2331,10 @@ class Sense {
         if (this.rests)
             return;
         // how it is by itself: warm in a talk, careful after something hard, else calm
-        const soft = this.hard ? 'cares' : this.is === 'off' ? (this.here ? 'smile' : '') : this.is === 'listens' ? 'interested' : 'smile';
+        const soft = this.hard ? 'cares' : this.is === 'off' ? (this.here ? 'smile' : 'bored') : this.is === 'listens' ? 'interested' : 'smile';
         if (soft !== this.soft) {
             this.soft = soft;
-            this.out.base((soft || 'calm'), soft === 'cares' ? 0.45 : soft === 'interested' ? 0.6 : soft ? 0.5 : 0);
+            this.out.base((soft || 'calm'), soft === 'cares' ? 0.45 : soft === 'bored' ? 0.95 : soft === 'interested' ? 0.6 : soft ? 0.5 : 0);
         }
         if (this.is === 'talks' || this.row.length)
             this.reads(dt, level);
@@ -2390,8 +2417,8 @@ class Sense {
     idles() {
         if (this.t < this.next || this.t < this.till || this.row.length)
             return;
-        const some = !!this.g || this.here;
-        this.next = this.t + (some ? 5.5 : 7) + this.rnd() * 5;
+        const some = this.here;
+        this.next = this.t + (some ? 5.5 : 3.2) + this.rnd() * (some ? 5 : 2.6);
         const l = some ? MET : ALONE;
         let i = Math.floor(this.rnd() * l.length);
         if (i === this.lastIdle)
@@ -2405,7 +2432,7 @@ class Sense {
 exports.Sense = Sense;
 /** Which face takes its hands along, and how often. */ const HANDS = { excited: ['cheer', 0.45], tears_of_joy: ['giggle', 0.6], laughs: ['giggle', 0.35], giggles: ['giggle', 0.55], proud: ['thumb', 0.5], thankful: ['heart', 0.6], loves_it: ['heart', 0.7], cool: ['hips', 0.5], determined: ['hips', 0.5], idea: ['idea', 0.8], thinks: ['think', 0.7], puzzled: ['shrug', 0.5], doubts: ['shrug', 0.45], asks: ['you', 0.5], interested: ['ear', 0.12], wow: ['gasp', 0.5], amazed: ['gasp', 0.7], mind_blown: ['gasp', 0.9], startled: ['gasp', 0.4], oops: ['oops', 0.6], cares: ['heart', 0.75], comforts: ['heart', 0.5], sorry: ['please', 0.6], pleads: ['please', 0.6], impressed: ['clap', 0.15] };
 const MET = [['him', 'curious', 0.85, 2.8], ['him', 'happy', 0.7, 2, 'lift'], ['page', 'impressed', 0.6, 2.2], ['him', 'peers', 0.75, 2.6], ['him', 'wink', 0.9, 1], ['him', 'smirk', 0.7, 2.2], ['page', 'curious', 0.7, 2.2], ['him', 'asks', 0.6, 2.4, 'nod']];
-const ALONE = [['up', 'curious', 0.8, 2.6], ['him', 'happy', 0.75, 2, 'wave'], ['around', 'interested', 0.6, 2.8], ['page', 'impressed', 0.55, 2.2], ['up', 'thinks', 0.5, 2.4], ['around', 'relieved', 0.55, 1.8], ['him', 'wink', 0.9, 1], ['him', 'smile', 0.8, 2.2, 'hop'], ['around', 'peers', 0.6, 2.4]];
+/** He waits for somebody (Chaim's picture, 9:24 PM): bored, and his eyes go looking for one. */ const ALONE = [['around', 'bored', 1, 3], ['around', 'peers', 0.6, 2.6], ['up', 'bored', 1, 2.6], ['around', 'bored', 1, 3.4], ['page', 'bored', 1, 2.4], ['around', 'curious', 0.6, 2.4], ['him', 'bored', 1, 3], ['around', 'yawns', 0.8, 2.4]];
 /** Words for a joke that comes. */ const JOKES = /^(?:joking|joke|dry|funny|teasing)$/;
 /** Not in front of somebody who has it hard. */ const CHEERFUL = new Set(['laughs', 'tears_of_joy', 'giggles', 'beam', 'excited', 'playful', 'silly', 'smirk', 'wink', 'cool', 'eye_roll', 'loves_it', 'proud', 'phew', 'mind_blown', 'happy', 'impressed']);
 /** Seldom ones. */ const BIG = new Set(['laughs', 'tears_of_joy', 'beam', 'excited', 'wow', 'amazed', 'mind_blown', 'cool', 'playful', 'silly', 'loves_it', 'cries', 'startled', 'scared', 'indignant', 'cross', 'eye_roll']);
@@ -3645,7 +3672,7 @@ class Light {
     mix = new Spring(0, 70, .9);
     fs = { x: 50, y: 50, s: 1 }; /** the thing they sit on, or sat on last */
     eyeOn = 0;
-    stance(t, dt) { const o = this.eyes.on.x; return { t, dt, x: this.x.x, y: this.y.x, r: this.r.x, tilt: this.tilt.x, yaw: this.yaw.x, on: clamp(o) * clamp(this.full.x) * (this.base.is === 'shape' ? 0 : 1), talk: this.voice.level, talks: this.voice.on, hears: this.ear.on, thinks: this.thinkK.to > .5, rests: this.resting, px: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, W: this.W, H: this.H }; }
+    stance(t, dt) { const o = this.eyes.on.x; return { t, dt, x: this.x.x, y: this.y.x, r: this.r.x, tilt: this.tilt.x, yaw: this.yaw.x, lx: this.lx.x, ly: this.ly.x, on: clamp(o) * clamp(this.full.x) * (this.base.is === 'shape' ? 0 : 1), talk: this.voice.level, talks: this.voice.on, hears: this.ear.on, thinks: this.thinkK.to > .5, rests: this.resting, px: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, W: this.W, H: this.H }; }
     drawn = 0;
     draw() {
         const p = this.paint, t = this.now, R = this.r.x * this.puff.x * this.closer, on = clamp(this.there.x) * clamp(this.full.x), talk = this.voice.level, hear = this.ear.level;
@@ -4329,6 +4356,7 @@ exports.Body = void 0;
  */
 const hand_1 = req("src/body/hand.ts");
 const moves_1 = req("src/body/moves.ts");
+const copy_1 = req("src/body/copy.ts");
 const limbs_1 = req("src/body/limbs.ts");
 const plan_1 = req("src/body/plan.ts");
 class S {
@@ -4407,6 +4435,8 @@ class Hand {
     hide() { this.born = false; if (this.clean || !this.g)
         return; this.g.setTransform(1, 0, 0, 1, 0, 0); this.g.clearRect(0, 0, this.el.width, this.el.height); this.clean = true; }
 }
+/** His chin in one hand, the elbow of it on the other arm. The fingers drum a little. */
+const CHIN = (t, lx, ly) => { const d = Math.sin(t * 0.47) > 0.8 ? 1 : 0, f = (i) => 0.52 + 0.05 * i + d * 0.16 * Math.sin(t * 13 - i * 0.9); return { l: { c: [f(0), f(1), f(2), f(3)], apart: 0.15, out: 0.55, bent: 0.15, face: 1, x: 0.33 - lx * 0.16, y: 0.36 + ly * 0.1, turn: -0.34, size: 1.02 }, r: { ...moves_1.LOOSE, x: -0.34, y: 0.95, turn: -1.5, size: 0.95 } }; };
 class Body {
     l;
     r;
@@ -4490,7 +4520,19 @@ class Body {
     plan = null; /** A new step wants another face. */
     onface = () => { };
     /** Slides sideways and how big it is, for whoever places the ball. */ get slides() { const n = this.plan?.next, w = this.stand, leg = w.floor - 1; return { x: this.wx, y: lim(this.sit.x, 0, 1.05) * leg * 0.93 + (n ? ((1 - Math.cos(n.tilt)) / 2) * leg : 0), size: n?.size ?? 1 }; }
-    /** Nobody is there, or he's told to pause: he sits down. */ sits(yes) { this.lazy = yes; }
+    /** Nobody is there, or he's told to pause: he waits for somebody, his chin in his hand (Chaim's picture, Dec 28, 9:24 PM). */ waits(yes) { if (yes && !this.lazy) {
+        this.plan = null;
+        this.follow = false;
+    } this.lazy = yes; }
+    get bored() { return this.lazy && !this.move && !this.plan && !this.spot; }
+    /** He does what the man in front of him does, as a mirror (Chaim, 9:25 PM: "he should be able to follow my movements"). */ follow = false;
+    seen = null;
+    copies(p) { if (!p) {
+        this.seen = null;
+        return;
+    } if (![p.x, p.y].every(Number.isFinite))
+        return; const was = this.seen, dt = was ? Math.max(0.01, this.now - was.at) : 1; this.seen = { p, at: this.now, y: p.y, v: was && dt < 0.5 ? (p.y - was.y) / dt / Math.max(0.05, p.w || 0.25) : 0 }; }
+    get mirror() { return this.follow && this.seen && this.now - this.seen.at < 0.9 ? this.seen.p : null; }
     /** It's pressed. */ taps() { this.tapAt = this.now; }
     /** It turns there for so long: a page that opened. */ turns(x, y, s) { this.to = { x, y, till: this.now + s }; }
     get busy() { return this.plan ? 'made up' : this.move?.is ?? (this.spot ? 'shows' : ''); }
@@ -4520,10 +4562,27 @@ class Body {
                 return { ...st, yaw: n.yaw, down: n.down, tilt: n.tilt, free: true };
             }
         }
+        {
+            const c = this.mirror;
+            if (c && !this.move && !this.spot) {
+                const b = (0, copy_1.copied)(c);
+                if (this.seen.v < -3.2 && t - this.up > 0.7) {
+                    this.up = t;
+                    st.up = 0.8;
+                }
+                return { ...st, yaw: b.yaw, down: b.down, tilt: b.tilt, free: true };
+            }
+        }
         if (this.move && t - this.move.at > this.move.s)
             this.move = null;
         const m = this.move;
         // to what it shows, and back to him when it talks with him; now and then over there again
+        if (this.bored) {
+            st.tilt = -0.13 + 0.012 * Math.sin(t * 0.8);
+            st.down = 0.06;
+            st.yaw = 0.1 * Math.sin(t * 0.33);
+            return st;
+        }
         const S0 = this.spot, at = S0 ? { x: S0.x + S0.w / 2, y: S0.y + S0.h / 2 } : this.to && t < this.to.till ? this.to : null;
         if (at) {
             const age = t - this.spotAt, dx = at.x - i.x, dy = at.y - i.y, d = Math.hypot(dx, dy) || 1, there = !S0 ? 1 : age < 1.7 || !i.talks ? 1 : 0.42 + 0.4 * lim(Math.sin(age * 0.9) * 3 - 1.6);
@@ -4545,10 +4604,12 @@ class Body {
     }
     /** Where he walks to, and whether he sits: a few steps toward what he shows, now and then one just so. */
     walks(i) {
-        const w = this.stand.walk, n = this.plan?.next, S0 = this.spot;
+        const w = this.stand.walk, n = this.plan?.next, S0 = this.spot, c = this.mirror;
         let to = 0;
         if (n)
             to = n.x * w;
+        else if (c && !S0)
+            to = lim((c.x * i.W * 0.5) / i.r, -w, w);
         else if (S0)
             to = lim((S0.x + S0.w / 2 - this.home.x) / i.r - (this.from === 'below' ? 0 : this.with * 0.85) /* he stands beside it, so his arm hangs down there and not over his face */, -w, w);
         else if (!i.rests && !this.lazy && !i.hears) {
@@ -4556,10 +4617,10 @@ class Body {
                 this.idle = { at: i.t + 5 + Math.random() * 8, x: Math.random() < 0.5 ? 0 : (Math.random() - 0.5) * Math.min(1, 1.6 * w) };
             to = this.idle.x;
         }
-        const d = to - this.wx, v = n ? 5 : 1.7;
+        const d = to - this.wx, v = n || c ? 5 : 1.7;
         this.wx += lim(d * 6, -v, v) * i.dt;
         const m = this.move;
-        this.sit.go(n ? n.low : i.rests || (this.lazy && !m && !S0 && !i.talks) ? 1 : S0 || m ? 0 : 0.05 + 0.05 * Math.sin(i.t * 1.35), i.dt);
+        this.sit.go(n ? n.low : c && !S0 ? lim((c.low ?? 0) * 0.95) : this.bored ? 0.2 : i.rests ? 1 : S0 || m ? 0 : 0.05 + 0.05 * Math.sin(i.t * 1.35), i.dt);
     }
     /** The page is under him: what he does at it he does down there. */ toPage(is, q) { if (this.stand.page !== 1 || !/^(?:look|work)$/.test(is))
         return q; const f = (h) => (h ? { ...h, x: (h.x ?? 1) * 0.95, y: 0.12 - (h.y ?? 0) * 0.75, turn: Math.PI - (h.turn ?? 0) } : undefined); return { ...q, l: f(q.l), r: f(q.r) }; }
@@ -4587,9 +4648,9 @@ class Body {
         const hold = i.talks ? lim(1.25 - (t - this.beatAt) * 0.8) : 0;
         const low = lim(this.sit.x, 0, 1.05), N0 = this.plan?.next, floor = this.home.y + w.floor * this.home.r;
         this.limbs.show(true);
-        this.limbs.legs({ t, dt, x: i.x, y: i.y, r, tilt: i.tilt, yaw: this.round >= 0 ? this.round * Math.PI * 2 : i.yaw, on: i.on, floor, leg: (w.floor - 1.07) * this.home.r * 1.08, low, l: N0?.fl, r2: N0?.fr, taps: i.hears && !N0 && !m ? 0 : 0 });
+        this.limbs.legs({ t, dt, x: i.x, y: i.y, r, tilt: i.tilt, yaw: this.round >= 0 ? this.round * Math.PI * 2 : i.yaw, on: i.on, floor, leg: (w.floor - 1.07) * this.home.r * 1.08, low, l: N0?.fl, r2: N0?.fr, taps: this.bored && Math.sin(t * 0.55) > 0.72 ? 1 : 0 });
         for (const h of [this.l, this.r]) {
-            const s = h.side, N = this.plan?.next, own = N ? (s === 1 ? N.r : N.l) : undefined, mine = own ?? (q ? (m.side === 1 ? (s === 1 ? q.r : q.l) : s === 1 ? q.l : q.r) : undefined), breath = Math.sin(t * 1.35 + (s > 0 ? 0.6 : 0)) * 0.02, b = (s > 0 ? B.r : B.l) * hold;
+            const s = h.side, N = this.plan?.next, C = N ? null : this.mirror, B0 = !N && this.bored && !i.talks, own = N ? (s === 1 ? N.r : N.l) : C && !m ? (0, copy_1.copied)(C)[s === 1 ? 'r' : 'l'] : B0 ? CHIN(t, i.lx, i.ly)[s === 1 ? 'r' : 'l'] : undefined, mine = own ?? (q ? (m.side === 1 ? (s === 1 ? q.r : q.l) : s === 1 ? q.l : q.r) : undefined), breath = Math.sin(t * 1.35 + (s > 0 ? 0.6 : 0)) * 0.02, b = (s > 0 ? B.r : B.l) * hold;
             const rest = { ...moves_1.LOOSE, x: w.x, y: w.y + breath, turn: 2.62 + 0.05 * Math.sin(t * 0.9 + s), size: 0.86 };
             let p = rest;
             if (i.rests)
@@ -4610,7 +4671,7 @@ class Body {
                     p.y = Math.min(p.y, w.low);
             }
             // the ball turns, its hands with it: they go around it, and behind
-            const go = this.round, turned = Math.abs(i.yaw), a = go >= 0 ? (go < 0.5 ? 2 * go * go : 1 - 2 * (1 - go) * (1 - go)) * Math.PI * 2 : i.yaw * lim(0.35 + (turned - 0.95) * 0.9, 0.35, 1), X = s * p.x, z = Math.sin(a) * -X, co = Math.cos(a), ct = Math.cos(i.tilt), sn = Math.sin(i.tilt), px = X * co, py = p.y + (go >= 0 || turned > 1.2 ? -z * 0.1 : 0);
+            const go = this.round, turned = Math.abs(i.yaw), a = go >= 0 ? (go < 0.5 ? 2 * go * go : 1 - 2 * (1 - go) * (1 - go)) * Math.PI * 2 : i.yaw * (B0 ? 1 : lim(0.35 + (turned - 0.95) * 0.9, 0.35, 1)), X = s * p.x, z = Math.sin(a) * -X, co = Math.cos(a), ct = Math.cos(i.tilt), sn = Math.sin(i.tilt), px = X * co, py = p.y + (go >= 0 || turned > 1.2 ? -z * 0.1 : 0);
             let x = i.x + (px * ct - py * sn) * r, y = i.y + (py * ct + px * sn) * r, turn = s * p.turn + i.tilt * 0.6, k = 0, size = p.size * (go >= 0 ? 1 - z * 0.12 : 1);
             h.behind(z > 0.3);
             // what it shows: its finger goes to it, touches it, and after a while comes home; the light stays around it
@@ -4679,7 +4740,7 @@ class Body {
             h.draw(SIZE * r, i.on, i.px, h.turn.x);
             {
                 const zs = Math.sin(a) * -s * 0.86, sx = s * 0.88 * co, sy = 0.1, U = SIZE * r * h.size.x * 0.4;
-                this.limbs.arm(s, { x: i.x + (sx * ct - sy * sn) * r, y: i.y + (sy * ct + sx * sn) * r }, { x: h.x.x - Math.sin(h.turn.x) * U, y: h.y.x + Math.cos(h.turn.x) * U }, r, z > 0.3 || zs > 0.45, i.on);
+                this.limbs.arm(s, { x: i.x + (sx * ct - sy * sn) * r, y: i.y + (sy * ct + sx * sn) * r }, { x: h.x.x - Math.sin(h.turn.x) * U, y: h.y.x + Math.cos(h.turn.x) * U }, r, z > 0.3 || zs > 0.45, i.on, 1, B0 ? { x: i.x + ((s === 1 ? 0.62 : -0.5) * ct - 0.9 * sn) * r, y: i.y + (0.9 * ct + (s === 1 ? 0.62 : -0.5) * sn) * r } : undefined);
             }
         }
     }
@@ -4787,6 +4848,29 @@ function hand(c, h) {
     }
     c.restore();
 }
+
+},
+"src/body/copy.ts":function(exports,req,module){"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.copied = copied;
+/** HE FOLLOWS HIS MOVEMENTS (Chaim, Dec 28, 9:25 PM). Where the man's head and hands are (CAMERA works it out on the device, no picture leaves it), as positions for the round little one. All as in a mirror: his arm at our left is `l`. */
+const moves_1 = req("src/body/moves.ts");
+const lim = (x, a, b) => (x < a ? a : x > b ? b : x), n = (x, or = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : or), ease = (x) => { const k = lim(x, 0, 1); return k * k * (3 - 2 * k); };
+const two = { c: [0, 0, 1, 1], apart: 1.5, out: 0.35, bent: 0.75, face: 1 }, horns = { c: [0, 1, 1, 0], apart: 0.9, out: 1, bent: 0, face: 1 };
+const IS = { Open_Palm: moves_1.OPEN, Closed_Fist: moves_1.FIST, Pointing_Up: moves_1.POINT, Thumb_Up: moves_1.THUMB, Thumb_Down: moves_1.THUMB, Victory: two, ILoveYou: horns };
+/** A person's arms are long and his head is small; here the head is all of him. So a hand beside his shoulder stands beside the ball, one over his head over the ball. */
+function hand(h, s) {
+    if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y))
+        return undefined;
+    const up = 1 - ease((h.y - 1.2) / 1.5), f = IS[h.is ?? ''] ?? (up > 0.4 ? moves_1.SOFT : moves_1.LOOSE), c = h.curl?.length === 4 && h.curl.every(Number.isFinite) ? h.curl.map((x) => lim(x, 0, 1)) : f.c, out = s * h.x;
+    // a hand before his face lies before the face, one beside him never inside the ball
+    let x = lim(out * 0.62, -0.7, 1.62);
+    const y = lim(-0.1 + h.y * 0.5, -1.55, 0.98);
+    if (out > 0.75)
+        x = Math.max(x, Math.sqrt(Math.max(0, 1 - y * y)) * 0.98);
+    return { ...f, c: [...c], x, y, turn: h.is === 'Thumb_Down' ? 3.1 : 2.6 * (1 - up) + lim(out * 0.12, -0.3, 0.6) * up, size: 1, abs: true };
+}
+function copied(p) { return { yaw: lim(n(p.turn) * 1.1, -0.95, 0.95), down: lim(n(p.nod) * 0.9, -0.5, 0.35), tilt: lim(n(p.tilt) * 1.2, -0.7, 0.7), l: hand(p.l, -1), r: hand(p.r, 1) }; }
 
 },
 "src/body/limbs.ts":function(exports,req,module){"use strict";
@@ -4901,7 +4985,13 @@ class Limbs {
         return; this.shown = on; this.back.style.display = this.front.style.display = on ? '' : 'none'; if (!on)
         this.anew(); }
     /** From his shoulder to the wrist of that hand. */
-    arm(side, shoulder, wrist, r, behind, on, /** Which way his elbow goes: 1 out and down, -1 up. */ way = 1) {
+    arm(side, shoulder, wrist, r, behind, on, /** Which way his elbow goes: 1 out and down, -1 up. */ way = 1, /** The elbow itself, when it rests on something. */ elbow) {
+        if (elbow) {
+            const n = side === 1 ? 'r' : 'l';
+            this.sticks[n].hide();
+            this.arms[n].draw(this.front, shoulder, { x: 2 * elbow.x - (shoulder.x + wrist.x) / 2, y: 2 * elbow.y - (shoulder.y + wrist.y) / 2 }, wrist, r * 0.105, on);
+            return;
+        }
         const dx = wrist.x - shoulder.x, dy = wrist.y - shoulder.y, d = Math.hypot(dx, dy) || 1, L = r * 0.92, off = d < L ? Math.sqrt(L * L - d * d) * 0.62 : Math.min(d * 0.05, r * 0.2), nx = -dy / d, ny = dx / d;
         let s = nx * side * 0.8 + ny * way * 0.6 >= 0 ? 1 : -1;
         if (d >= L)
