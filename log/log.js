@@ -196,11 +196,11 @@
     /* what moves: words and pieces count, a mere change of color or place doesn't */
     try { new win.MutationObserver(safe(function (l) { var n = 0; for (var i = 0; i < l.length; i++) { var m = l[i], el = m.target.nodeType === 1 ? m.target : m.target.parentElement; if (el && el.closest && el.closest('[data-log-off],canvas')) continue; n++; } if (n) { w.muts += n; w.at = now(); if (n > 12) w.big = now(); } })).observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-expanded', 'aria-selected', 'aria-checked', 'aria-pressed', 'open', 'hidden', 'checked', 'disabled', 'data-state'] }); } catch (e) { /* then no 'changed' */ }
     var down = null;
-    win.addEventListener('pointerdown', safe(function (e) { down = { x: e.clientX, y: e.clientY, at: now(), el: e.target, /* his own hands and the silent showing press too, with events no finger made (Chaim, Dec 29, 7:31 AM: five presses of the showing stood there as his) */ ours: e.isTrusted === false }; }), true);
+    win.addEventListener('pointerdown', safe(function (e) { down = { x: e.clientX, y: e.clientY, at: now(), el: e.target, /* what answers the finger going down is counted too: "Show demo" came so, and it said nothing changed (Chaim, Dec 29, 8:01 AM) */ n: wins.map(function (x) { return [x, x.muts]; }), /* his own hands and the silent showing press too, with events no finger made (Chaim, Dec 29, 7:31 AM: five presses of the showing stood there as his) */ ours: e.isTrusted === false }; }), true);
     win.addEventListener('pointerup', safe(function (e) {
       if (!down) return; var d = down; down = null; if (!d.ours) him(); var far = Math.hypot(e.clientX - d.x, e.clientY - d.y), what = nameEl(d.el, win);
-      if (far > 24) { var over = doc.elementFromPoint(e.clientX, e.clientY); press(w, { k: 'drag', what: what, to: nameEl(over, win), x: d.x | 0, y: d.y | 0, x2: e.clientX | 0, y2: e.clientY | 0 }, d.at); }
-      else press(w, { k: 'press', what: what, dead: !button(d.el, win), x: d.x | 0, y: d.y | 0, ours: d.ours || undefined }, d.at);
+      if (far > 24) { var over = doc.elementFromPoint(e.clientX, e.clientY); press(w, { k: 'drag', what: what, to: nameEl(over, win), x: d.x | 0, y: d.y | 0, x2: e.clientX | 0, y2: e.clientY | 0 }, d.at, d.n); }
+      else press(w, { k: 'press', what: what, dead: !button(d.el, win), x: d.x | 0, y: d.y | 0, ours: d.ours || undefined }, d.at, d.n);
     }), true);
     win.addEventListener('pointercancel', function () { down = null; }, true);
     var typed = 0; win.addEventListener('input', safe(function (e) { him(); keyAt = now(); clearTimeout(typed); var el = e.target; if (el.value) { V.hand = String(el.value); /* only on the page where one leaves a number: what he types into the made-up Kleegr is nobody's */ if (el.closest && el.closest('[data-tour="close.page"],[data-private]')) V.hands[nameEl(el, win) || el.name || el.id || '?'] = V.hand.slice(0, 100); } typed = setTimeout(safe(function () { if (/password|tel|email/.test(el.type || '')) row({ k: 'type', in: nameEl(el, win), what: '(not kept)' }); else row({ k: 'type', in: nameEl(el, win), what: str(el.value === undefined ? el.textContent : el.value) }); }), 900); }), true);
@@ -223,8 +223,8 @@
     function turned() { row({ k: 'note', what: 'music', more: (mu.up > 0 ? 'up to ' : 'down to ') + mu.far.toFixed(3) }); } }), 200);
   function works(w) { try { return !!w.klAi.get().busy; } catch (e) { return false; } }
   function mid() { windowsNow(); return wins.filter(function (w) { return w.name === 'Kleegr'; })[0] || wins[0]; }
-  function press(w, r, at) {
-    r.in = w.name; if (!r.ours) lastPress = now(); row(r, at); var id = r.i, before = wins.map(function (x) { return x.muts; }), all = wins.slice(), t = mid() && title(mid()), p0 = now(), done = 0;
+  function press(w, r, at, n) {
+    r.in = w.name; if (!r.ours) lastPress = now(); row(r, at); var id = r.i, before = wins.map(function (x) { var d = (n || []).filter(function (y) { return y[0] === x; })[0]; return d ? d[1] : x.muts; }), all = wins.slice(), t = mid() && title(mid()), p0 = now(), done = 0;
     var tick = setInterval(safe(function () { var moved = all.some(function (x, i) { return x.muts > before[i]; }); if (moved && !done) done = now(); if (!done && now() - p0 < 1000) return; if (done && now() - done < 250) return; clearInterval(tick); var m = mid(), a = m && title(m), what = !done ? '' : a && t && a.path !== t.path ? 'now shows ' + (a.title || a.path) : a && t && a.over !== t.over ? (a.over ? 'opened “' + a.over + '”' : 'closed “' + t.over + '”') : 'something on the page changed'; row({ k: 'came', of: id, what: what, ms: done ? Math.round(done - p0) : 0 }); if (done) pic('after a press'); }), 80);
   }
   /* Who turned the page: he, the AI, or nobody? */
