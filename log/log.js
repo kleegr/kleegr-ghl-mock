@@ -199,7 +199,7 @@
     win.addEventListener('pointerdown', safe(function (e) { down = { x: e.clientX, y: e.clientY, at: now(), el: e.target, /* what answers the finger going down is counted too: "Show demo" came so, and it said nothing changed (Chaim, Dec 29, 8:01 AM) */ n: wins.map(function (x) { return [x, x.muts]; }), /* his own hands and the silent showing press too, with events no finger made (Chaim, Dec 29, 7:31 AM: five presses of the showing stood there as his) */ ours: e.isTrusted === false }; }), true);
     win.addEventListener('pointerup', safe(function (e) {
       if (!down) return; var d = down; down = null; if (!d.ours) him(); var far = Math.hypot(e.clientX - d.x, e.clientY - d.y), what = nameEl(d.el, win);
-      if (far > 24) { var over = doc.elementFromPoint(e.clientX, e.clientY); press(w, { k: 'drag', what: what, to: nameEl(over, win), x: d.x | 0, y: d.y | 0, x2: e.clientX | 0, y2: e.clientY | 0 }, d.at, d.n); }
+      if (far > 24) { var over = doc.elementFromPoint(e.clientX, e.clientY); press(w, { k: 'drag', what: what, to: nameEl(over, win), x: d.x | 0, y: d.y | 0, x2: e.clientX | 0, y2: e.clientY | 0, /* the showing signs with a line no finger drew */ ours: d.ours || undefined }, d.at, d.n); }
       else press(w, { k: 'press', what: what, dead: !button(d.el, win), x: d.x | 0, y: d.y | 0, ours: d.ours || undefined }, d.at, d.n);
     }), true);
     win.addEventListener('pointercancel', function () { down = null; }, true);
