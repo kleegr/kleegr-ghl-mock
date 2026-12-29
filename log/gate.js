@@ -15,7 +15,7 @@ const ALSO = /^\/(?:log\/log\.js|cam\/ml\/\d+\/[\w.-]+)$/;
 /* THE DOORS THE PAGE TALKS TO. no: what in the question belongs to us alone (another set of words for the AI, looks behind the door). */
 const words = (s) => s && ['text', 'think', 'more', 'words', 'today', 'person'].some((k) => k in s);
 const DOORS = {
-  '/api/v-mind': { ok: (b) => /^(?:start|think|which|head|call|say)$/.test(b.do) && !words(b.set) },
+  '/api/v-mind': { ok: (b) => /^(?:start|think|which|head|call|say|used)$/.test(b.do) && !words(b.set) },
   '/api/t-head': { ok: (b) => b.do !== 'look' && !words(b.set) },
   '/api/call': { ok: (b) => /^(?:call|after|ours)$/.test(b.do) && !words(b.set) },
   '/api/m-plan': { ok: (b) => b.do !== 'look' && !words(b.set) },
