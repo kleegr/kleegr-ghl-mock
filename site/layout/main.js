@@ -378,11 +378,13 @@ else if (performance.now() - from > 5000)
     clearInterval(iv); }, 100); };
 Object.assign(window, { klStartOver: startsOver });
 $('again').addEventListener('click', () => startsOver());
-for (const id of ['win', 'code'])
+/** Who presses "win big" or the code gets the page where he leaves his number, in his Kleegr. */ for (const id of ['win', 'code'])
     $(id).addEventListener('click', () => { if (big)
         return; touched(); tries()?.note?.('pressed win big'); inside()?.klGo?.('/free-demo'); });
-$('pause').addEventListener('click', () => { touched(); const a = ai(); if (!a)
-    return; {
+$('pause').addEventListener('click', () => { touched(); const a = ai(); if (!a) {
+    holds('pause');
+    return;
+} {
     const yes = !a.get().paused;
     a.pause(yes);
     tries()?.note?.(yes ? 'paused' : 'goes on');
