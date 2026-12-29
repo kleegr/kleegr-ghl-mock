@@ -2,11 +2,12 @@
 /* The door of PROFILE, the agent that makes the picture of the visitor (Dec 28). The site stands behind Vercel's own sign-in. The key never leaves this file, and the words of the agent lie locked beside it.
    {talk, screen, him, was}  gives {ok, profile}
    {quick: true, talk, screen, was}  gives {ok, now: {line, show}}: the one short line for the talk and the hands, in about a second
-   {whose: true, talk}  gives {ok, numbers: [{phone, was, email, whose, name, turn}]}: every number and email he said, and whose it is. Nothing of it is written into the server's own log */
+   {whose: true, talk}  gives {ok, numbers: [{phone, was, email, whose, name, turn}]}: every number and email he said, and whose it is. Nothing of it is written into the server's own log
+   {end: true, talk, screen, was, today}  gives {ok, end: {is, look, liked, when, asks}}: is it the moment for our free demo, and what our team has to know when it calls him */
 const crypto = require("crypto"), fs = require("fs"), path = require("path"), KEY = () => process.env.OPENAI_API_KEY;
-/* the two paths stand here whole, or the build leaves the files out */ const read = (f) => { try { return f(); } catch { return ""; } }, LOCK = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-profile.lock"), "utf8")), LOCK2 = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-now.lock"), "utf8")), LOCK3 = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-whose.lock"), "utf8")), CARDS = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-cards.txt"), "utf8"));
+/* the two paths stand here whole, or the build leaves the files out */ const read = (f) => { try { return f(); } catch { return ""; } }, LOCK = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-profile.lock"), "utf8")), LOCK2 = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-now.lock"), "utf8")), LOCK3 = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-whose.lock"), "utf8")), LOCK4 = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-end.lock"), "utf8")), CARDS = read(() => fs.readFileSync(path.join(process.cwd(), "vw/m-cards.txt"), "utf8"));
 const opened = (t) => { try { const b = Buffer.from(t, "base64"), key = crypto.createPrivateKey({ key: Buffer.from(process.env.M_KEY, "base64"), type: "pkcs8", format: "der" }), pub = crypto.createPublicKey({ key: b.subarray(0, 44), type: "spki", format: "der" }), k = crypto.createHash("sha256").update(crypto.diffieHellman({ privateKey: key, publicKey: pub })).digest(), d = crypto.createDecipheriv("aes-256-gcm", k, b.subarray(44, 56)); d.setAuthTag(b.subarray(56, 72)); return Buffer.concat([d.update(b.subarray(72)), d.final()]).toString("utf8"); } catch { return ""; } };
-const WORDS = opened(LOCK), NOW = opened(LOCK2), WHOSE = opened(LOCK3), HAS = new Map(CARDS.split("\n").map((l) => /^(\S+) \[(\w+)\]/.exec(l)).filter(Boolean).map((m) => [m[1], m[2]]));
+const WORDS = opened(LOCK), NOW = opened(LOCK2), WHOSE = opened(LOCK3), END = opened(LOCK4), HAS = new Map(CARDS.split("\n").map((l) => /^(\S+) \[(\w+)\]/.exec(l)).filter(Boolean).map((m) => [m[1], m[2]]));
 const MODELS = ["gpt-6-luna", "gpt-6-sol", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra", "gpt-5.4", "gpt-5.4-mini"], USUAL = "gpt-6.1-terra", NEXT = "gpt-5.4", one = (x, l, or) => (l.includes(x) ? x : or);
 const json = (res, code, o) => { res.statusCode = code; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); res.end(JSON.stringify(o)); };
 const S = { type: "string" }, N = { type: "integer" }, L = (items) => ({ type: "array", items }), O = (properties) => ({ type: "object", additionalProperties: false, required: Object.keys(properties), properties });
@@ -22,7 +23,7 @@ function clean(p) {
 module.exports = async (req, res) => {
   let b; try { b = req.body; } catch { b = null; } if (!b && req.method === "POST") { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) try { b = JSON.parse(String(b)); } catch { b = null; }
   const site = req.headers["sec-fetch-site"]; if (!b || req.method !== "POST" || (site && site !== "same-origin")) return json(res, 404, { ok: false }); if (!KEY() || !WORDS) return json(res, 200, { ok: false, why: "off" });
-  return json(res, 200, await (b.whose ? whose(b) : b.quick ? quick(b) : thinks(b)));
+  return json(res, 200, await (b.end ? ends(b) : b.whose ? whose(b) : b.quick ? quick(b) : thinks(b)));
 };
 const told = (b, most, each) => { let n = 0; return (Array.isArray(b.talk) ? b.talk : []).slice(-most).map((x) => { const he = x.who === "he"; if (he) n = Number(x.turn) || n + 1; return `${he ? `HE ${n}` : "YOU"}: ${String(x.text).slice(0, each)}`; }).join("\n"); };
 /* THE ONE LINE: small and quick, with every sentence of his, so it is there before his next one */
@@ -46,6 +47,17 @@ async function whose(b) {
     const o = JSON.parse(t), x = JSON.parse((o.output || []).flatMap((y) => y.content || []).map((y) => y.text || "").join("")), u = o.usage || {}, used = { model: m, ms: Date.now() - t0, in: u.input_tokens, kept: u.input_tokens_details?.cached_tokens, out: u.output_tokens }; console.log(JSON.stringify({ door: "m-profile whose", ...used }));
     return { ok: true, numbers: (x.numbers || []).map((y) => ({ phone: dig(y.phone), was: dig(y.was), email: String(y.email || "").toLowerCase().replace(/\s/g, "").slice(0, 100), whose: y.whose, name: String(y.name || "").replace(/\s+/g, " ").trim().slice(0, 40), turn: y.turn | 0 })).filter((y) => y.phone || y.email).slice(0, 12), used };
   } catch (e) { console.log(JSON.stringify({ door: "m-profile whose", broke: String(e.name || e).slice(0, 60), ms: Date.now() - t0 })); return { ok: false, why: "net" }; }
+}
+/* THE END OF THE VISIT (N13, Dec 29): once, at the right moment, and what for */
+const ENDS = O({ is: { type: "string", enum: ["early", "now", "offered", "yes", "no"] }, look: S, liked: S, when: S, asks: S });
+async function ends(b) {
+  const t0 = Date.now(), s = b.set || {}, w = b.was || {}, talk = told(b, 60, 500); if (!talk || !END) return { ok: false, why: talk ? "off" : "nothing said" };
+  try {
+    const model = one(s.model, MODELS, USUAL), now = `TODAY: ${bare(b.today, 40)}\n\nWHAT HE SAW ON THE SCREEN:\n${String(b.screen || "nothing yet").slice(-1500)}\n\nWHAT YOU WROTE LAST:\n${JSON.stringify({ is: w.is || "early", look: w.look || "", liked: w.liked || "", when: w.when || "", asks: w.asks || "" }).slice(0, 900)}\n\nTHE TALK:\n${talk}`, ask = (m) => fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: `Bearer ${KEY()}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: m, instructions: END, input: now, reasoning: { effort: one(s.effort, ["none", "low"], "none") }, text: { format: { type: "json_schema", name: "end", strict: true, schema: ENDS } }, max_output_tokens: 400, prompt_cache_key: "kl-end", service_tier: "priority", store: false }), signal: AbortSignal.timeout(6000) });
+    let r = await ask(model), m = model; if (!r.ok && !s.model && r.status !== 401 && r.status !== 429) { m = NEXT; r = await ask(m); } const t = await r.text(); if (!r.ok) { console.log(JSON.stringify({ door: "m-profile end", model: m, status: r.status })); return { ok: false, why: r.status === 429 ? "money" : "model" }; }
+    const o = JSON.parse(t), x = JSON.parse((o.output || []).flatMap((y) => y.content || []).map((y) => y.text || "").join("")), u = o.usage || {}, used = { model: m, ms: Date.now() - t0, in: u.input_tokens, kept: u.input_tokens_details?.cached_tokens, out: u.output_tokens }; console.log(JSON.stringify({ door: "m-profile end", ...used }));
+    return { ok: true, end: { is: x.is, look: bare(x.look, 110).replace(/^we['\u2019]ll show you:?\s*/i, "").replace(/[.\s]+$/, ""), liked: bare(x.liked, 220), when: bare(x.when, 60), asks: bare(x.asks, 180) }, used };
+  } catch (e) { console.log(JSON.stringify({ door: "m-profile end", broke: String(e.name || e).slice(0, 60), ms: Date.now() - t0 })); return { ok: false, why: "net" }; }
 }
 async function thinks(b) {
   const t0 = Date.now();
