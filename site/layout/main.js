@@ -486,9 +486,15 @@ const helps = (a, gone, t) => {
         return;
     showed = true;
     film.off('he shows it without his voice');
-    tries()?.note?.(`he can't talk (${a.away}): he shows it without his voice`);
-    k.begin(his ? { about: his } : {});
-    tells();
+    tries()?.note?.(`he can't talk (${a.away}): he shows it without his voice`); /* first he pulls it up, then the first word comes, as after a press on Show demo (V11). In that second he may have pressed something, or be able to talk again: then not now */
+    const n = ++turns, goes = () => { if (n !== turns || inside()?.klWhose?.his || !ai()?.get().away || k.on) {
+        showed = false;
+        return;
+    } k.begin?.(his ? { about: his } : {}); tells(); };
+    if (pulls.starts('pulls'))
+        setTimeout(goes, 1150);
+    else
+        goes();
 };
 setInterval(() => { const a = ai()?.get(); if (!a)
     return; const gone = isGone(a), t = performance.now(); helps(a, gone, t); if (gone || light)
@@ -676,14 +682,59 @@ addEventListener('pointerdown', (e) => { const on = e.target; /* the small play 
     offer(9000);
     tries()?.note?.('pressed the film');
 } looks(e, e.clientX, e.clientY, keeps); }, { capture: true, passive: true });
+/**
+ * IT'S HIS TO PRESS (his wish of Dec 27: "It doesn't show me anywhere that it's for me and that I can also work on it"; the night's row W9). His first finger in his Kleegr in a visit, also in the middle of the showing: this one line stands over the robot's head for four seconds. Never while they talk, on Pause, or over words that stand there already: then with his next touch.
+ */
+const YOURS = 'Go ahead, it\u2019s yours. Press anything.';
+let toldYours = false, yoursTo = 0;
+const yoursMay = () => { const a = ai()?.get(); return !!a && !a.paused && !light && !big && !film.shown && !runs()?.word && (a.state === 'off' || !!a.away) && !html.hasAttribute('data-writes'); };
+const yours = () => { if (toldYours || words.whole || html.dataset.says || !yoursMay())
+    return; toldYours = true; yoursTo = performance.now() + 4000; say('', YOURS); tries()?.note?.('over his head: it is yours, press anything'); };
+setInterval(() => { if (!here)
+    toldYours = false; if (!yoursTo)
+    return; if (words.whole !== YOURS) {
+    yoursTo = 0;
+    return;
+} if (performance.now() > yoursTo || !yoursMay()) {
+    yoursTo = 0;
+    say();
+} }, 150);
+/** He types there, or moves the page with his finger or the wheel: he works in it as much as with a press, and the robot yawned at a man in the middle of his typing (VISION V13, Dec 29). Only what he does himself, never our own hands. */
+let worked = -1e9;
+const works = (e) => { if (!e.isTrusted && !window.klTest)
+    return; const t = performance.now(); finger = own = t; pressed = true; if (t - worked < 900)
+    return; worked = t; if (film.shown)
+    last = t;
+else
+    touched(); const q = e.target?.getBoundingClientRect?.(), b = frame.getBoundingClientRect(), f = stands(); if (q)
+    ball_1.ball.sees((b.left + (q.left + Math.min(q.width, 900) / 2) * room.z - f.x) / (innerWidth * 0.4), (b.top + (q.top + Math.min(q.height, 300) / 2) * room.z - room.at.low - f.y) / (innerHeight * 0.28), true); glad(); };
+/** What he did worked, his Kleegr says so with a green tick (ui/Modal.tsx, Told): the robot is glad with him. */
+let ticked = null;
+const glad = () => [350, 1000, 1900].forEach((ms) => setTimeout(() => { try {
+    const p = inside()?.document.querySelector('[data-told] p') ?? null;
+    if (!p || p === ticked)
+        return;
+    ticked = p;
+    if (p.querySelector('.text-\\[\\#12b76a\\]'))
+        ball_1.ball.worked();
+}
+catch { /* the page is just coming */ } }, ms));
+/** While a finger lies on the glass it doesn't move under it, or the press is lost (pull.ts). Off it only after the press itself has come. */
+const steady = (w) => { w.addEventListener('pointerdown', () => pulls.holds(), { capture: true, passive: true }); for (const n of ['pointerup', 'pointercancel'])
+    w.addEventListener(n, () => setTimeout(pulls.goes, 40), { capture: true, passive: true }); };
+steady(window);
 frame.addEventListener('load', () => {
     const w = inside();
     if (!w || !w.document)
         return;
+    steady(w);
     w.addEventListener('pointerdown', (e) => { if (e.isTrusted || window.klTest) {
         pressed = true;
         own = performance.now();
-    } cam_1.cam.hint('page'); finger = performance.now(); const b = frame.getBoundingClientRect(); looks(e, b.left + e.clientX * room.z, b.top + e.clientY * room.z); }, { capture: true, passive: true });
+    } cam_1.cam.hint('page'); finger = performance.now(); const b = frame.getBoundingClientRect(); const film_ = film.shown; looks(e, b.left + e.clientX * room.z, b.top + e.clientY * room.z); glad(); if ((e.isTrusted || window.klTest) && !film_)
+        yours(); }, { capture: true, passive: true });
+    for (const n of ['input', 'keydown', 'wheel', 'touchmove'])
+        w.addEventListener(n, works, { capture: true, passive: true });
     w.addEventListener('touchstart', two, { passive: false, capture: true });
     w.addEventListener('focusin', later);
     w.addEventListener('focusout', later);
@@ -2034,6 +2085,8 @@ exports.ball = {
         return;
     } rests = lazy = gone = byed = false; sawAt = now(); const w = lastIs; hands?.waits(false); sense.alone(false); l?.look('you', 5); sense.sees('comes'); hands?.acts.starts('perks', { sure: true }); if (w)
         this.is(...w); },
+    /** What the man did himself in his Kleegr worked. */ worked() { if (!rests)
+        sense.worked(); },
     /** A finger came down there, -1 to 1 from it: it looks. `his`: the man's own, not ours. Then he is there, however long he says nothing, and it watches what he does (TESTING 131, Dec 29: it yawned at a man who pressed around in his Kleegr). */ sees(x, y, his = false) { if (!Number.isFinite(x) || !Number.isFinite(y))
         return; finger = { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)), t: now() }; if (!his || rests)
         return; sawAt = usedAt = now(); hands?.acts.calms(); if (lazy) {
@@ -3143,6 +3196,8 @@ class Sense {
     get uses() { return this.t - this.usedAt < 15; }
     used() { this.usedAt = this.t; this.here = true; if (this.is !== 'off' || this.rests || this.after || this.t - this.made < 4.5)
         return; this.made = this.t; this.next = this.t + 3.5 + this.rnd() * 2; const l = WATCHES.filter((x) => x[1] !== this.lastSaw), [, face, k, s, move] = l[Math.floor(this.rnd() * l.length)]; this.lastSaw = face; this.after = { at: this.t + 0.45, x: { face, k, s, w: 2, move }, why: 'he opened something' }; }
+    /** What he did himself worked: it's glad with him. */ worked() { if (this.is !== 'off' || this.rests)
+        return; this.after = null; this.next = this.t + 5; this.made = this.t; this.feel({ face: this.pick(['beam', 'proud', 'excited', 'impressed']), k: 0.85, s: 2.4, w: 4, move: 'nod' }, 'it worked for him'); }
     /** Somebody touched it, or everybody is gone: main.ts knows. */ alone(yes) { this.here = !yes; this.next = this.t + (yes ? 5 : 8); if (yes)
         this.hardTill = -1; }
     /** Ten times a second. mic and level: how loud he talks, and it. */
@@ -6932,7 +6987,7 @@ exports.EDGE = {
     /* down with it, he looks over, and lets go: it springs back by itself */ dips: [[0, 0], [0.3, 0], [0.75, -0.9], [0.9, -0.84], [2.0, -1], [2.12, -1], [2.36, 0.05, 'i'], [2.5, -0.05], [2.64, 0]],
     /* he tries, it doesn't give; he spits into his hands, no; once more */ tugs: [[0, 0], [0.34, 0], [0.5, 0.05], [0.66, 0], [0.95, 0], [1.12, 0.07], [1.3, 0.02], [1.42, 0.08], [1.62, 0]],
 };
-/** ms */ const QUIET = 45_000, /** From one move to the next one up. */ REST = 15_000;
+/** ms */ const QUIET = 45_000, /** From one move to the next one up. */ REST = 15_000, /** Longer than this no press is. */ HELD = 1200, /** So long it glides back to its place. */ BACK = 260;
 function pull(o) {
     let d = 0, up = false, moves = null, lastAt = -1e9, showAt = -1e9, playAt = 0, alone = 0;
     const now = () => performance.now();
@@ -6942,8 +6997,15 @@ function pull(o) {
         const m = moves;
         if (!m)
             return;
-        const r = o.base(), T = Math.max(0, (t - m.from) / 1000), l = exports.EDGE[m.is], p = (0, acts_1.at)(l, T), end = T >= l[l.length - 1][0];
-        d = Math.round((p > 0 || m.is === 'pulls' || m.is === 'pushes' ? p * (m.is === 'tugs' || m.is === 'dips' ? Math.max(70, reach(r)) : reach(r)) : p * (0, exports.drop)(r)) * 2) / 2;
+        if (m.held !== undefined) {
+            if (now() - m.held < HELD) {
+                o.ball.next(step);
+                return;
+            }
+            goes();
+        }
+        const r = o.base(), T = Math.max(0, (t - m.from) / 1000), l = exports.EDGE[m.is], p = (0, acts_1.at)(l, T), b = m.back, end = b ? t - b.from >= BACK : T >= l[l.length - 1][0];
+        d = b ? Math.round(b.d * (1 - Math.min(1, Math.max(0, (t - b.from) / BACK))) ** 2 * 2) / 2 : Math.round((p > 0 || m.is === 'pulls' || m.is === 'pushes' ? p * (m.is === 'tugs' || m.is === 'dips' ? Math.max(70, reach(r)) : reach(r)) : p * (0, exports.drop)(r)) * 2) / 2;
         if (end) {
             ends(m.is);
             return;
@@ -6958,6 +7020,17 @@ function pull(o) {
         }
         o.ball.next(step);
     };
+    /**
+     * A PRESS DOES WHAT IT SAYS, ALSO WHILE HE PULLS AT THE GLASS (TESTING, Dec 29: the first press on "Fold the menu" only woke him). The page went on under the finger, so it came up beside what it had pressed, and nothing was pressed. Now the glass stands still from the moment a finger lies on it till it's off again. What he only played is over then: it glides back. A real pull goes on from where it stood.
+     */
+    const goes = () => { const m = moves; if (!m || m.held === undefined)
+        return; const t = now(); m.from += t - m.held; m.held = undefined; if (m.is === 'dips' || m.is === 'tugs')
+        m.back ??= { from: t, d }; ends_(m); };
+    /** A clock ends every move, whatever draws. */ const ends_ = (m) => { const l = exports.EDGE[m.is], from = m.from; setTimeout(() => { if (moves === m && m.from === from && m.held === undefined)
+        ends(m.is); }, m.back ? BACK + 400 : Math.max(0, l[l.length - 1][0] * 1000 - (now() - from)) + 400); };
+    const holds = () => { const m = moves; if (!m || m.held !== undefined)
+        return; const t = (m.held = now()); setTimeout(() => { if (moves === m && m.held === t)
+        goes(); }, HELD); };
     const starts = (is) => {
         const r = o.base();
         if (moves || !r.lean || (is === 'pulls' && (up || !reach(r))) || (is === 'pushes' && !up) || ((is === 'dips' || is === 'tugs') && (up || !(0, exports.drop)(r))))
@@ -6980,9 +7053,7 @@ function pull(o) {
             showAt = lastAt; /* up is for showing: not down again before it began */
         o.note?.(`the screen: he ${is === 'pulls' ? 'pulls it up' : is === 'pushes' ? 'pushes it down' : is === 'dips' ? 'plays with it, down and up' : 'plays with it, it is stuck'}`);
         o.ball.next(step);
-        const m = moves, l = exports.EDGE[is];
-        setTimeout(() => { if (moves === m)
-            ends(is); }, l[l.length - 1][0] * 1000 + 400);
+        ends_(moves);
         return true;
     };
     setInterval(() => {
@@ -7026,7 +7097,7 @@ function pull(o) {
             moves = null;
             o.mid.style.transform = o.mid.style.willChange = o.shelf.style.height = o.shelf.style.overflow = '';
             o.hangs.forEach((e) => (e.style.transform = ''));
-        } d = up ? reach(r) : 0; up = d > 0; return lifted(r, d); }, starts, get up() { return up; }, get moving() { return !!moves; }, get d() { return d; } };
+        } d = up ? reach(r) : 0; up = d > 0; return lifted(r, d); }, starts, /** A finger comes down on the glass, and it's off again. */ holds, goes, get up() { return up; }, get moving() { return !!moves; }, get d() { return d; } };
 }
 
 },
