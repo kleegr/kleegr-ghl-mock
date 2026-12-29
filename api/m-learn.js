@@ -205,3 +205,4 @@ module.exports = async (req, res) => {
     return end(404, { ok: false });
   } catch (e) { note({ failed: String(e && e.message).slice(0, 300), url: String(req.url).slice(0, 100) }); return end(200, { ok: false, why: "failed" }); }
 };
+/* what it cost goes to the talk's own key (LOG, NIGHT M1): only counted, nothing hangs on it */ try { module.exports = require("../log/cost.js")("m-learn", module.exports); } catch { /* not counted then */ }
