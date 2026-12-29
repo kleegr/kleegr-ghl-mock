@@ -322,7 +322,8 @@
   var micOf = function () { try { if (window.klMic) return window.klMic; for (var i = 0; i < window.frames.length; i++) try { if (window.frames[i].klMic) return window.frames[i].klMic; } catch (e) { /* not ours */ } } catch (e) { /* none */ } return null; };
   var tape = {
     on: false, state: 'off', why: '', id: '', at: 0, n: 0, all: [], v: null, ears: [], beat: 0, s: null, key: '',
-    can: function () { return !!(hears() && me.who !== 'visitor' && me.who !== 'tester' && typeof MediaRecorder !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
+    /* Chaim, Dec 28, 11:48 PM: "The record button, you can remove because it's you, anyways, recording." So the button never shows; every talk of his is recorded by itself (sound.start). To have it back: take the first line out. */
+    can: function () { return false; }, could: function () { return !!(hears() && me.who !== 'visitor' && me.who !== 'tester' && typeof MediaRecorder !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
     say: function (state, why) { this.state = state; this.why = why || ''; for (var i = 0; i < this.ears.length; i++) try { this.ears[i](state, this.why); } catch (e) { /* the button's own matter */ } },
     /* the page opened its microphone anew in the middle of a recording: we go along at once, or our copy would hold the old one open beside it */
     along: function () {
