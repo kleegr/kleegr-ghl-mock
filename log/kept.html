@@ -6,7 +6,7 @@
 (async function () {
   'use strict';
   var o = document.getElementById('o'), found = 0, missed = 0, seen = { visits: 0, parts: 0, pictures: 0, letters: 0 }, D = '/api/log', out = function (x) { o.textContent += x + '\n'; }, json = function (u) { return fetch(D + u).catch(function (e) { throw new Error(u + ': ' + e.message); }).then(function (r) { if (!r.ok) throw new Error(u + ': ' + r.status); return r.json(); }); };
-  var zipped = function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
+  /* most pieces are pressed together, some lie there as they are */ var zipped = async function (b) { var h = new Uint8Array(await new Blob([b]).slice(0, 2).arrayBuffer()), x = new Blob([b]); return h[0] === 31 && h[1] === 139 ? new Response(x.stream().pipeThrough(new DecompressionStream('gzip'))).text() : x.text(); };
   /* a card's last digit is reckoned out of the others: that tells it from any other long number */
   var card = function (d) { for (var s = 0, i = 0; i < d.length; i++) { var n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0 && /^[2-6]/.test(d); };
   /* `all`: any long number. Otherwise only what can be a card; the two made-up ones are ours */
