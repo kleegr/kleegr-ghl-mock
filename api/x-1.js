@@ -41,3 +41,4 @@ module.exports = async (req, res) => {
     const clean = new Set(c.clean || []), jokes = [...new Set(a.keep || [])].filter((i) => clean.has(i) && all[i - 1]).map((i) => all[i - 1]).slice(0, 3); console.log(JSON.stringify({ door: "x-1", wrote: all.length, kept: jokes.length })); return json(res, 200, { ok: true, jokes });
   } catch (e) { console.log(JSON.stringify({ door: "x-1", broke: String(e).slice(0, 260) })); return json(res, 200, { ok: false, why: "model" }); }
 };
+/* what it cost goes to the talk's own key (LOG, NIGHT M1): only counted, nothing hangs on it */ try { module.exports = require("../log/cost.js")("x-1", module.exports); } catch { /* not counted then */ }
