@@ -333,7 +333,7 @@ course.sharing [no] Giving the password to a friend: Nobody can stop that all th
 contact.hide-number [no] Hiding a customer's phone number: Hiding only the phone number isn't there. Whoever may open the customer sees it.
 whatsapp.blocked [yes] When WhatsApp blocks a number: Straight: WhatsApp can shut a number, here too. That's their decision, and nobody can promise you it won't happen.
 whatsapp.group-size [no] How big a group can be: No, the size of a group is WhatsApp's own rule, about a thousand people. Kleegr can't make it bigger.
-kleegr.two-places [yes] Two offices or two stores: Two offices can sit in one Kleegr. The price goes by how many people you are, not by how many doors you have.
+kleegr.two-places [yes] Two offices or two stores: Two offices can sit in one Kleegr. The price goes by what you use and what you need, not by how many doors you have.
 kleegr.found [no] Do new people find me there: No, strangers don't look for a salon or a plumber in Kleegr. They find you on Google, and here they book, write and come back.
 kleegr.goes-down [yes] When it goes down: Nobody can promise it never goes down. What runs by itself runs on the servers, not on your computer, so your own internet doesn't stop it.
 kleegr.lost-phone [yes] A phone got lost: Take that login away or give it a new password, right now. And call us, 845-335-3343, so we look at it with you.
@@ -500,8 +500,8 @@ report.audit [yes] Local Marketing Audit: It looks at your business the way a st
 report.money [yes] Won and paid: two numbers: What you sold and what people really paid are two numbers. It shows you both.
 set.business [yes] Business Profile: You put in your name, your logo and your address once, and they stand on every bill, every email and every page.
 set.users [yes] Users: Each of your people gets his own login, and you see who did what.
-set.permissions [yes] Roles & Permissions: Your driver sees his jobs and not the money. You tick for each one what he may open.
-set.own-only [yes] Only Assigned Data: Each salesman sees only his own customers. The others aren't there for him.
+set.permissions [yes] Roles & Permissions: Yes, you pick for each one what he may see. Your driver sees his jobs and not the money.
+set.own-only [yes] Only Assigned Data: Yes, each one sees only what's his. Your salesman sees his own customers, and the others aren't there for him.
 set.leaves [yes] When somebody leaves: The customers belong to the business, not to him. You close his login, and everything he had stays with you.
 set.login [yes] Two-Factor Authentication: You can have it so that a password alone isn't enough: it also asks for a code from his own phone.
 set.safe [yes] Safety of your data: Your customers are kept encrypted on servers in the United States, and a copy is made every day.
