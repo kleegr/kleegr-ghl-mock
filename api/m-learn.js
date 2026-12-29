@@ -62,7 +62,7 @@ async function talkOf(key, wait) {
   const l = [], cut = (x, n) => { const t = bare(String(x || "").replace(/\s+/g, " ").trim(), him); return t.length > n ? `${t.slice(0, n)}...` : t; }, says = (o) => { try { const j = JSON.parse(o); return j.ok === false ? `COULD NOT: ${j.why || ""}` : `done: ${j.did || ""}`; } catch { return String(o || "no answer"); } };
   let he = 0, words = 0; const his = (t) => { he++; words += t.split(/\s+/).length; };
   for (const x of b.items) { const at = `${Math.floor(x.t / 60000)}:${String(Math.floor(x.t / 1000) % 60).padStart(2, "0")}`;
-    if (x.k === "he") { his(x.text); l.push(`${at} VISITOR: ${cut(x.text, 400)}`); } else if (x.k === "ai" && !x.quiet) l.push(`${at} AI: ${cut(x.text, 260)}${x.cut ? " [he cut in]" : ""}`); else if (x.k === "tool") l.push(`${at} (the AI does ${x.name} ${cut(x.args, 140)} > ${cut(says(x.out), 160)})`); else if (x.k === "press") l.push(`${at} (he presses ${cut(x.what, 50)})`); else if (x.k === "page") l.push(`${at} (the screen shows ${cut(x.title || x.to, 50)})`); }
+    if (x.k === "he") { his(x.text); l.push(`${at} VISITOR: ${cut(x.text, 400)}`); } else if (x.k === "ai") l.push(`${at} AI: ${cut(x.text, 260)}${x.cut ? " [he cut in]" : ""}`); else if (x.k === "tool") l.push(`${at} (the AI does ${x.name} ${cut(x.args, 140)} > ${cut(says(x.out), 160)})`); else if (x.k === "press") l.push(`${at} (he presses ${cut(x.what, 50)})`); else if (x.k === "page") l.push(`${at} (the screen shows ${cut(x.title || x.to, 50)})`); }
   return { key, who, n: fs_.length, he, words, left, began: FAR - Number(key.slice(0, 13)), last: Math.max(...fs_.map((f) => f.at)), text: l.join("\n").slice(-16000), names: [...him] };
 }
 
