@@ -71,3 +71,4 @@ async function thinks(b) {
     return ({ ok: true, profile: clean(JSON.parse(words)), used });
   } catch (e) { console.log(JSON.stringify({ door: "m-profile", broke: String(e).slice(0, 200), ms: Date.now() - t0 })); return ({ ok: false, why: "net" }); }
 }
+/* what it cost goes to the talk's own key (LOG, NIGHT M1): only counted, nothing hangs on it */ try { module.exports = require("../log/cost.js")("m-profile", module.exports); } catch { /* not counted then */ }
