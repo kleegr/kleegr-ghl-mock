@@ -217,6 +217,10 @@
   function shows(w) { try { return !!w.klRun.on; } catch (e) { return false; } }
   /* the silent showing (Show demo): when it begins, and where it stops */ var ran = '';
   setInterval(safe(function () { var m = mid(), on = m && shows(m.win) ? String(m.win.klRun.part || '?') : ''; if (on === ran) return; row({ k: 'note', what: on ? ran ? 'the showing goes to' : 'the showing begins with' : 'the showing stops at', more: on || ran }); ran = on; }), 250);
+  /* HOW LOUD THE MUSIC IS, each time it turns (Chaim, Dec 29, 7:34 AM: "It keeps playing loudly, then suddenly becomes quieter, then gets loud again"): both musics together, read off the page's own volume, never from the microphone */
+  var mu = { was: 0, far: 0, up: 0, at: 0 };
+  setInterval(safe(function () { var m = window.klMusic && window.klMusic.is; if (!m || typeof m.now !== 'number') return; var v = m.state === 'running' ? m.now + (m.film || 0) : 0, big = Math.max(.02, mu.far * .3); if (v > mu.far + (mu.up >= 0 ? 0 : big)) { if (mu.up < 0) turned(); mu.up = 1; mu.far = v; } else if (v < mu.far - (mu.up <= 0 ? 0 : big)) { if (mu.up > 0) turned(); mu.up = -1; mu.far = v; }
+    function turned() { row({ k: 'note', what: 'music', more: (mu.up > 0 ? 'up to ' : 'down to ') + mu.far.toFixed(3) }); } }), 200);
   function works(w) { try { return !!w.klAi.get().busy; } catch (e) { return false; } }
   function mid() { windowsNow(); return wins.filter(function (w) { return w.name === 'Kleegr'; })[0] || wins[0]; }
   function press(w, r, at) {
