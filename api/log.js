@@ -17,7 +17,11 @@ const ask = (url, o = {}) => fetch(url, { ...o, headers: { authorization: `Beare
 async function put(path, body, type) { const r = await ask(`${API}/?pathname=${encodeURIComponent(path)}`, { method: 'PUT', body, headers: { 'x-vercel-blob-access': 'private', 'x-add-random-suffix': '0', 'x-allow-overwrite': '1', 'x-content-type': type || 'application/octet-stream', 'x-content-length': String(body.length), 'x-vercel-blob-store-id': STORE } }); if (!r.ok) throw new Error(`store ${r.status} ${(await r.text()).slice(0, 200)}`); }
 /* Only the first one may: false when it stands there already. */
 async function once(path, o) { const body = Buffer.from(JSON.stringify(o)), r = await ask(`${API}/?pathname=${encodeURIComponent(path)}`, { method: 'PUT', body, headers: { 'x-vercel-blob-access': 'private', 'x-add-random-suffix': '0', 'x-allow-overwrite': '0', 'x-content-type': 'application/json', 'x-content-length': String(body.length), 'x-vercel-blob-store-id': STORE } }); if (r.ok) return true; const t = await r.text(); if (/already exists/i.test(t)) return false; throw new Error(`store ${r.status} ${t.slice(0, 200)}`); }
-async function list(prefix, max = 6) { const out = []; let cursor = '', n = 0, more = true; while (more && n++ < max) { const r = await ask(`${API}?${new URLSearchParams({ prefix, limit: '1000', ...(cursor ? { cursor } : {}) })}`, { headers: { 'x-vercel-blob-store-id': STORE } }); if (!r.ok) throw new Error(`store ${r.status} ${(await r.text()).slice(0, 200)}`); const j = await r.json(); out.push(...j.blobs.map((b) => ({ path: b.pathname, size: b.size, at: Date.parse(b.uploadedAt) }))); more = j.hasMore; cursor = j.cursor; } return out; }
+/* `max` thousand files. It was 6, and on Dec 29 by 10:40 AM the tests alone had filled them: his talks of the same morning weren't found any more */
+async function list(prefix, max = 80) { const out = []; let cursor = '', n = 0, more = true; while (more && n++ < max) { const r = await ask(`${API}?${new URLSearchParams({ prefix, limit: '1000', ...(cursor ? { cursor } : {}) })}`, { headers: { 'x-vercel-blob-store-id': STORE } }); if (!r.ok) throw new Error(`store ${r.status} ${(await r.text()).slice(0, 200)}`); const j = await r.json(); out.push(...j.blobs.map((b) => ({ path: b.pathname, size: b.size, at: Date.parse(b.uploadedAt) }))); more = j.hasMore; cursor = j.cursor; } return out; }
+/* Every visit's pieces since `since`, many pages side by side: the name begins with the time turned around, so each stretch of 2.8 hours is a page of its own. One stretch ahead, for a clock that runs fast. */
+const BORN = Date.parse('2026-12-27T00:00:00-05:00'), STRETCH = 1e7;
+async function tries(since = BORN) { const from = Math.floor((FAR - Date.now()) / STRETCH) - 1, to = Math.floor((FAR - Math.max(since, BORN)) / STRETCH), out = []; for (let i = from; i <= to; i += 12) out.push(...(await Promise.all(Array.from({ length: Math.min(12, to - i + 1) }, (_, k) => list(`try/${i + k}`)))).flat()); return out; }
 async function get(path) { const r = await ask(`https://${STORE}.private.blob.vercel-storage.com/${path.split('/').map(encodeURIComponent).join('/')}?cache=0`); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; }
 const open = (b) => { if (!b) return null; try { return JSON.parse((b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b).toString()); } catch { return null; } };
 
@@ -100,14 +104,14 @@ async function faces(v) { const l = (await list(`face/${v.key}/`, 1).catch(() =>
 let swept = 0;
 async function after() {
   const t = Date.now(); if (!(A.on(env, t) || A.mails(env, t)) || t - swept < 30000) return; swept = t;
-  const cards = new Map(); for (const f of await list('lead/', 1)) { const m = /^lead\/((\d{13})-\w+)\/(\d{4}b?)-(\w)$/.exec(f.path); if (!m || t - f.at > 7200000 || (m[4] !== 'v' && m[4] !== 'c')) continue; const h = cards.get(m[1]); if (!h || h.n < m[3]) cards.set(m[1], { n: m[3], path: f.path, who: WHO[m[4]] }); }
+  const cards = new Map(); for (const f of await list('lead/', 4)) { const m = /^lead\/((\d{13})-\w+)\/(\d{4}b?)-(\w)$/.exec(f.path); if (!m || t - f.at > 7200000 || (m[4] !== 'v' && m[4] !== 'c')) continue; const h = cards.get(m[1]); if (!h || h.n < m[3]) cards.set(m[1], { n: m[3], path: f.path, who: WHO[m[4]] }); }
   const read_ = new Map(); for (const [key, x] of cards) { const o = open(await get(x.path).catch(() => null)); read_.set(key, o); if (o) await A.sends(io, o, x.who, t).catch(() => 0); }
-  if (!A.mails(env, t)) return; const files = await list('try/', 1), all = visits(files), sent = new Set((await list('gone/mail/', 2)).map((f) => f.path.slice(10))); let n = 0;
+  if (!A.mails(env, t)) return; const files = await tries(t - 9000000), all = visits(files), sent = new Set((await list('gone/mail/', 2)).map((f) => f.path.slice(10))); let n = 0;
   for (const v of all) { if (t - v.at > 7200000 || n > 5) break; if (v.who !== 'v' || sent.has(v.key) || t - v.at < A.OVER) continue; n++; v.faces = await faces(v); await A.writes(io, v, await read(v, all), read_.get(v.key) ? those(v.key, 'visitor', read_.get(v.key)) : [], 'visitor', t).catch(() => false); }
 }
 /* To look at what it would send, without sending: only our own tests. */
 async function shows(key) {
-  const t = Date.now(), files = await list('try/'), all = visits(files), out = []; for (const v of all.filter((x) => x.who === 'o' && (!key || x.key === key)).slice(0, key ? 1 : 12)) {
+  const t = Date.now(), files = await tries(), all = visits(files), out = []; for (const v of all.filter((x) => x.who === 'o' && (!key || x.key === key)).slice(0, key ? 1 : 12)) {
     const f = (await list(`lead/${v.key}/`, 1)).filter((x) => /-o$/.test(x.path)).sort((a, b) => (a.path < b.path ? 1 : -1))[0], o = f && open(await get(f.path).catch(() => null)), b = await read(v, all), l = o ? those(v.key, 'our own test', o) : []; v.faces = await faces(v);
     out.push({ key: v.key, at: v.began, to_him: A.due(o, 'visitor', t).map((x) => ({ goes_to: x.id, made_up_so_never: x.fake, by: x.body.way, words: A.WORDS.text, on_thursday: A.WORDS.again, to_kleegr: x.body })), to_us: A.talked(b, l[0] || A.knew(b)) ? A.letter(v, b, l) : null });
   }
@@ -189,7 +193,7 @@ module.exports = async (req, res) => {
     if (q.tests) { const last = new Map(); for (const f of await list('tests/run/')) { const m = /^tests\/run\/([\w-]+)\/(\d+)$/.exec(f.path); if (m) last.set(m[1], [...(last.get(m[1]) || []), f.path]); } const l = open(await get('tests/list.json')) || [], runs = {}; await Promise.all([...last].map(async ([k, p]) => { runs[k] = (await Promise.all(p.sort().slice(0, 2).map((x) => get(x).then(open)))).filter(Boolean); })); return end(200, { list: l, runs }); }
     /* has every piece of this recording come in? Only this one visit is looked at: he waits for the tick, and the store grows all day */
     if (q.tape) { if (!/^\d{13}-\w{4,10}$/.test(q.of || '')) return end(400, 'visit'); const v = visits(await list(`try/${q.of}/`))[0], h = v ? Object.keys((await sound(v, q.tape))[q.tape] || []).map(Number) : []; return end(200, { n: h.length, have: h }); }
-    const all = visits(await list('try/'));
+    const all = visits(await tries());
     if (q.list) {
       const sums = new Map(); for (const f of await list('sum5/')) { const m = /^sum5\/(\d{13}-\w+)\/(\d+)\.([\w-]+)$/.exec(f.path); if (m && (!sums.has(m[1]) || sums.get(m[1]).n < +m[2])) sums.set(m[1], { n: +m[2], s: m[3] }); }
       let left = 25; const t0 = Date.now(), out = [];
