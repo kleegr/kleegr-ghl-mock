@@ -32,6 +32,7 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
   function post(o) { return fetch('/api/m-learn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign(test ? { test: 1 } : {}, o)) }).then(function (r) { return r.json(); }); }
   function one(l, k) {
     var d = el('div', 'one' + (l.out ? ' out' : ''), undefined, el('p', 't', l.text)), m = el('p', 'm', undefined, el('span', '', count(l) + (k === '*' && l.kind_ ? ', ' + label(l.kind_).toLowerCase() : '')));
+    if (l.fors && l.fors.length) { var g = el('p', 'know'); g.append(el('b', '', 'The next one with this trouble sees it first: '), l.fors.join('; ')); d.append(g); }
     if (l.answer) { var a = el('p', 'know'); a.append(el('b', '', 'The AI knows now: '), l.short || l.answer); d.append(a); } else if (l.kind === 'ask' && l.got === 'no') m.prepend(el('span', 'no', 'No answer yet'));
     var b = el('button', '', l.out ? 'Put back' : 'Take out'); b.setAttribute('aria-label', (l.out ? 'Put back: ' : 'Take out: ') + l.text); b.onclick = function () { b.disabled = true; b.textContent = 'One moment'; post({ do: l.out ? 'in' : 'out', id: l.id }).then(function (r) { if (!r.ok) throw 0; return look(); }).catch(function () { b.disabled = false; b.textContent = 'Did not work, press again'; }); };
     m.append(b); d.append(m); return d;
