@@ -35,7 +35,21 @@ async function rows(v) { const n = v.words.length, h = had.get(v.key); if (h && 
 async function read(v, all) { const i = all.indexOf(v), others = all.slice(i + 1).filter((x) => x.size > 4000).slice(0, 3), before = []; for (const o of others) { const r = await rows(o); before.push({ name: new Date(o.began).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), set: new Set(r.filter((x) => x.k === 'ai').map((x) => R.clean(x.text))) }); } return R.build(await rows(v), { age: Date.now() - v.at, before }); }
 /* our cloud browser before it was known by its clock */
 const whoOf = (v, h) => v.who === 't' && h && h.touch === 0 && /Linux x86_64/.test(h.agent || '') && v.began < SHOW[0] ? 'our own test' : WHO[v.who];
-const small = (v, b) => ({ who: whoOf(v, b.head),  dot: b.sum.dot, reds: b.sum.reds, secs: b.sum.secs, he: b.sum.he, presses: b.sum.presses, biz: b.sum.biz.slice(0, 60), worst: (b.sum.worst[0] || '').slice(0, 90), dev: b.head.name || (/Android/.test(b.head.agent || '') ? 'Android' : /Windows/.test(b.head.agent || '') ? 'Windows' : 'device'), turn: b.head.turn || '', size: b.head.size || '', booked: !!b.head.booked, wait: b.sum.wait, tapes: b.sum.tapes || 0 });
+const small = (v, b) => ({ voice: b.sum.voice || 0, who: whoOf(v, b.head),  dot: b.sum.dot, reds: b.sum.reds, secs: b.sum.secs, he: b.sum.he, presses: b.sum.presses, biz: b.sum.biz.slice(0, 60), worst: (b.sum.worst[0] || '').slice(0, 90), dev: b.head.name || (/Android/.test(b.head.agent || '') ? 'Android' : /Windows/.test(b.head.agent || '') ? 'Windows' : 'device'), turn: b.head.turn || '', size: b.head.size || '', booked: !!b.head.booked, wait: b.sum.wait, tapes: b.sum.tapes || 0 });
+/* WHAT IT COST (NIGHT M1, log/cost.js). It only counts, nothing is switched off by it. Every door lays down one small file for each of its answers, the numbers stand in its name; the voice's own count stands in the visit itself. */
+const DOORS = { 'v-mind': 'small questions of the voice', 't-head': 'the hands', 'm-plan': 'the planner', 'm-profile': 'his picture', 'm-learn': 'the learning', 'x-1': 'the jokes', call: 'the customer on the phone' };
+async function costs(one, since) {
+  const by = new Map(); let cursor = '', more = true;
+  for (let n = 0; more && n < 40; n++) {
+    const r = await ask(`${API}?${new URLSearchParams({ prefix: one ? `cost/${one}/` : 'cost/', limit: '1000', ...(cursor ? { cursor } : {}) })}`, { headers: { 'x-vercel-blob-store-id': STORE } }); if (!r.ok) throw new Error(`store ${r.status}`); const j = await r.json(); let old = false;
+    for (const b of j.blobs) { const m = /^cost\/(\d{13}-\w+)\/([\w-]+)\.(\d+)\.(\d+)\.([ae])\./.exec(b.pathname); if (!m) continue; /* the newest talk stands first */ if (since && FAR - Number(m[1].slice(0, 13)) < since) { old = true; break; } let c = by.get(m[1]); if (!c) by.set(m[1], (c = { usd: 0, about: false, doors: {} })); const d = (c.doors[m[2]] = c.doors[m[2]] || { usd: 0, n: 0 }); c.usd += m[3] / 1e6; d.usd += m[3] / 1e6; d.n += Number(m[4]); if (m[5] === 'e') c.about = true; }
+    more = j.hasMore && !old; cursor = j.cursor;
+  }
+  return by;
+}
+const cents = (x) => (x >= 1 ? `$${x.toFixed(2)}` : `${(x * 100).toFixed(x < 0.1 ? 1 : 0)} cents`), nyDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const whole = (c, voice) => ({ usd: (c ? c.usd : 0) + (voice || 0), voice: voice || 0, about: !!(c && c.about), doors: c ? c.doors : {} });
+const costLine = (o) => `It cost ${o.about ? 'about ' : ''}${cents(o.usd)}: ${[...(o.voice ? [['the voice', o.voice, 0]] : []), ...Object.entries(o.doors).map(([k, d]) => [DOORS[k] || k, d.usd, d.n])].sort((a, b) => b[1] - a[1]).map(([n, u, k]) => `${n} ${cents(u)}${k ? ` (${k})` : ''}`).join(', ')}`;
 const say = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 /** The whole visit as plain lines, for whoever reads it without the page. */
 function text(v, b, from = 0, short, starts) {
@@ -172,10 +186,14 @@ module.exports = async (req, res) => {
       for (const v of all.filter((x) => !q.who || WHO[x.who] === q.who).slice(0, Number(q.many) || 300)) { const s = sums.get(v.key), n = v.words.length; let sum = null; if (s && s.n === n) try { sum = JSON.parse(Buffer.from(s.s, 'base64url').toString()); } catch { /* counted again */ }
         if (!sum && left > 0 && Date.now() - t0 < 25000) { left--; try { sum = small(v, await read(v, all)); } catch { /* one that can't be read never hides the others */ continue; } if (Date.now() - v.at > 120000) await put(`sum5/${v.key}/${n}.${Buffer.from(JSON.stringify(sum)).toString('base64url')}`, Buffer.from('1')).catch(() => undefined); }
         out.push({ key: v.key, began: v.began, who: (sum && sum.who) || WHO[v.who], last: v.at, sum }); }
-      return end(200, { now: Date.now(), visits: out });
+      /* one number for a talk and one for each day (New York); what belongs to no talk counts for the day alone. Days before Dec 29 were never counted. */
+      const cost = await costs('', Date.now() - 4 * 864e5).catch(() => null), days = {}, seen = new Set(), names = new Map(all.map((v) => [v.key, WHO[v.who]]));
+      const add = (t, u, w) => { const d = (days[nyDay(t)] = days[nyDay(t)] || { usd: 0, tests: 0, talks: 0 }); d.usd += u; if (w === 'our own test') d.tests += u; else if (w) d.talks++; };
+      if (cost) { for (const o of out) { const c = cost.get(o.key); if (!c) continue; const u = whole(c, o.sum && o.sum.voice); seen.add(o.key); o.cost = Math.round(u.usd * 1e4) / 1e4; o.about = u.about; add(o.began, u.usd, o.who); } for (const [k, c] of cost) if (!seen.has(k) && (!q.who || names.get(k) === q.who)) add(FAR - Number(k.slice(0, 13)), c.usd, names.get(k) || ''); }
+      return end(200, { now: Date.now(), days, visits: out });
     }
     if (q.words) { const v = q.words === 'last' ? all.find((x) => x.who === 'c') : all.find((x) => x.key === q.words || x.key.endsWith(`-${q.words}`)); if (!v) return end(404, 'not there'); if (WHO[v.who] === 'visitor') return end(403, 'visitors are kept without sound'); if (WHO[v.who] === 'our own test') return end(403, 'our own tests are in writing'); return end(200, await inWords(v, all, q.again)); }
-    if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all); if (q.text) return end(200, text(v, b, Number(q.from) || 0, q.short, q.starts)); return end(200, { key: v.key, began: v.began, who: whoOf(v, b.head), last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
+    if (q.visit || q.text) { const k = q.visit || q.text, v = k === 'last' ? all.find((x) => !q.who || WHO[x.who] === q.who) : all.find((x) => x.key === k || x.key.endsWith(`-${k}`)); if (!v) return end(404, 'not there'); const b = await read(v, all), c = whole((await costs(v.key).catch(() => new Map())).get(v.key), b.sum.voice), said = c.usd ? costLine(c) : ''; if (q.text) return end(200, text(v, b, Number(q.from) || 0, q.short, q.starts) + (said ? `\n${said}` : '')); return end(200, { cost: said, key: v.key, began: v.began, who: whoOf(v, b.head), last: v.at, media: v.media.map((f) => f.path), parts: v.words.length, ...b }); }
     return end(404, 'what?');
   } catch (e) { console.log(JSON.stringify({ log: 'failed', why: String(e && e.message).slice(0, 300), url: req.url.slice(0, 120) })); return end(500, 'failed'); }
 };

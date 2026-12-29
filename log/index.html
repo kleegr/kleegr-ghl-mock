@@ -29,25 +29,27 @@ audio{width:100%;margin-top:10px}
 <script>
 (function(){
 'use strict';
-var M=document.getElementById('m'),B=document.getElementById('back'),H=document.getElementById('h'),DOOR='/api/log',NY={timeZone:'America/New_York'},filter='him',list=null,drawn='',folded={},timer=0,clock=null;
+var M=document.getElementById('m'),B=document.getElementById('back'),H=document.getElementById('h'),DOOR='/api/log',NY={timeZone:'America/New_York'},filter='him',list=null,days={},drawn='',folded={},timer=0,clock=null;
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function day(t){return new Date(t).toLocaleDateString('en-US',{timeZone:NY.timeZone,weekday:'long',month:'long',day:'numeric'})}
 function hour(t,s){return new Date(t).toLocaleTimeString('en-US',s?{timeZone:NY.timeZone,hour:'numeric',minute:'2-digit',second:'2-digit'}:{timeZone:NY.timeZone,hour:'numeric',minute:'2-digit'})}
+function money(x){return x>=1?'$'+x.toFixed(2):(x*100).toFixed(x<.1?1:0)+' cents'}
+function dayCost(t){var d=days[new Date(t).toLocaleDateString('en-CA',NY)];return d&&d.usd?'All of this day cost '+money(d.usd)+(d.tests>.005?', our own tests '+money(d.tests)+' of it':''):''}
 function long(s){return s<60?s+' sec':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h'}
 function json(u){return fetch(u).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.json()})}
 function unzip(b){return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text().catch(function(){return b.text()})}
 function part(p){return fetch(DOOR+'?file='+encodeURIComponent(p)).then(function(r){return r.ok?r.blob().then(unzip):''})}
 
 function home(){clearInterval(timer);stop();document.body.className='';B.hidden=true;H.textContent='Every try';history.replaceState(null,'',location.pathname);draw();load();timer=setInterval(load,20000)}
-function load(){return json(DOOR+'?list=1').then(function(a){var k=JSON.stringify(a.visits.map(function(v){return[v.key,v.who,v.sum,a.now-v.last<25000]}));list=a.visits;if(B.hidden&&k!==drawn){drawn=k;draw(a.now)}if(a.visits.some(function(v){return!v.sum}))setTimeout(load,500)}).catch(function(e){if(!list){M.replaceChildren(el('p','warn','The log can’t be read right now. '+e.message))}})}
+function load(){return json(DOOR+'?list=1').then(function(a){var k=JSON.stringify(a.visits.map(function(v){return[v.key,v.who,v.sum,v.cost,a.now-v.last<25000]}));list=a.visits;days=a.days||{};if(B.hidden&&k!==drawn){drawn=k;draw(a.now)}if(a.visits.some(function(v){return!v.sum}))setTimeout(load,500)}).catch(function(e){if(!list){M.replaceChildren(el('p','warn','The log can’t be read right now. '+e.message))}})}
 function draw(now){
   if(!list)return;var f=document.createDocumentFragment(),p=el('div','pick');
   [['him','Tries'],['ours','Our own tests']].forEach(function(x){var n=list.filter(function(v){return(v.who==='our own test')===(x[0]==='ours')}).length,b=el('button',filter===x[0]?'on':'',x[1]+' ('+n+')');b.onclick=function(){filter=x[0];draw(Date.now())};p.append(b)});var tb=el('button',filter==='old'?'on':'','His old sentences');tb.onclick=function(){filter='old';draw(Date.now());again()};p.append(tb);f.append(p);if(filter==='old'){sentences(f);M.replaceChildren(f);return}
   var on=list.filter(function(v){return(v.who==='our own test')===(filter==='ours')}),d='',idle={};if(!on.length)f.append(el('p','empty','Nobody tried it yet.'));
   function did(v){return!v.sum||v.sum.he||v.sum.presses||now&&now-v.last<25000}on.forEach(function(v){if(!did(v)){var x=day(v.began);idle[x]=(idle[x]||0)+1}});
   function fold(x){if(!x||!idle[x])return;var b=el('button','play fold',folded[x]?'Hide the ones where nobody did anything':idle[x]+(idle[x]===1?' more time':' more times')+' it was opened and nobody did anything');b.onclick=function(){folded[x]=!folded[x];draw(now)};f.append(b)}
-  on.forEach(function(v){var s=v.sum||{},x=day(v.began);if(x!==d){fold(d);d=x;f.append(el('h2','',x))}if(!did(v)&&!folded[x])return;var r=el('button','row');r.append(el('i','dot '+(s.dot||'')),el('b','',hour(v.began)),el('span','',[v.who==='Chaim'?'Chaim':v.who==='visitor'?'Visitor':v.who==='tester'?'Somebody else':'',s.dev==='device'?'':s.dev,s.turn].filter(Boolean).join(', ')),el('span','',s.secs===undefined?'':long(s.secs)));
-    var live=now&&now-v.last<25000,w=el('span','why',live?'Going on right now':!v.sum?'Being read':[s.tapes?(s.tapes===1?'A recording':s.tapes+' recordings'):'',s.biz&&s.biz.charAt(0).toUpperCase()+s.biz.slice(1),s.booked?'booked':'',s.worst?(s.worst.charAt(0).toUpperCase()+s.worst.slice(1)):s.he||s.presses?'nothing went wrong':'only looked'].filter(Boolean).join(' · '));r.append(w);r.onclick=function(){show(v)};f.append(r)});fold(d);
+  on.forEach(function(v){var s=v.sum||{},x=day(v.began);if(x!==d){fold(d);d=x;f.append(el('h2','',x));var dc=dayCost(v.began);if(dc)f.append(el('p','note',dc))}if(!did(v)&&!folded[x])return;var r=el('button','row');r.append(el('i','dot '+(s.dot||'')),el('b','',hour(v.began)),el('span','',[v.who==='Chaim'?'Chaim':v.who==='visitor'?'Visitor':v.who==='tester'?'Somebody else':'',s.dev==='device'?'':s.dev,s.turn].filter(Boolean).join(', ')),el('span','',s.secs===undefined?'':long(s.secs)));
+    var live=now&&now-v.last<25000,w=el('span','why',live?'Going on right now':!v.sum?'Being read':[s.tapes?(s.tapes===1?'A recording':s.tapes+' recordings'):'',s.biz&&s.biz.charAt(0).toUpperCase()+s.biz.slice(1),s.booked?'booked':'',v.cost?(v.about?'about ':'')+money(v.cost):'',s.worst?(s.worst.charAt(0).toUpperCase()+s.worst.slice(1)):s.he||s.presses?'nothing went wrong':'only looked'].filter(Boolean).join(' · '));r.append(w);r.onclick=function(){show(v)};f.append(r)});fold(d);
   M.replaceChildren(f)}
 
 /* his old sentences, and how each one went the last time it was played against a version */
@@ -64,7 +66,7 @@ function show(v){clearInterval(timer);stop();B.hidden=false;H.textContent=hour(v
 function clockOf(d,t){return hour(d.began+t,true)}
 function page(v,d){
   var f=document.createDocumentFragment(),s=d.sum,t=el('div','top');
-  t.append(el('p','',s.wanted),el('p','',s.got),el('p','',s.wrong),el('p','meta',[d.who==='our own test'?'Our own test':d.who==='visitor'?'A visitor':d.who==='tester'?'Somebody else':d.who,(d.head.name||'')+(d.head.turn?' '+d.head.turn:''),long(s.secs),d.head.version?'version '+d.head.version:'',s.wait!==null&&s.wait!==undefined?'first word after '+(s.wait/1000).toFixed(1)+' sec, at worst '+(s.waitWorst/1000).toFixed(1):'',d.head.old?'no sound was kept back then':d.who==='visitor'?'visitors are kept without sound':''].filter(Boolean).join(' · ')));
+  t.append(el('p','',s.wanted),el('p','',s.got),el('p','',s.wrong),el('p','meta',d.cost||''),el('p','meta',[d.who==='our own test'?'Our own test':d.who==='visitor'?'A visitor':d.who==='tester'?'Somebody else':d.who,(d.head.name||'')+(d.head.turn?' '+d.head.turn:''),long(s.secs),d.head.version?'version '+d.head.version:'',s.wait!==null&&s.wait!==undefined?'first word after '+(s.wait/1000).toFixed(1)+' sec, at worst '+(s.waitWorst/1000).toFixed(1):'',d.head.old?'no sound was kept back then':d.who==='visitor'?'visitors are kept without sound':''].filter(Boolean).join(' · ')));
   var au=el('div');au.id='au';t.append(au);var ev=el('button','play','Show everything the AI and the page did');ev.onclick=function(){var a=document.body.classList.toggle('all');ev.textContent=a?'Only the talk':'Show everything the AI and the page did'};t.append(ev);f.append(t);
   d.items.forEach(function(x){
     var fl=(x.flags||[]).map(function(y){return el('div','flag '+y.level,y.why)}),bad=(x.flags||[]).some(function(y){return y.level==='red'}),mild=(x.flags||[]).some(function(y){return y.level==='yellow'}),e;
