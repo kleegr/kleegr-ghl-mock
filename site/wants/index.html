@@ -14,9 +14,10 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
 .know{font-size:15px;color:var(--soft);margin-top:4px!important}.know b{color:var(--green);font-weight:600}.out .t,.out .know{text-decoration:line-through;opacity:.55}
 .m button{min-height:36px;padding:4px 12px;font-size:14px;margin-left:auto;color:var(--soft)}.no{color:var(--red);font-weight:600}
 .all{display:flex;gap:8px;margin:16px 0 0;flex-wrap:wrap}.empty{padding:44px 10px;text-align:center;color:var(--soft)}.bad{background:#fef3f2;color:var(--red);font-weight:600;border-radius:10px;padding:11px 14px;margin:0 0 12px}
+.other{display:flex;align-items:center;justify-content:center;min-height:46px;margin:0 0 14px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--violet);font-weight:600;text-decoration:none}.other:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
 </style></head>
 <body><header><div><div class="h"><h1>What people want</h1><span id="n"></span><span class="bsd" lang="he">בס"ד</span></div><label class="pick" id="pick" hidden>Business<select id="k"></select></label></div></header>
-<main><div id="s" role="status"></div><div id="l"><p class="empty">One moment.</p></div><div class="all" id="all" hidden><button id="send">Send this list</button><button id="file">Save all as a file</button></div></main>
+<main><a class="other" href="/log/reports/">What people say about the robot</a><div id="s" role="status"></div><div id="l"><p class="empty">One moment.</p></div><div class="all" id="all" hidden><button id="send">Send this list</button><button id="file">Save all as a file</button></div></main>
 <script>
 (function () {
   'use strict';
@@ -25,7 +26,7 @@ section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:
   /* what came out of talks is only ever put in as text, never as page code */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; for (var i = 3; i < arguments.length; i++) if (arguments[i]) e.append(arguments[i]); return e; }
   function whos(l) { var v = 0, c = 0, t = 0; l.from.forEach(function (k) { var w = (B.talks[k] || {}).who; if (w === 'v') v++; else if (w === 'c') c++; else t++; }); return { v: v, c: c, t: t }; }
-  function count(l) { var w = whos(l), a = []; if (w.v) a.push(w.v + (w.v === 1 ? ' visitor' : ' visitors')); if (w.c) a.push(w.c === 1 ? 'your try' : w.c + ' of your tries'); if (w.t) a.push(w.t === 1 ? '1 try' : w.t + ' tries'); return a.join(', '); }
+  function count(l) { var w = whos(l), a = []; if (w.v) a.push(w.v + (w.v === 1 ? ' visitor' : ' visitors')); if (w.c) a.push(w.c === 1 ? 'your try' : w.c + ' of your tries'); if (w.t) a.push(w.t === 1 ? '1 try' : w.t + ' tries'); return a.join(', ') || (l.by === 'tries' ? 'from our own tries, for the first visitors' : l.by === 'Chaim' ? 'from you' : ''); }
   function score(l) { var w = whos(l); return w.v * 100 + w.c * 2 + w.t; }
   function label(k) { var x = (B.kinds[k] || {}).label || k; return x.charAt(0).toUpperCase() + x.slice(1); }
   function lines(k) { return B.lines.filter(function (l) { return k === '*' || l.kind_ === k || (k && l.from.some(function (t) { return (B.talks[t] || {}).kind === k; })); }).sort(function (a, b) { return !!a.out - !!b.out || score(b) - score(a) || b.last - a.last; }); }
