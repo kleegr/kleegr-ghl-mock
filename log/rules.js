@@ -28,7 +28,7 @@
   function claim(text) { return String(text).split(/[.?!]+/).reduce(function (a, x) { return a || claimOne(x); }, ''); }
   function claimOne(text) { var m = CLAIM.exec(clean(text).replace(/ i m /g, " i'm ")); if (!m) return ''; var w = (m[1] || m[2] || m[3] || '').trim().replace(/^(?:a|an|the|my)\s+/, ''); return !w || NOTRADE.test(w) || /\b(?:don'?t|not)\b/.test(w) || !big(w).length ? '' : w; }
   function denies(text) { var m = /\b(?:don'?t want to do|don'?t do|i'?m not (?:an? |in )?|not doing|no more|it'?s not|not an?)\s*([a-z]+(?: [a-z]+)?)/.exec(clean(text)); var b = m ? big(m[1]) : []; return b.length ? { say: m[1].trim(), stems: b } : null; }
-  var PROMISE = /(?:(?:^|[.!?,:;—] ?)(?:watch(?: this| it)?|look)\b|\bhere it is|it(?:'|’)s (?:right )?(?:there|up|on the screen)|there it is|there you go|on your screen now|you can see it\b)/i;
+  var PROMISE = /(?:(?:^|[.!?,:;—] ?)(?:watch(?: this| it|(?=\W*$|[,.!:;—]))|look)\b|\bhere it is|it(?:'|’)s (?:right )?(?:there|up|on the screen)|there it is|there you go|on your screen now|you can see it\b)/i;
   var BUSINESS = /^(?:does|business|trade|company|industry|what_he_does|kind)$/i;
 
   /** rows > { head, items, flags, sum } */
@@ -66,6 +66,11 @@
       }
     });
     Object.keys(ais).forEach(function (id) { var a = ais[id]; if (!a.it) return; if (a.on !== undefined) a.it.t = a.on; a.it.end = a.off || cuts[id]; if (cuts[id] !== undefined) a.it.cut = true; });
+    /* THE HELLO THAT LIES READY (ready() and park() in the page's mind.ts): made in silence before anybody pressed, nobody hears it. It's let out when he presses or she sees him, and then the page writes "the line: ...". Until Dec 28, 10:15 PM it stood here as spoken, and three alarms were false. */
+    items.forEach(function (x, i) { if (x.k !== 'line' || !x.open) return; var shut = Infinity, out = null, a = [], j, y; for (j = i + 1; j < items.length; j++) if (items[j].k === 'line' && items[j].open === false) { shut = items[j].t; break; }
+      for (j = 0; j < items.length; j++) { y = items[j]; if (y.t < x.t - 50 || y.t > shut) continue; if (y.k === 'ai') a.push(y); else if ((y.k === 'he' || y.k === 'note' && /^the line: /.test(y.text) || y.k === 'told' && /^\[he spoke into it\]/.test(y.text) || y.k === 'press' && /^(?:talk|write|go on)/i.test(y.what || '')) && (out === null || y.t < out)) out = y.t; }
+      if (items.some(function (y) { return y.k === 'press' && /^(?:talk|write)/i.test(y.what || '') && y.t <= x.t && x.t - y.t < 15000; })) return;
+      a.filter(function (y) { return out === null || y.t < out - 400; }).slice(0, 1).forEach(function (y) { x.quiet = true; y.made = y.t; if (out === null || items.some(function (z) { return z.k === 'told' && /^\[Talk\].*waved at you/.test(z.text) && Math.abs(z.t - out) < 2000; })) { y.k = 'note'; y.text = 'a hello lies ready, nobody heard it: ' + y.text; } else { var took = (y.end || y.t) - y.t; y.t = out + 1; y.end = out + took; } }); });
     /* When did he say it, and until when? */
     var he = items.filter(function (x) { return x.k === 'he'; }), prev = 0;
     he.forEach(function (h) { var c = heard[h.id] !== undefined ? heard[h.id] : h.came, v = voices.filter(function (x) { return x.from >= prev - 100 && x.from < c; }); if (h.typed) { h.end = h.t; } else if (on[h.id] !== undefined) { h.t = on[h.id]; h.end = off[h.id] || c; var l = voices.filter(function (x) { return x.from >= h.t - 800 && x.from <= h.end; }); if (l.length) { h.end = Math.min(h.end, l[l.length - 1].to); h.t = Math.max(h.t, Math.min(l[0].from, h.end)); } } else if (v.length) { h.t = v[0].from; h.end = Math.min(c, v[v.length - 1].to); } else h.end = Math.min(h.t, c); prev = c; });
