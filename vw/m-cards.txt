@@ -390,7 +390,8 @@ whatsapp.to-many [no] One WhatsApp to a whole list: No, not one WhatsApp to a wh
 whatsapp.by-itself [yes] WhatsApp in an automation: A reminder or a first answer can go out on WhatsApp by itself. When he writes back, it stands in the same chat.
 whatsapp.ai [soon] The AI on WhatsApp: The AI doesn't answer on WhatsApp yet. Today it answers your phone, your texts and the chat on your website. WhatsApp your people answer, all of them out of one inbox.
 whatsapp.by-text [yes] A phone without internet: Kleegr runs on a smartphone or a computer. For a phone without internet, ask the team here what they can do for you.
-status.post [no] Your WhatsApp Status: No, your WhatsApp Status you still put up on your phone. What comes into Kleegr is your chats and your groups.
+status.post [yes] WhatsApp Status: Yes, you put up your WhatsApp Status right from Kleegr: now, on a day you pick, or every week by itself.
+status.viewers [yes] Who saw your Status: You see by name who looked at your Status, and you can write to just those people.
 mail.connect [first] Connect Gmail, Connect Outlook: You connect your own Gmail or Outlook. What a customer writes there stands on that customer here, and you answer with your own address.
 mail.who-sees [yes] Everyone on the team has access, Change: You pick who in the office may see an address: everybody, or only the people you choose.
 mail.private [soon] A whole mailbox inside Kleegr: A full mailbox inside Kleegr, that only your bookkeeper opens, isn't for everybody yet. Who sees which address, that you choose today.
