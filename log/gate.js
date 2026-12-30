@@ -8,6 +8,7 @@
 /* THE ONE PAGE FOR STRANGERS. SCREEN or the coordinator changes it here when another version is the one for everybody. */
 const PAGE = '/show-try/';
 /* A second page beside it, open to everybody too, linked from nowhere: the newest voice, so that he can try it on his phone (the coordinator, Dec 30, 1:19 AM). '' = none. */ const BESIDE = '/show-live/';
+/* A third one, linked from nowhere: the voice of the evening before, once the newest one has the show's page, so that both can be compared (the coordinator, Dec 30, 3:58 AM). '' = none. */ const BEFORE = '/show-before/';
 const FILES = /^(?:(?:index|k)\.html|film-off\.json|app\.webmanifest|keeper\.js|made\.txt|icon-(?:full-)?\d+\.png|assets\/[\w.-]+)?$/;
 /* what the page reads from outside its own folder */
 const ALSO = /^\/(?:log\/log\.js|cam\/ml\/\d+\/[\w.-]+|film\/kleegr-features-[\w-]+\.(?:mp4|jpg|m4a))$/;
@@ -105,7 +106,7 @@ export default async function gate(req, event) {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return nothing();
   if (ALSO.test(p)) return on(req, 'stranger', ours, free, p === '/log/log.js' ? await renews() : '');
-  const at_ = BESIDE && (p === BESIDE.slice(0, -1) || p.startsWith(BESIDE)) ? BESIDE : PAGE; if (p === at_.slice(0, -1)) return new Response(null, { status: 302, headers: { ...SHUT, Location: at_ + shows } });
+  const at_ = [BESIDE, BEFORE].find((x) => x && (p === x.slice(0, -1) || p.startsWith(x))) || PAGE; if (p === at_.slice(0, -1)) return new Response(null, { status: 302, headers: { ...SHUT, Location: at_ + shows } });
   const f = p.startsWith(at_) ? p.slice(at_.length) : null;
   if (f !== null && FILES.test(f)) {
     if (/^(?:index\.html)?$/.test(f) && [...q.keys()].some((k) => !FROM.test(k))) { for (const k of [...q.keys()]) if (!FROM.test(k)) q.delete(k); return new Response(null, { status: 302, headers: { ...SHUT, Location: u.pathname + u.search.replace(/([?&]screen)=(?=&|$)/, '$1') } }); }
@@ -113,4 +114,4 @@ export default async function gate(req, event) {
   }
   return nothing();
 }
-export const lists = { PAGE, BESIDE, DOORS: Object.keys(DOORS) };
+export const lists = { PAGE, BESIDE, BEFORE, DOORS: Object.keys(DOORS) };
