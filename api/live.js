@@ -133,6 +133,21 @@ function holds(b, res) {
   far.onopen = async () => far.send(JSON.stringify({ type: "session.start", session: whole(b, true, await wordsOf(b.words || b.set?.words)) })); far.onmessage = (m) => { const x = String(m.data); if (x.includes('"session.started"')) { early.splice(0).forEach((e) => far.send(e)); try { return put(clean(JSON.parse(x))); } catch { /* as it is */ } } put(x); }; far.onclose = (e) => { put(JSON.stringify({ type: "(no)", why: `OpenAI closed: ${e.code} ${String(e.reason).slice(0, 200)}` })); shut(); }; far.onerror = (e) => put(JSON.stringify({ type: "(no)", why: String(e.message || "no way through").slice(0, 200) }));
   talks.set(id, { give: (l) => l.forEach((t) => { if (far.readyState === 1) far.send(t); else if (early.length < 200) early.push(t); }), shut }); res.on("close", shut); return new Promise((ok) => res.on("close", ok));
 }
+/* ONLY FOR A TRIAL AT ITS INSIDE ADDRESS (Chaim, Dec 30, 10:40 AM: he says the showing out loud, everything pre-filled): ?l=[["id","what he says"],...], up to 16 at once; back comes the sound of each (mp3, base64) and what a listener wrote down */
+const SAYS_HOW = "You are Kleegr, a warm, lively little robot at a business show, welcoming people who walk by and showing them around. High energy, friendly, a real smile in the voice, a bit quick, like telling a friend about something great. Natural, never reading, never like an advertisement or a radio host. The name Kleegr is said KLEE-ger, two syllables, like eager with KL in front. Start at once, no pause before the first word.";
+async function sayOne([id, says], how) {
+  for (let n = 0; ; n++) try {
+    const r = await fetch(`${API}/audio/speech`, { method: "POST", headers: { Authorization: `Bearer ${KEY()}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: "ash", input: says, instructions: how, response_format: "mp3" }), signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw new Error(`speech ${r.status} ${(await r.text()).slice(0, 160)}`); const b = Buffer.from(await r.arrayBuffer());
+    const f = new FormData(); f.set("model", "gpt-4o-transcribe"); f.set("language", "en"); f.set("file", new Blob([b], { type: "audio/mpeg" }), "a.mp3");
+    const h = await fetch(`${API}/audio/transcriptions`, { method: "POST", headers: { Authorization: `Bearer ${KEY()}` }, body: f, signal: AbortSignal.timeout(30000) }), t = await h.json().catch(() => ({}));
+    return { id, says, heard: t.text ?? `? ${h.status} ${JSON.stringify(t).slice(0, 160)}`, mp3: b.toString("base64") };
+  } catch (e) { if (n) return { id, says, why: String(e).slice(0, 240) }; }
+}
+async function sayAll(req, res) {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || ""), q = new URL(req.url, "http://x").searchParams; if (!/^kleegr-demo-[a-z0-9]{8,10}-chaims-projects-80ee98c1\.vercel\.app$/.test(host)) return json(res, 404, { ok: false });
+  try { const l = JSON.parse(q.get("l")).slice(0, 16).filter((x) => Array.isArray(x) && /^[a-z0-9-]{2,40}$/.test(x[0]) && typeof x[1] === "string" && x[1].length < 400); return json(res, 200, { ok: true, l: await Promise.all(l.map((x) => sayOne(x, (q.get("s") || SAYS_HOW).slice(0, 1500)))) }); } catch (e) { return json(res, 400, { ok: false, why: String(e).slice(0, 200) }); }
+}
 const handler = async (req, res) => {
   if (/[?&]talk/.test(req.url || "")) { res.statusCode = 426; res.setHeader("Content-Type", "application/json"); return res.end(JSON.stringify({ came: "as an ordinary call", upgrade: req.headers.upgrade, connection: req.headers.connection, key: !!req.headers["sec-websocket-key"] })); }
   /* does our own way over a web socket stand? The server calls its own door, as the one who asked, and says what came back */
@@ -140,6 +155,7 @@ const handler = async (req, res) => {
     res.statusCode = 200; res.setHeader("Content-Type", "application/json"); res.setHeader("Cache-Control", "no-store"); return res.end(JSON.stringify({ said, talk: ev, now: seen, node: process.version })); }
   const site = req.headers["sec-fetch-site"]; if (site && !/^(same-origin|none)$/.test(site)) return json(res, 404, { ok: false }); if (!KEY()) return json(res, 200, { ok: false, why: "off" });
   try {
+    if (req.method === "GET" && /[?&]l=/.test(req.url)) return await sayAll(req, res);
     if (req.method === "GET" && /[?&]try=/.test(req.url)) return await tryIt(new URL(req.url, "http://x").searchParams, res);
     if (req.method === "GET") return /[?&]reach\b/.test(req.url) ? json(res, 200, await reach()) : json(res, 404, { ok: false });
     let b; try { b = req.body; } catch { b = null; } if (!b) { const c = []; for await (const x of req) c.push(x); b = Buffer.concat(c); } if (typeof b === "string" || Buffer.isBuffer(b)) b = JSON.parse(String(b));
