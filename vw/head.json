@@ -1,1 +1,1 @@
-{ "model": "gpt-6.2-sol", "effort": "low", "ms": 2500, "tokens": 600 }
+{ "model": "gpt-6.3-astra", "effort": "low", "ms": 5500, "tokens": 1500 }
