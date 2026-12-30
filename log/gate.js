@@ -7,6 +7,7 @@
 
 /* THE ONE PAGE FOR STRANGERS. SCREEN or the coordinator changes it here when another version is the one for everybody. */
 const PAGE = '/show-try/';
+/* A second page beside it, open to everybody too, linked from nowhere: the newest voice, so that he can try it on his phone (the coordinator, Dec 30, 1:19 AM). '' = none. */ const BESIDE = '/show-live/';
 const FILES = /^(?:(?:index|k)\.html|film-off\.json|app\.webmanifest|keeper\.js|made\.txt|icon-(?:full-)?\d+\.png|assets\/[\w.-]+)?$/;
 /* what the page reads from outside its own folder */
 const ALSO = /^\/(?:log\/log\.js|cam\/ml\/\d+\/[\w.-]+|film\/kleegr-features-[\w-]+\.(?:mp4|jpg|m4a))$/;
@@ -16,6 +17,7 @@ const words = (s) => !!s && typeof s === 'object' && Object.keys(s).length > 0, 
 /* The page names a model here and there (its small ear, the lists). Those and no others: nobody picks a dearer one. */
 const plain = (b, models = []) => !b.tier && (!b.model || models.includes(b.model)) && (!b.effort || b.effort === 'none' || b.effort === 'low');
 /* the hands: only the tools our own page brings along, and no more text than a wish ever has */ const HANDS = ['act', 'on_page', 'go', 'data', 'find', 'take_back'];
+const LIVE_HANDS = ['do', 'do_it', 'his_call', 'his_demo', 'know', 'list', 'meeting', 'move', 'quiet', 'reach', 'relay', 'report', 'rule', 'show', 'show_me', 'start_over'];
 const DOORS = {
   '/api/v-mind': { ok: (b) => /^(?:start|think|which|head|listen|hello|call|say|used)$/.test(b.do) && !ours_(b) && plain(b, ['gpt-5.4-mini']) },
   '/api/t-head': { ok: (b) => b.pass === true || (b.do !== 'look' && plain(b, ['gpt-6.1-terra']) && Array.isArray(b.tools) && b.tools.every((x) => x && HANDS.includes(x.name))) },
@@ -23,6 +25,8 @@ const DOORS = {
   '/api/m-plan': { ok: (b) => b.do !== 'look' && !ours_(b) && plain(b) },
   '/api/m-profile': { ok: (b) => b.do !== 'look' && !ours_(b) && plain(b) },
   '/api/m-learn': { ok: (b) => /^(?:for|now|over|told)$/.test(b.do) && !b.test },
+  /* the newest voice: a line opened with our own words, and its head. Never another set of words, another head or another voice, and only the hands its page brings along */
+  '/api/live': { ok: (b) => !!BESIDE && /^(?:open|mind)$/.test(b.do) && !b.words && !b.mind && !ours_(b) && !b.model && (!b.tools || (Array.isArray(b.tools) && b.tools.length <= 30 && b.tools.every((x) => x && LIVE_HANDS.includes(x.name)))) },
   '/api/x-1': { ok: (b) => b.do !== 'look' && !b.look && !ours_(b) && plain(b) },
   /* beat: the show's screen says once a minute that it's alive (log.js), only a page that was opened with ?screen */
   '/api/log': { q: (q) => q.has('part') || q.has('css') || (q.has('beat') && q.get('screen') === '1' && !q.has('test')), raw: true },
@@ -101,12 +105,12 @@ export default async function gate(req, event) {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return nothing();
   if (ALSO.test(p)) return on(req, 'stranger', ours, free, p === '/log/log.js' ? await renews() : '');
-  if (p === PAGE.slice(0, -1)) return new Response(null, { status: 302, headers: { ...SHUT, Location: PAGE + shows } });
-  const f = p.startsWith(PAGE) ? p.slice(PAGE.length) : null;
+  const at_ = BESIDE && (p === BESIDE.slice(0, -1) || p.startsWith(BESIDE)) ? BESIDE : PAGE; if (p === at_.slice(0, -1)) return new Response(null, { status: 302, headers: { ...SHUT, Location: at_ + shows } });
+  const f = p.startsWith(at_) ? p.slice(at_.length) : null;
   if (f !== null && FILES.test(f)) {
     if (/^(?:index\.html)?$/.test(f) && [...q.keys()].some((k) => !FROM.test(k))) { for (const k of [...q.keys()]) if (!FROM.test(k)) q.delete(k); return new Response(null, { status: 302, headers: { ...SHUT, Location: u.pathname + u.search.replace(/([?&]screen)=(?=&|$)/, '$1') } }); }
     return on(req, 'stranger', ours, free, /^(?:(?:index|k)\.html|made\.txt)?$/.test(f) ? await renews() : '');
   }
   return nothing();
 }
-export const lists = { PAGE, DOORS: Object.keys(DOORS) };
+export const lists = { PAGE, BESIDE, DOORS: Object.keys(DOORS) };
