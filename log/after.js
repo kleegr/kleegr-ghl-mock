@@ -4,7 +4,7 @@
      1  one call to Kleegr for whoever left his number or his email: Kleegr's own automation sends him the words, keeps him as a contact, and reminds him on Thursday
      2  one email to our own team for each visitor who really talked, when he's gone
    Never for our own tests, never for a stranger from the website, never to a made-up number, the same number never twice, nothing after the night of December 31. What it would send can be looked at without sending: /api/log?after=1&test=1 */
-const R = require('./rules.js'), ENDS = Date.parse('2027-01-01T05:00:00Z'), WAITS = 60000, OVER = 300000, OURS = 'https://kleegr-demo.vercel.app/log/#', DEMO = 'https://kleegr-demo.vercel.app/log/demo.html#';
+const R = require('./rules.js'), ENDS = Date.parse('2027-01-01T05:00:00Z'), WAITS = 60000, OVER = 300000, OURS = 'https://kleegr-demo-chaims-projects-80ee98c1.vercel.app/log/#', DEMO = 'https://kleegr-demo-chaims-projects-80ee98c1.vercel.app/log/demo.html#';
 /* A copy of what stands in Kleegr's automations, only to look at. The ones that go out stand there. */
 const WORDS = {
   text: 'Hi, it\'s Naftula from Kleegr. Reply with a day and time for your free demo, or pick one here: kleegr.com/show. Book by December 31 and get a $250 credit, plus a chance to win publicity.',
