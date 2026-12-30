@@ -120,7 +120,9 @@ const handler = async (req, res) => {
   } catch (e) { console.log(JSON.stringify({ door: "live", broke: String(e).slice(0, 200) })); if (res.headersSent) return res.end(); return json(res, 200, { ok: false, why: "net", said: String(e).slice(0, 200) }); }
 };
 /* ── the way over our own server: a web socket from the page, carried on to OpenAI, letter for letter (sound only) ── */
-const http = require("http"), server = http.createServer((q, r) => { handler(q, r).catch(() => { try { r.end(); } catch { /* gone */ } }); });
+/* what it costs is counted like at every door, and the limits of the open page hold here too (log/cost.js); around the door itself and not around the server, which carries the web socket */
+let door = handler; try { door = require("../log/cost.js")("live", handler); } catch { /* it works just the same without */ }
+const http = require("http"), server = http.createServer((q, r) => { Promise.resolve(door(q, r)).catch(() => { try { r.end(); } catch { /* gone */ } }); });
 const seen = []; /* the last ones who knocked, for ourselves */
 server.on("upgrade", (req, sock) => { seen.push({ at: new Date().toISOString(), origin: req.headers.origin, host: req.headers.host, fwd: req.headers["x-forwarded-host"], key: !!req.headers["sec-websocket-key"], v: req.headers["sec-websocket-version"], ext: req.headers["sec-websocket-extensions"], who: String(req.headers["user-agent"]).slice(0, 40) }); if (seen.length > 5) seen.shift();
   const from = req.headers.origin ? new URL(req.headers.origin).host : "", key = req.headers["sec-websocket-key"]; if (!key || !KEY() || (from && from !== (req.headers["x-forwarded-host"] || req.headers.host))) return sock.end("HTTP/1.1 404 Not Found\r\n\r\n");
