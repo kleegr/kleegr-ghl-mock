@@ -197,6 +197,8 @@ module.exports = async (req, res) => {
     if (q.boothlink) { const k = env.V_TOOLS; if (!k) return end(500, 'no setting'); return end(200, `https://${OPEN}/show-try/?screen&booth=${boothPass()}`); }
     /* and without touching the screen: ?sign=1 names each screen that gives a sign (id), ?adopt=<id> says that this one is the booth: the screen itself, not its internet line; ?adopt=<id>&not=1 takes it back */
     if (q.adopt) { const o = /^\w{4,12}$/.test(q.adopt) ? open(await get(`beat/${q.adopt}-v`)) : null; if (!o) return end(404, 'no such screen'); await put(`screen/${q.adopt}`, Buffer.from(q.not ? '0' : '1')); return end(200, { ok: true, booth: !q.not, from: 'its next sign, within a minute', size: o.size, at: o.at }); }
+    /* what each line has spent today (?lines=1), and one of them may talk as much as the booth till a time, on its own count: ?wide=<line>&till=<ms>, a day at most */
+    if (q.lines) return end(200, await C.byLine()); if (q.wide) { const t = Number(q.till); if (!/^\w{8,14}$/.test(q.wide) || !(t > Date.now() && t < Date.now() + 864e5)) return end(400, 'line or time'); await put(`wide/${q.wide}-${t}`, Buffer.from('1')); return end(200, { ok: true, line: q.wide, till: t }); }
     if (q.sign) return end(200, await signs(q.test));
     if (q.reports) return end(200, { now: Date.now(), ...(await reports(q.test, Math.min(500, Number(q.many) || 100))) });
     if (q.leads) return end(200, { now: Date.now(), leads: await leads(q.test), ...(await signs(q.test)) });
