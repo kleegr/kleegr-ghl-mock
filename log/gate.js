@@ -1,4 +1,5 @@
-/* The lock of this site, our own (LOG lane, Dec 28). It stands before every page and every door, and it holds also when Vercel's sign-in is off.
+/* THE DEMO IS OPEN TO EVERYBODY (Chaim, Dec 29, 10:29 PM: "I don't mind that other people will see this"): kleegr-demo.vercel.app without a sign-in, for the show's screen as for a man at home, the very same demo. What visitors said and left is not. We read it at our inside address, where Vercel's sign-in goes on standing: kleegr-demo-chaims-projects-80ee98c1.vercel.app (or any single deployment's own address). No key of ours, nothing to keep secret in here.
+   The lock of this site, our own (LOG lane, Dec 28). It stands before every page and every door, and it holds also when Vercel's sign-in is off.
    WHO IS INSIDE: whoever comes by an address of ours at vercel.app while Vercel's sign-in really stands in front of it. That is asked from outside, without a sign-in: if we got in, everybody would.
    EVERYBODY ELSE IS A STRANGER, whatever address he comes by. He gets the demo page and what that page needs, and nothing else: what isn't in the two lists below isn't there for him (404). A new page or a new door is closed for strangers by itself.
    To see the site as a stranger sees it, while the sign-in stays on: open /show-try/?kl-stranger=1 once (a cookie; ?kl-stranger=0 takes it back). /log/lock.html tries every address that way. It only ever takes something away.
@@ -6,28 +7,30 @@
 
 /* THE ONE PAGE FOR STRANGERS. SCREEN or the coordinator changes it here when another version is the one for everybody. */
 const PAGE = '/show-try/';
-/* the older ones stay open by touch at our own address, so the big screen never goes dark because of this lock */
-const SPARE = ['/show-try/', '/show/'];
-const FILES = /^(?:(?:index|k)\.html|app\.webmanifest|keeper\.js|made\.txt|icon-\d+\.png|assets\/[\w.-]+)?$/;
+const FILES = /^(?:(?:index|k)\.html|app\.webmanifest|keeper\.js|made\.txt|icon-(?:full-)?\d+\.png|assets\/[\w.-]+)?$/;
 /* what the page reads from outside its own folder */
 const ALSO = /^\/(?:log\/log\.js|cam\/ml\/\d+\/[\w.-]+|film\/kleegr-features-[\w-]+\.(?:mp4|jpg|m4a))$/;
 
 /* THE DOORS THE PAGE TALKS TO. no: what in the question belongs to us alone (another set of words for the AI, looks behind the door). */
-const words = (s) => s && ['text', 'think', 'more', 'words', 'today', 'person'].some((k) => k in s);
+const words = (s) => !!s && typeof s === 'object' && Object.keys(s).length > 0, ours_ = (b) => words(b.set) || /[?&](?:test|words|set|head|dry)\b/.test(String(b.page || ''));
+/* The page names a model here and there (its small ear, the lists). Those and no others: nobody picks a dearer one. */
+const plain = (b, models = []) => !b.tier && (!b.model || models.includes(b.model)) && (!b.effort || b.effort === 'none' || b.effort === 'low');
+/* the hands: only the tools our own page brings along, and no more text than a wish ever has */ const HANDS = ['act', 'on_page', 'go', 'data', 'find', 'take_back'];
 const DOORS = {
-  '/api/v-mind': { pass: true, ok: (b) => /^(?:start|think|which|head|call|say|used)$/.test(b.do) && !words(b.set) },
-  '/api/t-head': { pass: (b) => !b.pass, ok: (b) => b.do !== 'look' && !words(b.set) },
-  '/api/call': { pass: true, ok: (b) => /^(?:call|after|ours)$/.test(b.do) && !words(b.set) },
-  '/api/m-plan': { pass: true, ok: (b) => b.do !== 'look' && !words(b.set) },
-  '/api/m-profile': { pass: true, ok: (b) => b.do !== 'look' && !words(b.set) },
-  '/api/m-learn': { pass: true, ok: (b) => /^(?:for|over)$/.test(b.do) && !b.test },
-  '/api/x-1': { pass: true, ok: (b) => b.do !== 'look' && !b.look && !words(b.set) },
-  '/api/show': { ok: () => true },
-  '/api/log': { q: (q) => q.has('part') || q.has('css'), raw: true },
+  '/api/v-mind': { ok: (b) => /^(?:start|think|which|head|listen|hello|call|say|used)$/.test(b.do) && !ours_(b) && plain(b, ['gpt-5.4-mini']) },
+  '/api/t-head': { ok: (b) => b.pass === true || (b.do !== 'look' && plain(b, ['gpt-6.1-terra']) && Array.isArray(b.tools) && b.tools.every((x) => x && HANDS.includes(x.name))) },
+  '/api/call': { ok: (b) => /^(?:call|who|after|ours)$/.test(b.do) && !ours_(b) && plain(b) },
+  '/api/m-plan': { ok: (b) => b.do !== 'look' && !ours_(b) && plain(b) },
+  '/api/m-profile': { ok: (b) => b.do !== 'look' && !ours_(b) && plain(b) },
+  '/api/m-learn': { ok: (b) => /^(?:for|now|over|told)$/.test(b.do) && !b.test },
+  '/api/x-1': { ok: (b) => b.do !== 'look' && !b.look && !ours_(b) && plain(b) },
+  /* beat: the show's screen says once a minute that it's alive (log.js), only a page that was opened with ?screen */
+  '/api/log': { q: (q) => q.has('part') || q.has('css') || (q.has('beat') && q.get('screen') === '1' && !q.has('test')), raw: true },
+  /* Shut on purpose, they answer "off" and the page goes on: /api/show and /api/after (they can send a text or an email to any number that's written in), /api/mine, /api/talk and the older ones. */
 };
-const READS = { '/api/log': (q) => q.has('me'), '/api/v-more': (q) => [...q.keys()].every((k) => k === 'music') };
-/* what may stand behind the page's address: where he comes from, never a switch of ours */
-const FROM = /^(?:utm_\w+|gclid|fbclid|msclkid|ref)$/;
+const READS = { '/api/log': (q) => q.has('me') && !q.has('test'), '/api/v-more': (q) => [...q.keys()].every((k) => k === 'music') };
+/* what may stand behind the page's address: where he comes from, and that it's the show's own screen (or the app, which opens that way too). Never a switch of ours */
+const FROM = /^(?:screen|utm_\w+|gclid|fbclid|msclkid|ref)$/;
 
 const OURS = /^kleegr-demo(?:-[a-z0-9-]+)?\.vercel\.app$/, seen = new Map();
 /* true = the sign-in stands there, false = the door is open, null = no answer */
@@ -40,17 +43,24 @@ const signed = async (host, now) => {
   seen.set(host, { at: now, good: o ? now : 0, ok: o }); return o;
 };
 
-/* THE PASS (TOOLS, code/PASS.js): /api/t-head gives it to our own page, for an hour. Here it is asked for once for every door that costs money, also those that don't look themselves. No setting: nobody comes in. */
-const passes = async (req) => {
-  const k = process.env.V_TOOLS, [id = '', till = '', m = ''] = (/(?:^|;\s*)kl_pass=([^;]+)/.exec(req.headers.get('cookie') || '') || ['', ''])[1].split('.'); if (!k || !id || !/^[\w-]{43}$/.test(m) || !(Number(till) > Date.now())) return false;
-  try { const e = new TextEncoder(), key = await crypto.subtle.importKey('raw', e.encode(`kl-pass|${k}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']); return await crypto.subtle.verify('HMAC', key, Uint8Array.from(atob(m.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), e.encode(`${id}.${till}`)); } catch { return false; }
+/* THE PASS: a cookie no script can read, signed with a setting of ours. It says "this browser had our page open", nothing about him. Whoever opens the page gets it with the page, good for half a day, and it's made new by itself while the page stands there: the show's screen is open eight hours and longer in one go. (Before, the page had to know it's on the website and fetch one each hour from /api/t-head; that one counts too.) A browser that keeps no cookies still gets his answers, only fewer in an hour. */
+const HALF = 14 * 3600e3, e = new TextEncoder(), key = (k, how) => crypto.subtle.importKey('raw', e.encode(`kl-pass|${k}`), { name: 'HMAC', hash: 'SHA-256' }, false, [how]), b64 = (x) => btoa(String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** Which pass he brings along: { id, till }, or null. */
+const passOf = async (req) => {
+  const k = process.env.V_TOOLS; if (!k) return null; let best = null;
+  for (const m of (req.headers.get('cookie') || '').matchAll(/(?:^|;\s*)(?:kl_show|kl_pass)=([\w-]{1,40})\.(\d{13})\.([\w-]{43})(?=;|$)/g)) { if (!(Number(m[2]) > Date.now()) || (best && best.till > Number(m[2]))) continue; try { if (await crypto.subtle.verify('HMAC', await key(k, 'verify'), Uint8Array.from(atob(m[3].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)), e.encode(`${m[1]}.${m[2]}`))) best = { id: m[1], till: Number(m[2]) }; } catch { /* not one of ours */ } }
+  return best;
 };
+const gives = async (was) => { const k = process.env.V_TOOLS; if (!k) return ''; try { const id = was ? was.id : b64(crypto.getRandomValues(new Uint8Array(9))), till = Date.now() + HALF; return `kl_show=${id}.${till}.${b64(await crypto.subtle.sign('HMAC', await key(k, 'sign'), e.encode(`${id}.${till}`)))}; Path=/; Max-Age=${HALF / 1000}; Secure; HttpOnly; SameSite=Lax`; } catch { return ''; } };
+/* HOW OFTEN: a first, rough hand against a machine that hammers, for each of Vercel's computers by itself. The real limits, in talks and in dollars, are counted in log/cost.js, before a door asks OpenAI anything. A man talking without a stop asks about 1000 times in an hour. */
+const HOUR = 3600e3, times = new Map(), often = (k, most) => { const now = Date.now(); if (times.size > 5000) times.clear(); const v = times.get(k); if (!v || now - v.t > HOUR) { times.set(k, { n: 1, t: now }); return false; } return ++v.n > most; };
+const from_ = (req) => (req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0]).trim();
 
 const SHUT = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 const nothing = () => new Response('Not found', { status: 404, headers: { ...SHUT, 'Content-Type': 'text/plain; charset=utf-8' } });
-const refused = () => new Response('{"ok":false,"why":"not here"}', { status: 404, headers: { ...SHUT, 'Content-Type': 'application/json' } });
+const refused = () => new Response('{"ok":false,"why":"off"}', { status: 404, headers: { ...SHUT, 'Content-Type': 'application/json' } });
 /* go on, and tell the door who it is. What the visitor himself wrote into that line is thrown away. */
-const on = (req, who, free) => { const h = new Headers(req.headers); h.set('x-kl-who', who); /* the AI doors ask a stranger for their own pass, also when he comes by our address (TOOLS, VOICE: PASS in every door) */ if (who === 'stranger' && !free) h.set('x-kl-web', '1'); const o = new Headers({ 'x-middleware-next': '1', 'x-middleware-override-headers': [...h.keys()].join(',') }); h.forEach((v, k) => o.set(`x-middleware-request-${k}`, v)); if (who === 'stranger') o.set('Vary', 'Cookie'); return new Response(null, { headers: o }); };
+const on = (req, who, ours, free, cookie) => { const h = new Headers(req.headers); h.set('x-kl-who', who); /* the AI doors ask a stranger for their own pass, also when he comes by our address (TOOLS, VOICE: PASS in every door) */ /* at our own address the doors ask nothing more: the gate has looked at everything already, and he gets the same robot as at the show */ if (who === 'stranger' && !ours && !free) h.set('x-kl-web', '1'); const o = new Headers({ 'x-middleware-next': '1', 'x-middleware-override-headers': [...h.keys()].join(',') }); h.forEach((v, k) => o.set(`x-middleware-request-${k}`, v)); if (who === 'stranger') o.set('Vary', 'Cookie'); if (cookie) o.set('Set-Cookie', cookie); return new Response(null, { headers: o }); };
 
 export default async function gate(req) {
   const u = new URL(req.url), q = u.searchParams, host = (req.headers.get('host') || u.host).toLowerCase(), now = Date.now();
@@ -65,23 +75,30 @@ export default async function gate(req) {
 
   /* From here on: a stranger. */
   if (p !== u.pathname || /\/\/|\/\.|\\/.test(p)) return nothing();
-  if (p === '/') return new Response(null, { status: 302, headers: { ...SHUT, Location: PAGE } });
+  const shows = q.has('screen') ? '?screen' : '';
+  if (p === '/') return new Response(null, { status: 302, headers: { ...SHUT, Location: PAGE + shows } });
+  /* his pass: with the page, and again long before it's over */ const pass = bare ? null : await passOf(req), renews = async () => (bare || (pass && pass.till - now > HALF - 2 * HOUR) ? '' : gives(pass));
   if (p.startsWith('/api/')) {
-    if (req.method === 'GET' || req.method === 'HEAD') return Object.hasOwn(READS, p) && READS[p](q) ? on(req, 'stranger') : refused();
+    if (req.method === 'GET' || req.method === 'HEAD') return Object.hasOwn(READS, p) && READS[p](q) ? on(req, 'stranger', ours, free, await renews()) : refused();
     const d = Object.hasOwn(DOORS, p) && DOORS[p]; if (!d || req.method !== 'POST') return refused();
     const site = req.headers.get('sec-fetch-site'); if (site ? site !== 'same-origin' : (req.headers.get('origin') || '').toLowerCase() !== `https://${host}`) return refused();
     if (d.q ? !d.q(q) : [...q.keys()].length) return refused();
-    if (!d.raw) { let b = null; try { b = JSON.parse(await req.clone().text()); } catch { /* not a question */ } if (!b || typeof b !== 'object' || Array.isArray(b) || !d.ok(b)) return refused();
-      if (!free && (typeof d.pass === 'function' ? d.pass(b) : d.pass) && (bare || !(await passes(req)))) return new Response('{"ok":false,"why":"pass"}', { status: 401, headers: { ...SHUT, 'Content-Type': 'application/json' } }); }
-    return on(req, 'stranger', free);
+    const often_ = () => new Response('{"ok":false,"why":"often"}', { status: 429, headers: { ...SHUT, 'Content-Type': 'application/json' } });
+    if (d.raw) { if (often(`l${from_(req)}`, 6000)) return often_(); }
+    else {
+      const t = await req.clone().text(); let b = null; try { b = t.length > 1.5e6 ? null : JSON.parse(t); } catch { /* not a question */ } if (!b || typeof b !== 'object' || Array.isArray(b) || !d.ok(b)) return refused();
+      if (bare) return new Response('{"ok":false,"why":"pass"}', { status: 401, headers: { ...SHUT, 'Content-Type': 'application/json' } });
+      if (!free && (often(`i${from_(req)}`, 9000) || (pass ? often(`p${pass.id}`, 4500) : often(`n${from_(req)}`, 300)))) return often_();
+    }
+    return on(req, 'stranger', ours, free, await renews());
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return nothing();
-  if (ALSO.test(p)) return on(req, 'stranger');
-  for (const dir of ours && !plays ? SPARE : [PAGE]) {
-    if (p === dir.slice(0, -1)) return new Response(null, { status: 302, headers: { ...SHUT, Location: dir } });
-    if (!p.startsWith(dir) || !FILES.test(p.slice(dir.length))) continue;
-    if (/^(?:index\.html)?$/.test(p.slice(dir.length)) && [...q.keys()].some((k) => !FROM.test(k))) { for (const k of [...q.keys()]) if (!FROM.test(k)) q.delete(k); return new Response(null, { status: 302, headers: { ...SHUT, Location: u.pathname + u.search } }); }
-    return on(req, 'stranger');
+  if (ALSO.test(p)) return on(req, 'stranger', ours, free, p === '/log/log.js' ? await renews() : '');
+  if (p === PAGE.slice(0, -1)) return new Response(null, { status: 302, headers: { ...SHUT, Location: PAGE + shows } });
+  const f = p.startsWith(PAGE) ? p.slice(PAGE.length) : null;
+  if (f !== null && FILES.test(f)) {
+    if (/^(?:index\.html)?$/.test(f) && [...q.keys()].some((k) => !FROM.test(k))) { for (const k of [...q.keys()]) if (!FROM.test(k)) q.delete(k); return new Response(null, { status: 302, headers: { ...SHUT, Location: u.pathname + u.search.replace(/([?&]screen)=(?=&|$)/, '$1') } }); }
+    return on(req, 'stranger', ours, free, /^(?:(?:index|k)\.html|made\.txt)?$/.test(f) ? await renews() : '');
   }
   return nothing();
 }
