@@ -1,8 +1,4 @@
-<<<<<<< ours
-/* THE DEMO IS OPEN TO EVERYBODY (Chaim, Dec 29, 10:29 PM: "I don't mind that other people will see this"): kleegr-demo.vercel.app without a sign-in, for the show's screen as for a man at home, the very same demo. What visitors said and left is not. We read it at our inside address, where Vercel's sign-in goes on standing: kleegr-demo-m0qi10rke-chaims-projects-80ee98c1.vercel.app (or any single deployment's own address). No key of ours, nothing to keep secret in here.
-=======
 /* THE DEMO IS OPEN TO EVERYBODY (Chaim, Dec 29, 10:29 PM: "I don't mind that other people will see this"): kleegr-demo.vercel.app without a sign-in, for the show's screen as for a man at home, the very same demo. What visitors said and left is not. We read it at our inside address, where Vercel's sign-in goes on standing: any single deployment's own address, for the show kleegr-demo-m0qi10rke-chaims-projects-80ee98c1.vercel.app (kleegr-demo-chaims-projects-80ee98c1.vercel.app is open like kleegr-demo.vercel.app, Vercel counts it as the same). No key of ours, nothing to keep secret in here.
->>>>>>> theirs
    The lock of this site, our own (LOG lane, Dec 28). It stands before every page and every door, and it holds also when Vercel's sign-in is off.
    WHO IS INSIDE: whoever comes by an address of ours at vercel.app while Vercel's sign-in really stands in front of it. That is asked from outside, without a sign-in: if we got in, everybody would.
    EVERYBODY ELSE IS A STRANGER, whatever address he comes by. He gets the demo page and what that page needs, and nothing else: what isn't in the two lists below isn't there for him (404). A new page or a new door is closed for strangers by itself.
