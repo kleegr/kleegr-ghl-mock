@@ -27,7 +27,8 @@ const DOORS = {
   '/api/m-profile': { ok: (b) => b.do !== 'look' && !ours_(b) && plain(b) },
   '/api/m-learn': { ok: (b) => /^(?:for|now|over|told)$/.test(b.do) && !b.test },
   /* the newest voice: a line opened with our own words, and its head. Never another set of words, another head or another voice, and only the hands its page brings along */
-  '/api/live': { ok: (b) => !!BESIDE && /^(?:open|mind)$/.test(b.do) && !b.words && !b.mind && !ours_(b) && !b.model && (!b.tools || (Array.isArray(b.tools) && b.tools.length <= 30 && b.tools.every((x) => x && LIVE_HANDS.includes(x.name)))) },
+  /* hold and in: the same voice over our own server, where the hall's net lets the straight way not through (Dec 30, 6:30 AM). hold opens it, with nothing of his own in it; in brings his sound, eight times a second */
+  '/api/live': { ok: (b) => (!!BESIDE && /^(?:open|mind)$/.test(b.do) && !b.words && !b.mind && !ours_(b) && !b.model && (!b.tools || (Array.isArray(b.tools) && b.tools.length <= 30 && b.tools.every((x) => x && LIVE_HANDS.includes(x.name))))) || (!!BESIDE && b.do === 'hold' && /^\w{8,40}$/.test(b.id) && !b.words && !b.mind && !b.model && !b.tools && !ours_(b)) || (!!BESIDE && b.do === 'in' && /^\w{8,40}$/.test(b.id) && (b.over === true || (Array.isArray(b.l) && b.l.length <= 200))), many: (b) => b.do === 'in' },
   '/api/x-1': { ok: (b) => b.do !== 'look' && !b.look && !ours_(b) && plain(b) },
   /* beat: the show's screen says once a minute that it's alive (log.js), only a page that was opened with ?screen */
   '/api/log': { q: (q) => q.has('part') || q.has('css') || (q.has('beat') && q.get('screen') === '1' && !q.has('test')), raw: true },
@@ -100,7 +101,7 @@ export default async function gate(req, event) {
     else {
       const t = await req.clone().text(); let b = null; try { b = t.length > 1.5e6 ? null : JSON.parse(t); } catch { /* not a question */ } if (!b || typeof b !== 'object' || Array.isArray(b) || !d.ok(b)) return refused();
       if (bare) return new Response('{"ok":false,"why":"pass"}', { status: 401, headers: { ...SHUT, 'Content-Type': 'application/json' } });
-      if (!free && (often(`i${from_(req)}`, 9000) || (pass ? often(`p${pass.id}`, 4500) : often(`n${from_(req)}`, 300))) && !booth) return often_();
+      if (d.many && d.many(b)) { if (!free && !booth && often(`s${from_(req)}`, 90000)) return often_(); } else if (!free && (often(`i${from_(req)}`, 9000) || (pass ? often(`p${pass.id}`, 4500) : often(`n${from_(req)}`, 300))) && !booth) return often_();
     }
     return on(req, 'stranger', ours, free, await renews(), booth);
   }
