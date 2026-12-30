@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" translate="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1692" />
+    <meta name="google" content="notranslate" />
+    <title>Kleegr</title>
+    <script>
+      /* NEVER WHITE (STRONG, Dec 29): a file of this page didn't come, because a newer version went up in that very second or something half lay on the device: everything old away and the page again, by itself, each time a little later. Without internet nothing is thrown out. It stands here and not in a file, because files are just what may be missing. */
+      (function () { var on = false, K = 'kl.white' + location.pathname; function n() { try { return Number(sessionStorage.getItem(K)) || 0; } catch (e) { return 9; } }
+        function again() { if (on) return; on = true; var i = n(); setTimeout(function () { fetch(location.pathname + '?' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw r; try { sessionStorage.setItem(K, String(i + 1)); } catch (e) { /* then without counting */ } var c = window.caches ? caches.keys().then(function (l) { return Promise.all(l.filter(function (x) { return x.indexOf('kleegr-show') === 0; }).map(function (x) { return caches.delete(x); })); }) : Promise.resolve(), s = navigator.serviceWorker ? navigator.serviceWorker.getRegistration('./').then(function (x) { return x && x.unregister(); }) : 0; return Promise.all([c, s]); }).catch(function () { return 0; }).then(function () { location.reload(); }); }, i > 8 ? 60000 : [300, 1500, 3000, 6000][i] || 10000); }
+        addEventListener('error', function (e) { var t = e.target; if (t && /^(SCRIPT|LINK)$/.test(t.tagName || '') && /\/assets\//.test(t.src || t.href || '') && !UP()) again(); }, true);
+        setTimeout(function look() { if (UP()) { try { sessionStorage.removeItem(K); } catch (e) { /* nothing to forget */ } } else if (document.hidden || document.readyState !== 'complete') setTimeout(look, 5000); else again(); }, 30000); function UP() { return !!window.klAi; } })();
+    </script>
+    <script>
+      // The middle of the glass: only Kleegr, as wide as on a computer. No frame of ours, nothing that plays, and the one mind in it.
+      window.kleegrFrame = false; window.kleegrWide = false; window.kleegrShow = false; window.kleegrMind = true; window.klLog = [];
+    </script>
+    <script type="module" crossorigin src="./assets/k--jm4vVlQ.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/kleegr-logo-C6QLDxiF.js">
+    <link rel="modulepreload" crossorigin href="./assets/vendor-8mdaKxdy.js">
+    <link rel="modulepreload" crossorigin href="./assets/icons-B5JxFkG3.js">
+    <link rel="modulepreload" crossorigin href="./assets/dnd-Cd5TS83l.js">
+    <link rel="modulepreload" crossorigin href="./assets/charts-CcEnPLwQ.js">
+    <link rel="stylesheet" crossorigin href="./assets/k-Vt1OoTiN.css">
+  </head>
+  <body><div id="root"></div></body>
+</html>
