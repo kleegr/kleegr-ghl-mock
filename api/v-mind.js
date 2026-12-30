@@ -78,6 +78,14 @@ module.exports = async (req, res) => {
       const m = /^\W*([a-z]+)\W*\n+([\s\S]+)$/i.exec(words.trim()), f1 = m ? m[1].toLowerCase() : "", face = FACES.includes(f1) ? f1 : ({ warm: "glad", happy: "glad", kind: "calm", caring: "cares", amused: "laughing", playful: "sly", thoughtful: "thinking" })[f1] || "", o = { ok: !!words.trim(), face, words: (m ? m[2] : words).replace(/^\s*\(.*?\)\s*|^"|"$/g, "").trim(), ms: Date.now() - t0, first, in: used.input_tokens, kept: used.input_tokens_details?.cached_tokens, out: used.output_tokens };
       console.log(JSON.stringify({ door: "v", head: model, ms: o.ms, first, in: o.in, kept: o.kept, out: o.out })); return json(res, 200, o);
     }
+    /* THE BETTER HEAD LISTENS ALONG (PROMPT, Dec 29, 9 PM): the next line of the talk, and the live voice says it. Its words lie locked with the others (EAR); not there: off. Always the fast lane, also in our own tests, so that the wait is the true one. */
+    if (b.do === "listen") {
+      if (!words.EAR) return json(res, 200, { ok: false }); const t0 = Date.now(), lines = (Array.isArray(b.talk) ? b.talk : []).slice(-40).map((x) => `${x.who === "he" ? "MAN" : "YOU"}: ${String(x.text).slice(0, 700)}`).join("\n");
+      const r = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: `Bearer ${KEY()}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: "gpt-6.2-sol", instructions: words.EAR, input: `${String(b.notes || "").slice(0, 600)}\n\nTHE TALK SO FAR:\n${lines}\n\nOnly what you say next, nothing else.`, reasoning: { effort: "low" }, max_output_tokens: 600, prompt_cache_key: "kl-listen", service_tier: "priority", store: false }), signal: AbortSignal.timeout(2500) });
+      if (!r.ok) { console.log(JSON.stringify({ door: "v", listen: r.status, why: (await r.text()).slice(0, 300) })); return json(res, 200, { ok: false }); }
+      const o = await r.json(), u = o.usage || {}, text = (o.output || []).flatMap((x) => (x.type === "message" ? x.content || [] : [])).map((x) => x.text || "").join("").replace(/^\s*(?:YOU:)?\s*["\u201c]?|["\u201d]?\s*$/g, "").replace(/\s*[\u2014\u2013]\s*/g, ", ").trim().slice(0, 500);
+      console.log(JSON.stringify({ door: "v", listen: "ok", ms: Date.now() - t0, in: u.input_tokens, kept: u.input_tokens_details?.cached_tokens, out: u.output_tokens })); return json(res, 200, { ok: !!text, words: text, ms: Date.now() - t0 });
+    }
     /* which of the prepared businesses is his, or none */
     if (b.do === "which" && b.v === 2) {
       /* two questions, two heads, side by side: one alone took "none of the prepared ones" for "not his" (Dec 28, 6:09 PM) */
