@@ -1,5 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>loading</title><style>vercel-live-feedback{display:none!important}html,body{margin:0;overflow:hidden;background:#c06}div{position:absolute;width:844px;height:494px;overflow:hidden}iframe{border:0;width:1692px;height:992px;transform:scale(.5);transform-origin:0 0}</style><body aria-hidden="true">
-<script>
-// REAL: four of our pages at once, each by real.html. ?a=<query of real.html, encoded>&b=..&c=..&d=..
-const q=new URLSearchParams(location.search);[...'abcd'].forEach((k,i)=>{if(!q.get(k))return;const d=document.createElement('div'),f=document.createElement('iframe');d.style.left=(i%2)*848+'px';d.style.top=(i>1)*498+'px';d.append(f);document.body.append(d);f.src='real.html?'+(q.get(k)[0]==='/'?'p='+encodeURIComponent(q.get(k)):q.get(k));f.onload=()=>setInterval(()=>{document.title=[...document.querySelectorAll('iframe')].map(x=>x.contentDocument?.title).join(' | ')},500)});
-</script>
