@@ -35,8 +35,10 @@ const FROM = /^(?:screen|utm_\w+|gclid|fbclid|msclkid|ref)$/;
 const OURS = /^kleegr-demo(?:-[a-z0-9-]+)?\.vercel\.app$/, seen = new Map();
 /* true = the sign-in stands there, false = the door is open, null = no answer */
 const asks = async (host) => { try { const r = await fetch(`https://${host}/api/log?ping=1`, { redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(4000) }); return r.status === 401 || (r.status >= 300 && r.status < 400 && /^https:\/\/vercel\.com\//.test(r.headers.get('location') || '')); } catch { return null; } };
-const signed = async (host, now) => {
+const signed = async (host, now, later) => {
   const h = seen.get(host); if (h && now - h.at < 10000) return h.ok;
+  /* THE DOOR WAS OPEN A MOMENT AGO: everybody is a stranger there, and that is the strict side, so nobody waits for the next look. It is taken beside the answer (Dec 30, 1 AM: nearly every answer of the better head comes more than ten seconds after the one before, and each paid for this question to ourselves first). Never for "the sign-in stands there": that one is asked before it is believed. */
+  if (h && h.ok === false && later) { if (!h.looks) { h.looks = true; later(asks(host).then((o) => { seen.set(host, o === null ? { ...h, at: Date.now() - 7000, looks: false } : { at: Date.now(), good: o ? Date.now() : 0, ok: o }); })); } return false; }
   const o = await asks(host);
   /* one missed answer doesn't throw us out: the last one counts for a minute more, then it's shut */
   if (o === null && h && h.ok && now - h.good < 60000) { h.at = now - 7000; return true; }
@@ -65,7 +67,7 @@ const refused = () => new Response('{"ok":false,"why":"off"}', { status: 404, he
 /* go on, and tell the door who it is. What the visitor himself wrote into that line is thrown away. */
 const on = (req, who, ours, free, cookie, booth) => { const h = new Headers(req.headers); h.set('x-kl-who', who); h.set('x-kl-booth', booth ? '1' : '0'); /* the AI doors ask a stranger for their own pass, also when he comes by our address (TOOLS, VOICE: PASS in every door) */ /* at our own address the doors ask nothing more: the gate has looked at everything already, and he gets the same robot as at the show */ if (who === 'stranger' && !ours && !free) h.set('x-kl-web', '1'); const o = new Headers({ 'x-middleware-next': '1', 'x-middleware-override-headers': [...h.keys()].join(',') }); h.forEach((v, k) => o.set(`x-middleware-request-${k}`, v)); if (who === 'stranger') o.set('Vary', 'Cookie'); if (cookie) o.set('Set-Cookie', cookie); return new Response(null, { headers: o }); };
 
-export default async function gate(req) {
+export default async function gate(req, event) {
   const u = new URL(req.url), q = u.searchParams, host = (req.headers.get('host') || u.host).toLowerCase(), now = Date.now();
   if (u.pathname === '/api/log' && q.has('ping')) return new Response('open', { headers: SHUT });
   let p; try { p = decodeURIComponent(u.pathname); } catch { return nothing(); }
@@ -73,7 +75,7 @@ export default async function gate(req) {
   const bare = q.get('kl-stranger') === 'bare', /* bare: as a stranger who has no pass */ once = bare || q.get('kl-stranger') === 'once'; if (once) q.delete('kl-stranger');
   if (q.has('kl-stranger')) { const yes = q.get('kl-stranger') !== '0'; q.delete('kl-stranger'); return new Response(null, { status: 302, headers: { ...SHUT, Location: u.pathname + u.search, 'Set-Cookie': `kl-stranger=${yes ? 1 : 0}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${yes ? 7200 : 0}` } }); }
   const plays = once || /(?:^|;\s*)kl-stranger=1/.test(req.headers.get('cookie') || ''), ours = OURS.test(host);
-  const door = ours && !plays ? await signed(host, now) : false; if (door === true) return on(req, 'inside');
+  const door = ours && !plays ? await signed(host, now, typeof event?.waitUntil === 'function' ? (x) => event.waitUntil(x) : null) : false; if (door === true) return on(req, 'inside');
   /* our own address, and nobody can say whether the sign-in stands (Vercel doesn't answer): the private things are shut, but the robot on the big screen is not asked for a pass, or it would stand there mute */ const free = door === null;
 
   /* From here on: a stranger. */
