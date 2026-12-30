@@ -1,4 +1,4 @@
-/* THE DEMO IS OPEN TO EVERYBODY (Chaim, Dec 29, 10:29 PM: "I don't mind that other people will see this"): kleegr-demo.vercel.app without a sign-in, for the show's screen as for a man at home, the very same demo. What visitors said and left is not. We read it at our inside address, where Vercel's sign-in goes on standing: kleegr-demo-chaims-projects-80ee98c1.vercel.app (or any single deployment's own address). No key of ours, nothing to keep secret in here.
+/* THE DEMO IS OPEN TO EVERYBODY (Chaim, Dec 29, 10:29 PM: "I don't mind that other people will see this"): kleegr-demo.vercel.app without a sign-in, for the show's screen as for a man at home, the very same demo. What visitors said and left is not. We read it at our inside address, where Vercel's sign-in goes on standing: any single deployment's own address, for the show kleegr-demo-m0qi10rke-chaims-projects-80ee98c1.vercel.app (kleegr-demo-chaims-projects-80ee98c1.vercel.app is open like kleegr-demo.vercel.app, Vercel counts it as the same). No key of ours, nothing to keep secret in here.
    The lock of this site, our own (LOG lane, Dec 28). It stands before every page and every door, and it holds also when Vercel's sign-in is off.
    WHO IS INSIDE: whoever comes by an address of ours at vercel.app while Vercel's sign-in really stands in front of it. That is asked from outside, without a sign-in: if we got in, everybody would.
    EVERYBODY ELSE IS A STRANGER, whatever address he comes by. He gets the demo page and what that page needs, and nothing else: what isn't in the two lists below isn't there for him (404). A new page or a new door is closed for strangers by itself.
@@ -7,7 +7,7 @@
 
 /* THE ONE PAGE FOR STRANGERS. SCREEN or the coordinator changes it here when another version is the one for everybody. */
 const PAGE = '/show-try/';
-const FILES = /^(?:(?:index|k)\.html|app\.webmanifest|keeper\.js|made\.txt|icon-(?:full-)?\d+\.png|assets\/[\w.-]+)?$/;
+const FILES = /^(?:(?:index|k)\.html|film-off\.json|app\.webmanifest|keeper\.js|made\.txt|icon-(?:full-)?\d+\.png|assets\/[\w.-]+)?$/;
 /* what the page reads from outside its own folder */
 const ALSO = /^\/(?:log\/log\.js|cam\/ml\/\d+\/[\w.-]+|film\/kleegr-features-[\w-]+\.(?:mp4|jpg|m4a))$/;
 
@@ -61,6 +61,7 @@ const from_ = (req) => (req.headers.get('x-real-ip') || (req.headers.get('x-forw
 const SHUT = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
 const nothing = () => new Response('Not found', { status: 404, headers: { ...SHUT, 'Content-Type': 'text/plain; charset=utf-8' } });
 const refused = () => new Response('{"ok":false,"why":"off"}', { status: 404, headers: { ...SHUT, 'Content-Type': 'application/json' } });
+/* the page asks once when it opens whether a text can go out. No, and that is no fault: with a 404 every visit stood there red, and a real fault would be missed (go-live, Dec 29, 10:48 PM) */ const quiet = () => new Response('{"ok":false,"why":"off"}', { headers: { ...SHUT, 'Content-Type': 'application/json' } });
 /* go on, and tell the door who it is. What the visitor himself wrote into that line is thrown away. */
 const on = (req, who, ours, free, cookie, booth) => { const h = new Headers(req.headers); h.set('x-kl-who', who); h.set('x-kl-booth', booth ? '1' : '0'); /* the AI doors ask a stranger for their own pass, also when he comes by our address (TOOLS, VOICE: PASS in every door) */ /* at our own address the doors ask nothing more: the gate has looked at everything already, and he gets the same robot as at the show */ if (who === 'stranger' && !ours && !free) h.set('x-kl-web', '1'); const o = new Headers({ 'x-middleware-next': '1', 'x-middleware-override-headers': [...h.keys()].join(',') }); h.forEach((v, k) => o.set(`x-middleware-request-${k}`, v)); if (who === 'stranger') o.set('Vary', 'Cookie'); if (cookie) o.set('Set-Cookie', cookie); return new Response(null, { headers: o }); };
 
@@ -84,7 +85,7 @@ export default async function gate(req) {
   /* his pass: with the page, and again long before it's over */ const pass = bare ? null : await passOf(req), renews = async () => (bare || (pass && pass.till - now > HALF - 2 * HOUR) ? '' : gives(pass));
   if (p.startsWith('/api/')) {
     if (req.method === 'GET' || req.method === 'HEAD') return Object.hasOwn(READS, p) && READS[p](q) ? on(req, 'stranger', ours, free, await renews(), booth) : refused();
-    const d = Object.hasOwn(DOORS, p) && DOORS[p]; if (!d || req.method !== 'POST') return refused();
+    if (p === '/api/show' && req.method === 'POST') return quiet(); const d = Object.hasOwn(DOORS, p) && DOORS[p]; if (!d || req.method !== 'POST') return refused();
     const site = req.headers.get('sec-fetch-site'); if (site ? site !== 'same-origin' : (req.headers.get('origin') || '').toLowerCase() !== `https://${host}`) return refused();
     if (d.q ? !d.q(q) : [...q.keys()].length) return refused();
     const often_ = () => new Response('{"ok":false,"why":"often"}', { status: 429, headers: { ...SHUT, 'Content-Type': 'application/json' } });

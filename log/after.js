@@ -4,7 +4,7 @@
      1  LAST=on (Chaim's yes, Dec 29, 9:52 and 10:03 PM): one call to Kleegr for whoever asked for the reminder, one for his number and one for his email. Kleegr's own automation sends him the words right away and puts him on Naftula's list. Nothing on Thursday
      2  LAST_MAIL=on (no yes yet): one email to our own team for each visitor who really talked, when he's gone
    Never for our own tests, never for a stranger from the website, never to a made-up number, the same number never twice, nothing after the night of December 31. What it would send can be looked at without sending: /api/log?after=1&test=1 */
-const R = require('./rules.js'), ENDS = Date.parse('2027-01-01T05:00:00Z'), /* so he can still correct a digit */ WAITS = 10000, OVER = 300000, OURS = 'https://kleegr-demo-chaims-projects-80ee98c1.vercel.app/log/#', DEMO = 'https://kleegr-demo-chaims-projects-80ee98c1.vercel.app/log/demo.html#';
+const R = require('./rules.js'), ENDS = Date.parse('2027-01-01T05:00:00Z'), /* so he can still correct a digit */ WAITS = 10000, OVER = 300000, OURS = 'https://kleegr-demo-m0qi10rke-chaims-projects-80ee98c1.vercel.app/log/#', DEMO = 'https://kleegr-demo-m0qi10rke-chaims-projects-80ee98c1.vercel.app/log/demo.html#';
 /* A copy of what stands in Kleegr's automations, only to look at. The ones that go out stand there. */
 const WORDS = {
   text: 'Hi, it\'s Naftula from Kleegr, with the reminder you asked for. Pick a time here: kleegr.com/show, or just reply with a day and time. Book by December 31 and get a $250 credit, plus a chance to win publicity.'
