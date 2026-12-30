@@ -1,1 +1,1 @@
-{ "model": "gpt-6.3-astra", "effort": "low", "ms": 5500, "tokens": 1500, "keep": true }
+{ "model": "gpt-6.3-astra", "effort": "low", "ms": 5500, "tokens": 1500, "keep": true, "again": 1900 }
