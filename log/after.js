@@ -1,27 +1,30 @@
 'use strict';
 /* WHAT COMES AFTER THE LAST PAGE (Chaim, Dec 27: he leaves his number "and he will get a text or email address and he will get an email", "he can answer", from Naftula; 3:29 PM: "we should get an email this person got ... His conversation should also get attached to the email to us").
-   Two things leave this door, and only when the setting LAST stands on "on" (it isn't there: off):
-     1  one call to Kleegr for whoever left his number or his email: Kleegr's own automation sends him the words, keeps him as a contact, and reminds him on Thursday
-     2  one email to our own team for each visitor who really talked, when he's gone
+   Two things leave this door, each behind a switch of its own (not there: off):
+     1  LAST=on (Chaim's yes, Dec 29, 9:52 and 10:03 PM): one call to Kleegr for whoever asked for the reminder, one for his number and one for his email. Kleegr's own automation sends him the words right away and puts him on Naftula's list. Nothing on Thursday
+     2  LAST_MAIL=on (no yes yet): one email to our own team for each visitor who really talked, when he's gone
    Never for our own tests, never for a stranger from the website, never to a made-up number, the same number never twice, nothing after the night of December 31. What it would send can be looked at without sending: /api/log?after=1&test=1 */
-const R = require('./rules.js'), ENDS = Date.parse('2027-01-01T05:00:00Z'), WAITS = 60000, OVER = 300000, OURS = 'https://kleegr-demo-chaims-projects-80ee98c1.vercel.app/log/#', DEMO = 'https://kleegr-demo-chaims-projects-80ee98c1.vercel.app/log/demo.html#';
+const R = require('./rules.js'), ENDS = Date.parse('2027-01-01T05:00:00Z'), /* so he can still correct a digit */ WAITS = 10000, OVER = 300000, OURS = 'https://kleegr-demo-m0qi10rke-chaims-projects-80ee98c1.vercel.app/log/#', DEMO = 'https://kleegr-demo-m0qi10rke-chaims-projects-80ee98c1.vercel.app/log/demo.html#';
 /* A copy of what stands in Kleegr's automations, only to look at. The ones that go out stand there. */
 const WORDS = {
-  text: 'Hi, it\'s Naftula from Kleegr. Reply with a day and time for your free demo, or pick one here: kleegr.com/show. Book by December 31 and get a $250 credit, plus a chance to win publicity.',
-  again: 'Hi, it\'s Naftula from Kleegr. Today is the last day for your $250 credit. Reply with a time, or pick one here: kleegr.com/show.'
+  text: 'Hi, it\'s Naftula from Kleegr, with the reminder you asked for. Pick a time here: kleegr.com/show, or just reply with a day and time. Book by December 31 and get a $250 credit, plus a chance to win publicity.'
 };
 const ten = (x) => { const d = String(x || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) ? d : ''; }, made = (d) => /^\d{3}55501\d\d$/.test(d), mail = (x) => { const m = String(x || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m) ? m : ''; };
 const flat = (x, n) => (typeof x === 'string' || typeof x === 'number' ? String(x) : '').replace(/[\u0000-\u001f<>{}]/g, ' ').replace(/https?:\S*|www\.\S*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, n), arr = (x) => (Array.isArray(x) ? x : []);
 const h = (x) => String(x == null ? '' : x).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\{\{|\}\}/g, (y) => y[0] + '&#8203;' + y[1]);
 const clock = (t) => new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-/* Who gets the words, out of the short card that goes along with his visit (log.js leadOf). Typed on the last page, or said out loud as his own. A number that was only heard, a customer's, or the partner's stays a thing for our team to look at. */
+/* Who gets the words, out of the short card that goes along with his visit (log.js leadOf). Only a number or an email that is surely his: typed in on the last page, or he asked for the reminder and the page made sure of it (mind/reminder.ts: written by himself, or read back to him and right; it stands in `remind`).
+   A number that was only heard, a customer's, or the partner's stays a thing for our team to look at. He left both: two calls, one each way, each with its own mark, so neither goes twice. */
 function due(o, who, now) {
-  /* he said when our team shall call him: words that ask him for a day would make no sense. What he gets then is Chaim's to say */ if (!o || o.out || (o.knows && o.knows.when)) return []; const k = o.knows || {}, typed = arr(o.typed).map(String), when = o.when || {}, out = [];
+  /* out: he stood at the open address, like everybody since Dec 29, 10:29 PM. The server itself wrote down from which internet line, or that it was the show's screen (api/log.js); an older card without that never gets a message */ if (!o || (o.out && !o.booth && !o.line)) return []; const k = o.knows || {}, typed = arr(o.typed).map(String), when = o.when || {}, wants = flat(k.remind, 200).split(/[\s,]+/).filter(Boolean), out = [];
   for (const p of arr(o.people)) {
-    const d = ten(p.phone), m = mail(p.email), mine = (x) => !!x && (typed.includes(x) || (p.told === 'his' && who !== 'Chaim')), way = mine(p.phone) && d ? 'text' : mine(p.email) && m ? 'email' : ''; if (!way) continue;
-    const at = Number(when[way === 'text' ? p.phone : p.email]) || now; const [first, ...rest] = flat(p.name || k.name, 60).split(' ');
-    out.push({ ready: now - at >= WAITS, id: way === 'text' ? d : m, fake: way === 'text' ? made(d) : /@(?:example|test)\./.test(m), body: { way, phone: way === 'text' ? '+1' + d : '', email: way === 'email' ? m : '', first_name: first || '', last_name: rest.join(' '), business: flat(k.company, 80) } });
+    if (!p || p.told === 'with') continue; const [first, ...rest] = flat(p.name || k.name, 60).split(' ');
+    for (const way of ['text', 'email']) {
+      const x = way === 'text' ? p.phone : p.email, id = way === 'text' ? ten(x) : mail(x); if (!id) continue;
+      /* he only said when our team shall call him: words that ask him for a day would make no sense */ if (!wants.some((y) => (way === 'text' ? ten(y) : mail(y)) === id) && (k.when || !typed.includes(x))) continue;
+      out.push({ ready: now - (Number(when[x]) || now) >= WAITS, id, fake: way === 'text' ? made(id) : /@(?:example|test)\./.test(id), body: { way, phone: way === 'text' ? '+1' + id : '', email: way === 'email' ? id : '', first_name: first || '', last_name: rest.join(' '), business: flat(k.company, 80) } });
+    }
   }
   return out;
 }
@@ -44,11 +47,11 @@ function letter(v, b, l) {
 
 /* One call to Kleegr. true: it took it. A refusal is tried once more. No answer at all: it may have arrived, so it isn't tried again, and our team sees that it isn't sure. */
 async function calls(hook, body) { for (let i = 0; i < 2; i++) { let r; try { r = await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(9000) }); } catch (e) { return { ok: false, sure: false, why: String(e && e.name) }; } if (r.ok) return { ok: true, sure: true }; if (r.status < 500 && r.status !== 429) return { ok: false, sure: true, why: String(r.status) }; await new Promise((f) => setTimeout(f, 800)); } return { ok: false, sure: true, why: 'refused' }; }
-const on = (env, now) => env.LAST === 'on' && now < ENDS && /^https:\/\//.test(env.SHOW_HOOK || ''), mails = (env, now) => env.LAST === 'on' && now < ENDS && /^https:\/\//.test(env.AFTER_HOOK || '');
-/* io: { env, once(path, body) -> false when it stands there already, put, hash, call? } */
+const on = (env, now) => env.LAST === 'on' && now < ENDS && /^https:\/\//.test(env.SHOW_HOOK || ''), mails = (env, now) => env.LAST_MAIL === 'on' && now < ENDS && /^https:\/\//.test(env.AFTER_HOOK || '');
+/* io: { env, once(path, body) -> false when it stands there already, has(path), room(line, takes) -> may this internet line still send one today, put, hash, call? } */
 async function sends(io, o, who, now) {
   if (!on(io.env, now) || (who !== 'visitor' && who !== 'Chaim')) return 0; let n = 0;
-  for (const x of due(o, who, now)) { if (!x.ready || x.fake) continue; const mark = `gone/text/${io.hash(x.id)}`; if (!(await io.once(mark, { at: now, state: 'goes' }))) continue; const r = await (io.call || calls)(io.env.SHOW_HOOK, x.body); await io.put(mark, { at: now, state: r.ok ? 'went' : r.sure ? 'failed' : 'unsure', why: r.why || '', way: x.body.way }); n++; }
+  for (const x of due(o, who, now)) { if (!x.ready || x.fake) continue; const mark = `gone/text/${io.hash(x.id)}`; /* away from the booth only a few a day, or somebody at home could have it write to people who never asked. First: did this number get one already? */ if (o.out && !o.booth) { if (await io.has(mark)) continue; if (!(await io.room(o.line, true))) continue; } if (!(await io.once(mark, { at: now, state: 'goes' }))) continue; const r = await (io.call || calls)(io.env.SHOW_HOOK, x.body); await io.put(mark, { at: now, state: r.ok ? 'went' : r.sure ? 'failed' : 'unsure', why: r.why || '', way: x.body.way }); n++; }
   return n;
 }
 async function writes(io, v, b, l, who, now) {

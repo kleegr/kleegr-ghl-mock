@@ -1,7 +1,7 @@
 'use strict';
 /* The log's door. Every part of a visit goes into our private store the moment it comes, and stays. Written from the page (/log/log.js), read on /log/.
    Who may read: whoever is signed in at Vercel for this project and comes by our own address there. Everybody else is a stranger: his words come in, nothing goes out, and no sound of his is kept. log/gate.js stands in front of it; this door holds without it too. */
-const crypto = require('node:crypto'), zlib = require('node:zlib'), R = require('../log/rules.js'), A = require('../log/after.js');
+const crypto = require('node:crypto'), zlib = require('node:zlib'), R = require('../log/rules.js'), A = require('../log/after.js'), C = require('../log/cost.js');
 const env = process.env, TOKEN = env.BLOB_READ_WRITE_TOKEN || '', STORE = (TOKEN.split('_')[3] || '').toLowerCase(), API = 'https://vercel.com/api/blob', FAR = 9999999999999;
 const hash = (x) => crypto.createHash('sha256').update(x).digest();
 const device = (h) => { try { const [b, m] = String(h.cookie || '').split(';').map((x) => x.trim()).find((x) => x.startsWith('__Host-kl=')).slice(10).split('.'), key = hash(`kleegr-talk|${env.DEVICES || '1'}|${env.OPENAI_API_KEY}`), good = crypto.createHmac('sha256', key).update(b).digest('base64url'); const d = crypto.timingSafeEqual(hash(m), hash(good)) && JSON.parse(Buffer.from(b, 'base64url').toString()); return d && d.kind === 'device' ? d.id : ''; } catch { return ''; } };
@@ -28,7 +28,7 @@ const open = (b) => { if (!b) return null; try { return JSON.parse((b[0] === 0x1
 /* Is the sign-in still in front of the address he came by? Asked from outside, without any sign-in: if we get in, everybody does. No answer counts as open door, so nothing goes out. */
 const shut = new Map();
 async function locked(host) { const s = shut.get(host); if (s && Date.now() - s.at < (s.ok ? 10000 : 5000)) return s.ok; let ok = false; try { const r = await fetch(`https://${host}/api/log?ping=1`, { redirect: 'manual', signal: AbortSignal.timeout(6000) }); ok = r.status === 401 || (r.status >= 300 && r.status < 400 && /^https:\/\/vercel\.com\//.test(r.headers.get('location') || '')); } catch { ok = !!s && s.ok && Date.now() - s.good < 60000; if (ok) { s.at = Date.now() - 7000; return true; } } if (shut.size > 50) shut.clear(); shut.set(host, { at: Date.now(), good: ok ? Date.now() : 0, ok }); return ok; }
-const OURS = /^kleegr-demo(?:-[a-z0-9-]+)?\.vercel\.app$/;
+const OPEN = 'kleegr-demo.vercel.app', OURS = /^kleegr-demo(?:-[a-z0-9-]+)?\.vercel\.app$/;
 /* A stranger: another address than ours, or the sign-in is off, or the gate says so, or we play one ourselves (the cookie only takes away). */
 async function stranger(h) { const host = String(h.host || '').toLowerCase(); return !OURS.test(host) || h['x-kl-who'] === 'stranger' || /(?:^|;\s*)kl-stranger=1/.test(String(h.cookie || '')) || !(await locked(host)); }
 
@@ -97,8 +97,11 @@ async function leads(test) {
   const by = new Map(); for (const x of out.filter((y) => y.broken || y.phone || y.email || y.customers)) { let id = String(x.phone || '').replace(/\D/g, '') || x.email || x.key; /* two partners leave the same office number: the second name isn't lost, he stands by himself */ while (by.has(id) && other(by.get(id).name, x.name)) id += '+'; const h = by.get(id); if (!h) by.set(id, x); else for (const k of ['name', 'email', 'company', 'does', 'size', 'town', 'booked', 'when', 'look', 'liked', 'asks', 'line', 'ear']) h[k] = h[k] || x[k]; }
   return [...by.values()];
 }
-/* WHAT COMES AFTER HIM (log/after.js): off as long as the setting LAST isn't "on". Looked at with every part and every sign of a screen, twice a minute at most. */
-const io = { env, once, put: (path, o) => put(path, Buffer.from(JSON.stringify(o))), hash: (x) => crypto.createHmac('sha256', hash(`kleegr-last|${TOKEN}`)).update(x).digest('base64url').slice(0, 22) };
+/* WHAT COMES AFTER HIM (log/after.js): off as long as the settings LAST (his reminder) and LAST_MAIL (the email to our team) aren't "on". Looked at with every part and every sign of a screen, twice a minute at most. */
+/* Away from the booth: two reminders a day from one internet line, thirty a day from the whole world. */ const FEW = 2, WORLD = 30;
+async function room(line, takes) { const day = nyDay(Date.now()), l = await list(`gone/line/${day}/`, 1); if (!line || l.length >= WORLD || l.filter((f) => f.path.startsWith(`gone/line/${day}/${line}/`)).length >= FEW) return false; if (takes) await put(`gone/line/${day}/${line}/${Date.now()}`, Buffer.from('1')); return true; }
+/* The show's screen: it was opened once with the booth's link (log/gate.js), or one of us said at the inside address that this screen is ours (?adopt=). */ const ourBooth = async (h, line) => h['x-kl-booth'] === '1' || (!!line && (await list(`booth/${line}`, 1)).length > 0);
+const io = { env, once, room, has: async (p) => !!(await get(p)), put: (path, o) => put(path, Buffer.from(JSON.stringify(o))), hash: (x) => crypto.createHmac('sha256', hash(`kleegr-last|${TOKEN}`)).update(x).digest('base64url').slice(0, 22) };
 /* his picture and his badge, if there are any: face/<visit>/<n>-<talk|smile|badge>.jpg and face/<visit>/badge.json. Read here only. No door takes one in: that waits for Chaim's yes, and for the robot to say so (NIGHT O14). */
 async function faces(v) { const l = (await list(`face/${v.key}/`, 1).catch(() => [])).map((f) => f.path), j = l.find((p) => p.endsWith('/badge.json')); return { pics: l.filter((p) => /\/\d+-(?:talk|smile|badge)\.jpg$/.test(p)), badge: j ? open(await get(j).catch(() => null)) : null }; }
 let swept = 0;
@@ -113,7 +116,7 @@ async function after() {
 async function shows(key) {
   const t = Date.now(), files = await tries(), all = visits(files), out = []; for (const v of all.filter((x) => x.who === 'o' && (!key || x.key === key)).slice(0, key ? 1 : 12)) {
     const f = (await list(`lead/${v.key}/`, 1)).filter((x) => /-o$/.test(x.path)).sort((a, b) => (a.path < b.path ? 1 : -1))[0], o = f && open(await get(f.path).catch(() => null)), b = await read(v, all), l = o ? those(v.key, 'our own test', o) : []; v.faces = await faces(v);
-    out.push({ key: v.key, at: v.began, to_him: A.due(o, 'visitor', t).map((x) => ({ goes_to: x.id, made_up_so_never: x.fake, by: x.body.way, words: A.WORDS.text, on_thursday: A.WORDS.again, to_kleegr: x.body })), to_us: A.talked(b, l[0] || A.knew(b)) ? A.letter(v, b, l) : null });
+    out.push({ key: v.key, at: v.began, to_him: A.due(o, 'visitor', t).map((x) => ({ goes_to: x.id, made_up_so_never: x.fake, by: x.body.way, words: A.WORDS.text, to_kleegr: x.body })), to_us: A.talked(b, l[0] || A.knew(b)) ? A.letter(v, b, l) : null });
   }
   const m = `gone/try/${t}`, twice = [await once(m, { at: t }), await once(m, { at: t })];
   return { switched_on: A.on(env, t), sends_from_here: 'never', never_twice_holds: twice[0] && !twice[1], visits: out };
@@ -132,7 +135,7 @@ async function reports(test, many) {
 }
 /* Is the show's screen alive? It gives a sign once a minute. */
 async function signs(test) {
-  const out = []; for (const f of await list('beat/')) { const m = /^beat\/\w+-(\w)$/.exec(f.path); if (!m || (m[1] === 'o') !== !!test || Date.now() - f.at > 864e5) continue; const o = open(await get(f.path).catch(() => null)) || { at: f.at }, ago = Date.now() - o.at; out.push({ name: o.name || '', size: o.size || '', page: o.page || '', at: o.at, talked: o.talked || 0, quiet: ago > 180000, bad: ago > 180000 ? '' : o.bad || '' }); }
+  const booths = new Set((await list('booth/', 1)).map((f) => f.path.slice(6))), out = []; for (const f of await list('beat/')) { const m = /^beat\/\w+-(\w)$/.exec(f.path); if (!m || (m[1] === 'o') !== !!test || Date.now() - f.at > 864e5) continue; const o = open(await get(f.path).catch(() => null)) || { at: f.at }, ago = Date.now() - o.at; out.push({ id: f.path.slice(5, -2), booth: !!o.booth || booths.has(o.line), name: o.name || '', size: o.size || '', page: o.page || '', at: o.at, talked: o.talked || 0, quiet: ago > 180000, bad: ago > 180000 ? '' : o.bad || '' }); }
   return { screens: out.sort((a, b) => b.at - a.at) };
 }
 
@@ -157,13 +160,13 @@ module.exports = async (req, res) => {
     const out = await stranger(h), id = out ? '' : device(h), me = out ? { who: 'visitor', name: 'website', sound: false } : who(id, q.test), stands = /(?:^|;\s*)__Host-kl-glass=1/.test(String(h.cookie || ''));
     /* A big screen that shows the demo stands in front of visitors and is signed in: from then on it gives nothing of the log out, whoever types the address there. His own devices are free again after the show. */
     if (req.method === 'POST' && q.glass && !out && own(h) && /^(?:visitor|tester)$/.test(me.who) && !(KNOWN[id] && KNOWN[id][1] === 'phone')) res.setHeader('Set-Cookie', `__Host-kl-glass=1; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${KNOWN[id] ? Math.max(60, Math.round((SHOW[1] - Date.now()) / 1000)) : 2592000}`);
-    if (q.me) return end(200, { ...me, device: id, sends: !out && me.who !== 'our own test' && A.on(env, Date.now()) });
+    if (q.me) return end(200, { ...me, device: id, sends: A.on(env, Date.now()) && (out ? h['x-kl-booth'] === '1' || (await ourBooth(h, C.lineOf(h)).catch(() => false)) || (await room(C.lineOf(h)).catch(() => false)) : me.who !== 'our own test'), ...(out ? { booth: h['x-kl-booth'] === '1' } : {}) });
     if (out && req.method !== 'POST') return end(403, 'This belongs to the team. Open it at our own address, signed in.');
     if (req.method === 'POST') {
       if (!own(h)) return end(403, 'site'); const b = await body(req); if (!b.length || b.length > 4.4e6) return end(400, 'size');
       /* a stranger brings in his own visit and what the page looked like, nothing else */ if (out && !q.part && !q.css && !(q.beat && q.screen === '1' && !q.test)) return end(403, 'no');
       /* the show's screen stands at the open address like everybody: its sign of life comes in, cut to what we know, and no more than forty screens in a day */
-      if (q.beat && out) { const o = open(b), c = (x, n) => String(x ?? '').replace(/[<>&"']/g, '').slice(0, n), p = `beat/${q.beat}-v`; if (!/^\w{4,12}$/.test(q.beat) || b.length > 2000 || !o || typeof o !== 'object') return end(400, 'beat'); const had = await list('beat/', 1); if (!had.some((f) => f.path === p) && had.filter((f) => /-v$/.test(f.path) && Date.now() - f.at < 864e5).length >= 40) return end(429, 'many'); await put(p, Buffer.from(JSON.stringify({ bad: c(o.bad, 120), page: c(o.page, 60), size: c(o.size, 12), up: Number(o.up) || 0, hidden: !!o.hidden, talked: Number(o.talked) || 0, at: Date.now(), name: 'the show\u2019s screen' }))); return end(200, { ok: true }); }
+      if (q.beat && out) { const o = open(b), c = (x, n) => String(x ?? '').replace(/[<>&"']/g, '').slice(0, n), p = `beat/${q.beat}-v`; if (!/^\w{4,12}$/.test(q.beat) || b.length > 2000 || !o || typeof o !== 'object') return end(400, 'beat'); const had = await list('beat/', 1); if (!had.some((f) => f.path === p) && had.filter((f) => /-v$/.test(f.path) && Date.now() - f.at < 864e5).length >= 40) return end(429, 'many'); await put(p, Buffer.from(JSON.stringify({ bad: c(o.bad, 120), page: c(o.page, 60), size: c(o.size, 12), up: Number(o.up) || 0, hidden: !!o.hidden, talked: Number(o.talked) || 0, at: Date.now(), line: C.lineOf(h), booth: h['x-kl-booth'] === '1', name: 'the show\u2019s screen' }))); await after().catch(() => 0); return end(200, { ok: true }); }
       if (q.beat) { if (!/^\w{4,12}$/.test(q.beat) || b.length > 2000) return end(400, 'beat'); await put(`beat/${q.beat}-${CODE[me.who]}`, Buffer.from(JSON.stringify({ ...(open(b) || {}), at: Date.now(), name: me.name }))); await after().catch(() => 0); return end(200, { ok: true }); }
       if (q.css) { if (!/^[\w./-]{3,200}$/.test(q.css) || q.css.includes('..')) return end(400, 'name'); /* the first one stays: nobody paints over what we look at later */ if (!out || !(await get(`css/${q.css}`))) await put(`css/${q.css}`, b); return end(200, { ok: true }); }
       /* his old sentences, played again before every new version: the list, the sound of each one (made once), and how it went */
@@ -178,16 +181,21 @@ module.exports = async (req, res) => {
       let keep = b; if (m[4] === 'm' && (w === 'visitor' || !me.sound)) { const o = open(b); if (!o) return end(400, 'what?'); keep = zlib.gzipSync(JSON.stringify({ ...o, snd: [] })); } else if (out) { const o = open(b); if (!o || !Array.isArray(o.rows)) return end(400, 'what?'); o.snd = []; o.rows = o.rows.filter((x) => x && typeof x === 'object' && Number.isFinite(x.i) && Number.isFinite(x.t) && typeof x.k === 'string').slice(0, 4000); keep = zlib.gzipSync(JSON.stringify(o)); }
       await put(`try/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, keep); /* from the website: no email about him */ if (out && Number(m[3]) < 2 && A.mails(env, Date.now())) await io.put(`gone/mail/${FAR - Number(m[1])}-${m[2]}`, { at: Date.now(), state: 'from the website' });
       /* he left his number: a short card of its own, so the team's list needs no reading of whole visits */
-      const o = m[4] === 'm' ? null : R.noCards(open(b)); if (o && o.lead) await put(`lead/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, Buffer.from(JSON.stringify({ ...o.lead, began: Number(m[1]), out: out || undefined })));
+      const o = m[4] === 'm' ? null : R.noCards(open(b)); if (o && o.lead) await put(`lead/${FAR - Number(m[1])}-${m[2]}/${m[3]}${m[4] || ''}-${CODE[w]}`, Buffer.from(JSON.stringify((o.lead = { ...o.lead, began: Number(m[1]), out: out || undefined, line: out ? C.lineOf(h) : undefined, booth: out ? await ourBooth(h, C.lineOf(h)).catch(() => false) : undefined }))));
+      /* his reminder doesn't wait for the next sweep: his own piece brings it, the second one twelve seconds after he left it */ if (o && o.lead) await A.sends(io, o.lead, w, Date.now()).catch(() => 0);
       /* and what he said about the robot itself, each one a card of its own; the second writing has his last words too */
       for (const r of ((o && Array.isArray(o.rows) && o.rows) || []).filter((x) => x && x.k === 'report' && Number.isInteger(x.rid) && Number.isFinite(x.from)).slice(-20)) { const c = (x, n) => String(x || '').slice(0, n); if (r.kind === 'down' && r.rid < 900) r.kind = 'wrong';
         /* the AI's credit or key: every page in the world would say so, one card in ten minutes is enough */ if (r.rid >= 900) { r.kind = 'down'; if ((await list('report/')).some((f) => { const y = /^report\/\d{13}-(\d{13}-\w+)-(\d+)-(\w)$/.exec(f.path); return y && Number(y[2]) >= 900 && y[3] !== 'o' && y[1] !== `${FAR - Number(m[1])}-${m[2]}` && Date.now() - f.at < 600000; })) continue; }
         await put(`report/${FAR - (Number(m[1]) + Math.max(0, Math.round(r.from)))}-${FAR - Number(m[1])}-${m[2]}-${r.rid}-${r.kind === 'down' && w === 'our own test' ? 't' : CODE[w]}`, Buffer.from(JSON.stringify({ kind: c(r.kind, 10), wants: c(r.wants, 600), words: c(r.words, 1200), said: (Array.isArray(r.said) ? r.said : []).slice(-4).map((x) => c(x, 600)), page: c(r.page, 200), name: c(r.name, 80), before: c(r.before, 400), why: c(r.why, 300), dev: me.name || '' }))); }
-      if (!out) await after().catch(() => 0); return end(200, { ok: true });
+      await after().catch(() => 0); return end(200, { ok: true });
     }
     if (req.method !== 'GET') return end(405, 'no');
     if (stands && !q.tape) return end(403, 'glass');
     if (q.after) { if (!q.test) return end(400, 'only our own tests'); const s = await shows(/^\d{13}-\w{4,10}$/.test(q.of || '') ? q.of : ''); if (!q.mail) return end(200, s); res.setHeader('content-type', 'text/html; charset=utf-8'); res.setHeader('cache-control', 'no-store'); const v = s.visits.find((x) => x.to_us); res.statusCode = 200; return res.end(v ? v.to_us.html : 'nothing'); }
+    /* THE BOOTH'S LINK: opened once on the show's screen it makes that browser the booth (a pass of its own, good till the show is over): its own money, nobody else can use that up, and its reminders aren't counted with the world's. Only for us, at the inside address. Private: on the team's sheet, nowhere else. */
+    if (q.boothlink) { const k = env.V_TOOLS; if (!k) return end(500, 'no setting'); const b = `booth.${SHOW[1]}`, m = crypto.createHmac('sha256', `kl-booth|${k}`).update(b).digest('base64url'); return end(200, `https://${OPEN}/show-try/?screen&booth=${b}.${m}`); }
+    /* and without touching the screen: ?sign=1 names each screen that gives a sign (id), ?adopt=<id> says that this one is the booth; ?adopt=<id>&not=1 takes it back */
+    if (q.adopt) { const o = /^\w{4,12}$/.test(q.adopt) ? open(await get(`beat/${q.adopt}-v`)) : null; if (!o || !/^\w{6,20}$/.test(o.line || '')) return end(404, 'no such screen'); if (q.not) await fetch(`${API}/delete`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}`, 'x-api-version': '12', 'content-type': 'application/json', 'x-vercel-blob-store-id': STORE }, body: JSON.stringify({ urls: [`https://${STORE}.private.blob.vercel-storage.com/booth/${o.line}`] }) }); else await put(`booth/${o.line}`, Buffer.from('1')); return end(200, { ok: true, booth: !q.not, size: o.size, at: o.at }); }
     if (q.sign) return end(200, await signs(q.test));
     if (q.reports) return end(200, { now: Date.now(), ...(await reports(q.test, Math.min(500, Number(q.many) || 100))) });
     if (q.leads) return end(200, { now: Date.now(), leads: await leads(q.test), ...(await signs(q.test)) });
