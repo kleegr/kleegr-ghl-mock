@@ -1,6 +1,57 @@
 <!doctype html>
 <html lang="en" translate="no">
   <head>
+    <script>
+(function () {
+  function put(o, n, f) { if (o && !o[n]) try { Object.defineProperty(o, n, { value: f, writable: true, configurable: true }); } catch (e) { /* it stays without */ } }
+  function at(i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; }
+  put(Array.prototype, 'at', at); put(String.prototype, 'at', at); put(Object.getPrototypeOf(Int8Array.prototype), 'at', at);
+  put(Array.prototype, 'findLast', function (f, t) { for (var i = this.length - 1; i >= 0; i--) if (f.call(t, this[i], i, this)) return this[i]; });
+  put(Array.prototype, 'findLastIndex', function (f, t) { for (var i = this.length - 1; i >= 0; i--) if (f.call(t, this[i], i, this)) return i; return -1; });
+  put(Object, 'hasOwn', function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); });
+  if (window.AbortSignal) {
+    // without this one the page never heard of a newer version, and a call to the server broke before it went out
+    put(AbortSignal, 'timeout', function (ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; });
+    put(AbortSignal, 'any', function (l) { var c = new AbortController(); Array.prototype.forEach.call(l, function (s) { if (s.aborted) c.abort(); else s.addEventListener('abort', function () { c.abort(); }, { once: true }); }); return c.signal; });
+  }
+  if (!window.structuredClone) window.structuredClone = function (x) {
+    var seen = new Map(); return (function c(v) {
+      if (v === null || typeof v !== 'object') return v; if (seen.has(v)) return seen.get(v); var o;
+      if (v instanceof Date) return new Date(+v); if (v instanceof RegExp) return new RegExp(v.source, v.flags);
+      if (v instanceof Map) { o = new Map(); seen.set(v, o); v.forEach(function (b, a) { o.set(c(a), c(b)); }); return o; } if (v instanceof Set) { o = new Set(); seen.set(v, o); v.forEach(function (a) { o.add(c(a)); }); return o; }
+      if (v instanceof ArrayBuffer) return v.slice(0); if (ArrayBuffer.isView(v)) return new v.constructor(v); if (v instanceof Blob) return v;
+      o = Array.isArray(v) ? new Array(v.length) : {}; seen.set(v, o); Object.keys(v).forEach(function (k) { o[k] = c(v[k]); }); return o;
+    })(x);
+  };
+
+  var plays = /[?&]old\b/.test(location.search), knows = !!(window.CSS && CSS.supports && CSS.supports('container-type', 'inline-size'));
+  window.klOld = !knows; if (knows && !plays) return;
+  /* to look at it in a newer browser: its own way goes out, the old one's comes in */
+  if (knows) { var swap = function () { [].forEach.call(document.styleSheets, function (s) { if (s.klSwapped) return; var l; try { l = s.cssRules; } catch (e) { return; } if (!l.length) return; s.klSwapped = true; for (var i = l.length - 1; i >= 0; i--) { var r = l[i]; if (window.CSSContainerRule && r instanceof CSSContainerRule) s.deleteRule(i); else if (window.CSSSupportsRule && r instanceof CSSSupportsRule && /not \(container-type/.test(r.conditionText)) { var t = [].map.call(r.cssRules, function (x) { return x.cssText; }); s.deleteRule(i); t.forEach(function (x, j) { s.insertRule(x, i + j); }); } } }); }; new MutationObserver(swap).observe(document.documentElement, { childList: true, subtree: true }); addEventListener('load', swap); setInterval(swap, 500); }
+
+  var NAMES = { sm: 640, md: 768, lg: 1024, xl: 1400, '2xl': 1600 }, WORD = /(?:^|:)(sm|md|lg|xl|2xl):|\[@container([^\]]+)\]/, ONE = /\((min|max)-(width|height):(\d+)px\)/g, read = new Map();
+  /** What one element's words ask for: [[name, the conditions], ...]. The same names as in old.css.js. */
+  function asks(c) {
+    if (read.has(c)) return read.get(c); var out = [], had = {};
+    c.split(/\s+/).forEach(function (w) { var m = WORD.exec(w), l = [], x; if (!m) return; if (m[1]) l.push(['min', 'width', NAMES[m[1]]]); else { ONE.lastIndex = 0; while ((x = ONE.exec(m[2]))) l.push([x[1], x[2], +x[3]]); } var n = l.map(function (y) { return y[0] + y[1][0] + y[2]; }).join('-'); if (n && !had[n]) { had[n] = 1; out.push([n, l]); } });
+    if (read.size > 6000) read.clear(); read.set(c, out.length ? out : null); return out.length ? out : null;
+  }
+  var BOX = 'body,[class*="[container-type:"],.wa,.cv-page', ANY = '[class*=":"]', sizes = new WeakMap(), sees = window.ResizeObserver ? new ResizeObserver(function (l) { l.forEach(function (e) { measures(e.target) && inside(e.target); }); }) : null;
+  function measures(b) { var s = getComputedStyle(b), w = b.clientWidth - (parseFloat(s.paddingLeft) || 0) - (parseFloat(s.paddingRight) || 0), h = b.clientHeight - (parseFloat(s.paddingTop) || 0) - (parseFloat(s.paddingBottom) || 0), o = sizes.get(b); if (o && o.width === w && o.height === h) return false; sizes.set(b, { width: w, height: h }); return true; }
+  function size(b) { if (!sizes.has(b)) { measures(b); if (sees) sees.observe(b); } return sizes.get(b); }
+  function tells(e) {
+    var c = e.getAttribute('class'), l = c ? asks(c) : null, had = e.getAttribute('data-cq'); if (!l) { if (had !== null) e.removeAttribute('data-cq'); return; }
+    var b = e.parentElement && e.parentElement.closest(BOX), s = b && size(b), now = !s ? '' : l.filter(function (x) { return x[1].every(function (y) { return y[0] === 'min' ? s[y[1]] >= y[2] : s[y[1]] <= y[2]; }); }).map(function (x) { return x[0]; }).join(' ');
+    if (now !== had) e.setAttribute('data-cq', now);
+  }
+  function inside(b) { [].forEach.call(b.querySelectorAll(ANY), tells); }
+  new MutationObserver(function (l) {
+    var done = new Set();
+    l.forEach(function (m) { if (m.type === 'attributes') { if (!done.has(m.target)) { done.add(m.target); tells(m.target); } return; } m.addedNodes.forEach(function (n) { if (n.nodeType !== 1 || !n.isConnected || done.has(n)) return; done.add(n); tells(n); inside(n); }); });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1692" />
     <meta name="google" content="notranslate" />
@@ -16,13 +67,13 @@
       // The middle of the glass: only Kleegr, as wide as on a computer. No frame of ours, nothing that plays, and the one mind in it.
       window.kleegrFrame = false; window.kleegrWide = false; window.kleegrShow = false; window.kleegrMind = true; window.klLog = [];
     </script>
-    <script type="module" crossorigin src="./assets/k-De_noDgr.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/locked-CAR-ygTx.js">
+    <script type="module" crossorigin src="./assets/k-DrovmIuA.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/locked-C5a4ASu5.js">
     <link rel="modulepreload" crossorigin href="./assets/vendor-8mdaKxdy.js">
     <link rel="modulepreload" crossorigin href="./assets/icons-B5JxFkG3.js">
     <link rel="modulepreload" crossorigin href="./assets/dnd-Cd5TS83l.js">
     <link rel="modulepreload" crossorigin href="./assets/charts-CcEnPLwQ.js">
-    <link rel="stylesheet" crossorigin href="./assets/k-DOOxwi1L.css">
+    <link rel="stylesheet" crossorigin href="./assets/k-CHUTAyOO.css">
   </head>
   <body><div id="root"></div></body>
 </html>
