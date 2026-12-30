@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Does a screen become the booth from here?</title>
+<style>body{font:16px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:#101828;max-width:900px;margin:auto;padding:16px}.bsd{float:right;color:#475467}h1{font-size:20px}pre{font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}</style></head>
+<body><span class="bsd" lang="he">בס"ד</span><h1>Does a screen become the booth from here?</h1><p>This page plays a screen named "ourtest" for a moment: it gives its sign as a stranger's page does, is named the booth, gives its sign again, and is taken back.</p><pre id="o"></pre>
+<script>
+(async function () {
+  'use strict';
+  var o = document.getElementById('o'), out = function (x) { o.textContent += x + '\n'; }, ID = 'ourtest';
+  var sign = async function () { var r = await fetch('/api/log?beat=' + ID + '&glass=1&screen=1&kl-stranger=once', { method: 'POST', cache: 'no-store', body: JSON.stringify({ page: 'our own test, not a screen', size: '1x1', bad: '', up: 1 }) }); return r.status; };
+  var ask = async function (q) { var r = await fetch('/api/log?' + q, { cache: 'no-store' }), t = await r.text(); return r.status + ' ' + t; };
+  var is = async function () { var t = await ask('sign=1&c=' + Date.now()), l = JSON.parse(t.slice(t.indexOf(' ') + 1)).screens.filter(function (s) { return s.id === ID; })[0]; return l ? l.booth : 'not in the list'; };
+  try {
+    out('first sign: ' + await sign() + ', booth: ' + await is());
+    out('named: ' + await ask('adopt=' + ID)); out('its next sign (gets the pass): ' + await sign()); out('the one after: ' + await sign() + ', booth: ' + await is());
+    out('taken back: ' + await ask('adopt=' + ID + '&not=1')); out('its next sign: ' + await sign()); out('the one after: ' + await sign() + ', booth: ' + await is()); out('Done.');
+  } catch (e) { out('It broke off: ' + e.message); }
+})();
+</script></body></html>
