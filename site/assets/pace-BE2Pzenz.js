@@ -1,0 +1,1 @@
+let t=!1,c=60;const u=()=>typeof document>"u"?null:document.documentElement;function l(e){var n,o;e>0&&(c=e,t=e<26||t&&e<38,(o=(n=u())==null?void 0:n.classList)==null||o.toggle("kl-calm",t))}const r={get calm(){return t},get fps(){return c},get most(){return t?7:16},ms:e=>t?Math.round(e*.75):e};typeof window<"u"&&Object.assign(window,{klScreen:{pace:r,judge:l}});export{r as p};

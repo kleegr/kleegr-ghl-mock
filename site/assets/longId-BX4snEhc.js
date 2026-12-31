@@ -1,0 +1,1 @@
+function l(n){const r="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";let o=2166136261,c="";for(let t=0;t<20;t++){for(const e of`${n}${t}`)o=Math.imul(o^e.charCodeAt(0),16777619)>>>0;c+=r[o%62]}return c}export{l};
