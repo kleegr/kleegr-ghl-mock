@@ -1,1 +1,0 @@
-import{I as i,r as n}from"./vendor-AK6IEFDX.js";import{u as p}from"./start-DG6CqV-V.js";function P(r,a,o=(u=>(u=a[0])==null?void 0:u.id)()??""){const[m]=i(),e=m.get("tab"),[s,t]=n.useState(e&&a.some(c=>c.id===e)?e:o);return p(r,a,s,t),[s,t]}export{P as u};

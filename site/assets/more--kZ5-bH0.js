@@ -1,1 +1,0 @@
-import{F as a}from"./vendor-AK6IEFDX.js";import{at as o}from"./start-DG6CqV-V.js";const t=o(a(()=>({groups:[]})),"calendarGroups"),l=s=>s<60?`${s} min`:s%60?`${Math.floor(s/60)} hr ${s%60} min`:`${s/60} hr`,n=o(a(()=>({start:0,menu:!1,rooms:!1,things:!1,language:"English",clock:"12",statuses:[]})),"calendarRules");export{n as a,l,t as u};
